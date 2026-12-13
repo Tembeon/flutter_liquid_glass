@@ -96,8 +96,10 @@ final class const GlassRefreshSpin({
 /// `isRefreshing`). SwiftUI: none. Flutter: none.
 ///
 /// Pass it to a [RawGlassSliverRefreshControl], or a
-/// `GlassSliverRefreshControl`, as `controller`. It serves one control at a
-/// time, as a `ScrollController` serves one scroll view, and tells its
+/// `GlassSliverRefreshControl`, as `controller`. As Flutter's
+/// `MenuController`, it follows the newest control that takes it, and a
+/// control lets it go only while it still holds it, so a control swapped
+/// for another inside one scroll view hands it over. It tells its
 /// listeners each time the control starts or stops refreshing: a refresh a
 /// pull starts in the microtask that runs the control's `onRefresh`, one
 /// begun or ended here at once. With no control attached it does not
@@ -130,14 +132,6 @@ class GlassRefreshController() extends ChangeNotifier {
   /// height back at once where the content does not rest under it or a
   /// finger holds it. Does nothing while the control does not refresh.
   void endRefreshing() => _control?._end();
-
-  void _attach(_RawGlassSliverRefreshControlState control) {
-    assert(
-      _control == null,
-      'A GlassRefreshController serves one refresh control at a time.',
-    );
-    _control = control;
-  }
 
   void _detach(_RawGlassSliverRefreshControlState control) {
     if (identical(_control, control)) _control = null;
@@ -279,7 +273,7 @@ class _RawGlassSliverRefreshControlState()
   @override
   void initState() {
     super.initState();
-    widget.controller?._attach(this);
+    widget.controller?._control = this;
   }
 
   @override
@@ -287,7 +281,7 @@ class _RawGlassSliverRefreshControlState()
     super.didUpdateWidget(oldWidget);
     if (identical(widget.controller, oldWidget.controller)) return;
     oldWidget.controller?._detach(this);
-    widget.controller?._attach(this);
+    widget.controller?._control = this;
   }
 
   @override
@@ -303,7 +297,7 @@ class _RawGlassSliverRefreshControlState()
   @override
   void activate() {
     super.activate();
-    widget.controller?._attach(this);
+    widget.controller?._control = this;
   }
 
   // An inactive control has no render object for the controller to read.
@@ -350,7 +344,8 @@ class _RawGlassSliverRefreshControlState()
 
   void _changed() {
     setState(() {});
-    widget.controller?._changed();
+    final controller = widget.controller;
+    if (identical(controller?._control, this)) controller!._changed();
   }
 
   Future<void> _refresh() async {

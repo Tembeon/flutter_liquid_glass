@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:apple_liquid_glass/foundation.dart' show GlassSizeClass;
 import 'package:apple_liquid_glass/src/motions/sheet_detent.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
@@ -48,6 +49,14 @@ final class const SheetLayout({
   /// and how far short of the large detent a drag finishes docking the
   /// sheet ([topOffsetFor]).
   final double topOffset = phoneTopOffset,
+
+  /// How much room the sheet's window has across, which a custom detent
+  /// reads ([GlassSheetDetentContext.horizontalSizeClass]).
+  final GlassSizeClass horizontalSizeClass = GlassSizeClass.compact,
+
+  /// How much room the sheet's window has from top to bottom, which a
+  /// custom detent reads ([GlassSheetDetentContext.verticalSizeClass]).
+  final GlassSizeClass verticalSizeClass = GlassSizeClass.regular,
 }) {
   /// Creates a layout.
   this;
@@ -253,6 +262,8 @@ final class const SheetLayout({
         largestUndimmed: largestUndimmed,
         placement: placement,
         topOffset: topOffset,
+        horizontalSizeClass: horizontalSizeClass,
+        verticalSizeClass: verticalSizeClass,
       );
 
   /// The tallest detent, in points, that draws as a capsule: no bottom
@@ -268,6 +279,11 @@ final class const SheetLayout({
   /// [edgeAttached]; `order` maps each height to its detent's position in
   /// [detents], and `capsules` says which heights are capsules.
   ///
+  /// A custom detent its resolver turns inactive has no height: `order`
+  /// leaves its position out. Where every detent is inactive, `active` is
+  /// false and each stands at the maximum, so the sheet still has a height;
+  /// a sheet keeps the heights it resolved last instead.
+  ///
   /// In [fullScreen] every height is the container's and none is a capsule, in
   /// the order the detents take otherwise, as UIKit resolves every detent to
   /// the maximum there. Only an edge-attached sheet has capsules and docks.
@@ -280,28 +296,47 @@ final class const SheetLayout({
     List<int> order,
     int? docked,
     int? undimmed,
+    bool active,
   })
   resolve() {
+    late final GlassSheetDetentContext context;
+    context = GlassSheetDetentContext(
+      maximum: maximum,
+      container: size,
+      horizontalSizeClass: horizontalSizeClass,
+      verticalSizeClass: verticalSizeClass,
+      resolvedValueOf: (detent) =>
+          detent.valueIn(context, fittedHeight: fittedHeight),
+    );
+    final resolved = [
+      for (final d in detents) d.valueIn(context, fittedHeight: fittedHeight),
+    ];
+    final active = resolved.any((r) => r != null);
     final raw = [
-      for (final d in detents)
-        d.resolve(
-          maximum,
-          fittedHeight: fittedHeight,
-          containerHeight: size.height,
-        ),
+      for (final r in resolved)
+        if (active) r else maximum,
     ];
     final raise = keyboardOverSheet;
-    final raised = [for (final r in raw) math.min(r + raise, maximum)];
     // A detent the keyboard raises past the capsule height is a sheet
     // again, and comes back a capsule when it goes.
     final capsule = [
-      for (final r in raised) edgeAttached && r <= capsuleHeight,
+      for (final r in raw)
+        r != null &&
+            edgeAttached &&
+            math.min(r + raise, maximum) <= capsuleHeight,
     ];
     final values = [
       for (var i = 0; i < raw.length; i++)
-        raised[i] + (capsule[i] || !edgeAttached ? 0 : padding.bottom),
+        if (raw[i] case final r?)
+          math.min(r + raise, maximum) +
+              (capsule[i] || !edgeAttached ? 0 : padding.bottom)
+        else
+          0.0,
     ];
-    final order = List<int>.generate(detents.length, (i) => i);
+    final order = [
+      for (var i = 0; i < detents.length; i++)
+        if (raw[i] != null) i,
+    ];
     order.sort((a, b) => values[a].compareTo(values[b]));
     final docked = edgeAttached
         ? order.indexWhere((i) => detents[i].isLarge)
@@ -318,6 +353,7 @@ final class const SheetLayout({
       order: order,
       docked: docked < 0 ? null : docked,
       undimmed: undimmedAt < 0 ? null : undimmedAt,
+      active: active,
     );
   }
 
@@ -332,7 +368,9 @@ final class const SheetLayout({
       other.selected == selected &&
       other.largestUndimmed == largestUndimmed &&
       other.placement == placement &&
-      other.topOffset == topOffset;
+      other.topOffset == topOffset &&
+      other.horizontalSizeClass == horizontalSizeClass &&
+      other.verticalSizeClass == verticalSizeClass;
 
   @override
   int get hashCode => Object.hash(
@@ -345,6 +383,8 @@ final class const SheetLayout({
     largestUndimmed,
     placement,
     topOffset,
+    horizontalSizeClass,
+    verticalSizeClass,
   );
 }
 

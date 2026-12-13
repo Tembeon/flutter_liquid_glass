@@ -4361,18 +4361,31 @@ abstract interface class GlassSheet
   abstract GlassSheetDetent get detent
   abstract List<GlassSheetDetent> get detents
   abstract void invalidateDetents()
+  abstract GlassSheetDetent? get largestUndimmedDetent
   static GlassSheet? maybeOf(BuildContext context)
   static GlassSheet of(BuildContext context)
   static ScrollController scrollControllerOf(BuildContext context)
+  abstract void setDetents(
+    List<GlassSheetDetent> detents, {
+    GlassSheetDetent? selected,
+    GlassSheetDetent? largestUndimmedDetent,
+  })
 class GlassSheetController extends ChangeNotifier
   GlassSheetController()
   void animateTo(GlassSheetDetent detent)
   GlassSheetDetent get detent
+  List<GlassSheetDetent> get detents
   void invalidateDetents()
   bool get isAttached
+  GlassSheetDetent? get largestUndimmedDetent
+  void setDetents(
+    List<GlassSheetDetent> detents, {
+    GlassSheetDetent? selected,
+    GlassSheetDetent? largestUndimmedDetent,
+  })
 class GlassSheetDetent
   const GlassSheetDetent.custom(
-    double Function(double) resolver, {
+    double? Function(GlassSheetDetentContext) resolver, {
     Object? identifier,
   })
   const GlassSheetDetent.fraction(double fraction)
@@ -4387,7 +4400,22 @@ class GlassSheetDetent
     double? fittedHeight,
     double? containerHeight,
   })
+  double? valueIn(GlassSheetDetentContext context, {double? fittedHeight})
   overrides: ==, hashCode, toString
+final class GlassSheetDetentContext
+  const GlassSheetDetentContext({
+    required double maximum,
+    required Size container,
+    required double? Function(GlassSheetDetent) resolvedValueOf,
+    GlassSizeClass horizontalSizeClass = ...,
+    GlassSizeClass verticalSizeClass = ...,
+  })
+  final Size container
+  final GlassSizeClass horizontalSizeClass
+  final double maximum
+  final double? Function(GlassSheetDetent) resolvedValueOf
+  final GlassSizeClass verticalSizeClass
+typedef GlassSheetDetentResolver = double? Function(GlassSheetDetentContext)
 enum GlassSheetPlacement
   automatic,
   leading,
@@ -9929,6 +9957,8 @@ final class SheetLayout
     GlassSheetDetent? largestUndimmed,
     SheetPlacement placement = ...,
     double topOffset = ...,
+    GlassSizeClass horizontalSizeClass = ...,
+    GlassSizeClass verticalSizeClass = ...,
   })
   static const double capsuleHeight
   SheetLayout copyWith({double? keyboard, GlassSheetDetent? selected})
@@ -9950,6 +9980,7 @@ final class SheetLayout
   })
   double get fullHeight
   bool get fullScreen
+  final GlassSizeClass horizontalSizeClass
   final double keyboard
   double get keyboardOverSheet
   final GlassSheetDetent? largestUndimmed
@@ -9964,7 +9995,7 @@ final class SheetLayout
     required double fullTop,
   })
   static double recedeMargin(double width)
-  ({List<bool> capsules, int? docked, List<double> heights, List<int> order, int? undimmed}) resolve()
+  ({bool active, List<bool> capsules, int? docked, List<double> heights, List<int> order, int? undimmed}) resolve()
   final GlassSheetDetent selected
   final Size size
   static const double stackCover
@@ -9975,6 +10006,7 @@ final class SheetLayout
     required bool compactWidth,
     required bool compactHeight,
   })
+  final GlassSizeClass verticalSizeClass
   overrides: ==, hashCode
 enum SheetMode
   edgeAttached,
@@ -11560,6 +11592,8 @@ extension GlassPressing (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassScrollIndicatorStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSegmentedMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetDetent (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSheetDetentContext (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassSheetDetentResolver (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSliderMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSplitArrangement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSplitProperties (see package:apple_liquid_glass/apple_liquid_glass.dart)

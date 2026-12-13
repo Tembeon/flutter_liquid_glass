@@ -186,7 +186,7 @@ class _BenchPageState() extends State<BenchPage> {
 
   // The tallest the sheet stands: up to the band the control stands in.
   late final _belowStage = GlassSheetDetent.custom(
-    (maximum) => maximum - widget.stageHeight,
+    (context) => context.maximum - widget.stageHeight,
     identifier: 'below the stage',
   );
 

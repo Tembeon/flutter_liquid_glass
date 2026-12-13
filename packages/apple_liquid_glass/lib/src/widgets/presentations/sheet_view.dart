@@ -105,7 +105,16 @@ class _SheetViewState()
     return fill > 0 && fill < 1;
   });
   // The detent the sheet rests at or heads to, as an index of its detents.
-  final ValueNotifier<int> _detent = ValueNotifier<int>(0);
+  @override
+  final _DetentIndex _detent = _DetentIndex();
+  // The route's detents until the app sets others.
+  late List<GlassSheetDetent> _detents = _spec.detents;
+  late GlassSheetDetent? _largestUndimmed = _spec.largestUndimmedDetent;
+  // The app's detent while its resolver makes it inactive: the sheet rests
+  // at the active detent nearest its height meanwhile, and returns to it.
+  GlassSheetDetent? _wanted;
+  GlassSizeClass _horizontalSizeClass = GlassSizeClass.compact;
+  GlassSizeClass _verticalSizeClass = GlassSizeClass.regular;
   // The layout the law last took, which orders the detents the grabber
   // steps through.
   final _laidOut = ValueNotifier<SheetLayout?>(null);
@@ -145,6 +154,7 @@ class _SheetViewState()
   // The keyboard in this frame, which the content's insets read.
   double _liveKeyboard = 0;
   double _restKeyboard = 0;
+  double _keyboardCover = 0;
   // A sheet stacked on this one, and what of it this one follows.
   _SheetViewState? _child;
   MotionSelection<Object?>? _childFrames;
@@ -196,7 +206,10 @@ class _SheetViewState()
   double get _frameTime => widget.motion.clock.frameTime;
 
   @override
-  List<GlassSheetDetent> get detents => _spec.detents;
+  List<GlassSheetDetent> get detents => _detents;
+
+  @override
+  GlassSheetDetent? get largestUndimmedDetent => _largestUndimmed;
 
   @override
   GlassSheetDetent get detent => detents[_detent.value];
@@ -237,20 +250,45 @@ class _SheetViewState()
     super.didChangeDependencies();
     _toolbarHeight = GlassToolbar.heightOf(context);
     _toolbarInset = GlassToolbar.bottomInsetOf(context);
+    _guide.read(context, jump: true);
+    _place();
+    final dim = GlassColors.dimmingOpacityOf(
+      GlassTraits.of(context).brightness,
+    );
+    widget.motion.dimOpacity = dim;
+    _coverOpacity = SheetLayout.stackCover * dim;
+    _deepCover = (SheetLayout.deepStackCover - SheetLayout.stackCover) * dim;
+    _keyboard = _guide.target;
+    _liveKeyboard = GlassKeyboard.heightOf(context);
+    _restKeyboard = GlassKeyboard.of(context).restHeight;
+    (_exterior ??= InputCapture(
+      context: context,
+      interactions: [_ExteriorPan(this)],
+    )).arm();
+    widget.motion.displayRadius = MediaQuery.maybeDisplayCornerRadiiOf(
+      context,
+    )?.bottomLeft.x;
+    _resolveCorners();
+    _relayout(_now);
+  }
+
+  // Where the sheet stands in its window, and the room its law lays it out
+  // in.
+  void _place() {
     final padding = MediaQuery.paddingOf(context);
     final window = MediaQuery.sizeOf(context);
-    _guide.read(context, jump: true);
-    final placement = _placementAt(
+    _placement = _placementAt(
       context,
       sizing: _spec.sizing,
       placement: _spec.placement,
-      detented: _spec.detents.any((detent) => !detent.isLarge),
+      detented: _detents.any((detent) => !detent.isLarge),
       keyboard: _guide.target,
       formSize: _spec.lookOf(context).formSize,
     );
-    _placement = placement;
     final detached = _detached;
     final environment = GlassEnvironment.of(context);
+    _horizontalSizeClass = environment.horizontalSizeClass;
+    _verticalSizeClass = environment.verticalSizeClass;
     _topOffset = SheetLayout.topOffsetFor(
       phone: environment.formFactor == GlassFormFactor.phone,
       homeIndicator: MediaQuery.viewPaddingOf(context).bottom > 0,
@@ -270,24 +308,6 @@ class _SheetViewState()
             top: _fullScreen ? 0 : padding.top + band,
             bottom: padding.bottom,
           );
-    final dim = GlassColors.dimmingOpacityOf(
-      GlassTraits.of(context).brightness,
-    );
-    widget.motion.dimOpacity = dim;
-    _coverOpacity = SheetLayout.stackCover * dim;
-    _deepCover = (SheetLayout.deepStackCover - SheetLayout.stackCover) * dim;
-    _keyboard = _guide.target;
-    _liveKeyboard = GlassKeyboard.heightOf(context);
-    _restKeyboard = GlassKeyboard.of(context).restHeight;
-    (_exterior ??= InputCapture(
-      context: context,
-      interactions: [_ExteriorPan(this)],
-    )).arm();
-    widget.motion.displayRadius = MediaQuery.maybeDisplayCornerRadiiOf(
-      context,
-    )?.bottomLeft.x;
-    _resolveCorners();
-    _relayout(_now);
   }
 
   void _resolveCorners() {
@@ -335,6 +355,24 @@ class _SheetViewState()
   void _stepped() {
     _deliver();
     _publish();
+    if (_placement.form && _coverOf(widget.motion) != _keyboardCover) {
+      setState(() {});
+    }
+  }
+
+  // How much of the content, in its own points, the keyboard covers. A
+  // card's frame springs on its own when the keyboard is announced, ahead
+  // of or behind the keyboard, so its content measures the keyboard
+  // against the frame drawn in this frame, not the rest the frame heads to.
+  double _coverOf(SheetMotion motion) {
+    final layout = motion.lastLayout;
+    if (!_placement.form || layout == null) {
+      return motion.keyboardOver(_liveKeyboard);
+    }
+    final drawn = motion.visibleRect(layout.size.height);
+    if (drawn.height <= 0) return 0;
+    final over = drawn.bottom - (layout.size.height - _liveKeyboard);
+    return over.clamp(0.0, drawn.height) * motion.height / drawn.height;
   }
 
   @override
@@ -342,8 +380,70 @@ class _SheetViewState()
     final i = detents.indexOf(detent);
     final motion = _motion;
     if (i < 0 || motion == null || _dismissing) return;
-    motion.animateTo(_now, motion.indexOfDetent(i));
+    final at = motion.indexOfDetent(i);
+    if (at < 0) return;
+    _wanted = null;
+    motion.animateTo(_now, at);
     _deliver();
+  }
+
+  @override
+  void setDetents(
+    List<GlassSheetDetent> detents, {
+    GlassSheetDetent? selected,
+    GlassSheetDetent? largestUndimmedDetent,
+  }) {
+    assert(detents.isNotEmpty, 'a sheet rests at a detent');
+    if (_dismissing) return;
+    final current = _wanted ?? detent;
+    var keep = detents.indexOf(current);
+    if (keep < 0 && selected != null) keep = detents.indexOf(selected);
+    if (keep < 0) keep = _nearestIn(detents);
+    bool fitted(List<GlassSheetDetent> list) => list.any((d) => d.isFitted);
+    bool detented(List<GlassSheetDetent> list) => list.any((d) => !d.isLarge);
+    final refit = fitted(detents) != fitted(_detents);
+    final replace = detented(detents) != detented(_detents);
+    _detents = List.unmodifiable(detents);
+    _largestUndimmed = largestUndimmedDetent;
+    _wanted = null;
+    if (refit) {
+      _content = null;
+      _fitted = null;
+    }
+    if (replace) {
+      _place();
+      _resolveCorners();
+    }
+    _detent.point(keep, changed: detents[keep] != current);
+    _keepDetent();
+    setState(() {});
+    _relayout(_now);
+  }
+
+  // The position in [detents] of the detent nearest the height the sheet
+  // rests at or heads to; the first before the sheet's first layout.
+  int _nearestIn(List<GlassSheetDetent> detents) {
+    final size = widget.motion.lastLayout?.size;
+    if (size == null) return 0;
+    final resolved = _layoutOf(
+      size,
+      detents: detents,
+      selected: detents.first,
+    ).resolve();
+    return _nearestOf(resolved.heights, resolved.order);
+  }
+
+  // Of the detents at [order] with [heights], the position of the one
+  // nearest the height the sheet heads to, the lowest before its first
+  // layout.
+  int _nearestOf(List<double> heights, List<int> order) {
+    final motion = widget.motion;
+    final from = motion.isLaidOut ? motion.heights[motion.index] : 0.0;
+    var best = 0;
+    for (var i = 1; i < heights.length; i++) {
+      if ((heights[i] - from).abs() < (heights[best] - from).abs()) best = i;
+    }
+    return order[best];
   }
 
   @override
@@ -363,7 +463,10 @@ class _SheetViewState()
         case SheetDetentChanged(:final index, :final byUser):
           _detent.value = motion.detentAt(index);
           // UIKit reports a detent the user picks, not one set from code.
-          if (byUser) _spec.onDetentChanged?.call(detent);
+          if (byUser) {
+            _wanted = null;
+            _spec.onDetentChanged?.call(detent);
+          }
         case SheetDismissed() || SheetDismissRefused():
           if (!_dismissing) {
             PresentationHandle.of(
@@ -397,27 +500,106 @@ class _SheetViewState()
     if (_layout(t, widget.motion.lastLayout?.size)) _publish();
   }
 
+  SheetLayout _layoutOf(
+    Size size, {
+    required List<GlassSheetDetent> detents,
+    required GlassSheetDetent selected,
+    GlassSheetDetent? largestUndimmed,
+  }) => SheetLayout(
+    size: size,
+    padding: _padding,
+    keyboard: _keyboard,
+    fittedHeight: _fitted,
+    detents: detents,
+    selected: selected,
+    largestUndimmed: largestUndimmed,
+    placement: _placement,
+    topOffset: _topOffset,
+    horizontalSizeClass: _horizontalSizeClass,
+    verticalSizeClass: _verticalSizeClass,
+  );
+
   bool _layout(double t, Size? size, {bool resolve = false}) {
     if (size == null) return false;
-    widget.motion.layout(
-      t,
-      resolve: resolve,
-      keyboardSprings: _guide.springs,
-      SheetLayout(
-        size: size,
-        padding: _padding,
-        keyboard: _keyboard,
-        fittedHeight: _fitted,
-        // A form sheet's card has the one detent, its frame.
-        detents: _placement.form ? const [GlassSheetDetent.large] : detents,
-        selected: _placement.form ? GlassSheetDetent.large : detent,
-        largestUndimmed: _placement.form ? null : _spec.largestUndimmedDetent,
-        placement: _placement,
-        topOffset: _topOffset,
-      ),
+    final motion = widget.motion;
+    // A form sheet's card has the one detent, its frame.
+    if (_placement.form) {
+      motion.layout(
+        t,
+        resolve: resolve,
+        keyboardSprings: _guide.springs,
+        _layoutOf(
+          size,
+          detents: const [GlassSheetDetent.large],
+          selected: GlassSheetDetent.large,
+        ),
+      );
+      _laidOut.value = motion.lastLayout;
+      return true;
+    }
+    var layout = _layoutOf(
+      size,
+      detents: detents,
+      selected: _wanted ?? detent,
+      largestUndimmed: _largestUndimmed,
     );
-    _laidOut.value = widget.motion.lastLayout;
+    // The law resolves the detents again only on a new layout or when asked
+    // to, and so does the sheet: a resolver that changed its answer waits
+    // for invalidateDetents.
+    final last = motion.lastLayout;
+    if (!resolve &&
+        last != null &&
+        layout.copyWith(selected: last.selected) == last) {
+      return true;
+    }
+    final resolved = layout.resolve();
+    if (!resolved.active) {
+      if (kDebugMode) {
+        FlutterError.reportError(
+          FlutterErrorDetails(
+            exception: FlutterError(
+              'Every detent of a glass sheet is inactive.\n'
+              'A custom detent whose resolver answers null is inactive, and '
+              'a sheet rests at an active one; the sheet keeps the heights '
+              'it resolved last.',
+            ),
+            library: 'apple_liquid_glass',
+          ),
+        );
+      }
+      if (motion.isLaidOut) return false;
+    }
+    final shown = _shownOf(resolved.heights, resolved.order);
+    layout = layout.copyWith(selected: detents[shown]);
+    motion.layout(t, layout, resolve: resolve, keyboardSprings: _guide.springs);
+    _laidOut.value = motion.lastLayout;
+    // The law keeps its place among the heights, not its detent, when the
+    // detents change or one turns inactive or active.
+    final raised = layout.keyboardOverSheet > 0 && !layout.fullScreen;
+    if (!raised && !motion.isDragging && !motion.isDismissing) {
+      final at = motion.indexOfDetent(shown);
+      if (at != motion.index) {
+        motion.animateTo(t, at);
+      } else if (_detent.value != shown) {
+        motion.clock.schedulePublish(() {
+          if (mounted) _detent.value = shown;
+        });
+      }
+    }
     return true;
+  }
+
+  // The position in [detents] the sheet shows: the app's detent where it is
+  // active, else the active one nearest the height the sheet heads to.
+  int _shownOf(List<double> heights, List<int> order) {
+    final wanted = _wanted ?? detent;
+    final at = detents.indexOf(wanted);
+    if (order.contains(at)) {
+      _wanted = null;
+      return at;
+    }
+    _wanted = wanted;
+    return _nearestOf(heights, order);
   }
 
   void _publish() {
@@ -639,17 +821,20 @@ class _SheetViewState()
     var content = _content;
     if (content == null || style != _style) {
       _style = style;
+      final app = GlassOwnBars(
+        child: PrimaryScrollController(
+          controller: _scroll,
+          child: Builder(builder: _spec.builder),
+        ),
+      );
       content = _content = GlassLookText(
         style: style,
         child: detents.any((d) => d.isFitted)
             ? Align(
                 alignment: Alignment.topLeft,
-                child: MotionMeasure(
-                  onSize: _fittedHeight,
-                  child: GlassOwnBars(child: Builder(builder: _spec.builder)),
-                ),
+                child: MotionMeasure(onSize: _fittedHeight, child: app),
               )
-            : GlassOwnBars(child: Builder(builder: _spec.builder)),
+            : app,
       );
     }
     return content;
@@ -661,6 +846,7 @@ class _SheetViewState()
     final motion = _motion;
     if (motion == null || _dismissing) return;
     final at = motion.indexOfDetent(_detent.value);
+    if (at < 0) return;
     final last = motion.heights.length - 1;
     final to = switch (command) {
       .increase || .increaseLarge => at + 1,
@@ -750,7 +936,7 @@ class _SheetViewState()
       look.dragHandleColor ?? _Colors.grabber,
       context,
     );
-    final keyboard = widget.motion.keyboardOver(_liveKeyboard);
+    final keyboard = _keyboardCover = _coverOf(widget.motion);
     final inner = _sheetMedia(
       context,
       media,

@@ -323,6 +323,8 @@ GlassSelectorLens
 GlassSheet
 GlassSheetController
 GlassSheetDetent
+GlassSheetDetentContext
+GlassSheetDetentResolver
 GlassSheetPlacement
 GlassSheetSizing
 GlassSheetStyle

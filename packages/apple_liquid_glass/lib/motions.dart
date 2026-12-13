@@ -135,7 +135,8 @@ export 'src/motions/selector_motion.dart'
         SelectorGeometry,
         SelectorLayout,
         TabBarSelectorLayout;
-export 'src/motions/sheet_detent.dart' show GlassSheetDetent;
+export 'src/motions/sheet_detent.dart'
+    show GlassSheetDetent, GlassSheetDetentContext, GlassSheetDetentResolver;
 export 'src/motions/sheet_event.dart'
     show SheetDetentChanged, SheetDismissRefused, SheetDismissed, SheetEvent;
 export 'src/motions/sheet_layout.dart'
