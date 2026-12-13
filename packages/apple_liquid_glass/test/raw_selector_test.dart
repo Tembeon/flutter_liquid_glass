@@ -540,7 +540,7 @@ void main() {
                   key: ValueKey('glyph ${item.index}'),
                   dimension: GlassTabBarMetrics.wide.glyphSize,
                 ),
-                const SizedBox(width: TabBarLayout.besideGap),
+                SizedBox(width: GlassTabBarMetrics.wide.besideGap),
                 const SizedBox(width: 50, height: 16),
               ],
             ),

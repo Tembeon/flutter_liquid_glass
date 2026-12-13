@@ -92,6 +92,112 @@ Future<void> _settle(WidgetTester tester) async {
 Offset _at(WidgetTester tester, int tab) =>
     tester.getCenter(find.text('Tab $tab'));
 
+// A tab scaffold whose bar minimizes on a scroll down, on an iPhone 16 Pro
+// or, [landscape], an iPhone 18 Pro on its side; each glyph and title is a
+// repaint boundary, so its layer tells where it was painted.
+Widget _minimizing(
+  WidgetTester tester, {
+  bool landscape = false,
+  TextDirection direction = TextDirection.ltr,
+  Widget? badge,
+  Widget? accessory,
+  GlassThemeData theme = const GlassThemeData(),
+}) {
+  final size = landscape ? const Size(874, 402) : const Size(402, 874);
+  tester.view.physicalSize = size * 3;
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  return MediaQuery(
+    data: MediaQueryData(
+      size: size,
+      devicePixelRatio: 3,
+      padding: landscape
+          ? const EdgeInsets.only(left: 62, right: 62, bottom: 20)
+          : const EdgeInsets.only(top: 62, bottom: 34),
+    ),
+    child: Directionality(
+      textDirection: direction,
+      child: GlassScope(
+        renderer: const FlatGlassRenderer(),
+        theme: theme,
+        child: GlassTabScaffold(
+          minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
+          bottomAccessory: accessory,
+          tabs: [
+            for (final (i, name) in ['One', 'Two', 'Three'].indexed)
+              GlassTab(
+                icon: RepaintBoundary(
+                  key: Key('glyph $i'),
+                  child: SizedBox.square(dimension: landscape ? 20 : 24),
+                ),
+                label: RepaintBoundary(key: Key('title $i'), child: Text(name)),
+                badge: i == 0 ? badge : null,
+                builder: (context) => GlassPageScaffold(
+                  child: GlassContentScroll(
+                    child: ListView(
+                      children: [
+                        for (var r = 0; r < 60; r++) const SizedBox(height: 50),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+// Drags the content up by [distance] in twenty moves, pumping [step] at a
+// time for [each] after every move, and [after] each step.
+Future<void> _scrollDown(
+  WidgetTester tester, {
+  required Offset from,
+  double distance = 200,
+  Duration step = _frame,
+  int each = 1,
+  void Function()? after,
+}) async {
+  final gesture = await tester.startGesture(from);
+  for (var i = 0; i < 20; i++) {
+    await gesture.moveBy(Offset(0, -distance / 20));
+    for (var j = 0; j < each; j++) {
+      await tester.pump(step);
+      after?.call();
+    }
+  }
+  await gesture.up();
+  for (var i = 0; i < 120; i++) {
+    await tester.pump(step);
+    after?.call();
+  }
+}
+
+// The layer of the repaint boundary keyed [key] in the selected look's copy
+// of the first tab, which travels to the minimized circle.
+OffsetLayer _copyLayer(WidgetTester tester, Key key) {
+  final copy = find.byWidgetPredicate(
+    (widget) => switch (widget.key) {
+      ValueKey(value: (1, _)) => true,
+      _ => false,
+    },
+    skipOffstage: false,
+  );
+  return tester
+          .renderObject<RenderBox>(
+            find
+                .descendant(
+                  of: copy,
+                  matching: find.byKey(key, skipOffstage: false),
+                  skipOffstage: false,
+                )
+                .first,
+          )
+          .debugLayer!
+      as OffsetLayer;
+}
+
 void main() {
   setUp(MotionClock.debugReset);
 
@@ -354,6 +460,43 @@ void main() {
       expect(
         tester.getBottomLeft(find.text('T$i').first).dy - bar,
         closeTo(51, 0.01),
+      );
+    }
+  });
+
+  testWidgets('a taller metrics record places the title by its own '
+      'titleBottom as it places the glyph by its glyphCenter', (tester) async {
+    final custom = GlassTabBarMetrics.compact.copyWith(
+      height: 70,
+      glyphCenter: 28,
+      titleBottom: 55,
+    );
+    await tester.pumpWidget(
+      _app(
+        GlassTabBar(
+          destinations: [
+            for (var i = 0; i < 3; i++)
+              GlassTabDestination(
+                icon: SizedBox.square(key: ValueKey(i), dimension: 24),
+                label: Text('T$i'),
+              ),
+          ],
+          selectedIndex: 2,
+          onDestinationSelected: (_) {},
+          style: GlassTabBar.styleFrom(metrics: custom),
+        ),
+      ),
+    );
+    final bar = tester.getRect(find.byType(RawGlassSelector));
+    expect(bar.height, 70);
+    for (var i = 0; i < 2; i++) {
+      expect(
+        tester.getCenter(find.byKey(ValueKey(i)).first).dy - bar.top,
+        closeTo(28, 0.01),
+      );
+      expect(
+        tester.getBottomLeft(find.text('T$i').first).dy - bar.top,
+        closeTo(55, 0.01),
       );
     }
   });
@@ -844,6 +987,129 @@ void main() {
           expect(badge.right, closeTo(title.left + 6, 0.01));
         }
       }
+    });
+
+    testWidgets("the selected tab's badge travels from the title's end to "
+        "the minimized circle, 7 inside the glyph's trailing edge and 2 "
+        "below the circle's top", (tester) async {
+      for (final direction in TextDirection.values) {
+        final ltr = direction == TextDirection.ltr;
+        await tester.pumpWidget(
+          _minimizing(
+            tester,
+            landscape: true,
+            direction: direction,
+            badge: const RepaintBoundary(
+              key: Key('badge'),
+              child: SizedBox.square(dimension: 18),
+            ),
+          ),
+        );
+        await tester.pump();
+        Offset fromGlyph(Key key) =>
+            _copyLayer(tester, key).offset -
+            _copyLayer(tester, const Key('glyph 0')).offset;
+        final title = fromGlyph(const Key('title 0'));
+        final titleWidth = tester
+            .getSize(find.byKey(const Key('title 0')).first)
+            .width;
+        expect(
+          fromGlyph(const Key('badge')).dx,
+          closeTo(ltr ? title.dx + titleWidth - 6 : title.dx + 6 - 18, 0.01),
+          reason: '$direction',
+        );
+        expect(
+          fromGlyph(const Key('badge')).dy,
+          closeTo(4 - (22 - 10), 0.01),
+          reason: '$direction',
+        );
+        await _scrollDown(tester, from: const Offset(437, 200));
+        expect(
+          fromGlyph(const Key('badge')).dx,
+          closeTo(ltr ? 20 - 7 : 7 - 18, 0.01),
+          reason: '$direction',
+        );
+        expect(
+          fromGlyph(const Key('badge')).dy,
+          closeTo((22 - 22 + 2) - (22 - 10), 0.01),
+          reason: '$direction',
+        );
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+  });
+
+  group('minimizing', () {
+    testWidgets('a fading title keeps one opacity layer from paint to paint', (
+      tester,
+    ) async {
+      await tester.pumpWidget(_minimizing(tester));
+      await tester.pump();
+      final seen = <OffsetLayer, List<(OpacityLayer, int?)>>{};
+      void look() {
+        final title = _copyLayer(tester, const Key('title 0'));
+        if (title.parent case final OpacityLayer fade) {
+          (seen[title] ??= []).add((fade, fade.alpha));
+        }
+      }
+
+      await _scrollDown(
+        tester,
+        from: const Offset(201, 400),
+        step: const Duration(milliseconds: 2),
+        each: 8,
+        after: look,
+      );
+      final paints = seen.values.single;
+      expect(
+        paints.map((paint) => paint.$2).toSet().length,
+        greaterThan(1),
+        reason: 'the title faded over more than one paint',
+      );
+      expect(paints.map((paint) => paint.$1).toSet(), hasLength(1));
+    });
+
+    testWidgets("the bottom accessory's content stands inside its glass by "
+        "the metrics' accessoryPadding", (tester) async {
+      Future<Rect> content(GlassThemeData theme) async {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          _minimizing(
+            tester,
+            theme: theme,
+            accessory: const SizedBox.expand(key: Key('accessory')),
+          ),
+        );
+        await tester.pump();
+        return tester.getRect(find.byKey(const Key('accessory')));
+      }
+
+      final standard = await content(const GlassThemeData());
+      final padded = await content(
+        GlassThemeData(
+          styles: [
+            GlassTabBarStyle(
+              metrics: GlassTabBarMetrics.compact.copyWith(
+                accessoryPadding: const EdgeInsetsDirectional.fromSTEB(
+                  24,
+                  4,
+                  12,
+                  6,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      expect(
+        padded,
+        Rect.fromLTRB(
+          standard.left - 16 + 24,
+          standard.top - 8 + 4,
+          standard.right + 16 - 12,
+          standard.bottom + 8 - 6,
+        ),
+      );
     });
   });
 }

@@ -5039,10 +5039,25 @@ final class GlassTabBarMetrics
     required double inlineAccessoryHeight,
     required double searchFieldHeight,
     required double? searchFieldShare,
+    double titleBottom = ...,
+    double badgeInset = ...,
+    double badgeDrop = ...,
+    double circleBadgeInset = ...,
+    double circleBadgeDrop = ...,
+    double besideGap = ...,
+    double besideBadgeOverlap = ...,
+    EdgeInsetsDirectional accessoryPadding = ...,
   })
+  final EdgeInsetsDirectional accessoryPadding
+  final double badgeDrop
+  final double badgeInset
   double? barMaximum(TabBarHost host)
+  final double besideBadgeOverlap
+  final double besideGap
   final double bottomInset
   double get buttonHeight
+  final double circleBadgeDrop
+  final double circleBadgeInset
   final double circleSize
   static const GlassTabBarMetrics compact
   GlassTabBarMetrics copyWith({
@@ -5065,6 +5080,14 @@ final class GlassTabBarMetrics
     double? inlineAccessoryHeight,
     double? searchFieldHeight,
     double? searchFieldShare,
+    double? titleBottom,
+    double? badgeInset,
+    double? badgeDrop,
+    double? circleBadgeInset,
+    double? circleBadgeDrop,
+    double? besideGap,
+    double? besideBadgeOverlap,
+    EdgeInsetsDirectional? accessoryPadding,
   })
   final double crowdedSlotInset
   final double fillAdjustment
@@ -5087,6 +5110,7 @@ final class GlassTabBarMetrics
   final double sideInset
   final bool sizesToContent
   final double slotInset
+  final double titleBottom
   final bool titlesBeside
   final double unboundWidth
   static const GlassTabBarMetrics wide
@@ -10044,7 +10068,6 @@ final class TabBarLayout
   })
   static const double accessoryGap
   static const double accessoryHeight
-  static const double besideGap
   static const double buttonInset
   final List<({double center, double width})> buttons
   static const double circleGap

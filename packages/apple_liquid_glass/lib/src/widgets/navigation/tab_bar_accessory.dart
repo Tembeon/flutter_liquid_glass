@@ -175,7 +175,10 @@ class _AccessoryState() extends State<_Accessory> {
                 child: _AccessoryScope(
                   notifier: _placement,
                   child: Padding(
-                    padding: _accessoryPadding,
+                    padding: GlassTabBar.metricsOf(
+                      context,
+                      style: widget.look,
+                    ).accessoryPadding,
                     child: widget.child,
                   ),
                 ),
@@ -187,7 +190,3 @@ class _AccessoryState() extends State<_Accessory> {
     );
   }
 }
-
-/// The space between the bottom accessory's glass and its content (top 8,
-/// leading 16, bottom 8, trailing 16).
-const _accessoryPadding = EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8);

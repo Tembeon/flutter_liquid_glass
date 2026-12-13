@@ -1,22 +1,21 @@
 part of 'tab_bar.dart';
 
 /// A tab's glyph, title and badge where UIKit places them, not as a column
-/// or a row.
+/// or a row, at the distances [metrics] gives.
 ///
-/// Under the glyph (a compact bar): the glyph's center 24 points from the
-/// top and the title's bottom at 51, so a title in a taller script grows
-/// upward and moves nothing; the badge's leading edge 5 points inside the
-/// glyph's trailing edge and its top 2 points below the tab button's (tab
-/// bar passport, iOS 27.2 simulator).
+/// Under the glyph (a compact bar): the glyph's center at
+/// [GlassTabBarMetrics.glyphCenter] and the title's bottom at
+/// [GlassTabBarMetrics.titleBottom], so a title in a taller script grows
+/// upward and moves nothing; the badge at its glyph's top trailing corner.
 ///
-/// Beside the glyph (a wide bar): the glyph, 8 points and the title
-/// centred in the button and on its middle line; the badge's leading edge
-/// 6 points before the title's trailing edge and its top on the button's
-/// (tab bar passport, iOS 27.2 simulator in landscape).
+/// Beside the glyph (a wide bar): the glyph, [GlassTabBarMetrics.besideGap]
+/// and the title centred in the button and on its middle line; the badge on
+/// the title's trailing end, its top on the button's.
 ///
 /// [morph] takes the title away by [titleGoneAt] as the bar turns into
 /// its circle; without [titleGoneAt] the title stays, to go with the rest
-/// of the bar's content.
+/// of the bar's content. The selected tab's badge moves to its place on the
+/// circle on the way.
 class const _TabItem({
   required final ValueListenable<double>? morph,
   required final double? titleGoneAt,
@@ -67,14 +66,7 @@ class _RenderTabItem(
     _hear();
   }
 
-  static const double _titleBottom = 51;
-  static const double _badgeInset = 5;
-  static const double _badgeDrop = 2;
-  // On the minimized circle the badge's top is 2 below the circle's and its
-  // leading edge 7 inside the glyph's trailing edge (iOS 27.2 simulator).
-  static const double _circleBadgeDrop = 2;
-  static const double _circleBadgeInset = 7;
-  static const double _besideBadgeOverlap = 6;
+  final _titleFade = LayerHandle<OpacityLayer>();
 
   ValueListenable<double>? get morph => _morph;
   set morph(ValueListenable<double>? value) {
@@ -138,7 +130,7 @@ class _RenderTabItem(
     final glyph = _glyph.getMaxIntrinsicWidth(double.infinity);
     final title = _title.getMaxIntrinsicWidth(double.infinity);
     return _metrics.titlesBeside
-        ? glyph + TabBarLayout.besideGap + title
+        ? glyph + _metrics.besideGap + title
         : math.max(glyph, title);
   }
 
@@ -195,7 +187,7 @@ class _RenderTabItem(
       _title,
       Offset(
         (size.width - _title.size.width) / 2,
-        _titleBottom - _title.size.height,
+        _metrics.titleBottom - _title.size.height,
       ),
     );
     final badge = _badge;
@@ -206,9 +198,9 @@ class _RenderTabItem(
       badge,
       Offset(
         _rtl
-            ? at.dx + _badgeInset - badge.size.width
-            : at.dx + glyph.width - _badgeInset,
-        TabBarLayout.buttonInset + _badgeDrop,
+            ? at.dx + _metrics.badgeInset - badge.size.width
+            : at.dx + glyph.width - _metrics.badgeInset,
+        TabBarLayout.buttonInset + _metrics.badgeDrop,
       ),
     );
   }
@@ -220,7 +212,7 @@ class _RenderTabItem(
       BoxConstraints(
         maxWidth: math.max(
           0,
-          size.width - outset - glyph.width - TabBarLayout.besideGap,
+          size.width - outset - glyph.width - _metrics.besideGap,
         ),
       ),
       parentUsesSize: true,
@@ -228,7 +220,7 @@ class _RenderTabItem(
     final title = _title.size;
     final center = TabBarLayout.glyphCenterBeside(
       size.width,
-      glyph.width + TabBarLayout.besideGap + title.width,
+      glyph.width + _metrics.besideGap + title.width,
       glyph.width,
       _metrics,
       rtl: _rtl,
@@ -236,8 +228,8 @@ class _RenderTabItem(
     final middle = size.height / 2;
     final glyphLeft = center - glyph.width / 2;
     final titleLeft = _rtl
-        ? glyphLeft - TabBarLayout.besideGap - title.width
-        : glyphLeft + glyph.width + TabBarLayout.besideGap;
+        ? glyphLeft - _metrics.besideGap - title.width
+        : glyphLeft + glyph.width + _metrics.besideGap;
     _place(_glyph, Offset(glyphLeft, middle - glyph.height / 2));
     _place(_title, Offset(titleLeft, middle - title.height / 2));
     final badge = _badge;
@@ -247,8 +239,8 @@ class _RenderTabItem(
       badge,
       Offset(
         _rtl
-            ? titleLeft + _besideBadgeOverlap - badge.size.width
-            : titleLeft + title.width - _besideBadgeOverlap,
+            ? titleLeft + _metrics.besideBadgeOverlap - badge.size.width
+            : titleLeft + title.width - _metrics.besideBadgeOverlap,
         TabBarLayout.buttonInset,
       ),
     );
@@ -258,17 +250,21 @@ class _RenderTabItem(
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
       defaultHitTestChildren(result, position: position);
 
-  // How far the badge of the copy that travels to the minimized circle has
-  // moved toward its place there, [morph] of the way.
-  Offset _toCircle(double morph) {
-    if (!_circleBadge || _metrics.titlesBeside || morph == 0) {
-      return Offset.zero;
-    }
-    const along = _circleBadgeInset - _badgeInset;
-    final up =
-        (TabBarLayout.buttonInset + _badgeDrop - _metrics.glyphCenter) -
-        (_circleBadgeDrop - _metrics.minimizedSize / 2);
-    return Offset(_rtl ? along : -along, -up) * morph.clamp(0.0, 1.0);
+  // The selector's travel centers the minimized circle on the glyph at
+  // [GlassTabBarMetrics.glyphCenter], so the badge's place there is the
+  // glyph's, under the title or beside it.
+  Offset _toCircle(RenderBox badge, double morph) {
+    if (!_circleBadge || morph == 0) return Offset.zero;
+    final glyph = _at(_glyph) & _glyph.size;
+    final circle = Offset(
+      _rtl
+          ? glyph.left + _metrics.circleBadgeInset - badge.size.width
+          : glyph.right - _metrics.circleBadgeInset,
+      _metrics.glyphCenter -
+          _metrics.minimizedSize / 2 +
+          _metrics.circleBadgeDrop,
+    );
+    return (circle - _at(badge)) * morph.clamp(0.0, 1.0);
   }
 
   @override
@@ -277,21 +273,29 @@ class _RenderTabItem(
     final title = offset + _at(_title);
     final morph = _morph?.value ?? 0;
     final goneAt = _titleGoneAt;
-    if (morph == 0 || goneAt == null) {
+    final left = morph == 0 || goneAt == null ? 1.0 : 1 - morph / goneAt;
+    if (left >= 1) {
+      _titleFade.layer = null;
       context.paintChild(_title, title);
+    } else if (left > 0) {
+      _titleFade.layer = context.pushOpacity(
+        title,
+        Color.getAlphaFromOpacity(left),
+        (context, offset) => context.paintChild(_title, offset),
+        oldLayer: _titleFade.layer,
+      );
     } else {
-      final left = 1 - morph / goneAt;
-      if (left > 0) {
-        context.pushOpacity(
-          title,
-          Color.getAlphaFromOpacity(left.clamp(0.0, 1.0)),
-          (context, offset) => context.paintChild(_title, offset),
-        );
-      }
+      _titleFade.layer = null;
     }
     if (_badge case final badge?) {
-      context.paintChild(badge, offset + _at(badge) + _toCircle(morph));
+      context.paintChild(badge, offset + _at(badge) + _toCircle(badge, morph));
     }
+  }
+
+  @override
+  void dispose() {
+    _titleFade.layer = null;
+    super.dispose();
   }
 }
 
