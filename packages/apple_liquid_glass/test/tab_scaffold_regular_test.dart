@@ -4,6 +4,7 @@ import 'dart:ui' show Tristate;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/sidebar_glyph.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -537,6 +538,103 @@ void main() {
     expect(search.isOpen, isFalse);
     expect(controller.index, 0);
     expect(find.text('One page'), findsOneWidget);
+  });
+
+  group("the search page's stacked field", () {
+    Finder close() => find.bySemanticsLabel('Close');
+    final field = find.byType(GlassSearchField);
+    Rect fieldRect(WidgetTester tester) => tester.getRect(field);
+    bool focused(WidgetTester tester) => tester
+        .widget<EditableText>(find.byType(EditableText))
+        .focusNode
+        .hasFocus;
+
+    Future<Rect> openPage(
+      WidgetTester tester,
+      GlassTabController controller,
+      GlassSearchController search,
+    ) async {
+      await _pump(tester, controller, _landscape, search: search);
+      await tester.tap(
+        find.descendant(of: _sidebar, matching: find.text('Search')),
+      );
+      await _settle(tester);
+      expect(search.isOpen, isTrue);
+      expect(find.text('Search page'), findsOneWidget);
+      return fieldRect(tester);
+    }
+
+    testWidgets('rests as the page opens and presents on a tap', (
+      tester,
+    ) async {
+      final controller = GlassTabController();
+      addTearDown(controller.dispose);
+      final search = GlassSearchController();
+      addTearDown(search.dispose);
+      final rest = await openPage(tester, controller, search);
+      expect(close().hitTestable(), findsNothing);
+      expect(focused(tester), isFalse);
+      await tester.tap(field);
+      await _settle(tester);
+      expect(focused(tester), isTrue);
+      expect(close().hitTestable(), findsOneWidget);
+      expect(fieldRect(tester).top, lessThan(rest.top));
+    });
+
+    testWidgets('its close button and Escape end the search and keep the '
+        'page', (tester) async {
+      final controller = GlassTabController();
+      addTearDown(controller.dispose);
+      final search = GlassSearchController();
+      addTearDown(search.dispose);
+      final rest = await openPage(tester, controller, search);
+      for (final viaEscape in [false, true]) {
+        await tester.tap(field);
+        await _settle(tester);
+        expect(close().hitTestable(), findsOneWidget, reason: '$viaEscape');
+        await tester.enterText(find.byType(EditableText), 'two');
+        await _settle(tester);
+        if (viaEscape) {
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+        } else {
+          await tester.tap(close().hitTestable());
+        }
+        await _settle(tester);
+        expect(search.isOpen, isTrue, reason: '$viaEscape');
+        expect(find.text('Search page'), findsOneWidget, reason: '$viaEscape');
+        expect(search.text, isEmpty, reason: '$viaEscape');
+        expect(fieldRect(tester), rest, reason: '$viaEscape');
+        expect(close().hitTestable(), findsNothing, reason: '$viaEscape');
+      }
+    });
+
+    testWidgets('left presented for another row, rests when the page opens '
+        'again', (tester) async {
+      final controller = GlassTabController();
+      addTearDown(controller.dispose);
+      final search = GlassSearchController();
+      addTearDown(search.dispose);
+      final rest = await openPage(tester, controller, search);
+      await tester.tap(field);
+      await _settle(tester);
+      expect(close().hitTestable(), findsOneWidget);
+      await tester.tap(
+        find.descendant(of: _sidebar, matching: find.text('One')),
+      );
+      await _settle(tester);
+      expect(search.isOpen, isFalse);
+      await tester.tap(
+        find.descendant(of: _sidebar, matching: find.text('Search')),
+      );
+      await tester.pump();
+      for (var i = 0; i < 60; i++) {
+        expect(fieldRect(tester), rest, reason: '$i');
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(search.isOpen, isTrue);
+      expect(close().hitTestable(), findsNothing);
+      expect(focused(tester), isFalse);
+    });
   });
 
   testWidgets('the tab chosen is flagged selected in the bar and in the '

@@ -47,6 +47,14 @@ class _SearchSlotState() extends State<_SearchSlot> with SearchLaw {
     _rise.addListener(_rose);
     _turned.addListener(_turn);
     returned.addListener(_back);
+    if (_page?._search case final search?) {
+      search.slot = this;
+      if (search.focused) {
+        final t = _clock.now;
+        _motion.snap(t, focused: true);
+        _rise.snap(t, 1);
+      }
+    }
   }
 
   @override
@@ -61,17 +69,27 @@ class _SearchSlotState() extends State<_SearchSlot> with SearchLaw {
     _turned.removeListener(_turn);
     returned.removeListener(_back);
     _keyboard?.removeListener(_keyboardMoved);
-    if (_page case final page?) {
-      page._search?.searching?.value = 0;
-      widget.bar.searchGone(page);
+    final page = _page;
+    if (page?._search case final search? when identical(search.slot, this)) {
+      search
+        ..slot = null
+        ..end = null;
+      if (!widget.item.controller.isOpen) {
+        search.searching?.value = 0;
+        widget.bar.searchGone(page!);
+      }
     }
     super.dispose();
   }
 
   // Gives the page's search what the bar asks of the field's: how far the
-  // navigation bar rises, and the end its close button calls.
+  // navigation bar rises, and the end its close button calls. An open
+  // search outlives its field: built again, the field starts where it
+  // stands ([_Bar.standAsControlled]).
   void _attach() {
-    _page?._search?.end = _end;
+    _page?._search
+      ?..slot = this
+      ..end = _end;
     _rose();
   }
 

@@ -816,11 +816,13 @@ final class GlassBarHost {
     link._toolbar = items;
     link._toolbarLook = look;
     link._toolbarDeclarer = by;
-    if (items?.any((entry) => entry is GlassBarSearchItem) ?? false) {
+    if (items?.whereType<GlassBarSearchItem>().firstOrNull case final item?) {
       (link._search ??= _PageSearch())
         ..closeLabel = closeLabel
-        ..searching = searching;
+        ..searching = searching
+        ..controller = item.controller;
     } else {
+      link._search?.searching?.value = 0;
       link._search = null;
     }
     final same =

@@ -18,6 +18,9 @@ import 'package:flutter/widgets.dart';
 @internal
 class const StackedSearch({
   required final Widget field,
+  // Whether a container gave [field] (GlassSearchSupplement): its search
+  // controller says that the page shows, so it only ends the search.
+  required final bool supplied,
   // How far the content has scrolled from its start.
   required final ValueListenable<double> offset,
   // How far the field rises to sit under the status bar.
@@ -69,16 +72,19 @@ class _StackedSearchState() extends State<StackedSearch> with SearchLaw {
   @override
   void end(double t) => _motion.dismiss(t);
 
+  GlassSearchController? get _controller => switch (widget.field) {
+    GlassSearchField(:final GlassSearchController controller) => controller,
+    _ => null,
+  };
+
   @override
   Widget build(BuildContext context) => SizedBox(
     height: GlassNavigationBar.searchFieldHeight,
     child: SearchHost(
       law: this,
       field: widget.field,
-      controller: switch (widget.field) {
-        GlassSearchField(:final GlassSearchController controller) => controller,
-        _ => null,
-      },
+      controller: widget.supplied ? null : _controller,
+      closedBy: widget.supplied ? _controller : null,
       fieldHeight: StackedSearchMetrics.fieldHeight,
       fieldGlass: _glass,
       builder: (context, parts) => _StackedLayout(
