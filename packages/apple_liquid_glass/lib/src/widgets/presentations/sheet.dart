@@ -18,6 +18,7 @@ import 'package:liquid_glass_renderer/painting.dart';
 
 part 'package:apple_liquid_glass/src/widgets/presentations/sheet.style.g.dart';
 part 'package:apple_liquid_glass/src/widgets/presentations/sheet_detents.dart';
+part 'package:apple_liquid_glass/src/widgets/presentations/sheet_parts.dart';
 part 'package:apple_liquid_glass/src/widgets/presentations/sheet_placement.dart';
 part 'package:apple_liquid_glass/src/widgets/presentations/sheet_render.dart';
 part 'package:apple_liquid_glass/src/widgets/presentations/sheet_scroll.dart';
@@ -78,9 +79,72 @@ class const GlassSheetStyle({
   /// From UIKit's code: its table of sizes, taken 20 points taller as the 11
   /// and 13 inch iPads draw it on the iOS 27.2 simulator.
   final Size? formSize,
+
+  /// Builds the sheet's background in place of [GlassSheetBackground]: the
+  /// glass it floats on and the fill it docks into.
+  ///
+  /// It runs when the sheet's placement or look changes, not as the sheet
+  /// moves: the outline and the fill reach it as listenables in its
+  /// details. It runs below the sheet, so [GlassSheet.of] inside it
+  /// rebuilds it alone when the detent changes, as a background that
+  /// differs by detent needs. The sheet's content reads glass or fill by
+  /// the details' fill, whatever the builder draws.
+  ///
+  /// Null leaves it to the theme's builder, then [GlassSheetBackground].
+  final GlassSheetBackgroundBuilder? backgroundBuilder,
+
+  /// Builds what the grabber band at the sheet's top draws in place of
+  /// [GlassSheetGrabber].
+  ///
+  /// The sheet keeps the band around what it draws: its place, its 44
+  /// point target, its semantics and the steps through the detents a tap,
+  /// a key or a screen reader takes. Screen readers read the band, not what
+  /// the builder draws. What it returns lays out loosely
+  /// below the band's top 6 points, centered, in at most 60 by 38 points;
+  /// a little taller on a sheet that hangs from the bottom edge, whose band
+  /// grows to stay 44 points tall on screen as the sheet scales down at its
+  /// smaller detents. It runs where the band shows:
+  /// a sheet with a drag handle or more than one detent, never a form
+  /// sheet's card or a sheet that covers the window; and again only when
+  /// the detent, the detents, the drag handle or the look change.
+  ///
+  /// Null leaves it to the theme's builder, then [GlassSheetGrabber].
+  final GlassSheetGrabberBuilder? grabberBuilder,
 }) extends GlassStyle<GlassSheetStyle> with _$GlassSheetStyle {
   /// Creates a style.
   this;
+}
+
+/// Package-internal members of [GlassSheetStyle].
+@internal
+extension GlassSheetStyleInternal on GlassSheetStyle {
+  /// [style] over the theme's style over the defaults at [context], with
+  /// the background and the drag handle colors set and resolved.
+  ///
+  /// The other fields keep null as their default: a null text style leaves
+  /// the content's own, a null corner radius UIKit's and a null form size
+  /// the measured card. A style this returned comes back as it is.
+  static GlassSheetStyle resolve(BuildContext context, GlassSheetStyle? style) {
+    if (style != null && (_resolved[style] ?? false)) return style;
+    Color resolved(Color color) =>
+        GlassDynamicColor.plain(GlassDynamicColor.resolve(color, context));
+    final look = GlassTheme.resolveStyle(
+      context,
+      style,
+      const GlassSheetStyle(
+        backgroundColor: GlassColors.systemBackground,
+        dragHandleColor: _Colors.grabber,
+      ),
+    );
+    final result = look.copyWith(
+      backgroundColor: resolved(look.backgroundColor!),
+      dragHandleColor: resolved(look.dragHandleColor!),
+    );
+    _resolved[result] = true;
+    return result;
+  }
+
+  static final _resolved = Expando<bool>('resolved sheet style');
 }
 
 /// Shows an iOS 27 sheet over the page and completes with the result it
@@ -450,10 +514,7 @@ class const _SheetSpec({
   required final String? restorationId,
   required final GlassSheetSizing sizing,
   required final GlassSheetPlacement placement,
-}) {
-  GlassSheetStyle lookOf(BuildContext context) =>
-      GlassTheme.resolveStyle(context, style, const GlassSheetStyle());
-}
+}) {}
 
 /// What a sheet's content can do with its sheet.
 ///
