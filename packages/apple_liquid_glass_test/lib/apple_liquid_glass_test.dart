@@ -15,6 +15,10 @@
 ///   play, given as a `MotionHapticScope`'s player around the app.
 /// - `GlassTestKeyboard` and `GlassKeyboardTester`: a software keyboard a
 ///   test raises, drags and lowers, given as `GlassScope.keyboardReader`.
+/// - `GlassAccessibilitySetting` and `GlassAccessibilitySettings`: the
+///   Dynamic Type sizes and accessibility traits iOS offers, one row each,
+///   and `GlassAccessibilitySetting.wrap`, which applies one inside the
+///   shell a test pumps.
 ///
 /// Add it to `dev_dependencies` beside `flutter_test`. The motion clock is
 /// the process's: reset it before each test, or values still moving and
