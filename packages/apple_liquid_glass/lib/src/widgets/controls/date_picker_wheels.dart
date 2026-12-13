@@ -16,7 +16,7 @@ Widget _wheel({
   required ValueChanged<int>? onChanged,
   required String label,
   required BuildContext context,
-  ValueChanged<int>? onWrapped,
+  void Function(int row, int laps)? onRowChanged,
   bool looping = true,
   bool animatesValue = false,
   AlignmentGeometry alignment = Alignment.center,
@@ -29,7 +29,7 @@ Widget _wheel({
     count: count,
     value: value,
     onChanged: onChanged,
-    onWrapped: onWrapped,
+    onRowChanged: onRowChanged,
     looping: looping,
     animatesValue: animatesValue,
     cylinder: geometry.cylinder,
@@ -40,7 +40,7 @@ Widget _wheel({
     rowLabel: text,
     selectionBuilder: (context, selection) => glassPickerHighlight(
       look.highlightsAt(context),
-      states: selection.states,
+      states: selection.statesListenable,
       child: const SizedBox.expand(),
     ),
     rowBuilder: (context, row) => Padding(

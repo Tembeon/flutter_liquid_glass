@@ -3,9 +3,10 @@ part of 'date_picker.dart';
 class _TimeWheelsState() extends State<GlassTimePicker> {
   late int _hour = _bounded(widget.value).hour;
   late int _minute = _rounded(_bounded(widget.value).minute);
-  late (int, int) _emitted;
+  // Whether a time was reported since the widget last changed: the answer,
+  // the same time, a bounded one or none, is what the wheels show next.
+  bool _asked = false;
   bool? _twentyFourShown;
-  int _hourLaps = 0;
   bool _meridiemSteps = false;
 
   bool get _twentyFour => use24HourFormatAt(context, widget.use24HourFormat);
@@ -18,16 +19,13 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
   int _rounded(int minute) => minute - minute % _step;
 
   @override
-  void initState() {
-    super.initState();
-    _emitted = (_hour, _minute);
-  }
-
-  @override
   void didUpdateWidget(GlassTimePicker oldWidget) {
     super.didUpdateWidget(oldWidget);
     final reformatted = _formatChanged();
-    if (reformatted ||
+    final asked = _asked;
+    _asked = false;
+    if (asked ||
+        reformatted ||
         widget.value != oldWidget.value ||
         widget.minuteInterval != oldWidget.minuteInterval ||
         widget.minimumDate != oldWidget.minimumDate ||
@@ -57,18 +55,16 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
     if (value.hour != _hour) _meridiemSteps = false;
     _hour = value.hour;
     _minute = _rounded(value.minute);
-    _emitted = (_hour, _minute);
   }
 
-  bool _settled(ScrollEndNotification notification) {
-    if (_emitted != (_hour, _minute)) {
-      _emitted = (_hour, _minute);
-      final v = widget.value;
-      widget.onChanged?.call(
-        _bounded(DateTime(v.year, v.month, v.day, _hour, _minute)),
-      );
-    }
-    return false;
+  void _rested(int _) {
+    final shown = _bounded(widget.value);
+    if (_hour == shown.hour && _minute == _rounded(shown.minute)) return;
+    _asked = true;
+    final v = widget.value;
+    widget.onChanged?.call(
+      _bounded(DateTime(v.year, v.month, v.day, _hour, _minute)),
+    );
   }
 
   String _hourText(int h) {
@@ -76,9 +72,7 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
     return '${h == 0 ? 12 : h}';
   }
 
-  void _hourChanged(int row) {
-    final laps = _hourLaps;
-    _hourLaps = 0;
+  void _hourArrived(int row, int laps) {
     final pm = laps.isOdd != _pm;
     setState(() {
       _meridiemSteps = pm != _pm;
@@ -86,9 +80,10 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
     });
   }
 
-  void _minuteChanged(int row) => setState(() => _minute = row * _step);
+  void _minuteArrived(int row, int laps) =>
+      setState(() => _minute = row * _step);
 
-  void _meridiemChanged(int row) {
+  void _meridiemArrived(int row, int laps) {
     final pm = row == 1;
     if (pm == _pm) return;
     setState(() => _hour = _hour % 12 + (pm ? 12 : 0));
@@ -145,8 +140,8 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
                       padding: EdgeInsets.only(
                         right: twelve ? _WheelMetrics.hour12End : 0,
                       ),
-                      onChanged: _enabled ? _hourChanged : null,
-                      onWrapped: (laps) => _hourLaps = laps,
+                      onChanged: _enabled ? _rested : null,
+                      onRowChanged: _hourArrived,
                       rowsKey: _twentyFour,
                       context: context,
                     ),
@@ -160,7 +155,8 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
                       text: (int i) => _two(i * _step),
                       value: _minute ~/ _step,
                       label: loc.minuteLabel,
-                      onChanged: _enabled ? _minuteChanged : null,
+                      onChanged: _enabled ? _rested : null,
+                      onRowChanged: _minuteArrived,
                       rowsKey: _step,
                       context: context,
                     ),
@@ -183,7 +179,8 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
                         padding: const EdgeInsets.only(
                           left: _WheelMetrics.meridiemStart,
                         ),
-                        onChanged: _enabled ? _meridiemChanged : null,
+                        onChanged: _enabled ? _rested : null,
+                        onRowChanged: _meridiemArrived,
                         rowsKey: loc,
                         context: context,
                       ),
@@ -199,12 +196,7 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
       style: look.labelStyle(context, GlassTextScale.fixed(context)),
       child: SizedBox.fromSize(
         size: DatePickerMotion.timeSize,
-        child: _enabled
-            ? NotificationListener<ScrollEndNotification>(
-                onNotification: _settled,
-                child: wheels,
-              )
-            : AbsorbPointer(child: wheels),
+        child: AbsorbPointer(absorbing: !_enabled, child: wheels),
       ),
     );
   }

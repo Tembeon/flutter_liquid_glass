@@ -78,7 +78,9 @@ class const GlassCountDownPicker({
 class _CountDownState() extends State<GlassCountDownPicker> {
   late int _hours;
   late int _minutes;
-  late (int, int) _emitted;
+  // Whether a duration was reported since the widget last changed: the
+  // answer, the same duration or none, is what the wheels show next.
+  bool _asked = false;
 
   int get _step => widget.minuteInterval;
 
@@ -91,7 +93,10 @@ class _CountDownState() extends State<GlassCountDownPicker> {
   @override
   void didUpdateWidget(GlassCountDownPicker oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.value != oldWidget.value ||
+    final asked = _asked;
+    _asked = false;
+    if (asked ||
+        widget.value != oldWidget.value ||
         widget.minuteInterval != oldWidget.minuteInterval) {
       _sync();
     }
@@ -104,16 +109,17 @@ class _CountDownState() extends State<GlassCountDownPicker> {
     );
     _hours = shown.inHours;
     _minutes = shown.inMinutes % 60;
-    _emitted = (_hours, _minutes);
   }
 
-  bool _settled(ScrollEndNotification notification) {
+  void _rested(int _) {
     if (_hours == 0 && _minutes == 0) setState(() => _minutes = _step);
-    if (_emitted != (_hours, _minutes)) {
-      _emitted = (_hours, _minutes);
-      widget.onChanged?.call(Duration(hours: _hours, minutes: _minutes));
-    }
-    return false;
+    final shown = GlassCountDownPicker.shownFor(
+      widget.value,
+      minuteInterval: _step,
+    );
+    if (_hours == shown.inHours && _minutes == shown.inMinutes % 60) return;
+    _asked = true;
+    widget.onChanged?.call(Duration(hours: _hours, minutes: _minutes));
   }
 
   @override
@@ -138,7 +144,7 @@ class _CountDownState() extends State<GlassCountDownPicker> {
       required bool looping,
       required String Function(int) text,
       required String label,
-      required ValueChanged<int> onChanged,
+      required void Function(int row, int laps) onRowChanged,
     }) => PositionedDirectional(
       start: start,
       width: end - start,
@@ -155,7 +161,8 @@ class _CountDownState() extends State<GlassCountDownPicker> {
         label: label,
         alignment: AlignmentDirectional.centerEnd,
         padding: EdgeInsetsDirectional.only(end: end - digitsEnd),
-        onChanged: enabled ? onChanged : null,
+        onChanged: enabled ? _rested : null,
+        onRowChanged: onRowChanged,
         context: context,
       ),
     );
@@ -175,59 +182,56 @@ class _CountDownState() extends State<GlassCountDownPicker> {
       style: look.labelStyle(context, fixed),
       child: SizedBox.fromSize(
         size: GlassCountDownPicker.size,
-        child: NotificationListener<ScrollEndNotification>(
-          onNotification: _settled,
-          child: Stack(
-            alignment: Alignment.center,
-            clipBehavior: Clip.none,
-            children: [
-              Positioned(
-                left: 0,
-                right: 0,
-                height: _MonthYearMetrics.band,
-                child: _wheelBand(look),
-              ),
-              Positioned.fill(
-                child: ShaderMask(
-                  blendMode: BlendMode.dstIn,
-                  shaderCallback: geometry.fade.shade,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      column(
-                        start: 0,
-                        end: _CountDownMetrics.minutesStart,
-                        digitsEnd: _CountDownMetrics.hoursEnd,
-                        count: 24,
-                        looping: false,
-                        value: _hours,
-                        text: (int i) => '$i',
-                        label: loc.hourLabel,
-                        onChanged: (int row) => setState(() => _hours = row),
-                      ),
-                      column(
-                        start: _CountDownMetrics.minutesStart,
-                        end: _CountDownMetrics.minutesColumnEnd,
-                        digitsEnd: _CountDownMetrics.minutesEnd,
-                        count: 60 ~/ _step,
-                        looping: true,
-                        value: _minutes ~/ _step,
-                        text: (int i) => '${i * _step}',
-                        label: loc.minuteLabel,
-                        onChanged: (int row) =>
-                            setState(() => _minutes = row * _step),
-                      ),
-                    ],
-                  ),
+        child: Stack(
+          alignment: Alignment.center,
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              height: _MonthYearMetrics.band,
+              child: _wheelBand(look),
+            ),
+            Positioned.fill(
+              child: ShaderMask(
+                blendMode: BlendMode.dstIn,
+                shaderCallback: geometry.fade.shade,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    column(
+                      start: 0,
+                      end: _CountDownMetrics.minutesStart,
+                      digitsEnd: _CountDownMetrics.hoursEnd,
+                      count: 24,
+                      looping: false,
+                      value: _hours,
+                      text: (int i) => '$i',
+                      label: loc.hourLabel,
+                      onRowChanged: (row, laps) => setState(() => _hours = row),
+                    ),
+                    column(
+                      start: _CountDownMetrics.minutesStart,
+                      end: _CountDownMetrics.minutesColumnEnd,
+                      digitsEnd: _CountDownMetrics.minutesEnd,
+                      count: 60 ~/ _step,
+                      looping: true,
+                      value: _minutes ~/ _step,
+                      text: (int i) => '${i * _step}',
+                      label: loc.minuteLabel,
+                      onRowChanged: (row, laps) =>
+                          setState(() => _minutes = row * _step),
+                    ),
+                  ],
                 ),
               ),
-              units(
-                _CountDownMetrics.hoursUnit,
-                loc.countDownHoursUnit(_hours),
-              ),
-              units(_CountDownMetrics.minutesUnit, loc.countDownMinutesUnit),
-            ],
-          ),
+            ),
+            units(
+              _CountDownMetrics.hoursUnit,
+              loc.countDownHoursUnit(_hours),
+            ),
+            units(_CountDownMetrics.minutesUnit, loc.countDownMinutesUnit),
+          ],
         ),
       ),
     );

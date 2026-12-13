@@ -1091,9 +1091,9 @@ final List<Entry> registry = [
           onChanged: enabled ? set : null,
           rowBuilder: (context, row) => Center(child: Text('$row')),
           selectionBuilder: (context, selection) => ListenableBuilder(
-            listenable: selection.states,
+            listenable: selection.statesListenable,
             builder: (context, _) {
-              probe.states = selection.states.value;
+              probe.states = selection.statesListenable.value;
               return const SizedBox.expand();
             },
           ),

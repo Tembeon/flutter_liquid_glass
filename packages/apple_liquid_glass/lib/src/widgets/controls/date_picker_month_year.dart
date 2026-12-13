@@ -105,7 +105,9 @@ class _MonthYearWheelsState() extends State<_MonthYearWheels> {
   static const _years = 9999;
   late int _month;
   late int _year;
-  late (int, int) _emitted;
+  // Whether a month was reported since the widget last changed: the answer,
+  // the same month, a clamped one or none, is what the wheels show next.
+  bool _asked = false;
 
   @override
   void initState() {
@@ -116,22 +118,21 @@ class _MonthYearWheelsState() extends State<_MonthYearWheels> {
   @override
   void didUpdateWidget(_MonthYearWheels oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final month = _details.month;
-    if ((month.year, month.month) != _emitted) _sync();
+    final asked = _asked;
+    _asked = false;
+    if (asked || _details.month != oldWidget.details.month) _sync();
   }
 
   void _sync() {
     _month = _details.month.month;
     _year = _details.month.year.clamp(1, _years);
-    _emitted = (_year, _month);
   }
 
-  bool _settled(ScrollEndNotification notification) {
-    if (_emitted != (_year, _month)) {
-      _emitted = (_year, _month);
-      _details.onChanged(_year, _month);
-    }
-    return false;
+  void _rested(int _) {
+    final shown = _details.month;
+    if (_year == shown.year && _month == shown.month) return;
+    _asked = true;
+    _details.onChanged(_year, _month);
   }
 
   @override
@@ -139,74 +140,71 @@ class _MonthYearWheelsState() extends State<_MonthYearWheels> {
     final look = widget.look;
     final loc = GlassLocalizations.of(context);
     const geometry = _MonthYearMetrics.geometry;
-    return NotificationListener<ScrollEndNotification>(
-      onNotification: _settled,
-      child: Stack(
-        alignment: Alignment.center,
-        clipBehavior: Clip.none,
-        children: [
-          Positioned(
-            left: 0,
-            right: 0,
-            height: _MonthYearMetrics.band,
-            child: _wheelBand(look),
-          ),
-          Positioned.fill(
-            child: ShaderMask(
-              blendMode: BlendMode.dstIn,
-              shaderCallback: geometry.fade.shade,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  PositionedDirectional(
-                    start: _MonthYearMetrics.monthColumn.left,
-                    width: _MonthYearMetrics.monthColumn.width,
-                    top: 0,
-                    bottom: 0,
-                    child: _wheel(
-                      geometry: geometry,
-                      look: look,
-                      count: 12,
-                      animatesValue: true,
-                      text: (int i) => loc.monthName(i + 1),
-                      value: _month - 1,
-                      label: loc.monthLabel,
-                      alignment: AlignmentDirectional.centerStart,
-                      padding: const EdgeInsetsDirectional.only(
-                        start: _MonthYearMetrics.monthStart,
-                      ),
-                      onChanged: !widget.enabled
-                          ? null
-                          : (int row) => setState(() => _month = row + 1),
-                      context: context,
+    return Stack(
+      alignment: Alignment.center,
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          left: 0,
+          right: 0,
+          height: _MonthYearMetrics.band,
+          child: _wheelBand(look),
+        ),
+        Positioned.fill(
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: geometry.fade.shade,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                PositionedDirectional(
+                  start: _MonthYearMetrics.monthColumn.left,
+                  width: _MonthYearMetrics.monthColumn.width,
+                  top: 0,
+                  bottom: 0,
+                  child: _wheel(
+                    geometry: geometry,
+                    look: look,
+                    count: 12,
+                    animatesValue: true,
+                    text: (int i) => loc.monthName(i + 1),
+                    value: _month - 1,
+                    label: loc.monthLabel,
+                    alignment: AlignmentDirectional.centerStart,
+                    padding: const EdgeInsetsDirectional.only(
+                      start: _MonthYearMetrics.monthStart,
                     ),
+                    onChanged: widget.enabled ? _rested : null,
+                    onRowChanged: (row, laps) =>
+                        setState(() => _month = row + 1),
+                    context: context,
                   ),
-                  PositionedDirectional(
-                    start: _MonthYearMetrics.yearColumn.left,
-                    width: _MonthYearMetrics.yearColumn.width,
-                    top: 0,
-                    bottom: 0,
-                    child: _wheel(
-                      geometry: geometry,
-                      look: look,
-                      count: _years,
-                      looping: false,
-                      animatesValue: true,
-                      text: (int i) => '${i + 1}',
-                      value: _year - 1,
-                      label: loc.yearLabel,
-                      onChanged: !widget.enabled
-                          ? null
-                          : (int row) => setState(() => _year = row + 1),
-                      context: context,
-                    ),
+                ),
+                PositionedDirectional(
+                  start: _MonthYearMetrics.yearColumn.left,
+                  width: _MonthYearMetrics.yearColumn.width,
+                  top: 0,
+                  bottom: 0,
+                  child: _wheel(
+                    geometry: geometry,
+                    look: look,
+                    count: _years,
+                    looping: false,
+                    animatesValue: true,
+                    text: (int i) => '${i + 1}',
+                    value: _year - 1,
+                    label: loc.yearLabel,
+                    onChanged: widget.enabled ? _rested : null,
+                    onRowChanged: (row, laps) =>
+                        setState(() => _year = row + 1),
+                    context: context,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

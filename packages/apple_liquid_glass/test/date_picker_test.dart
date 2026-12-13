@@ -1099,6 +1099,72 @@ void main() {
     });
   });
 
+  group('GlassTimePicker turned by a finger', () {
+    Future<List<DateTime>> pumpTime(WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(402, 874));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      final changes = <DateTime>[];
+      var value = DateTime(2026, 10, 3, 9, 41);
+      await tester.pumpWidget(
+        StatefulBuilder(
+          builder: (context, setState) => _App(
+            home: Center(
+              child: GlassTimePicker(
+                value: value,
+                use24HourFormat: false,
+                onChanged: (next) {
+                  changes.add(next);
+                  setState(() => value = next);
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      return changes;
+    }
+
+    Future<void> settle(WidgetTester tester) => tester.pumpAndSettle(
+      const Duration(milliseconds: 100),
+      EnginePhase.sendSemanticsUpdate,
+      const Duration(seconds: 10),
+    );
+
+    testWidgets('a full lap of the hour wheel reports once, the day period '
+        'turned', (tester) async {
+      final changes = await pumpTime(tester);
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('9').last),
+      );
+      for (var i = 0; i < 24; i++) {
+        await gesture.moveBy(const Offset(0, -32.4 / 2));
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+      await tester.pump(const Duration(milliseconds: 300));
+      await gesture.up();
+      await settle(tester);
+      expect(changes, [DateTime(2026, 10, 3, 21, 41)]);
+    });
+
+    testWidgets('a turn that comes back to its hour reports nothing', (
+      tester,
+    ) async {
+      final changes = await pumpTime(tester);
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('9').last),
+      );
+      for (final dy in [-32.4, -32.4, 32.4, 32.4]) {
+        await gesture.moveBy(Offset(0, dy));
+        await tester.pump(const Duration(milliseconds: 60));
+      }
+      await tester.pump(const Duration(milliseconds: 300));
+      await gesture.up();
+      await settle(tester);
+      expect(changes, isEmpty);
+    });
+  });
+
   group('GlassTimePicker with a value the app sets', () {
     testWidgets('an hour across noon jumps the AM/PM wheel', (tester) async {
       await tester.binding.setSurfaceSize(const Size(402, 874));

@@ -380,3 +380,24 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'GlassTabBarMetrics'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-13
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      getter: 'states'
+      inClass: 'GlassWheelSelectionDetails'
+    changes:
+      - kind: 'rename'
+        newName: 'statesListenable'
+
+  - title: "Rename to 'statesListenable'"
+    date: 2026-12-13
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassWheelSelectionDetails'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'states'
+        newName: 'statesListenable'

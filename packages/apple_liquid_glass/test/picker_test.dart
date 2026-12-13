@@ -126,7 +126,7 @@ void main() {
     );
     await tester.drag(find.text('Four'), const Offset(0, -64));
     await tester.pumpAndSettle();
-    expect(picked, isNotEmpty);
+    expect(picked, hasLength(1));
     expect(value, greaterThan(4));
 
     await tester.pumpWidget(

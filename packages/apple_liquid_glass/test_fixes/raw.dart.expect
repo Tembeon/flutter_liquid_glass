@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 Widget slider(RawGlassSlider child) {
@@ -9,3 +10,10 @@ Widget slider(RawGlassSlider child) {
 Size switchSize(RawGlassSwitch control) => GlassSwitchMetrics.ios.trackSize;
 
 Size stepperSize(RawGlassStepper control) => GlassStepperMetrics.ios.size;
+
+Object? wheelStates(GlassWheelSelectionDetails details) =>
+    details.statesListenable;
+
+GlassWheelSelectionDetails wheelDetails(
+  ValueListenable<Set<WidgetState>> states,
+) => GlassWheelSelectionDetails(statesListenable: states);

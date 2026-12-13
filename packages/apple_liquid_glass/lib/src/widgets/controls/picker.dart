@@ -57,6 +57,10 @@ final class GlassPickerColumn {
     this.onChanged,
     this.looping = false,
     this.semanticLabel,
+    this.statesController,
+    this.focusNode,
+    this.autofocus = false,
+    this.scrollController,
   }) : _count = null,
        _itemBuilder = null,
        _rowLabel = null;
@@ -72,6 +76,10 @@ final class GlassPickerColumn {
     this.onChanged,
     this.looping = false,
     this.semanticLabel,
+    this.statesController,
+    this.focusNode,
+    this.autofocus = false,
+    this.scrollController,
   }) : titles = null;
 
   /// The rows' titles, or null for a wheel of built rows.
@@ -84,7 +92,8 @@ final class GlassPickerColumn {
   /// The selected row.
   final int value;
 
-  /// Called with the row the wheel comes to rest on as the user turns it;
+  /// Called with the row the wheel rests on once the user's turn ends on
+  /// another row, as UIKit calls `pickerView(_:didSelectRow:inComponent:)`;
   /// null leaves the wheel still.
   final ValueChanged<int>? onChanged;
 
@@ -93,6 +102,20 @@ final class GlassPickerColumn {
 
   /// What screen readers call the wheel.
   final String? semanticLabel;
+
+  /// Where the wheel publishes its states, or null for its own; see
+  /// [RawGlassWheel.statesController].
+  final WidgetStatesController? statesController;
+
+  /// The wheel's focus node, or null for its own.
+  final FocusNode? focusNode;
+
+  /// Whether the wheel takes focus when it first appears.
+  final bool autofocus;
+
+  /// The wheel's scroll position, or null for its own; see
+  /// [RawGlassWheel.scrollController].
+  final FixedExtentScrollController? scrollController;
 
   /// How many rows the wheel has.
   int get count => titles?.length ?? _count!;
@@ -166,19 +189,17 @@ class const GlassPicker({
     final look = GlassTheme.resolveStyle(
       context,
       style,
-      const GlassPickerStyle(),
+      GlassPickerStyle(
+        bandColor: GlassColors.quaternarySystemFill,
+        textStyle: TextStyle(
+          fontSize: WheelLook.titleSize,
+          color: GlassTheme.colorsOf(context).label,
+        ),
+      ),
     );
-    final band = GlassDynamicColor.resolve(
-      look.bandColor ?? GlassColors.quaternarySystemFill,
-      context,
-    );
+    final band = GlassDynamicColor.resolve(look.bandColor!, context);
     final scale = GlassTextScale.fixed(context);
-    final text = scale.resolve(
-      TextStyle(
-        fontSize: WheelLook.titleSize,
-        color: GlassTheme.colorsOf(context).label,
-      ).merge(look.textStyle),
-    );
+    final text = scale.resolve(look.textStyle!);
     final highlights = GlassHighlightLook.of(
       context,
       focusColor: look.focusColor,
@@ -270,9 +291,13 @@ class const GlassPicker({
       rowsKey: titles == null ? null : (titles, text),
       semanticLabel: column.semanticLabel,
       rowLabel: titles == null ? column._rowLabel : (row) => titles[row],
+      statesController: column.statesController,
+      focusNode: column.focusNode,
+      autofocus: column.autofocus,
+      scrollController: column.scrollController,
       selectionBuilder: (context, selection) => glassPickerHighlight(
         highlights,
-        states: selection.states,
+        states: selection.statesListenable,
         child: const SizedBox.expand(),
       ),
       rowBuilder: (context, row) => Padding(

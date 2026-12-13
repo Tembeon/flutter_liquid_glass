@@ -3544,6 +3544,10 @@ final class GlassPickerColumn
     void Function(int)? onChanged,
     bool looping = ...,
     String? semanticLabel,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
+    bool autofocus = ...,
+    FixedExtentScrollController? scrollController,
   })
   const GlassPickerColumn({
     required List<String> titles,
@@ -3551,11 +3555,19 @@ final class GlassPickerColumn
     void Function(int)? onChanged,
     bool looping = ...,
     String? semanticLabel,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
+    bool autofocus = ...,
+    FixedExtentScrollController? scrollController,
   })
+  final bool autofocus
   int get count
+  final FocusNode? focusNode
   final bool looping
   final void Function(int)? onChanged
+  final FixedExtentScrollController? scrollController
   final String? semanticLabel
+  final WidgetStatesController? statesController
   final List<String>? titles
   final int value
 final class GlassPickerCylinder
@@ -6821,9 +6833,9 @@ typedef GlassWheelRowBuilder = Widget Function(BuildContext, int)
 typedef GlassWheelSelectionBuilder = Widget Function(BuildContext, GlassWheelSelectionDetails)
 final class GlassWheelSelectionDetails
   const GlassWheelSelectionDetails({
-    required ValueListenable<Set<WidgetState>> states,
+    required ValueListenable<Set<WidgetState>> statesListenable,
   })
-  final ValueListenable<Set<WidgetState>> states
+  final ValueListenable<Set<WidgetState>> statesListenable
 final class GlassWidthRange
   const GlassWidthRange({
     required double minimum,
@@ -9633,7 +9645,7 @@ class RawGlassWheel extends StatefulWidget
     required Widget Function(BuildContext, int) rowBuilder,
     GlassPickerCylinder cylinder = ...,
     bool looping = ...,
-    void Function(int)? onWrapped,
+    void Function(int, int)? onRowChanged,
     double magnification = ...,
     double overAndUnderCenterOpacity = ...,
     Object? rowsKey,
@@ -9644,6 +9656,7 @@ class RawGlassWheel extends StatefulWidget
     WidgetStatesController? statesController,
     FocusNode? focusNode,
     bool autofocus = ...,
+    FixedExtentScrollController? scrollController,
     Key? key,
   })
   final bool animatesValue
@@ -9654,11 +9667,12 @@ class RawGlassWheel extends StatefulWidget
   final bool looping
   final double magnification
   final void Function(int)? onChanged
-  final void Function(int)? onWrapped
+  final void Function(int, int)? onRowChanged
   final double overAndUnderCenterOpacity
   final Widget Function(BuildContext, int) rowBuilder
   final String Function(int)? rowLabel
   final Object? rowsKey
+  final FixedExtentScrollController? scrollController
   final Widget Function(BuildContext, GlassWheelSelectionDetails)? selectionBuilder
   final String? semanticLabel
   final WidgetStatesController? statesController
