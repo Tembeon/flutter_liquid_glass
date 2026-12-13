@@ -522,9 +522,32 @@ final class const GlassTextScale._(
     required TextDirection textDirection,
     int? maxLines,
     double maxWidth = double.infinity,
+  }) => measureSpan(
+    TextSpan(text: text),
+    style,
+    textDirection: textDirection,
+    maxLines: maxLines,
+    maxWidth: maxWidth,
+  );
+
+  /// The size of [span] under [style], resolved as [resolve] does, laid out
+  /// at this scale within [maxWidth], and the number of lines it takes: a
+  /// `Text.rich` label measured as it draws.
+  ///
+  /// The span holds text alone; a [PlaceholderSpan] has no size to lay out.
+  ({Size size, int lines}) measureSpan(
+    InlineSpan span,
+    TextStyle style, {
+    required TextDirection textDirection,
+    int? maxLines,
+    double maxWidth = double.infinity,
   }) {
+    assert(
+      span.visitChildren((child) => child is! PlaceholderSpan),
+      'measureSpan lays out text alone, not a PlaceholderSpan.',
+    );
     final painter = TextPainter(
-      text: TextSpan(text: text, style: resolve(style)),
+      text: TextSpan(style: resolve(style), children: [span]),
       textDirection: textDirection,
       textScaler: scaler,
       maxLines: maxLines,

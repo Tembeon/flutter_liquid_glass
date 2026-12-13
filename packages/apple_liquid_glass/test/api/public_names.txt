@@ -49,7 +49,14 @@ GlassActivityIndicatorDetails
 GlassActivityIndicatorSize
 GlassActivityIndicatorSpokes
 GlassActivityIndicatorStyle
+GlassAlert
 GlassAlertAction
+GlassAlertActions
+GlassAlertBuilder
+GlassAlertDetails
+GlassAlertFields
+GlassAlertForm
+GlassAlertMetrics
 GlassAlertStyle
 GlassAlertTextField
 GlassAnchor

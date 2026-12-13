@@ -52,7 +52,6 @@ final class AlertMotion extends PresentedProgress
   AlertMotion({MotionClock? clock})
   double get dimming
   MotionPose get pose
-  static const double width
   overrides: needsFullFrameRate, open
 final class AppearSymbolEffect extends SymbolEffect
   const AppearSymbolEffect()
@@ -375,6 +374,27 @@ class GlassActivityIndicatorStyle extends GlassStyle<GlassActivityIndicatorStyle
     Widget Function(BuildContext, GlassActivityIndicatorDetails)? builder,
   })
   overrides: ==, debugFillProperties, hashCode, lerp, merge
+class GlassAlert extends StatefulWidget
+  const GlassAlert({
+    required List<GlassAlertAction> actions,
+    required void Function(GlassAlertAction) onChosen,
+    Widget? title,
+    Widget? message,
+    List<GlassAlertTextField> textFields = ...,
+    GlassAlertForm form = ...,
+    GlassAlertStyle? style,
+    MotionSelection<double>? opacity,
+    Key? key,
+  })
+  final List<GlassAlertAction> actions
+  final GlassAlertForm form
+  final Widget? message
+  final void Function(GlassAlertAction) onChosen
+  final MotionSelection<double>? opacity
+  final GlassAlertStyle? style
+  final List<GlassAlertTextField> textFields
+  final Widget? title
+  overrides: createState
 class GlassAlertAction
   const GlassAlertAction.cancel({
     required Widget child,
@@ -405,6 +425,108 @@ class GlassAlertAction
   bool get isDestructive
   bool get isEnabled
   final void Function()? onPressed
+class GlassAlertActions extends StatefulWidget
+  const GlassAlertActions({
+    required List<GlassAlertAction> actions,
+    required void Function(GlassAlertAction) onChosen,
+    GlassAlertForm form = ...,
+    GlassAlertStyle? style,
+    Key? key,
+  })
+  final List<GlassAlertAction> actions
+  final GlassAlertForm form
+  final void Function(GlassAlertAction) onChosen
+  final GlassAlertStyle? style
+  overrides: createState
+typedef GlassAlertBuilder = Widget Function(BuildContext, GlassAlertDetails)
+final class GlassAlertDetails
+  const GlassAlertDetails({
+    required List<GlassAlertAction> actions,
+    required GlassAlertForm form,
+    required MotionSelection<double> opacity,
+    required void Function(GlassAlertAction) onChosen,
+    Widget? title,
+    Widget? message,
+    List<GlassAlertTextField> textFields = ...,
+  })
+  final List<GlassAlertAction> actions
+  final GlassAlertForm form
+  final Widget? message
+  final void Function(GlassAlertAction) onChosen
+  final MotionSelection<double> opacity
+  final List<GlassAlertTextField> textFields
+  final Widget? title
+class GlassAlertFields extends StatelessWidget
+  const GlassAlertFields({required List<GlassAlertTextField> fields, Key? key})
+  final List<GlassAlertTextField> fields
+  overrides: build
+enum GlassAlertForm
+  alert,
+  actionSheet,
+  popover,
+final class GlassAlertMetrics
+  const GlassAlertMetrics({
+    double width = ...,
+    double popoverWidth = ...,
+    double cornerRadius = ...,
+    double screenMargin = ...,
+    double safeAreaInset = ...,
+    double headerTop = ...,
+    double textInset = ...,
+    double titleGap = ...,
+    double headerBottom = ...,
+    double singleHeaderBottom = ...,
+    double buttonInset = ...,
+    double buttonHeight = ...,
+    double buttonGap = ...,
+    double buttonTextInset = ...,
+    double fieldInset = ...,
+    double fieldsTop = ...,
+    double buttonsBelowFields = ...,
+  })
+  final double buttonGap
+  final double buttonHeight
+  final double buttonInset
+  final double buttonTextInset
+  final double buttonsBelowFields
+  GlassAlertMetrics copyWith({
+    double? width,
+    double? popoverWidth,
+    double? cornerRadius,
+    double? screenMargin,
+    double? safeAreaInset,
+    double? headerTop,
+    double? textInset,
+    double? titleGap,
+    double? headerBottom,
+    double? singleHeaderBottom,
+    double? buttonInset,
+    double? buttonHeight,
+    double? buttonGap,
+    double? buttonTextInset,
+    double? fieldInset,
+    double? fieldsTop,
+    double? buttonsBelowFields,
+  })
+  final double cornerRadius
+  final double fieldInset
+  final double fieldsTop
+  final double headerBottom
+  final double headerTop
+  static const GlassAlertMetrics ios
+  static GlassAlertMetrics? lerp(
+    GlassAlertMetrics? a,
+    GlassAlertMetrics? b,
+    double t,
+  )
+  final double popoverWidth
+  final double safeAreaInset
+  final double screenMargin
+  final double singleHeaderBottom
+  final double textInset
+  final double titleGap
+  final double width
+  overrides: ==, hashCode
 class GlassAlertStyle extends GlassStyle<GlassAlertStyle>
   const GlassAlertStyle({
     TextStyle? titleTextStyle,
@@ -415,10 +537,13 @@ class GlassAlertStyle extends GlassStyle<GlassAlertStyle>
     Color? defaultActionColor,
     Color? actionFillColor,
     Color? defaultActionFillColor,
+    GlassAlertMetrics? metrics,
+    Widget Function(BuildContext, GlassAlertDetails)? builder,
   })
   final Color? actionColor
   final Color? actionFillColor
   final TextStyle? actionTextStyle
+  final Widget Function(BuildContext, GlassAlertDetails)? builder
   GlassAlertStyle copyWith({
     TextStyle? titleTextStyle,
     TextStyle? messageTextStyle,
@@ -428,16 +553,20 @@ class GlassAlertStyle extends GlassStyle<GlassAlertStyle>
     Color? defaultActionColor,
     Color? actionFillColor,
     Color? defaultActionFillColor,
+    GlassAlertMetrics? metrics,
+    Widget Function(BuildContext, GlassAlertDetails)? builder,
   })
   final Color? defaultActionColor
   final Color? defaultActionFillColor
   final Color? destructiveActionColor
   final TextStyle? messageTextStyle
+  final GlassAlertMetrics? metrics
   final TextStyle? titleTextStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
 class GlassAlertTextField
   const GlassAlertTextField({
     TextEditingController? controller,
+    FocusNode? focusNode,
     String? placeholder,
     bool obscureText = ...,
     TextInputType? keyboardType,
@@ -455,6 +584,7 @@ class GlassAlertTextField
   final Iterable<String>? autofillHints
   final TextEditingController? controller
   final bool enableSuggestions
+  final FocusNode? focusNode
   final List<TextInputFormatter>? inputFormatters
   final TextInputType? keyboardType
   final bool obscureText
@@ -5975,6 +6105,13 @@ final class GlassTextScale
     int? maxLines,
     double maxWidth = ...,
   })
+  ({int lines, Size size}) measureSpan(
+    InlineSpan span,
+    TextStyle style, {
+    required TextDirection textDirection,
+    int? maxLines,
+    double maxWidth = ...,
+  })
   TextStyle resolve(TextStyle style)
   final TextScaler scaler
   overrides: ==, hashCode
@@ -11386,6 +11523,7 @@ class FlexLaw (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension FlexLean (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef FlexValues (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FullScreenMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassAlertMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassArrangementFrames (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassArrangementLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassArrangementPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -11665,7 +11803,13 @@ class GlassActivityIndicatorDetails (see package:apple_liquid_glass/apple_liquid
 enum GlassActivityIndicatorSize (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassActivityIndicatorSpokes (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassActivityIndicatorStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassAlert (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassAlertAction (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassAlertActions (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassAlertBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassAlertDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassAlertFields (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassAlertForm (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassAlertStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassAlertTextField (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassArrangement (see package:apple_liquid_glass/apple_liquid_glass.dart)

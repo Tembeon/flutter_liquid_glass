@@ -19,7 +19,7 @@
 library;
 
 export 'src/motions/activity_motion.dart' show ActivityMotion;
-export 'src/motions/alert_motion.dart' show AlertMotion;
+export 'src/motions/alert_motion.dart' show AlertMotion, GlassAlertMetrics;
 export 'src/motions/arrangement_layout.dart'
     show
         GlassArrangementFrames,

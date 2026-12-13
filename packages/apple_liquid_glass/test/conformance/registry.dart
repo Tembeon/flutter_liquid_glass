@@ -1335,7 +1335,14 @@ final List<Entry> registry = [
   ),
   Entry(
     'showGlassAlert',
-    covers: const ['showGlassAlert', 'GlassAlertAction'],
+    covers: const [
+      'showGlassAlert',
+      'GlassAlertAction',
+      'GlassAlert',
+      'GlassAlertActions',
+      'GlassAlertFields',
+      'GlassAlertDetails',
+    ],
     kind: Kind.overlay,
     dismissible: false,
     marker: find.text(overlayText),

@@ -26,6 +26,8 @@ mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
       actionFillColor: self.actionFillColor ?? other.actionFillColor,
       defaultActionFillColor:
           self.defaultActionFillColor ?? other.defaultActionFillColor,
+      metrics: self.metrics ?? other.metrics,
+      builder: self.builder ?? other.builder,
     );
   }
 
@@ -39,6 +41,8 @@ mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
     Color? defaultActionColor,
     Color? actionFillColor,
     Color? defaultActionFillColor,
+    GlassAlertMetrics? metrics,
+    GlassAlertBuilder? builder,
   }) {
     final self = _self;
     return GlassAlertStyle(
@@ -52,6 +56,8 @@ mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
       actionFillColor: actionFillColor ?? self.actionFillColor,
       defaultActionFillColor:
           defaultActionFillColor ?? self.defaultActionFillColor,
+      metrics: metrics ?? self.metrics,
+      builder: builder ?? self.builder,
     );
   }
 
@@ -100,6 +106,12 @@ mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
         other.defaultActionFillColor,
         t,
       ),
+      metrics: GlassStyle.lerpNullable(GlassAlertMetrics.lerp)(
+        self.metrics,
+        other.metrics,
+        t,
+      ),
+      builder: t < 0.5 ? self.builder : other.builder,
     );
   }
 
@@ -115,7 +127,9 @@ mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
         other.destructiveActionColor == self.destructiveActionColor &&
         other.defaultActionColor == self.defaultActionColor &&
         other.actionFillColor == self.actionFillColor &&
-        other.defaultActionFillColor == self.defaultActionFillColor;
+        other.defaultActionFillColor == self.defaultActionFillColor &&
+        other.metrics == self.metrics &&
+        other.builder == self.builder;
   }
 
   @override
@@ -130,6 +144,8 @@ mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
       self.defaultActionColor,
       self.actionFillColor,
       self.defaultActionFillColor,
+      self.metrics,
+      self.builder,
     );
   }
 
@@ -192,6 +208,16 @@ mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
         self.defaultActionFillColor,
         defaultValue: null,
       ),
+    );
+    properties.add(
+      DiagnosticsProperty<GlassAlertMetrics>(
+        'metrics',
+        self.metrics,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassAlertBuilder>.has('builder', self.builder),
     );
   }
 }

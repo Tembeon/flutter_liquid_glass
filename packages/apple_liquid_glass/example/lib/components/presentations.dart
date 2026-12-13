@@ -14,6 +14,7 @@ enum _AlertKind() {
   three,
   field,
   sheet,
+  inPage,
 }
 
 enum _Sides() {
@@ -126,14 +127,35 @@ class _AlertPageState() extends State<AlertPage> {
         'question; showGlassActionSheet raises the same actions from the '
         'bottom edge.',
     backdrop: Wallpaper.bloom,
-    stageHeight: 150,
+    stageHeight: _kind == _AlertKind.inPage ? 220 : 150,
     stage: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        GlassButton.prominent(
-          onPressed: () => unawaited(_show()),
-          child: const Text('Ask'),
-        ),
+        if (_kind == _AlertKind.inPage)
+          GlassAlert(
+            title: const Text('The fern has dried out'),
+            message: _message
+                ? const Text('It has had no water for three weeks.')
+                : null,
+            style: _brand.color == null
+                ? null
+                : GlassAlertStyle(
+                    actionColor: _brand.color,
+                    defaultActionFillColor: _brand.color,
+                  ),
+            actions: const [
+              GlassAlertAction.cancel(child: Text('Cancel')),
+              GlassAlertAction(isDefaultAction: true, child: Text('Keep')),
+            ],
+            onChosen: (action) => setState(
+              () => _answer = action.isCancel ? 'Cancelled' : 'Kept',
+            ),
+          )
+        else
+          GlassButton.prominent(
+            onPressed: () => unawaited(_show()),
+            child: const Text('Ask'),
+          ),
         const SizedBox(height: 12),
         PhotoText(_answer),
       ],
@@ -148,6 +170,7 @@ class _AlertPageState() extends State<AlertPage> {
           _AlertKind.three: 'Three',
           _AlertKind.field: 'Field',
           _AlertKind.sheet: 'Sheet',
+          _AlertKind.inPage: 'In page',
         },
         onChanged: (kind) => setState(() => _kind = kind),
       ),

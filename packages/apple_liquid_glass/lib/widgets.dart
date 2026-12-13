@@ -216,7 +216,13 @@ export 'src/widgets/navigation/toolbar.dart'
     show GlassToolbar, GlassToolbarStyle;
 export 'src/widgets/presentations/alert.dart'
     show
+        GlassAlert,
         GlassAlertAction,
+        GlassAlertActions,
+        GlassAlertBuilder,
+        GlassAlertDetails,
+        GlassAlertFields,
+        GlassAlertForm,
         GlassAlertStyle,
         GlassAlertTextField,
         glassActionSheetRoute,
