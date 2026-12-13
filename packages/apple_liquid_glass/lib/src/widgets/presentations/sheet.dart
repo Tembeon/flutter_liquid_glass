@@ -511,8 +511,11 @@ abstract interface class GlassSheet() {
   /// On Android and iOS a vertical scroll view in the sheet with no
   /// controller of its own takes it by itself, as Flutter's primary scroll
   /// controller; pass it on other platforms, below a navigator nested in the
-  /// sheet, or to a scroll view that would otherwise make its own. A form
-  /// sheet's card hands no drag to the card through it.
+  /// sheet, or to a scroll view that would otherwise make its own. In a
+  /// form sheet's card it hands no drag to the card and keeps the scroll
+  /// view's physics, so content that fits leaves a swipe to the card;
+  /// Flutter makes a vertical scroll view with no controller of its own
+  /// always scrollable, and such a view in a card takes that swipe.
   static ScrollController scrollControllerOf(BuildContext context) {
     final scope = context.getInheritedWidgetOfExactType<_SheetScope>();
     if (scope == null) {

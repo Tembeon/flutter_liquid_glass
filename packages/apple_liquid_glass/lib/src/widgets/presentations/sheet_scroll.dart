@@ -9,7 +9,9 @@ class _SheetScrollController(final _SheetViewState sheet)
     ScrollPosition? oldPosition,
   ) => _SheetScrollPosition(
     sheet: sheet,
-    physics: physics is NeverScrollableScrollPhysics
+    // A form sheet's card hands nothing to the card: content too short to
+    // scroll leaves a swipe to the card, which it may dismiss.
+    physics: physics is NeverScrollableScrollPhysics || sheet._placement.form
         ? physics
         : physics.applyTo(const AlwaysScrollableScrollPhysics()),
     context: context,
