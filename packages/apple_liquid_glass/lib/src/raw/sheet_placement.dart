@@ -123,10 +123,7 @@ double _screenOf(BuildContext context) {
 /// its bottom view inset ([GlassKeyboard.heightOf]), so content that
 /// resizes by the view insets ends above it, and the keyboard the platform
 /// reports coming to rest [restKeyboard] over it ([GlassKeyboard.of]).
-/// A sheet is no part of the window's first row or of the Duo's column:
-/// its bars lie flat, as UIKit's do.
 Widget _sheetMedia(
-  BuildContext context,
   MediaQueryData media, {
   required EdgeInsets padding,
   required double keyboard,
@@ -144,15 +141,8 @@ Widget _sheetMedia(
   ),
   height: keyboard,
   restHeight: restKeyboard,
-  child: NavigationBarWindow(
-    size: BarRoom.presentedSizeOf(context),
-    rowTop: NavigationBarWindow.sheetRowTop,
-    child: GlassEnvironmentOverride(
-      horizontalSizeClass: compactWidth ? GlassSizeClass.compact : null,
-      windowControls: GlassWindowControls.none,
-      barColumn: GlassBarColumn.none,
-      occlusions: const [],
-      child: child,
-    ),
+  child: GlassEnvironmentOverride(
+    horizontalSizeClass: compactWidth ? GlassSizeClass.compact : null,
+    child: child,
   ),
 );

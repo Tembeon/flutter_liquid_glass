@@ -1,27 +1,19 @@
-import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
-import 'package:apple_liquid_glass/src/foundation/media.dart';
+import 'package:apple_liquid_glass/src/raw/sheet.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/keyboard_guide.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-import 'package:liquid_glass_renderer/painting.dart';
 
 part 'package:apple_liquid_glass/src/widgets/presentations/sheet.style.g.dart';
-part 'package:apple_liquid_glass/src/widgets/presentations/sheet_detents.dart';
 part 'package:apple_liquid_glass/src/widgets/presentations/sheet_parts.dart';
-part 'package:apple_liquid_glass/src/widgets/presentations/sheet_placement.dart';
-part 'package:apple_liquid_glass/src/widgets/presentations/sheet_render.dart';
-part 'package:apple_liquid_glass/src/widgets/presentations/sheet_scroll.dart';
-part 'package:apple_liquid_glass/src/widgets/presentations/sheet_view.dart';
 
 /// The look of sheets, and of popovers that adapt to one; a null field
 /// leaves it to the theme's style, then the default.
@@ -502,7 +494,6 @@ PresentationRoute<T> glassSheetRoute<T>(
     initialDetent: initialDetent,
     largestUndimmedDetent: largestUndimmedDetent,
     showDragHandle: showDragHandle,
-    isDismissible: isDismissible,
     scrollingExpandsSheet: scrollingExpandsSheet,
     style: style,
     onDetentChanged: onDetentChanged,
@@ -512,23 +503,14 @@ PresentationRoute<T> glassSheetRoute<T>(
     placement: placement,
   );
 
-  // A sheet shown from inside another stacks on it: the page keeps the
-  // first one's dim, and the second dims the first's area instead.
-  // A form sheet's card takes no part in it, as host or as guest: it stays
-  // drawn under a sheet shown from it, and a page sheet stays drawn under
-  // a card shown from it, the card dimming it as a first sheet; no
-  // measurement says either recedes or hides as a page sheet below one does.
-  final below = GlassPresentationBoundary.stackHostOf(context);
-  final card =
-      below != null &&
-      _placementAt(
-        context,
-        sizing: sizing,
-        placement: placement,
-        detented: detents.any((detent) => !detent.isLarge),
-      ).form;
-  final host = (below is _SheetStack && below._card) || card ? null : below;
-  final stack = _SheetStack();
+  final host = glassSheetStackedOn(
+    context,
+    GlassPresentationBoundary.stackHostOf(context),
+    sizing: sizing,
+    placement: placement,
+    detented: detents.any((detent) => !detent.isLarge),
+  );
+  final stack = GlassSheetStackHost();
   final dismiss = isDismissible
       ? DismissPolicy.all
       : const DismissPolicy({DismissTrigger.back});
@@ -551,11 +533,13 @@ PresentationRoute<T> glassSheetRoute<T>(
           clock: environment.clock,
         );
       },
-      builder: (context, motion) => _SheetPart(
+      // The band first, so what the route reads around the sheet is read in
+      // the part of the window the sheet stands in.
+      builder: (context, motion) => GlassSheetBand(
         child: GlassPresentationBoundary(
           level: GlassInterfaceLevel.elevated,
           stackHost: stack,
-          child: _SheetView(
+          child: _SheetAssembly(
             motion: motion,
             spec: spec,
             stack: stack,
@@ -587,7 +571,6 @@ class const _SheetSpec({
   required final GlassSheetDetent? initialDetent,
   required final GlassSheetDetent? largestUndimmedDetent,
   required final bool showDragHandle,
-  required final bool isDismissible,
   required final bool scrollingExpandsSheet,
   required final GlassSheetStyle? style,
   required final ValueChanged<GlassSheetDetent>? onDetentChanged,
@@ -597,340 +580,134 @@ class const _SheetSpec({
   required final GlassSheetPlacement placement,
 }) {}
 
-/// What a sheet's content can do with its sheet.
-///
-/// See also:
-///
-///  * [showGlassSheet], which shows one.
-///  * [GlassSheetController], the same from the code that showed it.
-abstract interface class GlassSheet() {
-  /// The detent the sheet rests at or heads to.
-  GlassSheetDetent get detent;
-
-  /// The sheet's detents.
-  List<GlassSheetDetent> get detents;
-
-  /// The largest detent that leaves the page undimmed and touchable, null
-  /// where every detent dims.
-  GlassSheetDetent? get largestUndimmedDetent;
-
-  /// Moves the sheet to [detent] on the sheet's spring.
-  void animateTo(GlassSheetDetent detent);
-
-  /// Resolves the custom detents again, as UIKit's `invalidateDetents`: for a
-  /// [GlassSheetDetent.custom] whose resolver reads something that changed.
-  ///
-  /// The sheet moves to the new height of its detent on its spring.
-  void invalidateDetents();
-
-  /// Replaces the sheet's [detents] while it is up, as UIKit's sheet takes
-  /// new detents inside `animateChanges`.
-  ///
-  /// The sheet keeps the detent it rests at or heads to where [detents]
-  /// holds an equal one, else moves to [selected], else to the detent of
-  /// [detents] nearest its height, on its own spring; a move from here is
-  /// not the user's pick, so `onDetentChanged` does not hear it.
-  /// [largestUndimmedDetent] replaces the sheet's on every call, null
-  /// dimming at every detent: pass [GlassSheet.largestUndimmedDetent] to
-  /// keep it.
-  ///
-  /// A restored sheet comes back with the detents its route was built
-  /// with, at the detent it rested at when that is one of them.
-  ///
-  /// NEAR: the spring of the move is the sheet's own; the curve of UIKit's
-  /// `animateChanges` is not read.
-  void setDetents(
-    List<GlassSheetDetent> detents, {
-    GlassSheetDetent? selected,
-    GlassSheetDetent? largestUndimmedDetent,
-  });
-
-  /// The sheet around [context]; [context] rebuilds when its detent
-  /// changes.
-  static GlassSheet of(BuildContext context) {
-    final sheet = maybeOf(context);
-    if (sheet == null) {
-      throw FlutterError('GlassSheet.of called outside a glass sheet.');
-    }
-    return sheet;
-  }
-
-  /// The sheet around [context], or null outside one.
-  static GlassSheet? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_DetentScope>()?.state;
-
-  /// A scroll controller for the sheet's main scrollable that hands its
-  /// drags to the sheet as UIKit does; [context] does not rebuild when the
-  /// detent changes.
-  ///
-  /// On Android and iOS a vertical scroll view in the sheet with no
-  /// controller of its own takes it by itself, as Flutter's primary scroll
-  /// controller; pass it on other platforms, below a navigator nested in the
-  /// sheet, or to a scroll view that would otherwise make its own. In a
-  /// form sheet's card it hands no drag to the card and keeps the scroll
-  /// view's physics, so content that fits leaves a swipe to the card;
-  /// Flutter makes a vertical scroll view with no controller of its own
-  /// always scrollable, and such a view in a card takes that swipe.
-  static ScrollController scrollControllerOf(BuildContext context) {
-    final scope = context.getInheritedWidgetOfExactType<_SheetScope>();
-    if (scope == null) {
-      throw FlutterError(
-        'GlassSheet.scrollControllerOf called outside a glass sheet.',
-      );
-    }
-    return scope.state._scroll;
-  }
-
-  /// How far the sheet around [context] has become a capsule, or null
-  /// outside a sheet. It makes no dependency: listen to it.
-  static GlassSheetCapsule? capsuleOf(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<_SheetScope>()?.state._capsule;
+// The glass sheet on its core: the look resolved where the sheet stands,
+// the presentation's dismissal, and the content's bars and material.
+class const _SheetAssembly({
+  required final SheetMotion motion,
+  required final _SheetSpec spec,
+  // The sheet's own stack, which what is shown from inside it stands on.
+  required final GlassSheetStackHost stack,
+  // The presentation this one was shown from, which it stacks on.
+  required final GlassStackHost? stackedOn,
+}) extends StatefulWidget {
+  @override
+  State<_SheetAssembly> createState() => _SheetAssemblyState();
 }
 
-/// How far a sheet has become a capsule, as a page in it reads it.
-///
-/// A detent of 100 points or less is a capsule: as the sheet heads to it,
-/// a page's floating toolbar takes the sheet, as Maps' search field is its
-/// collapsed card. By the [share] the page's navigation bar slides up and
-/// its content down out of the capsule, by [height] times the share, and
-/// its toolbar moves to stand centred in the capsule. They move rather
-/// than fade: glass under a fractional opacity reads an empty pass.
-/// `GlassPageScaffold` does this by itself; a page of the app's own reads
-/// [GlassSheet.capsuleOf] to do the same.
-///
-/// It notifies its listeners in the frame's motion step, only when [share]
-/// or [height] changes: a sheet with no capsule detent never notifies.
-abstract interface class GlassSheetCapsule() implements Listenable {
-  /// How far the sheet has become its capsule, from 0 (a sheet) to 1.
-  double get share;
-
-  /// The height of the capsule the sheet heads to, or 0 before the sheet
-  /// is laid out.
-  double get height;
-}
-
-/// Reads and moves a sheet from the code that showed it, as [GlassSheet.of]
-/// does from inside the sheet.
-///
-/// UIKit: `UISheetPresentationController.selectedDetentIdentifier`.
-/// SwiftUI: `presentationDetents(_:selection:)`. Flutter:
-/// `DraggableScrollableController`.
-///
-/// Pass it to [showGlassSheet] as `controller`. It is attached while that
-/// sheet is up and tells its listeners each time the sheet's detent
-/// changes, whether a drag, a tap or [animateTo] changed it. As Flutter's
-/// `MenuController`, it follows the newest sheet shown with it, its
-/// listeners moving along, and a sheet lets it go only while it still
-/// holds it, so a sheet shown with the controller of one still closing
-/// takes it.
-///
-/// See also:
-///
-///  * [GlassSheet.of], the same from inside the sheet.
-///  * [showGlassSheet], which takes it.
-class GlassSheetController() extends ChangeNotifier {
-  /// Creates a controller no sheet has taken yet.
-  this;
-
-  _SheetViewState? _sheet;
-
-  /// Whether a sheet shown with this controller is up.
-  bool get isAttached => _sheet != null;
-
-  _SheetViewState _attached(String member) {
-    final sheet = _sheet;
-    if (sheet == null) {
-      throw FlutterError('GlassSheetController.$member read with no sheet.');
-    }
-    return sheet;
-  }
-
-  /// The detent the sheet rests at or heads to.
-  GlassSheetDetent get detent => _attached('detent').detent;
-
-  /// The sheet's detents.
-  List<GlassSheetDetent> get detents => _attached('detents').detents;
-
-  /// The largest detent that leaves the page undimmed, null where every
-  /// detent dims.
-  GlassSheetDetent? get largestUndimmedDetent =>
-      _attached('largestUndimmedDetent').largestUndimmedDetent;
-
-  /// Moves the sheet to [detent] on the sheet's spring; does nothing with
-  /// no sheet attached.
-  void animateTo(GlassSheetDetent detent) => _sheet?.animateTo(detent);
-
-  /// See [GlassSheet.invalidateDetents]; does nothing with no sheet
-  /// attached.
-  void invalidateDetents() => _sheet?.invalidateDetents();
-
-  /// See [GlassSheet.setDetents]; does nothing with no sheet attached.
-  void setDetents(
-    List<GlassSheetDetent> detents, {
-    GlassSheetDetent? selected,
-    GlassSheetDetent? largestUndimmedDetent,
-  }) => _sheet?.setDetents(
-    detents,
-    selected: selected,
-    largestUndimmedDetent: largestUndimmedDetent,
+class _SheetAssemblyState() extends State<_SheetAssembly> {
+  // The app's content, one widget for the sheet's life: a new wrapper
+  // around it leaves the app's builder alone.
+  late final Widget _app = GlassOwnBars(
+    child: Builder(builder: widget.spec.builder),
   );
 
-  void _attach(_SheetViewState sheet) {
-    final held = _sheet;
-    if (identical(held, sheet)) return;
-    held?._detent.removeListener(notifyListeners);
-    _sheet = sheet;
-    sheet._detent.addListener(notifyListeners);
+  // The core runs a builder again when it is a new function, so each is
+  // made again only when what it draws with changes: the look, by value.
+  GlassSheetStyle? _look;
+  late RawGlassSheetBackgroundBuilder _background;
+  late RawGlassSheetGrabberBuilder _grabber;
+  NavigationBarSize? _bars;
+  TextStyle? _textStyle;
+  WidgetBuilder? _content;
+
+  void _resolved(GlassSheetStyle look) {
+    if (look == _look) return;
+    _look = look;
+    _background = (context, details) {
+      final glass = GlassSheetBackgroundDetails(
+        frame: details.frame,
+        fill: details.fill,
+        placement: details.placement,
+        style: look,
+      );
+      return look.backgroundBuilder?.call(context, glass) ??
+          GlassSheetBackground(details: glass);
+    };
+    _grabber = (context, details) {
+      final glass = GlassSheetGrabberDetails(
+        shown: details.shown,
+        detent: details.detent,
+        detents: details.detents,
+        style: look,
+      );
+      return look.grabberBuilder?.call(context, glass) ??
+          GlassSheetGrabber(details: glass);
+    };
   }
 
-  void _detach(_SheetViewState sheet) {
-    if (!identical(_sheet, sheet)) return;
-    sheet._detent.removeListener(notifyListeners);
-    _sheet = null;
-  }
-}
-
-// A sheet pushed restorably keeps its detent under its spec's
-// restorationId; the motion reads the detent at its first layout.
-mixin _RestoresDetent<W extends StatefulWidget>
-    on State<W>, RestorationMixin<W> {
-  _SheetSpec get _spec;
-  _DetentIndex get _detent;
-  List<GlassSheetDetent> get detents;
-  GlassSheetDetent get detent;
-
-  final RestorableIntN _restoredDetent = RestorableIntN(null);
-  bool _keeps = false;
-
-  @override
-  String? get restorationId => _spec.restorationId;
-
-  @override
-  void initState() {
-    super.initState();
-    _detent.addListener(_keepDetent);
-  }
-
-  @override
-  void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
-    registerForRestoration(_restoredDetent, 'detent');
-    _keeps = true;
-    final restored = _restoredDetent.value;
-    if (initialRestore &&
-        restored != null &&
-        restored >= 0 &&
-        restored < _spec.detents.length) {
-      _detent.value = math.max(0, detents.indexOf(_spec.detents[restored]));
+  // A sheet is no part of the window's first row or of the Duo's column:
+  // its bars lie flat, as UIKit's do, in the bar size of the place it
+  // stands in.
+  WidgetBuilder _contentOf(NavigationBarSize bars, TextStyle? textStyle) {
+    if (_content case final content?
+        when bars == _bars && textStyle == _textStyle) {
+      return content;
     }
-    _keepDetent();
-  }
-
-  // The index in the route's own detents, which a restored route is built
-  // with again: a detent only the app set later restores the initial one.
-  void _keepDetent() {
-    if (!_keeps) return;
-    final kept = _spec.detents.indexOf(detent);
-    _restoredDetent.value = kept < 0 ? null : kept;
+    _bars = bars;
+    _textStyle = textStyle;
+    return _content = (context) => NavigationBarWindow(
+      size: bars,
+      rowTop: NavigationBarWindow.sheetRowTop,
+      child: GlassEnvironmentOverride(
+        windowControls: GlassWindowControls.none,
+        barColumn: GlassBarColumn.none,
+        occlusions: const [],
+        child: GlassMaterialScope(
+          glass: glassSheetGlassOf(context),
+          child: GlassLookText(style: textStyle, child: _app),
+        ),
+      ),
+    );
   }
 
   @override
-  void dispose() {
-    _restoredDetent.dispose();
-    super.dispose();
+  Widget build(BuildContext context) {
+    final spec = widget.spec;
+    final look = GlassSheetStyleInternal.resolve(context, spec.style);
+    _resolved(look);
+    final handle = PresentationHandle.of(context);
+    return RawGlassSheet(
+      motion: widget.motion,
+      builder: _contentOf(BarRoom.presentedSizeOf(context), look.textStyle),
+      canDismiss: () => handle.canDismiss(DismissTrigger.interaction),
+      onDismiss: () => handle.dismiss(DismissTrigger.interaction),
+      dismissing: _Dismissing(handle),
+      detents: spec.detents,
+      initialDetent: spec.initialDetent,
+      largestUndimmedDetent: spec.largestUndimmedDetent,
+      showDragHandle: spec.showDragHandle,
+      scrollingExpandsSheet: spec.scrollingExpandsSheet,
+      onDetentChanged: spec.onDetentChanged,
+      controller: spec.controller,
+      restorationId: spec.restorationId,
+      sizing: spec.sizing,
+      placement: spec.placement,
+      cornerRadius: look.cornerRadius,
+      formSize: look.formSize,
+      background: _background,
+      grabber: _grabber,
+      stackedOn: widget.stackedOn,
+      stackHost: widget.stack,
+    );
   }
 }
 
-// What is shown from inside a sheet stands on: a sheet's own stack. A form
-// sheet's card takes nothing on it, as no measurement says it recedes or
-// hides.
-final class _SheetStack() extends ChangeNotifier implements GlassStackHost {
-  // The sheet's view while it is built.
-  _SheetViewState? _view;
-
-  // The presentation stacked on the sheet.
-  GlassStackedPresence? _top;
-
-  bool get _card => _view?._placement.form ?? false;
+// Whether the presentation closes, as the sheet reads it at each touch:
+// the handle's own answer, which a dismissal begun in a build already
+// gives while its notifier waits for the build to end.
+final class const _Dismissing(final PresentationHandle _handle)
+    implements ValueListenable<bool> {
+  @override
+  bool get value => _handle.isDismissing;
 
   @override
-  double get dock => _view?.widget.motion.dock ?? 0;
-
-  void _moved() => notifyListeners();
-
-  @override
-  void stack(GlassStackedPresence presence) {
-    if (_card || identical(presence, _top)) return;
-    _top?.removeListener(_moved);
-    _top = presence..addListener(_moved);
-    notifyListeners();
-  }
+  void addListener(VoidCallback listener) =>
+      _handle.dismissing.addListener(listener);
 
   @override
-  void unstack(GlassStackedPresence presence) {
-    if (!identical(presence, _top)) return;
-    presence.removeListener(_moved);
-    _top = null;
-    notifyListeners();
-  }
-
-  @override
-  void dispose() {
-    _top?.removeListener(_moved);
-    _top = null;
-    super.dispose();
-  }
+  void removeListener(VoidCallback listener) =>
+      _handle.dismissing.removeListener(listener);
 }
-
-class const _SheetScope({
-  required final _SheetViewState state,
-  required super.child,
-}) extends InheritedWidget {
-  @override
-  bool updateShouldNotify(_SheetScope oldWidget) => false;
-}
-
-/// Rebuilds what read the sheet with [GlassSheet.of] when its detent
-/// changes, and nothing else.
-class const _DetentScope({
-  required final GlassSheet state,
-  required _DetentIndex detent,
-  required super.child,
-}) extends InheritedNotifier<_DetentIndex> {
-  this : super(notifier: detent);
-}
-
-/// The position of a sheet's detent in its detents.
-class _DetentIndex() extends ChangeNotifier implements ValueListenable<int> {
-  int _value = 0;
-
-  @override
-  int get value => _value;
-
-  set value(int value) {
-    if (value == _value) return;
-    _value = value;
-    notifyListeners();
-  }
-
-  /// Points at [index] of new detents, telling the listeners only where the
-  /// detent [changed].
-  void point(int index, {required bool changed}) {
-    _value = index;
-    if (changed) notifyListeners();
-  }
-}
-
-/// The sheet's geometry in one frame.
-@immutable
-class const _Frame({
-  required final double height,
-  required final Matrix4 transform,
-  required final RSuperellipse body,
-  // Whether a sheet stacked over this one hides it.
-  final bool hidden = false,
-  // The opacity of the black a sheet stacked over this one dims it with.
-  final double cover = 0,
-}) {}
 
 /// The colors of a sheet, light and dark (simulator).
 abstract final class _Colors() {

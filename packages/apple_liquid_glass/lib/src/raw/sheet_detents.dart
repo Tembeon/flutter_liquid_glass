@@ -5,7 +5,7 @@ final class _DetentRange(final _SheetViewState sheet)
     implements ValueListenable<AdjustRange> {
   @override
   AdjustRange get value {
-    final motion = sheet.widget.motion;
+    final motion = sheet.widget.sheet.motion;
     final at = motion.indexOfDetent(sheet._detent.value);
     return AdjustRange(
       canIncrease: at >= 0 && at + 1 < motion.heights.length,
@@ -90,7 +90,7 @@ class _RenderDetentValue(
   void describeSemanticsConfiguration(SemanticsConfiguration config) {
     super.describeSemanticsConfiguration(config);
     config.textDirection = _textDirection;
-    final motion = _state.widget.motion;
+    final motion = _state.widget.sheet.motion;
     final detent = _state._detent.value;
     final at = motion.indexOfDetent(detent);
     if (at < 0) return;
