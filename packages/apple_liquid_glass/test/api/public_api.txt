@@ -9524,8 +9524,7 @@ final class SheetLayout
     double keyboard = ...,
     double? fittedHeight,
     GlassSheetDetent? largestUndimmed,
-    bool fullScreen = ...,
-    bool edgeAttached = ...,
+    SheetPlacement placement = ...,
     double topOffset = ...,
   })
   static const double capsuleHeight
@@ -9537,8 +9536,9 @@ final class SheetLayout
   static const double detachedRadius
   static const double detachedWindowMargin
   final List<GlassSheetDetent> detents
-  final bool edgeAttached
+  bool get edgeAttached
   final double? fittedHeight
+  bool get form
   static const double formDismissTravel
   static const double formDismissVelocity
   static bool formReleaseDismisses({
@@ -9546,13 +9546,14 @@ final class SheetLayout
     required double velocity,
   })
   double get fullHeight
-  final bool fullScreen
+  bool get fullScreen
   final double keyboard
   double get keyboardOverSheet
   final GlassSheetDetent? largestUndimmed
   double get maximum
   final EdgeInsets padding
   static const double phoneTopOffset
+  final SheetPlacement placement
   static ({double scale, Offset shift}) recede({
     required double depth,
     required double width,
@@ -9662,6 +9663,9 @@ final class SheetMotion extends Motion with Presented, PredictiveBack
   overrides: backEnded, backMoved, backStarted, holds, leave, needsFullFrameRate, open, presence
 final class SheetPlacement
   const SheetPlacement.at(Rect frame)
+  const SheetPlacement.edgeAttached()
+  const SheetPlacement.form(Rect frame)
+  const SheetPlacement.fullScreen()
   factory SheetPlacement.of({
     required Size window,
     required EdgeInsets padding,

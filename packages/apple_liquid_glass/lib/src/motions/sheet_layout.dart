@@ -39,20 +39,9 @@ final class const SheetLayout({
   /// detent dims.
   final GlassSheetDetent? largestUndimmed,
 
-  /// Whether the sheet covers the whole container at every detent, as
-  /// UIKit's does where the window is compact in height (a phone in
-  /// landscape): docked, its corners the display's, no grabber.
-  final bool fullScreen = false,
-
-  /// Whether the sheet hangs from the container's bottom edge across it, as
-  /// every sheet on a phone does (UIKit's edge-attached sheet); false for a
-  /// sheet that stands clear of the window's edges ([detachedFrame]), whose
-  /// container is the sheet's width from the window's top to its bottom.
-  ///
-  /// Such a sheet stands on the container's bottom safe area, rests at its
-  /// detents with no bottom safe area under it, never docks and keeps glass and
-  /// [detachedRadius] at every corner.
-  final bool edgeAttached = true,
+  /// How the sheet stands in its window: hung from the bottom edge (the
+  /// default), floating clear of the window's edges, or full screen.
+  final SheetPlacement placement = const SheetPlacement.edgeAttached(),
 
   /// UIKit's top offset, in points: how far below a docked sheet's top a
   /// sheet stacked on it docks, so a band of the lower one shows above it,
@@ -62,6 +51,25 @@ final class const SheetLayout({
 }) {
   /// Creates a layout.
   this;
+
+  /// Whether the sheet covers the whole container at every detent, as
+  /// UIKit's does where the window is compact in height (a phone in
+  /// landscape): docked, its corners the display's, no grabber.
+  bool get fullScreen => placement.mode == SheetMode.fullScreen;
+
+  /// Whether the sheet hangs from the container's bottom edge across it, as
+  /// every sheet on a phone does (UIKit's edge-attached sheet); false for a
+  /// sheet that stands clear of the window's edges ([detachedFrame]), whose
+  /// container is the sheet's frame across and the window from its top to its
+  /// bottom.
+  ///
+  /// Such a sheet stands on the container's bottom safe area, rests at its
+  /// detents with no bottom safe area under it, never docks and keeps glass and
+  /// [detachedRadius] at every corner. A full-screen sheet is edge-attached.
+  bool get edgeAttached => placement.mode != SheetMode.floating;
+
+  /// Whether the sheet is a form sheet's card ([SheetPlacement.form]).
+  bool get form => placement.form;
 
   /// The height of the keyboard over the sheet's bottom edge: [keyboard],
   /// less the bottom safe area a sheet that is not [edgeAttached] stands
@@ -243,8 +251,7 @@ final class const SheetLayout({
         detents: detents,
         selected: selected ?? this.selected,
         largestUndimmed: largestUndimmed,
-        fullScreen: fullScreen,
-        edgeAttached: edgeAttached,
+        placement: placement,
         topOffset: topOffset,
       );
 
@@ -324,8 +331,7 @@ final class const SheetLayout({
       listEquals(other.detents, detents) &&
       other.selected == selected &&
       other.largestUndimmed == largestUndimmed &&
-      other.fullScreen == fullScreen &&
-      other.edgeAttached == edgeAttached &&
+      other.placement == placement &&
       other.topOffset == topOffset;
 
   @override
@@ -337,8 +343,7 @@ final class const SheetLayout({
     Object.hashAll(detents),
     selected,
     largestUndimmed,
-    fullScreen,
-    edgeAttached,
+    placement,
     topOffset,
   );
 }
@@ -383,10 +388,20 @@ final class const SheetPlacement._(
   /// and leaves on [SheetLayout.formReleaseDismisses].
   final bool form = false,
 }) {
-  /// A sheet with detents that floats at [frame], as a form sheet with
-  /// detents does in a tablet's regular window.
+  /// A sheet that hangs from the window's bottom edge across it.
+  const SheetPlacement.edgeAttached() : this._(SheetMode.edgeAttached);
+
+  /// A sheet that covers the window at every detent.
+  const SheetPlacement.fullScreen() : this._(SheetMode.fullScreen);
+
+  /// A sheet with detents that floats at [frame], as a page sheet does in a
+  /// tablet's wide window and a form sheet with detents in a regular one.
   const SheetPlacement.at(Rect frame)
     : this._(SheetMode.floating, frame: frame);
+
+  /// A form sheet's card at [frame] ([formFrame]).
+  const SheetPlacement.form(Rect frame)
+    : this._(SheetMode.floating, frame: frame, form: true);
 
   /// The placement of a sheet in a [window] with the safe area [padding] and
   /// the view's padding [viewPadding], its size classes and whether it is on a
@@ -412,20 +427,16 @@ final class const SheetPlacement._(
     double keyboard = 0,
   }) {
     if (form && !phone && regularWidth && regularHeight) {
-      return SheetPlacement._(
-        SheetMode.floating,
-        frame: formFrame(window, padding, formSize(screen), keyboard: keyboard),
-        form: true,
+      return SheetPlacement.form(
+        formFrame(window, padding, formSize(screen), keyboard: keyboard),
       );
     }
-    if (!regularHeight) return const SheetPlacement._(SheetMode.fullScreen);
+    if (!regularHeight) return const SheetPlacement.fullScreen();
     if (regularWidth && !phone) {
       final frame = SheetLayout.detachedFrame(window, viewPadding);
-      if (frame != null) {
-        return SheetPlacement._(SheetMode.floating, frame: frame);
-      }
+      if (frame != null) return SheetPlacement.at(frame);
     }
-    return const SheetPlacement._(SheetMode.edgeAttached);
+    return const SheetPlacement.edgeAttached();
   }
 
   /// A form sheet's card on a screen whose longer side is [screen] points:

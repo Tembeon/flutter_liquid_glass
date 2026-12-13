@@ -23,6 +23,55 @@ SheetMotion _shown() {
 }
 
 void main() {
+  test('a full-screen placement lays the sheet out as a full-screen sheet '
+      'was: hung from the bottom edge, every detent the container, the '
+      'large one docked, no capsule', () {
+    const layout = SheetLayout(
+      size: Size(874, 402),
+      padding: EdgeInsets.only(bottom: 21),
+      detents: [GlassSheetDetent.height(80), GlassSheetDetent.large],
+      selected: GlassSheetDetent.large,
+      placement: SheetPlacement.fullScreen(),
+    );
+    expect(layout.fullScreen, isTrue);
+    expect(layout.edgeAttached, isTrue);
+    expect(layout.form, isFalse);
+    final resolved = layout.resolve();
+    expect(resolved.heights, [402, 402]);
+    expect(resolved.capsules, [false, false]);
+    expect(resolved.docked, 1);
+    expect(layout.keyboardOverSheet, 0);
+    expect(
+      layout.copyWith(keyboard: 120).keyboardOverSheet,
+      120,
+      reason: 'the keyboard is not lifted by a bottom safe area',
+    );
+
+    const card = SheetPlacement.form(Rect.fromLTWH(117, 107, 580, 660));
+    expect(card.mode, SheetMode.floating);
+    expect(card.form, isTrue);
+    const floating = SheetLayout(
+      size: Size(580, 874),
+      detents: [GlassSheetDetent.large],
+      selected: GlassSheetDetent.large,
+      placement: card,
+    );
+    expect(floating.edgeAttached, isFalse);
+    expect(floating.form, isTrue);
+    expect(floating.copyWith(keyboard: 10).placement, card);
+    expect(
+      floating,
+      isNot(
+        const SheetLayout(
+          size: Size(580, 874),
+          detents: [GlassSheetDetent.large],
+          selected: GlassSheetDetent.large,
+          placement: SheetPlacement.at(Rect.fromLTWH(117, 107, 580, 660)),
+        ),
+      ),
+    );
+  });
+
   test('a resize that reorders the detents moves the docked and the '
       'undimmed detent with them', () {
     const detents = [GlassSheetDetent.large, GlassSheetDetent.height(700)];
@@ -309,7 +358,7 @@ void main() {
       padding: EdgeInsets.only(top: 76, bottom: 20),
       detents: [GlassSheetDetent.medium, GlassSheetDetent.large],
       selected: GlassSheetDetent.medium,
-      edgeAttached: false,
+      placement: SheetPlacement.at(Rect.fromLTWH(0, 76, 936, 738)),
     );
 
     SheetMotion shown(SheetLayout layout) {

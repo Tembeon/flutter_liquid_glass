@@ -132,10 +132,12 @@ class _SheetViewState()
   late final List<Interaction> _interactions = [_SheetTouch(this), _drag];
   EdgeInsets _padding = EdgeInsets.zero;
   double _topOffset = SheetLayout.phoneTopOffset;
-  bool _fullScreen = false;
+  SheetPlacement _placement = const SheetPlacement.edgeAttached();
+  bool get _fullScreen => _placement.mode == SheetMode.fullScreen;
   // Where the sheet stands clear of the window's edges, in the window, or
   // null where it hangs from the bottom edge across the window.
-  Rect? _detached;
+  Rect? get _detached =>
+      _placement.mode == SheetMode.floating ? _placement.frame : null;
   double _keyboard = 0;
   double _restKeyboard = 0;
   // A sheet stacked on this one, and what of it this one follows.
@@ -239,10 +241,8 @@ class _SheetViewState()
       detented: true,
       formSize: _spec.lookOf(context).formSize,
     );
-    _fullScreen = placement.mode == SheetMode.fullScreen;
-    final detached = _detached = placement.mode == SheetMode.floating
-        ? placement.frame
-        : null;
+    _placement = placement;
+    final detached = _detached;
     final environment = GlassEnvironment.of(context);
     _topOffset = SheetLayout.topOffsetFor(
       phone: environment.formFactor == GlassFormFactor.phone,
@@ -400,8 +400,7 @@ class _SheetViewState()
         detents: detents,
         selected: detent,
         largestUndimmed: _spec.largestUndimmedDetent,
-        fullScreen: _fullScreen,
-        edgeAttached: _detached == null,
+        placement: _placement,
         topOffset: _topOffset,
       ),
     );
