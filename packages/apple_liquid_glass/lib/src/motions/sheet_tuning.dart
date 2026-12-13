@@ -50,7 +50,7 @@ abstract final class SheetTuning() {
   /// settles on the detent nearest to where the finger let it go. From
   /// UIKit's code (sheets passport, "Spec - release, from UIKit's code
   /// checked on every drag recording").
-  static final Projection release = Projection.fast.copyWith(minSpeed: 250);
+  static const release = Projection(lookahead: 0.099, minSpeed: 250);
 
   /// The release speed, in points per second, from which a release that
   /// would settle where it started goes one detent on in the velocity's

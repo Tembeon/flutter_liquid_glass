@@ -9,23 +9,29 @@ import 'package:flutter/widgets.dart';
 /// Shows a page over the whole screen, sliding up from the bottom, and
 /// completes with the result it is closed with.
 ///
-/// UIKit: `present(_:animated:)` with `.fullScreen` and `coverVertical`.
-/// SwiftUI: `fullScreenCover`. Flutter: a `fullscreenDialog` page route.
+/// UIKit: `present(_:animated:)` with `.fullScreen` (`.overFullScreen` where
+/// [opaque] is false) and a `modalTransitionStyle` ([transition]). SwiftUI:
+/// `fullScreenCover`. Flutter: a `fullscreenDialog` page route.
 ///
 /// [builder] builds the page, on [GlassColors.systemBackground] unless it
 /// paints its own, its text 17 points in the label color unless it sets
 /// its own; `Navigator.pop(context, result)` inside it closes the page with
-/// a result. The page slides up over the one below on UIKit's critically
-/// damped spring of response 0.344 and back down on the same spring when
-/// it closes. No touch closes it: Back and `Navigator.pop` do, and so do
-/// Escape and a screen reader's dismiss unless `isDismissible` is false,
-/// as UIKit's `isModalInPresentation` keeps a presentation up. A `PopScope`
+/// a result. The page comes in and leaves as [transition] moves it: by
+/// default it slides up over the one below on UIKit's critically damped
+/// spring of response 0.344 and back down on the same spring when it
+/// closes ([GlassFullScreenTransition.coverVertical]). No touch closes it:
+/// Back and `Navigator.pop` do, and so do Escape and a screen reader's
+/// dismiss unless `isDismissible` is false, as UIKit's
+/// `isModalInPresentation` keeps a presentation up. A `PopScope`
 /// in it that vetoes Back or Escape calls `onDismissAttempt`, as
 /// `presentationControllerDidAttemptToDismiss` reports a refused
 /// dismissal. Android's predictive back slides it down with the gesture. Once
 /// it covers the screen the page below stops building and painting, as
 /// UIKit takes the presenter's view out of the window, and comes back as
-/// the page leaves. `onDismissed` runs once the page has gone, as SwiftUI's
+/// the page leaves. With [opaque] false, UIKit's `overFullScreen`, the page
+/// below stays in the window: it keeps painting under the page, which
+/// draws no background of its own then, and takes no input while the page
+/// shows. `onDismissed` runs once the page has gone, as SwiftUI's
 /// `fullScreenCover(onDismiss:)` does. Screen readers hear it as a route named
 /// [semanticLabel], its route named by `routeSettings` as `showDialog`'s
 /// is. The [context] needs a [Navigator] above it; with
@@ -46,11 +52,13 @@ import 'package:flutter/widgets.dart';
 /// Fidelity. Fitted to iOS 27.2 simulator frames: the slide, presented and
 /// dismissed (presentation passport, "Full-screen slide, frame by frame").
 /// NEAR: UIKit cuts it at 0.5 s, about a point short of its end, which this one
-/// rests through instead.
+/// rests through instead. Not built: UIKit's `crossDissolve`, `flipHorizontal`
+/// and `partialCurl`, not measured.
 ///
 /// See also:
 ///
 ///  * [glassFullScreenRoute], the route it pushes.
+///  * [GlassFullScreenTransition], how the page comes in.
 ///  * `showGlassSheet`, a sheet that leaves the page below in sight.
 ///  * `GlassPageRoute`, a page that slides in from the side.
 Future<T?> showGlassFullScreen<T>(
@@ -58,6 +66,9 @@ Future<T?> showGlassFullScreen<T>(
   required WidgetBuilder builder,
   String? semanticLabel,
   bool isDismissible = true,
+  bool opaque = true,
+  GlassFullScreenTransition transition =
+      GlassFullScreenTransition.coverVertical,
   VoidCallback? onDismissAttempt,
   VoidCallback? onDismissed,
   RouteSettings? routeSettings,
@@ -68,6 +79,8 @@ Future<T?> showGlassFullScreen<T>(
     builder: builder,
     semanticLabel: semanticLabel,
     isDismissible: isDismissible,
+    opaque: opaque,
+    transition: transition,
     onDismissAttempt: onDismissAttempt,
     onDismissed: onDismissed,
     routeSettings: routeSettings,
@@ -100,6 +113,9 @@ PresentationPageRoute<T> glassFullScreenRoute<T>({
   required WidgetBuilder builder,
   String? semanticLabel,
   bool isDismissible = true,
+  bool opaque = true,
+  GlassFullScreenTransition transition =
+      GlassFullScreenTransition.coverVertical,
   VoidCallback? onDismissAttempt,
   VoidCallback? onDismissed,
   RouteSettings? routeSettings,
@@ -108,13 +124,83 @@ PresentationPageRoute<T> glassFullScreenRoute<T>({
   builder: builder,
   semanticLabel: semanticLabel,
   isDismissible: isDismissible,
+  opaque: opaque,
+  transition: transition,
   onDismissAttempt: onDismissAttempt,
   onDismissed: onDismissed,
 );
 
+/// How a full-screen page comes in over the screen and leaves it.
+///
+/// UIKit: `UIModalTransitionStyle`. SwiftUI: none, its `fullScreenCover`
+/// slides up. Flutter: `PageTransitionsBuilder`.
+///
+/// [build] places the page as it stands at its motion's progress
+/// ([FullScreenMotion.progress]: 0 out of sight, 1 covering the screen), and
+/// the progress runs on [animation] in and out. A transition of the app's
+/// own subclasses it, as a `PageTransitionsBuilder` is subclassed:
+///
+/// ```dart
+/// class Fade extends GlassFullScreenTransition {
+///   const Fade();
+///
+///   @override
+///   Widget build(
+///     BuildContext context,
+///     FullScreenMotion motion,
+///     Widget page,
+///   ) => MotionTransition(
+///     opacity: motion.select((m) => m.progress.clamp(0.0, 1.0)),
+///     child: page,
+///   );
+/// }
+/// ```
+///
+/// Fidelity. [coverVertical] is fitted to iOS 27.2 simulator frames
+/// (presentation passport, "Full-screen slide, frame by frame"). Not built:
+/// UIKit's `crossDissolve`, `flipHorizontal` and `partialCurl`, not measured.
+///
+/// See also:
+///
+///  * [showGlassFullScreen], which takes it.
+///  * [FullScreenMotion], the progress it reads.
+@immutable
+abstract class const GlassFullScreenTransition() {
+  /// Lets a subclass be constant.
+  this;
+
+  /// UIKit's `coverVertical`: the page slides up from below the screen, and
+  /// back down when it closes, on the sheet's critically damped spring of
+  /// response 0.344.
+  static const GlassFullScreenTransition coverVertical =
+      _CoverVerticalTransition();
+
+  /// Builds [page] as it stands at [motion]'s progress.
+  ///
+  /// It runs when the page builds, not as the progress moves: what follows
+  /// the progress listens to [motion], as a `MotionTransition` over
+  /// `motion.select` does.
+  Widget build(BuildContext context, FullScreenMotion motion, Widget page);
+
+  /// What the progress runs on as the page comes in and leaves; null takes
+  /// [FullScreenMotion]'s, the sheet's spring.
+  MotionAnimation? get animation => null;
+}
+
+final class const _CoverVerticalTransition() extends GlassFullScreenTransition {
+  @override
+  Widget build(BuildContext context, FullScreenMotion motion, Widget page) =>
+      _CoverVertical(motion: motion, child: page);
+
+  @override
+  String toString() => 'GlassFullScreenTransition.coverVertical';
+}
+
 class _FullScreenRoute<T>({
   required final WidgetBuilder builder,
   required final bool isDismissible,
+  @override required final bool opaque,
+  required final GlassFullScreenTransition transition,
   super.settings,
   final String? semanticLabel,
   final VoidCallback? onDismissAttempt,
@@ -124,11 +210,17 @@ class _FullScreenRoute<T>({
   late final Presentation<T, FullScreenMotion> presentation = Presentation(
     motion: (environment) => FullScreenMotion(
       height: environment.bounds.height,
+      openAnimation: transition.animation,
       clock: environment.clock,
     ),
     builder: (context, motion) => GlassPresentationBoundary(
       level: GlassInterfaceLevel.base,
-      child: _FullScreenPage(motion: motion, builder: builder),
+      child: _FullScreenPage(
+        motion: motion,
+        builder: builder,
+        transition: transition,
+        filled: opaque,
+      ),
     ),
     dismiss: isDismissible
         ? const DismissPolicy({
@@ -147,12 +239,39 @@ class _FullScreenRoute<T>({
 class const _FullScreenPage({
   required final FullScreenMotion motion,
   required final WidgetBuilder builder,
-}) extends StatefulWidget {
+  required final GlassFullScreenTransition transition,
+  required final bool filled,
+}) extends StatelessWidget {
   @override
-  State<_FullScreenPage> createState() => _FullScreenPageState();
+  Widget build(BuildContext context) {
+    final page = GlassOwnBars(child: Builder(builder: builder));
+    return transition.build(
+      context,
+      motion,
+      filled
+          ? ColoredBox(
+              color: GlassDynamicColor.resolve(
+                GlassColors.systemBackground,
+                context,
+              ),
+              child: page,
+            )
+          // Clear, it still takes the touches the fill took, so a touch on
+          // it never reaches the barrier as a tap outside.
+          : MetaData(behavior: HitTestBehavior.opaque, child: page),
+    );
+  }
 }
 
-class _FullScreenPageState() extends State<_FullScreenPage> {
+class const _CoverVertical({
+  required final FullScreenMotion motion,
+  required final Widget child,
+}) extends StatefulWidget {
+  @override
+  State<_CoverVertical> createState() => _CoverVerticalState();
+}
+
+class _CoverVerticalState() extends State<_CoverVertical> {
   double _height = 0;
   late MotionSelection<double> _drop = _dropOf();
 
@@ -171,11 +290,6 @@ class _FullScreenPageState() extends State<_FullScreenPage> {
   }
 
   @override
-  Widget build(BuildContext context) => MotionTransition(
-    translateY: _drop,
-    child: ColoredBox(
-      color: GlassDynamicColor.resolve(GlassColors.systemBackground, context),
-      child: GlassOwnBars(child: Builder(builder: widget.builder)),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      MotionTransition(translateY: _drop, child: widget.child);
 }

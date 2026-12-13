@@ -15,13 +15,19 @@ import 'package:apple_liquid_glass/src/motions/sheet_tuning.dart';
 /// See also:
 ///
 ///  * `SheetMotion`, the sheet's motion on the same spring.
-final class FullScreenMotion({required double height, super.clock})
-    extends PresentedProgress {
+final class FullScreenMotion({
+  required double height,
+  MotionAnimation? openAnimation,
+  super.clock,
+}) extends PresentedProgress {
   /// Creates the motion of a page [height] points tall that is not shown
   /// yet, on [clock].
+  ///
+  /// It opens and leaves on [openAnimation]; null takes the sheet's spring,
+  /// UIKit's `coverVertical`.
   this
     : super(
-        openAnimation: SheetTuning.spring,
+        openAnimation: openAnimation ?? SheetTuning.spring,
         restDistance: () => MotionRest.scale(height),
       );
 

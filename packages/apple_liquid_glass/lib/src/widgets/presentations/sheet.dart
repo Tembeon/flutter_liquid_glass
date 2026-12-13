@@ -109,9 +109,82 @@ class const GlassSheetStyle({
   ///
   /// Null leaves it to the theme's builder, then [GlassSheetGrabber].
   final GlassSheetGrabberBuilder? grabberBuilder,
+
+  /// The springs and the release the sheet moves on in place of the
+  /// measured ones.
+  ///
+  /// It merges field by field: an instance's fling velocity keeps the
+  /// theme's spring. Null leaves it to the theme's style, then the measured
+  /// motion. The sheet reads it once, when it is shown, from the context it
+  /// is shown from.
+  final GlassSheetMotionStyle? motion,
 }) extends GlassStyle<GlassSheetStyle> with _$GlassSheetStyle {
   /// Creates a style.
   this;
+}
+
+/// The springs and the release a glass sheet moves on in place of the
+/// measured iOS 27 ones; a null field leaves it to the theme's style, then
+/// the measured motion.
+///
+/// UIKit and SwiftUI: none, their sheets move on the system's spring.
+/// Flutter: `showModalBottomSheet`'s `sheetAnimationStyle`.
+///
+/// The rest of the law stays measured: the swell and the stretch under a
+/// finger, the rubber band past the detents, the rise over the keyboard and
+/// the release of a form sheet's card. A sheet reads it once, when it is
+/// shown, from the context it is shown from: a theme that changes while it
+/// shows leaves its springs as they were, as Flutter's route transitions
+/// read their theme when they are pushed. Under Reduce Motion the sheet
+/// moves on the measured law, whatever this says.
+///
+/// Fidelity. UIKit gives an app no say over a sheet's motion, so a sheet on
+/// other springs no longer moves as iOS's.
+///
+/// See also:
+///
+///  * [GlassSheetStyle.motion], which holds it.
+///  * `GlassMenuMotionStyle`, the same for menus.
+@immutable
+class const GlassSheetMotionStyle({
+  /// The spring the sheet comes in, leaves and moves between its detents
+  /// on, and its fill turns between glass and opaque on.
+  ///
+  /// Null keeps the measured one: critically damped, of response 0.344
+  /// seconds.
+  final Spring? spring,
+
+  /// The spring a release at [flingVelocity] or faster settles on.
+  ///
+  /// Null keeps the measured one: the measured spring's response at a
+  /// damping ratio of 0.8.
+  final Spring? flingSpring,
+
+  /// How far the velocity of a release carries the sheet's top before the
+  /// sheet settles on the detent nearest to where it lands, or leaves the
+  /// screen where that is nearer.
+  ///
+  /// Null keeps the measured one: 0.099 seconds of the velocity ahead, as
+  /// `Projection.fast` (UIKit's fast deceleration), and nothing below 250
+  /// points per second.
+  final Projection? release,
+
+  /// The release speed, in points per second, from which a release that
+  /// would settle where it started goes one detent on in its direction, or
+  /// off the screen from the smallest detent, and settles on [flingSpring].
+  ///
+  /// Null keeps the measured 1000.
+  final double? flingVelocity,
+}) with Diagnosticable, _$GlassSheetMotionStyle {
+  /// Creates a style.
+  this;
+
+  /// The style between [a] and [b] at [t].
+  static GlassSheetMotionStyle? lerp(
+    GlassSheetMotionStyle? a,
+    GlassSheetMotionStyle? b,
+    double t,
+  ) => _$lerpGlassSheetMotionStyle(a, b, t);
 }
 
 /// Package-internal members of [GlassSheetStyle].
@@ -193,7 +266,8 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// to begin with. Below [GlassSheetDetent.large] it floats on glass 8
 /// points from the screen's sides and bottom with the display's corners;
 /// at the large detent it docks, opaque and square at the bottom. It moves
-/// between them on UIKit's critically damped spring of response 0.344: a
+/// between them on UIKit's critically damped spring of response 0.344, or
+/// on the springs of the style's [GlassSheetStyle.motion]: a
 /// drag carries it and rubber-bands past its largest and smallest
 /// detents, a release picks the detent its speed projects to, a drag down
 /// past the smallest dismisses it, and a tap at its top cycles to the next
@@ -461,14 +535,22 @@ PresentationRoute<T> glassSheetRoute<T>(
   final barrierLabel = isDismissible
       ? GlassLocalizations.of(context).sheetDismissLabel
       : null;
+  final given = GlassTheme.givenStyle(context, style)?.motion;
   return PresentationRoute(
     settings: routeSettings,
     presentation: Presentation<T, SheetMotion>(
-      motion: (environment) => SheetMotion.presented(
-        dismissible: isDismissible,
-        scalesOnTouch: scalesOnTouch,
-        clock: environment.clock,
-      ),
+      motion: (environment) {
+        final own = environment.traits.reduceMotion ? null : given;
+        return SheetMotion.presented(
+          dismissible: isDismissible,
+          scalesOnTouch: scalesOnTouch,
+          spring: own?.spring,
+          flingSpring: own?.flingSpring,
+          release: own?.release,
+          flingVelocity: own?.flingVelocity,
+          clock: environment.clock,
+        );
+      },
       builder: (context, motion) => _SheetPart(
         child: GlassPresentationBoundary(
           level: GlassInterfaceLevel.elevated,

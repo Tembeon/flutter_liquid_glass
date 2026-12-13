@@ -17,6 +17,7 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
       formSize: self.formSize ?? other.formSize,
       backgroundBuilder: self.backgroundBuilder ?? other.backgroundBuilder,
       grabberBuilder: self.grabberBuilder ?? other.grabberBuilder,
+      motion: self.motion?.merge(other.motion) ?? other.motion,
     );
   }
 
@@ -29,6 +30,7 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
     Size? formSize,
     GlassSheetBackgroundBuilder? backgroundBuilder,
     GlassSheetGrabberBuilder? grabberBuilder,
+    GlassSheetMotionStyle? motion,
   }) {
     final self = _self;
     return GlassSheetStyle(
@@ -39,6 +41,7 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
       formSize: formSize ?? self.formSize,
       backgroundBuilder: backgroundBuilder ?? self.backgroundBuilder,
       grabberBuilder: grabberBuilder ?? self.grabberBuilder,
+      motion: motion ?? self.motion,
     );
   }
 
@@ -76,6 +79,7 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
           ? self.backgroundBuilder
           : other.backgroundBuilder,
       grabberBuilder: t < 0.5 ? self.grabberBuilder : other.grabberBuilder,
+      motion: GlassSheetMotionStyle.lerp(self.motion, other.motion, t),
     );
   }
 
@@ -90,7 +94,8 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
         other.cornerRadius == self.cornerRadius &&
         other.formSize == self.formSize &&
         other.backgroundBuilder == self.backgroundBuilder &&
-        other.grabberBuilder == self.grabberBuilder;
+        other.grabberBuilder == self.grabberBuilder &&
+        other.motion == self.motion;
   }
 
   @override
@@ -104,6 +109,7 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
       self.formSize,
       self.backgroundBuilder,
       self.grabberBuilder,
+      self.motion,
     );
   }
 
@@ -150,5 +156,116 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
         self.grabberBuilder,
       ),
     );
+    properties.add(
+      DiagnosticsProperty<GlassSheetMotionStyle>(
+        'motion',
+        self.motion,
+        defaultValue: null,
+      ),
+    );
   }
+}
+
+mixin _$GlassSheetMotionStyle on Diagnosticable {
+  GlassSheetMotionStyle get _self => this as GlassSheetMotionStyle;
+
+  /// This style over [other]: a field this style leaves null comes from
+  /// [other].
+  GlassSheetMotionStyle merge(GlassSheetMotionStyle? other) {
+    final self = _self;
+    if (other == null) return self;
+    return GlassSheetMotionStyle(
+      spring: self.spring ?? other.spring,
+      flingSpring: self.flingSpring ?? other.flingSpring,
+      release: self.release ?? other.release,
+      flingVelocity: self.flingVelocity ?? other.flingVelocity,
+    );
+  }
+
+  /// A copy of this style with the given fields replaced.
+  GlassSheetMotionStyle copyWith({
+    Spring? spring,
+    Spring? flingSpring,
+    Projection? release,
+    double? flingVelocity,
+  }) {
+    final self = _self;
+    return GlassSheetMotionStyle(
+      spring: spring ?? self.spring,
+      flingSpring: flingSpring ?? self.flingSpring,
+      release: release ?? self.release,
+      flingVelocity: flingVelocity ?? self.flingVelocity,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    final self = _self;
+    return other is GlassSheetMotionStyle &&
+        other.spring == self.spring &&
+        other.flingSpring == self.flingSpring &&
+        other.release == self.release &&
+        other.flingVelocity == self.flingVelocity;
+  }
+
+  @override
+  int get hashCode {
+    final self = _self;
+    return Object.hash(
+      self.spring,
+      self.flingSpring,
+      self.release,
+      self.flingVelocity,
+    );
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    final self = _self;
+    properties.add(
+      DiagnosticsProperty<Spring>('spring', self.spring, defaultValue: null),
+    );
+    properties.add(
+      DiagnosticsProperty<Spring>(
+        'flingSpring',
+        self.flingSpring,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DiagnosticsProperty<Projection>(
+        'release',
+        self.release,
+        defaultValue: null,
+      ),
+    );
+    properties.add(
+      DoubleProperty('flingVelocity', self.flingVelocity, defaultValue: null),
+    );
+  }
+}
+
+GlassSheetMotionStyle? _$lerpGlassSheetMotionStyle(
+  GlassSheetMotionStyle? a,
+  GlassSheetMotionStyle? b,
+  double t,
+) {
+  if (a == b) return a;
+  if (a == null || b == null) return t < 0.5 ? a : b;
+  return GlassSheetMotionStyle(
+    spring: GlassStyle.lerpNullable(Spring.lerp)(a.spring, b.spring, t),
+    flingSpring: GlassStyle.lerpNullable(Spring.lerp)(
+      a.flingSpring,
+      b.flingSpring,
+      t,
+    ),
+    release: t < 0.5 ? a.release : b.release,
+    flingVelocity: GlassStyle.lerpNullable(lerpDouble)(
+      a.flingVelocity,
+      b.flingVelocity,
+      t,
+    ),
+  );
 }

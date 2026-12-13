@@ -20,10 +20,11 @@ part 'package:apple_liquid_glass/src/motions/sheet_geometry.dart';
 /// Heights are the sheet's unscaled heights in pixels, bottom safe area
 /// included; the translation moves the sheet down from its resting place.
 /// Presenting, dismissing and moving between detents ride
-/// [SheetTuning.spring] (a fast release [SheetTuning.flingSpring]) and
-/// carry velocity through every retarget. A sheet resting below the large
-/// detent floats: it is the full-width sheet scaled down so that it keeps
-/// [SheetMotion.floatingInset] from the sides and the bottom. UIKit
+/// [SheetTuning.spring] (a fast release [SheetTuning.flingSpring]), or the
+/// springs it was made with, and carry velocity through every retarget. A
+/// sheet resting below the large detent floats: it is the full-width sheet
+/// scaled down so that it keeps [SheetMotion.floatingInset] from the sides
+/// and the bottom. UIKit
 /// docks it to the large detent as one transform interpolated by the
 /// docking progress, the fraction of the height travelled between where
 /// the transition started and the large detent (on the way back, between
@@ -37,7 +38,7 @@ part 'package:apple_liquid_glass/src/motions/sheet_geometry.dart';
 /// stands on.
 ///
 /// The opaque fill that replaces the glass at the large detent follows
-/// its own [SheetTuning.spring] toward the background of the detent
+/// the sheet's spring on its own toward the background of the detent
 /// the sheet heads to: in a settle or a programmatic change it keeps pace
 /// with the docking, while a drag switches it where the docking progress
 /// crosses [SheetTuning.backgroundSwitch], so the glass gives way to
@@ -87,6 +88,9 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// [fullHeight] is the height of a sheet at the maximum detent value,
   /// the room a drag up may stretch a floating sheet into; null takes the
   /// largest detent, which leaves no room.
+  ///
+  /// [spring], [flingSpring], [release] and [flingVelocity] replace the
+  /// measured law's; null keeps it.
   SheetMotion({
     required List<double> heights,
     required this.width,
@@ -98,8 +102,16 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     this.scalesOnTouch = true,
     this.inset = SheetMotion.floatingInset,
     this.displayRadius,
+    Spring? spring,
+    Spring? flingSpring,
+    Projection? release,
+    double? flingVelocity,
     super.clock,
-  }) : _heights = List<double>.of(heights),
+  }) : _spring = spring ?? SheetTuning.spring,
+       _flingSpring = flingSpring ?? SheetTuning.flingSpring,
+       _release = release ?? SheetTuning.release,
+       _flingVelocity = flingVelocity ?? SheetTuning.flingVelocity,
+       _heights = List<double>.of(heights),
        _capsules = List.filled(heights.length, false),
        _fullHeight = fullHeight ?? heights.last,
        _index = initial,
@@ -110,13 +122,24 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
 
   /// Creates the motion of a presented sheet on [clock], hidden and holding
   /// no heights until its first [layout].
+  ///
+  /// [spring], [flingSpring], [release] and [flingVelocity] replace the
+  /// measured law's; null keeps it.
   SheetMotion.presented({
     this.dismissible = true,
     this.scalesOnTouch = true,
     this.inset = SheetMotion.floatingInset,
     this.displayRadius,
+    Spring? spring,
+    Spring? flingSpring,
+    Projection? release,
+    double? flingVelocity,
     super.clock,
-  }) : _heights = const [],
+  }) : _spring = spring ?? SheetTuning.spring,
+       _flingSpring = flingSpring ?? SheetTuning.flingSpring,
+       _release = release ?? SheetTuning.release,
+       _flingVelocity = flingVelocity ?? SheetTuning.flingVelocity,
+       _heights = const [],
        _capsules = const [],
        width = 0,
        _fullHeight = 0,
@@ -187,6 +210,15 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// The gap around the floating sheet in pixels.
   final double inset;
 
+  // The spring it presents, dismisses and moves between detents on, the one
+  // a fast release settles on, how far a release carries it and the speed
+  // from which a release goes one detent on: the measured law's unless the
+  // sheet was given its own.
+  final Spring _spring;
+  final Spring _flingSpring;
+  final Projection _release;
+  final double _flingVelocity;
+
   // Whether the sheet hangs from the container's bottom edge, and the
   // bottom safe area a sheet that does not stands on.
   bool _attached = true;
@@ -198,7 +230,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   late final MotionValue<double> _bottomLift = own(
     MotionValue<double>(
       0,
-      spring: SheetTuning.spring,
+      spring: _spring,
       converter: MotionConverter.length,
     ),
   );
@@ -218,21 +250,21 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   late final MotionValue<double> _height = own(
     MotionValue<double>(
       _restingHeight,
-      spring: SheetTuning.spring,
+      spring: _spring,
       converter: MotionConverter.length,
     ),
   );
   late final MotionValue<double> _offset = own(
     MotionValue<double>(
       0,
-      spring: SheetTuning.spring,
+      spring: _spring,
       converter: MotionConverter.length,
     ),
   );
   late final MotionValue<double> _fill = own(
     MotionValue<double>(
       _restingFill,
-      spring: SheetTuning.spring,
+      spring: _spring,
       converter: MotionConverter.opacity,
     ),
   );
@@ -258,7 +290,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   late final MotionValue<double> _drift = own(
     MotionValue<double>(
       0,
-      spring: SheetTuning.spring,
+      spring: _spring,
       restDistance: () => _driftRest,
     ),
   );
@@ -750,7 +782,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
       _drift.snap(t, (_offset.valueAt(t) / hidden).clamp(0.0, 1.0));
       _drift.retarget(t, 0);
     }
-    _offset.retarget(t, 0, spring: SheetTuning.spring);
+    _offset.retarget(t, 0, spring: _spring);
   }
 
   /// Slides the sheet out below the screen, moving down at [velocity]
@@ -761,7 +793,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     _dismissing = true;
     _releaseStretch(t);
     if (velocity != 0) _offset.setVelocity(t, velocity);
-    _offset.retarget(t, hiddenOffset, spring: SheetTuning.spring);
+    _offset.retarget(t, hiddenOffset, spring: _spring);
   }
 
   // How far down the back gesture's full progress takes the sheet: from
@@ -977,13 +1009,14 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// The finger let go, moving at [velocity] pixels per second (positive
   /// down), the pan's speed at the lift (`PointerUpInput.velocity`).
   ///
-  /// The sheet settles where its top lands ([SheetTuning.release]): on the
-  /// nearest detent, or off the screen where that is nearer and the sheet
-  /// may go. From [SheetTuning.flingVelocity] a release that would settle
+  /// The sheet settles where its top lands ([SheetTuning.release], or the
+  /// release it was made with): on the nearest detent, or off the screen
+  /// where that is nearer and the sheet may go. From
+  /// [SheetTuning.flingVelocity] (or its own) a release that would settle
   /// where it started goes one detent on in the velocity's direction, and
-  /// settles on [SheetTuning.flingSpring]. The settle keeps the velocity
-  /// of the release where it turns back or leaves the screen, and starts at
-  /// rest where it goes on into a detent ahead.
+  /// settles on [SheetTuning.flingSpring] (or its own). The settle keeps the
+  /// velocity of the release where it turns back or leaves the screen, and
+  /// starts at rest where it goes on into a detent ahead.
   ///
   /// Fitted to the device's flicks: the velocity the settle keeps, as
   /// UIKit's hand-off of it was not read to the end (sheets passport, "Spec
@@ -1019,7 +1052,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     if (_offset.valueAt(t) > MotionRest.length && velocity > 0) {
       _offset.setVelocity(t, velocity);
     }
-    _offset.retarget(t, 0, spring: SheetTuning.spring);
+    _offset.retarget(t, 0, spring: _spring);
     _transition(t, _index);
     changed();
   }
@@ -1032,14 +1065,14 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     // The tops a release settles at, ascending: the screen's bottom edge
     // where the sheet may leave, then the detents'.
     final stops = [if (leaves) 0.0, ..._heights];
-    final target = SheetTuning.release.stopIndexFor(
+    final target = _release.stopIndexFor(
       top,
       -velocity,
       stops,
-      stepVelocity: SheetTuning.flingVelocity,
+      stepVelocity: _flingVelocity,
     );
-    final fling = velocity.abs() >= SheetTuning.flingVelocity;
-    final spring = fling ? SheetTuning.flingSpring : SheetTuning.spring;
+    final fling = velocity.abs() >= _flingVelocity;
+    final spring = fling ? _flingSpring : _spring;
     final leaving = leaves && target == 0;
     // Into a detent ahead of the release the settle starts at rest; turning
     // back, or leaving the screen, it keeps the release's velocity.
@@ -1079,7 +1112,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     if (_dragFrom == null) return;
     _letGo(t);
     _releaseStretch(t);
-    _offset.retarget(t, 0, spring: SheetTuning.spring);
+    _offset.retarget(t, 0, spring: _spring);
     _transition(t, _index);
   }
 
