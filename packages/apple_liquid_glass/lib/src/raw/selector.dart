@@ -32,9 +32,12 @@ part 'package:apple_liquid_glass/src/raw/selector_row.dart';
 /// [TabBarSelectorLayout], the values `GlassSegmentedControl` and
 /// `GlassTabBar` pass. A tap selects on release; a finger that drags lifts
 /// the lens into glass and carries it, and the release selects where it
-/// lands. Everything the lens does reaches the look through
-/// [GlassSelectorDetails.lens], so its motion rebuilds neither builder;
-/// [itemBuilder] runs again for an item whose own states change.
+/// lands. A momentary segmented layout
+/// ([SegmentedSelectorLayout.momentary]) keeps no selection: a touch calls
+/// at its down and the lens flashes on its item. Everything the lens does
+/// reaches the look through [GlassSelectorDetails.lens], so its motion
+/// rebuilds neither builder; [itemBuilder] runs again for an item whose own
+/// states change.
 ///
 /// Each item is a target of its own for the keyboard and assistive
 /// technology, 44 points tall at least: a button in a group of one choice
@@ -43,10 +46,12 @@ part 'package:apple_liquid_glass/src/raw/selector_row.dart';
 /// focus to the neighbouring item and selects it, mirrored in a
 /// right-to-left context and skipping [disabledItems], and Home and End
 /// move to the first and last item and select it. Space and Enter on the
-/// focused item, which is the selected one, report [onReselected]. A tap
-/// in an item's 44 point extension above or below the look reaches that
-/// item. [focusNode] stands for the selector: focusing it focuses the
-/// selected item. In a right-to-left context the items run from the right.
+/// focused item, which is the selected one, report [onReselected]; on a
+/// momentary layout the arrows only move the focus, and Space and Enter
+/// call [onChanged] with the focused item and flash it. A tap in an item's
+/// 44 point extension above or below the look reaches that item.
+/// [focusNode] stands for the selector: focusing it focuses the selected
+/// item. In a right-to-left context the items run from the right.
 /// Under a `GlassTooltip` the selector's own node carries the tooltip.
 ///
 /// A look of its own: a glass body with the items over it and iOS's glass
@@ -82,6 +87,7 @@ class const RawGlassSelector({
   /// (`UISegmentedControl.noSegment`): the lens is hidden, and a tap selects on
   /// release and shows the lens at rest on its item, without travel or lift, as
   /// the iOS 27.2 simulator shows a first selection (not checked on a device).
+  /// Always null on a momentary layout.
   required final int? selectedIndex,
 
   /// Called with the item the user selects; with [onReselected] null too, the
@@ -160,6 +166,7 @@ class const RawGlassSelector({
   /// Whether an arrow key that moves the focus also selects the item it
   /// moves to, as a segmented control's does; false leaves the selection
   /// to Space and Enter, as for items that act rather than stay selected.
+  /// A momentary layout's arrows never select.
   final bool selectionFollowsFocus = true,
   super.key,
 }) extends StatefulWidget {
@@ -254,6 +261,13 @@ class _RawGlassSelectorState()
 
   bool get _segmented => widget.layout is SegmentedSelectorLayout;
 
+  bool get _momentary => _momentaryOf(widget);
+
+  static bool _momentaryOf(RawGlassSelector widget) => switch (widget.layout) {
+    SegmentedSelectorLayout(:final momentary) => momentary,
+    TabBarSelectorLayout() => false,
+  };
+
   // Whether the selector has built, so a change of its selection animates.
   bool _hasBuilt = false;
 
@@ -301,6 +315,9 @@ class _RawGlassSelectorState()
       _setFrames(_frames.mirrored);
     } else if (!identical(widget.collapse, _frames.collapse)) {
       _setFrames(_frames.mirrored);
+    }
+    if (_momentary != _momentaryOf(oldWidget)) {
+      _motion.showLens(_now, shown: !_momentary, animated: false);
     }
     final keys = _keysOf(widget);
     if (!listEquals(keys, _keys)) {
@@ -374,6 +391,12 @@ class _RawGlassSelectorState()
     if (index != widget.selectedIndex) widget.onChanged?.call(index);
   });
 
+  void _flash(double t, int index) {
+    if (!_selectable(index)) return;
+    _motion.flash(t, index);
+    _chosen(index);
+  }
+
   void _select(int index) {
     if (!_selectable(index)) return;
     final selected = widget._selected;
@@ -405,6 +428,10 @@ class _RawGlassSelectorState()
     }
     final x = _x(input.position);
     final slot = _motion.slotAt(x);
+    if (_momentary) {
+      _flash(input.time, slot);
+      return;
+    }
     final selected = widget._selected;
     _dimming = _segmented && _selectable(slot) && slot != selected;
     if (_dimming) {
@@ -427,6 +454,7 @@ class _RawGlassSelectorState()
   }
 
   void _move(PointerMoveInput input) {
+    if (_momentary) return;
     if (_fingerOnCircle) {
       if (!widget.collapse!.pressMove(input.time, input.position.dx)) return;
       _fingerOnCircle = false;
@@ -451,6 +479,7 @@ class _RawGlassSelectorState()
   }
 
   void _up(PointerUpInput input) {
+    if (_momentary) return;
     if (_fingerOnCircle) {
       _fingerOnCircle = false;
       widget.collapse!.pressUp(input.time);
@@ -482,6 +511,7 @@ class _RawGlassSelectorState()
   }
 
   void _cancel(double time) {
+    if (_momentary) return;
     if (_fingerOnCircle) {
       _fingerOnCircle = false;
       widget.collapse!.pressCancel(time);
@@ -503,7 +533,12 @@ class _RawGlassSelectorState()
       return;
     }
     final index = _keys.indexOf(key);
-    if (index >= 0) _select(index);
+    if (index < 0) return;
+    if (_momentary) {
+      _flash(_now, index);
+    } else {
+      _select(index);
+    }
   }
 
   // The selected item is the one the lens shows; when a collapse holds the
@@ -572,7 +607,7 @@ class _RawGlassSelectorState()
 
   Widget _items(BuildContext context, Widget? given) {
     final selected = widget._selected;
-    final lens = _segmented && selected == null ? null : given;
+    final lens = _segmented && selected == null && !_momentary ? null : given;
     final zones = InputZones<Object>(
       zones: _zoneList(),
       frameOf: _zoneFrame,
@@ -581,7 +616,7 @@ class _RawGlassSelectorState()
       stops: InputZoneStops.one,
       current: selected == null ? null : _keys[selected],
       focusNode: widget.focusNode,
-      activatesOnMove: widget.selectionFollowsFocus,
+      activatesOnMove: widget.selectionFollowsFocus && !_momentary,
       child: _SelectorRow(
         motion: _motion,
         frames: _frames,
@@ -616,9 +651,13 @@ class _RawGlassSelectorState()
 
   @override
   Widget buildControl(BuildContext context) {
+    assert(
+      !_momentary || widget.selectedIndex == null,
+      'A momentary layout shows no selection.',
+    );
     if (!_hasBuilt) {
       _hasBuilt = true;
-      if (!_segmented && widget._selected == null) {
+      if (_momentary || (!_segmented && widget._selected == null)) {
         _motion.showLens(_now, shown: false, animated: false);
       }
     }

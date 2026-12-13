@@ -1,5 +1,4 @@
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/selector_glass.dart';
@@ -199,16 +198,13 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     super.key,
-  }) : _momentary = false,
-       _acts = false;
+  }) : _momentary = false;
 
   /// Creates a control whose segments act as buttons, as UIKit's `isMomentary`:
-  /// none stays selected, a tap calls [onChanged] with its segment, and the
-  /// lens shows on that segment for 0.2 s and leaves in one frame.
-  ///
-  /// Fidelity. UIKit calls at the touch down and fades the lens in over 0.17 s
-  /// as it grows from 0.88; this one calls at the tap and shows the lens at
-  /// rest, as a first selection does.
+  /// none stays selected, a touch calls [onChanged] with its segment at its
+  /// down, and the lens flashes on that segment, fading in as it grows, and
+  /// leaves in one frame 0.2 s after the down
+  /// ([SegmentedSelectorLayout.momentary]).
   ///
   /// Measured on the iOS 27.2 simulator (segmented API passport, "Taps, events
   /// and isMomentary").
@@ -224,28 +220,9 @@ class GlassSegmentedControl<T> extends StatelessWidget {
     super.key,
   }) : groupValue = null,
        onReselected = null,
-       _momentary = true,
-       _acts = false;
-
-  const GlassSegmentedControl._acting({
-    required this.segments,
-    required this.groupValue,
-    required this.onChanged,
-    required this.onReselected,
-    required this.proportionalWidth,
-    required this.style,
-    required this.statesController,
-    required this.focusNode,
-    required this.autofocus,
-    required this.semanticLabel,
-  }) : _momentary = false,
-       _acts = true;
+       _momentary = true;
 
   final bool _momentary;
-
-  // Whether the segments act rather than stay selected: the arrows only
-  // move the focus.
-  final bool _acts;
 
   /// The segments, in reading order.
   final List<GlassSegment<T>> segments;
@@ -380,7 +357,6 @@ class GlassSegmentedControl<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (_momentary) return _Momentary<T>(control: this);
     final look = GlassTheme.resolveStyle(context, style, _defaults(context));
     final onChanged = this.onChanged;
     final onReselected = this.onReselected;
@@ -404,8 +380,8 @@ class GlassSegmentedControl<T> extends StatelessWidget {
             : null,
         proportional: proportionalWidth,
         metrics: look.metrics!,
+        momentary: _momentary,
       ),
-      selectionFollowsFocus: !_acts,
       statesController: statesController,
       focusNode: focusNode,
       autofocus: autofocus,
@@ -509,55 +485,6 @@ class const _SegmentLabel({
           child: label,
         ),
       ),
-    );
-  }
-}
-
-// A momentary control: the segment a tap picks shows selected for
-// [_flash] seconds on the motion clock.
-class const _Momentary<T>({required final GlassSegmentedControl<T> control})
-    extends StatefulWidget {
-  @override
-  State<_Momentary<T>> createState() => _MomentaryState<T>();
-}
-
-class _MomentaryState<T>() extends State<_Momentary<T>> {
-  static const double _flash = 0.2;
-
-  T? _shown;
-  VoidCallback? _cancel;
-
-  @override
-  void dispose() {
-    _cancel?.call();
-    super.dispose();
-  }
-
-  void _picked(T value) {
-    widget.control.onChanged?.call(value);
-    final clock = MotionClockScope.of(context);
-    _cancel?.call();
-    _cancel = clock.schedule(clock.now + _flash, (_) {
-      _cancel = null;
-      if (mounted) setState(() => _shown = null);
-    });
-    setState(() => _shown = value);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final control = widget.control;
-    return GlassSegmentedControl<T>._acting(
-      segments: control.segments,
-      groupValue: _shown,
-      onChanged: control.onChanged == null ? null : _picked,
-      onReselected: control.onChanged == null ? null : _picked,
-      proportionalWidth: control.proportionalWidth,
-      style: control.style,
-      statesController: control.statesController,
-      focusNode: control.focusNode,
-      autofocus: control.autofocus,
-      semanticLabel: control.semanticLabel,
     );
   }
 }
