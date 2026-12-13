@@ -188,6 +188,12 @@ class const GlassSheetStyle({
 /// 402 wide (20 wider), its top kept where it was so a band of it shows
 /// above (not under Reduce Motion). A lower sheet below its large detent
 /// hides once the upper one has come in, and shows again as it leaves.
+/// The sheet is a [GlassStackHost]: a presentation of the app's own stacks
+/// a [GlassStackedPresence] on it the same way, and a sheet shown from
+/// inside an app's presentation that places a host stacks on that host
+/// (`GlassPresentationBoundary.stackHost`). A form sheet's card takes
+/// nothing on it: a presentation shown from a card leaves it drawn, with no
+/// dim under the presentation (not measured on UIKit).
 ///
 /// On a hinge, or a fold half open, that splits the screen from top to
 /// bottom, the sheet stands in the part left of it, up to the band's
@@ -375,16 +381,17 @@ PresentationRoute<T> glassSheetRoute<T>(
   // drawn under a sheet shown from it, and a page sheet stays drawn under
   // a card shown from it, the card dimming it as a first sheet; no
   // measurement says either recedes or hides as a page sheet below one does.
-  final host = context.getInheritedWidgetOfExactType<_SheetScope>()?.state;
+  final below = GlassPresentationBoundary.stackHostOf(context);
   final card =
-      host != null &&
+      below != null &&
       _placementAt(
         context,
         sizing: sizing,
         placement: placement,
         detented: detents.any((detent) => !detent.isLarge),
       ).form;
-  final parent = host != null && !host._placement.form && !card ? host : null;
+  final host = (below is _SheetStack && below._card) || card ? null : below;
+  final stack = _SheetStack();
   final dismiss = isDismissible
       ? DismissPolicy.all
       : const DismissPolicy({DismissTrigger.back});
@@ -402,12 +409,18 @@ PresentationRoute<T> glassSheetRoute<T>(
       builder: (context, motion) => _SheetPart(
         child: GlassPresentationBoundary(
           level: GlassInterfaceLevel.elevated,
-          child: _SheetView(motion: motion, spec: spec, parent: parent),
+          stackHost: stack,
+          child: _SheetView(
+            motion: motion,
+            spec: spec,
+            stack: stack,
+            stackedOn: host,
+          ),
         ),
       ),
       // Back and Navigator.pop close it either way.
       dismiss: dismiss,
-      dim: parent != null
+      dim: host != null
           ? null
           : (motion) =>
                 motion.isLaidOut ? motion.dimOpacity * motion.dimming : 0,
@@ -677,6 +690,47 @@ mixin _RestoresDetent<W extends StatefulWidget>
   @override
   void dispose() {
     _restoredDetent.dispose();
+    super.dispose();
+  }
+}
+
+// What is shown from inside a sheet stands on: a sheet's own stack. A form
+// sheet's card takes nothing on it, as no measurement says it recedes or
+// hides.
+final class _SheetStack() extends ChangeNotifier implements GlassStackHost {
+  // The sheet's view while it is built.
+  _SheetViewState? _view;
+
+  // The presentation stacked on the sheet.
+  GlassStackedPresence? _top;
+
+  bool get _card => _view?._placement.form ?? false;
+
+  @override
+  double get dock => _view?.widget.motion.dock ?? 0;
+
+  void _moved() => notifyListeners();
+
+  @override
+  void stack(GlassStackedPresence presence) {
+    if (_card || identical(presence, _top)) return;
+    _top?.removeListener(_moved);
+    _top = presence..addListener(_moved);
+    notifyListeners();
+  }
+
+  @override
+  void unstack(GlassStackedPresence presence) {
+    if (!identical(presence, _top)) return;
+    presence.removeListener(_moved);
+    _top = null;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _top?.removeListener(_moved);
+    _top = null;
     super.dispose();
   }
 }

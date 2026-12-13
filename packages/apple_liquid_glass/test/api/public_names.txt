@@ -350,6 +350,8 @@ GlassSplitProperties
 GlassSplitView
 GlassSplitViewColumn
 GlassSplitViewController
+GlassStackHost
+GlassStackedPresence
 GlassStepper
 GlassStepperBuilder
 GlassStepperDetails

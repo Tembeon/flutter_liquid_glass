@@ -38,8 +38,10 @@ class const _SheetPart({required final Widget child}) extends StatelessWidget {
 class const _SheetView({
   required final SheetMotion motion,
   required final _SheetSpec spec,
-  // The sheet this one was shown from, which it stacks on.
-  final _SheetViewState? parent,
+  // The sheet's own stack, which what is shown from inside it stands on.
+  required final _SheetStack stack,
+  // The presentation this one was shown from, which it stacks on.
+  final GlassStackHost? stackedOn,
 }) extends StatefulWidget {
   @override
   State<_SheetView> createState() => _SheetViewState();
@@ -155,16 +157,12 @@ class _SheetViewState()
   double _liveKeyboard = 0;
   double _restKeyboard = 0;
   double _keyboardCover = 0;
-  // A sheet stacked on this one, and what of it this one follows.
-  _SheetViewState? _child;
-  MotionSelection<Object?>? _childFrames;
+  // This sheet as the presentation it stacks on reads it.
+  late final _SheetPresence _presence = _SheetPresence(this);
   double _coverOpacity = 0;
-  // What a sheet stacked on [_child] adds to this one's cover, all the way
-  // in.
+  // What is stacked on the presentation stacked on this one adds to this
+  // one's cover, all the way in.
   double _deepCover = 0;
-  // How far a sheet stacked on this one has dimmed it, which deepens the
-  // cover of the sheet this one stacks on.
-  final ValueNotifier<double> _stackedDimming = ValueNotifier<double>(0);
   double? _fitted;
   double _dragY = 0;
   // The stamp of the latest event of a touch on the sheet, which a drag
@@ -223,26 +221,10 @@ class _SheetViewState()
     );
     _frames.addListener(_stepped);
     _spec.controller?._attach(this);
-    widget.parent?._stack(this);
-  }
-
-  void _stack(_SheetViewState child) {
-    _unstack(_child);
-    _child = child;
-    _childFrames = child.widget.motion.select(
-      (m) => (m.entry, m.dock, m.presence),
-    )..addListener(_publish);
-    child._stackedDimming.addListener(_publish);
-    _publish();
-  }
-
-  void _unstack(_SheetViewState? child) {
-    if (child == null || !identical(child, _child)) return;
-    _childFrames?.removeListener(_publish);
-    child._stackedDimming.removeListener(_publish);
-    _childFrames = null;
-    _child = null;
-    if (mounted) _publish();
+    widget.stack
+      .._view = this
+      ..addListener(_publish);
+    widget.stackedOn?.stack(_presence);
   }
 
   @override
@@ -296,9 +278,7 @@ class _SheetViewState()
       compactHeight: environment.verticalSizeClass == GlassSizeClass.compact,
     );
     // Over a docked sheet, a stacked one leaves a band of it showing above.
-    final band = (widget.parent?.widget.motion.dock ?? 0) >= 1
-        ? _topOffset
-        : 0.0;
+    final band = (widget.stackedOn?.dock ?? 0) >= 1 ? _topOffset : 0.0;
     _padding = detached != null
         ? EdgeInsets.only(
             top: detached.top,
@@ -333,9 +313,11 @@ class _SheetViewState()
 
   @override
   void dispose() {
-    widget.parent?._unstack(this);
-    _unstack(_child);
-    _stackedDimming.dispose();
+    widget.stackedOn?.unstack(_presence);
+    widget.stack
+      ..removeListener(_publish)
+      .._view = null
+      ..dispose();
     _guide.dispose();
     _spec.controller?._detach(this);
     _exterior?.dispose();
@@ -603,8 +585,6 @@ class _SheetViewState()
   }
 
   void _publish() {
-    final stacked = _child;
-    _stackedDimming.value = stacked?.widget.motion.dimming ?? 0;
     final motion = _motion;
     if (motion == null) return;
     final size = motion.lastLayout!.size;
@@ -616,18 +596,18 @@ class _SheetViewState()
     transform.multiply(Matrix4.diagonal3Values(k, ky, 1));
     final bottom = Radius.circular(motion.bottomRadius);
     var top = Radius.circular(motion.topRadiusFor(_topRadius));
-    final child = stacked?.widget.motion;
+    final stacked = widget.stack._top;
     var hidden = false;
     var cover = 0.0;
-    if (child != null) {
+    if (stacked != null) {
       cover =
-          child.dimming *
-          (_coverOpacity + _deepCover * stacked!._stackedDimming.value);
+          stacked.dimming *
+          (_coverOpacity + _deepCover * stacked.stackedDimming);
       if (motion.dock > 0) {
         // A sheet stacked on this one presses it back as it comes in at
         // its largest, not while it floats over it: the top corners round
         // to the display's.
-        final depth = child.entry * child.dock;
+        final depth = stacked.entry * stacked.dock;
         top = Radius.lerp(top, Radius.circular(motion.dockedRadius), depth)!;
         if (!motion.traits.reduceMotion) {
           final recede = SheetLayout.recede(
@@ -643,7 +623,7 @@ class _SheetViewState()
           );
         }
       } else {
-        hidden = child.presence == PresenceStatus.shown;
+        hidden = stacked.presence == PresenceStatus.shown;
       }
     }
     _frame.value = _Frame(
@@ -1053,4 +1033,38 @@ class _SheetViewState()
       ),
     );
   }
+}
+
+// A sheet as the presentation it stacks on reads it: a view over its motion
+// and over what is stacked on it in turn.
+final class _SheetPresence(final _SheetViewState _sheet)
+    implements GlassStackedPresence {
+  SheetMotion get _motion => _sheet.widget.motion;
+
+  late final Listenable _changes = Listenable.merge([
+    _motion.select((m) => (m.entry, m.dock, m.presence, m.dimming)),
+    _sheet.widget.stack,
+  ]);
+
+  @override
+  double get entry => _motion.entry;
+
+  @override
+  double get dock => _motion.dock;
+
+  @override
+  double get dimming => _motion.dimming;
+
+  @override
+  PresenceStatus get presence => _motion.presence;
+
+  @override
+  double get stackedDimming => _sheet.widget.stack._top?.dimming ?? 0;
+
+  @override
+  void addListener(VoidCallback listener) => _changes.addListener(listener);
+
+  @override
+  void removeListener(VoidCallback listener) =>
+      _changes.removeListener(listener);
 }

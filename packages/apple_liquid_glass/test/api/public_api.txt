@@ -3659,10 +3659,13 @@ class GlassPresentationBoundary extends StatelessWidget
   const GlassPresentationBoundary({
     required GlassInterfaceLevel? level,
     required Widget child,
+    GlassStackHost? stackHost,
     Key? key,
   })
   final Widget child
   final GlassInterfaceLevel? level
+  final GlassStackHost? stackHost
+  static GlassStackHost? stackHostOf(BuildContext context)
   overrides: build, debugFillProperties
 final class GlassPress extends Motion implements PointerFollower
   GlassPress({Size size = ..., FlexLaw law = ..., MotionClock? clock})
@@ -4800,6 +4803,18 @@ class GlassSplitViewController extends ChangeNotifier
   void show(GlassSplitViewColumn column)
   bool? get showsPrimary
   set showsPrimary(bool? value)
+abstract interface class GlassStackHost
+  GlassStackHost()
+  abstract double get dock
+  abstract void stack(GlassStackedPresence presence)
+  abstract void unstack(GlassStackedPresence presence)
+abstract interface class GlassStackedPresence implements Listenable
+  GlassStackedPresence()
+  abstract double get dimming
+  abstract double get dock
+  abstract double get entry
+  abstract PresenceStatus get presence
+  abstract double get stackedDimming
 class GlassStepper extends StatelessWidget
   const GlassStepper.custom({
     required void Function()? onIncrement,
@@ -11080,6 +11095,8 @@ class GlassPlatformScope (see package:apple_liquid_glass/apple_liquid_glass.dart
 class GlassResolvedColorScheme (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassSizeClass (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassStackHost (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassStackedPresence (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTextRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextScale (see package:apple_liquid_glass/apple_liquid_glass.dart)

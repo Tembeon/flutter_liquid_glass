@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:apple_liquid_glass/src/foundation/presentation_stack.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -72,11 +73,15 @@ class const GlassTintAdjustment({
   }
 
   @override
-  Widget build(BuildContext context) => _Place(
-    depth: context.dependOnInheritedWidgetOfExactType<_Place>()?.depth ?? 0,
-    mode: mode,
-    child: child,
-  );
+  Widget build(BuildContext context) {
+    final place = context.dependOnInheritedWidgetOfExactType<_Place>();
+    return _Place(
+      depth: place?.depth ?? 0,
+      mode: mode,
+      stackHost: place?.stackHost,
+      child: child,
+    );
+  }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -168,16 +173,28 @@ extension GlassTintAdjustmentInternal on GlassTintAdjustment {
   static Widget window({required Widget child}) => _Window(child: child);
 
   /// [child] as the content of a presentation shown from [context]: one
-  /// deeper than its place, and with the mode of no [GlassTintAdjustment]
-  /// around it.
-  static Widget presented(BuildContext context, {required Widget child}) =>
-      _Place(
-        depth:
-            (context.dependOnInheritedWidgetOfExactType<_Place>()?.depth ?? 0) +
-            1,
-        mode: null,
-        child: child,
-      );
+  /// deeper than its place, with the mode of no [GlassTintAdjustment]
+  /// around it, and on [stackHost]; with none, on the stack of [context]'s
+  /// place where it [keepsStack], else on no stack.
+  static Widget presented(
+    BuildContext context, {
+    required GlassStackHost? stackHost,
+    required bool keepsStack,
+    required Widget child,
+  }) {
+    final place = context.dependOnInheritedWidgetOfExactType<_Place>();
+    return _Place(
+      depth: (place?.depth ?? 0) + 1,
+      mode: null,
+      stackHost: stackHost ?? (keepsStack ? place?.stackHost : null),
+      child: child,
+    );
+  }
+
+  /// The stack a presentation shown from [context] stands on, or null; read
+  /// once, with no dependency, as the presentation is created.
+  static GlassStackHost? stackHostOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_Place>()?.stackHost;
 }
 
 class const _Window({required final Widget child}) extends StatefulWidget {
@@ -249,18 +266,21 @@ class const _Over({required final int depth, required super.child})
       dependencies.any((place) => (depth > place) != (oldWidget.depth > place));
 }
 
-// A route carries the depth of where it was shown, and not the mode: what is
-// presented is no subtree of the place it was shown from.
+// A route carries the depth and the stack of where it was shown, and not the
+// mode: what is presented is no subtree of the place it was shown from.
 class const _Place({
   required final int depth,
   required final GlassTintAdjustmentMode? mode,
+  required final GlassStackHost? stackHost,
   required super.child,
 }) extends InheritedTheme {
   @override
   Widget wrap(BuildContext context, Widget child) =>
-      _Place(depth: depth, mode: null, child: child);
+      _Place(depth: depth, mode: null, stackHost: stackHost, child: child);
 
   @override
   bool updateShouldNotify(_Place oldWidget) =>
-      depth != oldWidget.depth || mode != oldWidget.mode;
+      depth != oldWidget.depth ||
+      mode != oldWidget.mode ||
+      !identical(stackHost, oldWidget.stackHost);
 }

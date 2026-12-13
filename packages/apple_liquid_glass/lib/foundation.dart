@@ -69,6 +69,8 @@ export 'src/foundation/media.dart' show GlassMediaQueryData;
 export 'src/foundation/outline.dart' show GlassOutline;
 export 'src/foundation/platform.dart'
     show GlassBarColumnBehavior, GlassKeyboardReader, GlassPlatformScope;
+export 'src/foundation/presentation_stack.dart'
+    show GlassStackHost, GlassStackedPresence;
 export 'src/foundation/target.dart'
     show
         glassButtonReach,

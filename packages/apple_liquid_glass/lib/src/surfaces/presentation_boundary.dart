@@ -48,15 +48,32 @@ class const GlassPresentationBoundary({
 
   /// The presentation.
   required final Widget child,
+
+  /// The stack a presentation shown from inside stands on, as a sheet
+  /// gives its own; null for none, except that a boundary that keeps the
+  /// level of where it was shown ([level] null, a menu's or a tooltip's)
+  /// keeps the stack it stands on too.
+  final GlassStackHost? stackHost,
   super.key,
 }) extends StatelessWidget {
   /// Starts the place of the presentation [child].
   this;
 
+  /// The stack a presentation shown from [context] stands on: the
+  /// [stackHost] of the nearest boundary that places one, or null.
+  ///
+  /// Read it as the presentation is created; it makes no dependency. A
+  /// presentation of the app's own stacks its [GlassStackedPresence] on it
+  /// as it comes in and unstacks it as it goes, as a glass sheet does.
+  static GlassStackHost? stackHostOf(BuildContext context) =>
+      GlassTintAdjustmentInternal.stackHostOf(context);
+
   @override
   Widget build(BuildContext context) {
     final placed = GlassTintAdjustmentInternal.presented(
       context,
+      stackHost: stackHost,
+      keepsStack: this.level == null,
       child: GlassSolidBackdrop(
         color: null,
         child: GlassMaterialScope.opaque(
@@ -78,6 +95,8 @@ class const GlassPresentationBoundary({
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
-    properties.add(EnumProperty<GlassInterfaceLevel>('level', level));
+    properties
+      ..add(EnumProperty<GlassInterfaceLevel>('level', level))
+      ..add(DiagnosticsProperty<GlassStackHost>('stackHost', stackHost));
   }
 }
