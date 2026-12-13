@@ -66,10 +66,13 @@ class const GlassMenuStyle({
   /// Null leaves it to the theme's builder, then [GlassMenuRow].
   final GlassMenuRowBuilder? rowBuilder,
 
-  /// Builds a section's header or a submenu card's header in place of the
-  /// default one ([GlassMenuSectionHeader] for a section).
+  /// Builds a section's header in place of [GlassMenuSectionHeader].
   ///
-  /// Null leaves it to the theme's builder, then the default header.
+  /// A submenu card's header always draws its own: the title that grows out
+  /// of the row and turns bold, the chevron that turns to go back and the
+  /// separator under it, which no part draws for a builder.
+  ///
+  /// Null leaves it to the theme's builder, then [GlassMenuSectionHeader].
   final GlassMenuHeaderBuilder? headerBuilder,
 
   /// Builds the highlight under the highlighted row in place of

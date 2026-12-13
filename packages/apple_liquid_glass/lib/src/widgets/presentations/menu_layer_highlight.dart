@@ -85,11 +85,14 @@ class MenuLayerHighlight(
   /// content: [style]'s builder, or [GlassMenuHighlight], given where the
   /// highlight shows as it moves, so a row changing hands rebuilds nothing.
   Widget of(MenuLayout layout, GlassMenuStyle style, int card) {
-    final details = GlassMenuHighlightDetails(rrect: _slideOf(card));
+    final details = GlassMenuHighlightDetails(
+      rrect: _slideOf(card),
+      style: style,
+    );
     final builder = style.highlightBuilder;
     return Positioned.fill(
       child: builder == null
-          ? GlassMenuHighlight(details: details, style: style)
+          ? GlassMenuHighlight(details: details)
           : Builder(builder: (context) => builder(context, details)),
     );
   }

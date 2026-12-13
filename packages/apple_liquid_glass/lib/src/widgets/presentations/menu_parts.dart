@@ -13,8 +13,8 @@ typedef GlassMenuRowBuilder = Widget Function(
   GlassMenuRowDetails details,
 );
 
-/// Builds a header of a glass menu from [details]; it runs when the menu
-/// builds its rows or opens a card, not as the card grows.
+/// Builds a section's header of a glass menu from [details]; it runs when
+/// the menu builds its rows.
 typedef GlassMenuHeaderBuilder = Widget Function(
   BuildContext context,
   GlassMenuHeaderDetails details,
@@ -68,17 +68,23 @@ final class const GlassMenuRowDetails({
   /// The direction the menu was laid out in; [element]'s columns run from
   /// its leading edge.
   required final TextDirection textDirection,
+
+  /// The look the menu draws with: its own style over the theme's and the
+  /// defaults, every field set.
+  ///
+  /// [GlassMenuRow] draws with it unless it is given a style of its own, so
+  /// a builder set on the theme that keeps the part keeps each menu's
+  /// colors.
+  required final GlassMenuStyle style,
 }) {
   /// Describes a row.
   this;
 }
 
-/// What a [GlassMenuHeaderBuilder] builds a menu's header from: a section's
-/// header, or the header of a submenu's card, the row it grew out of.
+/// What a [GlassMenuHeaderBuilder] builds a menu section's header from.
 ///
 /// The menu places what the builder returns at [element]'s frame and keeps
-/// the header's semantics around it, and on a card the touch and key target
-/// that goes back.
+/// the header's semantics around it.
 ///
 /// See also:
 ///
@@ -89,9 +95,8 @@ final class const GlassMenuHeaderDetails({
   /// The header's text.
   required final String title,
 
-  /// The header as the menu laid it out: its kind
-  /// ([MenuPlacedKind.header] or [MenuPlacedKind.cardHeader]), its frame
-  /// and the columns of its title from the leading edge.
+  /// The header as the menu laid it out ([MenuPlacedKind.header]): its
+  /// frame and the columns of its title from the leading edge.
   required final MenuPlaced element,
 
   /// The layout of the menu's inside, grown with the text size.
@@ -100,19 +105,12 @@ final class const GlassMenuHeaderDetails({
   /// The direction the menu was laid out in.
   required final TextDirection textDirection,
 
-  /// The submenu whose card the header heads, or null for a section's
-  /// header.
-  final GlassSubmenu? submenu,
-
-  /// How far a card's header has turned from the row it grew out of into
-  /// the card's header, from 0 to 1, as the card opens and closes; always
-  /// 1 for a section's header.
+  /// The look the menu draws with: its own style over the theme's and the
+  /// defaults, every field set.
   ///
-  /// The menu does not build the header again as it changes, so what
-  /// follows it listens to it.
-  final ValueListenable<double> opened = const AlwaysStoppedAnimation<double>(
-    1,
-  ),
+  /// [GlassMenuSectionHeader] draws with it unless it is given a style of
+  /// its own.
+  required final GlassMenuStyle style,
 }) {
   /// Describes a header.
   this;
@@ -136,6 +134,13 @@ final class const GlassMenuHighlightDetails({
   /// The menu does not build the highlight again as it moves, so what
   /// follows it listens to it.
   required final ValueListenable<RRect?> rrect,
+
+  /// The look the menu draws with: its own style over the theme's and the
+  /// defaults, every field set.
+  ///
+  /// [GlassMenuHighlight] draws with it unless it is given a style of its
+  /// own.
+  required final GlassMenuStyle style,
 }) {
   /// Describes a highlight.
   this;
@@ -181,11 +186,8 @@ class const GlassMenuRow({
   /// The row it draws.
   required final GlassMenuRowDetails details,
 
-  /// The row's look over the theme's menu style and the defaults, or null
-  /// for those.
-  ///
-  /// A menu's own style does not reach a part its builder returns: a
-  /// builder that keeps the part passes that style here.
+  /// The row's look in place of the menu's ([GlassMenuRowDetails.style]),
+  /// over the theme's menu style and the defaults; null draws the menu's.
   final GlassMenuStyle? style,
   super.key,
 }) extends StatelessWidget {
@@ -194,7 +196,10 @@ class const GlassMenuRow({
 
   @override
   Widget build(BuildContext context) {
-    final look = GlassMenuStyleInternal.resolve(context, style);
+    final look = GlassMenuStyleInternal.resolve(
+      context,
+      style ?? details.style,
+    );
     return switch (details.element.kind) {
       MenuPlacedKind.palette ||
       MenuPlacedKind.small ||
@@ -516,11 +521,9 @@ class const GlassMenuSectionHeader({
   /// The header it draws.
   required final GlassMenuHeaderDetails details,
 
-  /// The header's look over the theme's menu style and the defaults, or
-  /// null for those.
-  ///
-  /// A menu's own style does not reach a part its builder returns: a
-  /// builder that keeps the part passes that style here.
+  /// The header's look in place of the menu's
+  /// ([GlassMenuHeaderDetails.style]), over the theme's menu style and the
+  /// defaults; null draws the menu's.
   final GlassMenuStyle? style,
   super.key,
 }) extends StatelessWidget {
@@ -529,7 +532,10 @@ class const GlassMenuSectionHeader({
 
   @override
   Widget build(BuildContext context) {
-    final look = GlassMenuStyleInternal.resolve(context, style);
+    final look = GlassMenuStyleInternal.resolve(
+      context,
+      style ?? details.style,
+    );
     final element = details.element;
     return Stack(
       children: [
@@ -573,11 +579,9 @@ class const GlassMenuHighlight({
   /// The highlight it paints.
   required final GlassMenuHighlightDetails details,
 
-  /// The highlight's look over the theme's menu style and the defaults, or
-  /// null for those.
-  ///
-  /// A menu's own style does not reach a part its builder returns: a
-  /// builder that keeps the part passes that style here.
+  /// The highlight's look in place of the menu's
+  /// ([GlassMenuHighlightDetails.style]), over the theme's menu style and
+  /// the defaults; null draws the menu's.
   final GlassMenuStyle? style,
   super.key,
 }) extends StatelessWidget {
@@ -588,7 +592,10 @@ class const GlassMenuHighlight({
   Widget build(BuildContext context) => CustomPaint(
     painter: _HighlightPainter(
       rrect: details.rrect,
-      color: GlassMenuStyleInternal.resolve(context, style).highlightColor!,
+      color: GlassMenuStyleInternal.resolve(
+        context,
+        style ?? details.style,
+      ).highlightColor!,
     ),
   );
 

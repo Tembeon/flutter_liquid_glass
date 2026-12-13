@@ -245,10 +245,11 @@ class const _MenuElement({
       highlighted: highlighted,
       metrics: _metrics,
       textDirection: _direction,
+      style: style,
     );
     return _described(
       style.rowBuilder?.call(context, details) ??
-          GlassMenuRow(details: details, style: style),
+          GlassMenuRow(details: details),
     );
   }
 
@@ -258,10 +259,11 @@ class const _MenuElement({
       element: element,
       metrics: _metrics,
       textDirection: _direction,
+      style: style,
     );
     return _described(
       style.headerBuilder?.call(context, details) ??
-          GlassMenuSectionHeader(details: details, style: style),
+          GlassMenuSectionHeader(details: details),
     );
   }
 
