@@ -248,8 +248,12 @@ class _RawGlassSelectorState()
     final given = _given;
     _given = widget.selectedIndex;
     final selected = widget._selected;
-    if (!_segmented) {
-      _motion.showLens(_now, shown: selected != null, animated: _hasBuilt);
+    if (!_momentary) {
+      _motion.showLens(
+        _now,
+        shown: selected != null,
+        animated: _hasBuilt && !_segmented,
+      );
     }
     if (selected == null) return;
     if (given == null) {
@@ -317,7 +321,11 @@ class _RawGlassSelectorState()
       _setFrames(_frames.mirrored);
     }
     if (_momentary != _momentaryOf(oldWidget)) {
-      _motion.showLens(_now, shown: !_momentary, animated: false);
+      _motion.showLens(
+        _now,
+        shown: !_momentary && widget._selected != null,
+        animated: false,
+      );
     }
     final keys = _keysOf(widget);
     if (!listEquals(keys, _keys)) {
@@ -657,7 +665,7 @@ class _RawGlassSelectorState()
     );
     if (!_hasBuilt) {
       _hasBuilt = true;
-      if (_momentary || (!_segmented && widget._selected == null)) {
+      if (_momentary || widget._selected == null) {
         _motion.showLens(_now, shown: false, animated: false);
       }
     }
@@ -693,7 +701,7 @@ class _RawGlassSelectorState()
     return MotionScope(
       motion: _motion,
       child: _SelectorBox(
-        frame: widget.collapse == null ? null : _frames.body,
+        frame: _segmented ? null : _frames.body,
         label: widget.semanticLabel,
         tooltip: tooltip,
         child: _segmented

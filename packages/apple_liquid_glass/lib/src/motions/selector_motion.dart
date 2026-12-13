@@ -354,8 +354,8 @@ final class const SelectorGeometry._({
   /// The height of the resting lens.
   required final double lensHeight,
 
-  /// Where a tab bar under a `GlassSelectorCollapse` draws in its box,
-  /// which spans the whole group.
+  /// Where a tab bar draws in its box, which may be wider than the bar: one
+  /// that spans, or one given a wider box.
   final Rect? drawn,
 }) {
   /// Where the control draws its track or bar in its box.

@@ -69,9 +69,10 @@ final class const _HeardInResolve(final MotionSelection<Object?> selection)
 
 /// The selector's box: its semantics node, which carries its label and the
 /// message of a tooltip around it, and where it takes touches,
-/// inside [frame]'s body (a bar under a collapse spans its group, and what
-/// is beside the bar or the circle stays free) and, for the 44 point
-/// target the region below grows, past its own size.
+/// inside [frame]'s body (a tab bar's box may be wider than the bar, when
+/// it spans or stands under a collapse, and what is beside the bar or the
+/// circle stays free) and, for the 44 point target the region below grows,
+/// past its own size.
 class const _SelectorBox({
   required final ValueListenable<GlassFrame>? frame,
   required final String? label,

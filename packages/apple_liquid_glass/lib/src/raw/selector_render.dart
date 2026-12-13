@@ -324,14 +324,14 @@ class _RenderSelectorRow({
     return false;
   }
 
-  // How far the selected glyph has travelled toward the circle from the tab
-  // it stands on in [slot].
-  // From where the item's glyph stands: the slot's center under a title,
-  // the leading end of the item's content beside one, which the row knows
+  // The selected glyph's transform from the tab it stands on in [slot]: it
+  // travels toward the circle by [morph] and grows about its own center as a
+  // finger presses the circle. It stands at the slot's center under a title,
+  // at the leading end of the item's content beside one, which the row knows
   // from the item's natural width and the bar's glyph size.
-  Offset _glyphTravel(RenderBox item, Rect slot, double morph) {
+  Matrix4 _glyphTransform(RenderBox item, Rect slot, double morph) {
     final metrics = _tabBarMetrics;
-    final circle = _collapse!.circleIn(size);
+    final collapse = _collapse!;
     final x = metrics.titlesBeside
         ? slot.left +
               TabBarLayout.glyphCenterBeside(
@@ -342,7 +342,18 @@ class _RenderSelectorRow({
                 rtl: _direction == TextDirection.rtl,
               )
         : slot.center.dx;
-    return (circle.center - Offset(x, metrics.glyphCenter)) * morph;
+    final home = Offset(x, metrics.glyphCenter);
+    final center = home + (collapse.circleIn(size).center - home) * morph;
+    final scale =
+        1 +
+        (collapse.press?.value ?? 0) *
+            TabBarMinimizeMotion.pressGrowth *
+            2 /
+            metrics.minimizedSize;
+    final transform = Matrix4.translationValues(center.dx, center.dy, 0);
+    transform.scaleByDouble(scale, scale, 1, 1);
+    transform.translateByDouble(-home.dx, -home.dy, 0, 1);
+    return transform;
   }
 
   @override
@@ -353,12 +364,13 @@ class _RenderSelectorRow({
       var i = 0;
       for (final (regular, copy) in _live) {
         if (i == selected && identical(child, copy)) {
-          final travel = _glyphTravel(
-            regular,
-            (regular.parentData! as _RowParentData).offset & regular.size,
-            morph,
+          transform.multiply(
+            _glyphTransform(
+              regular,
+              (regular.parentData! as _RowParentData).offset & regular.size,
+              morph,
+            ),
           );
-          transform.translateByDouble(travel.dx, travel.dy, 0, 1);
         }
         i++;
       }
@@ -537,22 +549,7 @@ class _RenderSelectorRow({
     if (selected < 0 || selected >= slots.length) return;
     final slot = slots[selected];
     final (regular, above) = _live.elementAt(selected);
-    final travel = _glyphTravel(regular, slot, morph);
-    final scale =
-        1 +
-        (_collapse!.press?.value ?? 0) *
-            TabBarMinimizeMotion.pressGrowth *
-            2 /
-            _tabBarMetrics.minimizedSize;
-    final center = Offset(slot.center.dx, _tabBarMetrics.glyphCenter) + travel;
-    final transform = Matrix4.translationValues(center.dx, center.dy, 0);
-    transform.scaleByDouble(scale, scale, 1, 1);
-    transform.translateByDouble(
-      -center.dx + travel.dx,
-      -center.dy + travel.dy,
-      0,
-      1,
-    );
+    final transform = _glyphTransform(regular, slot, morph);
     void glyph(PaintingContext context, Offset offset) => context.pushTransform(
       needsCompositing,
       offset,

@@ -280,6 +280,84 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a rebuild asks the region under a resting mouse again: the '
+      'shown or waiting hint takes its new message and rect, none hides it', (
+    tester,
+  ) async {
+    _screen(tester);
+    // Null: no function; negative: no region; otherwise a region whose
+    // message and place follow the value.
+    final sales = ValueNotifier<int?>(40);
+    addTearDown(sales.dispose);
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => GlassScope(
+          renderer: const FlatGlassRenderer(),
+          child: Overlay(
+            initialEntries: [
+              OverlayEntry(
+                builder: (context) => Align(
+                  alignment: const Alignment(0, -0.5),
+                  child: ValueListenableBuilder(
+                    valueListenable: sales,
+                    builder: (context, value, _) => GlassTooltip(
+                      message: 'Chart',
+                      configurationAt: value == null
+                          ? null
+                          : (position) => value < 0
+                                ? null
+                                : GlassTooltipConfiguration(
+                                    'Sales $value',
+                                    rect: Rect.fromLTWH(value / 2, 0, 100, 44),
+                                  ),
+                      child: const SizedBox(key: _bar, width: 200, height: 44),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    final bar = tester.getRect(find.byKey(_bar));
+    final mouse = await _mouse(tester);
+    await mouse.moveTo(Offset(bar.left + 30, bar.center.dy));
+    await _wait(tester, 600);
+    expect(_panelOf(tester, 'Sales 40').center.dx, bar.left + 70);
+
+    sales.value = 55;
+    await tester.pump();
+    expect(find.text('Sales 40'), findsNothing);
+    expect(_panelOf(tester, 'Sales 55').center.dx, bar.left + 77.5);
+
+    sales.value = -1;
+    await tester.pump();
+    expect(find.textContaining('Sales'), findsNothing);
+    await _wait(tester, 600);
+    expect(find.textContaining('Sales'), findsNothing);
+
+    sales.value = 40;
+    await tester.pump();
+    await mouse.moveTo(Offset(bar.left + 31, bar.center.dy));
+    await _wait(tester, 200);
+    expect(find.textContaining('Sales'), findsNothing, reason: 'waiting');
+    sales.value = 55;
+    await tester.pump();
+    await _wait(tester, 400);
+    expect(find.text('Sales 40'), findsNothing);
+    expect(_panelOf(tester, 'Sales 55').center.dx, bar.left + 77.5);
+
+    sales.value = null;
+    await tester.pump();
+    expect(_panelOf(tester, 'Chart').center.dx, bar.center.dx);
+    sales.value = 40;
+    await tester.pump();
+    expect(find.text('Chart'), findsNothing);
+    expect(_panelOf(tester, 'Sales 40').center.dx, bar.left + 70);
+  });
+
   testWidgets('screen readers read the message as the tooltip of the child '
       'and do not read the hint', (tester) async {
     _screen(tester);
