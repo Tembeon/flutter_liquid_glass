@@ -87,16 +87,6 @@ class _SheetViewState()
       ),
     ),
   );
-  late final MotionSelection<bool> _glass = widget.motion.select(
-    (m) => _fillOf(m) < 1,
-  );
-  late final MotionSelection<bool> _opaque = widget.motion.select(
-    (m) => _fillOf(m) >= 1,
-  );
-  late final MotionSelection<bool> _fading = widget.motion.select((m) {
-    final fill = _fillOf(m);
-    return fill > 0 && fill < 1;
-  });
   // The detent the sheet rests at or heads to, as an index of its detents.
   @override
   final _DetentIndex _detent = _DetentIndex();
@@ -183,9 +173,6 @@ class _SheetViewState()
   // The top corners' radius: the style's, else UIKit's 38.
   double _topRadius = _SheetLook.topRadius;
 
-  static double _fillOf(SheetMotion motion) =>
-      motion.isLaidOut ? motion.fill : 0;
-
   bool get _dismissing => PresentationHandle.of(context).isDismissing;
 
   double get _now => widget.motion.clock.now;
@@ -254,7 +241,7 @@ class _SheetViewState()
       placement: _spec.placement,
       detented: _detents.any((detent) => !detent.isLarge),
       keyboard: _guide.target,
-      formSize: _spec.lookOf(context).formSize,
+      formSize: GlassSheetStyleInternal.resolve(context, _spec.style).formSize,
     );
     final detached = _detached;
     final environment = GlassEnvironment.of(context);
@@ -280,7 +267,10 @@ class _SheetViewState()
   }
 
   void _resolveCorners() {
-    final cornerRadius = _spec.lookOf(context).cornerRadius;
+    final cornerRadius = GlassSheetStyleInternal.resolve(
+      context,
+      _spec.style,
+    ).cornerRadius;
     _topRadius =
         cornerRadius ??
         (_detached != null ? SheetLayout.detachedRadius : _SheetLook.topRadius);
@@ -777,8 +767,18 @@ class _SheetViewState()
   Widget? _content;
   TextStyle? _style;
 
-  Widget _contentFor(BuildContext context) {
-    final style = _spec.lookOf(context).textStyle;
+  // The background and the grabber band's drawing likewise: the style's
+  // builders run in elements of their own, again only when the look, the
+  // placement or, for the grabber, the detents or the drag handle change.
+  Widget? _background;
+  GlassSheetStyle? _backgroundLook;
+  SheetPlacement? _backgroundPlacement;
+  Widget? _grabberPart;
+  GlassSheetStyle? _grabberLook;
+  List<GlassSheetDetent>? _grabberDetents;
+  bool? _grabberShown;
+
+  Widget _contentFor(TextStyle? style) {
     var content = _content;
     if (content == null || style != _style) {
       _style = style;
@@ -799,6 +799,47 @@ class _SheetViewState()
       );
     }
     return content;
+  }
+
+  Widget _backgroundFor(GlassSheetStyle look) {
+    var background = _background;
+    if (background == null ||
+        look != _backgroundLook ||
+        _placement != _backgroundPlacement) {
+      _backgroundLook = look;
+      _backgroundPlacement = _placement;
+      final details = GlassSheetBackgroundDetails(
+        frame: _glassFrame,
+        fill: _fill,
+        placement: _placement,
+        style: look,
+      );
+      final builder = look.backgroundBuilder;
+      background = _background = builder == null
+          ? GlassSheetBackground(details: details)
+          : Builder(builder: (context) => builder(context, details));
+    }
+    return background;
+  }
+
+  Widget _grabberFor(GlassSheetStyle look) {
+    var part = _grabberPart;
+    final shown = _spec.showDragHandle;
+    if (part == null ||
+        look != _grabberLook ||
+        !identical(detents, _grabberDetents) ||
+        shown != _grabberShown) {
+      _grabberLook = look;
+      _grabberDetents = detents;
+      _grabberShown = shown;
+      part = _grabberPart = _SheetGrabberPart(
+        builder: look.grabberBuilder,
+        look: look,
+        shown: shown,
+        detents: detents,
+      );
+    }
+    return part;
   }
 
   // A step of the keyboard or a screen reader, along the detents by
@@ -844,8 +885,7 @@ class _SheetViewState()
   // sheet's top edge at least 44 points square on screen, so the target
   // stays inside the sheet's clip. No finger reaches it: a touch there is
   // the sheet's drag and tap, and reaches the content below.
-  Widget _grabber(BuildContext context, Color color) {
-    final handle = SizedBox.fromSize(size: _SheetLook.grabberSize);
+  Widget _grabber(BuildContext context, Widget drawn) {
     final top = _SheetLook.grabberOffset - _SheetLook.grabberSize.height / 2;
     final side = glassMinimumTargetExtent / _floatingScale(context);
     return Align(
@@ -866,15 +906,7 @@ class _SheetViewState()
               alignment: Alignment.topCenter,
               child: Padding(
                 padding: EdgeInsets.only(top: top),
-                child: _spec.showDragHandle
-                    ? DecoratedBox(
-                        decoration: ShapeDecoration(
-                          color: color,
-                          shape: const StadiumBorder(),
-                        ),
-                        child: handle,
-                      )
-                    : handle,
+                child: ExcludeSemantics(child: drawn),
               ),
             ),
           ),
@@ -886,17 +918,9 @@ class _SheetViewState()
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    final content = _contentFor(context);
-    final look = _spec.lookOf(context);
+    final look = GlassSheetStyleInternal.resolve(context, _spec.style);
+    final content = _contentFor(look.textStyle);
     final detached = _detached;
-    final docked = GlassDynamicColor.resolve(
-      look.backgroundColor ?? GlassColors.systemBackground,
-      context,
-    );
-    final grabber = GlassDynamicColor.resolve(
-      look.dragHandleColor ?? _Colors.grabber,
-      context,
-    );
     final keyboard = _keyboardCover = _coverOf(widget.motion);
     final inner = _sheetMedia(
       context,
@@ -942,25 +966,7 @@ class _SheetViewState()
                       key: _body,
                       fit: StackFit.expand,
                       children: [
-                        MotionVisibility(
-                          visible: _glass,
-                          child: GlassSurface.live(
-                            frame: _glassFrame,
-                            role: GlassRole.panel,
-                            child: const SizedBox.expand(),
-                          ),
-                        ),
-                        MotionVisibility(
-                          visible: _opaque,
-                          child: ColoredBox(color: docked),
-                        ),
-                        MotionVisibility(
-                          visible: _fading,
-                          child: MotionTransition(
-                            opacity: _fill,
-                            child: ColoredBox(color: docked),
-                          ),
-                        ),
+                        _backgroundFor(look),
                         // Fitted content lays out up to the maximum, not
                         // the sheet's height, so content that grows is
                         // measured at its new height in the frame it
@@ -983,7 +989,7 @@ class _SheetViewState()
                         if (!_fullScreen &&
                             !_placement.form &&
                             (_spec.showDragHandle || detents.length > 1))
-                          _grabber(context, grabber),
+                          _grabber(context, _grabberFor(look)),
                       ],
                     ),
                   ),

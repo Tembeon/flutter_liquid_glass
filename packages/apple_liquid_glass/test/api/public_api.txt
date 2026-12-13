@@ -4413,6 +4413,27 @@ abstract interface class GlassSheet
     GlassSheetDetent? selected,
     GlassSheetDetent? largestUndimmedDetent,
   })
+class GlassSheetBackground extends StatelessWidget
+  const GlassSheetBackground({
+    required GlassSheetBackgroundDetails details,
+    GlassSheetStyle? style,
+    Key? key,
+  })
+  final GlassSheetBackgroundDetails details
+  final GlassSheetStyle? style
+  overrides: build, debugFillProperties
+typedef GlassSheetBackgroundBuilder = Widget Function(BuildContext, GlassSheetBackgroundDetails)
+final class GlassSheetBackgroundDetails
+  const GlassSheetBackgroundDetails({
+    required ValueListenable<GlassFrame> frame,
+    required ValueListenable<double> fill,
+    required SheetPlacement placement,
+    required GlassSheetStyle style,
+  })
+  final ValueListenable<double> fill
+  final ValueListenable<GlassFrame> frame
+  final SheetPlacement placement
+  final GlassSheetStyle style
 abstract interface class GlassSheetCapsule implements Listenable
   GlassSheetCapsule()
   abstract double get height
@@ -4463,6 +4484,27 @@ final class GlassSheetDetentContext
   final double? Function(GlassSheetDetent) resolvedValueOf
   final GlassSizeClass verticalSizeClass
 typedef GlassSheetDetentResolver = double? Function(GlassSheetDetentContext)
+class GlassSheetGrabber extends StatelessWidget
+  const GlassSheetGrabber({
+    required GlassSheetGrabberDetails details,
+    GlassSheetStyle? style,
+    Key? key,
+  })
+  final GlassSheetGrabberDetails details
+  final GlassSheetStyle? style
+  overrides: build, debugFillProperties
+typedef GlassSheetGrabberBuilder = Widget Function(BuildContext, GlassSheetGrabberDetails)
+final class GlassSheetGrabberDetails
+  const GlassSheetGrabberDetails({
+    required bool shown,
+    required GlassSheetDetent detent,
+    required List<GlassSheetDetent> detents,
+    required GlassSheetStyle style,
+  })
+  final GlassSheetDetent detent
+  final List<GlassSheetDetent> detents
+  final bool shown
+  final GlassSheetStyle style
 enum GlassSheetPlacement
   automatic,
   leading,
@@ -4478,7 +4520,10 @@ class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
     TextStyle? textStyle,
     double? cornerRadius,
     Size? formSize,
+    Widget Function(BuildContext, GlassSheetBackgroundDetails)? backgroundBuilder,
+    Widget Function(BuildContext, GlassSheetGrabberDetails)? grabberBuilder,
   })
+  final Widget Function(BuildContext, GlassSheetBackgroundDetails)? backgroundBuilder
   final Color? backgroundColor
   GlassSheetStyle copyWith({
     Color? backgroundColor,
@@ -4486,10 +4531,13 @@ class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
     TextStyle? textStyle,
     double? cornerRadius,
     Size? formSize,
+    Widget Function(BuildContext, GlassSheetBackgroundDetails)? backgroundBuilder,
+    Widget Function(BuildContext, GlassSheetGrabberDetails)? grabberBuilder,
   })
   final double? cornerRadius
   final Color? dragHandleColor
   final Size? formSize
+  final Widget Function(BuildContext, GlassSheetGrabberDetails)? grabberBuilder
   final TextStyle? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
 enum GlassSizeClass
@@ -12037,8 +12085,14 @@ class GlassSelectTabIntent (see package:apple_liquid_glass/apple_liquid_glass.da
 class GlassSelectorBody (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSelectorLens (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheet (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSheetBackground (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassSheetBackgroundBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSheetBackgroundDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetCapsule (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetController (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSheetGrabber (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassSheetGrabberBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSheetGrabberDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassSheetPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassSheetSizing (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)

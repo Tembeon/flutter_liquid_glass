@@ -283,8 +283,14 @@ export 'src/widgets/presentations/popover.dart'
 export 'src/widgets/presentations/sheet.dart'
     show
         GlassSheet,
+        GlassSheetBackground,
+        GlassSheetBackgroundBuilder,
+        GlassSheetBackgroundDetails,
         GlassSheetCapsule,
         GlassSheetController,
+        GlassSheetGrabber,
+        GlassSheetGrabberBuilder,
+        GlassSheetGrabberDetails,
         GlassSheetPlacement,
         GlassSheetSizing,
         GlassSheetStyle,

@@ -324,11 +324,17 @@ GlassSelectorItemBuilder
 GlassSelectorItemDetails
 GlassSelectorLens
 GlassSheet
+GlassSheetBackground
+GlassSheetBackgroundBuilder
+GlassSheetBackgroundDetails
 GlassSheetCapsule
 GlassSheetController
 GlassSheetDetent
 GlassSheetDetentContext
 GlassSheetDetentResolver
+GlassSheetGrabber
+GlassSheetGrabberBuilder
+GlassSheetGrabberDetails
 GlassSheetPlacement
 GlassSheetSizing
 GlassSheetStyle

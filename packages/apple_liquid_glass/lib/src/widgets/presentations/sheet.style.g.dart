@@ -15,6 +15,8 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
       textStyle: other.textStyle?.merge(self.textStyle) ?? self.textStyle,
       cornerRadius: self.cornerRadius ?? other.cornerRadius,
       formSize: self.formSize ?? other.formSize,
+      backgroundBuilder: self.backgroundBuilder ?? other.backgroundBuilder,
+      grabberBuilder: self.grabberBuilder ?? other.grabberBuilder,
     );
   }
 
@@ -25,6 +27,8 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
     TextStyle? textStyle,
     double? cornerRadius,
     Size? formSize,
+    GlassSheetBackgroundBuilder? backgroundBuilder,
+    GlassSheetGrabberBuilder? grabberBuilder,
   }) {
     final self = _self;
     return GlassSheetStyle(
@@ -33,6 +37,8 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
       textStyle: textStyle ?? self.textStyle,
       cornerRadius: cornerRadius ?? self.cornerRadius,
       formSize: formSize ?? self.formSize,
+      backgroundBuilder: backgroundBuilder ?? self.backgroundBuilder,
+      grabberBuilder: grabberBuilder ?? self.grabberBuilder,
     );
   }
 
@@ -66,6 +72,10 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
         other.formSize,
         t,
       ),
+      backgroundBuilder: t < 0.5
+          ? self.backgroundBuilder
+          : other.backgroundBuilder,
+      grabberBuilder: t < 0.5 ? self.grabberBuilder : other.grabberBuilder,
     );
   }
 
@@ -78,7 +88,9 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
         other.dragHandleColor == self.dragHandleColor &&
         other.textStyle == self.textStyle &&
         other.cornerRadius == self.cornerRadius &&
-        other.formSize == self.formSize;
+        other.formSize == self.formSize &&
+        other.backgroundBuilder == self.backgroundBuilder &&
+        other.grabberBuilder == self.grabberBuilder;
   }
 
   @override
@@ -90,6 +102,8 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
       self.textStyle,
       self.cornerRadius,
       self.formSize,
+      self.backgroundBuilder,
+      self.grabberBuilder,
     );
   }
 
@@ -123,6 +137,18 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
     );
     properties.add(
       DiagnosticsProperty<Size>('formSize', self.formSize, defaultValue: null),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassSheetBackgroundBuilder>.has(
+        'backgroundBuilder',
+        self.backgroundBuilder,
+      ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassSheetGrabberBuilder>.has(
+        'grabberBuilder',
+        self.grabberBuilder,
+      ),
     );
   }
 }

@@ -1456,6 +1456,12 @@ const Map<String, String> nonInteractive = {
   'GlassMenuHighlight':
       "a part of a menu's look, painted from its details; it takes no input",
   'GlassMenuCheckmark': "a row's selection mark; it draws and takes no input",
+  'GlassSheetBackground':
+      "a part of a sheet's look, drawn from its details under the content; it "
+      'takes no input',
+  'GlassSheetGrabber':
+      "a part of a sheet's look, drawn inside the grabber band, whose target, "
+      "semantics and steps stay the sheet's; it takes no input",
   'GlassMenuRowDetails':
       "what a menu's row builder takes; the menu entries' entries check the "
       'rows',
