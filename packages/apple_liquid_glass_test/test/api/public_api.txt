@@ -1,4 +1,22 @@
 # package:apple_liquid_glass_test/apple_liquid_glass_test.dart
+final class GlassAccessibilitySetting
+  const GlassAccessibilitySetting({
+    required String name,
+    double textScale = ...,
+    TextDirection direction = ...,
+    GlassTraitsOverrideData traits = ...,
+  })
+  final TextDirection direction
+  final String name
+  final double textScale
+  final GlassTraitsOverrideData traits
+  Widget wrap(Widget child)
+  overrides: ==, hashCode, toString
+abstract final class GlassAccessibilitySettings
+  GlassAccessibilitySettings()
+  static final List<GlassAccessibilitySetting> all
+  static final List<GlassAccessibilitySetting> textSizes
+  static const List<GlassAccessibilitySetting> traits
 final class GlassContainerBody
   const GlassContainerBody({
     required GlassContainerBodyKind kind,

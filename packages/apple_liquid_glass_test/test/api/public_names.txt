@@ -1,3 +1,5 @@
+GlassAccessibilitySetting
+GlassAccessibilitySettings
 GlassContainerBody
 GlassContainerBodyKind
 GlassContainerProbe
