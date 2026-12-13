@@ -1248,6 +1248,35 @@ void main() {
     expect(find.text('Many'), findsOneWidget);
   });
 
+  testWidgets('a sliver section with 5 000 ids builds only the rows in view', (
+    tester,
+  ) async {
+    final built = <int>{};
+    final ids = [for (var i = 0; i < 5000; i++) 'id $i'];
+    await tester.pumpWidget(
+      _app(
+        SizedBox(
+          height: 400,
+          child: CustomScrollView(
+            slivers: [
+              GlassSliverListSection(
+                header: const Text('Many'),
+                ids: ids,
+                itemCount: ids.length,
+                itemBuilder: (context, i) {
+                  built.add(i);
+                  return GlassListRow(title: Text('Row $i'));
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    expect(built.length, lessThan(20));
+    expect(find.text('Row 0'), findsOneWidget);
+  });
+
   group('a detail', () {
     Widget section(
       String title,

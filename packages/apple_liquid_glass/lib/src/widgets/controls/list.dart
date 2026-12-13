@@ -496,6 +496,12 @@ Widget _card(
 /// whose rows build lazily, use [GlassSliverListSection]. [style] changes
 /// the look of the section and its rows.
 ///
+/// Its rows lay out as slivers, so it has no intrinsic size and lays them
+/// out at the full width it is given, which must be bounded, as a
+/// `ListView` bounds it; an `IntrinsicWidth` or `IntrinsicHeight` around it
+/// asserts. In a [CustomScrollView], [GlassSliverListSection] is the same
+/// section as a sliver.
+///
 /// ```dart
 /// GlassListSection(
 ///   header: const Text('Network'),
@@ -551,6 +557,11 @@ class const GlassListSection({
   /// The identity of each row, in the order of [children], which lets the
   /// rows animate as they come, go and move, and reorder (see
   /// [GlassSliverListSection.ids]); null for rows known by their place.
+  ///
+  /// With ids each row is a layer of its own, about two layers a row (the
+  /// layer that moves it and its picture), which glass over the list, such
+  /// as a bar's, replays as it reads what lies under it; without them the
+  /// card's rows paint as one picture.
   final List<Object>? ids,
 
   /// How rows animate as they come, go and move, with [ids].
@@ -745,6 +756,10 @@ class const GlassSliverListSection({
 
   /// What identifies each row across changes of the rows, or null to
   /// identify them by position, which animates nothing.
+  ///
+  /// With ids each row is a layer of its own, about two layers a row (the
+  /// layer that moves it and its picture), which glass over the list, such
+  /// as a bar's, replays as it reads what lies under it.
   final List<Object>? ids,
 
   /// How a deleted row leaves and an inserted one arrives when [ids] change
