@@ -19,6 +19,9 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
       paletteSelectionColor:
           self.paletteSelectionColor ?? other.paletteSelectionColor,
       metrics: self.metrics ?? other.metrics,
+      rowBuilder: self.rowBuilder ?? other.rowBuilder,
+      headerBuilder: self.headerBuilder ?? other.headerBuilder,
+      highlightBuilder: self.highlightBuilder ?? other.highlightBuilder,
     );
   }
 
@@ -32,6 +35,9 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
     Color? separatorColor,
     Color? paletteSelectionColor,
     MenuMetrics? metrics,
+    GlassMenuRowBuilder? rowBuilder,
+    GlassMenuHeaderBuilder? headerBuilder,
+    GlassMenuHighlightBuilder? highlightBuilder,
   }) {
     final self = _self;
     return GlassMenuStyle(
@@ -44,6 +50,9 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
       paletteSelectionColor:
           paletteSelectionColor ?? self.paletteSelectionColor,
       metrics: metrics ?? self.metrics,
+      rowBuilder: rowBuilder ?? self.rowBuilder,
+      headerBuilder: headerBuilder ?? self.headerBuilder,
+      highlightBuilder: highlightBuilder ?? self.highlightBuilder,
     );
   }
 
@@ -88,6 +97,11 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
         t,
       ),
       metrics: t < 0.5 ? self.metrics : other.metrics,
+      rowBuilder: t < 0.5 ? self.rowBuilder : other.rowBuilder,
+      headerBuilder: t < 0.5 ? self.headerBuilder : other.headerBuilder,
+      highlightBuilder: t < 0.5
+          ? self.highlightBuilder
+          : other.highlightBuilder,
     );
   }
 
@@ -103,7 +117,10 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
         other.disabledColor == self.disabledColor &&
         other.separatorColor == self.separatorColor &&
         other.paletteSelectionColor == self.paletteSelectionColor &&
-        other.metrics == self.metrics;
+        other.metrics == self.metrics &&
+        other.rowBuilder == self.rowBuilder &&
+        other.headerBuilder == self.headerBuilder &&
+        other.highlightBuilder == self.highlightBuilder;
   }
 
   @override
@@ -118,6 +135,9 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
       self.separatorColor,
       self.paletteSelectionColor,
       self.metrics,
+      self.rowBuilder,
+      self.headerBuilder,
+      self.highlightBuilder,
     );
   }
 
@@ -179,6 +199,24 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
         'metrics',
         self.metrics,
         defaultValue: null,
+      ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassMenuRowBuilder>.has(
+        'rowBuilder',
+        self.rowBuilder,
+      ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassMenuHeaderBuilder>.has(
+        'headerBuilder',
+        self.headerBuilder,
+      ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassMenuHighlightBuilder>.has(
+        'highlightBuilder',
+        self.highlightBuilder,
       ),
     );
   }

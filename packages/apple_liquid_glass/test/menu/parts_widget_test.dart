@@ -1,0 +1,271 @@
+import 'dart:ui' show Tristate;
+
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_parts.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+// What the builders of one test saw.
+class _Seen() {
+  int rows = 0;
+  int headers = 0;
+  int highlights = 0;
+  final lit = <String>[];
+  final opened = <double>[];
+  final highlightRects = <RRect?>[];
+}
+
+late _Seen _seen;
+
+String _titleOf(GlassMenuEntry entry) => switch (entry) {
+  GlassMenuItem(:final title) => title,
+  GlassSubmenu(:final title) => title,
+  _ => '',
+};
+
+Widget _row(BuildContext context, GlassMenuRowDetails details) {
+  _seen.rows++;
+  final title = _titleOf(details.entry);
+  return ValueListenableBuilder<bool>(
+    valueListenable: details.highlighted,
+    builder: (context, lit, child) {
+      if (lit && (_seen.lit.isEmpty || _seen.lit.last != title)) {
+        _seen.lit.add(title);
+      }
+      return child!;
+    },
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {},
+      child: Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Text('drawn $title'),
+      ),
+    ),
+  );
+}
+
+Widget _header(BuildContext context, GlassMenuHeaderDetails details) {
+  _seen.headers++;
+  return ValueListenableBuilder<double>(
+    valueListenable: details.opened,
+    builder: (context, opened, child) {
+      if (details.submenu != null) _seen.opened.add(opened);
+      return child!;
+    },
+    child: Text('drawn header ${details.title}'),
+  );
+}
+
+Widget _highlight(BuildContext context, GlassMenuHighlightDetails details) {
+  _seen.highlights++;
+  return ValueListenableBuilder<RRect?>(
+    valueListenable: details.rrect,
+    builder: (context, rrect, child) {
+      _seen.highlightRects.add(rrect);
+      return const SizedBox.expand();
+    },
+  );
+}
+
+const _style = GlassMenuStyle(
+  rowBuilder: _row,
+  headerBuilder: _header,
+  highlightBuilder: _highlight,
+);
+
+Widget _app(Widget home) => WidgetsApp(
+  color: const Color(0xFF000000),
+  pageRouteBuilder: <T>(settings, builder) =>
+      GlassPageRoute<T>(builder: builder, settings: settings),
+  builder: (context, child) =>
+      GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+  home: Align(alignment: const Alignment(0, -0.6), child: home),
+);
+
+List<GlassMenuEntry> _entries(List<String> log) => [
+  GlassMenuItem(title: 'Copy', onPressed: () => log.add('Copy')),
+  GlassMenuItem(title: 'Share', onPressed: () => log.add('Share')),
+  const GlassMenuItem(title: 'Locked', enabled: false),
+  GlassMenuSection(
+    title: 'Edit',
+    children: [
+      GlassMenuItem(title: 'Paste', onPressed: () => log.add('Paste')),
+    ],
+  ),
+  GlassSubmenu(
+    title: 'Sort By',
+    children: [
+      GlassMenuItem(title: 'Name', onPressed: () => log.add('Name')),
+      GlassMenuItem(title: 'Date', onPressed: () => log.add('Date')),
+    ],
+  ),
+];
+
+Widget _menu(List<String> log) => GlassMenuAnchor(
+  style: _style,
+  menuChildren: _entries(log),
+  builder: (context, controller, child) => GlassButton(
+    key: const Key('button'),
+    onPressed: controller.open,
+    child: const Text('More'),
+  ),
+);
+
+void _phone(WidgetTester tester) {
+  tester.view.physicalSize = const Size(402, 874) * 3;
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+}
+
+Future<void> _frames(WidgetTester tester, int count) async {
+  for (var i = 0; i < count; i++) {
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+}
+
+Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
+  await tester.sendKeyEvent(key);
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 16));
+}
+
+bool _focused(WidgetTester tester, String label) =>
+    tester
+        .getSemantics(find.bySemanticsLabel(label))
+        .getSemanticsData()
+        .flagsCollection
+        .isFocused ==
+    Tristate.isTrue;
+
+Finder get _defaultHighlight => find.byWidgetPredicate(
+  (widget) =>
+      widget is CustomPaint &&
+      widget.painter.runtimeType.toString() == '_HighlightPainter',
+);
+
+void main() {
+  setUp(() {
+    MotionClock.debugReset();
+    _seen = _Seen();
+  });
+
+  testWidgets('each builder replaces its part inside the row, which keeps '
+      'its semantics, its keys and its touch target', (tester) async {
+    _phone(tester);
+    final handle = tester.ensureSemantics();
+    final log = <String>[];
+    await tester.pumpWidget(_app(_menu(log)));
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await _frames(tester, 90);
+
+    for (final title in ['Copy', 'Share', 'Locked', 'Paste', 'Sort By']) {
+      expect(find.text('drawn $title'), findsOneWidget, reason: title);
+      expect(find.text(title), findsNothing, reason: 'the default $title');
+      expect(
+        find.bySemanticsLabel('drawn $title'),
+        findsNothing,
+        reason: 'what the builder draws stays out of the row semantics',
+      );
+      expect(find.bySemanticsLabel(title), findsOneWidget, reason: title);
+    }
+    expect(find.text('drawn header Edit'), findsOneWidget);
+    expect(find.text('Edit'), findsNothing);
+    expect(find.bySemanticsLabel('drawn header Edit'), findsNothing);
+    final edit = tester
+        .getSemantics(find.bySemanticsLabel('Edit'))
+        .getSemanticsData();
+    expect(edit.flagsCollection.isHeader, isTrue);
+    final locked = tester
+        .getSemantics(find.bySemanticsLabel('Locked'))
+        .getSemanticsData();
+    expect(locked.flagsCollection.isEnabled, Tristate.isFalse);
+
+    expect(_defaultHighlight, findsNothing);
+    expect(_seen.highlights, 1);
+
+    expect(_focused(tester, 'Copy'), isTrue);
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    expect(_focused(tester, 'Share'), isTrue);
+    expect(_seen.highlightRects.last, isNotNull);
+    expect(_seen.lit, ['Copy', 'Share']);
+    await _key(tester, LogicalKeyboardKey.end);
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    await _frames(tester, 90);
+    expect(find.text('drawn Name'), findsOneWidget);
+    expect(find.text('drawn header Sort By'), findsOneWidget);
+    expect(find.bySemanticsLabel('drawn header Sort By'), findsNothing);
+    expect(_focused(tester, 'Name'), isTrue);
+    await _key(tester, LogicalKeyboardKey.enter);
+    await _frames(tester, 90);
+    expect(log, ['Name']);
+
+    await tester.tap(find.byKey(const Key('button')));
+    await _frames(tester, 90);
+    await tester.tap(find.text('drawn Paste'));
+    await _frames(tester, 90);
+    expect(
+      log,
+      ['Name', 'Paste'],
+      reason: 'a touch on the row chooses it, though the row takes touches',
+    );
+    handle.dispose();
+  });
+
+  testWidgets('the builders run when the menu builds its rows, never as it '
+      'morphs open, slides its highlight or pushes a card', (tester) async {
+    _phone(tester);
+    await tester.pumpWidget(_app(_menu([])));
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(const Key('button'))),
+    );
+    for (var i = 0; i < 60 && _seen.rows == 0; i++) {
+      await _frames(tester, 1);
+    }
+    final opened = (_seen.rows, _seen.headers, _seen.highlights);
+    expect(opened, (5, 1, 1), reason: 'each row, header and card once');
+    await _frames(tester, 30);
+    expect(
+      (_seen.rows, _seen.headers, _seen.highlights),
+      opened,
+      reason: 'none while the menu morphs open',
+    );
+
+    await gesture.moveTo(tester.getCenter(find.text('drawn Share')));
+    await _frames(tester, 20);
+    await gesture.moveTo(tester.getCenter(find.text('drawn Paste')));
+    await _frames(tester, 20);
+    expect(_seen.lit, containsAllInOrder(['Share', 'Paste']));
+    expect(_seen.highlightRects.last, isNotNull);
+    expect(
+      (_seen.rows, _seen.headers, _seen.highlights),
+      opened,
+      reason: 'none while the highlight slides',
+    );
+
+    await gesture.moveTo(tester.getCenter(find.text('drawn Sort By')));
+    await _frames(tester, 2);
+    await gesture.up();
+    for (var i = 0; i < 60 && _seen.headers == opened.$2; i++) {
+      await _frames(tester, 1);
+    }
+    final pushed = (_seen.rows, _seen.headers, _seen.highlights);
+    expect(
+      pushed.$2,
+      opened.$2 + 1,
+      reason: "the card's header once, as the card is pushed",
+    );
+    await _frames(tester, 40);
+    expect(find.text('drawn header Sort By'), findsOneWidget);
+    expect(
+      (_seen.rows, _seen.headers, _seen.highlights),
+      pushed,
+      reason: 'none while the card grows',
+    );
+    expect(_seen.opened.first, lessThan(1));
+    expect(_seen.opened.last, 1);
+  });
+}
