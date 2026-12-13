@@ -25,6 +25,7 @@ export 'src/motions/arrangement_layout.dart'
         GlassArrangementFrames,
         GlassArrangementLayout,
         GlassArrangementPlacement,
+        GlassArrangementState,
         GlassDimension,
         GlassDimensionRange,
         GlassOverlayArrangement,

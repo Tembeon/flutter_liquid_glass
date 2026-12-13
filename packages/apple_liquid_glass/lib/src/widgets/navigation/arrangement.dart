@@ -1,13 +1,14 @@
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/motions/arrangement_layout.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/pane.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 /// Two children laid out by an arrangement: side by side, stacked, one
 /// alone, or one over the other.
 ///
-/// UIKit: `UIArrangementViewController` (iOS 27.1). SwiftUI: none. Flutter:
-/// none.
+/// UIKit: `UIArrangementViewController` (iOS 27.1). SwiftUI: `ArrangementView`
+/// (iOS 27.1). Flutter: none.
 ///
 /// ```dart
 /// GlassArrangement(
@@ -33,6 +34,12 @@ import 'package:flutter/widgets.dart';
 /// no background, no glass. A new [layout] takes effect at once, as
 /// UIKit's does: it does not animate a switch between split and overlay.
 ///
+/// Each child is a [GlassPane] of the arrangement: it reaches the sides of
+/// the arrangement it stands at, so a child that stands away from a side
+/// takes nothing of that side's safe area, window buttons or bar column. A
+/// child reads which it is, whether it shows and whether it is on top with
+/// [stateOf].
+///
 /// Fidelity. Measured on the iOS 27.2 simulator: the frames, on an iPhone 16
 /// Pro and the Duo unfolded (arrangement passport, "Split, horizontal axis" and
 /// "Overlay"). UIKit animates no switch between split and overlay there, so
@@ -42,6 +49,7 @@ import 'package:flutter/widgets.dart';
 /// See also:
 ///
 ///  * `GlassSplitView`, two columns with bars of their own.
+///  * [GlassPane], what each child is of the arrangement.
 ///  * [GlassArrangementLayout], the layouts it takes.
 ///  * [resolveGlassArrangement], the law that places the two children.
 class const GlassArrangement({
@@ -58,13 +66,59 @@ class const GlassArrangement({
   /// Arranges [primary] and [secondary] by [layout].
   this;
 
+  /// The state of the child of the arrangement around [context], or null
+  /// outside an arrangement.
+  ///
+  /// UIKit: `UIArrangementViewController.state(for:)`.
+  ///
+  /// [context] rebuilds when the state of its own child changes, not when
+  /// the arrangement rebuilds with the same states.
+  static GlassArrangementState? stateOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_ArrangementScope>()?.state;
+
   @override
-  Widget build(BuildContext context) => _Arrangement(
-    layout: layout,
-    regularWidth: GlassEnvironment.of(context).isRegularWidth,
-    rtl: Directionality.of(context) == TextDirection.rtl,
-    children: [primary, secondary],
-  );
+  Widget build(BuildContext context) {
+    final regularWidth = GlassEnvironment.of(context).isRegularWidth;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    final states = glassArrangementStates(
+      layout,
+      regularWidth: regularWidth,
+    );
+    Widget pane(GlassArrangementState state, Widget child) {
+      final leads = state.placement == GlassArrangementPlacement.primary;
+      final (left, top, right, bottom) = switch (states.splitAxis) {
+        Axis.horizontal => (leads != rtl, true, leads == rtl, true),
+        Axis.vertical => (true, leads, true, !leads),
+        null => (true, true, true, true),
+      };
+      return GlassPane(
+        left: left,
+        top: top,
+        right: right,
+        bottom: bottom,
+        child: _ArrangementScope(state: state, child: child),
+      );
+    }
+
+    return _Arrangement(
+      layout: layout,
+      regularWidth: regularWidth,
+      rtl: rtl,
+      children: [
+        pane(states.primary, primary),
+        pane(states.secondary, secondary),
+      ],
+    );
+  }
+}
+
+class const _ArrangementScope({
+  required final GlassArrangementState state,
+  required super.child,
+}) extends InheritedWidget {
+  @override
+  bool updateShouldNotify(_ArrangementScope oldWidget) =>
+      oldWidget.state != state;
 }
 
 class const _Arrangement({

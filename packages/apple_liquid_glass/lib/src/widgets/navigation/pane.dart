@@ -274,12 +274,12 @@ Widget _writePane(
       ),
     ),
   );
-  return bottom
-      ? MediaQuery(data: data, child: carriers)
-      : GlassKeyboardInsets(
-          data: data,
-          height: 0,
-          restHeight: 0,
-          child: carriers,
-        );
+  // One root whichever sides the pane reaches, so its content keeps its
+  // state when a change of layout moves the pane off the bottom.
+  return GlassKeyboardInsets(
+    data: data,
+    height: data.viewInsets.bottom,
+    restHeight: bottom ? GlassKeyboard.of(context).restHeight : 0,
+    child: carriers,
+  );
 }

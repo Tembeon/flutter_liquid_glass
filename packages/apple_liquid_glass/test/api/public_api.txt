@@ -609,6 +609,7 @@ class GlassArrangement extends StatelessWidget
   final GlassArrangementLayout layout
   final Widget primary
   final Widget secondary
+  static GlassArrangementState? stateOf(BuildContext context)
   overrides: build
 typedef GlassArrangementFrames = ({Rect? primary, bool primaryOnTop, Rect? secondary})
 sealed class GlassArrangementLayout
@@ -622,6 +623,16 @@ sealed class GlassArrangementLayout
 enum GlassArrangementPlacement
   primary,
   secondary,
+final class GlassArrangementState with Diagnosticable
+  const GlassArrangementState({
+    required GlassArrangementPlacement placement,
+    required bool shown,
+    required bool onTop,
+  })
+  final bool onTop
+  final GlassArrangementPlacement placement
+  final bool shown
+  overrides: ==, debugFillProperties, hashCode
 enum GlassBackButtonDisplayMode
   title,
   generic,
@@ -11670,6 +11681,7 @@ class GlassAlertMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassArrangementFrames (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassArrangementLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassArrangementPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassArrangementState (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassBarButtonKind (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarButtonSpec (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarCapsuleLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)

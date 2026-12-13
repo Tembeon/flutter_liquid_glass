@@ -15,6 +15,51 @@ enum GlassArrangementPlacement() {
   secondary,
 }
 
+/// What a child of an arrangement is: which of the two, whether it shows,
+/// and whether it is drawn over the other.
+///
+/// UIKit: `UIArrangementViewController.ViewState`, its `isHidden` and
+/// `zIndex`.
+///
+/// See also:
+///
+///  * `GlassArrangement.stateOf`, which reads the state of the child around
+///    a context.
+///  * [resolveGlassArrangement], which places the children by the same rule.
+@immutable
+final class const GlassArrangementState({
+  /// Which of the two children it is.
+  required final GlassArrangementPlacement placement,
+
+  /// Whether the child shows: false for the child a collapsed split hides.
+  required final bool shown,
+
+  /// Whether the child is drawn over the other: an overlay's primary.
+  required final bool onTop,
+}) with Diagnosticable {
+  /// The state of the child at [placement].
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassArrangementState &&
+      other.placement == placement &&
+      other.shown == shown &&
+      other.onTop == onTop;
+
+  @override
+  int get hashCode => Object.hash(placement, shown, onTop);
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(EnumProperty<GlassArrangementPlacement>('placement', placement))
+      ..add(FlagProperty('shown', value: shown, ifFalse: 'hidden'))
+      ..add(FlagProperty('onTop', value: onTop, ifTrue: 'on top'));
+  }
+}
+
 /// A length of a child along an axis of its arrangement.
 ///
 /// UIKit: `UISplitArrangement.Dimension`.
@@ -260,55 +305,100 @@ GlassArrangementFrames resolveGlassArrangement(
   bool rtl = false,
   double Function(GlassArrangementPlacement placement, Axis axis)? intrinsic,
 }) {
+  final states = glassArrangementStates(layout, regularWidth: regularWidth);
+  final onTop = states.primary.onTop;
+  if ((layout, states.splitAxis) case (
+    GlassSplitArrangement(:final primary, :final secondary),
+    final axis?,
+  )) {
+    final horizontal = axis == Axis.horizontal;
+    final extent = horizontal ? size.width : size.height;
+    double own(GlassArrangementPlacement placement) =>
+        intrinsic?.call(placement, axis) ?? 0;
+    GlassDimensionRange range(GlassSplitProperties properties) =>
+        horizontal ? properties.width : properties.height;
+    final lead =
+        range(primary)._resolve(
+          extent,
+          () => own(GlassArrangementPlacement.primary),
+        ) ??
+        switch (range(secondary)._resolve(
+          extent,
+          () => own(GlassArrangementPlacement.secondary),
+        )) {
+          final trail? => extent - trail,
+          null => extent / 2,
+        };
+    if (!horizontal) {
+      return (
+        primary: Rect.fromLTWH(0, 0, size.width, lead),
+        secondary: Rect.fromLTWH(0, lead, size.width, size.height - lead),
+        primaryOnTop: onTop,
+      );
+    }
+    return rtl
+        ? (
+            primary: Rect.fromLTWH(size.width - lead, 0, lead, size.height),
+            secondary: Rect.fromLTWH(0, 0, size.width - lead, size.height),
+            primaryOnTop: onTop,
+          )
+        : (
+            primary: Rect.fromLTWH(0, 0, lead, size.height),
+            secondary: Rect.fromLTWH(lead, 0, size.width - lead, size.height),
+            primaryOnTop: onTop,
+          );
+  }
   final whole = Offset.zero & size;
+  return (
+    primary: states.primary.shown ? whole : null,
+    secondary: states.secondary.shown ? whole : null,
+    primaryOnTop: onTop,
+  );
+}
+
+/// The part of [resolveGlassArrangement] that holds at any size: the state
+/// of each child of [layout] under a regular horizontal size class when
+/// [regularWidth], and the axis the two stand along, or null where one
+/// shows alone or both over the whole arrangement.
+@internal
+({
+  GlassArrangementState primary,
+  GlassArrangementState secondary,
+  Axis? splitAxis,
+})
+glassArrangementStates(
+  GlassArrangementLayout layout, {
+  required bool regularWidth,
+}) {
+  var primaryShown = true;
+  var secondaryShown = true;
+  var primaryOnTop = false;
+  Axis? splitAxis;
   switch (layout) {
     case GlassOverlayArrangement():
-      return (primary: whole, secondary: whole, primaryOnTop: true);
+      primaryOnTop = true;
     case GlassSplitArrangement(:final axes, :final primary, :final secondary):
       final horizontal = axes.contains(Axis.horizontal);
-      final splits = horizontal ? regularWidth : !regularWidth;
-      if (!splits) {
+      if (horizontal ? regularWidth : !regularWidth) {
+        splitAxis = horizontal ? Axis.horizontal : Axis.vertical;
+      } else {
         final secondaryWins =
             horizontal && secondary.layoutPriority > primary.layoutPriority;
-        return secondaryWins
-            ? (primary: null, secondary: whole, primaryOnTop: false)
-            : (primary: whole, secondary: null, primaryOnTop: false);
+        primaryShown = !secondaryWins;
+        secondaryShown = secondaryWins;
       }
-      final axis = horizontal ? Axis.horizontal : Axis.vertical;
-      final extent = horizontal ? size.width : size.height;
-      double own(GlassArrangementPlacement placement) =>
-          intrinsic?.call(placement, axis) ?? 0;
-      GlassDimensionRange range(GlassSplitProperties properties) =>
-          horizontal ? properties.width : properties.height;
-      final lead =
-          range(primary)._resolve(
-            extent,
-            () => own(GlassArrangementPlacement.primary),
-          ) ??
-          switch (range(secondary)._resolve(
-            extent,
-            () => own(GlassArrangementPlacement.secondary),
-          )) {
-            final trail? => extent - trail,
-            null => extent / 2,
-          };
-      if (!horizontal) {
-        return (
-          primary: Rect.fromLTWH(0, 0, size.width, lead),
-          secondary: Rect.fromLTWH(0, lead, size.width, size.height - lead),
-          primaryOnTop: false,
-        );
-      }
-      return rtl
-          ? (
-              primary: Rect.fromLTWH(size.width - lead, 0, lead, size.height),
-              secondary: Rect.fromLTWH(0, 0, size.width - lead, size.height),
-              primaryOnTop: false,
-            )
-          : (
-              primary: Rect.fromLTWH(0, 0, lead, size.height),
-              secondary: Rect.fromLTWH(lead, 0, size.width - lead, size.height),
-              primaryOnTop: false,
-            );
   }
+  return (
+    primary: GlassArrangementState(
+      placement: GlassArrangementPlacement.primary,
+      shown: primaryShown,
+      onTop: primaryOnTop,
+    ),
+    secondary: GlassArrangementState(
+      placement: GlassArrangementPlacement.secondary,
+      shown: secondaryShown,
+      onTop: false,
+    ),
+    splitAxis: splitAxis,
+  );
 }
