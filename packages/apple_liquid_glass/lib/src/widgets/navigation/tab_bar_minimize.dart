@@ -242,20 +242,30 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
       away.endDrag(decelerates: phase == MotionScrollPhase.decelerating);
     }
     switch (phase) {
-      case MotionScrollPhase.dragging || MotionScrollPhase.decelerating:
+      case MotionScrollPhase.dragging:
+        away.scroll(offset, min: min, max: max, tracking: true);
+      case MotionScrollPhase.decelerating:
         away.scroll(
-          phase == MotionScrollPhase.decelerating
-              ? scroll.glideTarget ?? offset
-              : offset,
+          scroll.glideTarget ?? offset,
           min: min,
           max: max,
-          tracking: phase == MotionScrollPhase.dragging,
+          tracking: false,
+          position: offset,
         );
       case MotionScrollPhase.programmatic || MotionScrollPhase.idle:
-        away.last = offset;
         if (previous == MotionScrollPhase.decelerating) {
+          // A glide that stops at an end, as a clamped fling does, reaches
+          // it in the frame it stops in, bound for where it was going.
+          away.scroll(
+            away.last ?? offset,
+            min: min,
+            max: max,
+            tracking: false,
+            position: offset,
+          );
           away.endDeceleration();
         }
+        away.last = offset;
     }
   }
 

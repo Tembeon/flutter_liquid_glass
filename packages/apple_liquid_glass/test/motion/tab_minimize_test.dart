@@ -111,6 +111,91 @@ void main() {
       away.scrollToTop();
       expect(away.progress, 0);
     });
+
+    test('a fling back to the top from a fresh drag expands in the frame '
+        'the content arrives, not when its target is the top', () {
+      final away = ScrollAway();
+      _drag(away, 400);
+      away.endDrag(decelerates: false);
+      expect(away.progress, 1);
+      away.beginDrag();
+      away.scroll(380, min: 0, max: 2000, tracking: true);
+      away.endDrag(decelerates: true);
+      away.scroll(340, min: 0, max: 2000, tracking: false, position: 340);
+      for (final position in <double>[250, 120, 10]) {
+        away.scroll(
+          -150,
+          min: 0,
+          max: 2000,
+          tracking: false,
+          position: position,
+        );
+        expect(away.progress, 1, reason: 'the content at $position');
+      }
+      away.scroll(-150, min: 0, max: 2000, tracking: false, position: 0);
+      expect(away.progress, 0);
+    });
+
+    test('a drag that minimized the bar and turned back into a fling to the '
+        'top expands it as the content arrives', () {
+      final away = ScrollAway();
+      _drag(away, 100);
+      expect(away.progress, 1);
+      away.scroll(80, min: 0, max: 2000, tracking: true);
+      away.endDrag(decelerates: true);
+      for (final position in <double>[60, 30]) {
+        away.scroll(
+          -100,
+          min: 0,
+          max: 2000,
+          tracking: false,
+          position: position,
+        );
+        expect(away.progress, 1, reason: 'the content at $position');
+      }
+      away.scroll(-100, min: 0, max: 2000, tracking: false, position: -12);
+      expect(away.progress, 0);
+    });
+
+    test('under onScrollUp a fling into the end expands as the content '
+        'arrives', () {
+      final away = ScrollAway(minimizesOnScrollUp: true);
+      away.last = 1000;
+      away.beginDrag();
+      away.scroll(900, min: 0, max: 2000, tracking: true);
+      away.endDrag(decelerates: false);
+      expect(away.progress, 1);
+      away.beginDrag();
+      away.scroll(950, min: 0, max: 2000, tracking: true);
+      away.endDrag(decelerates: true);
+      away.scroll(2300, min: 0, max: 2000, tracking: false, position: 1990);
+      expect(away.progress, 1);
+      away.scroll(2300, min: 0, max: 2000, tracking: false, position: 2000);
+      expect(away.progress, 0);
+    });
+
+    test('a release past the top into a fling down the list minimizes the '
+        'bar where the glide will stop', () {
+      final away = ScrollAway()..last = 0;
+      away.beginDrag();
+      away.scroll(-30, min: 0, max: 2000, tracking: true);
+      away.endDrag(decelerates: true);
+      away.scroll(-20, min: 0, max: 2000, tracking: false, position: -20);
+      away.scroll(400, min: 0, max: 2000, tracking: false, position: -2);
+      away.scroll(400, min: 0, max: 2000, tracking: false, position: 30);
+      expect(away.progress, 1);
+    });
+
+    test('a drag held at and past the top leaves the bar minimized', () {
+      final away = ScrollAway();
+      _drag(away, 100);
+      away.endDrag(decelerates: false);
+      away.beginDrag();
+      for (var y = 80.0; y >= -60; y -= 20) {
+        away.scroll(y, min: 0, max: 2000, tracking: true);
+      }
+      expect(away.progress, 1);
+    });
   });
 
   group('TabBarMinimizeMotion', () {

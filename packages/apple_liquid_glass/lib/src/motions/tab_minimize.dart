@@ -172,7 +172,8 @@ abstract final class TabBarMinimizeTuning() {
 /// `contentOffset.y`); `min` and `max` are the offsets of the content's two
 /// ends. Only a user's scroll counts: a drag, and the deceleration after it,
 /// which a host gives as where the content will stop, so a fling's progress
-/// lands at once. A programmatic scroll is only recorded ([last]).
+/// lands at once, and as where it is now, which is what reaches an end. A
+/// programmatic scroll is only recorded ([last]).
 ///
 /// - A drag starts a fresh accumulation ([beginDrag]).
 /// - Past an end, only motion further past it counts (a rubber band's
@@ -188,6 +189,9 @@ abstract final class TabBarMinimizeTuning() {
 ///   to 0.
 /// - Pushing further past the far end while the bar is minimized expands
 ///   it, as does reaching the near end while the interaction runs.
+/// - A deceleration that carries the content to the near end expands a
+///   minimized bar in the frame the content arrives, whatever the drag
+///   before it did; a drag held at or past the near end does not.
 /// - A scroll to the top ([scrollToTop]) expands it.
 /// - A drag in the expanding direction in the middle of the content does
 ///   not expand a minimized bar, although the SDK header says the bar
@@ -241,15 +245,26 @@ class ScrollAway({
 
   /// Reacts to the content scrolled to [offset] by a user (dragging when
   /// [tracking], else decelerating), its ends at [min] and [max].
+  ///
+  /// While the content decelerates, [offset] is where it will stop and
+  /// [position] where it is now; a null [position] puts it at [offset].
   void scroll(
     double offset, {
     required double min,
     required double max,
     required bool tracking,
+    double? position,
   }) {
     _tracking = tracking;
     final previous = last;
     last = offset;
+    final at = position ?? offset;
+    final atNearEdge = minimizesOnScrollUp ? at >= max : at <= min;
+    if (atNearEdge && !tracking && _progress == 1) {
+      _state = _State.idle;
+      _set(0);
+      return;
+    }
     if (previous == null || _state == _State.idle) return;
     var delta = offset - previous;
     if (offset > max && delta < 0) delta = 0;
@@ -278,7 +293,6 @@ class ScrollAway({
     } else {
       excess = signed;
     }
-    final atNearEdge = minimizesOnScrollUp ? offset >= max : offset <= min;
     if (atNearEdge && excess < 0 && _startProgress != 0) {
       _state = _State.idle;
       _set(0);
