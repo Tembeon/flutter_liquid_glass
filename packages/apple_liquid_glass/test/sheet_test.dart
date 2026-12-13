@@ -1893,6 +1893,44 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets("the page's dim follows the appearance while the sheet is "
+      'up: 0.2 in the light, 0.48 in the dark, from the next frame', (
+    tester,
+  ) async {
+    _phone(tester);
+    double dim() => tester
+        .widget<MotionTransition>(
+          find.byWidgetPredicate(
+            (w) =>
+                w is MotionTransition &&
+                w.child is ColoredBox &&
+                (w.child! as ColoredBox).color == const Color(0xFF000000),
+          ),
+        )
+        .opacity!
+        .value;
+    Widget app(Brightness brightness) => _app(
+      brightness: brightness,
+      onPresent: (context) => unawaited(
+        showGlassSheet<void>(
+          context,
+          builder: _content,
+          detents: const [GlassSheetDetent.large],
+        ),
+      ),
+    );
+    await tester.pumpWidget(app(Brightness.light));
+    await tester.tap(find.text('present'));
+    await _settle(tester);
+    expect(dim(), moreOrLessEquals(0.2, epsilon: 1e-6));
+    await tester.pumpWidget(app(Brightness.dark));
+    await tester.pump(_frame);
+    expect(dim(), moreOrLessEquals(0.48, epsilon: 1e-6));
+    await tester.pumpWidget(app(Brightness.light));
+    await tester.pump(_frame);
+    expect(dim(), moreOrLessEquals(0.2, epsilon: 1e-6));
+  });
+
   testWidgets('docked, the sheet is opaque white, or dark gray in the dark', (
     tester,
   ) async {

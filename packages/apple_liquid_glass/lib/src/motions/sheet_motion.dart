@@ -549,6 +549,18 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     return shown * f;
   }
 
+  /// The opacity of the page's dim at full [dimming]: the appearance's
+  /// (`GlassColors.dimmingOpacityOf`), which the sheet's view writes as the
+  /// appearance changes, so the dim follows a switch to dark at once.
+  double get dimOpacity => _dimOpacity;
+  set dimOpacity(double value) {
+    if (value == _dimOpacity) return;
+    _dimOpacity = value;
+    changed();
+  }
+
+  double _dimOpacity = 0;
+
   SheetLayout? _layout;
   List<int> _order = const [];
   bool _opened = false;

@@ -366,9 +366,6 @@ PresentationRoute<T> glassSheetRoute<T>(
     placement: placement,
   );
 
-  final dimming = GlassColors.dimmingOpacityOf(
-    GlassTraits.of(context).brightness,
-  );
   // A sheet shown from inside another stacks on it: the page keeps the
   // first one's dim, and the second dims the first's area instead.
   // A form sheet's card stays as it is under a sheet shown from it; no
@@ -399,7 +396,8 @@ PresentationRoute<T> glassSheetRoute<T>(
       dismiss: dismiss,
       dim: parent != null
           ? null
-          : (motion) => motion.isLaidOut ? dimming * motion.dimming : 0,
+          : (motion) =>
+                motion.isLaidOut ? motion.dimOpacity * motion.dimming : 0,
       modal: (motion) => !motion.isLaidOut || motion.dimming > 0,
       onVeto: onDismissAttempt == null ? null : (_) => onDismissAttempt(),
       onDismissed: onDismissed == null ? null : (_) => onDismissed(),

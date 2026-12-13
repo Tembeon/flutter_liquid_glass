@@ -9605,6 +9605,8 @@ final class SheetMotion extends Motion with Presented, PredictiveBack
   double get capsuleHeight
   static const double capsuleInset
   int detentAt(int index)
+  double get dimOpacity
+  set dimOpacity(double value)
   double get dimming
   void dismiss(double t, {double velocity = ...})
   bool dismissible

@@ -273,6 +273,7 @@ class _SheetViewState()
     final dim = GlassColors.dimmingOpacityOf(
       GlassTraits.of(context).brightness,
     );
+    widget.motion.dimOpacity = dim;
     _coverOpacity = SheetLayout.stackCover * dim;
     _deepCover = (SheetLayout.deepStackCover - SheetLayout.stackCover) * dim;
     _keyboard = _guide.target;
