@@ -27,6 +27,14 @@ final class _PageSearch() {
   // Ends the search, as the close button does; the field's slot sets it.
   VoidCallback? end;
 
+  // The search item's controller, which says whether the search is open
+  // while no slot hosts the field.
+  GlassSearchController? controller;
+
+  // The State of the field's slot while one is built: its motion then says
+  // where the search stands.
+  State? slot;
+
   // Whether the bar lays the page out focused: the field and its close
   // button above the keyboard, the other items gone.
   bool focused = false;
@@ -901,8 +909,24 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     publish();
   }
 
-  /// [page]'s search field left the bar, its search with it: the page
-  /// stands at rest at once, as a field built again starts there.
+  /// [page]'s search, while no slot hosts its field, stands as its
+  /// controller has it: open, focused over no keyboard; closed, at rest.
+  /// The bar reads it before it builds the page's items, so a field built
+  /// again (its page shown again after a push, its tab chosen again) starts
+  /// where its search stands, with no turn, and whatever change heads to
+  /// the page heads to that layout.
+  void standAsControlled(GlassPageBarLink page) {
+    final search = _navigation ? null : page._search;
+    if (search == null || search.slot != null) return;
+    final open = search.controller?.isOpen ?? false;
+    search
+      ..focused = open
+      ..away = open
+      ..keyboard = 0;
+  }
+
+  /// [page]'s search field left the bar, its search closed: the page
+  /// stands at rest at once.
   void searchGone(GlassPageBarLink page) {
     final search = page._search;
     if (search == null) return;

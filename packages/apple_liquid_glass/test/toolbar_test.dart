@@ -690,6 +690,7 @@ void main() {
       GlassSearchController controller, {
       FocusNode? focus,
       bool bar = false,
+      bool item = true,
     }) => GlassPageScaffold(
       navigationBar: bar
           ? const GlassNavigationBar(largeTitle: Text('Mail'))
@@ -700,14 +701,15 @@ void main() {
             icon: const SizedBox.square(key: Key('first'), dimension: 22),
             onPressed: () {},
           ),
-          GlassBarItem.search(
-            controller: controller,
-            field: GlassSearchField(
-              key: const Key('field'),
+          if (item)
+            GlassBarItem.search(
               controller: controller,
-              focusNode: focus,
+              field: GlassSearchField(
+                key: const Key('field'),
+                controller: controller,
+                focusNode: focus,
+              ),
             ),
-          ),
           GlassBarItem(
             icon: const SizedBox.square(key: Key('last'), dimension: 22),
             onPressed: () {},
@@ -722,9 +724,10 @@ void main() {
       double keyboard = 0,
       FocusNode? focus,
       bool bar = false,
+      bool item = true,
       GlassTestKeyboard? keyboardReader,
     }) => _app(
-      page(controller, focus: focus, bar: bar),
+      page(controller, focus: focus, bar: bar, item: item),
       keyboard: keyboard,
       keyboardReader: keyboardReader,
     );
@@ -887,6 +890,37 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Close'));
       await tester.pumpWidget(search(controller, focus: focus, bar: true));
       expect(title(), rest);
+    });
+
+    testWidgets('focused, its item taken out of the toolbar lets the '
+        'navigation bar back down', (tester) async {
+      await _phone(tester);
+      final controller = GlassSearchController();
+      final focus = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focus.dispose);
+      await tester.pumpWidget(search(controller, focus: focus, bar: true));
+      await tester.pump();
+      double title() => tester.getRect(find.text('Mail').last).top;
+      final rest = title();
+      focus.requestFocus();
+      await tester.pump();
+      await tester.pumpWidget(
+        search(controller, focus: focus, keyboard: 336, bar: true),
+      );
+      await settle(tester);
+      expect(title(), lessThan(rest - 90));
+      await tester.pumpWidget(
+        search(controller, focus: focus, bar: true, item: false),
+      );
+      await settle(tester);
+      expect(find.byKey(const Key('field')), findsNothing);
+      expect(title(), rest);
+      expect(find.bySemanticsLabel('Close'), findsNothing);
+      expect(
+        tester.getRect(find.byKey(const Key('first'))).bottom,
+        874 - 28 - 13,
+      );
     });
 
     testWidgets('without a keyboard the search starts after 0.3 s anyway', (
@@ -1250,8 +1284,55 @@ void main() {
       onItsGlass(tester);
     });
 
+    // From the frame after a page over the search's page goes, through
+    // [frames] more: the search stands as it was left, the field heading to
+    // its focused place, the items it hides never built and the navigation
+    // bar never back down; its close button there from the first frame, or
+    // from where it shows as items come back on a tab's change ([closeLate]),
+    // and from then on; then the field stands focused over no keyboard, and
+    // its close button ends the search, the navigation bar back at [rest].
+    Future<void> keptOpen(
+      WidgetTester tester,
+      GlassSearchController controller, {
+      required double rest,
+      required double risen,
+      bool closeLate = false,
+      int frames = 60,
+    }) async {
+      double title() => tester.getRect(find.text('Mail').last).top;
+      var closed = !closeLate;
+      for (var i = 0; i <= frames; i++) {
+        final close = find.bySemanticsLabel('Close').evaluate().length;
+        closed = closed || close == 1;
+        expect(close, closed ? 1 : 0, reason: '$i');
+        expect(
+          field(tester).center.dx,
+          moreOrLessEquals((8 + 334) / 2, epsilon: 1),
+          reason: '$i',
+        );
+        expect(find.byKey(const Key('first')), findsNothing, reason: '$i');
+        expect(find.byKey(const Key('last')), findsNothing, reason: '$i');
+        expect(title(), moreOrLessEquals(risen, epsilon: 0.5), reason: '$i');
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(controller.isOpen, isTrue);
+      expect(controller.text, 'milk');
+      expect(field(tester).left, 8);
+      expect(field(tester).bottom, 874 - 10);
+      expect(find.bySemanticsLabel('Close').hitTestable(), findsOneWidget);
+      onItsGlass(tester);
+      await tester.tap(find.bySemanticsLabel('Close'));
+      await settle(tester);
+      expect(controller.isOpen, isFalse);
+      expect(controller.text, isEmpty);
+      expect(find.byKey(const Key('first')), findsOneWidget);
+      expect(title(), rest);
+    }
+
     testWidgets('a page pushed over a focused search and popped finds the '
-        'search as its controller has it', (tester) async {
+        'search as it was left from the first frame, with no turn again', (
+      tester,
+    ) async {
       await _phone(tester);
       final navigator = GlobalKey<NavigatorState>();
       final controller = GlassSearchController();
@@ -1259,14 +1340,17 @@ void main() {
       addTearDown(controller.dispose);
       addTearDown(focus.dispose);
       await tester.pumpWidget(
-        routed(page(controller, focus: focus), navigator: navigator),
+        routed(page(controller, focus: focus, bar: true), navigator: navigator),
       );
-      final rest = field(tester);
+      final rest = tester.getRect(find.text('Mail').last).top;
       focus.requestFocus();
       await tester.pump();
       tester.view.viewInsets = const FakeViewPadding(bottom: 336 * 3);
       await settle(tester);
+      controller.text = 'milk';
+      await tester.pump();
       expect(field(tester).bottom, 874 - 336 - 10);
+      final risen = tester.getRect(find.text('Mail').last).top;
       unawaited(
         navigator.currentState!.push(
           GlassPageRoute<void>(
@@ -1287,17 +1371,185 @@ void main() {
       await settle(tester);
       await settle(tester);
       tester.view.resetViewInsets();
+      await settle(tester);
+      expect(
+        tester.getRect(find.text('Mail', skipOffstage: false).last).top,
+        risen,
+        reason: "the page under the push keeps its search's lift",
+      );
       navigator.currentState!.pop();
+      await tester.pump();
+      await keptOpen(tester, controller, rest: rest, risen: risen);
+    });
+
+    testWidgets('a search closed by its controller under a push stands at '
+        'rest from the first frame of the pop', (tester) async {
+      await _phone(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      final controller = GlassSearchController();
+      final focus = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focus.dispose);
+      await tester.pumpWidget(
+        routed(page(controller, focus: focus, bar: true), navigator: navigator),
+      );
+      final rest = field(tester);
+      final title = tester.getRect(find.text('Mail').last).top;
+      focus.requestFocus();
+      await tester.pump();
+      await settle(tester);
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            builder: (_) => const GlassPageScaffold(child: SizedBox.expand()),
+          ),
+        ),
+      );
       await settle(tester);
       await settle(tester);
-      if (controller.isOpen) {
-        expect(find.bySemanticsLabel('Close'), findsOneWidget);
-        expect(field(tester).left, 8);
-      } else {
-        expect(find.bySemanticsLabel('Close'), findsNothing);
-        expect(field(tester), rest);
+      controller.closeView();
+      await settle(tester);
+      navigator.currentState!.pop();
+      await tester.pump();
+      for (var i = 0; i <= 60; i++) {
+        expect(find.bySemanticsLabel('Close'), findsNothing, reason: '$i');
+        expect(find.byKey(const Key('first')), findsOneWidget, reason: '$i');
+        await tester.pump(const Duration(milliseconds: 16));
       }
-      onItsGlass(tester);
+      expect(field(tester), rest);
+      expect(tester.getRect(find.text('Mail').last).top, title);
+    });
+
+    testWidgets('a tab left with its search focused and chosen again brings '
+        'it back open, the field heading to its focused place from the first '
+        'frame and its close button coming in with the items', (
+      tester,
+    ) async {
+      await _phone(tester);
+      final tabs = GlassTabController();
+      final controller = GlassSearchController();
+      final focus = FocusNode();
+      addTearDown(tabs.dispose);
+      addTearDown(controller.dispose);
+      addTearDown(focus.dispose);
+      await tester.pumpWidget(
+        _app(
+          GlassTabScaffold(
+            controller: tabs,
+            tabs: [
+              GlassTab(
+                icon: const SizedBox.square(dimension: 24),
+                label: const Text('One'),
+                builder: (context) => page(controller, focus: focus, bar: true),
+              ),
+              GlassTab(
+                icon: const SizedBox.square(dimension: 24),
+                label: const Text('Two'),
+                builder: (context) => const GlassPageScaffold(
+                  child: SizedBox.expand(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      await settle(tester);
+      final rest = tester.getRect(find.text('Mail').last).top;
+      focus.requestFocus();
+      await tester.pump();
+      await settle(tester);
+      controller.text = 'milk';
+      await tester.pump();
+      expect(field(tester).left, 8);
+      final risen = tester.getRect(find.text('Mail').last).top;
+      tabs.index = 1;
+      await settle(tester);
+      await settle(tester);
+      tabs.index = 0;
+      await tester.pump();
+      await keptOpen(
+        tester,
+        controller,
+        rest: rest,
+        risen: risen,
+        closeLate: true,
+      );
+    });
+
+    testWidgets('in a sheet, focused, it stands above the keyboard inside '
+        "the sheet, and the sheet's content above it still takes taps", (
+      tester,
+    ) async {
+      await _phone(tester);
+      tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
+      final controller = GlassSearchController();
+      final focus = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focus.dispose);
+      late BuildContext context;
+      var taps = 0;
+      await tester.pumpWidget(
+        routed(
+          Builder(
+            builder: (inner) {
+              context = inner;
+              return const GlassPageScaffold(child: SizedBox.expand());
+            },
+          ),
+        ),
+      );
+      showGlassSheet<void>(
+        context,
+        detents: const [GlassSheetDetent.medium],
+        builder: (_) => GlassPageScaffold(
+          toolbar: GlassToolbar(
+            items: [
+              GlassBarItem(
+                icon: const SizedBox.square(key: Key('first'), dimension: 22),
+                onPressed: () {},
+              ),
+              GlassBarItem.search(
+                controller: controller,
+                field: GlassSearchField(
+                  key: const Key('field'),
+                  controller: controller,
+                  focusNode: focus,
+                ),
+              ),
+            ],
+          ),
+          child: Center(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => taps++,
+              child: const SizedBox(
+                key: Key('content'),
+                width: 100,
+                height: 40,
+              ),
+            ),
+          ),
+        ),
+      ).ignore();
+      await settle(tester);
+      final content = find.byKey(const Key('content'));
+      await tester.tap(content);
+      expect(taps, 1);
+      focus.requestFocus();
+      await tester.pump();
+      tester.view.viewInsets = const FakeViewPadding(bottom: 336 * 3);
+      await settle(tester);
+      final sheet = tester.getRect(find.byType(GlassPageScaffold).last);
+      final close = tester.getRect(find.bySemanticsLabel('Close'));
+      expect(find.byKey(const Key('first')), findsNothing);
+      expect(field(tester).bottom, lessThan(874 - 336));
+      expect(field(tester).bottom, greaterThan(874 - 336 - 12));
+      expect(field(tester).left, greaterThan(sheet.left));
+      expect(close.right, lessThan(sheet.right));
+      expect(tester.getRect(content).bottom, lessThan(field(tester).top));
+      await tester.tap(content);
+      expect(taps, 2);
+      tester.view.resetViewInsets();
     });
 
     testWidgets('the items beside it keep their menus, badges, selection '

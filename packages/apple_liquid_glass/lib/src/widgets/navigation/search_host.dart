@@ -115,6 +115,12 @@ class const SearchHost({
   /// search without focusing the field, `closeView` ends it as the close
   /// button does.
   final GlassSearchController? controller,
+
+  /// A controller whose `closeView` ends the search as the close button
+  /// does, and which the search neither opens nor closes, or null: a
+  /// container's, whose open state says that the field's page shows (a tab
+  /// scaffold's search page beside its sidebar).
+  final GlassSearchController? closedBy,
   super.key,
 }) extends StatefulWidget {
   /// Hosts [field]'s search under [law].
@@ -140,6 +146,7 @@ class _SearchHostState() extends State<SearchHost> {
     _clock = MotionClockScope.of(context);
     _follow();
     widget.controller?.addListener(_controlled);
+    widget.closedBy?.addListener(_closed);
     if (widget.controller?.isOpen ?? false) _begin();
   }
 
@@ -152,11 +159,17 @@ class _SearchHostState() extends State<SearchHost> {
       widget.controller?.addListener(_controlled);
       _controlled();
     }
+    if (!identical(oldWidget.closedBy, widget.closedBy)) {
+      oldWidget.closedBy?.removeListener(_closed);
+      widget.closedBy?.addListener(_closed);
+      _closed();
+    }
   }
 
   @override
   void dispose() {
     widget.controller?.removeListener(_controlled);
+    widget.closedBy?.removeListener(_closed);
     _returned?.removeListener(_release);
     _ends.dispose();
     _keyboard.dispose();
@@ -198,6 +211,13 @@ class _SearchHostState() extends State<SearchHost> {
     if (open && !_active) {
       _begin();
     } else if (!open && _active) {
+      _finish();
+      _ends.end();
+    }
+  }
+
+  void _closed() {
+    if (!(widget.closedBy?.isOpen ?? true) && _active) {
       _finish();
       _ends.end();
     }

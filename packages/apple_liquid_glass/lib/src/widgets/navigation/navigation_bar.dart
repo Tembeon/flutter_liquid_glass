@@ -264,7 +264,11 @@ class const GlassNavigationBar({
   /// button clears the field and ends the search; the page comes back down.
   /// A [GlassSearchField] whose controller is a [GlassSearchController] opens
   /// and closes the search as the controller asks, and the controller hears
-  /// the search open and end, as a toolbar's search item does.
+  /// the search open and end, as a toolbar's search item does. The field a
+  /// tab scaffold gives its search page beside the sidebar rests as the page
+  /// opens and activates on a tap, as UIKit's sidebar search tab does: its
+  /// controller says that the page shows, and closing it only ends the
+  /// search.
   /// NEAR: a field folded away by a scroll presents from where it rests, and
   /// the rise is not shortened.
   ///
@@ -978,6 +982,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                     if (field != null)
                       StackedSearch(
                         field: field,
+                        supplied: widget.searchField == null,
                         offset: _offset,
                         travel: _rowHeight + widget._large,
                         lift: lift,
