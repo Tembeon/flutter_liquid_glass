@@ -4373,6 +4373,7 @@ class GlassSelectorLens extends StatelessWidget
 abstract interface class GlassSheet
   GlassSheet()
   abstract void animateTo(GlassSheetDetent detent)
+  static GlassSheetCapsule? capsuleOf(BuildContext context)
   abstract GlassSheetDetent get detent
   abstract List<GlassSheetDetent> get detents
   abstract void invalidateDetents()
@@ -4385,6 +4386,10 @@ abstract interface class GlassSheet
     GlassSheetDetent? selected,
     GlassSheetDetent? largestUndimmedDetent,
   })
+abstract interface class GlassSheetCapsule implements Listenable
+  GlassSheetCapsule()
+  abstract double get height
+  abstract double get share
 class GlassSheetController extends ChangeNotifier
   GlassSheetController()
   void animateTo(GlassSheetDetent detent)
@@ -12004,6 +12009,7 @@ class GlassSelectTabIntent (see package:apple_liquid_glass/apple_liquid_glass.da
 class GlassSelectorBody (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSelectorLens (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheet (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSheetCapsule (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetController (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassSheetPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassSheetSizing (see package:apple_liquid_glass/apple_liquid_glass.dart)

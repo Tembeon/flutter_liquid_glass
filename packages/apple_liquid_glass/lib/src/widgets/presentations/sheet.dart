@@ -9,7 +9,6 @@ import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/keyboard_guide.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -538,29 +537,33 @@ abstract interface class GlassSheet() {
     }
     return scope.state._scroll;
   }
+
+  /// How far the sheet around [context] has become a capsule, or null
+  /// outside a sheet. It makes no dependency: listen to it.
+  static GlassSheetCapsule? capsuleOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_SheetScope>()?.state._capsule;
 }
 
-/// Package-internal members of [GlassSheet].
-@internal
-extension GlassSheetInternal on GlassSheet {
-  /// What a page in the sheet around [context] does as the sheet becomes a
-  /// capsule, or null outside a sheet: how far its navigation bar moves up
-  /// and its content down, out of the capsule, and how far down its toolbar
-  /// moves to stand centred in it.
-  static ({
-    ValueListenable<double> barShift,
-    ValueListenable<double> contentShift,
-    ValueListenable<double> toolbarDrop,
-  })?
-  capsuleOf(BuildContext context) {
-    final state = context.getInheritedWidgetOfExactType<_SheetScope>()?.state;
-    if (state is! _SheetViewState) return null;
-    return (
-      barShift: state._barShift,
-      contentShift: state._contentShift,
-      toolbarDrop: state._toolbarDrop,
-    );
-  }
+/// How far a sheet has become a capsule, as a page in it reads it.
+///
+/// A detent of 100 points or less is a capsule: as the sheet heads to it,
+/// a page's floating toolbar takes the sheet, as Maps' search field is its
+/// collapsed card. By the [share] the page's navigation bar slides up and
+/// its content down out of the capsule, by [height] times the share, and
+/// its toolbar moves to stand centred in the capsule. They move rather
+/// than fade: glass under a fractional opacity reads an empty pass.
+/// `GlassPageScaffold` does this by itself; a page of the app's own reads
+/// [GlassSheet.capsuleOf] to do the same.
+///
+/// It notifies its listeners in the frame's motion step, only when [share]
+/// or [height] changes: a sheet with no capsule detent never notifies.
+abstract interface class GlassSheetCapsule() implements Listenable {
+  /// How far the sheet has become its capsule, from 0 (a sheet) to 1.
+  double get share;
+
+  /// The height of the capsule the sheet heads to, or 0 before the sheet
+  /// is laid out.
+  double get height;
 }
 
 /// Reads and moves a sheet from the code that showed it, as [GlassSheet.of]

@@ -169,6 +169,36 @@ class _GlassPageScaffoldState()
   final _lift = ValueNotifier<double>(0);
   final _searching = ValueNotifier<double>(0);
   GlassTabBarHiding? _tabBar;
+  // What a sheet becoming a capsule moves, kept while its capsule and the
+  // toolbar's stand hold: the page rebuilds on every keyboard frame.
+  _CapsuleShifts? _shifts;
+
+  // The shifts of [capsule] for a toolbar whose items reach [extent] above
+  // the bottom and stand [room] above it: the band they take, centred in
+  // the capsule.
+  _CapsuleShifts _shiftsOf(
+    GlassSheetCapsule capsule, {
+    required double extent,
+    required double room,
+  }) {
+    if (_shifts case final shifts?
+        when identical(shifts.capsule, capsule) &&
+            shifts.extent == extent &&
+            shifts.room == room) {
+      return shifts;
+    }
+    return _shifts = (
+      capsule: capsule,
+      extent: extent,
+      room: room,
+      bar: _CapsuleShift(capsule, (share, height) => -height * share),
+      content: _CapsuleShift(capsule, (share, height) => height * share),
+      toolbar: _CapsuleShift(
+        capsule,
+        (share, height) => (extent + room - height) / 2 * share,
+      ),
+    );
+  }
 
   @override
   void initState() {
@@ -297,7 +327,17 @@ class _GlassPageScaffoldState()
     // capsule, as Maps' search field is its collapsed card: the page's
     // navigation bar slides up and its content down out of it, and the
     // toolbar settles centred in it.
-    final capsule = floating ? GlassSheetInternal.capsuleOf(context) : null;
+    final sheet = floating ? GlassSheet.capsuleOf(context) : null;
+    final capsule = sheet == null
+        ? null
+        : _shiftsOf(
+            sheet,
+            extent: _extent(toolbar!),
+            room: BarRoom.bottomOf(
+              context,
+              inset: GlassToolbar.bottomInsetOf(context),
+            ),
+          );
     final edges = ChromeEdges(
       top: _edge(navigationBar),
       topExtent: top,
@@ -343,7 +383,7 @@ class _GlassPageScaffoldState()
                     child: capsule == null
                         ? widget.child
                         : MotionTransition(
-                            translateY: capsule.contentShift,
+                            translateY: capsule.content,
                             child: widget.child,
                           ),
                   ),
@@ -377,7 +417,7 @@ class _GlassPageScaffoldState()
                     child: capsule == null
                         ? navigationBar
                         : MotionTransition(
-                            translateY: capsule.barShift,
+                            translateY: capsule.bar,
                             child: navigationBar,
                           ),
                   ),
@@ -397,7 +437,7 @@ class _GlassPageScaffoldState()
                     child: capsule == null
                         ? toolbar
                         : MotionTransition(
-                            translateY: capsule.toolbarDrop,
+                            translateY: capsule.toolbar,
                             child: toolbar,
                           ),
                   ),
@@ -439,4 +479,29 @@ class const PageLift({
   @override
   bool updateShouldNotify(PageLift oldWidget) =>
       lift != oldWidget.lift || searching != oldWidget.searching;
+}
+
+typedef _CapsuleShifts = ({
+  GlassSheetCapsule capsule,
+  double extent,
+  double room,
+  _CapsuleShift bar,
+  _CapsuleShift content,
+  _CapsuleShift toolbar,
+});
+
+// One shift a sheet's capsule makes in the page, worked out on read.
+final class _CapsuleShift(
+  final GlassSheetCapsule _capsule,
+  final double Function(double share, double height) _at,
+) implements ValueListenable<double> {
+  @override
+  double get value => _at(_capsule.share, _capsule.height);
+
+  @override
+  void addListener(VoidCallback listener) => _capsule.addListener(listener);
+
+  @override
+  void removeListener(VoidCallback listener) =>
+      _capsule.removeListener(listener);
 }

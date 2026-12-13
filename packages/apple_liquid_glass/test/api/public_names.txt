@@ -323,6 +323,7 @@ GlassSelectorItemBuilder
 GlassSelectorItemDetails
 GlassSelectorLens
 GlassSheet
+GlassSheetCapsule
 GlassSheetController
 GlassSheetDetent
 GlassSheetDetentContext

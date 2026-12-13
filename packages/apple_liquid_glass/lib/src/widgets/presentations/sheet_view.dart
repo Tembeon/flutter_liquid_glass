@@ -75,17 +75,8 @@ class _SheetViewState()
   final ValueNotifier<double> _fill = ValueNotifier<double>(0);
   // What the content sits on: the glass share, 1 - [_fill].
   final ValueNotifier<double> _glassShare = ValueNotifier<double>(1);
-  // As the sheet becomes a capsule, a page's toolbar takes it, as Maps'
-  // search field is its collapsed card: by the capsule share the page's
-  // navigation bar slides up and its content down out of the capsule, and
-  // the toolbar's gap to the sheet's bottom runs from its own to the one
-  // that centres it in the capsule. They move rather than fade: glass and
-  // backdrop fills under a fractional opacity read an empty pass.
-  final ValueNotifier<double> _barShift = ValueNotifier<double>(0);
-  final ValueNotifier<double> _contentShift = ValueNotifier<double>(0);
-  final ValueNotifier<double> _toolbarDrop = ValueNotifier<double>(0);
-  late double _toolbarHeight;
-  late double _toolbarInset;
+  // How far the sheet has become a capsule, which a page in it reads.
+  late final _SheetCapsule _capsule = _SheetCapsule(widget.motion);
   // The glass's outline: the top corners' radius and the bottom corners'
   // of the moment, one shape, so its rim runs round the bottom corners.
   late final MotionSelection<GlassFrame> _glassFrame = widget.motion.select(
@@ -230,8 +221,6 @@ class _SheetViewState()
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _toolbarHeight = GlassToolbar.heightOf(context);
-    _toolbarInset = GlassToolbar.bottomInsetOf(context);
     _guide.read(context, jump: true);
     _place();
     final dim = GlassColors.dimmingOpacityOf(
@@ -327,9 +316,6 @@ class _SheetViewState()
     _frame.dispose();
     _fill.dispose();
     _glassShare.dispose();
-    _barShift.dispose();
-    _contentShift.dispose();
-    _toolbarDrop.dispose();
     _detent.dispose();
     super.dispose();
   }
@@ -644,11 +630,6 @@ class _SheetViewState()
     );
     _fill.value = motion.fill;
     _glassShare.value = 1 - motion.fill;
-    final capsule = motion.capsule;
-    _barShift.value = -motion.capsuleHeight * capsule;
-    _contentShift.value = motion.capsuleHeight * capsule;
-    _toolbarDrop.value =
-        (_toolbarInset - (motion.capsuleHeight - _toolbarHeight) / 2) * capsule;
   }
 
   void _down(PointerDownInput input) {
@@ -1060,6 +1041,28 @@ final class _SheetPresence(final _SheetViewState _sheet)
 
   @override
   double get stackedDimming => _sheet.widget.stack._top?.dimming ?? 0;
+
+  @override
+  void addListener(VoidCallback listener) => _changes.addListener(listener);
+
+  @override
+  void removeListener(VoidCallback listener) =>
+      _changes.removeListener(listener);
+}
+
+// A sheet's capsule as a page in it reads it: a view over its motion that
+// notifies only when the share or the height changes.
+final class _SheetCapsule(final SheetMotion _motion)
+    implements GlassSheetCapsule {
+  late final MotionSelection<Object?> _changes = _motion.select(
+    (m) => m.isLaidOut ? (m.capsule, m.capsuleHeight) : null,
+  );
+
+  @override
+  double get share => _motion.isLaidOut ? _motion.capsule : 0;
+
+  @override
+  double get height => _motion.isLaidOut ? _motion.capsuleHeight : 0;
 
   @override
   void addListener(VoidCallback listener) => _changes.addListener(listener);
