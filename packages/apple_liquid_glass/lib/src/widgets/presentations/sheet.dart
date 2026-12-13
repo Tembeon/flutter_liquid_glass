@@ -18,7 +18,7 @@ import 'package:liquid_glass_renderer/painting.dart';
 
 part 'package:apple_liquid_glass/src/widgets/presentations/sheet.style.g.dart';
 part 'package:apple_liquid_glass/src/widgets/presentations/sheet_detents.dart';
-part 'package:apple_liquid_glass/src/widgets/presentations/sheet_form.dart';
+part 'package:apple_liquid_glass/src/widgets/presentations/sheet_placement.dart';
 part 'package:apple_liquid_glass/src/widgets/presentations/sheet_render.dart';
 part 'package:apple_liquid_glass/src/widgets/presentations/sheet_scroll.dart';
 part 'package:apple_liquid_glass/src/widgets/presentations/sheet_view.dart';
@@ -371,8 +371,10 @@ PresentationRoute<T> glassSheetRoute<T>(
   );
   // A sheet shown from inside another stacks on it: the page keeps the
   // first one's dim, and the second dims the first's area instead.
+  // A form sheet's card stays as it is under a sheet shown from it; no
+  // measurement says it recedes or hides as a page sheet below one does.
   final host = context.getInheritedWidgetOfExactType<_SheetScope>()?.state;
-  final parent = host is _SheetViewState ? host : null;
+  final parent = host != null && !host._placement.form ? host : null;
   final dismiss = isDismissible
       ? DismissPolicy.all
       : const DismissPolicy({DismissTrigger.back});
@@ -522,7 +524,7 @@ class GlassSheetController() extends ChangeNotifier {
   /// Creates a controller no sheet has taken yet.
   this;
 
-  _SheetHost? _sheet;
+  _SheetViewState? _sheet;
 
   /// Whether a sheet shown with this controller is up.
   bool get isAttached => _sheet != null;
@@ -544,13 +546,13 @@ class GlassSheetController() extends ChangeNotifier {
   /// attached.
   void invalidateDetents() => _sheet?.invalidateDetents();
 
-  void _attach(_SheetHost sheet) {
+  void _attach(_SheetViewState sheet) {
     assert(_sheet == null, 'a GlassSheetController serves one sheet at a time');
     _sheet = sheet;
     sheet._detent.addListener(notifyListeners);
   }
 
-  void _detach(_SheetHost sheet) {
+  void _detach(_SheetViewState sheet) {
     if (!identical(_sheet, sheet)) return;
     sheet._detent.removeListener(notifyListeners);
     _sheet = null;
@@ -601,15 +603,10 @@ mixin _RestoresDetent<W extends StatefulWidget>
   }
 }
 
-/// What a sheet's scope gives its content past [GlassSheet]: the
-/// controller of its main scrollable.
-abstract interface class _SheetHost() implements GlassSheet {
-  ScrollController get _scroll;
-  ValueListenable<int> get _detent;
-}
-
-class const _SheetScope({required final _SheetHost state, required super.child})
-    extends InheritedWidget {
+class const _SheetScope({
+  required final _SheetViewState state,
+  required super.child,
+}) extends InheritedWidget {
   @override
   bool updateShouldNotify(_SheetScope oldWidget) => false;
 }

@@ -48,7 +48,7 @@ class const _SheetView({
 class _SheetViewState()
     extends State<_SheetView>
     with RestorationMixin<_SheetView>, _RestoresDetent<_SheetView>
-    implements _SheetHost {
+    implements GlassSheet {
   // Everything _publish reads, so a frame that moved the sheet publishes it
   // and one that did not costs nothing.
   late final MotionSelection<Object?> _frames = widget.motion.select((m) {
@@ -62,7 +62,6 @@ class _SheetViewState()
       m.hasEvents,
     );
   });
-  @override
   late final _SheetScrollController _scroll = _SheetScrollController(this);
   final _frame = ValueNotifier(
     _Frame(
@@ -106,7 +105,6 @@ class _SheetViewState()
     return fill > 0 && fill < 1;
   });
   // The detent the sheet rests at or heads to, as an index of its detents.
-  @override
   final ValueNotifier<int> _detent = ValueNotifier<int>(0);
   // The layout the law last took, which orders the detents the grabber
   // steps through.

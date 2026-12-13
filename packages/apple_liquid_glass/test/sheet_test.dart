@@ -2400,6 +2400,76 @@ void main() {
     expect(keyboard.restHeight, height);
   });
 
+  testWidgets("a form sheet's card heads from the first frame to where a "
+      'keyboard UIKit announces raises it, on the keyboard spring, and is '
+      'at once where the keyboard comes frame by frame; a sheet shown from '
+      'it leaves it drawn', (tester) async {
+    tester.view.physicalSize = const Size(834, 1210) * 2;
+    tester.view.devicePixelRatio = 2;
+    tester.view.padding = const FakeViewPadding(top: 32 * 2, bottom: 20 * 2);
+    tester.view.display.size = const Size(834, 1210) * 2;
+    tester.view.display.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.view.display.reset);
+    final reader = GlassTestKeyboard();
+    await tester.pumpWidget(
+      _app(
+        onPresent: (context) => unawaited(
+          showGlassSheet<void>(
+            context,
+            builder: _content,
+            sizing: GlassSheetSizing.form,
+          ),
+        ),
+        keyboardReader: reader,
+      ),
+    );
+    await tester.tap(find.text('present'));
+    await _settle(tester);
+    final rest = _sheet(tester).top;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 600 * 2);
+    await tester.pump();
+    final raised = _sheet(tester).top;
+    expect(raised, lessThan(rest - 100), reason: 'at once, unannounced');
+    tester.view.resetViewInsets();
+    await tester.pump();
+    expect(_sheet(tester).top, rest);
+
+    reader.announce(
+      const GlassKeyboard(
+        phase: GlassKeyboardPhase.showing,
+        restHeight: 600,
+        duration: Duration(milliseconds: 250),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(_frame);
+    final first = _sheet(tester).top;
+    expect(first, lessThan(rest - 1), reason: 'it heads up from the start');
+    expect(first, greaterThan(raised + 1), reason: 'on a spring, not a jump');
+    await _settle(tester);
+    expect(_sheet(tester).top, moreOrLessEquals(raised, epsilon: 0.01));
+    reader.announce(GlassKeyboard.hidden);
+    await _settle(tester);
+
+    unawaited(
+      showGlassSheet<void>(
+        tester.element(find.byKey(_contentKey)),
+        builder: (context) => const SizedBox.expand(key: Key('over')),
+      ),
+    );
+    await _settle(tester);
+    expect(find.byKey(const Key('over')), findsOneWidget);
+    expect(
+      tester.layers.whereType<ClipRSuperellipseLayer>().where(
+        (layer) => layer.clipRSuperellipse!.width == 580,
+      ),
+      hasLength(1),
+      reason: 'the card still paints under the sheet over it',
+    );
+    expect(_sheet(tester).top, moreOrLessEquals(rest, epsilon: 0.01));
+  });
+
   testWidgets('a finger dragging the keyboard down lowers the sheet frame '
       "by frame, while the platform's insets stay at the open height", (
     tester,
