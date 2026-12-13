@@ -9612,9 +9612,11 @@ final class SegmentedSelectorLayout extends SelectorLayout
     List<double?>? fixed,
     bool proportional = ...,
     GlassSegmentedMetrics metrics = ...,
+    bool momentary = ...,
   })
   final List<double?>? fixed
   final GlassSegmentedMetrics metrics
+  final bool momentary
   final bool proportional
   overrides: ==, geometry, hashCode, height, natural
 final class SelectorGeometry

@@ -986,8 +986,8 @@ class _SegmentedPageState() extends State<SegmentedPage> {
       ideas: [
         Idea(
           'Segments as buttons',
-          'GlassSegmentedControl.momentary keeps no selection: a tap acts and '
-              'the lens shows on its segment for a moment.',
+          'GlassSegmentedControl.momentary keeps no selection: a touch acts '
+              'at its down and the lens flashes on its segment.',
           child: Stage(
             height: 120,
             child: Column(

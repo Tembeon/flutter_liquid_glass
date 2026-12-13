@@ -117,10 +117,9 @@ void main() {
     expect(picked, ['c']);
   });
 
-  testWidgets('a momentary control calls with the tapped segment, shows it '
-      'selected for 0.2 s and then none, and calls again for the same one', (
-    tester,
-  ) async {
+  testWidgets('a momentary control calls with the touched segment at the '
+      'down and keeps no selection, its lens flashes there and leaves at '
+      '0.2 s, and the same segment calls again', (tester) async {
     final picked = <String>[];
     await tester.pumpWidget(
       _app(
@@ -136,21 +135,29 @@ void main() {
     int? selected() => tester
         .widget<RawGlassSelector>(find.byType(RawGlassSelector))
         .selectedIndex;
-    expect(selected(), isNull);
-    await tester.tapAt(_at(tester, 'B'));
-    await tester.pump(_frame);
+    GlassFrame lens() => tester
+        .widget<GlassSelectorLens>(find.byType(GlassSelectorLens))
+        .details
+        .lens
+        .value;
+    final left = tester.getTopLeft(find.byType(RawGlassSelector)).dx;
+    expect(lens().opacity, 0);
+    final touch = await tester.startGesture(_at(tester, 'B'));
     expect(picked, ['b']);
-    expect(selected(), 1);
-    for (var i = 0; i < 14; i++) {
-      await tester.pump(_frame);
-    }
+    await tester.pump(_frame);
     expect(selected(), isNull);
-    await _settle(tester);
+    expect(lens().opacity, greaterThan(0));
+    expect(lens().rect!.center.dx, closeTo(_at(tester, 'B').dx - left, 1));
+    await touch.up();
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(picked, ['b']);
+    expect(lens().opacity, 0);
     await tester.tapAt(_at(tester, 'B'));
     await tester.pump(_frame);
     expect(picked, ['b', 'b']);
     await _settle(tester);
     expect(selected(), isNull);
+    expect(lens().opacity, 0);
   });
 
   setUp(MotionClock.debugReset);

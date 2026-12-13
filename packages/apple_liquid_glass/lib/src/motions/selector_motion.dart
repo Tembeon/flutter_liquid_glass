@@ -10,6 +10,7 @@ import 'package:apple_liquid_glass/src/motions/lens_values.dart';
 import 'package:apple_liquid_glass/src/motions/segment_highlight.dart';
 import 'package:apple_liquid_glass/src/motions/tab_bar_layout.dart';
 import 'package:apple_liquid_glass/src/motions/touch_glow.dart';
+import 'package:flutter/animation.dart' show Curve;
 import 'package:flutter/foundation.dart';
 
 /// The UIKit control whose motion and geometry a selector takes.
@@ -167,6 +168,25 @@ final class const SegmentedSelectorLayout({
   /// The control's geometry: a look of another size gives its own, and the
   /// lens rests and lifts by it.
   final GlassSegmentedMetrics metrics = GlassSegmentedMetrics.ios,
+
+  /// Whether the segments act rather than stay selected (UIKit
+  /// `isMomentary`): a touch on a segment calls at its down as the selector
+  /// receives it, at contact outside a scroll view and once the scroll view
+  /// lets the touch through inside one, so a touch a scroll takes calls
+  /// nothing and a call is never followed by a scroll.
+  ///
+  /// The lens then flashes on the segment: it fades in as it grows from 0.88
+  /// of its size over 0.167 s and leaves in one frame 0.2 s after the down,
+  /// whatever the finger does; the release does nothing more and the labels
+  /// do not dim. Space, Enter and an accessibility tap flash the focused
+  /// segment as a touch does, and the arrow keys only move the focus. The
+  /// selector shows no selection: its `selectedIndex` stays null.
+  ///
+  /// Measured on the iOS 27.2 simulator: the call at the down, the lens's
+  /// alpha and scale at 0, 67 and 167 ms and its 0.2 s (segmented API
+  /// passport, "Taps, events and isMomentary"). Fitted to those samples: one
+  /// ease-out quadratic for both (NEAR). Not measured: the keys.
+  final bool momentary = false,
 }) extends SelectorLayout {
   /// The layout of a segmented control.
   this;
@@ -176,13 +196,15 @@ final class const SegmentedSelectorLayout({
       other is SegmentedSelectorLayout &&
       listEquals(other.fixed, fixed) &&
       other.proportional == proportional &&
-      other.metrics == metrics;
+      other.metrics == metrics &&
+      other.momentary == momentary;
 
   @override
   int get hashCode => Object.hash(
     fixed == null ? null : Object.hashAll(fixed!),
     proportional,
     metrics,
+    momentary,
   );
 
   @override
@@ -455,13 +477,32 @@ final class SelectorMotion._({
 
   /// How much a tab bar's lens shows: it fades out over 0.25 s, easing in
   /// and out, when the selection leaves the bar for its prominent tab, and
-  /// back when it returns, as UIKit fades its lens.
+  /// back when it returns, as UIKit fades its lens. A momentary segmented
+  /// control's lens shows only while it flashes
+  /// ([SelectorMotionInternal.flash]).
   ///
   /// From UIKit's code, confirmed on the iOS 27.2 simulator (tab-bar
   /// passport, "Hiding, tabs, prominence and badges, from UIKit").
   double get lensShown => _lensShown.valueAt(now).clamp(0.0, 1.0);
   late final _lensShown = own(MotionValue<double>(1));
   static const _lensFade = TimingCurve(duration: 0.25);
+
+  /// How much a momentary segmented control's flashing lens has grown
+  /// ([SelectorMotionInternal.flash]): 1 once it has, and for every other
+  /// selector.
+  double get lensScale => _lensScale.valueAt(now);
+  late final _lensScale = own(MotionValue<double>(1));
+
+  // A momentary flash's appear, fitted to the samples of [lensShown] and
+  // [lensScale] at 0, 67 and 167 ms (segmented API passport, "Taps, events
+  // and isMomentary"), and how long after the down the lens is gone.
+  static const _flashAppear = TimingCurve(
+    duration: 0.167,
+    curve: _EaseOutQuadratic(),
+  );
+  static const _flashGone = TimingCurve(duration: 0);
+  static const double _flashFrom = 0.88;
+  static const double _flashFor = 0.2;
 
   /// The lens shows or goes at time [t]: over [_lensFade] when [animated].
   void showLens(double t, {required bool shown, required bool animated}) {
@@ -642,6 +683,29 @@ extension SelectorMotionInternal on SelectorMotion {
     lens.place(t, index);
   }
 
+  /// A momentary segmented control's lens flashes on [index] at [t]: it
+  /// stands there at once, fades in as it grows from 0.88 of its size over
+  /// 0.167 s on one ease-out quadratic, and is gone in one frame 0.2 s after
+  /// [t], whatever comes in between; a new flash starts over.
+  ///
+  /// Measured on the iOS 27.2 simulator: the alpha and scale at 0, 67 and
+  /// 167 ms and the 0.2 s (segmented API passport, "Taps, events and
+  /// isMomentary"). Fitted to those samples: the curve, 0.64 of the way at
+  /// 67 ms against the alpha's 0.64 and the scale's 0.67 (NEAR).
+  void flash(double t, int index) {
+    place(t, index);
+    _lensShown.snap(t, 0);
+    _lensShown.animate(t, 1, animation: SelectorMotion._flashAppear);
+    _lensShown.animate(
+      t,
+      0,
+      animation: SelectorMotion._flashGone,
+      delay: SelectorMotion._flashFor,
+    );
+    _lensScale.snap(t, SelectorMotion._flashFrom);
+    _lensScale.animate(t, 1, animation: SelectorMotion._flashAppear);
+  }
+
   /// A finger went down at [x] along the track, at [position] in the box;
   /// [glows] lets a tab bar raise its glow.
   void down(double t, double x, Offset position, {required bool glows}) {
@@ -674,6 +738,13 @@ extension SelectorMotionInternal on SelectorMotion {
     _lens?.pointerCancel(t);
     _release(t);
   }
+}
+
+/// The ease-out quadratic, which Flutter's `Curves.easeOutQuad`, a cubic
+/// Bezier, only comes near.
+final class const _EaseOutQuadratic() extends Curve {
+  @override
+  double transformInternal(double t) => 1 - (1 - t) * (1 - t);
 }
 
 /// A segmented control's insert or remove as UIKit's
