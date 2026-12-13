@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/surfaces/scroll_edge.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -1017,6 +1018,69 @@ void main() {
       expect(tester.getCenter(first), const Offset(52, 822));
     });
 
+    testWidgets('under Reduce Motion the close button and the items come '
+        'with their glass in every frame', (tester) async {
+      await _phone(tester);
+      final controller = GlassSearchController();
+      final focus = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focus.dispose);
+      Widget reduced({double keyboard = 0}) => MotionTraitsOverride(
+        reduceMotion: true,
+        child: search(controller, focus: focus, keyboard: keyboard),
+      );
+      // Every capsule but the field's carries an item's content, centre on
+      // centre, and [item] stands on one.
+      final close = find.bySemanticsLabel('Close');
+      final first = find.byKey(const Key('first'));
+      final last = find.byKey(const Key('last'));
+      var seen = 0;
+      void onGlass(Finder item) {
+        final items = [
+          for (final finder in [find.byType(GlassCloseIcon), first, last])
+            for (final element in finder.evaluate())
+              tester.getCenter(find.byElementPredicate((e) => e == element)),
+        ];
+        final glass = fieldGlass(tester);
+        for (final capsule in capsules(tester)) {
+          if (capsule == glass) continue;
+          expect(
+            items.any((c) => (c - capsule.center).distance < 0.5),
+            isTrue,
+            reason: '$capsule over $items',
+          );
+        }
+        if (item.evaluate().isEmpty) return;
+        final center = tester.getCenter(item);
+        if (capsules(tester).any((c) => (c.center - center).distance < 0.5)) {
+          seen++;
+        }
+      }
+
+      await tester.pumpWidget(reduced());
+      focus.requestFocus();
+      await tester.pump();
+      await tester.pumpWidget(reduced(keyboard: 336));
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        onItsGlass(tester);
+        onGlass(close);
+      }
+      expect(seen, greaterThan(20));
+      expect(tester.getCenter(close), const Offset(370, 504));
+
+      await tester.tap(close);
+      await tester.pumpWidget(reduced());
+      seen = 0;
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+        onItsGlass(tester);
+        onGlass(first);
+      }
+      expect(seen, greaterThan(20));
+      expect(tester.getCenter(first), const Offset(52, 822));
+    });
+
     testWidgets('where the keyboard is not announced, the focused field '
         'follows its height frame by frame, up and back down', (tester) async {
       await _phone(tester);
@@ -1048,6 +1112,34 @@ void main() {
       expect(field(tester).bottom, 874 - 120 - 10);
       await ramp(120, 0);
       expect(field(tester).left, 8);
+      expect(field(tester).bottom, 874 - 10);
+    });
+
+    testWidgets('in a glass page route the field follows a keyboard that is '
+        'not announced on its glass, frame by frame', (tester) async {
+      await _phone(tester);
+      final controller = GlassSearchController();
+      final focus = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focus.dispose);
+      addTearDown(tester.view.resetViewInsets);
+      await tester.pumpWidget(routed(page(controller, focus: focus)));
+      focus.requestFocus();
+      await tester.pump();
+      Future<void> ramp(double from, double to) async {
+        for (var i = 1; i <= 15; i++) {
+          final k = from + (to - from) * i / 15;
+          tester.view.viewInsets = FakeViewPadding(bottom: k * 3);
+          await tester.pump(const Duration(milliseconds: 16));
+          onItsGlass(tester);
+        }
+        await settle(tester);
+        onItsGlass(tester);
+      }
+
+      await ramp(0, 336);
+      expect(field(tester).bottom, 874 - 336 - 10);
+      await ramp(336, 0);
       expect(field(tester).bottom, 874 - 10);
     });
 
@@ -1100,6 +1192,62 @@ void main() {
           874 - 336 - 10,
         ),
       );
+    });
+
+    testWidgets('a push between pages carries the field in the one bar '
+        'like any item, and a pop brings it back on its glass', (tester) async {
+      await _phone(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      final controller = GlassSearchController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(routed(page(controller), navigator: navigator));
+      await settle(tester);
+      final rest = field(tester);
+      final toolbars = find.byWidgetPredicate(
+        (widget) =>
+            widget is GlassBarView && widget.kind == GlassBarKind.toolbar,
+      );
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            builder: (_) => GlassPageScaffold(
+              toolbar: GlassToolbar(
+                items: [
+                  GlassBarItem(
+                    icon: const SizedBox.square(
+                      key: Key('next'),
+                      dimension: 22,
+                    ),
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      // Mid-push the field and the next page's item are items of one bar.
+      expect(toolbars, findsOneWidget);
+      for (final key in ['field', 'next']) {
+        expect(
+          find.descendant(of: toolbars, matching: find.byKey(Key(key))),
+          findsOneWidget,
+          reason: key,
+        );
+      }
+      await settle(tester);
+      await settle(tester);
+      expect(find.byKey(const Key('field')).hitTestable(), findsNothing);
+      navigator.currentState!.pop();
+      await settle(tester);
+      await settle(tester);
+      expect(field(tester), rest);
+      onItsGlass(tester);
     });
 
     testWidgets('a page pushed over a focused search and popped finds the '
@@ -1253,21 +1401,21 @@ void main() {
             frame,
       ].single;
       expect(lifted.scaleX, greaterThan(1));
-      // The field's own lift stays off: it wears the bar's glass.
-      expect(
-        find.descendant(
-          of: find.byKey(const Key('field')),
-          matching: find.byType(GlassSurface),
-        ),
-        findsWidgets,
-      );
-      for (final surface in tester.widgetList<GlassSurface>(
-        find.descendant(
-          of: find.byKey(const Key('field')),
-          matching: find.byType(GlassSurface),
-        ),
-      )) {
-        expect(surface.frame?.value.scaleX ?? 1, 1);
+      // The field draws no glass of its own and its own lift stays off: it
+      // wears the bar's glass.
+      final own = [
+        for (final surface in tester.widgetList<GlassSurface>(
+          find.descendant(
+            of: find.byKey(const Key('field')),
+            matching: find.byType(GlassSurface),
+          ),
+        ))
+          surface.frame!.value,
+      ];
+      expect(own, isNotEmpty);
+      for (final frame in own) {
+        expect(frame.opacity, 0);
+        expect(frame.scaleX, 1);
       }
       await touch.up();
       await settle(tester);
