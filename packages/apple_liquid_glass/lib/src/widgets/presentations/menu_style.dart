@@ -99,9 +99,9 @@ class const GlassMenuStyle({
 ///
 /// Each field replaces one spring or delay of the law the menu runs, a
 /// button's menu or a context menu, whose morphs differ. The rest of the
-/// law stays measured: the fades, kicks and blurs that follow the springs,
-/// and the menu under Reduce Motion, which fades in place on its own
-/// springs where it fades.
+/// law stays measured: the fades, kicks and blurs that follow the springs.
+/// Under Reduce Motion the menu opens and closes on the measured springs,
+/// whatever [open] and [close] say.
 ///
 /// Fidelity. UIKit gives an app no say over a menu's motion, so a menu on
 /// other springs no longer moves as iOS's.
@@ -111,13 +111,15 @@ class const GlassMenuStyle({
 ///  * [GlassMenuStyle.motion], which holds it.
 @immutable
 class const GlassMenuMotionStyle({
-  /// The spring the menu opens on, out of its source.
+  /// The spring the menu opens on, out of its source, unless Reduce Motion
+  /// is on.
   ///
   /// Null keeps the measured one: the morph's eject spring, which differs
   /// between a button's menu and a context menu.
   final Spring? open,
 
-  /// The spring the menu closes on, back into its source.
+  /// The spring the menu closes on, back into its source, unless Reduce
+  /// Motion is on.
   ///
   /// Null keeps the measured one: the morph's absorb spring.
   final Spring? close,

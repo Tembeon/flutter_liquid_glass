@@ -258,6 +258,13 @@ final class MenuMotion._({
   bool _reduced = false;
   bool _fading = false;
 
+  // The reduced law ignores an app's springs: where it keeps the morph, the
+  // morph runs on the measured ones.
+  Spring get _openSpring =>
+      _reduced ? _tuning.measuredOpenSpring : _tuning.openSpring;
+  Spring get _closeSpring =>
+      _reduced ? _tuning.measuredCloseSpring : _tuning.closeSpring;
+
   // Where the dim stood when the menu began to close, which the glass fades
   // from.
   double _dimAtClose = 1;
@@ -1363,7 +1370,7 @@ final class MenuMotion._({
       _cardContainerActive = false;
       _cardContainer.snap(t, 1);
     } else if (_cardContainerActive) {
-      _cardContainer.retarget(t, 1, spring: _tuning.openSpring);
+      _cardContainer.retarget(t, 1, spring: _openSpring);
     }
     final p = _cardFadeProgress(t);
     _cardFade = Ramp(from: fresh ? 1 : _cardFade.at(p), start: p);
@@ -1382,12 +1389,12 @@ final class MenuMotion._({
         _fusions.start(t, opening: true);
       }
       _kicks.open(t);
-      _progress.retarget(t, 1, spring: _tuning.openSpring);
+      _progress.retarget(t, 1, spring: _openSpring);
       _fadeIn(t, from: opacity, fresh: fresh);
       _radius.snap(t, 0);
       at(
         t + _tuning.radiusDelay,
-        (double s) => _radius.retarget(s, 1, spring: _tuning.openSpring),
+        (double s) => _radius.retarget(s, 1, spring: _openSpring),
         slot: _radiusSlot,
       );
     }
@@ -1437,7 +1444,7 @@ final class MenuMotion._({
       start: p,
       end: _closeEnd(p, _tuning.cardCloseFadeEnd),
     );
-    _progress.retarget(t, 0, spring: _tuning.closeSpring);
+    _progress.retarget(t, 0, spring: _closeSpring);
     _fadeOut(t, from: opacity);
     if (_stack.isNotEmpty && !_cardContainerActive) {
       _cardContainerActive = true;

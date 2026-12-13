@@ -572,8 +572,8 @@ class const MenuTuning({
   /// [deeperSubmenuSpring], [backSpring]), and [highlight] slides the
   /// highlight ([highlightSpring]). A null keeps this tuning's.
   ///
-  /// [reduced] keeps its own springs: under Reduce Motion a menu that fades
-  /// in place fades on them.
+  /// [reduced] keeps its own springs, and under Reduce Motion the menu
+  /// opens and closes on [measuredOpenSpring] and [measuredCloseSpring].
   MenuTuning copyWith({
     Spring? open,
     Spring? close,
@@ -740,13 +740,21 @@ class const MenuTuning({
   /// Motion, preview tap, accessory").
   static const double dismissedScale = 0.2;
 
-  /// The spring that opens the menu: the morph's eject spring at its
-  /// speed, unless an app's style set one ([copyWith]).
-  Spring get openSpring => _open ?? morph.atSpeed(morph.eject);
+  /// The spring that opens the menu: [measuredOpenSpring], unless an app's
+  /// style set one ([copyWith]).
+  Spring get openSpring => _open ?? measuredOpenSpring;
 
-  /// The spring that closes the menu: the morph's absorb spring at its
-  /// speed, unless an app's style set one ([copyWith]).
-  Spring get closeSpring => _close ?? morph.atSpeed(morph.absorb);
+  /// The spring that closes the menu: [measuredCloseSpring], unless an
+  /// app's style set one ([copyWith]).
+  Spring get closeSpring => _close ?? measuredCloseSpring;
+
+  /// The morph's eject spring at its speed, which the menu opens on under
+  /// Reduce Motion whatever an app's style sets.
+  Spring get measuredOpenSpring => morph.atSpeed(morph.eject);
+
+  /// The morph's absorb spring at its speed, which the menu closes on under
+  /// Reduce Motion whatever an app's style sets.
+  Spring get measuredCloseSpring => morph.atSpeed(morph.absorb);
 
   /// Seconds a bar item's menu opens after an inline button's, on top of
   /// [tapOpenDelay].

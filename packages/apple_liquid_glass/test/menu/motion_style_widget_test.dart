@@ -230,6 +230,55 @@ void main() {
     });
   });
 
+  test('under Reduce Motion a context menu keeps its morph on the measured '
+      'springs', () {
+    MenuMotion context(MenuTuning tuning) {
+      final held = Rect.fromCenter(
+        center: const Offset(201, 300),
+        width: 282,
+        height: 160,
+      );
+      return MenuMotionInternal.create(
+        tuning: tuning,
+        source: MenuSource(held),
+        bounds: _screen,
+        padding: _safe,
+        layout: ({required bool reversed}) =>
+            MenuLayout.uniform(4, rowHeight: 42, inset: 10, reversed: reversed),
+        attachment: MenuAttachment(
+          held: held,
+          preview: Rect.fromCenter(
+            center: held.center,
+            width: held.width * 1.1,
+            height: held.height * 1.1,
+          ),
+        ),
+      )..traits = const MotionTraits(reduceMotion: true);
+    }
+
+    final measured = context(MenuTuning.context);
+    final tuned = context(
+      MenuTuning.context.copyWith(open: _slow, close: _slow),
+    );
+    for (final motion in [measured, tuned]) {
+      motion.open(0, sourceScale: 1);
+    }
+    for (var t = 0.0; t < 0.15; t += 1 / 60) {
+      measured.advance(t);
+      tuned.advance(t);
+      expect(tuned.progress, measured.progress, reason: 'open at $t');
+    }
+    expect(measured.progress, lessThan(0.999), reason: 'the morph runs');
+    for (final motion in [measured, tuned]) {
+      motion.close(0.15);
+    }
+    for (var t = 0.15; t < 0.8; t += 1 / 60) {
+      measured.advance(t);
+      tuned.advance(t);
+      expect(tuned.progress, measured.progress, reason: 'close at $t');
+    }
+  });
+
   test('the fusion called on two plain shapes is the menu silhouette of the '
       'same pair', () {
     final motion = MenuMotion(
