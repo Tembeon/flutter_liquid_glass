@@ -234,7 +234,7 @@ void main() {
     expect(reports.single, _shownRow(tester));
   });
 
-  testWidgets('five notches of a mouse wheel, each before the last one\'s '
+  testWidgets("five notches of a mouse wheel, each before the last one's "
       'snap ends, report once', (
     tester,
   ) async {
