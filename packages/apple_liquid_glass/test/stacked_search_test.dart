@@ -190,6 +190,36 @@ void main() {
     expect(tester.getTopLeft(find.text('Row 0')).dy, 222);
   });
 
+  testWidgets(
+    'the search controller of its field opens and closes it, and hears '
+    'the focus and the close button',
+    (tester) async {
+      await _phone(tester);
+      final search = GlassSearchController();
+      final scroll = ScrollController();
+      addTearDown(search.dispose);
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(_app(search, scroll));
+      await tester.pump();
+      search.openView();
+      await _settle(tester);
+      expect(_field(tester), const Rect.fromLTRB(16, 62, 332, 106));
+      search.text = 'milk';
+      search.closeView();
+      await _settle(tester);
+      expect(search.text, isEmpty);
+      expect(_field(tester), const Rect.fromLTRB(16, 168, 386, 212));
+
+      await tester.tap(find.byKey(const Key('field')));
+      await _settle(tester);
+      expect(search.isOpen, isTrue);
+      await tester.tap(find.bySemanticsLabel('Close'));
+      await _settle(tester);
+      expect(search.isOpen, isFalse);
+      expect(_field(tester), const Rect.fromLTRB(16, 168, 386, 212));
+    },
+  );
+
   testWidgets('the close button stands at its place from the start and rises '
       'with the field', (tester) async {
     await _phone(tester);

@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/search_host.dart';
@@ -73,6 +75,10 @@ class _StackedSearchState() extends State<StackedSearch> with SearchLaw {
     child: SearchHost(
       law: this,
       field: widget.field,
+      controller: switch (widget.field) {
+        GlassSearchField(:final GlassSearchController controller) => controller,
+        _ => null,
+      },
       fieldHeight: StackedSearchMetrics.fieldHeight,
       fieldGlass: _glass,
       builder: (context, parts) => _StackedLayout(

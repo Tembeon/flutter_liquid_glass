@@ -400,12 +400,9 @@ void main() {
 
     // A stacked search does not follow a controller: its field's focus
     // alone says it is open.
-    Future<void> openTypeAndClose(
-      WidgetTester tester, {
-      bool controlled = true,
-    }) async {
+    Future<void> openTypeAndClose(WidgetTester tester) async {
       await tester.openGlassSearch();
-      expect(search.isOpen, controlled);
+      expect(search.isOpen, isTrue);
       expect(_searchFocused(tester), isTrue);
       expect(tester.binding.hasScheduledFrame, isFalse);
       await tester.enterText(
@@ -456,7 +453,7 @@ void main() {
         ),
       );
       await tester.settleMotion();
-      await openTypeAndClose(tester, controlled: false);
+      await openTypeAndClose(tester);
     });
 
     testWidgets("a tab bar's search tab", (tester) async {

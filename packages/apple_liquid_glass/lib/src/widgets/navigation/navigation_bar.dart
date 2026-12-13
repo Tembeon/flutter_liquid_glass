@@ -262,6 +262,9 @@ class const GlassNavigationBar({
   /// inline title and the bar's capsules fade in time while this happens, the
   /// capsules and the inline title where they stand; nothing is cut. The close
   /// button clears the field and ends the search; the page comes back down.
+  /// A [GlassSearchField] whose controller is a [GlassSearchController] opens
+  /// and closes the search as the controller asks, and the controller hears
+  /// the search open and end, as a toolbar's search item does.
   /// NEAR: a field folded away by a scroll presents from where it rests, and
   /// the rise is not shortened.
   ///
