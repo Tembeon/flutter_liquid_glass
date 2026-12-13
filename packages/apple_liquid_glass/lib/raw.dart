@@ -8,7 +8,11 @@
 /// the details each gives its builder, and those of the loupe a text field
 /// raises (`GlassTextLoupeDetails`); `RawGlassPopover`, the popover's layout
 /// and motion around the glass its builder draws, and the `GlassAnchor` it
-/// points at; and `GlassSource`, through which a control describes its body
+/// points at; `RawGlassSheet`, the sheet's drag, scroll hand-off, keyboard,
+/// detents, stack and placement around the background, grabber and content
+/// its builders draw, with the `GlassSheet` its content reads, the
+/// `GlassSheetController` that moves it and the `GlassKeyboardGuide` it
+/// rises on; and `GlassSource`, through which a control describes its body
 /// to a presentation that grows out of it.
 ///
 /// For the author of a design system who wants iOS behaviour with a look
@@ -44,6 +48,7 @@ export 'src/raw/date_picker_values.dart'
         GlassDatePickerTitleBuilder,
         GlassDatePickerWeekday,
         GlassDatePickerWeekdayBuilder;
+export 'src/raw/keyboard_guide.dart' show GlassKeyboardGuide;
 export 'src/raw/list.dart' show RawGlassList, RawGlassReorderHandle;
 export 'src/raw/list_row.dart'
     show GlassListRowBuilder, GlassListRowDetails, RawGlassListRow;
@@ -90,6 +95,19 @@ export 'src/raw/selector_values.dart'
         GlassSelectorDetails,
         GlassSelectorItemBuilder,
         GlassSelectorItemDetails;
+export 'src/raw/sheet.dart'
+    show
+        GlassSheet,
+        GlassSheetCapsule,
+        GlassSheetController,
+        GlassSheetPlacement,
+        GlassSheetSizing,
+        GlassSheetStackHost,
+        RawGlassSheet,
+        RawGlassSheetBackgroundBuilder,
+        RawGlassSheetBackgroundDetails,
+        RawGlassSheetGrabberBuilder,
+        RawGlassSheetGrabberDetails;
 export 'src/raw/slider.dart'
     show GlassSliderBuilder, GlassSliderDetails, RawGlassSlider;
 export 'src/raw/source.dart'

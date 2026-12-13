@@ -15,7 +15,8 @@ typedef GlassSheetGrabberBuilder = Widget Function(
   GlassSheetGrabberDetails details,
 );
 
-/// What a [GlassSheetBackgroundBuilder] builds a sheet's background from.
+/// What a [GlassSheetBackgroundBuilder] builds a sheet's background from:
+/// the sheet's ([RawGlassSheetBackgroundDetails]) and its look.
 ///
 /// What the builder returns fills the sheet's body, under its content and
 /// inside its clip, and moves with it. The sheet does not build it again as
@@ -28,23 +29,9 @@ typedef GlassSheetGrabberBuilder = Widget Function(
 ///    keep.
 @immutable
 final class const GlassSheetBackgroundDetails({
-  /// The outline of the glass in this frame: the top corners' radius and the
-  /// bottom corners' of the moment, as the sheet rounds and squares them on
-  /// its way between floating and docked.
-  required final ValueListenable<GlassFrame> frame,
-
-  /// How far the sheet has turned from glass to its docked fill: 0 while it
-  /// floats on glass, 1 once it docks opaque at its largest detent, between
-  /// as it grows into the dock.
-  ///
-  /// The sheet's content reads glass or fill by it, whatever the builder
-  /// draws.
-  required final ValueListenable<double> fill,
-
-  /// Where the sheet stands in its window: hanging from the bottom edge,
-  /// floating clear of the edges, as a form sheet's card, or covering the
-  /// window.
-  required final SheetPlacement placement,
+  required super.frame,
+  required super.fill,
+  required super.placement,
 
   /// The look the sheet draws with: its own style over the theme's and the
   /// defaults, the background and drag handle colors set.
@@ -52,13 +39,13 @@ final class const GlassSheetBackgroundDetails({
   /// [GlassSheetBackground] draws with it unless it is given a style of its
   /// own.
   required final GlassSheetStyle style,
-}) {
+}) extends RawGlassSheetBackgroundDetails {
   /// Describes a sheet's background.
   this;
 }
 
 /// What a [GlassSheetGrabberBuilder] builds the inside of a sheet's grabber
-/// band from.
+/// band from: the sheet's ([RawGlassSheetGrabberDetails]) and its look.
 ///
 /// The sheet keeps the band around what the builder returns: its 44 point
 /// target, its semantics and the steps through the detents.
@@ -70,18 +57,9 @@ final class const GlassSheetBackgroundDetails({
 ///    keep.
 @immutable
 final class const GlassSheetGrabberDetails({
-  /// Whether the sheet was asked for a drag handle (`showDragHandle`).
-  ///
-  /// Without one the band is still there where the sheet has more than one
-  /// detent, a target with nothing drawn: [GlassSheetGrabber] draws nothing
-  /// then.
-  required final bool shown,
-
-  /// The detent the sheet rests at or heads to.
-  required final GlassSheetDetent detent,
-
-  /// The sheet's detents.
-  required final List<GlassSheetDetent> detents,
+  required super.shown,
+  required super.detent,
+  required super.detents,
 
   /// The look the sheet draws with: its own style over the theme's and the
   /// defaults, the background and drag handle colors set.
@@ -89,7 +67,7 @@ final class const GlassSheetGrabberDetails({
   /// [GlassSheetGrabber] draws with it unless it is given a style of its
   /// own.
   required final GlassSheetStyle style,
-}) {
+}) extends RawGlassSheetGrabberDetails {
   /// Describes a sheet's grabber.
   this;
 }
@@ -205,7 +183,7 @@ class const GlassSheetGrabber({
         ).dragHandleColor,
         shape: const StadiumBorder(),
       ),
-      child: SizedBox.fromSize(size: _SheetLook.grabberSize),
+      child: SizedBox.fromSize(size: glassSheetGrabberSize),
     );
   }
 
@@ -215,27 +193,6 @@ class const GlassSheetGrabber({
     properties.add(
       DiagnosticsProperty<GlassSheetStyle>('style', style, defaultValue: null),
     );
-  }
-}
-
-// The band's drawing in its own element below the sheet's scopes: it reads
-// the detent through GlassSheet.of, so a detent change rebuilds it alone.
-class const _SheetGrabberPart({
-  required final GlassSheetGrabberBuilder? builder,
-  required final GlassSheetStyle look,
-  required final bool shown,
-  required final List<GlassSheetDetent> detents,
-}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final details = GlassSheetGrabberDetails(
-      shown: shown,
-      detent: GlassSheet.of(context).detent,
-      detents: detents,
-      style: look,
-    );
-    return builder?.call(context, details) ??
-        GlassSheetGrabber(details: details);
   }
 }
 

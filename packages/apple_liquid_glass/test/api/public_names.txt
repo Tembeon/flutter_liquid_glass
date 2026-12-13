@@ -340,6 +340,7 @@ GlassSheetGrabberDetails
 GlassSheetMotionStyle
 GlassSheetPlacement
 GlassSheetSizing
+GlassSheetStackHost
 GlassSheetStyle
 GlassSizeClass
 GlassSlider
@@ -677,6 +678,11 @@ RawGlassReorderHandle
 RawGlassSearchField
 RawGlassSectionIndex
 RawGlassSelector
+RawGlassSheet
+RawGlassSheetBackgroundBuilder
+RawGlassSheetBackgroundDetails
+RawGlassSheetGrabberBuilder
+RawGlassSheetGrabberDetails
 RawGlassSlider
 RawGlassSliverRefreshControl
 RawGlassStepper

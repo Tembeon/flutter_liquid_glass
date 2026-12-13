@@ -4471,16 +4471,13 @@ class GlassSheetBackground extends StatelessWidget
   final GlassSheetStyle? style
   overrides: build, debugFillProperties
 typedef GlassSheetBackgroundBuilder = Widget Function(BuildContext, GlassSheetBackgroundDetails)
-final class GlassSheetBackgroundDetails
+final class GlassSheetBackgroundDetails extends RawGlassSheetBackgroundDetails
   const GlassSheetBackgroundDetails({
     required ValueListenable<GlassFrame> frame,
     required ValueListenable<double> fill,
     required SheetPlacement placement,
     required GlassSheetStyle style,
   })
-  final ValueListenable<double> fill
-  final ValueListenable<GlassFrame> frame
-  final SheetPlacement placement
   final GlassSheetStyle style
 abstract interface class GlassSheetCapsule implements Listenable
   GlassSheetCapsule()
@@ -4542,16 +4539,13 @@ class GlassSheetGrabber extends StatelessWidget
   final GlassSheetStyle? style
   overrides: build, debugFillProperties
 typedef GlassSheetGrabberBuilder = Widget Function(BuildContext, GlassSheetGrabberDetails)
-final class GlassSheetGrabberDetails
+final class GlassSheetGrabberDetails extends RawGlassSheetGrabberDetails
   const GlassSheetGrabberDetails({
     required bool shown,
     required GlassSheetDetent detent,
     required List<GlassSheetDetent> detents,
     required GlassSheetStyle style,
   })
-  final GlassSheetDetent detent
-  final List<GlassSheetDetent> detents
-  final bool shown
   final GlassSheetStyle style
 class GlassSheetMotionStyle with Diagnosticable
   const GlassSheetMotionStyle({
@@ -4585,6 +4579,9 @@ enum GlassSheetPlacement
 enum GlassSheetSizing
   page,
   form,
+final class GlassSheetStackHost implements GlassStackHost
+  GlassSheetStackHost()
+  overrides: dock, stack, unstack
 class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
   const GlassSheetStyle({
     Color? backgroundColor,
@@ -9468,6 +9465,73 @@ class RawGlassSelector extends StatefulWidget
   final String? semanticLabel
   final WidgetStatesController? statesController
   overrides: createState
+class RawGlassSheet extends StatelessWidget
+  const RawGlassSheet({
+    required SheetMotion motion,
+    required Widget Function(BuildContext) builder,
+    required bool Function() canDismiss,
+    required void Function() onDismiss,
+    required ValueListenable<bool> dismissing,
+    List<GlassSheetDetent> detents = ...,
+    GlassSheetDetent? initialDetent,
+    GlassSheetDetent? largestUndimmedDetent,
+    bool showDragHandle = ...,
+    bool scrollingExpandsSheet = ...,
+    void Function(GlassSheetDetent)? onDetentChanged,
+    GlassSheetController? controller,
+    String? restorationId,
+    GlassSheetSizing sizing = ...,
+    GlassSheetPlacement placement = ...,
+    double? cornerRadius,
+    Size? formSize,
+    Widget Function(BuildContext, RawGlassSheetBackgroundDetails)? background,
+    Widget Function(BuildContext, RawGlassSheetGrabberDetails)? grabber,
+    GlassStackHost? stackedOn,
+    GlassSheetStackHost? stackHost,
+    Key? key,
+  })
+  final Widget Function(BuildContext, RawGlassSheetBackgroundDetails)? background
+  final Widget Function(BuildContext) builder
+  final bool Function() canDismiss
+  final GlassSheetController? controller
+  final double? cornerRadius
+  final List<GlassSheetDetent> detents
+  final ValueListenable<bool> dismissing
+  final Size? formSize
+  final Widget Function(BuildContext, RawGlassSheetGrabberDetails)? grabber
+  final GlassSheetDetent? initialDetent
+  final GlassSheetDetent? largestUndimmedDetent
+  final SheetMotion motion
+  final void Function(GlassSheetDetent)? onDetentChanged
+  final void Function() onDismiss
+  final GlassSheetPlacement placement
+  final String? restorationId
+  final bool scrollingExpandsSheet
+  final bool showDragHandle
+  final GlassSheetSizing sizing
+  final GlassSheetStackHost? stackHost
+  final GlassStackHost? stackedOn
+  overrides: build
+typedef RawGlassSheetBackgroundBuilder = Widget Function(BuildContext, RawGlassSheetBackgroundDetails)
+base class RawGlassSheetBackgroundDetails
+  const RawGlassSheetBackgroundDetails({
+    required ValueListenable<GlassFrame> frame,
+    required ValueListenable<double> fill,
+    required SheetPlacement placement,
+  })
+  final ValueListenable<double> fill
+  final ValueListenable<GlassFrame> frame
+  final SheetPlacement placement
+typedef RawGlassSheetGrabberBuilder = Widget Function(BuildContext, RawGlassSheetGrabberDetails)
+base class RawGlassSheetGrabberDetails
+  const RawGlassSheetGrabberDetails({
+    required bool shown,
+    required GlassSheetDetent detent,
+    required List<GlassSheetDetent> detents,
+  })
+  final GlassSheetDetent detent
+  final List<GlassSheetDetent> detents
+  final bool shown
 class RawGlassSlider extends StatefulWidget
   const RawGlassSlider({
     required double value,
@@ -11946,6 +12010,7 @@ class GlassDatePickerTitle (see package:apple_liquid_glass/apple_liquid_glass.da
 typedef GlassDatePickerTitleBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePickerWeekday (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassDatePickerWeekdayBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassKeyboardGuide (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassListRowBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListRowDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassPageControlBackground (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -11976,6 +12041,12 @@ class GlassSelectorCollapse (see package:apple_liquid_glass/apple_liquid_glass.d
 class GlassSelectorDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassSelectorItemBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSelectorItemDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSheet (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSheetCapsule (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSheetController (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassSheetPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassSheetSizing (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSheetStackHost (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassSliderBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSliderDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12010,6 +12081,11 @@ class RawGlassReorderHandle (see package:apple_liquid_glass/apple_liquid_glass.d
 class RawGlassSearchField (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSectionIndex (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSelector (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RawGlassSheet (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef RawGlassSheetBackgroundBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RawGlassSheetBackgroundDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef RawGlassSheetGrabberBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RawGlassSheetGrabberDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSlider (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSliverRefreshControl (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassStepper (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12113,7 +12189,6 @@ class GlassEditMenu (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassFloatingTabBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassFullScreenTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassKeyboardBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassKeyboardGuide (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListAccessory (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassListAccessoryDisplay (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListBackground (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12202,18 +12277,13 @@ class GlassSegmentedStyle (see package:apple_liquid_glass/apple_liquid_glass.dar
 class GlassSelectTabIntent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSelectorBody (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSelectorLens (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassSheet (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetBackground (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassSheetBackgroundBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetBackgroundDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassSheetCapsule (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassSheetController (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetGrabber (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassSheetGrabberBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetGrabberDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetMotionStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum GlassSheetPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum GlassSheetSizing (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSlider (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSliderStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)

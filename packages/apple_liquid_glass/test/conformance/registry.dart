@@ -1397,6 +1397,22 @@ final List<Entry> registry = [
     ),
   ),
   Entry(
+    'showGlassSheet.sheet',
+    covers: const ['RawGlassSheet'],
+    kind: Kind.overlay,
+    marker: find.text(overlayText),
+    inside: find.text('Inside'),
+    build: (probe, {required enabled}) => Opener(
+      show: (context) => showGlassSheet<void>(
+        context,
+        semanticLabel: 'Sheet',
+        showDragHandle: true,
+        detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+        builder: (context) => _content(probe),
+      ),
+    ),
+  ),
+  Entry(
     'showGlassFullScreen',
     covers: const ['showGlassFullScreen'],
     kind: Kind.overlay,

@@ -25,6 +25,7 @@ Future<void> _present(
   WidgetTester tester,
   WidgetBuilder builder, {
   Brightness brightness = Brightness.light,
+  GlassSheetStyle? style,
 }) async {
   await tester.pumpWidget(
     WidgetsApp(
@@ -46,6 +47,7 @@ Future<void> _present(
                   GlassSheetDetent.medium,
                   GlassSheetDetent.large,
                 ],
+                style: style,
                 builder: builder,
               ),
             ),
@@ -326,6 +328,30 @@ void main() {
       );
       expect(find.byType(GlassBackdropFill), findsNothing);
       expect(_paint(tester, 'row').pressColor, isNotNull);
+    });
+
+    testWidgets('its grabber sits on its glass as its content does; its '
+        'background, the glass itself, does not', (tester) async {
+      _phone(tester);
+      bool? grabber;
+      bool? background;
+      await _present(
+        tester,
+        (context) => _sheetList(context, const [_Reader()]),
+        style: GlassSheetStyle(
+          grabberBuilder: (context, details) {
+            grabber = GlassMaterialContext.of(context).isGlass;
+            return const SizedBox.shrink();
+          },
+          backgroundBuilder: (context, details) {
+            background = GlassMaterialContext.of(context).isGlass;
+            return const SizedBox.shrink();
+          },
+        ),
+      );
+      expect(_seen.last, isTrue);
+      expect(grabber, isTrue);
+      expect(background, isFalse);
     });
 
     testWidgets('its content sits on glass, and once it docks on its opaque '
