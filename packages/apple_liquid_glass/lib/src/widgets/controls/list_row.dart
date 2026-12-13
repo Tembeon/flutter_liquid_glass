@@ -34,10 +34,10 @@ part of 'list.dart';
 /// accessibility text sizes, as UIKit's value cell stacks them; a [leading]
 /// symbol takes a 24 point slot where the text would start and moves the text
 /// and the separator 40 points further in; a leading image wider than the
-/// slot widens it and moves the text and separator along. A [trailing]
-/// control and the chevron end 20 points from the card's edge, a 19 x 17.33
-/// checkmark 22.5 and a 25.67 info button 19.17, centered in the row as UIKit
-/// centers an accessory view.
+/// slot widens it and moves the text and separator along. A custom
+/// accessory (`GlassListAccessory.custom`) and the chevron end 20 points from
+/// the card's edge, a 19 x 17.33 checkmark 22.5 and a 25.67 info button
+/// 19.17, centered in the row as UIKit centers an accessory view.
 /// A single-line row is 53 points tall, and each line of
 /// text is as tall as UIKit makes a label: its line height rounded up to
 /// the device pixel. The text styles of [GlassListStyle] and its
@@ -65,11 +65,12 @@ part of 'list.dart';
 /// section's last row (a plain section's last row draws one unless a footer
 /// follows). Right-to-left text mirrors the row and the chevron.
 ///
-/// Below a [GlassListEditing] that is editing, a row with [onDelete],
-/// [onInsert] or, where the editing selects, a [value] shows its edit
-/// control and moves its text to 60 points; see [GlassListEditing]. In a
-/// [GlassSliverListSection] whose rows reorder it also shows the reorder
-/// control at its trailing edge ([showsReorderControl]).
+/// Below a [GlassListEditing] that is editing, a row listing
+/// [GlassListAccessory.delete] or [GlassListAccessory.insert] or, where the
+/// editing selects, with a [value] shows its edit control and moves its text
+/// to 60 points; see [GlassListEditing]. In a [GlassSliverListSection] whose
+/// rows reorder it also shows the reorder control at its trailing edge
+/// ([GlassListAccessory.reorder]).
 ///
 /// Fidelity. Measured on iOS 27: the sizes and insets (lists passport, "Spec -
 /// geometry" and "Recheck"). Measured on the iOS 27.2 simulator: the selected
@@ -795,35 +796,76 @@ class _GlassListRowState() extends State<GlassListRow> {
           ),
       ],
     );
-    if (!highlights) return marked;
-    final press = color(look.overlayColor);
-    Widget paint(Widget child, {required bool glass}) => GlassHighlightPaint(
+    return (look.builder ?? _body)(
+      context,
+      GlassListRowBodyDetails(
+        states: details.states,
+        statesListenable: details.statesListenable,
+        highlight: details.highlight,
+        highlights: highlights,
+        onCard: place != null,
+        style: look,
+        content: marked,
+      ),
+    );
+  }
+
+  static Widget _body(BuildContext context, GlassListRowBodyDetails details) =>
+      GlassListRowBody(details: details);
+}
+
+/// A glass list row's default body, the part of its look a
+/// [GlassListStyle.builder] may keep: the row's content under its focus
+/// ring, hover wash and press, the press in the style's overlay color.
+///
+/// On a section's card on glass the press shifts the card's glass the rest
+/// of the way to a selected cell instead of laying a fill over it.
+///
+/// Measured on the iOS 27.2 simulator (lists passport, "Spec - colors").
+class const GlassListRowBody({
+  /// The row's body details.
+  required final GlassListRowBodyDetails details,
+  super.key,
+}) extends StatelessWidget {
+  /// Creates a row's default body.
+  this;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!details.highlights) return details.content;
+    final look = details.style;
+    final press = StateColors(context, details.states)(look.overlayColor);
+    // A press on a stock card on glass shifts the card's glass the rest of
+    // the way to a selected cell, reading it only while it shows; a row on
+    // no card keeps the plain press.
+    final vibrant = details.onCard && GlassMaterialContext.of(context).isGlass;
+    return GlassHighlightPaint(
       states: details.statesListenable,
       focusColor: look.focusColor,
       hoverColor:
           look.hoverColor ??
-          (glass ? GlassHighlights.hoverFillOf(press) : null),
-      pressColor: glass ? null : press,
+          (vibrant ? GlassHighlights.hoverFillOf(press) : null),
+      pressColor: vibrant ? null : press,
       pressed: details.highlight,
       shape: const LiquidRoundedRectangle(radius: 0),
       inside: true,
-      child: child,
-    );
-    // A press on a stock card on glass shifts the card's glass the rest of
-    // the way to a selected cell, reading it only while it shows; a row on
-    // no card keeps the plain press.
-    final vibrant = place != null && GlassMaterialContext.of(context).isGlass;
-    return paint(
-      vibrant
+      child: vibrant
           ? GlassVibrantFill(
               color: press,
               vibrancy: _Metrics.pressVibrancy,
               strength: details.highlight,
-              child: marked,
+              child: details.content,
             )
-          : marked,
-      glass: vibrant,
+          : details.content,
     );
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(FlagProperty('highlights', value: details.highlights))
+      ..add(FlagProperty('onCard', value: details.onCard));
   }
 }
 

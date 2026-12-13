@@ -181,6 +181,9 @@ GlassListEditing
 GlassListLayout
 GlassListRow
 GlassListRowAnimation
+GlassListRowBody
+GlassListRowBodyBuilder
+GlassListRowBodyDetails
 GlassListRowBuilder
 GlassListRowDetails
 GlassListRowMark

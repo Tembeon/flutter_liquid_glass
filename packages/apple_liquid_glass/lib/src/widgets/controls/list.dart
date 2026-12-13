@@ -461,6 +461,67 @@ class const GlassListSection({
   /// accessory ends its text as far in from the trailing edge.
   static const double contentInset = 20;
 
+  /// A [GlassListStyle] from plain values, like `GlassButton.styleFrom`: a
+  /// color for every state, or its `disabled...` twin for a disabled row.
+  static GlassListStyle styleFrom({
+    Color? backgroundColor,
+    Color? overlayColor,
+    Color? separatorColor,
+    Color? foregroundColor,
+    Color? disabledForegroundColor,
+    Color? secondaryColor,
+    Color? disabledSecondaryColor,
+    Color? iconColor,
+    Color? disabledIconColor,
+    Color? disclosureColor,
+    Color? disabledDisclosureColor,
+    Color? focusColor,
+    Color? hoverColor,
+    TextStyle? titleTextStyle,
+    TextStyle? subtitleTextStyle,
+    TextStyle? detailTextStyle,
+    TextStyle? headerTextStyle,
+    TextStyle? footerTextStyle,
+    double? minRowHeight,
+    EdgeInsetsGeometry? contentPadding,
+    double? separatorIndent,
+    double? separatorEndIndent,
+    double? sectionMargin,
+    double? sectionSpacing,
+    GlassListRowBodyBuilder? builder,
+  }) => GlassListStyle(
+    backgroundColor: GlassStyle.allOrNull(backgroundColor),
+    overlayColor: GlassStyle.allOrNull(overlayColor),
+    separatorColor: GlassStyle.allOrNull(separatorColor),
+    foregroundColor: GlassStyle.enabledOrDisabled(
+      foregroundColor,
+      disabledForegroundColor,
+    ),
+    secondaryColor: GlassStyle.enabledOrDisabled(
+      secondaryColor,
+      disabledSecondaryColor,
+    ),
+    iconColor: GlassStyle.enabledOrDisabled(iconColor, disabledIconColor),
+    disclosureColor: GlassStyle.enabledOrDisabled(
+      disclosureColor,
+      disabledDisclosureColor,
+    ),
+    focusColor: focusColor,
+    hoverColor: hoverColor,
+    titleTextStyle: titleTextStyle,
+    subtitleTextStyle: subtitleTextStyle,
+    detailTextStyle: detailTextStyle,
+    headerTextStyle: headerTextStyle,
+    footerTextStyle: footerTextStyle,
+    minRowHeight: minRowHeight,
+    contentPadding: contentPadding,
+    separatorIndent: separatorIndent,
+    separatorEndIndent: separatorEndIndent,
+    sectionMargin: sectionMargin,
+    sectionSpacing: sectionSpacing,
+    builder: builder,
+  );
+
   @override
   Widget build(BuildContext context) => RepaintBoundary(
     child: _SliverBox(

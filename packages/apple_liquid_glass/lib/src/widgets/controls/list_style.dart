@@ -135,7 +135,57 @@ class const GlassListStyle({
   ///
   /// Measured on the iOS 27 simulator (lists passport, "Spec - geometry").
   final double? sectionSpacing,
+
+  /// Builds a row's body around the row as the list lays it out: its fill
+  /// and its press. Null draws [GlassListRowBodyDetails]' default,
+  /// `GlassListRowBody`.
+  final GlassListRowBodyBuilder? builder,
 }) extends GlassStyle<GlassListStyle> with _$GlassListStyle {
   /// Creates a style.
+  this;
+}
+
+/// Builds a glass list row's body from its [GlassListRowBodyDetails]:
+/// [GlassListStyle.builder].
+typedef GlassListRowBodyBuilder = Widget Function(
+  BuildContext context,
+  GlassListRowBodyDetails details,
+);
+
+/// What a [GlassListRowBodyBuilder] builds a row's body from: the row's
+/// states, its press, its resolved style and its [content], the row as the
+/// list lays it out for those states (its text, accessories, edit controls
+/// and separator).
+///
+/// A builder draws its own fill and press around [content]; an app that
+/// wants its own layout builds a `RawGlassListRow` with the list's marks
+/// (`GlassListRowMark`).
+@immutable
+final class const GlassListRowBodyDetails({
+  /// The row's states now.
+  required final Set<WidgetState> states,
+
+  /// The row's states, to repaint on without a rebuild.
+  required final ValueListenable<Set<WidgetState>> statesListenable,
+
+  /// How far the row's press shows, 0 to 1, moving on its own clock.
+  required final ValueListenable<double> highlight,
+
+  /// Whether a press highlights the row: it presses, it is selected, or it
+  /// selects in editing. A row that does not highlight shows [content] as
+  /// it is.
+  required final bool highlights,
+
+  /// Whether the row stands on a section's card.
+  required final bool onCard,
+
+  /// The row's style, resolved over its section's, the theme's and the
+  /// defaults.
+  required final GlassListStyle style,
+
+  /// The row as the list lays it out.
+  required final Widget content,
+}) {
+  /// Creates the details of a row's body.
   this;
 }

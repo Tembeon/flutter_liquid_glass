@@ -1523,6 +1523,9 @@ const Map<String, String> nonInteractive = {
   'GlassDatePickerTitleLabel':
       "a part of a date picker's look, drawn from the raw date picker's "
       'details; the title around it takes the input',
+  'GlassListRowBody':
+      "a part of a list row's look, drawn from the row's body details; the "
+      'raw row around it takes the input',
   'GlassListRowMark':
       "a part of a list row's look, the glyph of its accessory; the row and "
       'its info button take the input',

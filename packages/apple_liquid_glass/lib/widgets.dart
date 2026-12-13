@@ -75,13 +75,15 @@ export 'src/widgets/controls/list.dart'
         GlassListEditing,
         GlassListLayout,
         GlassListRow,
+        GlassListRowBody,
         GlassListRowMark,
         GlassListSection,
         GlassSliverListSection,
         GlassTextFieldRow;
 export 'src/widgets/controls/list_section_index.dart'
     show GlassSectionIndex, GlassSectionIndexStyle;
-export 'src/widgets/controls/list_style.dart' show GlassListStyle;
+export 'src/widgets/controls/list_style.dart'
+    show GlassListRowBodyBuilder, GlassListRowBodyDetails, GlassListStyle;
 export 'src/widgets/controls/page_control.dart'
     show GlassPageControl, GlassPageControlIndicators, GlassPageControlStyle;
 export 'src/widgets/controls/picker.dart'

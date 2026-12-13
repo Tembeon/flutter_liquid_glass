@@ -58,6 +58,7 @@ mixin _$GlassListStyle on GlassStyle<GlassListStyle> {
       separatorEndIndent: self.separatorEndIndent ?? other.separatorEndIndent,
       sectionMargin: self.sectionMargin ?? other.sectionMargin,
       sectionSpacing: self.sectionSpacing ?? other.sectionSpacing,
+      builder: self.builder ?? other.builder,
     );
   }
 
@@ -83,6 +84,7 @@ mixin _$GlassListStyle on GlassStyle<GlassListStyle> {
     double? separatorEndIndent,
     double? sectionMargin,
     double? sectionSpacing,
+    GlassListRowBodyBuilder? builder,
   }) {
     final self = _self;
     return GlassListStyle(
@@ -106,6 +108,7 @@ mixin _$GlassListStyle on GlassStyle<GlassListStyle> {
       separatorEndIndent: separatorEndIndent ?? self.separatorEndIndent,
       sectionMargin: sectionMargin ?? self.sectionMargin,
       sectionSpacing: sectionSpacing ?? self.sectionSpacing,
+      builder: builder ?? self.builder,
     );
   }
 
@@ -213,6 +216,7 @@ mixin _$GlassListStyle on GlassStyle<GlassListStyle> {
         other.sectionSpacing,
         t,
       ),
+      builder: t < 0.5 ? self.builder : other.builder,
     );
   }
 
@@ -240,13 +244,14 @@ mixin _$GlassListStyle on GlassStyle<GlassListStyle> {
         other.separatorIndent == self.separatorIndent &&
         other.separatorEndIndent == self.separatorEndIndent &&
         other.sectionMargin == self.sectionMargin &&
-        other.sectionSpacing == self.sectionSpacing;
+        other.sectionSpacing == self.sectionSpacing &&
+        other.builder == self.builder;
   }
 
   @override
   int get hashCode {
     final self = _self;
-    return Object.hash(
+    return Object.hashAll([
       self.backgroundColor,
       self.overlayColor,
       self.separatorColor,
@@ -267,7 +272,8 @@ mixin _$GlassListStyle on GlassStyle<GlassListStyle> {
       self.separatorEndIndent,
       self.sectionMargin,
       self.sectionSpacing,
-    );
+      self.builder,
+    ]);
   }
 
   @override
@@ -401,6 +407,9 @@ mixin _$GlassListStyle on GlassStyle<GlassListStyle> {
     );
     properties.add(
       DoubleProperty('sectionSpacing', self.sectionSpacing, defaultValue: null),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassListRowBodyBuilder>.has('builder', self.builder),
     );
   }
 }

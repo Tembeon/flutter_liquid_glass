@@ -2417,6 +2417,28 @@ enum GlassListRowAnimation
   bottom,
   middle,
   none,
+class GlassListRowBody extends StatelessWidget
+  const GlassListRowBody({required GlassListRowBodyDetails details, Key? key})
+  final GlassListRowBodyDetails details
+  overrides: build, debugFillProperties
+typedef GlassListRowBodyBuilder = Widget Function(BuildContext, GlassListRowBodyDetails)
+final class GlassListRowBodyDetails
+  const GlassListRowBodyDetails({
+    required Set<WidgetState> states,
+    required ValueListenable<Set<WidgetState>> statesListenable,
+    required ValueListenable<double> highlight,
+    required bool highlights,
+    required bool onCard,
+    required GlassListStyle style,
+    required Widget content,
+  })
+  final Widget content
+  final ValueListenable<double> highlight
+  final bool highlights
+  final bool onCard
+  final Set<WidgetState> states
+  final ValueListenable<Set<WidgetState>> statesListenable
+  final GlassListStyle style
 typedef GlassListRowBuilder = Widget Function(BuildContext, GlassListRowDetails)
 final class GlassListRowDetails
   const GlassListRowDetails({
@@ -2472,6 +2494,33 @@ class GlassListSection extends StatelessWidget
   final GlassListRowAnimation rowAnimation
   final bool showsSeparators
   final GlassListStyle? style
+  static GlassListStyle styleFrom({
+    Color? backgroundColor,
+    Color? overlayColor,
+    Color? separatorColor,
+    Color? foregroundColor,
+    Color? disabledForegroundColor,
+    Color? secondaryColor,
+    Color? disabledSecondaryColor,
+    Color? iconColor,
+    Color? disabledIconColor,
+    Color? disclosureColor,
+    Color? disabledDisclosureColor,
+    Color? focusColor,
+    Color? hoverColor,
+    TextStyle? titleTextStyle,
+    TextStyle? subtitleTextStyle,
+    TextStyle? detailTextStyle,
+    TextStyle? headerTextStyle,
+    TextStyle? footerTextStyle,
+    double? minRowHeight,
+    EdgeInsetsGeometry? contentPadding,
+    double? separatorIndent,
+    double? separatorEndIndent,
+    double? sectionMargin,
+    double? sectionSpacing,
+    Widget Function(BuildContext, GlassListRowBodyDetails)? builder,
+  })
   overrides: build
 class GlassListStyle extends GlassStyle<GlassListStyle>
   const GlassListStyle({
@@ -2495,8 +2544,10 @@ class GlassListStyle extends GlassStyle<GlassListStyle>
     double? separatorEndIndent,
     double? sectionMargin,
     double? sectionSpacing,
+    Widget Function(BuildContext, GlassListRowBodyDetails)? builder,
   })
   final WidgetStateProperty<Color?>? backgroundColor
+  final Widget Function(BuildContext, GlassListRowBodyDetails)? builder
   final EdgeInsetsGeometry? contentPadding
   GlassListStyle copyWith({
     WidgetStateProperty<Color?>? backgroundColor,
@@ -2519,6 +2570,7 @@ class GlassListStyle extends GlassStyle<GlassListStyle>
     double? separatorEndIndent,
     double? sectionMargin,
     double? sectionSpacing,
+    Widget Function(BuildContext, GlassListRowBodyDetails)? builder,
   })
   final TextStyle? detailTextStyle
   final WidgetStateProperty<Color?>? disclosureColor
@@ -11601,6 +11653,9 @@ class GlassListContextMenu (see package:apple_liquid_glass/apple_liquid_glass.da
 class GlassListEditing (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassListLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListRow (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassListRowBody (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassListRowBodyBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassListRowBodyDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListRowMark (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListSection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
