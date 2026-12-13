@@ -3383,7 +3383,7 @@ class GlassPageRoute<T> extends PresentationPageRoute<T>
   final String? title
   final Color? zoomDimmingColor
   final bool Function()? zoomDismissShouldBegin
-  overrides: beginInteraction, buildContent, delegatedTransition, didChangeNext, didChangePrevious, didFinish, didPopNext, didPresent, dispose, endInteraction, install, leave, opaque, presentation
+  overrides: beginInteraction, buildContent, delegatedTransition, didChangeNext, didChangePrevious, didFinish, didPopNext, didPresent, dispose, endInteraction, install, leave, presentation
 class GlassPageScaffold extends StatefulWidget
   const GlassPageScaffold({
     required Widget child,

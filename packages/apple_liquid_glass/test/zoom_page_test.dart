@@ -7,6 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 const _card = Key('card');
 const _page = Key('page');
 
+// Each case runs on flat glass and on the liquid renderer.
+GlassRenderer _renderer = const FlatGlassRenderer();
+
 Widget _app(GlobalKey<NavigatorState> navigator, MotionSource link) =>
     WidgetsApp(
       navigatorKey: navigator,
@@ -14,7 +17,7 @@ Widget _app(GlobalKey<NavigatorState> navigator, MotionSource link) =>
       pageRouteBuilder: <T>(settings, builder) =>
           GlassPageRoute<T>(builder: builder, settings: settings),
       builder: (context, child) =>
-          GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+          GlassScope(renderer: _renderer, child: child!),
       home: ColoredBox(
         color: const Color(0xFFF2F2F7),
         child: Align(
@@ -55,7 +58,21 @@ Route<void> _route(MotionSource link) => GlassPageRoute<void>(
   ),
 );
 
+// The zoom's own render object, which paints the dimming.
+RenderObject _zoom(WidgetTester tester) => tester.allRenderObjects.firstWhere(
+  (object) => object.runtimeType.toString() == '_RenderZoom',
+);
+
 void main() {
+  for (final renderer in const [FlatGlassRenderer(), LiquidGlassRenderer()]) {
+    group('${renderer.runtimeType}', () {
+      setUp(() => _renderer = renderer);
+      _cases();
+    });
+  }
+}
+
+void _cases() {
   setUp(MotionClock.debugReset);
 
   testWidgets('the page grows out of the card and fills the screen; the card '
@@ -309,13 +326,19 @@ void main() {
         ),
       ),
     );
-    await _frames(tester, 90);
+    await _frames(tester, 20);
     expect(
-      find.byWidgetPredicate(
-        (widget) => widget is ColoredBox && widget.color == dim,
-      ),
-      findsOneWidget,
+      _zoom(tester),
+      paints..something((method, arguments) {
+        if (method != #drawRect) return false;
+        final color = (arguments[1]! as Paint).color;
+        return (arguments[0]! as Rect).size == const Size(402, 874) &&
+            color.withValues(alpha: dim.a) == dim &&
+            color.a > dim.a * 0.9;
+      }),
+      reason: 'the dimming color of its own, near full strength',
     );
+    await _frames(tester, 90);
     await tester.flingFrom(const Offset(200, 300), const Offset(0, 300), 1500);
     await _frames(tester, 90);
     expect(
@@ -333,6 +356,11 @@ void main() {
     final card = tester.getRect(find.byKey(_card));
     navigator.currentState!.push(_route(link));
     await _frames(tester, 90);
+    // At rest the page underneath stops painting; a finger that takes the
+    // page shows it again, receded in full.
+    final gesture = await tester.startGesture(const Offset(200, 400));
+    await gesture.moveBy(const Offset(0, 12));
+    await tester.pump(const Duration(milliseconds: 16));
     const scale = (402 - 104 / 3) / 402;
     const center = Offset(201, 437);
     // The zoom draws a copy of the card in the page; the source comes first.
@@ -342,6 +370,9 @@ void main() {
       receded.center,
       offsetMoreOrLessEquals(center + (card.center - center) * scale),
     );
+    await tester.pump(const Duration(milliseconds: 300));
+    await gesture.up();
+    await _frames(tester, 90);
     navigator.currentState!.pop();
     await _frames(tester, 90);
     expect(tester.getRect(find.byKey(_card).first), card);
@@ -373,13 +404,13 @@ void main() {
     expect(link.isHidden, isFalse);
     expect(tester.getRect(find.byKey(_card).first), card);
     await _frames(tester, 90);
-    expect(tester.getRect(find.byKey(_card).first), card);
     navigator.currentState!.pop();
     await _frames(tester, 3);
     expect(
       tester.getRect(find.byKey(_page)),
       const Rect.fromLTWH(0, 0, 402, 874),
     );
+    expect(tester.getRect(find.byKey(_card).first), card);
     await _frames(tester, 90);
     expect(find.byKey(_page), findsNothing);
     expect(link.isHidden, isFalse);
@@ -398,7 +429,7 @@ void main() {
         pageRouteBuilder: <T>(settings, builder) =>
             GlassPageRoute<T>(builder: builder, settings: settings),
         builder: (context, child) =>
-            GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+            GlassScope(renderer: _renderer, child: child!),
         home: GlassPageScaffold(
           navigationBar: GlassNavigationBar(
             title: const Text('Notes'),

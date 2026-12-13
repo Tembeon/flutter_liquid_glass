@@ -134,7 +134,7 @@ class GlassPageRoute<T>({
   late final PageMotion _motion = _zooms
       ? ZoomPageMotion(
           page: _navigatorRect(),
-          commits: _previewSources[source!] ?? false,
+          commits: zoomSourceOf(source!)?.preview ?? false,
           clock: clock,
         )
       : PageSlideMotion(clock: clock);
@@ -204,10 +204,6 @@ class GlassPageRoute<T>({
     _presented = _motion.clock.now;
     _presenting = true;
   }
-
-  // A zooming page shows the page underneath around its card.
-  @override
-  bool get opaque => !_zooms;
 
   // Another glass page below follows this page's progress itself, from the
   // push on; any other page below gets it from the navigator, which hands
@@ -358,13 +354,18 @@ class GlassPageRoute<T>({
   }
 }
 
-// What each zoom source shows, which its page draws while the source's look
-// crossfades into the page.
-final _looks = Expando<Widget>('GlassZoomSource.look');
+// The zoom source each source was last built by: what it shows, its corners,
+// and whether it is a preview.
+final _zoomSources = Expando<GlassZoomSource>('GlassZoomSource');
 
-// Whether each zoom source is a preview, which a page commits out of as
-// UIKit commits a tapped preview.
-final _previewSources = Expando<bool>('GlassZoomSource.preview');
+/// The [GlassZoomSource] last built for [source], or null if none was: what
+/// a presentation zooming out of [source] draws while the source's look
+/// crossfades into it ([GlassZoomSource.child]), and whether it commits out
+/// of a preview ([GlassZoomSource.preview]).
+///
+/// A source keeps its last look after its [GlassZoomSource] leaves the tree.
+@internal
+GlassZoomSource? zoomSourceOf(MotionSource source) => _zoomSources[source];
 
 /// The widget a [GlassPageRoute] with a [source] grows out of when it is
 /// pushed and lands in when it is popped.
@@ -407,8 +408,7 @@ class const GlassZoomSource({
 
   @override
   Widget build(BuildContext context) {
-    _looks[source] = child;
-    _previewSources[source] = preview;
+    _zoomSources[source] = this;
     return MotionSourceBox(
       source: source,
       borderRadius: BorderRadius.all(Radius.circular(borderRadius)),

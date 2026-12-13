@@ -389,14 +389,16 @@ final class ZoomPageMotion({
     }
   }
 
-  /// The page takes [size] from time [t]: a page shown heads to it.
+  /// The page takes [size] from time [t]: a page at rest takes it at once,
+  /// as a laid-out page does, and one on its way heads to it.
   void resize(double t, Size size) {
     if (size == _size) return;
     advance(t);
     _size = size;
-    if (_inPlace && _dragFrom == null) {
+    if (_dragFrom != null) return;
+    if (_inPlace || (_started && presence == PresenceStatus.shown)) {
       _set(t, _page);
-    } else if (_dragFrom == null && (_shown || _leavesAfterPush) && _started) {
+    } else if ((_shown || _leavesAfterPush) && _started) {
       _retarget(t, _page);
     }
   }
