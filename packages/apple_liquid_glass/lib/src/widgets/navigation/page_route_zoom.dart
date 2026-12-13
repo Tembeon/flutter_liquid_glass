@@ -16,25 +16,20 @@ class _ZoomState() extends State<_Zoom> {
   late final List<Interaction> _interactions = [_input, _pinch];
   bool _phone = true;
   double _portraitWidth = 402;
-  late final _dim = motion.select((m) => m.coversBackdrop ? 0.0 : m.dimming);
-  late final _cover = motion.select(
-    (m) => m.coversBackdrop ? m.dimming : 0.0,
+  late final _pose = motion.select(
+    (m) => (
+      rect: m.rect,
+      radius: m.radius,
+      fade: m.fade,
+      look: m.lookOpacity,
+      content: m.contentPlacement,
+      lookAt: m.lookPlacement,
+      dimming: m.dimming,
+      covers: m.coversBackdrop,
+      rests: m.isShown && m.isSettled,
+    ),
   );
-  late final _shadow = motion.select(
-    (m) => (m.rect, m.radius, m.coversBackdrop ? 0.0 : m.dimming),
-  );
-  late final _frame = motion.select((m) => (m.rect, m.radius));
-  late final _fade = motion.select((m) => m.fade);
-  late final _lookFade = motion.select((m) => m.lookOpacity);
-  late final _placement = motion.select((m) => m.contentPlacement);
-  late final _lookPlacement = motion.select((m) => m.lookPlacement);
-
-  static Matrix4 _placed((double, Offset) placement) {
-    final (scale, shift) = placement;
-    final transform = Matrix4.translationValues(shift.dx, shift.dy, 0);
-    transform.scaleByDouble(scale, scale, 1, 1);
-    return transform;
-  }
+  late final _lookSize = motion.select((m) => m.source.size);
 
   bool _begun = false;
   VoidCallback? _cancelStart;
@@ -106,147 +101,378 @@ class _ZoomState() extends State<_Zoom> {
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     _phone = GlassEnvironment.of(context).formFactor == GlassFormFactor.phone;
-    _portraitWidth = MediaQuery.sizeOf(context).shortestSide;
+    _portraitWidth = size.shortestSide;
     final source = route.source;
-    final look = source == null ? null : _looks[source];
-    final sourceSize = motion.source.size;
+    final look = source == null ? null : zoomSourceOf(source)?.child;
     return InputRegion(
       interactions: _interactions,
-      child: Stack(
-        fit: StackFit.expand,
+      child: _ZoomBox(
+        pose: _pose,
+        lookSize: _lookSize,
+        page: size,
+        dimColor:
+            route.zoomDimmingColor ??
+            const Color.fromRGBO(0, 0, 0, _ZoomLook.dimmingOpacity),
+        coverColor: GlassDynamicColor.resolve(
+          GlassColors.systemBackground,
+          context,
+        ),
         children: [
-          if (motion.commits)
-            IgnorePointer(
-              child: MotionTransition(
-                opacity: _cover,
-                child: ColoredBox(
-                  color: GlassDynamicColor.resolve(
-                    GlassColors.systemBackground,
-                    context,
-                  ),
-                ),
-              ),
-            ),
-          IgnorePointer(
-            child: MotionTransition(
-              opacity: _dim,
-              child: ColoredBox(
-                color:
-                    route.zoomDimmingColor ??
-                    const Color.fromRGBO(0, 0, 0, _ZoomLook.dimmingOpacity),
-              ),
-            ),
-          ),
-          IgnorePointer(
-            child: CustomPaint(
-              painter: _ZoomShadow(
-                _shadow,
-                color: const Color.fromRGBO(0, 0, 0, _ZoomLook.shadowOpacity),
-                sigma: _ZoomLook.shadowSigma,
-                offset: _ZoomLook.shadowOffset,
-              ),
-            ),
-          ),
-          MotionDriven(
-            template: () {
-              final (rect, radius) = _frame.value;
-              return CustomSingleChildLayout(
-                delegate: _Place(rect),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.all(Radius.circular(radius)),
-                ),
-              );
-            },
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                MotionTransition(
-                  opacity: _fade,
-                  child: OverflowBox(
-                    alignment: Alignment.topLeft,
-                    minWidth: size.width,
-                    maxWidth: size.width,
-                    minHeight: size.height,
-                    maxHeight: size.height,
-                    child: MotionDriven(
-                      template: () =>
-                          Transform(transform: _placed(_placement.value)),
-                      child: RepaintBoundary(child: widget.child),
-                    ),
-                  ),
-                ),
-                if (look != null)
-                  IgnorePointer(
-                    child: MotionTransition(
-                      opacity: _lookFade,
-                      child: OverflowBox(
-                        alignment: Alignment.topLeft,
-                        minWidth: sourceSize.width,
-                        maxWidth: sourceSize.width,
-                        minHeight: sourceSize.height,
-                        maxHeight: sourceSize.height,
-                        child: MotionDriven(
-                          template: () => Transform(
-                            transform: _placed(_lookPlacement.value),
-                          ),
-                          child: look,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
+          RepaintBoundary(child: widget.child),
+          if (look != null) IgnorePointer(child: look),
         ],
       ),
     );
   }
 }
 
-class _Place(final Rect rect) extends SingleChildLayoutDelegate {
+/// Where the zoom draws its container and what it shows in it, as the
+/// motion has it this frame.
+typedef _ZoomPose = ({
+  Rect rect,
+  double radius,
+  double fade,
+  double look,
+  (double, Offset) content,
+  (double, Offset) lookAt,
+  double dimming,
+  bool covers,
+  bool rests,
+});
+
+/// The zoom's container over the page underneath: the page, and the source's
+/// look over it, placed, clipped and faded by the [pose], with the dimming
+/// or the commit's cover and the container's shadow under them.
+class const _ZoomBox({
+  required final ValueListenable<_ZoomPose> pose,
+  required final ValueListenable<Size> lookSize,
+  required final Size page,
+  required final Color dimColor,
+  required final Color coverColor,
+  super.children,
+}) extends MultiChildRenderObjectWidget {
   @override
-  BoxConstraints getConstraintsForChild(BoxConstraints constraints) =>
-      BoxConstraints.tight(rect.size);
+  _RenderZoom createRenderObject(BuildContext context) => _RenderZoom(
+    pose: pose,
+    lookSize: lookSize,
+    page: page,
+    dimColor: dimColor,
+    coverColor: coverColor,
+    following: followsMotion(context),
+  );
 
   @override
-  Offset getPositionForChild(Size size, Size childSize) => rect.topLeft;
-
-  @override
-  bool shouldRelayout(_Place oldDelegate) => oldDelegate.rect != rect;
+  void updateRenderObject(BuildContext context, _RenderZoom renderObject) {
+    renderObject.pose = pose;
+    renderObject.lookSize = lookSize;
+    renderObject.page = page;
+    renderObject.dimColor = dimColor;
+    renderObject.coverColor = coverColor;
+    renderObject.following = followsMotion(context);
+  }
 }
 
-/// The shadow the zooming card casts on the page underneath, faded with
-/// the dimming.
-class _ZoomShadow(
-  final ValueListenable<(Rect, double, double)> shadow, {
-  required final Color color,
-  required final double sigma,
-  required final double offset,
-}) extends CustomPainter {
-  this : super(repaint: shadow);
+class _ZoomParentData() extends ContainerBoxParentData<RenderBox> {}
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final (rect, radius, shown) = shadow.value;
-    if (shown <= 0) return;
-    final paint = Paint();
-    paint.color = color.withValues(alpha: color.a * shown);
-    paint.maskFilter = MaskFilter.blur(BlurStyle.normal, sigma);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(
-        rect.shift(Offset(0, offset)),
-        Radius.circular(radius),
-      ),
-      paint,
-    );
+/// Paints the zoom from its pose without building or laying out: the page
+/// is laid out once at the page's size and the look at the source's, and
+/// each frame only places, clips and fades them. At rest the page paints
+/// as it is, with nothing of the zoom around it.
+class _RenderZoom({
+  required var ValueListenable<_ZoomPose> _pose,
+  required var ValueListenable<Size> _lookSize,
+  required var Size _page,
+  required var Color _dimColor,
+  required var Color _coverColor,
+  required bool following,
+}) extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _ZoomParentData>,
+        RenderMotionFollowMixin {
+  this {
+    this.following = following;
+    _hear();
+  }
+
+  final _clip = LayerHandle<ClipRRectLayer>();
+  final _contentFade = LayerHandle<OpacityLayer>();
+  final _contentPlace = LayerHandle<TransformLayer>();
+  final _lookFade = LayerHandle<OpacityLayer>();
+  final _lookPlace = LayerHandle<TransformLayer>();
+  bool _rested = false;
+
+  ValueListenable<_ZoomPose> get pose => _pose;
+  set pose(ValueListenable<_ZoomPose> value) {
+    if (identical(value, _pose)) return;
+    _pose = value;
+    _hear();
+    markNeedsPaint();
+  }
+
+  ValueListenable<Size> get lookSize => _lookSize;
+  set lookSize(ValueListenable<Size> value) {
+    if (identical(value, _lookSize)) return;
+    _lookSize = value;
+    _hear();
+    markNeedsLayout();
+  }
+
+  Size get page => _page;
+  set page(Size value) {
+    if (value == _page) return;
+    _page = value;
+    markNeedsLayout();
+  }
+
+  Color get dimColor => _dimColor;
+  set dimColor(Color value) {
+    if (value == _dimColor) return;
+    _dimColor = value;
+    markNeedsPaint();
+  }
+
+  Color get coverColor => _coverColor;
+  set coverColor(Color value) {
+    if (value == _coverColor) return;
+    _coverColor = value;
+    markNeedsPaint();
+  }
+
+  void _hear() => motionFollow.hear([
+    (_pose, _posed),
+    (_lookSize, _sourceResized),
+  ]);
+
+  // The source recedes with the page underneath it, a scale the look takes
+  // in paint: only a source of another shape lays the look out again.
+  void _sourceResized() {
+    final look = _look;
+    if (look != null && _fits(look)) return;
+    markNeedsLayout();
+  }
+
+  // The look as last laid out, and the size it was laid out at.
+  RenderBox? _laidLook;
+  Size _laidLookSize = Size.zero;
+
+  bool _fits(RenderBox look) {
+    if (!identical(look, _laidLook)) return false;
+    final laid = _laidLookSize;
+    final source = _lookSize.value;
+    if (laid.isEmpty || source.isEmpty) return laid == source;
+    return (laid.aspectRatio - source.aspectRatio).abs() <=
+        1e-3 * source.aspectRatio;
+  }
+
+  // The page's semantics move with it once it rests or leaves its rest, as
+  // a screen reader reads a page that stands still.
+  void _posed() {
+    markNeedsPaint();
+    final rests = _pose.value.rests;
+    if (rests == _rested) return;
+    _rested = rests;
+    markNeedsSemanticsUpdate();
   }
 
   @override
-  bool shouldRepaint(_ZoomShadow oldDelegate) =>
-      !identical(oldDelegate.shadow, shadow) ||
-      oldDelegate.color != color ||
-      oldDelegate.sigma != sigma ||
-      oldDelegate.offset != offset;
+  bool get alwaysNeedsCompositing => true;
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _ZoomParentData) {
+      child.parentData = _ZoomParentData();
+    }
+  }
+
+  RenderBox? get _look => firstChild == null ? null : childAfter(firstChild!);
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.biggest;
+
+  @override
+  void performLayout() {
+    size = constraints.biggest;
+    firstChild?.layout(BoxConstraints.tight(_page));
+    final look = _look;
+    if (look != null && !_fits(look)) {
+      final source = _lookSize.value;
+      look.layout(BoxConstraints.tight(source));
+      _laidLook = look;
+      _laidLookSize = source;
+    }
+  }
+
+  static Matrix4 _placed(Rect rect, (double, Offset) placement) {
+    final (scale, shift) = placement;
+    final at = rect.topLeft + shift;
+    final transform = Matrix4.translationValues(at.dx, at.dy, 0);
+    transform.scaleByDouble(scale, scale, 1, 1);
+    return transform;
+  }
+
+  // The look as the pose places it, scaled from the size it was laid out
+  // at to the source's size now.
+  Matrix4 _lookPlaced(_ZoomPose pose) {
+    final (scale, shift) = pose.lookAt;
+    final laid = _laidLookSize.width;
+    final source = _lookSize.value.width;
+    return _placed(pose.rect, (laid > 0 ? scale * source / laid : 0, shift));
+  }
+
+  RRect _container(_ZoomPose pose) =>
+      RRect.fromRectAndRadius(pose.rect, Radius.circular(pose.radius));
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    final pose = _pose.value;
+    if (pose.rests) return;
+    transform.multiply(
+      identical(child, firstChild)
+          ? _placed(pose.rect, pose.content)
+          : _lookPlaced(pose),
+    );
+  }
+
+  // The look is a copy of the source, which screen readers find where it
+  // is.
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    if (firstChild case final page?) visitor(page);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    final page = firstChild;
+    if (page == null) return false;
+    final pose = _pose.value;
+    if (pose.rests) return page.hitTest(result, position: position);
+    if (!_container(pose).contains(position)) return false;
+    return result.addWithPaintTransform(
+      transform: _placed(pose.rect, pose.content),
+      position: position,
+      hitTest: (result, local) => page.hitTest(result, position: local),
+    );
+  }
+
+  void _drop() {
+    _clip.layer = null;
+    _contentFade.layer = null;
+    _contentPlace.layer = null;
+    _lookFade.layer = null;
+    _lookPlace.layer = null;
+  }
+
+  @override
+  void dispose() {
+    _drop();
+    super.dispose();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final page = firstChild;
+    if (page == null) return;
+    final pose = _pose.value;
+    if (pose.rests) {
+      _drop();
+      context.paintChild(page, offset);
+      return;
+    }
+    final dimming = pose.dimming;
+    if (dimming > 0) {
+      final canvas = context.canvas;
+      final under = pose.covers ? _coverColor : _dimColor;
+      final paint = Paint();
+      paint.color = under.withValues(alpha: under.a * dimming);
+      canvas.drawRect(offset & size, paint);
+      if (!pose.covers) {
+        final shadow = Paint();
+        shadow.color = const Color(
+          0xFF000000,
+        ).withValues(alpha: _ZoomLook.shadowOpacity * dimming);
+        shadow.maskFilter = const MaskFilter.blur(
+          BlurStyle.normal,
+          _ZoomLook.shadowSigma,
+        );
+        canvas.drawRRect(
+          _container(
+            pose,
+          ).shift(offset + const Offset(0, _ZoomLook.shadowOffset)),
+          shadow,
+        );
+      }
+    }
+    _clip.layer = context.pushClipRRect(
+      needsCompositing,
+      offset,
+      pose.rect,
+      _container(pose),
+      (context, offset) {
+        _paintFaded(
+          context,
+          offset,
+          page,
+          pose.fade,
+          _placed(pose.rect, pose.content),
+          _contentFade,
+          _contentPlace,
+        );
+        if (_look case final look?) {
+          _paintFaded(
+            context,
+            offset,
+            look,
+            pose.look,
+            _lookPlaced(pose),
+            _lookFade,
+            _lookPlace,
+          );
+        } else {
+          _lookFade.layer = null;
+          _lookPlace.layer = null;
+        }
+      },
+      oldLayer: _clip.layer,
+    );
+  }
+
+  void _paintFaded(
+    PaintingContext context,
+    Offset offset,
+    RenderBox child,
+    double opacity,
+    Matrix4 placement,
+    LayerHandle<OpacityLayer> fade,
+    LayerHandle<TransformLayer> place,
+  ) {
+    final alpha = Color.getAlphaFromOpacity(opacity.clamp(0.0, 1.0));
+    if (alpha == 0) {
+      fade.layer = null;
+      place.layer = null;
+      return;
+    }
+    void placed(PaintingContext context, Offset offset) {
+      place.layer = context.pushTransform(
+        needsCompositing,
+        offset,
+        placement,
+        (context, offset) => context.paintChild(child, offset),
+        oldLayer: place.layer,
+      );
+    }
+
+    if (alpha == 255) {
+      fade.layer = null;
+      placed(context, offset);
+      return;
+    }
+    fade.layer = context.pushOpacity(
+      offset,
+      alpha,
+      placed,
+      oldLayer: fade.layer,
+    );
+  }
 }
 
 /// The drag that dismisses a zoomed page: a touch that moves down or
