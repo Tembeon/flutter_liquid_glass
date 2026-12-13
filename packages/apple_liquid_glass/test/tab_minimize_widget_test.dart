@@ -125,6 +125,15 @@ Rect _body(WidgetTester tester) {
 
 bool _expanded(WidgetTester tester) => _body(tester).width > 100;
 
+// Whether the bar's motion holds it minimized, set in the frame a scroll
+// decides it, before the morph moves anything.
+bool _minimized(WidgetTester tester) => tester
+    .widgetList<MotionScope>(find.byType(MotionScope))
+    .map((scope) => scope.motion)
+    .whereType<TabBarMinimizeMotion>()
+    .single
+    .minimized;
+
 // The bar's own glass in the selector's box.
 Rect _localBody(WidgetTester tester) {
   final body = find
@@ -521,6 +530,82 @@ void main() {
     expect(minimizedIn, lessThanOrEqualTo(1));
     expect(offset, lessThan(60));
   });
+
+  testWidgets(
+    'a fling into the top expands the minimized bar in the frame the content '
+    'reaches the top, not at the release that aims it there',
+    (tester) async {
+      await _phone(tester);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _app(
+          behavior: GlassTabBarMinimizeBehavior.onScrollDown,
+          controller: controller,
+        ),
+      );
+      await tester.pump();
+      await _dragUp(tester, 300);
+      expect(_minimized(tester), isTrue);
+      await tester.timedDragFrom(
+        const Offset(201, 300),
+        const Offset(0, 100),
+        const Duration(milliseconds: 50),
+      );
+      final frames = <({double offset, bool minimized})>[];
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(_frame);
+        frames.add((offset: controller.offset, minimized: _minimized(tester)));
+      }
+      final arrival = frames.indexWhere((frame) => frame.offset <= 0);
+      expect(arrival, greaterThan(2), reason: 'the content glides frames');
+      for (final frame in frames.take(arrival)) {
+        expect(frame.minimized, isTrue, reason: 'the content at $frame');
+      }
+      expect(frames[arrival].minimized, isFalse);
+      await _settle(tester);
+      expect(_expanded(tester), isTrue);
+    },
+    variant: const TargetPlatformVariant(<TargetPlatform>{
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
+
+  testWidgets(
+    'a drag held past the top leaves the minimized bar minimized',
+    (tester) async {
+      await _phone(tester);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _app(
+          behavior: GlassTabBarMinimizeBehavior.onScrollDown,
+          controller: controller,
+        ),
+      );
+      await tester.pump();
+      await _dragUp(tester, 200);
+      expect(_minimized(tester), isTrue);
+      final gesture = await tester.startGesture(const Offset(201, 300));
+      for (var i = 0; i < 20; i++) {
+        await gesture.moveBy(const Offset(0, 20));
+        await tester.pump(_frame);
+        expect(_minimized(tester), isTrue, reason: 'at ${controller.offset}');
+      }
+      expect(controller.offset, lessThanOrEqualTo(0));
+      for (var i = 0; i < 30; i++) {
+        await tester.pump(_frame);
+        expect(_minimized(tester), isTrue);
+      }
+      await gesture.up();
+      await _settle(tester);
+    },
+    variant: const TargetPlatformVariant(<TargetPlatform>{
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
 
   testWidgets('the hint scales the accessory with the bar, as UIKit '
       'scales the whole group', (tester) async {
