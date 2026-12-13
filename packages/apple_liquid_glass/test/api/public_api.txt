@@ -1557,13 +1557,19 @@ class GlassCountDownPicker extends StatefulWidget
     required Duration value,
     required void Function(Duration)? onChanged,
     int minuteInterval = ...,
+    FocusNode? focusNode,
+    bool autofocus = ...,
+    WidgetStatesController? statesController,
     GlassDatePickerStyle? style,
     Key? key,
   })
+  final bool autofocus
+  final FocusNode? focusNode
   final int minuteInterval
   final void Function(Duration)? onChanged
   static Duration shownFor(Duration value, {int minuteInterval = ...})
   static const Size size
+  final WidgetStatesController? statesController
   final GlassDatePickerStyle? style
   final Duration value
   overrides: createState
@@ -3149,13 +3155,19 @@ class GlassMonthYearPicker extends StatelessWidget
     required void Function(DateTime)? onChanged,
     DateTime? minimumDate,
     DateTime? maximumDate,
+    FocusNode? focusNode,
+    bool autofocus = ...,
+    WidgetStatesController? statesController,
     GlassDatePickerStyle? style,
     Key? key,
   })
+  final bool autofocus
+  final FocusNode? focusNode
   final DateTime? maximumDate
   final DateTime? minimumDate
   final void Function(DateTime)? onChanged
   static const Size size
+  final WidgetStatesController? statesController
   final GlassDatePickerStyle? style
   final DateTime value
   overrides: build
@@ -6482,13 +6494,19 @@ class GlassTimePicker extends StatefulWidget
     bool? use24HourFormat,
     DateTime? minimumDate,
     DateTime? maximumDate,
+    FocusNode? focusNode,
+    bool autofocus = ...,
+    WidgetStatesController? statesController,
     GlassDatePickerStyle? style,
     Key? key,
   })
+  final bool autofocus
+  final FocusNode? focusNode
   final DateTime? maximumDate
   final DateTime? minimumDate
   final int minuteInterval
   final void Function(DateTime)? onChanged
+  final WidgetStatesController? statesController
   final GlassDatePickerStyle? style
   final bool? use24HourFormat
   final DateTime value

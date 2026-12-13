@@ -48,6 +48,19 @@ class const GlassMonthYearPicker({
   /// The latest month that can be picked; null for no limit.
   final DateTime? maximumDate,
 
+  /// The focus node of the wheel Tab enters the picker through, the
+  /// month's; null makes one.
+  final FocusNode? focusNode,
+
+  /// Whether that wheel takes focus when the picker is first built.
+  final bool autofocus = false,
+
+  /// The picker's states: disabled without [onChanged], focused while any
+  /// of its wheels has focus, hovered while a pointer is over one, and
+  /// dragged while a finger drags one. A state the app writes there, such
+  /// as selected or error, stays.
+  final WidgetStatesController? statesController,
+
   /// The look, over the theme's and the picker's defaults.
   final GlassDatePickerStyle? style,
   super.key,
@@ -66,6 +79,9 @@ class const GlassMonthYearPicker({
     final wheels = _MonthYearWheels(
       look: look,
       enabled: onChanged != null,
+      focusNode: focusNode,
+      autofocus: autofocus,
+      statesController: statesController,
       details: GlassDatePickerMonthYear(
         month: DateTime(value.year, value.month),
         bounds: bounds,
@@ -95,6 +111,9 @@ class const _MonthYearWheels({
   required final GlassDatePickerMonthYear details,
   required final GlassDatePickerStyle look,
   final bool enabled = true,
+  final FocusNode? focusNode,
+  final bool autofocus = false,
+  final WidgetStatesController? statesController,
 }) extends StatefulWidget {
   @override
   State<_MonthYearWheels> createState() => _MonthYearWheelsState();
@@ -140,71 +159,80 @@ class _MonthYearWheelsState() extends State<_MonthYearWheels> {
     final look = widget.look;
     final loc = GlassLocalizations.of(context);
     const geometry = _MonthYearMetrics.geometry;
-    return Stack(
-      alignment: Alignment.center,
-      clipBehavior: Clip.none,
-      children: [
-        Positioned(
-          left: 0,
-          right: 0,
-          height: _MonthYearMetrics.band,
-          child: _wheelBand(look),
-        ),
-        Positioned.fill(
-          child: ShaderMask(
-            blendMode: BlendMode.dstIn,
-            shaderCallback: geometry.fade.shade,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                PositionedDirectional(
-                  start: _MonthYearMetrics.monthColumn.left,
-                  width: _MonthYearMetrics.monthColumn.width,
-                  top: 0,
-                  bottom: 0,
-                  child: _wheel(
-                    geometry: geometry,
-                    look: look,
-                    count: 12,
-                    animatesValue: true,
-                    text: (int i) => loc.monthName(i + 1),
-                    value: _month - 1,
-                    label: loc.monthLabel,
-                    alignment: AlignmentDirectional.centerStart,
-                    padding: const EdgeInsetsDirectional.only(
-                      start: _MonthYearMetrics.monthStart,
+    return _WheelGroup(
+      wheels: 2,
+      enabled: widget.enabled,
+      focusNode: widget.focusNode,
+      autofocus: widget.autofocus,
+      statesController: widget.statesController,
+      builder: (context, parts) => Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: 0,
+            right: 0,
+            height: _MonthYearMetrics.band,
+            child: _wheelBand(look),
+          ),
+          Positioned.fill(
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: geometry.fade.shade,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  PositionedDirectional(
+                    start: _MonthYearMetrics.monthColumn.left,
+                    width: _MonthYearMetrics.monthColumn.width,
+                    top: 0,
+                    bottom: 0,
+                    child: _wheel(
+                      geometry: geometry,
+                      look: look,
+                      count: 12,
+                      animatesValue: true,
+                      text: (int i) => loc.monthName(i + 1),
+                      value: _month - 1,
+                      label: loc.monthLabel,
+                      alignment: AlignmentDirectional.centerStart,
+                      padding: const EdgeInsetsDirectional.only(
+                        start: _MonthYearMetrics.monthStart,
+                      ),
+                      onChanged: widget.enabled ? _rested : null,
+                      onRowChanged: (row, laps) =>
+                          setState(() => _month = row + 1),
+                      part: parts[0],
+                      context: context,
                     ),
-                    onChanged: widget.enabled ? _rested : null,
-                    onRowChanged: (row, laps) =>
-                        setState(() => _month = row + 1),
-                    context: context,
                   ),
-                ),
-                PositionedDirectional(
-                  start: _MonthYearMetrics.yearColumn.left,
-                  width: _MonthYearMetrics.yearColumn.width,
-                  top: 0,
-                  bottom: 0,
-                  child: _wheel(
-                    geometry: geometry,
-                    look: look,
-                    count: _years,
-                    looping: false,
-                    animatesValue: true,
-                    text: (int i) => '${i + 1}',
-                    value: _year - 1,
-                    label: loc.yearLabel,
-                    onChanged: widget.enabled ? _rested : null,
-                    onRowChanged: (row, laps) =>
-                        setState(() => _year = row + 1),
-                    context: context,
+                  PositionedDirectional(
+                    start: _MonthYearMetrics.yearColumn.left,
+                    width: _MonthYearMetrics.yearColumn.width,
+                    top: 0,
+                    bottom: 0,
+                    child: _wheel(
+                      geometry: geometry,
+                      look: look,
+                      count: _years,
+                      looping: false,
+                      animatesValue: true,
+                      text: (int i) => '${i + 1}',
+                      value: _year - 1,
+                      label: loc.yearLabel,
+                      onChanged: widget.enabled ? _rested : null,
+                      onRowChanged: (row, laps) =>
+                          setState(() => _year = row + 1),
+                      part: parts[1],
+                      context: context,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

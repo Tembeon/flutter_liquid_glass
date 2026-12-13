@@ -17,6 +17,7 @@ Widget _wheel({
   required String label,
   required BuildContext context,
   void Function(int row, int laps)? onRowChanged,
+  _WheelPart? part,
   bool looping = true,
   bool animatesValue = false,
   AlignmentGeometry alignment = Alignment.center,
@@ -30,6 +31,9 @@ Widget _wheel({
     value: value,
     onChanged: onChanged,
     onRowChanged: onRowChanged,
+    focusNode: part?.focusNode,
+    autofocus: part?.autofocus ?? false,
+    statesController: part?.statesController,
     looping: looping,
     animatesValue: animatesValue,
     cylinder: geometry.cylinder,
@@ -55,6 +59,116 @@ Widget _wheel({
       ),
     ),
   );
+}
+
+/// What a compound picker gives one of its wheels: the focus node Tab
+/// enters the picker through goes to the first.
+typedef _WheelPart = ({
+  FocusNode? focusNode,
+  bool autofocus,
+  WidgetStatesController statesController,
+});
+
+/// The wheels of a compound picker, one control to its app: [focusNode] is
+/// the first wheel's, and [statesController] shows disabled without
+/// [enabled], focused while any wheel has focus, hovered while a pointer is
+/// over any, and dragged while a finger drags one, not through the glide
+/// that follows. A state the app keeps there, such as selected or error,
+/// stays.
+class const _WheelGroup({
+  required final int wheels,
+  required final bool enabled,
+  required final FocusNode? focusNode,
+  required final bool autofocus,
+  required final WidgetStatesController? statesController,
+  required final Widget Function(BuildContext context, List<_WheelPart> parts)
+  builder,
+}) extends StatefulWidget {
+  @override
+  State<_WheelGroup> createState() => _WheelGroupState();
+}
+
+class _WheelGroupState() extends State<_WheelGroup> {
+  static const Set<WidgetState> _shownHere = {
+    WidgetState.disabled,
+    WidgetState.focused,
+    WidgetState.hovered,
+    WidgetState.dragged,
+  };
+
+  late List<WidgetStatesController> _states = _statesFor(widget.wheels);
+  Set<WidgetState> _written = const {};
+
+  List<WidgetStatesController> _statesFor(int wheels) => [
+    for (var i = 0; i < wheels; i++)
+      WidgetStatesController()..addListener(_sync),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _sync();
+  }
+
+  @override
+  void didUpdateWidget(_WheelGroup oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.wheels != oldWidget.wheels) {
+      final old = _states;
+      _states = _statesFor(widget.wheels);
+      for (final states in old) {
+        states.dispose();
+      }
+    }
+    final previous = oldWidget.statesController;
+    if (previous != widget.statesController && previous != null) {
+      previous.value = {
+        for (final state in previous.value)
+          if (!_written.contains(state)) state,
+      };
+      _written = const {};
+    }
+    _sync();
+  }
+
+  @override
+  void dispose() {
+    for (final states in _states) {
+      states.dispose();
+    }
+    super.dispose();
+  }
+
+  bool _any(WidgetState state) =>
+      _states.any((states) => states.value.contains(state));
+
+  void _sync() {
+    final controller = widget.statesController;
+    if (controller == null) return;
+    final shown = {
+      if (!widget.enabled) WidgetState.disabled,
+      if (_any(WidgetState.focused)) WidgetState.focused,
+      if (_any(WidgetState.hovered)) WidgetState.hovered,
+      if (_any(WidgetState.dragged)) WidgetState.dragged,
+    };
+    final next = {
+      for (final state in controller.value)
+        if (!_shownHere.contains(state) && !_written.contains(state)) state,
+      ...shown,
+    };
+    _written = shown;
+    if (!setEquals(next, controller.value)) controller.value = next;
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, [
+    for (var i = 0; i < _states.length; i++)
+      (
+        focusNode: i == 0 ? widget.focusNode : null,
+        autofocus: i == 0 && widget.autofocus,
+        statesController: _states[i],
+      ),
+  ]);
 }
 
 /// The band behind a picker's selected row: a capsule across the wheels.

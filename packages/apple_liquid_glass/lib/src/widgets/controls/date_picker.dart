@@ -291,6 +291,19 @@ class const GlassTimePicker({
   /// The wheels honor its time on its day.
   final DateTime? maximumDate,
 
+  /// The focus node of the wheel Tab enters the picker through, the
+  /// hours'; null makes one.
+  final FocusNode? focusNode,
+
+  /// Whether that wheel takes focus when the picker is first built.
+  final bool autofocus = false,
+
+  /// The picker's states: disabled without [onChanged], focused while any
+  /// of its wheels has focus, hovered while a pointer is over one, and
+  /// dragged while a finger drags one. A state the app writes there, such
+  /// as selected or error, stays.
+  final WidgetStatesController? statesController,
+
   /// The look, over the theme's and the picker's defaults.
   final GlassDatePickerStyle? style,
   super.key,

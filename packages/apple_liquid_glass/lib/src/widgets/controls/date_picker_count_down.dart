@@ -46,6 +46,19 @@ class const GlassCountDownPicker({
   /// 30 (UIKit `minuteInterval`).
   final int minuteInterval = 1,
 
+  /// The focus node of the wheel Tab enters the picker through, the
+  /// hours'; null makes one.
+  final FocusNode? focusNode,
+
+  /// Whether that wheel takes focus when the picker is first built.
+  final bool autofocus = false,
+
+  /// The picker's states: disabled without [onChanged], focused while any
+  /// of its wheels has focus, hovered while a pointer is over one, and
+  /// dragged while a finger drags one. A state the app writes there, such
+  /// as selected or error, stays.
+  final WidgetStatesController? statesController,
+
   /// The look, over the theme's and the picker's defaults.
   final GlassDatePickerStyle? style,
   super.key,
@@ -145,6 +158,7 @@ class _CountDownState() extends State<GlassCountDownPicker> {
       required String Function(int) text,
       required String label,
       required void Function(int row, int laps) onRowChanged,
+      required _WheelPart part,
     }) => PositionedDirectional(
       start: start,
       width: end - start,
@@ -163,6 +177,7 @@ class _CountDownState() extends State<GlassCountDownPicker> {
         padding: EdgeInsetsDirectional.only(end: end - digitsEnd),
         onChanged: enabled ? _rested : null,
         onRowChanged: onRowChanged,
+        part: part,
         context: context,
       ),
     );
@@ -178,60 +193,70 @@ class _CountDownState() extends State<GlassCountDownPicker> {
         ),
       ),
     );
-    return DefaultTextStyle(
-      style: look.labelStyle(context, fixed),
-      child: SizedBox.fromSize(
-        size: GlassCountDownPicker.size,
-        child: Stack(
-          alignment: Alignment.center,
-          clipBehavior: Clip.none,
-          children: [
-            Positioned(
-              left: 0,
-              right: 0,
-              height: _MonthYearMetrics.band,
-              child: _wheelBand(look),
-            ),
-            Positioned.fill(
-              child: ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: geometry.fade.shade,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    column(
-                      start: 0,
-                      end: _CountDownMetrics.minutesStart,
-                      digitsEnd: _CountDownMetrics.hoursEnd,
-                      count: 24,
-                      looping: false,
-                      value: _hours,
-                      text: (int i) => '$i',
-                      label: loc.hourLabel,
-                      onRowChanged: (row, laps) => setState(() => _hours = row),
-                    ),
-                    column(
-                      start: _CountDownMetrics.minutesStart,
-                      end: _CountDownMetrics.minutesColumnEnd,
-                      digitsEnd: _CountDownMetrics.minutesEnd,
-                      count: 60 ~/ _step,
-                      looping: true,
-                      value: _minutes ~/ _step,
-                      text: (int i) => '${i * _step}',
-                      label: loc.minuteLabel,
-                      onRowChanged: (row, laps) =>
-                          setState(() => _minutes = row * _step),
-                    ),
-                  ],
+    return _WheelGroup(
+      wheels: 2,
+      enabled: enabled,
+      focusNode: widget.focusNode,
+      autofocus: widget.autofocus,
+      statesController: widget.statesController,
+      builder: (context, parts) => DefaultTextStyle(
+        style: look.labelStyle(context, fixed),
+        child: SizedBox.fromSize(
+          size: GlassCountDownPicker.size,
+          child: Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                height: _MonthYearMetrics.band,
+                child: _wheelBand(look),
+              ),
+              Positioned.fill(
+                child: ShaderMask(
+                  blendMode: BlendMode.dstIn,
+                  shaderCallback: geometry.fade.shade,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      column(
+                        start: 0,
+                        end: _CountDownMetrics.minutesStart,
+                        digitsEnd: _CountDownMetrics.hoursEnd,
+                        count: 24,
+                        looping: false,
+                        value: _hours,
+                        text: (int i) => '$i',
+                        label: loc.hourLabel,
+                        onRowChanged: (row, laps) =>
+                            setState(() => _hours = row),
+                        part: parts[0],
+                      ),
+                      column(
+                        start: _CountDownMetrics.minutesStart,
+                        end: _CountDownMetrics.minutesColumnEnd,
+                        digitsEnd: _CountDownMetrics.minutesEnd,
+                        count: 60 ~/ _step,
+                        looping: true,
+                        value: _minutes ~/ _step,
+                        text: (int i) => '${i * _step}',
+                        label: loc.minuteLabel,
+                        onRowChanged: (row, laps) =>
+                            setState(() => _minutes = row * _step),
+                        part: parts[1],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            units(
-              _CountDownMetrics.hoursUnit,
-              loc.countDownHoursUnit(_hours),
-            ),
-            units(_CountDownMetrics.minutesUnit, loc.countDownMinutesUnit),
-          ],
+              units(
+                _CountDownMetrics.hoursUnit,
+                loc.countDownHoursUnit(_hours),
+              ),
+              units(_CountDownMetrics.minutesUnit, loc.countDownMinutesUnit),
+            ],
+          ),
         ),
       ),
     );

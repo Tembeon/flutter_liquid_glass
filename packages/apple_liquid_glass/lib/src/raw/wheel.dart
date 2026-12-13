@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -158,8 +159,9 @@ class const RawGlassWheel({
 
   /// Where the wheel publishes its states, or null for its own.
   ///
-  /// The wheel writes focused, hovered and disabled; a state the app writes
-  /// there, such as selected or error, stays.
+  /// The wheel writes focused, hovered, disabled, and dragged while a
+  /// finger drags it; a state the app writes there, such as selected or
+  /// error, stays.
   final WidgetStatesController? statesController,
 
   /// The wheel's focus node, or null for its own.
@@ -516,13 +518,22 @@ class _RawGlassWheelState()
 }
 
 /// A wheel's value commands, for the keyboard and accessibility, and the
-/// touches on it, heard beside the wheel's own scrolling, which takes them.
+/// touches on it, heard beside the wheel's own scrolling, which takes them:
+/// the first touch drags the wheel once it moves past the slop of a drag.
 final class _WheelInput({
   required final ValueChanged<ValueCommand> onCommand,
   required final VoidCallback onDown,
   required final VoidCallback onUp,
 }) extends Interaction {
   this : super(role: InteractionRole.observer);
+
+  int? _pointer;
+  Offset _from = Offset.zero;
+  double _slop = 0;
+  bool _dragged = false;
+
+  @override
+  bool get dragged => _dragged;
 
   @override
   Set<InputKind> get takes => const {InputKind.pointer, InputKind.adjustment};
@@ -535,9 +546,21 @@ final class _WheelInput({
     switch (input) {
       case AdjustInput(:final command):
         onCommand(command);
-      case PointerDownInput():
+      case PointerDownInput(:final pointer, :final position, :final kind):
+        if (_pointer == null) {
+          _pointer = pointer;
+          _from = position;
+          _slop = computeHitSlop(kind, null);
+        }
         onDown();
-      case PointerUpInput() || PointerCancelInput():
+      case PointerMoveInput(:final pointer, :final position)
+          when pointer == _pointer && !_dragged:
+        _dragged = (position.dy - _from.dy).abs() > _slop;
+      case PointerUpInput(:final pointer) || PointerCancelInput(:final pointer):
+        if (pointer == _pointer) {
+          _pointer = null;
+          _dragged = false;
+        }
         onUp();
       default:
         break;

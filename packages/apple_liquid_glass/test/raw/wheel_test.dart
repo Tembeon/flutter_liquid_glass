@@ -31,6 +31,7 @@ class const _Host({
   final FocusNode? focusNode,
   final FixedExtentScrollController? scrollController,
   final ValueNotifier<int>? rebuilds,
+  final WidgetStatesController? statesController,
 }) extends StatefulWidget {
   @override
   State<_Host> createState() => _HostState();
@@ -61,6 +62,7 @@ class _HostState() extends State<_Host> {
     cylinder: const GlassPickerCylinder(height: 200, row: _row),
     focusNode: widget.focusNode,
     scrollController: widget.scrollController,
+    statesController: widget.statesController,
     semanticLabel: 'Hour',
     rowLabel: (row) => '$row',
     onChanged: (row) {
@@ -560,5 +562,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(rows.last, (0, 1));
     expect(reports, [9, 0]);
+  });
+
+  testWidgets('a finger dragging the wheel shows dragged until it lifts; a '
+      'touch that does not move past the slop does not', (tester) async {
+    final states = WidgetStatesController({WidgetState.selected});
+    addTearDown(states.dispose);
+    await tester.pumpWidget(
+      _app(_Host(reports: <int>[], statesController: states)),
+    );
+    final center = tester.getCenter(find.byType(RawGlassWheel));
+    final tap = await tester.startGesture(center);
+    await tap.moveBy(const Offset(0, -4));
+    await tester.pump();
+    expect(states.value, {WidgetState.selected});
+    await tap.up();
+    await tester.pumpAndSettle();
+    final drag = await tester.startGesture(center);
+    for (var i = 0; i < 3; i++) {
+      await drag.moveBy(const Offset(0, -20));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    expect(states.value, {WidgetState.selected, WidgetState.dragged});
+    await drag.up();
+    await tester.pump();
+    expect(states.value, {WidgetState.selected});
+    await tester.pumpAndSettle();
   });
 }
