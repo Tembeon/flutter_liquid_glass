@@ -564,7 +564,18 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// to; one that changes nothing but the selected detent does nothing,
   /// unless [resolve] asks for the detents to be resolved again (a custom
   /// resolver that reads other state).
-  void layout(double t, SheetLayout layout, {bool resolve = false}) {
+  ///
+  /// A change of the keyboard moves the sheet on [keyboardSpring] where
+  /// [keyboardSprings] says the keyboard moves as UIKit announces it
+  /// (`GlassKeyboardGuide.springs`), and at once otherwise: with the
+  /// keyboard's height in each frame, under a finger dragging it, or where
+  /// nothing reports it.
+  void layout(
+    double t,
+    SheetLayout layout, {
+    bool resolve = false,
+    bool keyboardSprings = false,
+  }) {
     final last = _layout;
     if (!resolve &&
         last != null &&
@@ -604,13 +615,15 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
       if (_opened && !_left) present(t);
       return;
     }
+    final keyboardMoved = layout.keyboard != last.keyboard;
     relayout(
       t,
       heights,
       layout.size.width,
       fullHeight: layout.fullHeight,
       index: raised == last.keyboardOverSheet > 0 ? null : index,
-      followsKeyboard: layout.keyboard != last.keyboard,
+      spring: keyboardMoved && keyboardSprings ? keyboardSpring : null,
+      atOnce: keyboardMoved && !keyboardSprings,
     );
   }
 
@@ -619,14 +632,16 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// without reporting it through `onDetentChanged`: the detent a keyboard
   /// raises the sheet to is not a selection.
   ///
-  /// A change that [followsKeyboard] moves on the keyboard's own spring.
+  /// The sheet moves there on [spring], the sheet's own where null, or
+  /// [atOnce].
   void relayout(
     double t,
     List<double> heights,
     double width, {
     double? fullHeight,
     int? index,
-    bool followsKeyboard = false,
+    Spring? spring,
+    bool atOnce = false,
   }) {
     advance(t);
     this.width = width;
@@ -634,11 +649,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     _fullHeight = fullHeight ?? heights.last;
     _index = (index ?? _index).clamp(0, heights.length - 1);
     if (_dragFrom == null) {
-      _transition(
-        t,
-        _index,
-        spring: followsKeyboard ? keyboardSpring : null,
-      );
+      _transition(t, _index, spring: spring, atOnce: atOnce);
     }
   }
 
@@ -760,6 +771,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     double? velocity,
     bool byUser = true,
     Spring? spring,
+    bool atOnce = false,
   }) {
     final h = _height.valueAt(t);
     final d = _dockFor(h);
@@ -783,7 +795,11 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
       _floating = h;
     }
     if (velocity != null) _height.setPresentation(t, h, velocity: velocity);
-    _height.retarget(t, _heights[index], spring: spring);
+    if (atOnce) {
+      _height.snap(t, _heights[index]);
+    } else {
+      _height.retarget(t, _heights[index], spring: spring);
+    }
     if (changed) _events.add(SheetDetentChanged(index, byUser: byUser));
   }
 

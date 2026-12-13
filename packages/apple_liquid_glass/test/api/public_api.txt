@@ -2188,6 +2188,7 @@ final class GlassKeyboardGuide extends ChangeNotifier implements ValueListenable
   bool get held
   set held(bool value)
   void read(BuildContext context, {bool jump = ...})
+  bool get springs
   double get target
   overrides: dispose, value
 class GlassKeyboardInsets extends StatelessWidget
@@ -9636,7 +9637,12 @@ final class SheetMotion extends Motion with Presented, PredictiveBack
   double keyboardOver(double keyboard)
   double keyboardOverAtRest(double rest)
   SheetLayout? get lastLayout
-  void layout(double t, SheetLayout layout, {bool resolve = ...})
+  void layout(
+    double t,
+    SheetLayout layout, {
+    bool resolve = ...,
+    bool keyboardSprings = ...,
+  })
   static const double minimumBottomRadius
   double get offset
   void pick(double t, int index)
@@ -9649,7 +9655,8 @@ final class SheetMotion extends Motion with Presented, PredictiveBack
     double width, {
     double? fullHeight,
     int? index,
-    bool followsKeyboard = ...,
+    Spring? spring,
+    bool atOnce = ...,
   })
   double get scale
   bool scalesOnTouch

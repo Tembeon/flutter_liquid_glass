@@ -138,7 +138,14 @@ class _SheetViewState()
   // null where it hangs from the bottom edge across the window.
   Rect? get _detached =>
       _placement.mode == SheetMode.floating ? _placement.frame : null;
+  // The keyboard the sheet lays out over: where the guide sends it, the
+  // keyboard's rest while UIKit announces it moving.
+  late final GlassKeyboardGuide _guide = GlassKeyboardGuide(
+    clock: widget.motion.clock,
+  );
   double _keyboard = 0;
+  // The keyboard in this frame, which the content's insets read.
+  double _liveKeyboard = 0;
   double _restKeyboard = 0;
   // A sheet stacked on this one, and what of it this one follows.
   _SheetViewState? _child;
@@ -268,7 +275,9 @@ class _SheetViewState()
     );
     _coverOpacity = SheetLayout.stackCover * dim;
     _deepCover = (SheetLayout.deepStackCover - SheetLayout.stackCover) * dim;
-    _keyboard = GlassKeyboard.heightOf(context);
+    _guide.read(context, jump: true);
+    _keyboard = _guide.target;
+    _liveKeyboard = GlassKeyboard.heightOf(context);
     _restKeyboard = GlassKeyboard.of(context).restHeight;
     (_exterior ??= InputCapture(
       context: context,
@@ -307,6 +316,7 @@ class _SheetViewState()
     widget.parent?._unstack(this);
     _unstack(_child);
     _stackedDimming.dispose();
+    _guide.dispose();
     _spec.controller?._detach(this);
     _exterior?.dispose();
     _frames.removeListener(_stepped);
@@ -392,6 +402,7 @@ class _SheetViewState()
     widget.motion.layout(
       t,
       resolve: resolve,
+      keyboardSprings: _guide.springs,
       SheetLayout(
         size: size,
         padding: _padding,
@@ -738,7 +749,7 @@ class _SheetViewState()
       look.dragHandleColor ?? _Colors.grabber,
       context,
     );
-    final keyboard = widget.motion.keyboardOver(_keyboard);
+    final keyboard = widget.motion.keyboardOver(_liveKeyboard);
     final inner = _sheetMedia(
       context,
       media,

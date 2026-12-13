@@ -67,6 +67,13 @@ final class GlassKeyboardGuide({required final MotionClock _clock})
   /// Where the latest [read] sends the guide.
   double get target => _target;
 
+  /// Whether the latest [read] aims at [target] over time: while UIKit
+  /// announces the keyboard moving over a nonzero duration, what rides on
+  /// the keyboard heads there on the keyboard's spring; otherwise it is at
+  /// [target] at once.
+  bool get springs => _springs;
+  bool _springs = false;
+
   /// Whether the guide stands where it is, taking reads without following
   /// them; let go, it is at once where the latest [read] sends it.
   bool get held => _held;
@@ -90,6 +97,7 @@ final class GlassKeyboardGuide({required final MotionClock _clock})
         (keyboard.phase == GlassKeyboardPhase.showing ||
             keyboard.phase == GlassKeyboardPhase.hiding);
     _target = aims ? keyboard.restHeight : live;
+    _springs = aims && keyboard.duration != Duration.zero;
     if (_held) return;
     if (first ||
         jump ||

@@ -201,10 +201,15 @@ void main() {
     });
 
     test("moves the sheet on the keyboard's own spring, critically damped "
-        'at a response of 0.2667 s', () {
+        'at a response of 0.2667 s, where UIKit announces the keyboard, '
+        'and at once where the keyboard comes frame by frame', () {
       final motion = _shown();
       final from = motion.height;
-      motion.layout(3, _layout.copyWith(keyboard: 300));
+      motion.layout(
+        3,
+        _layout.copyWith(keyboard: 300),
+        keyboardSprings: true,
+      );
       final to = motion.heights[1];
       motion.advance(3.1);
       const omega = 2 * math.pi / 0.2667;
@@ -213,6 +218,12 @@ void main() {
         motion.height,
         moreOrLessEquals(from + (to - from) * share, epsilon: 0.5),
       );
+
+      final live = _shown();
+      live.layout(3, _layout.copyWith(keyboard: 300));
+      expect(live.height, live.heights[1]);
+      live.advance(3.1);
+      expect(live.height, live.heights[1]);
     });
 
     test('hiding returns the sheet to the selected detent, unreported', () {

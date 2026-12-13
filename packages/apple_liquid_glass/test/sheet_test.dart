@@ -2250,6 +2250,50 @@ void main() {
     expect(height, 328);
   });
 
+  testWidgets('a sheet heads from the first frame to where a keyboard UIKit '
+      'announces raises it, on the keyboard spring, while the view insets '
+      'lag behind, and reports no detent', (tester) async {
+    _phone(tester);
+    final reader = GlassTestKeyboard();
+    final reported = <GlassSheetDetent>[];
+    await _present(
+      tester,
+      _content,
+      detents: const [GlassSheetDetent.medium],
+      keyboardReader: reader,
+      onDetentChanged: reported.add,
+    );
+    await _settle(tester);
+    final rest = _sheet(tester).top;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 336 * 3);
+    await _settle(tester);
+    final raised = _sheet(tester).top;
+    expect(raised, lessThan(rest - 100));
+    tester.view.resetViewInsets();
+    await _settle(tester);
+    expect(_sheet(tester).top, moreOrLessEquals(rest, epsilon: 0.01));
+
+    reader.announce(
+      const GlassKeyboard(
+        phase: GlassKeyboardPhase.showing,
+        restHeight: 336,
+        duration: Duration(milliseconds: 250),
+      ),
+    );
+    tester.view.viewInsets = const FakeViewPadding(bottom: 40 * 3);
+    await tester.pump();
+    await tester.pump(_frame);
+    final first = _sheet(tester).top;
+    expect(first, lessThan(rest - 1), reason: 'it heads up from the start');
+    expect(first, greaterThan(raised + 1), reason: 'on a spring, not a jump');
+    await _settle(tester);
+    expect(_sheet(tester).top, moreOrLessEquals(raised, epsilon: 0.01));
+    expect(reported, isEmpty);
+    tester.view.resetViewInsets();
+    reader.announce(GlassKeyboard.hidden);
+    await _settle(tester);
+  });
+
   testWidgets('a keyboard bar in a sheet stands 8 sheet points above the '
       "keyboard, and the sheet's content keeps clear of it", (tester) async {
     _phone(tester);
