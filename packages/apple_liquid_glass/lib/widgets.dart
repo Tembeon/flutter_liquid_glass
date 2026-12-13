@@ -167,7 +167,7 @@ export 'src/widgets/navigation/navigation_bar.dart' show GlassNavigationBar;
 export 'src/widgets/navigation/navigation_bar_style.dart'
     show GlassNavigationBarStyle;
 export 'src/widgets/navigation/page_route.dart'
-    show GlassPageRoute, GlassZoomSource;
+    show GlassPage, GlassPageRoute, GlassZoomSource;
 export 'src/widgets/navigation/page_scroll_physics.dart'
     show GlassPageScrollPhysics;
 export 'src/widgets/navigation/page_view.dart'

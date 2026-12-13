@@ -236,6 +236,7 @@ GlassNavigationBar
 GlassNavigationBarStyle
 GlassOutline
 GlassOverlayArrangement
+GlassPage
 GlassPageControl
 GlassPageControlBackground
 GlassPageControlBuilder

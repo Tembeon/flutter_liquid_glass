@@ -769,7 +769,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
       child: Navigator(
         key: _stack,
         pages: [
-          GlassChildPage(
+          GlassPage<void>(
             key: const ValueKey(GlassSplitViewColumn.primary),
             child: _SplitColumn(
               column: GlassSplitViewColumn.primary,
@@ -781,7 +781,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
             ),
           ),
           if (secondaryOnTop)
-            GlassChildPage(
+            GlassPage<void>(
               key: const ValueKey(GlassSplitViewColumn.secondary),
               child: GlassBarSupplement(
                 leading: GlassBarButton(

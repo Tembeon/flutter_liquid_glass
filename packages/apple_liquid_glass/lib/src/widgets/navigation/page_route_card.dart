@@ -293,8 +293,11 @@ class const _Covered({
 }
 
 /// How much narrower the page under a zooming page grows as it recedes, and
-/// the smallest share of its size it recedes to, as iOS 27 draws it: 0.9138
-/// of a 402 point page.
+/// the smallest share of its size it recedes to.
+///
+/// The inset is measured on the iOS 27.2 simulator: the page shrinks to
+/// 0.9138 of a 402 point page (navigation pages passport, "Recheck"). The
+/// floor is not measured.
 const double _recedeInset = 104 / 3;
 const double _recedeFloor = 0.8;
 

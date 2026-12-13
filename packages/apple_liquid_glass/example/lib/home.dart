@@ -66,7 +66,7 @@ class _GalleryHomeState() extends State<GalleryHome> {
         icon: const Icon(CupertinoIcons.drop),
         selectedIcon: const Icon(CupertinoIcons.drop_fill),
         label: const Text('Glass'),
-        builder: (context) => const GlassPage(),
+        builder: (context) => const GlassGalleryPage(),
       ),
       GlassTab(
         icon: const Icon(CupertinoIcons.wind),

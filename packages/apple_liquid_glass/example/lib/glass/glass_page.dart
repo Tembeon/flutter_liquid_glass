@@ -9,7 +9,7 @@ const _white = Color(0xFFFFFFFF);
 
 /// What the glass is made of, a property at a time: each stage shows one
 /// thing the material does and gives it one control to try it with.
-class const GlassPage({super.key}) extends StatelessWidget {
+class const GlassGalleryPage({super.key}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     backgroundColor: GlassColors.systemGroupedBackground,

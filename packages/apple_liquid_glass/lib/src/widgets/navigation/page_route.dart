@@ -123,6 +123,18 @@ class GlassPageRoute<T>({
   /// Measured on an iPhone 16 Pro (navigation pages passport, "Push zoom").
   final Color? zoomDimmingColor,
   super.settings,
+
+  /// Whether the page takes the focus when it is pushed; null follows the
+  /// navigator's `requestFocus`.
+  super.requestFocus,
+
+  /// What Tab does past the page's last focusable widget and Shift-Tab
+  /// before its first; null follows the navigator's.
+  super.traversalEdgeBehavior,
+
+  /// What the arrow keys do at the page's edges; null follows the
+  /// navigator's.
+  super.directionalTraversalEdgeBehavior,
 }) extends PresentationPageRoute<T> {
   /// Creates a page [builder] builds, zooming out of [source] when given.
   this;
@@ -417,27 +429,122 @@ class const GlassZoomSource({
   }
 }
 
-/// A page of a navigator's page list that shows [child] in a
-/// [GlassPageRoute] named [title]; its [arguments] tell its owner which of
-/// its entries it is.
-@internal
-final class const GlassChildPage({
+/// A page of a navigator's page list: an iOS 27 page that slides in, or
+/// zooms out of a [source], as a [GlassPageRoute] does.
+///
+/// Flutter: `CupertinoPage`. UIKit: a view controller in a navigation
+/// controller's `viewControllers`.
+///
+/// ```dart
+/// Navigator(
+///   pages: [
+///     const GlassPage(key: ValueKey('inbox'), child: Inbox()),
+///     if (open case final message?)
+///       GlassPage(
+///         key: ValueKey(message),
+///         title: message.subject,
+///         child: MessageView(message),
+///       ),
+///   ],
+///   onDidRemovePage: (page) => setState(() => open = null),
+/// )
+/// ```
+///
+/// A page of an equal key in a later page list updates the route it made:
+/// the route then shows the new page's [child], and its zoom reads the new
+/// [zoomDismissShouldBegin] and [zoomDimmingColor]. The route keeps the
+/// [title], the [source] and the focus flags of the page that made it, as
+/// its transition and its name to screen readers are fixed when it is
+/// pushed.
+final class const GlassPage<T>({
   /// What the page shows.
   required final Widget child,
 
-  /// The route's title.
+  /// The page's name ([GlassPageRoute.title]).
   final String? title,
+
+  /// The source the page zooms out of and back into
+  /// ([GlassPageRoute.source]), or null for a page that slides in.
+  final MotionSource? source,
+
+  /// Asked as a gesture would start to shrink a zoomed page
+  /// ([GlassPageRoute.zoomDismissShouldBegin]).
+  final ValueGetter<bool>? zoomDismissShouldBegin,
+
+  /// The dim over the page underneath a zoomed page
+  /// ([GlassPageRoute.zoomDimmingColor]).
+  final Color? zoomDimmingColor,
+
+  /// Whether the page takes the focus when it is pushed
+  /// ([GlassPageRoute.requestFocus]).
+  final bool? requestFocus,
+
+  /// What Tab does at the page's edges
+  /// ([GlassPageRoute.traversalEdgeBehavior]).
+  final TraversalEdgeBehavior? traversalEdgeBehavior,
+
+  /// What the arrow keys do at the page's edges
+  /// ([GlassPageRoute.directionalTraversalEdgeBehavior]).
+  final TraversalEdgeBehavior? directionalTraversalEdgeBehavior,
   super.key,
+  super.name,
   super.arguments,
-}) extends Page<void> {
+  super.restorationId,
+}) extends Page<T> {
   /// Creates a page showing [child].
   this;
 
   @override
-  Route<void> createRoute(BuildContext context) => GlassPageRoute<void>(
-    settings: this,
-    title: title,
-    builder: (context) =>
-        (ModalRoute.settingsOf(context)! as GlassChildPage).child,
-  );
+  Route<T> createRoute(BuildContext context) => _GlassPageRoute<T>(this);
+}
+
+// The route a GlassPage makes: it reads its child and its zoom options from
+// its current page.
+final class _GlassPageRoute<T>(GlassPage<T> page) extends GlassPageRoute<T> {
+  this
+    : super(
+        settings: page,
+        builder: _childOf,
+        title: page.title,
+        source: page.source,
+        requestFocus: page.requestFocus,
+        traversalEdgeBehavior: page.traversalEdgeBehavior,
+        directionalTraversalEdgeBehavior: page.directionalTraversalEdgeBehavior,
+      );
+
+  static Widget _childOf(BuildContext context) {
+    final page = ModalRoute.settingsOf(context)! as GlassPage<Object?>;
+    final wrap = context.dependOnInheritedWidgetOfExactType<GlassPageWrap>();
+    return wrap == null ? page.child : wrap.wrap(context, page, page.child);
+  }
+
+  GlassPage<T> get _page => settings as GlassPage<T>;
+
+  @override
+  ValueGetter<bool>? get zoomDismissShouldBegin => _page.zoomDismissShouldBegin;
+
+  @override
+  Color? get zoomDimmingColor => _page.zoomDimmingColor;
+}
+
+/// Wraps the child of every [GlassPage] below it, as an owner of page
+/// lists does to give each page what it needs around it.
+@internal
+final class const GlassPageWrap({
+  /// Wraps a page's child.
+  required final Widget Function(
+    BuildContext context,
+    GlassPage<Object?> page,
+    Widget child,
+  )
+  wrap,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Wraps the children of the pages below.
+  this;
+
+  @override
+  bool updateShouldNotify(GlassPageWrap oldWidget) =>
+      !identical(wrap, oldWidget.wrap);
 }

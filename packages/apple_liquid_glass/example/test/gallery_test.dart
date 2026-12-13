@@ -111,7 +111,7 @@ void galleryTests({bool onDevice = false}) {
     await _launch(tester, renderer: GalleryRenderer.liquid);
     expect(find.byType(ComponentsPage), findsOneWidget);
     for (final (tab, page) in const [
-      ('Glass', GlassPage),
+      ('Glass', GlassGalleryPage),
       ('Motion', MotionPage),
       ('Components', ComponentsPage),
     ]) {
@@ -253,7 +253,7 @@ void galleryTests({bool onDevice = false}) {
     await _launch(tester, renderer: GalleryRenderer.liquid);
     await tester.tap(find.text('Glass').last);
     await _frames(tester);
-    final scroll = _scrollOf(GlassPage).first;
+    final scroll = _scrollOf(GlassGalleryPage).first;
     for (final title in const [
       'It bends light',
       'Clear, regular, tinted',
@@ -528,13 +528,14 @@ void galleryTests({bool onDevice = false}) {
     await _frames(tester, 30);
     expect(
       tester
-          .widget<GlassListEditing>(
+          .widget<GlassListEditing<Object>>(
             find.ancestor(
               of: find.text('Monstera'),
-              matching: find.byType(GlassListEditing),
+              matching: find.byType(GlassListEditing<Object>),
             ),
           )
-          .selection,
+          .selection
+          ?.value,
       {'Monstera'},
     );
     await _bring(tester, find.text('Water the monstera'), page);

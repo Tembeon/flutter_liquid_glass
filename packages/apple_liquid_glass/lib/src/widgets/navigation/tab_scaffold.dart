@@ -573,7 +573,7 @@ class _GlassTabScaffoldState()
     );
     final entries = [
       for (var i = 0; i < pages.length; i++)
-        GlassChildPage(
+        GlassPage<void>(
           key: pages[i].key ?? ValueKey(pages[i]),
           title: pages[i].title,
           arguments: pages[i],
@@ -606,7 +606,7 @@ class _GlassTabScaffoldState()
         child: Navigator(
           key: stack,
           pages: [
-            GlassChildPage(key: _rootKey, child: root),
+            GlassPage<void>(key: _rootKey, child: root),
             ...entries,
           ],
           onDidRemovePage: removed,
@@ -633,7 +633,7 @@ class _GlassTabScaffoldState()
       active: entries.isEmpty,
       child: Navigator(
         key: column,
-        pages: [GlassChildPage(key: _rootKey, child: root)],
+        pages: [GlassPage<void>(key: _rootKey, child: root)],
         onDidRemovePage: removed,
       ),
     );

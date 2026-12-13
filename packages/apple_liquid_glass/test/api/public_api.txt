@@ -3230,6 +3230,30 @@ final class GlassOutline
 final class GlassOverlayArrangement extends GlassArrangementLayout
   const GlassOverlayArrangement()
   overrides: ==, hashCode
+final class GlassPage<T> extends Page<T>
+  const GlassPage({
+    required Widget child,
+    String? title,
+    MotionSource? source,
+    bool Function()? zoomDismissShouldBegin,
+    Color? zoomDimmingColor,
+    bool? requestFocus,
+    TraversalEdgeBehavior? traversalEdgeBehavior,
+    TraversalEdgeBehavior? directionalTraversalEdgeBehavior,
+    LocalKey? key,
+    String? name,
+    Object? arguments,
+    String? restorationId,
+  })
+  final Widget child
+  final TraversalEdgeBehavior? directionalTraversalEdgeBehavior
+  final bool? requestFocus
+  final MotionSource? source
+  final String? title
+  final TraversalEdgeBehavior? traversalEdgeBehavior
+  final Color? zoomDimmingColor
+  final bool Function()? zoomDismissShouldBegin
+  overrides: createRoute
 class GlassPageControl extends StatelessWidget
   const GlassPageControl({
     required int count,
@@ -3377,6 +3401,9 @@ class GlassPageRoute<T> extends PresentationPageRoute<T>
     bool Function()? zoomDismissShouldBegin,
     Color? zoomDimmingColor,
     RouteSettings? settings,
+    bool? requestFocus,
+    TraversalEdgeBehavior? traversalEdgeBehavior,
+    TraversalEdgeBehavior? directionalTraversalEdgeBehavior,
   })
   final Widget Function(BuildContext) builder
   final MotionSource? source
@@ -11965,6 +11992,7 @@ class GlassMenuWidget (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMonthYearPicker (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassNavigationBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassNavigationBarStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassPage (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageControl (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageControlIndicators (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageControlStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)

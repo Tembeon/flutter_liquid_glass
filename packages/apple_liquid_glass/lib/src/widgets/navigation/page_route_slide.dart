@@ -99,8 +99,11 @@ const double _underneathKeeps = 0.7;
 /// held edge samples).
 const double _underDimOpacity = 0.1;
 
-/// The shadow of a sliding card: black at 4 percent, radius 12, offset (0, -3)
-/// (not filmed).
+/// The shadow of a sliding card: black at 4 percent, radius 12, offset
+/// (0, -3).
+///
+/// Not measured: the navigation pages passport films the card's corners and
+/// the dim, not its shadow.
 const double _cardShadowOpacity = 0.04;
 const double _cardShadowRadius = 12;
 const double _cardShadowOffset = -3;
