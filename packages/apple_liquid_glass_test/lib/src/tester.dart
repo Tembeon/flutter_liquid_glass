@@ -681,14 +681,15 @@ extension GlassTester on WidgetTester {
   /// bar's stacked search, a toolbar's search item (`GlassBarItem.search`)
   /// and the tab bar's search tab, which focuses its field once it has
   /// turned into it. Where several searches show, [search] finds the one to
-  /// open: its field, or a widget around its field or its search tab, such as
-  /// its bar; a field of the app's own, given to `GlassBarItem.search`, is
-  /// found through [search] alone. The search tab is the last magnifier
-  /// (`GlassSearchIcon`) its bar shows, as it stands after every tab.
+  /// open: its field, its `GlassToolbar`, or a widget around its field or its
+  /// search tab, such as its bar; a field of the app's own, given to
+  /// `GlassBarItem.search`, is found through [search] alone. The search tab
+  /// is the last magnifier (`GlassSearchIcon`) its bar shows, as it stands
+  /// after every tab.
   Future<void> openGlassSearch([Finder? search]) async {
     final fields = find
         .descendant(
-          of: search ?? find.byType(GlassSearchField),
+          of: search == null ? find.byType(GlassSearchField) : _fieldOf(search),
           matching: find.byType(EditableText),
         )
         .hitTestable();
@@ -717,25 +718,70 @@ extension GlassTester on WidgetTester {
     await settleMotion();
   }
 
+  static Finder _the(Element element) =>
+      find.byElementPredicate((candidate) => identical(candidate, element));
+
+  // [search], where it finds a toolbar, as the toolbar's search field: the
+  // field stands in the bar the toolbar's page shares, not under the
+  // toolbar.
+  Finder _fieldOf(Finder search) {
+    final items = [
+      for (final element in search.evaluate())
+        if (element.widget case GlassToolbar(:final items))
+          ...items.whereType<GlassBarSearchItem>(),
+    ];
+    if (items.isEmpty) return search;
+    return find.byWidgetPredicate(
+      (widget) => items.any(
+        (item) => switch (item.field) {
+          final field? => identical(widget, field),
+          null =>
+            widget is GlassSearchField &&
+                identical(widget.controller, item.controller),
+        },
+      ),
+    );
+  }
+
   /// Ends the open search as a finger does and waits for its field to turn
   /// back and its query to clear, as `GlassSearchController.closeView` ends
   /// it.
   ///
-  /// It taps the search's close button, the glass button that shows a
-  /// `GlassCloseIcon`, which takes touches only while its search is open;
-  /// where several show, the last. A tab bar's close button only ends the
-  /// typing, as on iOS, so a tab bar's search then goes on to the selected
-  /// tab, which its circle beside the field shows.
+  /// It taps the search's close button, the button that shows a
+  /// `GlassCloseIcon`: a glass button, which takes touches only while its
+  /// search is open, or a toolbar's, which shows only then; where several
+  /// show, the last. A tab bar's close button only ends the typing, as on
+  /// iOS, so a tab bar's search then goes on to the selected tab, which its
+  /// circle beside the field shows.
   Future<void> closeGlassSearch() async {
-    final close = find
+    final buttons = find
         .ancestor(
           of: find.byType(GlassCloseIcon),
           matching: find.byType(GlassButton),
         )
         .hitTestable();
-    final typing = close.evaluate().isNotEmpty;
+    // A toolbar's close button stands in the row of its open field.
+    final rows = [
+      for (final element in find.byType(GlassToolbar).evaluate())
+        if ((element.widget as GlassToolbar).items.any(
+          (item) => item is GlassBarSearchItem && item.controller.isOpen,
+        ))
+          for (final field in _fieldOf(_the(element)).evaluate())
+            getRect(_the(field)),
+    ];
+    final onBars = [
+      for (final element in find.byType(GlassCloseIcon).evaluate())
+        if (element.findAncestorWidgetOfExactType<GlassButton>() == null)
+          if (getCenter(_the(element)) case final center
+              when rows.any(
+                (row) => center.dy >= row.top && center.dy <= row.bottom,
+              ))
+            element,
+    ];
+    final close = [...buttons.evaluate(), ...onBars];
+    final typing = close.isNotEmpty;
     if (typing) {
-      await tapAt(getCenter(close.last));
+      await tapAt(getCenter(_the(close.last)));
       await settleMotion();
     }
     final searching = find.byWidgetPredicate(
