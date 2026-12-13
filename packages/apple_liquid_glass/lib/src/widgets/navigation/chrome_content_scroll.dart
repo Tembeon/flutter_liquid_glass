@@ -100,11 +100,13 @@ final scrollToTopCallbacks = Expando<VoidCallback>('onScrollToTop');
 
 class _GlassContentScrollState() extends State<GlassContentScroll> {
   late final MotionClock _clock;
-  late MotionScroll _scroll = MotionScroll(
-    predicate: widget.notificationPredicate,
+  // One scroll for the state's life: an inline predicate rebuilt in a glide
+  // keeps the glide.
+  late final MotionScroll _scroll = MotionScroll(
+    predicate: (notification) => widget.notificationPredicate(notification),
     clock: _clock,
   );
-  late MotionSelection<ScrollMetrics?> _metrics;
+  late final MotionSelection<ScrollMetrics?> _metrics;
   late final _top = PartPresence.scrollEdge(clock: _clock);
   late final _bottom = PartPresence.scrollEdge(clock: _clock);
   GlassChrome? _chrome;
@@ -115,17 +117,11 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     clock: _clock,
   );
 
-  MotionSelection<ScrollMetrics?> _follow(MotionScroll scroll) {
-    final metrics = scroll.select((s) => s.metrics);
-    metrics.addRenderListener(_scrolled);
-    return metrics;
-  }
-
   @override
   void initState() {
     super.initState();
     _clock = MotionClockScope.of(context);
-    _metrics = _follow(_scroll);
+    _metrics = _scroll.select((s) => s.metrics)..addRenderListener(_scrolled);
   }
 
   @override
@@ -143,16 +139,6 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.indicatorsFlashTrigger != widget.indicatorsFlashTrigger) {
       _flashes.write(_clock.now, widget.indicatorsFlashTrigger);
-    }
-    if (oldWidget.notificationPredicate != widget.notificationPredicate) {
-      _release();
-      _metrics.removeRenderListener(_scrolled);
-      _scroll = MotionScroll(
-        predicate: widget.notificationPredicate,
-        clock: _clock,
-      );
-      _metrics = _follow(_scroll);
-      _claim();
     }
   }
 
@@ -188,8 +174,13 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   }
 
   // A glide that starts while the scroll still reads as a drag starts at
-  // the finger's release.
-  bool _released() => _scroll.phase == MotionScrollPhase.dragging;
+  // the finger's release; one that does not know where it rests yet is
+  // still that release's, as the scroll works out its target.
+  bool _released() => switch (_scroll.phase) {
+    MotionScrollPhase.dragging => true,
+    MotionScrollPhase.decelerating => _scroll.glideTarget == null,
+    MotionScrollPhase.idle || MotionScrollPhase.programmatic => false,
+  };
 
   void _scrolled() {
     final after = _chrome?.edges.scrolledUnderAfter ?? 0;

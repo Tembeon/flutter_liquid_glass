@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -12,18 +13,33 @@ class const _Placement() extends StatelessWidget {
       Text(GlassTabBar.accessoryPlacementOf(context).name);
 }
 
-Widget _scrolling({ScrollController? controller, int rows = 60}) =>
-    GlassPageScaffold(
-      child: GlassContentScroll(
-        child: ListView(
-          controller: controller,
-          children: [
-            for (var r = 0; r < rows; r++)
-              SizedBox(key: ValueKey(r), height: 50),
-          ],
-        ),
-      ),
-    );
+Widget _scrolling({
+  ScrollController? controller,
+  int rows = 60,
+  Listenable? rebuilds,
+  bool largeTitle = false,
+}) {
+  Widget content() => GlassContentScroll(
+    notificationPredicate: (notification) => notification.depth == 0,
+    child: ListView(
+      controller: controller,
+      children: [
+        for (var r = 0; r < rows; r++) SizedBox(key: ValueKey(r), height: 50),
+      ],
+    ),
+  );
+  return GlassPageScaffold(
+    navigationBar: largeTitle
+        ? const GlassNavigationBar(largeTitle: Text('Notes'))
+        : null,
+    child: rebuilds == null
+        ? content()
+        : ListenableBuilder(
+            listenable: rebuilds,
+            builder: (context, _) => content(),
+          ),
+  );
+}
 
 Widget _app({
   required GlassTabBarMinimizeBehavior behavior,
@@ -36,6 +52,8 @@ Widget _app({
   bool landscape = false,
   bool composited = false,
   Widget? badge,
+  Listenable? rebuilds,
+  bool largeTitle = false,
 }) => MediaQuery(
   data: landscape
       ? const MediaQueryData(
@@ -72,8 +90,12 @@ Widget _app({
                     : SizedBox.square(key: Key('glyph $i'), dimension: 24),
                 label: Text(name),
                 badge: i == 0 ? badge : null,
-                builder: (context) =>
-                    _scrolling(controller: controller, rows: rows),
+                builder: (context) => _scrolling(
+                  controller: controller,
+                  rows: rows,
+                  rebuilds: rebuilds,
+                  largeTitle: largeTitle,
+                ),
               ),
           ],
         ),
@@ -573,6 +595,228 @@ void main() {
   );
 
   testWidgets(
+    'a fling into the top expands the minimized bar when the page rebuilds '
+    'its content scroll with a new predicate as the content glides',
+    (tester) async {
+      await _phone(tester);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      final rebuilds = ValueNotifier(0);
+      addTearDown(rebuilds.dispose);
+      await tester.pumpWidget(
+        _app(
+          behavior: GlassTabBarMinimizeBehavior.onScrollDown,
+          controller: controller,
+          rebuilds: rebuilds,
+        ),
+      );
+      await tester.pump();
+      await _dragUp(tester, 300);
+      expect(_minimized(tester), isTrue);
+      await tester.timedDragFrom(
+        const Offset(201, 300),
+        const Offset(0, 100),
+        const Duration(milliseconds: 50),
+      );
+      for (var i = 0; i < 30 && controller.offset > 0; i++) {
+        rebuilds.value++;
+        await tester.pump(_frame);
+      }
+      expect(controller.offset, lessThanOrEqualTo(0));
+      expect(_minimized(tester), isFalse);
+      await _settle(tester);
+      expect(_expanded(tester), isTrue);
+    },
+    variant: const TargetPlatformVariant(<TargetPlatform>{
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
+
+  testWidgets(
+    'a swipe that carries the content into the top under the finger and '
+    'lets go toward it expands the minimized bar',
+    (tester) async {
+      await _phone(tester);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _app(
+          behavior: GlassTabBarMinimizeBehavior.onScrollDown,
+          controller: controller,
+        ),
+      );
+      await tester.pump();
+      await _dragUp(tester, 200);
+      expect(_minimized(tester), isTrue);
+      await tester.timedDragFrom(
+        const Offset(201, 300),
+        const Offset(0, 300),
+        const Duration(milliseconds: 60),
+      );
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(_frame);
+      }
+      expect(_minimized(tester), isFalse);
+      await _settle(tester);
+      expect(controller.offset, 0);
+      expect(_expanded(tester), isTrue);
+    },
+    variant: const TargetPlatformVariant(<TargetPlatform>{
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
+
+  testWidgets(
+    'a fling let go within a frame of the top expands the minimized bar',
+    (tester) async {
+      await _phone(tester);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _app(
+          behavior: GlassTabBarMinimizeBehavior.onScrollDown,
+          controller: controller,
+        ),
+      );
+      await tester.pump();
+      await _dragUp(tester, 200);
+      expect(_minimized(tester), isTrue);
+      final start = controller.offset;
+      await tester.timedDragFrom(
+        const Offset(201, 300),
+        Offset(0, start - 12),
+        const Duration(milliseconds: 50),
+      );
+      expect(controller.offset, greaterThan(0));
+      expect(_minimized(tester), isTrue);
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(_frame);
+      }
+      expect(controller.offset, lessThanOrEqualTo(0));
+      expect(_minimized(tester), isFalse);
+      await _settle(tester);
+      expect(_expanded(tester), isTrue);
+    },
+    variant: const TargetPlatformVariant(<TargetPlatform>{
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
+
+  testWidgets(
+    "a large title's snap that sets off away from the end it settles at "
+    'reads as one glide bound for that end',
+    (tester) async {
+      await _phone(tester);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _app(
+          behavior: GlassTabBarMinimizeBehavior.onScrollDown,
+          controller: controller,
+          largeTitle: true,
+        ),
+      );
+      await tester.pump();
+      controller.jumpTo(70);
+      await _settle(tester);
+      final scroll = GlassChrome.maybeOf(
+        tester.element(find.byType(ListView)),
+      )!.active.value!;
+      final heard = <(MotionScrollPhase, double?)>[];
+      final phase = scroll.select((s) => (s.phase, s.glideTarget));
+      void listener() {
+        if (heard.isEmpty || heard.last.$1 != phase.value.$1) {
+          heard.add(phase.value);
+        }
+      }
+
+      phase.addRenderListener(listener);
+      addTearDown(() => phase.removeRenderListener(listener));
+      final gesture = await tester.createGesture();
+      var time = Duration.zero;
+      await gesture.down(const Offset(201, 300), timeStamp: time);
+      for (var i = 0; i < 4; i++) {
+        time += const Duration(milliseconds: 25);
+        await gesture.moveBy(const Offset(0, 5), timeStamp: time);
+        await tester.pump(const Duration(milliseconds: 25));
+      }
+      var lowest = controller.offset;
+      controller.addListener(() {
+        if (controller.offset < lowest) lowest = controller.offset;
+      });
+      final released = controller.offset;
+      await gesture.up(timeStamp: time);
+      await _settle(tester);
+      expect(lowest, lessThan(released - 1), reason: 'it sets off up');
+      expect(controller.offset, closeTo(52, 0.5));
+      expect(heard.map((h) => h.$1), [
+        MotionScrollPhase.dragging,
+        MotionScrollPhase.decelerating,
+        MotionScrollPhase.idle,
+      ]);
+    },
+    variant: const TargetPlatformVariant(<TargetPlatform>{
+      TargetPlatform.android,
+    }),
+  );
+
+  for (final jumps in [false, true]) {
+    testWidgets(
+      "an app's ${jumps ? 'jump' : 'scroll'} to the top in the middle of a "
+      'glide down the list leaves the minimized bar minimized',
+      (tester) async {
+        await _phone(tester);
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _app(
+            behavior: GlassTabBarMinimizeBehavior.onScrollDown,
+            controller: controller,
+          ),
+        );
+        await tester.pump();
+        await _dragUp(tester, 200);
+        expect(_minimized(tester), isTrue);
+        await tester.timedDragFrom(
+          const Offset(201, 600),
+          const Offset(0, -300),
+          const Duration(milliseconds: 100),
+        );
+        for (var i = 0; i < 3; i++) {
+          await tester.pump(_frame);
+        }
+        final from = controller.offset;
+        if (jumps) {
+          controller.jumpTo(0);
+        } else {
+          controller
+              .animateTo(
+                0,
+                duration: const Duration(milliseconds: 300),
+                curve: Curves.easeInOut,
+              )
+              .ignore();
+        }
+        for (var i = 0; i < 30; i++) {
+          await tester.pump(_frame);
+          expect(_minimized(tester), isTrue, reason: 'at ${controller.offset}');
+        }
+        await _settle(tester);
+        expect(from, greaterThan(300), reason: 'the content glided down');
+        expect(controller.offset, 0);
+        expect(_expanded(tester), isFalse);
+      },
+      variant: const TargetPlatformVariant(<TargetPlatform>{
+        TargetPlatform.android,
+        TargetPlatform.iOS,
+      }),
+    );
+  }
+
+  testWidgets(
     'a drag held past the top leaves the minimized bar minimized',
     (tester) async {
       await _phone(tester);
@@ -588,6 +832,9 @@ void main() {
       await _dragUp(tester, 200);
       expect(_minimized(tester), isTrue);
       final gesture = await tester.startGesture(const Offset(201, 300));
+      // The list's drag starts at the touch, so this frame hears a drag
+      // that has not moved the content yet.
+      await tester.pump(_frame);
       for (var i = 0; i < 20; i++) {
         await gesture.moveBy(const Offset(0, 20));
         await tester.pump(_frame);

@@ -45,6 +45,24 @@ enum MotionScrollPhase() {
 /// the scroll recomputes once per frame: a render listener hears it before
 /// that frame paints, even when the notification came during layout.
 ///
+/// Its [phase] tells a scroll's story the same way on every physics:
+///
+/// - A finger that lets go toward an end the content already touches flings
+///   it into that end: bouncing physics glide it back into the end, and
+///   under clamping physics, which give such a release no glide, it reads
+///   for a frame as a glide into the end it stands at
+///   ([MotionScrollPhase.decelerating], [glideTarget] at that end).
+/// - A glide or an app's scroll that starts and ends between two frames, as
+///   `jumpTo` does, holds its phase until a frame has heard it and goes idle
+///   in the next.
+/// - A glide turns back inside the content's range only toward where it
+///   comes to rest, as a snap does, so a step back away from [glideTarget]
+///   while the content glides is the app's scroll (an `animateTo`, which
+///   takes over a glide without a notification of its own) and reads as
+///   [MotionScrollPhase.programmatic]. A glide that has been past an end
+///   springs back as it will, and an app's scroll that runs the way the
+///   content glides reads as the glide.
+///
 /// See also:
 ///
 ///  * `MotionSignal`, which its metrics and phase are.
@@ -67,6 +85,14 @@ final class MotionScroll({
   ScrollPosition? _position;
   double? _glideTarget;
   ({double pixels, double t})? _glideStart;
+  // The sign of the glide's way: null until a step shows it, 0 once the
+  // glide has been past an end, where a spring turns it back.
+  double? _glideWay;
+  // The phase the notifications say; [phase] holds a glide or an app's
+  // scroll that ended before a frame heard it.
+  MotionScrollPhase _said = MotionScrollPhase.idle;
+  bool _unheard = false;
+  int _entries = 0;
 
   /// The scroll view's metrics from its latest notification, or null before
   /// its first.
@@ -98,9 +124,6 @@ final class MotionScroll({
       _ => null,
     };
     if (scroll == null || !predicate(scroll)) return false;
-    final phase = notification is ScrollMetricsNotification
-        ? this.phase
-        : _next(scroll);
     final metrics = scroll.metrics.copyWith();
     final context = scroll.context;
     if (context != null && context.mounted) {
@@ -110,17 +133,112 @@ final class MotionScroll({
     final frame = clock.stamp(
       SchedulerBinding.instance.currentSystemFrameTimeStamp,
     );
-    if (phase != MotionScrollPhase.decelerating) {
-      _glideTarget = null;
-      _glideStart = null;
-    } else if (_glideStart == null) {
-      _glideStart = (pixels: metrics.pixels, t: frame);
-    } else {
-      _glideTarget ??= _glideFrom(metrics, frame);
+    if (notification is! ScrollMetricsNotification) {
+      _follow(scroll, metrics, t, frame);
     }
-    if (phase != this.phase) _phase.write(t, phase);
     if (!_same(metrics, this.metrics)) _metrics.write(t, metrics);
     return false;
+  }
+
+  void _follow(
+    ScrollNotification notification,
+    ScrollMetrics metrics,
+    double t,
+    double frame,
+  ) {
+    var next = _next(notification, _said);
+    if (next == MotionScrollPhase.decelerating &&
+        _said != MotionScrollPhase.decelerating) {
+      _glideStart = null;
+      _glideWay = null;
+    }
+    if (next == MotionScrollPhase.decelerating &&
+        notification is ScrollUpdateNotification &&
+        _turnsBack(notification.scrollDelta ?? 0, metrics)) {
+      next = MotionScrollPhase.programmatic;
+    }
+    if (notification is ScrollEndNotification &&
+        _flungIntoEnd(notification, metrics)) {
+      _go(t, MotionScrollPhase.decelerating);
+      _glideTarget = metrics.pixels;
+    } else if (next == MotionScrollPhase.decelerating) {
+      if (_glideStart == null) {
+        _glideStart = (pixels: metrics.pixels, t: frame);
+      } else {
+        _glideTarget ??= _glideFrom(metrics, frame);
+      }
+    }
+    _go(t, next);
+  }
+
+  void _go(double t, MotionScrollPhase next) {
+    _said = next;
+    final holds =
+        phase == MotionScrollPhase.decelerating ||
+        phase == MotionScrollPhase.programmatic;
+    if (next == MotionScrollPhase.idle && _unheard && holds) {
+      SchedulerBinding.instance.ensureVisualUpdate();
+      return;
+    }
+    _write(t, next);
+  }
+
+  void _write(double t, MotionScrollPhase next) {
+    if (next != MotionScrollPhase.decelerating) {
+      _glideTarget = null;
+      _glideStart = null;
+      _glideWay = null;
+    }
+    if (next == phase) return;
+    _phase.write(t, next);
+    if (next == MotionScrollPhase.idle) return;
+    _unheard = true;
+    final entry = ++_entries;
+    // After the frame: a phase is heard once a frame has published it, and
+    // the idle it held is for the frame after.
+    SchedulerBinding.instance.addPostFrameCallback(
+      (_) => _heard(entry),
+      debugLabel: 'MotionScroll.heard',
+    );
+  }
+
+  void _heard(int entry) {
+    if (entry != _entries) return;
+    _unheard = false;
+    if (_said == MotionScrollPhase.idle) _write(clock.now, _said);
+  }
+
+  // A glide's own turn heads for where it comes to rest, as a snap's spring
+  // that set off the other way does. A step shorter than a device pixel, as
+  // a glide's first can be, shows no way.
+  bool _turnsBack(double step, ScrollMetrics metrics) {
+    final before = metrics.pixels - step;
+    bool inside(double pixels) =>
+        pixels >= metrics.minScrollExtent && pixels <= metrics.maxScrollExtent;
+    if (!inside(before) || !inside(metrics.pixels)) {
+      _glideWay = 0;
+      return false;
+    }
+    if (step.abs() < 1 / metrics.devicePixelRatio) return false;
+    final way = _glideWay ??= step.sign;
+    final target = _glideTarget;
+    return way != 0 &&
+        step.sign != way &&
+        target != null &&
+        (target - before) * step < 0;
+  }
+
+  static bool _flungIntoEnd(ScrollEndNotification end, ScrollMetrics metrics) {
+    final velocity = end.dragDetails?.primaryVelocity;
+    if (velocity == null || velocity == 0 || !metrics.hasContentDimensions) {
+      return false;
+    }
+    final toEnd = axisDirectionIsReversed(metrics.axisDirection)
+        ? velocity
+        : -velocity;
+    return toEnd < 0
+        ? metrics.pixels <= metrics.minScrollExtent
+        : metrics.pixels >= metrics.maxScrollExtent;
   }
 
   // A glide's simulation runs out well within this many seconds.
@@ -135,7 +253,10 @@ final class MotionScroll({
     return glide?.x(_glideHorizon) ?? metrics.pixels;
   }
 
-  MotionScrollPhase _next(ScrollNotification notification) {
+  static MotionScrollPhase _next(
+    ScrollNotification notification,
+    MotionScrollPhase phase,
+  ) {
     final user = phase.byUser;
     return switch (notification) {
       ScrollStartNotification(dragDetails: _?) => MotionScrollPhase.dragging,
