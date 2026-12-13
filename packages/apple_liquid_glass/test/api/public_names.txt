@@ -461,6 +461,8 @@ GlassTraitsOverride
 GlassTraitsOverrideData
 GlassVibrancy
 GlassVibrantFill
+GlassWheelFade
+GlassWheelFrame
 GlassWheelRowBuilder
 GlassWheelSelectionBuilder
 GlassWheelSelectionDetails

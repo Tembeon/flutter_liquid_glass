@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/wheel_frame.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/wheel_look.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
@@ -16,7 +17,8 @@ part 'package:apple_liquid_glass/src/widgets/controls/picker.style.g.dart';
 /// See also:
 ///
 ///  * [GlassPicker], which it styles.
-///  * `GlassDatePickerStyle`, the date wheels' style.
+///  * `GlassDatePickerStyle.wheels`, which styles the date pickers' wheels
+///    over it.
 @immutable
 class const GlassPickerStyle({
   /// The capsule behind the selected rows; quaternarySystemFill by default.
@@ -41,6 +43,37 @@ class const GlassPickerStyle({
   this;
 }
 
+/// Package-internal members of [GlassPickerStyle].
+@internal
+extension GlassPickerStyleInternal on GlassPickerStyle {
+  /// [style] over the theme's style over a picker's defaults at [context]:
+  /// every wheel's look, a [GlassPicker]'s and the date pickers'.
+  static GlassPickerStyle resolve(
+    BuildContext context,
+    GlassPickerStyle? style,
+  ) => GlassTheme.resolveStyle(
+    context,
+    style,
+    GlassPickerStyle(
+      bandColor: GlassColors.quaternarySystemFill,
+      textStyle: TextStyle(
+        fontSize: WheelLook.titleSize,
+        color: GlassTheme.colorsOf(context).label,
+      ),
+    ),
+  );
+
+  /// The colors a resolved look's wheels show the keyboard focus and the
+  /// pointer over them in at [context].
+  GlassHighlightLook highlightsAt(BuildContext context) =>
+      GlassHighlightLook.of(
+        context,
+        focusColor: focusColor,
+        hoverColor: hoverColor,
+        tint: GlassTheme.tintOf(context),
+      );
+}
+
 /// One wheel of a [GlassPicker]: its rows, the selected one and what turning
 /// the wheel calls.
 ///
@@ -61,6 +94,7 @@ final class GlassPickerColumn {
     this.focusNode,
     this.autofocus = false,
     this.scrollController,
+    this.width,
   }) : _count = null,
        _itemBuilder = null,
        _rowLabel = null;
@@ -80,6 +114,7 @@ final class GlassPickerColumn {
     this.focusNode,
     this.autofocus = false,
     this.scrollController,
+    this.width,
   }) : titles = null;
 
   /// The rows' titles, or null for a wheel of built rows.
@@ -117,6 +152,11 @@ final class GlassPickerColumn {
   /// [RawGlassWheel.scrollController].
   final FixedExtentScrollController? scrollController;
 
+  /// The wheel's width, as UIKit's `pickerView(_:widthForComponent:)` gives
+  /// it; null shares what the other wheels leave, as UIKit's wheels share
+  /// a picker without it.
+  final double? width;
+
   /// How many rows the wheel has.
   int get count => titles?.length ?? _count!;
 }
@@ -141,13 +181,14 @@ final class GlassPickerColumn {
 ///
 /// It is 216 points tall and as wide as it is let be, 320 where nothing bounds
 /// it. The rows are 32 points apart on [GlassPickerCylinder]'s cylinder, 19
-/// rows a turn on a radius of 97.26, seen in UIKit's perspective. The band is
-/// the row and 2 points tall, 9 points in from either side, and the wheels
-/// share its width, 5 points apart. Titles are 21 points, the selected one
-/// 23.5 in the band, the others at 0.447 of their opacity and fading toward
+/// rows a turn on a radius of 97.26, seen in UIKit's perspective. The band is a
+/// continuous capsule the row and 2 points tall, 9 points in from either side
+/// ([GlassWheelFrame]), and the wheels share its width, 5 points apart, but for
+/// a column's own [GlassPickerColumn.width]. Titles are 21 points, the selected
+/// one 23.5 in the band, the others at 0.447 of their opacity and fading toward
 /// the top and bottom; rows a column builds keep their own size. A column
-/// without `onChanged` does not turn and looks the same, as a picker that
-/// takes no touches does on iOS.
+/// without `onChanged` does not turn and looks the same, as a picker that takes
+/// no touches does on iOS.
 ///
 /// Fidelity. From UIKit's code: the cylinder, the fonts and the band (picker
 /// passport, "Wheel geometry from UIKit's code"). Measured on the iOS 27.2
@@ -160,6 +201,7 @@ final class GlassPickerColumn {
 /// See also:
 ///
 ///  * [RawGlassWheel], the wheel it is built on.
+///  * [GlassWheelFrame], its band and fade.
 ///  * [GlassPickerStyle], its look.
 ///  * `GlassTimePicker`, the same wheels set to a time.
 ///  * `CupertinoPicker`, Flutter's iOS picker.
@@ -186,84 +228,61 @@ class const GlassPicker({
 
   @override
   Widget build(BuildContext context) {
-    final look = GlassTheme.resolveStyle(
-      context,
-      style,
-      GlassPickerStyle(
-        bandColor: GlassColors.quaternarySystemFill,
-        textStyle: TextStyle(
-          fontSize: WheelLook.titleSize,
-          color: GlassTheme.colorsOf(context).label,
-        ),
-      ),
-    );
-    final band = GlassDynamicColor.resolve(look.bandColor!, context);
+    final look = GlassPickerStyleInternal.resolve(context, style);
     final scale = GlassTextScale.fixed(context);
     final text = scale.resolve(look.textStyle!);
-    final highlights = GlassHighlightLook.of(
-      context,
-      focusColor: look.focusColor,
-      hoverColor: look.hoverColor,
-      tint: GlassTheme.tintOf(context),
-    );
+    final highlights = look.highlightsAt(context);
     final cylinder = GlassPickerCylinder.of(height);
-    final bandHeight = cylinder.row + 2;
     return LayoutBuilder(
       builder: (context, constraints) {
         final width = constraints.hasBoundedWidth
             ? constraints.maxWidth
             : defaultWidth;
         final inner = math.max<double>(0, width - 2 * _inset);
-        final column = columns.isEmpty
-            ? inner
+        var given = 0.0;
+        var shared = 0;
+        for (final column in columns) {
+          final width = column.width;
+          if (width == null) {
+            shared++;
+          } else {
+            given += width;
+          }
+        }
+        final share = shared == 0
+            ? 0.0
             : math.max<double>(
                 0,
-                (inner - _gap * (columns.length - 1)) / columns.length,
+                (inner - _gap * (columns.length - 1) - given) / shared,
               );
         return SizedBox(
           width: width,
           height: height,
-          child: Stack(
-            children: [
-              Positioned(
-                left: _inset,
-                right: _inset,
-                top: (height - bandHeight) / 2,
-                height: bandHeight,
-                child: DecoratedBox(
-                  decoration: ShapeDecoration(
-                    color: band,
-                    shape: const StadiumBorder(),
-                  ),
-                ),
-              ),
-              Positioned.fill(
-                child: ShaderMask(
-                  blendMode: BlendMode.dstIn,
-                  shaderCallback: WheelFade.picker.shade,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: _inset),
-                    child: Row(
-                      children: [
-                        for (var i = 0; i < columns.length; i++) ...[
-                          if (i > 0) const SizedBox(width: _gap),
-                          SizedBox(
-                            width: column,
-                            child: _wheel(
-                              columns[i],
-                              cylinder,
-                              text,
-                              scale,
-                              highlights,
-                            ),
-                          ),
-                        ],
-                      ],
+          child: GlassWheelFrame(
+            bandColor: look.bandColor!,
+            bandHeight: cylinder.row + 2,
+            bandInset: _inset,
+            fade: pickerWheelFade,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: _inset),
+              child: Row(
+                children: [
+                  for (var i = 0; i < columns.length; i++) ...[
+                    if (i > 0) const SizedBox(width: _gap),
+                    SizedBox(
+                      width: columns[i].width ?? share,
+                      child: _wheel(
+                        columns[i],
+                        cylinder,
+                        text,
+                        scale,
+                        highlights,
+                      ),
                     ),
-                  ),
-                ),
+                  ],
+                ],
               ),
-            ],
+            ),
           ),
         );
       },

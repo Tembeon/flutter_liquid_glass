@@ -9,7 +9,7 @@ String _two(int v) => v.toString().padLeft(2, '0');
 /// selected row draws the focus ring and the hover wash.
 Widget _wheel({
   required _WheelGeometry geometry,
-  required GlassDatePickerStyle look,
+  required GlassPickerStyle look,
   required int count,
   required String Function(int) text,
   required int value,
@@ -25,7 +25,7 @@ Widget _wheel({
   Object? rowsKey,
 }) {
   final scale = GlassTextScale.fixed(context);
-  final style = scale.resolve(look.wheelTextStyle!);
+  final style = scale.resolve(look.textStyle!);
   return RawGlassWheel(
     count: count,
     value: value,
@@ -197,14 +197,6 @@ class _WheelGroupState() extends State<_WheelGroup> {
   );
 }
 
-/// The band behind a picker's selected row: a capsule across the wheels.
-Widget _wheelBand(GlassDatePickerStyle look) => DecoratedBox(
-  decoration: ShapeDecoration(
-    color: look.wheelBandColor,
-    shape: const StadiumBorder(),
-  ),
-);
-
 /// A wheel's box across the platter, from its leading edge.
 typedef _WheelColumn = ({double left, double width});
 
@@ -215,7 +207,7 @@ class const _WheelGeometry({
   required final GlassPickerCylinder cylinder,
 
   /// How the rows outside the band fade toward the wheel's top and bottom.
-  required final WheelFade fade,
+  required final GlassWheelFade fade,
 }) {}
 
 /// The layout of the time wheels on an iPhone 16 Pro (232 x 204 platter): the
@@ -268,7 +260,7 @@ abstract final class _WheelMetrics() {
   /// 57 and 72 points out.
   static const geometry = _WheelGeometry(
     cylinder: GlassPickerCylinder(height: 172, row: 32),
-    fade: WheelFade([
+    fade: GlassWheelFade([
       (16, 1),
       (22, 0.86),
       (26, 0.855),
@@ -315,6 +307,6 @@ abstract final class _MonthYearMetrics() {
   /// 87.1); the rows fade as any 216 point picker's.
   static const geometry = _WheelGeometry(
     cylinder: GlassPickerCylinder(height: height, row: 32),
-    fade: WheelFade.picker,
+    fade: pickerWheelFade,
   );
 }

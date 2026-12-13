@@ -132,6 +132,8 @@ export 'src/widgets/controls/text_field.dart'
 export 'src/widgets/controls/text_loupe.dart' show GlassTextLoupe;
 export 'src/widgets/controls/text_view.dart'
     show GlassTextView, GlassTextViewStyle;
+export 'src/widgets/controls/wheel_frame.dart'
+    show GlassWheelFade, GlassWheelFrame;
 export 'src/widgets/navigation/arrangement.dart' show GlassArrangement;
 export 'src/widgets/navigation/bar.dart'
     show GlassBackChevron, debugIsGlassBackButton, debugIsGlassBarItem;

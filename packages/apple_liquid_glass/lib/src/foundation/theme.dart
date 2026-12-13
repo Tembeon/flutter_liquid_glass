@@ -238,6 +238,11 @@ abstract class const GlassStyle<T extends Object>() with Diagnosticable {
     return shape is T ? shape : (t < 0.5 ? a : b);
   }
 
+  /// The lerp of a field holding another style at [t]: [a] and [b] lerp by
+  /// their own [GlassStyle.lerp], and a null end jumps at the middle.
+  static T? lerpStyle<T extends GlassStyle<T>>(T? a, T? b, double t) =>
+      a == null || b == null ? (t < 0.5 ? a : b) : a.lerp(b, t);
+
   /// [lerp] with a null end jumping to the other end at the middle.
   ///
   /// In a style a null value falls through to what lies under it, so it

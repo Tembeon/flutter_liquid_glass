@@ -219,11 +219,9 @@ class _Reader {
             annotation.name.lexeme,
           ].join('.')
         : element.name!;
-    if (element is ClassElement &&
-        _inPackage(element, _package) &&
-        !_isGlassStyle(element) &&
-        await requested(element) != null) {
-      return NestedStyleRule(name);
+    if (element is ClassElement && _inPackage(element, _package)) {
+      if (_isGlassStyle(element)) return const GlassStyleRule();
+      if (await requested(element) != null) return NestedStyleRule(name);
     }
     if ([type, ...type.allSupertypes].any(
       (t) => _isFlutter(t.element, 'ShapeBorder'),

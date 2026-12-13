@@ -45,6 +45,12 @@ void main() {
         'GlassBarItemStyle.lerp(a, b, t)',
       ),
       (
+        'another style',
+        const GlassStyleRule(),
+        'a?.merge(b) ?? b',
+        'GlassStyle.lerpStyle(a, b, t)',
+      ),
+      (
         'a state property of colors',
         const StatesRule(ColorRule(), 'Color?'),
         'GlassStyle.mergeStates(a, b)',

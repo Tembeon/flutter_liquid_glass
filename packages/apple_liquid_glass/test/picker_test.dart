@@ -46,13 +46,15 @@ void main() {
       ),
     );
     expect(tester.getSize(find.byType(GlassPicker)), const Size(370, 216));
-    final band = tester.getRect(
-      find.descendant(
-        of: find.byType(GlassPicker),
-        matching: find.byType(DecoratedBox),
-      ),
+    expect(
+      find.byType(GlassWheelFrame),
+      paints..something((method, arguments) {
+        if (method != #drawRSuperellipse) return false;
+        final band = arguments[0] as RSuperellipse;
+        return band.outerRect == const Rect.fromLTWH(9, 91, 352, 34) &&
+            band.tlRadiusX >= 17;
+      }),
     );
-    expect(band, const Rect.fromLTWH(9, 91, 352, 34));
     final middle = tester.getCenter(find.text('Four')).dy;
     expect(middle, moreOrLessEquals(108, epsilon: 0.5));
     // Picker passport: the rows next to the band centered 31.3 and 58.2
@@ -140,6 +142,35 @@ void main() {
     await tester.drag(find.text('Four'), const Offset(0, -64));
     await tester.pumpAndSettle();
     expect(tester.getCenter(find.text('Four')), before);
+  });
+
+  testWidgets("a column's width is its own; the others share what is left", (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        const GlassPicker(
+          columns: [
+            GlassPickerColumn(titles: _sizes, value: 1, width: 100),
+            GlassPickerColumn(titles: _sizes, value: 2),
+            GlassPickerColumn(titles: _sizes, value: 3),
+          ],
+        ),
+      ),
+    );
+    final wheels = find.byType(RawGlassWheel);
+    expect(
+      [
+        for (var i = 0; i < 3; i++) tester.getRect(wheels.at(i)).left,
+      ],
+      [9, 114, 240],
+    );
+    expect(
+      [
+        for (var i = 0; i < 3; i++) tester.getSize(wheels.at(i)).width,
+      ],
+      [100, 121, 121],
+    );
   });
 
   testWidgets('a built row keeps its own size in the band', (tester) async {

@@ -105,6 +105,7 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
     final hour = twelve ? _WheelMetrics.hour12 : _WheelMetrics.hour24;
     final minute = twelve ? _WheelMetrics.minute12 : _WheelMetrics.minute24;
     const geometry = _WheelMetrics.geometry;
+    final wheelLook = GlassPickerStyleInternal.resolve(context, look.wheels);
     final wheels = _WheelGroup(
       wheels: twelve ? 3 : 2,
       enabled: _enabled,
@@ -116,89 +117,76 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
           horizontal: _WheelMetrics.inset,
           vertical: _WheelMetrics.top,
         ),
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            Positioned(
-              left: _WheelMetrics.bandInset,
-              right: _WheelMetrics.bandInset,
-              height: _WheelMetrics.band,
-              child: _wheelBand(look),
-            ),
-            Positioned.fill(
-              child: ShaderMask(
-                blendMode: BlendMode.dstIn,
-                shaderCallback: geometry.fade.shade,
-                child: Stack(
-                  children: [
-                    _column(
-                      hour,
-                      _wheel(
-                        geometry: geometry,
-                        look: look,
-                        count: _hourCount,
-                        text: _hourText,
-                        value: _hour % _hourCount,
-                        label: loc.hourLabel,
-                        alignment: twelve
-                            ? Alignment.centerRight
-                            : Alignment.center,
-                        padding: EdgeInsets.only(
-                          right: twelve ? _WheelMetrics.hour12End : 0,
-                        ),
-                        onChanged: _enabled ? _rested : null,
-                        onRowChanged: _hourArrived,
-                        part: parts[0],
-                        rowsKey: _twentyFour,
-                        context: context,
-                      ),
-                    ),
-                    _column(
-                      minute,
-                      _wheel(
-                        geometry: geometry,
-                        look: look,
-                        count: _minuteCount,
-                        text: (int i) => _two(i * _step),
-                        value: _minute ~/ _step,
-                        label: loc.minuteLabel,
-                        onChanged: _enabled ? _rested : null,
-                        onRowChanged: _minuteArrived,
-                        part: parts[1],
-                        rowsKey: _step,
-                        context: context,
-                      ),
-                    ),
-                    if (twelve)
-                      _column(
-                        _WheelMetrics.meridiem,
-                        _wheel(
-                          geometry: geometry,
-                          look: look,
-                          count: 2,
-                          looping: false,
-                          animatesValue: _meridiemSteps,
-                          text: (int i) => i == 0
-                              ? loc.anteMeridiemAbbreviation
-                              : loc.postMeridiemAbbreviation,
-                          value: _pm ? 1 : 0,
-                          label: loc.dayPeriodLabel,
-                          alignment: Alignment.centerLeft,
-                          padding: const EdgeInsets.only(
-                            left: _WheelMetrics.meridiemStart,
-                          ),
-                          onChanged: _enabled ? _rested : null,
-                          onRowChanged: _meridiemArrived,
-                          part: parts[2],
-                          rowsKey: loc,
-                          context: context,
-                        ),
-                      ),
-                  ],
+        child: GlassWheelFrame(
+          bandColor: wheelLook.bandColor!,
+          bandHeight: _WheelMetrics.band,
+          bandInset: _WheelMetrics.bandInset,
+          fade: geometry.fade,
+          child: Stack(
+            children: [
+              _column(
+                hour,
+                _wheel(
+                  geometry: geometry,
+                  look: wheelLook,
+                  count: _hourCount,
+                  text: _hourText,
+                  value: _hour % _hourCount,
+                  label: loc.hourLabel,
+                  alignment: twelve ? Alignment.centerRight : Alignment.center,
+                  padding: EdgeInsets.only(
+                    right: twelve ? _WheelMetrics.hour12End : 0,
+                  ),
+                  onChanged: _enabled ? _rested : null,
+                  onRowChanged: _hourArrived,
+                  part: parts[0],
+                  rowsKey: _twentyFour,
+                  context: context,
                 ),
               ),
-            ),
-          ],
+              _column(
+                minute,
+                _wheel(
+                  geometry: geometry,
+                  look: wheelLook,
+                  count: _minuteCount,
+                  text: (int i) => _two(i * _step),
+                  value: _minute ~/ _step,
+                  label: loc.minuteLabel,
+                  onChanged: _enabled ? _rested : null,
+                  onRowChanged: _minuteArrived,
+                  part: parts[1],
+                  rowsKey: _step,
+                  context: context,
+                ),
+              ),
+              if (twelve)
+                _column(
+                  _WheelMetrics.meridiem,
+                  _wheel(
+                    geometry: geometry,
+                    look: wheelLook,
+                    count: 2,
+                    looping: false,
+                    animatesValue: _meridiemSteps,
+                    text: (int i) => i == 0
+                        ? loc.anteMeridiemAbbreviation
+                        : loc.postMeridiemAbbreviation,
+                    value: _pm ? 1 : 0,
+                    label: loc.dayPeriodLabel,
+                    alignment: Alignment.centerLeft,
+                    padding: const EdgeInsets.only(
+                      left: _WheelMetrics.meridiemStart,
+                    ),
+                    onChanged: _enabled ? _rested : null,
+                    onRowChanged: _meridiemArrived,
+                    part: parts[2],
+                    rowsKey: loc,
+                    context: context,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );

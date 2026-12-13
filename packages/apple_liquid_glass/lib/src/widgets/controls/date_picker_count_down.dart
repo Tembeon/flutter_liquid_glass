@@ -141,6 +141,7 @@ class _CountDownState() extends State<GlassCountDownPicker> {
     final loc = GlassLocalizations.of(context);
     final enabled = widget.onChanged != null;
     const geometry = _MonthYearMetrics.geometry;
+    final wheelLook = GlassPickerStyleInternal.resolve(context, look.wheels);
     final fixed = GlassTextScale.fixed(context);
     final unit = fixed.resolve(
       GlassTheme.textStyleOf(
@@ -166,7 +167,7 @@ class _CountDownState() extends State<GlassCountDownPicker> {
       bottom: 0,
       child: _wheel(
         geometry: geometry,
-        look: look,
+        look: wheelLook,
         count: count,
         looping: looping,
         animatesValue: true,
@@ -207,16 +208,11 @@ class _CountDownState() extends State<GlassCountDownPicker> {
             alignment: Alignment.center,
             clipBehavior: Clip.none,
             children: [
-              Positioned(
-                left: 0,
-                right: 0,
-                height: _MonthYearMetrics.band,
-                child: _wheelBand(look),
-              ),
               Positioned.fill(
-                child: ShaderMask(
-                  blendMode: BlendMode.dstIn,
-                  shaderCallback: geometry.fade.shade,
+                child: GlassWheelFrame(
+                  bandColor: wheelLook.bandColor!,
+                  bandHeight: _MonthYearMetrics.band,
+                  fade: geometry.fade,
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [

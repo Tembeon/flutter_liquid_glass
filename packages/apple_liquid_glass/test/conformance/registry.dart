@@ -1631,6 +1631,9 @@ const Map<String, String> nonInteractive = {
       "a part of a progress view's look, drawn from its details; it takes "
       'no input',
   'GlassRendererScope': 'provides the renderer to its subtree',
+  'GlassWheelFrame':
+      "the band and fade around a picker's wheels; the wheels take the "
+      'input, and picker_test and wheel_frame_test hold its drawing',
   'GlassScope': 'the root widget: theme and renderer',
   'GlassSliverListSection': 'the sliver form of GlassListSection',
   'GlassSearchFieldHost':

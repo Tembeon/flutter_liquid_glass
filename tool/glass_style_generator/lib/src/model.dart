@@ -152,6 +152,19 @@ final class NestedStyleRule extends ValueRule {
   String get lerpFunction => '$typeName.lerp';
 }
 
+/// Another `GlassStyle`: this style's value merges over the other's, and
+/// the two lerp by the style's own `lerp`, a null end jumping at the middle.
+final class GlassStyleRule extends ValueRule {
+  /// The rule of a style held by a style.
+  const GlassStyleRule();
+
+  @override
+  String merge(String a, String b) => '$a?.merge($b) ?? $b';
+
+  @override
+  String get lerpFunction => 'GlassStyle.lerpStyle';
+}
+
 /// A `WidgetStateProperty`: the other's property fills the states this one
 /// leaves null, a state both resolve merges by the rule of the values, and
 /// each state lerps by it.

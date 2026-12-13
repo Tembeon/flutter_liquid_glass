@@ -1,6 +1,6 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/date_picker.dart';
-import 'package:apple_liquid_glass/src/widgets/controls/wheel_look.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/picker.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -30,8 +30,8 @@ class const GlassDatePickerStyle({
   final Color? accentColor,
 
   /// The text of a compact label, the month title, a day, the month
-  /// chevrons, the wheels' rows and the disc behind the chosen day when it
-  /// is not today; label by default.
+  /// chevrons and the disc behind the chosen day when it is not today; label
+  /// by default. The wheels' rows take [wheels].
   final Color? labelColor,
 
   /// The fill of a compact label; tertiarySystemFill by default.
@@ -57,10 +57,6 @@ class const GlassDatePickerStyle({
   /// From UIKit's code (calendar passport, "Decorations, multi-date selection
   /// and unselectable days").
   final Color? unavailableDayTextColor,
-
-  /// The band behind the wheels' selected row; quaternarySystemFill by
-  /// default, as a picker's.
-  final Color? wheelBandColor,
 
   /// The keyboard focus ring of a part; by default the ring Flutter's
   /// Cupertino controls derive from the accent.
@@ -90,8 +86,10 @@ class const GlassDatePickerStyle({
   /// The label draws it in [labelColor], or the accent while it is open.
   final TextStyle? labelTextStyle,
 
-  /// A row of a wheel, over the default 21 points in [labelColor].
-  final TextStyle? wheelTextStyle,
+  /// The wheels: the time, count-down and month and year pickers' and the
+  /// calendar's month and year wheels, over the theme's [GlassPickerStyle]
+  /// and a picker's defaults, as one `UIPickerView` styles every wheel.
+  final GlassPickerStyle? wheels,
 }) extends GlassStyle<GlassDatePickerStyle> with _$GlassDatePickerStyle {
   /// Creates a style.
   this;
@@ -125,7 +123,8 @@ extension GlassDatePickerStyleInternal on GlassDatePickerStyle {
 
   /// [style] over the theme's style over the measured defaults at
   /// [context], with every color but the focus and hover colors and every
-  /// text style set.
+  /// text style set; [wheels] stays as the two styles give it, for the
+  /// wheels to resolve over the theme's [GlassPickerStyle].
   ///
   /// The defaults follow the ambient brightness and Increase Contrast; an
   /// accent without a today fill of its own lends the today fill its color
@@ -136,68 +135,63 @@ extension GlassDatePickerStyleInternal on GlassDatePickerStyle {
     BuildContext context,
     GlassDatePickerStyle? style,
   ) {
+    final colors = GlassTheme.colorsOf(context);
     final look = GlassTheme.resolveStyle(
       context,
       style,
-      const GlassDatePickerStyle(),
+      GlassDatePickerStyle(
+        labelColor: GlassDynamicColor.plain(colors.label),
+        labelFillColor: GlassDynamicColor.plain(
+          GlassDynamicColor.resolve(GlassColors.tertiarySystemFill, context),
+        ),
+        weekdayColor: GlassDynamicColor.plain(colors.secondaryLabel),
+        unavailableDayTextColor: colors.quaternaryLabel,
+        titleTextStyle: GlassTheme.textStyleOf(
+          context,
+          titleRole,
+        ).merge(_title),
+        dayTextStyle: GlassTheme.textStyleOf(context, dayRole).merge(_day),
+        selectedDayTextStyle: GlassTheme.textStyleOf(
+          context,
+          dayRole,
+        ).merge(_daySelected),
+        labelTextStyle: GlassTheme.textStyleOf(
+          context,
+          labelRole,
+        ).merge(_compact),
+      ),
     );
-    Color? resolved(Color? color) =>
+    Color resolved(Color color) => GlassDynamicColor.resolve(color, context);
+    Color? maybeResolved(Color? color) =>
         GlassDynamicColor.maybeResolve(color, context);
-    Color system(GlassDynamicColor color) =>
-        GlassDynamicColor.plain(GlassDynamicColor.resolve(color, context));
     final accent = GlassDynamicColor.plain(
       GlassTheme.tintOf(context, color: look.accentColor),
     );
-    final colors = GlassTheme.colorsOf(context);
-    final labelColor =
-        resolved(look.labelColor) ?? GlassDynamicColor.plain(colors.label);
-    final weekdayColor =
-        resolved(look.weekdayColor) ??
-        GlassDynamicColor.plain(colors.secondaryLabel);
+    final labelColor = resolved(look.labelColor!);
+    final weekdayColor = resolved(look.weekdayColor!);
     return GlassDatePickerStyle(
-      labelFillColor:
-          resolved(look.labelFillColor) ??
-          system(GlassColors.tertiarySystemFill),
+      labelFillColor: resolved(look.labelFillColor!),
       labelColor: labelColor,
       accentColor: accent,
       weekdayColor: weekdayColor,
       todayFillColor:
-          resolved(look.todayFillColor) ??
+          maybeResolved(look.todayFillColor) ??
           accent.withValues(alpha: _todayFillAlpha),
       selectedDayTextColor:
-          resolved(look.selectedDayTextColor) ??
+          maybeResolved(look.selectedDayTextColor) ??
           GlassTheme.contentColorOf(context)(labelColor),
-      unavailableDayTextColor:
-          resolved(look.unavailableDayTextColor) ?? colors.quaternaryLabel,
-      wheelBandColor:
-          resolved(look.wheelBandColor) ??
-          system(GlassColors.quaternarySystemFill),
-      focusColor: resolved(look.focusColor),
-      hoverColor: resolved(look.hoverColor),
-      titleTextStyle: GlassTheme.textStyleOf(
-        context,
-        titleRole,
-      ).merge(_title).merge(look.titleTextStyle),
+      unavailableDayTextColor: resolved(look.unavailableDayTextColor!),
+      focusColor: maybeResolved(look.focusColor),
+      hoverColor: maybeResolved(look.hoverColor),
+      titleTextStyle: look.titleTextStyle,
       weekdayTextStyle: GlassTheme.textStyleOf(context, weekdayRole)
           .merge(_weekday)
           .copyWith(color: weekdayColor)
           .merge(look.weekdayTextStyle),
-      dayTextStyle: GlassTheme.textStyleOf(
-        context,
-        dayRole,
-      ).merge(_day).merge(look.dayTextStyle),
-      selectedDayTextStyle: GlassTheme.textStyleOf(
-        context,
-        dayRole,
-      ).merge(_daySelected).merge(look.selectedDayTextStyle),
-      labelTextStyle: GlassTheme.textStyleOf(
-        context,
-        labelRole,
-      ).merge(_compact).merge(look.labelTextStyle),
-      wheelTextStyle: TextStyle(
-        fontSize: WheelLook.titleSize,
-        color: labelColor,
-      ).merge(look.wheelTextStyle),
+      dayTextStyle: look.dayTextStyle,
+      selectedDayTextStyle: look.selectedDayTextStyle,
+      labelTextStyle: look.labelTextStyle,
+      wheels: look.wheels,
     );
   }
 }

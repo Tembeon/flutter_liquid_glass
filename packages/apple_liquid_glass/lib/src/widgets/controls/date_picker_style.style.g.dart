@@ -19,7 +19,6 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
           self.selectedDayTextColor ?? other.selectedDayTextColor,
       unavailableDayTextColor:
           self.unavailableDayTextColor ?? other.unavailableDayTextColor,
-      wheelBandColor: self.wheelBandColor ?? other.wheelBandColor,
       focusColor: self.focusColor ?? other.focusColor,
       hoverColor: self.hoverColor ?? other.hoverColor,
       titleTextStyle:
@@ -36,9 +35,7 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
       labelTextStyle:
           other.labelTextStyle?.merge(self.labelTextStyle) ??
           self.labelTextStyle,
-      wheelTextStyle:
-          other.wheelTextStyle?.merge(self.wheelTextStyle) ??
-          self.wheelTextStyle,
+      wheels: self.wheels?.merge(other.wheels) ?? other.wheels,
     );
   }
 
@@ -51,7 +48,6 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
     Color? todayFillColor,
     Color? selectedDayTextColor,
     Color? unavailableDayTextColor,
-    Color? wheelBandColor,
     Color? focusColor,
     Color? hoverColor,
     TextStyle? titleTextStyle,
@@ -59,7 +55,7 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
     TextStyle? dayTextStyle,
     TextStyle? selectedDayTextStyle,
     TextStyle? labelTextStyle,
-    TextStyle? wheelTextStyle,
+    GlassPickerStyle? wheels,
   }) {
     final self = _self;
     return GlassDatePickerStyle(
@@ -71,7 +67,6 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
       selectedDayTextColor: selectedDayTextColor ?? self.selectedDayTextColor,
       unavailableDayTextColor:
           unavailableDayTextColor ?? self.unavailableDayTextColor,
-      wheelBandColor: wheelBandColor ?? self.wheelBandColor,
       focusColor: focusColor ?? self.focusColor,
       hoverColor: hoverColor ?? self.hoverColor,
       titleTextStyle: titleTextStyle ?? self.titleTextStyle,
@@ -79,7 +74,7 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
       dayTextStyle: dayTextStyle ?? self.dayTextStyle,
       selectedDayTextStyle: selectedDayTextStyle ?? self.selectedDayTextStyle,
       labelTextStyle: labelTextStyle ?? self.labelTextStyle,
-      wheelTextStyle: wheelTextStyle ?? self.wheelTextStyle,
+      wheels: wheels ?? self.wheels,
     );
   }
 
@@ -119,11 +114,6 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
         other.unavailableDayTextColor,
         t,
       ),
-      wheelBandColor: GlassDynamicColor.lerp(
-        self.wheelBandColor,
-        other.wheelBandColor,
-        t,
-      ),
       focusColor: GlassDynamicColor.lerp(self.focusColor, other.focusColor, t),
       hoverColor: GlassDynamicColor.lerp(self.hoverColor, other.hoverColor, t),
       titleTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
@@ -151,11 +141,7 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
         other.labelTextStyle,
         t,
       ),
-      wheelTextStyle: GlassStyle.lerpNullable(TextStyle.lerp)(
-        self.wheelTextStyle,
-        other.wheelTextStyle,
-        t,
-      ),
+      wheels: GlassStyle.lerpStyle(self.wheels, other.wheels, t),
     );
   }
 
@@ -171,7 +157,6 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
         other.todayFillColor == self.todayFillColor &&
         other.selectedDayTextColor == self.selectedDayTextColor &&
         other.unavailableDayTextColor == self.unavailableDayTextColor &&
-        other.wheelBandColor == self.wheelBandColor &&
         other.focusColor == self.focusColor &&
         other.hoverColor == self.hoverColor &&
         other.titleTextStyle == self.titleTextStyle &&
@@ -179,7 +164,7 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
         other.dayTextStyle == self.dayTextStyle &&
         other.selectedDayTextStyle == self.selectedDayTextStyle &&
         other.labelTextStyle == self.labelTextStyle &&
-        other.wheelTextStyle == self.wheelTextStyle;
+        other.wheels == self.wheels;
   }
 
   @override
@@ -193,7 +178,6 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
       self.todayFillColor,
       self.selectedDayTextColor,
       self.unavailableDayTextColor,
-      self.wheelBandColor,
       self.focusColor,
       self.hoverColor,
       self.titleTextStyle,
@@ -201,7 +185,7 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
       self.dayTextStyle,
       self.selectedDayTextStyle,
       self.labelTextStyle,
-      self.wheelTextStyle,
+      self.wheels,
     );
   }
 
@@ -260,13 +244,6 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
     );
     properties.add(
       DiagnosticsProperty<Color>(
-        'wheelBandColor',
-        self.wheelBandColor,
-        defaultValue: null,
-      ),
-    );
-    properties.add(
-      DiagnosticsProperty<Color>(
         'focusColor',
         self.focusColor,
         defaultValue: null,
@@ -315,9 +292,9 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
       ),
     );
     properties.add(
-      DiagnosticsProperty<TextStyle>(
-        'wheelTextStyle',
-        self.wheelTextStyle,
+      DiagnosticsProperty<GlassPickerStyle>(
+        'wheels',
+        self.wheels,
         defaultValue: null,
       ),
     );
