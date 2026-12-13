@@ -196,6 +196,28 @@ void main() {
       }
       expect(away.progress, 1);
     });
+
+    test('a drag whose first frame does not move the content, held back to '
+        'the top, leaves the bar minimized', () {
+      final away = ScrollAway();
+      _drag(away, 100);
+      away.endDrag(decelerates: false);
+      away.beginDrag();
+      away.scroll(100, min: 0, max: 2000, tracking: true);
+      for (var y = 80.0; y >= -60; y -= 20) {
+        away.scroll(y, min: 0, max: 2000, tracking: true);
+      }
+      expect(away.progress, 1);
+    });
+
+    test('a frame that does not move the content leaves an expanded bar '
+        'unhinted', () {
+      final away = ScrollAway();
+      away.last = 300;
+      away.beginDrag();
+      away.scroll(300, min: 0, max: 2000, tracking: true);
+      expect(away.progress, 0);
+    });
   });
 
   group('TabBarMinimizeMotion', () {

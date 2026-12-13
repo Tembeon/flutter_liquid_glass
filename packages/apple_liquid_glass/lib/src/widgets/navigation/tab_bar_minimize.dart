@@ -255,14 +255,17 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
       case MotionScrollPhase.programmatic || MotionScrollPhase.idle:
         if (previous == MotionScrollPhase.decelerating) {
           // A glide that stops at an end, as a clamped fling does, reaches
-          // it in the frame it stops in, bound for where it was going.
-          away.scroll(
-            away.last ?? offset,
-            min: min,
-            max: max,
-            tracking: false,
-            position: offset,
-          );
+          // it in the frame it stops in, bound for where it was going; one
+          // the app takes over arrives nowhere.
+          if (phase == MotionScrollPhase.idle) {
+            away.scroll(
+              away.last ?? offset,
+              min: min,
+              max: max,
+              tracking: false,
+              position: offset,
+            );
+          }
           away.endDeceleration();
         }
         away.last = offset;

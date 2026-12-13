@@ -286,7 +286,7 @@ class ScrollAway({
       const range =
           TabBarMinimizeTuning.minimumRangeFactor *
           (threshold + TabBarMinimizeTuning.activeDistance);
-      if (acc < threshold || max - min < range) return;
+      if (acc <= threshold || max - min < range) return;
       _state = _State.active;
       _startProgress = _progress;
       excess = acc - threshold > 0 ? acc - threshold : 0;
