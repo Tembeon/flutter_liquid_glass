@@ -57,7 +57,10 @@ final class const GlassSwipeAction({
   /// While the answer is pending the row stands where the action left it,
   /// open or swept off by a full swipe, and takes no swipe, tap or close.
   /// True runs [onPressed]: a tapped row then closes, a swept row stays
-  /// swept for the app to remove. False brings the row back closed.
+  /// swept for the app to remove. False brings the row back closed, and so
+  /// does an error, which goes to [FlutterError.reportError]. A drag another
+  /// finger has in flight as it starts ends there, and the row settles as a
+  /// release with no speed leaves it.
   ///
   /// Flutter: `Dismissible.confirmDismiss`. UIKit: the handler's
   /// `completionHandler(actionPerformed)`. NEAR: how UIKit's list returns a
@@ -156,7 +159,9 @@ final class const GlassSwipeActionDetails({
 /// It notifies its listeners as [openSide] changes: when a swipe starts to
 /// open the row or [open] runs, and when a close begins (a tap away, a
 /// scroll, another row of its [SwipeGroup], [close], a release that closes)
-/// or a full swipe performs.
+/// or a full swipe performs. A row taking the controller or letting go of
+/// it changes [openSide] too; as that happens while the tree builds or
+/// unmounts, the controller notifies after the frame.
 ///
 /// The newest row given the controller holds it, and a row lets go of it
 /// only while it still holds it, as `MenuController` does with its anchors;
@@ -170,6 +175,13 @@ class GlassSwipeActionsController() extends ChangeNotifier {
   this;
 
   _RawGlassSwipeActionsState? _row;
+
+  // The side the listeners last heard.
+  GlassSwipeSide? _heard;
+
+  bool _scheduled = false;
+
+  bool _disposed = false;
 
   /// The side whose actions show, or null while the row is closed or
   /// closing, or while no row holds the controller.
@@ -192,11 +204,40 @@ class GlassSwipeActionsController() extends ChangeNotifier {
   /// controller or an action's confirm is pending.
   void close() => _row?._close();
 
-  void _detach(_RawGlassSwipeActionsState row) {
-    if (identical(_row, row)) _row = null;
+  void _hold(_RawGlassSwipeActionsState row) {
+    _row = row;
+    _changedAfterFrame();
   }
 
-  void _changed() => notifyListeners();
+  void _detach(_RawGlassSwipeActionsState row) {
+    if (!identical(_row, row)) return;
+    _row = null;
+    _changedAfterFrame();
+  }
+
+  void _changedAfterFrame() {
+    if (_scheduled || openSide == _heard) return;
+    _scheduled = true;
+    final binding = WidgetsBinding.instance;
+    // After the frame: a report; rows take and let go of the controller while
+    // the tree builds or unmounts, where a listener's setState throws.
+    binding.addPostFrameCallback((_) {
+      _scheduled = false;
+      if (!_disposed && openSide != _heard) _changed();
+    });
+    binding.ensureVisualUpdate();
+  }
+
+  void _changed() {
+    _heard = openSide;
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
 }
 
 /// A row that a finger swipes sideways to show its actions, with the
@@ -411,7 +452,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   @override
   void initState() {
     super.initState();
-    widget.controller?._row = this;
+    widget.controller?._hold(this);
   }
 
   @override
@@ -419,7 +460,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     super.didUpdateWidget(oldWidget);
     if (!identical(widget.controller, oldWidget.controller)) {
       oldWidget.controller?._detach(this);
-      widget.controller?._row = this;
+      widget.controller?._hold(this);
     }
   }
 
@@ -510,6 +551,11 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     );
     switch (result.release) {
       case SwipeRelease.performs:
+        // A leading full swipe springs the row home as it performs.
+        if (result.leading) {
+          _group?.closed(this);
+          _report(null);
+        }
         _act(actions.first, swept: true);
       case SwipeRelease.closes:
         _group?.closed(this);
@@ -535,7 +581,22 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       return;
     }
     _pending = true;
+    _letGo();
     unawaited(_confirmed(action, confirm, swept: swept));
+  }
+
+  // A pending confirm holds the row: another finger's drag in flight ends,
+  // and the row settles as a release with no speed and no commit leaves it.
+  void _letGo() {
+    if (!_dragging) return;
+    _dragging = false;
+    final t = _motion.clock.now;
+    _motion.grab(t);
+    final result = _motion.release(t, 0, canPerform: false);
+    if (result.release == SwipeRelease.closes) {
+      _group?.closed(this);
+      _report(null);
+    }
   }
 
   Future<void> _confirmed(
@@ -543,9 +604,20 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     Future<bool> Function() confirm, {
     required bool swept,
   }) async {
-    final bool yes;
+    var yes = false;
     try {
       yes = await confirm();
+    } on Object catch (error, stack) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stack,
+          library: 'apple_liquid_glass',
+          context: ErrorDescription(
+            "while asking a GlassSwipeAction's confirm",
+          ),
+        ),
+      );
     } finally {
       _pending = false;
     }
