@@ -4947,6 +4947,7 @@ class GlassSwipeActionsController extends ChangeNotifier
   void close()
   void open([GlassSwipeSide side = ...])
   GlassSwipeSide? get openSide
+  overrides: dispose
 class GlassSwipeActionsStyle extends GlassStyle<GlassSwipeActionsStyle>
   const GlassSwipeActionsStyle({
     Color? swipedColor,

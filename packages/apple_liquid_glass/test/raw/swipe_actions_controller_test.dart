@@ -22,6 +22,7 @@ Widget _row(
   List<String> log, {
   GlassSwipeActionsController? controller,
   Future<bool> Function()? confirm,
+  Future<bool> Function()? leadingConfirm,
   bool withLeading = true,
 }) => RawGlassSwipeActions(
   key: ValueKey(name),
@@ -36,7 +37,11 @@ Widget _row(
   ],
   leading: [
     if (withLeading)
-      GlassSwipeAction(title: 'L', onPressed: () => log.add('$name L')),
+      GlassSwipeAction(
+        title: 'L',
+        confirm: leadingConfirm,
+        onPressed: () => log.add('$name L'),
+      ),
   ],
   actionBuilder: (context, details) => SizedBox(
     width: _actionWidth,
@@ -86,6 +91,41 @@ List<GlassSwipeSide?> _heard(GlassSwipeActionsController controller) {
   final heard = <GlassSwipeSide?>[];
   controller.addListener(() => heard.add(controller.openSide));
   return heard;
+}
+
+Widget _listening(
+  GlassSwipeActionsController controller,
+  List<Widget> rows,
+) => ListenableBuilder(
+  listenable: controller,
+  builder: (context, _) => Column(
+    children: [Text('side ${controller.openSide?.name}'), ...rows],
+  ),
+);
+
+class const _Owner({required final List<String> log}) extends StatefulWidget {
+  @override
+  State<_Owner> createState() => _OwnerState();
+}
+
+class _OwnerState() extends State<_Owner> {
+  final _controller = GlassSwipeActionsController();
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.addListener(() {});
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      _row('row', widget.log, controller: _controller);
 }
 
 void main() {
@@ -374,5 +414,228 @@ void main() {
     await _settle(tester);
     expect(log, ['row A']);
     expect(tester.takeException(), isNull);
+  });
+
+  group('the controller hears its open side change with its holder', () {
+    testWidgets('an open row that goes: after the frame, so a listener '
+        'that rebuilds on it throws nothing', (tester) async {
+      final log = <String>[];
+      final controller = _controller();
+      final heard = _heard(controller);
+      await tester.pumpWidget(
+        _app(
+          _listening(controller, [_row('row', log, controller: controller)]),
+        ),
+      );
+      await _swipe(tester, 'row', -_open);
+      expect(find.text('side trailing'), findsOneWidget);
+      await tester.pumpWidget(_app(_listening(controller, const [])));
+      expect(heard, [GlassSwipeSide.trailing, null]);
+      await tester.pump();
+      expect(find.text('side null'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a newer row that takes it from an open one', (tester) async {
+      final log = <String>[];
+      final controller = _controller();
+      final heard = _heard(controller);
+      await tester.pumpWidget(
+        _app(
+          _listening(controller, [_row('first', log, controller: controller)]),
+        ),
+      );
+      await _swipe(tester, 'first', -_open);
+      await tester.pumpWidget(
+        _app(
+          _listening(controller, [
+            _row('first', log, controller: controller),
+            _row('second', log, controller: controller),
+          ]),
+        ),
+      );
+      expect(_left(tester, 'first'), closeTo(-_strip, 0.5));
+      expect(controller.openSide, isNull);
+      expect(heard, [GlassSwipeSide.trailing, null]);
+      await tester.pump();
+      expect(find.text('side null'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('an open row given another controller: the old one hears '
+        "none, the new one the row's side", (tester) async {
+      final log = <String>[];
+      final old = _controller();
+      final next = _controller();
+      final heardOld = _heard(old);
+      final heardNext = _heard(next);
+      await tester.pumpWidget(_app(_row('row', log, controller: old)));
+      await _swipe(tester, 'row', -_open);
+      await tester.pumpWidget(_app(_row('row', log, controller: next)));
+      expect(old.openSide, isNull);
+      expect(next.openSide, GlassSwipeSide.trailing);
+      expect(heardOld, [GlassSwipeSide.trailing, null]);
+      expect(heardNext, [GlassSwipeSide.trailing]);
+      next.close();
+      await _settle(tester);
+      expect(heardNext, [GlassSwipeSide.trailing, null]);
+    });
+
+    testWidgets('a controller its owner disposes as its open row goes is '
+        'not told after', (tester) async {
+      final log = <String>[];
+      await tester.pumpWidget(_app(_Owner(log: log)));
+      await _swipe(tester, 'row', -_open);
+      await tester.pumpWidget(_app(const SizedBox()));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  testWidgets('a leading full swipe whose confirm is pending reports the row '
+      'closed as it springs home, and the answer adds nothing', (tester) async {
+    final log = <String>[];
+    final controller = _controller();
+    final heard = _heard(controller);
+    final answer = Completer<bool>();
+    await tester.pumpWidget(
+      _app(
+        _row(
+          'row',
+          log,
+          controller: controller,
+          leadingConfirm: () => answer.future,
+        ),
+      ),
+    );
+    await _swipe(tester, 'row', 350);
+    expect(_left(tester, 'row'), closeTo(0, 0.5));
+    expect(log, isEmpty);
+    expect(controller.openSide, isNull);
+    expect(heard, [GlassSwipeSide.leading, null]);
+    answer.complete(true);
+    await _settle(tester);
+    expect(log, ['row L']);
+    expect(heard, [GlassSwipeSide.leading, null]);
+  });
+
+  testWidgets('a confirm that throws is reported and closes the row, running '
+      'nothing, also where it throws at once or after the row went', (
+    tester,
+  ) async {
+    final log = <String>[];
+    final controller = _controller();
+    final reported = <FlutterErrorDetails>[];
+    final seen = <(double, GlassSwipeSide?)>[];
+    void see() => seen.add((_left(tester, 'row'), controller.openSide));
+    final onError = FlutterError.onError;
+    FlutterError.onError = reported.add;
+    try {
+      final answer = Completer<bool>();
+      await tester.pumpWidget(
+        _app(
+          _row(
+            'row',
+            log,
+            controller: controller,
+            confirm: () => answer.future,
+          ),
+        ),
+      );
+      await _swipe(tester, 'row', -350);
+      see();
+      answer.completeError(StateError('offline'));
+      await _settle(tester);
+      see();
+
+      await tester.pumpWidget(
+        _app(
+          _row(
+            'row',
+            log,
+            controller: controller,
+            confirm: () => throw StateError('at once'),
+          ),
+        ),
+      );
+      await _swipe(tester, 'row', -_open);
+      await tester.tap(find.text('row trailing 0'));
+      await _settle(tester);
+      see();
+
+      final late = Completer<bool>();
+      await tester.pumpWidget(
+        _app(_row('row', log, confirm: () => late.future)),
+      );
+      await _swipe(tester, 'row', -_open);
+      await tester.tap(find.text('row trailing 0'));
+      await tester.pumpWidget(_app(const SizedBox()));
+      late.completeError(StateError('late'));
+      await _settle(tester);
+    } finally {
+      FlutterError.onError = onError;
+    }
+    expect(seen, [
+      (-_width, GlassSwipeSide.trailing),
+      (0.0, null),
+      (0.0, null),
+    ]);
+    expect(log, isEmpty);
+    expect(
+      [for (final details in reported) details.exceptionAsString()],
+      [
+        'Bad state: offline',
+        'Bad state: at once',
+        'Bad state: late',
+      ],
+    );
+    expect([
+      for (final details in reported) details.library,
+    ], everyElement('apple_liquid_glass'));
+  });
+
+  testWidgets("an action's confirm that starts while another finger drags "
+      'the row ends the drag: the row settles open and its release performs '
+      'nothing', (tester) async {
+    final log = <String>[];
+    var asked = 0;
+    final controller = _controller();
+    final answer = Completer<bool>();
+    await tester.pumpWidget(
+      _app(
+        _row(
+          'row',
+          log,
+          controller: controller,
+          confirm: () {
+            asked++;
+            return answer.future;
+          },
+        ),
+      ),
+    );
+    await _swipe(tester, 'row', -_open);
+    final finger = await tester.startGesture(const Offset(100, 22));
+    for (var i = 0; i < 3; i++) {
+      await finger.moveBy(const Offset(-20, 0));
+      await tester.pump(_frame);
+    }
+    await tester.tap(find.text('row trailing 0'));
+    for (var i = 0; i < 5; i++) {
+      await finger.moveBy(const Offset(-40, 0));
+      await tester.pump(_frame);
+    }
+    await finger.up();
+    await _settle(tester);
+    expect(asked, 1);
+    expect(_left(tester, 'row'), closeTo(-_strip, 0.5));
+    expect(controller.openSide, GlassSwipeSide.trailing);
+    expect(log, isEmpty);
+
+    answer.complete(true);
+    await _settle(tester);
+    expect(log, ['row A']);
+    expect(_left(tester, 'row'), closeTo(0, 0.5));
+    expect(controller.openSide, isNull);
   });
 }
