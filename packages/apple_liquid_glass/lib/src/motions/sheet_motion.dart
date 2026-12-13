@@ -658,7 +658,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
       layout.size.width,
       fullHeight: layout.fullHeight,
       index: raised == last.keyboardOverSheet > 0 ? null : index,
-      spring: keyboardMoved && keyboardSprings ? keyboardSpring : null,
+      keyboardSprings: keyboardMoved && keyboardSprings,
       atOnce: keyboardMoved && !keyboardSprings,
     );
   }
@@ -668,15 +668,15 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// without reporting it through `onDetentChanged`: the detent a keyboard
   /// raises the sheet to is not a selection.
   ///
-  /// The sheet moves there on [spring], the sheet's own where null, or
-  /// [atOnce].
+  /// The sheet moves there on its own spring, on [keyboardSpring] where
+  /// [keyboardSprings], or [atOnce].
   void relayout(
     double t,
     List<double> heights,
     double width, {
     double? fullHeight,
     int? index,
-    Spring? spring,
+    bool keyboardSprings = false,
     bool atOnce = false,
   }) {
     advance(t);
@@ -685,7 +685,12 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     _fullHeight = fullHeight ?? heights.last;
     _index = (index ?? _index).clamp(0, heights.length - 1);
     if (_dragFrom == null) {
-      _transition(t, _index, spring: spring, atOnce: atOnce);
+      _transition(
+        t,
+        _index,
+        spring: keyboardSprings ? keyboardSpring : null,
+        atOnce: atOnce,
+      );
     }
   }
 

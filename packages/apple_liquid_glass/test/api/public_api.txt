@@ -9657,7 +9657,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack
     double width, {
     double? fullHeight,
     int? index,
-    Spring? spring,
+    bool keyboardSprings = ...,
     bool atOnce = ...,
   })
   double get scale
