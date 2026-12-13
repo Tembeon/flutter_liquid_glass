@@ -14,6 +14,14 @@ const _allowed = {
   'GlassMenuMotionStyle.highlight',
   'GlassMenuMotionStyle.open',
   'GlassMenuMotionStyle.submenu',
+  // The app's own springs for a sheet, over the measured law the sheet
+  // keeps in its tuning, and the law that takes them.
+  'GlassSheetMotionStyle.GlassSheetMotionStyle',
+  'GlassSheetMotionStyle.copyWith',
+  'GlassSheetMotionStyle.flingSpring',
+  'GlassSheetMotionStyle.spring',
+  'SheetMotion.SheetMotion',
+  'SheetMotion.SheetMotion.presented',
   // The app's own choice of spring for its theme change.
   'GlassScope.GlassScope',
   'GlassScope.themeSpring',

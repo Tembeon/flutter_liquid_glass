@@ -421,6 +421,33 @@ void main() {
     }
   });
 
+  // A clear full-screen page leaves the page below painting under it, as
+  // UIKit's overFullScreen leaves the presenter in the window.
+  testWidgets('a page under a clear full-screen page costs what '
+      'test/cost.txt says', (tester) async {
+    final worst = _Worst()..listen();
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final navigator = GlobalKey<NavigatorState>();
+    try {
+      usePhone(tester);
+      await tester.pumpWidget(_sceneApp(navigator, _tabPage(scroll)));
+      await settle(tester);
+      worst.take();
+      showGlassFullScreen<void>(
+        navigator.currentContext!,
+        opaque: false,
+        builder: (context) => const Center(child: Text('Over')),
+      ).ignore();
+      await settle(tester);
+      _measured['scene.page under clear full screen'] = worst.take();
+    } finally {
+      worst.stop();
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+    }
+  });
+
   // The cards of a list on a sheet's glass fill with what lies under them
   // through a color matrix, and a pressed row's highlight too.
   testWidgets('a list on a sheet costs what test/cost.txt says at rest, '

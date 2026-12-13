@@ -306,7 +306,11 @@ class FrameCadenceScope extends StatefulWidget
   final Widget child
   overrides: createState
 final class FullScreenMotion extends PresentedProgress
-  FullScreenMotion({required double height, MotionClock? clock})
+  FullScreenMotion({
+    required double height,
+    MotionAnimation? openAnimation,
+    MotionClock? clock,
+  })
   overrides: needsFullFrameRate
 final class Glass
   const Glass.clear({Color? tint})
@@ -1969,6 +1973,15 @@ final class GlassFrame
   final Color? tint
   final double tintAmount
   overrides: ==, hashCode
+abstract class GlassFullScreenTransition
+  const GlassFullScreenTransition()
+  MotionAnimation? get animation
+  abstract Widget build(
+    BuildContext context,
+    FullScreenMotion motion,
+    Widget page,
+  )
+  static const GlassFullScreenTransition coverVertical
 class GlassGroup extends StatefulWidget
   const GlassGroup({required Widget child, GlassMerge merge = ..., Key? key})
   final Widget child
@@ -4528,6 +4541,30 @@ final class GlassSheetGrabberDetails
   final List<GlassSheetDetent> detents
   final bool shown
   final GlassSheetStyle style
+class GlassSheetMotionStyle with Diagnosticable
+  const GlassSheetMotionStyle({
+    Spring? spring,
+    Spring? flingSpring,
+    Projection? release,
+    double? flingVelocity,
+  })
+  GlassSheetMotionStyle copyWith({
+    Spring? spring,
+    Spring? flingSpring,
+    Projection? release,
+    double? flingVelocity,
+  })
+  final Spring? flingSpring
+  final double? flingVelocity
+  static GlassSheetMotionStyle? lerp(
+    GlassSheetMotionStyle? a,
+    GlassSheetMotionStyle? b,
+    double t,
+  )
+  GlassSheetMotionStyle merge(GlassSheetMotionStyle? other)
+  final Projection? release
+  final Spring? spring
+  overrides: ==, debugFillProperties, hashCode
 enum GlassSheetPlacement
   automatic,
   leading,
@@ -4545,6 +4582,7 @@ class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
     Size? formSize,
     Widget Function(BuildContext, GlassSheetBackgroundDetails)? backgroundBuilder,
     Widget Function(BuildContext, GlassSheetGrabberDetails)? grabberBuilder,
+    GlassSheetMotionStyle? motion,
   })
   final Widget Function(BuildContext, GlassSheetBackgroundDetails)? backgroundBuilder
   final Color? backgroundColor
@@ -4556,11 +4594,13 @@ class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
     Size? formSize,
     Widget Function(BuildContext, GlassSheetBackgroundDetails)? backgroundBuilder,
     Widget Function(BuildContext, GlassSheetGrabberDetails)? grabberBuilder,
+    GlassSheetMotionStyle? motion,
   })
   final double? cornerRadius
   final Color? dragHandleColor
   final Size? formSize
   final Widget Function(BuildContext, GlassSheetGrabberDetails)? grabberBuilder
+  final GlassSheetMotionStyle? motion
   final TextStyle? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
 enum GlassSizeClass
@@ -10158,6 +10198,10 @@ final class SheetMotion extends Motion with Presented, PredictiveBack
     bool scalesOnTouch = ...,
     double inset = ...,
     double? displayRadius,
+    Spring? spring,
+    Spring? flingSpring,
+    Projection? release,
+    double? flingVelocity,
     MotionClock? clock,
   })
   SheetMotion.presented({
@@ -10165,6 +10209,10 @@ final class SheetMotion extends Motion with Presented, PredictiveBack
     bool scalesOnTouch = ...,
     double inset = ...,
     double? displayRadius,
+    Spring? spring,
+    Spring? flingSpring,
+    Projection? release,
+    double? flingVelocity,
     MotionClock? clock,
   })
   void animateTo(double t, int index)
@@ -10918,6 +10966,8 @@ PresentationPageRoute<T> glassFullScreenRoute<T>({
   required Widget Function(BuildContext) builder,
   String? semanticLabel,
   bool isDismissible = ...,
+  bool opaque = ...,
+  GlassFullScreenTransition transition = ...,
   void Function()? onDismissAttempt,
   void Function()? onDismissed,
   RouteSettings? routeSettings,
@@ -11065,6 +11115,8 @@ Future<T?> showGlassFullScreen<T>(
   required Widget Function(BuildContext) builder,
   String? semanticLabel,
   bool isDismissible = ...,
+  bool opaque = ...,
+  GlassFullScreenTransition transition = ...,
   void Function()? onDismissAttempt,
   void Function()? onDismissed,
   RouteSettings? routeSettings,
@@ -12020,6 +12072,7 @@ class GlassDatePickerStyle (see package:apple_liquid_glass/apple_liquid_glass.da
 class GlassDatePickerTitleLabel (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassEditMenu (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassFloatingTabBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassFullScreenTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassKeyboardBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassKeyboardGuide (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListAccessory (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12119,6 +12172,7 @@ class GlassSheetController (see package:apple_liquid_glass/apple_liquid_glass.da
 class GlassSheetGrabber (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassSheetGrabberBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetGrabberDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSheetMotionStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassSheetPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassSheetSizing (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)

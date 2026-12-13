@@ -139,6 +139,7 @@ scene.page box scrolled 12 3 4 0 20
 scene.page rest 6 2 6 4 42
 scene.page safe area bar scrolled 12 3 9 0 27
 scene.page scrolled 12 3 10 0 24
+scene.page under clear full screen 6 2 0 2 42
 scene.sheet list pressed 12 10 3 1 19
 scene.sheet list rest 11 9 3 2 18
 scene.sheet list scrolled 11 9 0 0 0

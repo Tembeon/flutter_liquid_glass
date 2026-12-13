@@ -147,6 +147,7 @@ GlassEnvironmentOverride
 GlassFloatingTabBar
 GlassFormFactor
 GlassFrame
+GlassFullScreenTransition
 GlassGroup
 GlassGroupDetails
 GlassHighlight
@@ -336,6 +337,7 @@ GlassSheetDetentResolver
 GlassSheetGrabber
 GlassSheetGrabberBuilder
 GlassSheetGrabberDetails
+GlassSheetMotionStyle
 GlassSheetPlacement
 GlassSheetSizing
 GlassSheetStyle
