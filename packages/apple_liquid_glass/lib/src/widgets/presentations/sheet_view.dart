@@ -154,6 +154,7 @@ class _SheetViewState()
   // The keyboard in this frame, which the content's insets read.
   double _liveKeyboard = 0;
   double _restKeyboard = 0;
+  double _keyboardCover = 0;
   // A sheet stacked on this one, and what of it this one follows.
   _SheetViewState? _child;
   MotionSelection<Object?>? _childFrames;
@@ -354,6 +355,24 @@ class _SheetViewState()
   void _stepped() {
     _deliver();
     _publish();
+    if (_placement.form && _coverOf(widget.motion) != _keyboardCover) {
+      setState(() {});
+    }
+  }
+
+  // How much of the content, in its own points, the keyboard covers. A
+  // card's frame springs on its own when the keyboard is announced, ahead
+  // of or behind the keyboard, so its content measures the keyboard
+  // against the frame drawn in this frame, not the rest the frame heads to.
+  double _coverOf(SheetMotion motion) {
+    final layout = motion.lastLayout;
+    if (!_placement.form || layout == null) {
+      return motion.keyboardOver(_liveKeyboard);
+    }
+    final drawn = motion.visibleRect(layout.size.height);
+    if (drawn.height <= 0) return 0;
+    final over = drawn.bottom - (layout.size.height - _liveKeyboard);
+    return over.clamp(0.0, drawn.height) * motion.height / drawn.height;
   }
 
   @override
@@ -917,7 +936,7 @@ class _SheetViewState()
       look.dragHandleColor ?? _Colors.grabber,
       context,
     );
-    final keyboard = widget.motion.keyboardOver(_liveKeyboard);
+    final keyboard = _keyboardCover = _coverOf(widget.motion);
     final inner = _sheetMedia(
       context,
       media,
