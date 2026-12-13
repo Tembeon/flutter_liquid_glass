@@ -4,6 +4,7 @@ import 'dart:ui' show Rect, Size, lerpDouble;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/motions/search_motion.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show EdgeInsetsDirectional;
 
 /// What a tab bar hosts beside its tabs, which decides how wide it lays
 /// out and where it stands in a wider box.
@@ -51,9 +52,11 @@ enum TabBarHost() {
 /// Metrics of another size move by the same measured laws: the lens rests
 /// on their buttons and lifts over them by iOS's points, the bar flexes as
 /// iOS flexes glass of its size, the minimized circle and the search tab
-/// morph between the rects these metrics give, and the springs are times.
+/// morph between the rects these metrics give, a tab's glyph, title and
+/// badge stand where these metrics place them, and the springs are times.
 /// The fixed distances of [TabBarLayout] (the lens's inset, the circle's
-/// gap, the accessory's height and gap, the least tab) stay iOS's.
+/// gap, the accessory's height and gap, the inline accessory's gap, the
+/// title's margin, the least tab) stay iOS's.
 ///
 /// Fidelity: a value from another source says so on itself.
 ///
@@ -132,6 +135,70 @@ final class const GlassTabBarMetrics({
   /// close button take together at the middle, or null for the width less
   /// 8 points at each side.
   required final double? searchFieldShare,
+
+  /// The height of a tab's title's bottom edge in the bar: a title in a
+  /// taller script grows upward from it.
+  ///
+  /// Read where a title stands under its glyph ([titlesBeside] false).
+  ///
+  /// Measured (tab-bar passport, "Spec - geometry and look").
+  final double titleBottom = 51,
+
+  /// How far a badge's leading edge stands inside its glyph's trailing edge.
+  ///
+  /// Read where a title stands under its glyph ([titlesBeside] false).
+  ///
+  /// Measured on the iOS 27.2 simulator (tab-bar passport, "Hiding, tabs,
+  /// prominence and badges, from UIKit").
+  final double badgeInset = 5,
+
+  /// How far a badge's top stands below its tab's button's top.
+  ///
+  /// Read where a title stands under its glyph ([titlesBeside] false).
+  ///
+  /// Measured on the iOS 27.2 simulator (tab-bar passport, "Hiding, tabs,
+  /// prominence and badges, from UIKit").
+  final double badgeDrop = 2,
+
+  /// How far the selected tab's badge stands inside its glyph's trailing
+  /// edge on the minimized circle.
+  ///
+  /// Measured on the iOS 27.2 simulator on the 48 point circle (tab-bar
+  /// passport, "Hiding, tabs, prominence and badges, from UIKit"); the wide
+  /// bar's 44 point circle is not measured and takes the same.
+  final double circleBadgeInset = 7,
+
+  /// How far the selected tab's badge's top stands below the minimized
+  /// circle's top.
+  ///
+  /// Measured on the iOS 27.2 simulator on the 48 point circle (tab-bar
+  /// passport, "Hiding, tabs, prominence and badges, from UIKit"); the wide
+  /// bar's 44 point circle is not measured and takes the same.
+  final double circleBadgeDrop = 2,
+
+  /// The space between a tab's glyph and the title beside it.
+  ///
+  /// Read where a title stands beside its glyph ([titlesBeside]).
+  ///
+  /// Measured on the iOS 27.2 simulator (tab-bar passport, "Landscape on
+  /// the iPhone").
+  final double besideGap = 8,
+
+  /// How far a badge's leading edge stands before the trailing edge of the
+  /// title beside its glyph; its top stands on the tab's button's.
+  ///
+  /// Read where a title stands beside its glyph ([titlesBeside]).
+  ///
+  /// Measured on the iOS 27.2 simulator (tab-bar passport, "Landscape on
+  /// the iPhone").
+  final double besideBadgeOverlap = 6,
+
+  /// The space between the bottom accessory's glass and its content, above
+  /// the bar and beside the minimized circle.
+  ///
+  /// Source not recorded.
+  final EdgeInsetsDirectional accessoryPadding =
+      const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8),
 }) {
   /// Describes a tab bar's geometry.
   this;
@@ -237,6 +304,14 @@ final class const GlassTabBarMetrics({
     double? inlineAccessoryHeight,
     double? searchFieldHeight,
     double? searchFieldShare,
+    double? titleBottom,
+    double? badgeInset,
+    double? badgeDrop,
+    double? circleBadgeInset,
+    double? circleBadgeDrop,
+    double? besideGap,
+    double? besideBadgeOverlap,
+    EdgeInsetsDirectional? accessoryPadding,
   }) => GlassTabBarMetrics(
     height: height ?? this.height,
     bottomInset: bottomInset ?? this.bottomInset,
@@ -257,6 +332,14 @@ final class const GlassTabBarMetrics({
     inlineAccessoryHeight: inlineAccessoryHeight ?? this.inlineAccessoryHeight,
     searchFieldHeight: searchFieldHeight ?? this.searchFieldHeight,
     searchFieldShare: searchFieldShare ?? this.searchFieldShare,
+    titleBottom: titleBottom ?? this.titleBottom,
+    badgeInset: badgeInset ?? this.badgeInset,
+    badgeDrop: badgeDrop ?? this.badgeDrop,
+    circleBadgeInset: circleBadgeInset ?? this.circleBadgeInset,
+    circleBadgeDrop: circleBadgeDrop ?? this.circleBadgeDrop,
+    besideGap: besideGap ?? this.besideGap,
+    besideBadgeOverlap: besideBadgeOverlap ?? this.besideBadgeOverlap,
+    accessoryPadding: accessoryPadding ?? this.accessoryPadding,
   );
 
   /// The metrics between [a] and [b] at [t]; a null end, the flags and a
@@ -298,6 +381,18 @@ final class const GlassTabBarMetrics({
       inlineAccessoryHeight: at((m) => m.inlineAccessoryHeight),
       searchFieldHeight: at((m) => m.searchFieldHeight),
       searchFieldShare: either((m) => m.searchFieldShare),
+      titleBottom: at((m) => m.titleBottom),
+      badgeInset: at((m) => m.badgeInset),
+      badgeDrop: at((m) => m.badgeDrop),
+      circleBadgeInset: at((m) => m.circleBadgeInset),
+      circleBadgeDrop: at((m) => m.circleBadgeDrop),
+      besideGap: at((m) => m.besideGap),
+      besideBadgeOverlap: at((m) => m.besideBadgeOverlap),
+      accessoryPadding: EdgeInsetsDirectional.lerp(
+        a.accessoryPadding,
+        b.accessoryPadding,
+        t,
+      )!,
     );
   }
 
@@ -321,6 +416,14 @@ final class const GlassTabBarMetrics({
     inlineAccessoryHeight,
     searchFieldHeight,
     searchFieldShare,
+    titleBottom,
+    badgeInset,
+    badgeDrop,
+    circleBadgeInset,
+    circleBadgeDrop,
+    besideGap,
+    besideBadgeOverlap,
+    accessoryPadding,
   ];
 
   @override
@@ -561,19 +664,16 @@ final class const TabBarLayout._({
   /// Measured (tab-bar passport, "Spec - geometry and look").
   static const double titleMargin = 21.72;
 
-  /// The space between a tab's glyph and the title beside it
-  /// ([GlassTabBarMetrics.titlesBeside]).
-  static const double besideGap = 8;
-
   /// Where the glyph of a tab whose title stands beside it
   /// ([GlassTabBarMetrics.titlesBeside]) centers across a slot [slotWidth]
   /// wide, from the slot's left edge.
   ///
-  /// The glyph and its title, [natural] wide together with [besideGap]
-  /// between them, center in the slot as one, no wider than the slot less
-  /// its outset; the glyph, [glyphWidth] wide, stands at their leading end,
-  /// the right one when [rtl]. The tab places its glyph here, and a bar
-  /// collapsing into its circle starts the selected glyph's travel here.
+  /// The glyph and its title, [natural] wide together with
+  /// [GlassTabBarMetrics.besideGap] between them, center in the slot as
+  /// one, no wider than the slot less its outset; the glyph, [glyphWidth]
+  /// wide, stands at their leading end, the right one when [rtl]. The tab
+  /// places its glyph here, and a bar collapsing into its circle starts the
+  /// selected glyph's travel here.
   static double glyphCenterBeside(
     double slotWidth,
     double natural,
