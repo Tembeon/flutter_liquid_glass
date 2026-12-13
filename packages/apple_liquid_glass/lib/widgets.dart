@@ -261,7 +261,8 @@ export 'src/widgets/presentations/menu_parts.dart'
         GlassMenuRowBuilder,
         GlassMenuRowDetails,
         GlassMenuSectionHeader;
-export 'src/widgets/presentations/menu_style.dart' show GlassMenuStyle;
+export 'src/widgets/presentations/menu_style.dart'
+    show GlassMenuMotionStyle, GlassMenuStyle;
 export 'src/widgets/presentations/pop_up_button.dart'
     show GlassPopUpButton, GlassPopUpButtonBuilder, GlassPopUpButtonDetails;
 export 'src/widgets/presentations/popover.dart'

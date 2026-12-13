@@ -42,16 +42,19 @@ class MenuLayerHighlight(
     });
     final spring = _layer.motion.tuning.highlightSpring;
     for (var card = 0; card < layouts.length; card++) {
-      final slide = _slideOf(card, layouts[card]);
-      slide.aim(rrectOf(card, layouts[card]), lit(card), spring);
+      _slideOf(card).aim(rrectOf(card, layouts[card]), lit(card), spring);
     }
   }
 
-  _HighlightSlide _slideOf(int card, MenuLayout layout) {
-    final slide = _slides[card] ??= _HighlightSlide(_layer.motion.clock);
-    _menuHighlights[layout] = slide;
-    return slide;
-  }
+  _HighlightSlide _slideOf(int card) =>
+      _slides[card] ??= _HighlightSlide(_layer.motion.clock);
+
+  /// The highlight of [card], which tells its rows whether it shows on them
+  /// as it moves.
+  ///
+  /// A card keeps its highlight until it goes; a card opened in its place
+  /// gets another.
+  MenuCardHighlight cardOf(int card) => _slideOf(card);
 
   /// The target of [card] the highlight shows on now: the focused row of
   /// the top card while the keyboard or the mouse is in use, else the row
@@ -82,11 +85,14 @@ class MenuLayerHighlight(
   /// content: [style]'s builder, or [GlassMenuHighlight], given where the
   /// highlight shows as it moves, so a row changing hands rebuilds nothing.
   Widget of(MenuLayout layout, GlassMenuStyle style, int card) {
-    final details = GlassMenuHighlightDetails(rrect: _slideOf(card, layout));
+    final details = GlassMenuHighlightDetails(
+      rrect: _slideOf(card),
+      style: style,
+    );
     final builder = style.highlightBuilder;
     return Positioned.fill(
       child: builder == null
-          ? GlassMenuHighlight(details: details, style: style)
+          ? GlassMenuHighlight(details: details)
           : Builder(builder: (context) => builder(context, details)),
     );
   }
@@ -125,22 +131,19 @@ class MenuLayerHighlight(
   }
 }
 
-/// Whether the highlight of the card laid out as [layout] shows on its
-/// target [target], as it moves; never for a layout no open menu shows.
+/// The highlight of one card of an open menu, as its rows hear it.
 @internal
-ValueListenable<bool> menuRowHighlighted(MenuLayout layout, int target) =>
-    _menuHighlights[layout]?.litOf(target) ?? _never;
-
-const _never = AlwaysStoppedAnimation<bool>(false);
-
-// The highlight of each card an open menu shows, by the card's layout.
-final _menuHighlights = Expando<_HighlightSlide>('menu highlight');
+abstract interface class MenuCardHighlight() {
+  /// Whether the highlight shows on the card's target [target], heard as it
+  /// moves to the row or away from it.
+  ValueListenable<bool> litOf(int target);
+}
 
 // The highlight of one card on its way between rows: where it shows, heard
 // as it slides and as it moves to another row or goes, and which row it
 // shows on.
 final class _HighlightSlide(final MotionClock _clock)
-    implements ValueListenable<RRect?> {
+    implements ValueListenable<RRect?>, MenuCardHighlight {
   this
     : _left = MotionValue<double>(0, clock: _clock),
       _top = MotionValue<double>(0, clock: _clock),
@@ -158,6 +161,7 @@ final class _HighlightSlide(final MotionClock _clock)
 
   List<MotionValue<double>> get _values => [_left, _top, _right, _bottom];
 
+  @override
   ValueListenable<bool> litOf(int target) =>
       _lit[target] ??= _RowLit(this, target);
 

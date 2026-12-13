@@ -1,5 +1,7 @@
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/motions/menu_tuning.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_parts.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -64,10 +66,13 @@ class const GlassMenuStyle({
   /// Null leaves it to the theme's builder, then [GlassMenuRow].
   final GlassMenuRowBuilder? rowBuilder,
 
-  /// Builds a section's header or a submenu card's header in place of the
-  /// default one ([GlassMenuSectionHeader] for a section).
+  /// Builds a section's header in place of [GlassMenuSectionHeader].
   ///
-  /// Null leaves it to the theme's builder, then the default header.
+  /// A submenu card's header always draws its own: the title that grows out
+  /// of the row and turns bold, the chevron that turns to go back and the
+  /// separator under it, which no part draws for a builder.
+  ///
+  /// Null leaves it to the theme's builder, then [GlassMenuSectionHeader].
   final GlassMenuHeaderBuilder? headerBuilder,
 
   /// Builds the highlight under the highlighted row in place of
@@ -75,9 +80,76 @@ class const GlassMenuStyle({
   ///
   /// Null leaves it to the theme's builder, then [GlassMenuHighlight].
   final GlassMenuHighlightBuilder? highlightBuilder,
+
+  /// The springs and the hold the menu moves on in place of the measured
+  /// ones.
+  ///
+  /// It merges field by field: an instance's hold delay keeps the theme's
+  /// open spring. Null leaves it to the theme's style, then the measured
+  /// motion.
+  final GlassMenuMotionStyle? motion,
 }) extends GlassStyle<GlassMenuStyle> with _$GlassMenuStyle {
   /// Creates a style.
   this;
+}
+
+/// The springs and the hold a glass menu moves on in place of the measured
+/// iOS 27 ones; a null field leaves it to the theme's style, then the
+/// measured motion.
+///
+/// Each field replaces one spring or delay of the law the menu runs, a
+/// button's menu or a context menu, whose morphs differ. The rest of the
+/// law stays measured: the fades, kicks and blurs that follow the springs.
+/// Under Reduce Motion the menu opens and closes on the measured springs,
+/// whatever [open] and [close] say.
+///
+/// Fidelity. UIKit gives an app no say over a menu's motion, so a menu on
+/// other springs no longer moves as iOS's.
+///
+/// See also:
+///
+///  * [GlassMenuStyle.motion], which holds it.
+@immutable
+class const GlassMenuMotionStyle({
+  /// The spring the menu opens on, out of its source, unless Reduce Motion
+  /// is on.
+  ///
+  /// Null keeps the measured one: the morph's eject spring, which differs
+  /// between a button's menu and a context menu.
+  final Spring? open,
+
+  /// The spring the menu closes on, back into its source, unless Reduce
+  /// Motion is on.
+  ///
+  /// Null keeps the measured one: the morph's absorb spring.
+  final Spring? close,
+
+  /// How long a finger rests on a menu's button before the menu opens under
+  /// it without a release; 0.22 seconds by default.
+  ///
+  /// A context menu opens as its preview lifts, which this leaves as
+  /// measured.
+  final Duration? holdDelay,
+
+  /// The spring a submenu card grows out of its row on and goes back into
+  /// it on, at every depth.
+  ///
+  /// Null keeps the measured ones, which differ between the push out of the
+  /// root menu, a push out of a card and the way back.
+  final Spring? submenu,
+
+  /// The spring the highlight slides on from one row to the next.
+  final Spring? highlight,
+}) with Diagnosticable, _$GlassMenuMotionStyle {
+  /// Creates a style.
+  this;
+
+  /// The style between [a] and [b] at [t].
+  static GlassMenuMotionStyle? lerp(
+    GlassMenuMotionStyle? a,
+    GlassMenuMotionStyle? b,
+    double t,
+  ) => _$lerpGlassMenuMotionStyle(a, b, t);
 }
 
 /// Package-internal members of [GlassMenuStyle].
@@ -131,9 +203,29 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
       rowBuilder: look.rowBuilder,
       headerBuilder: look.headerBuilder,
       highlightBuilder: look.highlightBuilder,
+      motion: look.motion,
     );
     _resolved[result] = true;
     return result;
+  }
+
+  /// The law a menu wearing this style runs: the measured button's menu, or
+  /// the context menu when [context], with the springs and the hold
+  /// [motion] sets in their place.
+  MenuTuning tuning({required bool context}) {
+    final base = context ? MenuTuning.context : MenuTuning.standard;
+    final motion = this.motion;
+    if (motion == null) return base;
+    final hold = motion.holdDelay;
+    return base.copyWith(
+      open: motion.open,
+      close: motion.close,
+      holdDuration: hold == null
+          ? null
+          : hold.inMicroseconds / Duration.microsecondsPerSecond,
+      submenu: motion.submenu,
+      highlight: motion.highlight,
+    );
   }
 
   static final _resolved = Expando<bool>('resolved menu style');

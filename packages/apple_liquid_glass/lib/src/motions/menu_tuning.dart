@@ -553,9 +553,128 @@ class const MenuTuning({
   /// Fitted to the iOS 27 simulator; not confirmed on a device (menu-button
   /// passport, "How UIKit renders it").
   final Spring highlightSpring = const Spring.response(0.12, dampingRatio: 1),
+
+  /// The spring that opens the menu in place of the morph's eject spring
+  /// ([openSpring]), or null for the morph's.
+  final Spring? _open,
+
+  /// The spring that closes the menu in place of the morph's absorb spring
+  /// ([closeSpring]), or null for the morph's.
+  final Spring? _close,
 }) {
   /// Creates a tuning from explicit values.
   this;
+
+  /// This tuning with an app's springs and hold in place of the measured
+  /// ones: [open] and [close] open and close the menu ([openSpring],
+  /// [closeSpring]), [holdDuration] is the hold that opens it, [submenu]
+  /// moves every card, out of its row and back ([submenuSpring],
+  /// [deeperSubmenuSpring], [backSpring]), and [highlight] slides the
+  /// highlight ([highlightSpring]). A null keeps this tuning's.
+  ///
+  /// [reduced] keeps its own springs, and under Reduce Motion the menu
+  /// opens and closes on [measuredOpenSpring] and [measuredCloseSpring].
+  MenuTuning copyWith({
+    Spring? open,
+    Spring? close,
+    double? holdDuration,
+    Spring? submenu,
+    Spring? highlight,
+  }) => MenuTuning(
+    morph: morph,
+    dim: dim,
+    reduced: reduced,
+    cornerRadius: cornerRadius,
+    openingRadius: openingRadius,
+    radiusDelay: radiusDelay,
+    sourceEndScale: sourceEndScale,
+    sourceTravel: sourceTravel,
+    sourceReturnTolerance: sourceReturnTolerance,
+    sourceReturnAfter: sourceReturnAfter,
+    capsuleAloneLanding: capsuleAloneLanding,
+    capsuleSharedLanding: capsuleSharedLanding,
+    capsuleHoldLanding: capsuleHoldLanding,
+    crossfadeBlur: crossfadeBlur,
+    fadeLead: fadeLead,
+    lookFadeStart: lookFadeStart,
+    lookFadeEnd: lookFadeEnd,
+    lookStretch: lookStretch,
+    contentFadeStart: contentFadeStart,
+    contentFadeEnd: contentFadeEnd,
+    contentCloseFadeEnd: contentCloseFadeEnd,
+    contentKickScale: contentKickScale,
+    contentBlur: contentBlur,
+    contentKickBlur: contentKickBlur,
+    tapOpenDelay: tapOpenDelay,
+    holdDuration: holdDuration ?? this.holdDuration,
+    reach: reach,
+    dismissDelay: dismissDelay,
+    earlyCloseDelay: earlyCloseDelay,
+    actionDelay: actionDelay,
+    pressDelay: pressDelay,
+    sourceRelax: sourceRelax,
+    openKickSpring: openKickSpring,
+    openKickGain: openKickGain,
+    closeKickSpring: closeKickSpring,
+    closeKickImpulse: closeKickImpulse,
+    closeKickDelay: closeKickDelay,
+    closeKickReach: closeKickReach,
+    sourceKickSpring: sourceKickSpring,
+    sourceKickGain: sourceKickGain,
+    edgeMargin: edgeMargin,
+    glowDiameter: glowDiameter,
+    glowRiseLag: glowRiseLag,
+    glowMinimumLit: glowMinimumLit,
+    flex: flex,
+    flexInBoundsPoints: flexInBoundsPoints,
+    flexPulseSpring: flexPulseSpring,
+    flexPulseRate: flexPulseRate,
+    flexPulseRetargetStep: flexPulseRetargetStep,
+    flexDelay: flexDelay,
+    fusionRadius: fusionRadius,
+    fusionCloseAmplitude: fusionCloseAmplitude,
+    fusionOpenRise: fusionOpenRise,
+    fusionCloseRise: fusionCloseRise,
+    fusionOpenHold: fusionOpenHold,
+    fusionCloseHold: fusionCloseHold,
+    fusionSpring: fusionSpring,
+    fusionCutoff: fusionCutoff,
+    submenuSpring: submenu ?? submenuSpring,
+    submenuDelay: submenuDelay,
+    deeperSubmenuSpring: submenu ?? deeperSubmenuSpring,
+    deeperSubmenuDelay: deeperSubmenuDelay,
+    backSpring: submenu ?? backSpring,
+    backDelay: backDelay,
+    hoverOpenDelay: hoverOpenDelay,
+    submenuActionDelay: submenuActionDelay,
+    submenuCloseDelay: submenuCloseDelay,
+    keptActionDelay: keptActionDelay,
+    parentScale: parentScale,
+    parentRowOpacity: parentRowOpacity,
+    cardStartWidth: cardStartWidth,
+    cardLead: cardLead,
+    cardRowsFadeIn: cardRowsFadeIn,
+    cardRowsFadeOut: cardRowsFadeOut,
+    cardPlatterFade: cardPlatterFade,
+    cardHeaderBoldStart: cardHeaderBoldStart,
+    cardHeaderBoldEnd: cardHeaderBoldEnd,
+    cardChevronTurn: cardChevronTurn,
+    cardChevronBack: cardChevronBack,
+    cardHeaderBoldBack: cardHeaderBoldBack,
+    cardCloseFadeEnd: cardCloseFadeEnd,
+    cardCloseCenter: cardCloseCenter,
+    cardContainerSpring: cardContainerSpring,
+    cardContainerDelay: cardContainerDelay,
+    cardContainerEndWidth: cardContainerEndWidth,
+    cardGone: cardGone,
+    growSpring: growSpring,
+    growDelay: growDelay,
+    shrinkSpring: shrinkSpring,
+    shrinkDelay: shrinkDelay,
+    highlightSpring: highlight ?? highlightSpring,
+    open: open ?? _open,
+    close: close ?? _close,
+  );
 
   /// The smallest gap a menu keeps from the safe area's sides, where its
   /// host sets no other.
@@ -621,13 +740,21 @@ class const MenuTuning({
   /// Motion, preview tap, accessory").
   static const double dismissedScale = 0.2;
 
-  /// The spring that opens the menu: the morph's eject spring at its
-  /// speed.
-  Spring get openSpring => morph.atSpeed(morph.eject);
+  /// The spring that opens the menu: [measuredOpenSpring], unless an app's
+  /// style set one ([copyWith]).
+  Spring get openSpring => _open ?? measuredOpenSpring;
 
-  /// The spring that closes the menu: the morph's absorb spring at its
-  /// speed.
-  Spring get closeSpring => morph.atSpeed(morph.absorb);
+  /// The spring that closes the menu: [measuredCloseSpring], unless an
+  /// app's style set one ([copyWith]).
+  Spring get closeSpring => _close ?? measuredCloseSpring;
+
+  /// The morph's eject spring at its speed, which the menu opens on under
+  /// Reduce Motion whatever an app's style sets.
+  Spring get measuredOpenSpring => morph.atSpeed(morph.eject);
+
+  /// The morph's absorb spring at its speed, which the menu closes on under
+  /// Reduce Motion whatever an app's style sets.
+  Spring get measuredCloseSpring => morph.atSpeed(morph.absorb);
 
   /// Seconds a bar item's menu opens after an inline button's, on top of
   /// [tapOpenDelay].

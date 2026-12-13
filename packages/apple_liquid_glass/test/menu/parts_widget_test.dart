@@ -11,7 +11,6 @@ class _Seen() {
   int headers = 0;
   int highlights = 0;
   final lit = <String>[];
-  final opened = <double>[];
   final highlightRects = <RRect?>[];
 }
 
@@ -47,14 +46,7 @@ Widget _row(BuildContext context, GlassMenuRowDetails details) {
 
 Widget _header(BuildContext context, GlassMenuHeaderDetails details) {
   _seen.headers++;
-  return ValueListenableBuilder<double>(
-    valueListenable: details.opened,
-    builder: (context, opened, child) {
-      if (details.submenu != null) _seen.opened.add(opened);
-      return child!;
-    },
-    child: Text('drawn header ${details.title}'),
-  );
+  return Text('drawn header ${details.title}');
 }
 
 Widget _highlight(BuildContext context, GlassMenuHighlightDetails details) {
@@ -195,8 +187,6 @@ void main() {
     await _key(tester, LogicalKeyboardKey.arrowRight);
     await _frames(tester, 90);
     expect(find.text('drawn Name'), findsOneWidget);
-    expect(find.text('drawn header Sort By'), findsOneWidget);
-    expect(find.bySemanticsLabel('drawn header Sort By'), findsNothing);
     expect(_focused(tester, 'Name'), isTrue);
     await _key(tester, LogicalKeyboardKey.enter);
     await _frames(tester, 90);
@@ -248,23 +238,127 @@ void main() {
     await gesture.moveTo(tester.getCenter(find.text('drawn Sort By')));
     await _frames(tester, 2);
     await gesture.up();
-    for (var i = 0; i < 60 && _seen.headers == opened.$2; i++) {
+    for (var i = 0; i < 60 && _seen.rows == opened.$1; i++) {
       await _frames(tester, 1);
     }
     final pushed = (_seen.rows, _seen.headers, _seen.highlights);
     expect(
       pushed.$2,
-      opened.$2 + 1,
-      reason: "the card's header once, as the card is pushed",
+      opened.$2,
+      reason: "the card's header is no builder's",
     );
     await _frames(tester, 40);
-    expect(find.text('drawn header Sort By'), findsOneWidget);
+    expect(find.text('drawn Name'), findsOneWidget);
     expect(
       (_seen.rows, _seen.headers, _seen.highlights),
       pushed,
       reason: 'none while the card grows',
     );
-    expect(_seen.opened.first, lessThan(1));
-    expect(_seen.opened.last, 1);
+  });
+
+  testWidgets("a header builder draws the sections' headers, and a submenu "
+      "card's header keeps its title, its chevron and its separator", (
+    tester,
+  ) async {
+    _phone(tester);
+    await tester.pumpWidget(_app(_menu([])));
+    await tester.tap(find.byKey(const Key('button')));
+    await _frames(tester, 90);
+    expect(find.text('drawn header Edit'), findsOneWidget);
+    await tester.tap(find.text('drawn Sort By'));
+    await _frames(tester, 90);
+    expect(find.text('drawn Name'), findsOneWidget);
+    final card = find.byWidgetPredicate(
+      (widget) => widget.runtimeType.toString() == 'MenuCardHeader',
+    );
+    expect(card, findsOneWidget);
+    expect(find.text('drawn header Sort By'), findsNothing);
+    expect(
+      find.descendant(of: card, matching: find.text('Sort By')),
+      findsNWidgets(2),
+      reason: "the title in the row's weight and in bold",
+    );
+    expect(
+      find.descendant(
+        of: card,
+        matching: find.byWidgetPredicate(
+          (widget) =>
+              widget is CustomPaint &&
+              widget.painter.runtimeType.toString() == 'SubmenuChevronPainter',
+        ),
+      ),
+      findsOneWidget,
+      reason: 'the chevron that goes back',
+    );
+    expect(
+      find.descendant(of: card, matching: find.byType(ColoredBox)),
+      findsOneWidget,
+      reason: 'the separator under the header',
+    );
+  });
+
+  testWidgets("a theme's builder that keeps a part draws it in the menu's own "
+      'colors', (tester) async {
+    _phone(tester);
+    const title = Color(0xFF1040C0);
+    const destructive = Color(0xFFC01040);
+    const pill = Color(0x6620C040);
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        pageRouteBuilder: <T>(settings, builder) =>
+            GlassPageRoute<T>(builder: builder, settings: settings),
+        builder: (context, child) => GlassScope(
+          renderer: const FlatGlassRenderer(),
+          theme: GlassThemeData(
+            styles: [
+              GlassMenuStyle(
+                rowBuilder: (context, details) =>
+                    GlassMenuRow(details: details),
+                highlightBuilder: (context, details) =>
+                    GlassMenuHighlight(details: details),
+              ),
+            ],
+          ),
+          child: child!,
+        ),
+        home: Align(
+          alignment: const Alignment(0, -0.6),
+          child: GlassMenuAnchor(
+            style: const GlassMenuStyle(
+              textStyle: TextStyle(color: title),
+              destructiveColor: destructive,
+              highlightColor: pill,
+            ),
+            menuChildren: [
+              GlassMenuItem(title: 'Copy', onPressed: () {}),
+              GlassMenuItem(
+                title: 'Delete',
+                destructive: true,
+                onPressed: () {},
+              ),
+            ],
+            builder: (context, controller, child) => GlassButton(
+              key: const Key('button'),
+              onPressed: controller.open,
+              child: const Text('More'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await _frames(tester, 90);
+    Color? colorOf(String text) =>
+        tester.widget<Text>(find.text(text)).style?.color;
+    expect(colorOf('Copy'), title);
+    expect(colorOf('Delete'), destructive);
+    expect(
+      tester.renderObject(_defaultHighlight),
+      paints..rrect(color: pill),
+      reason: 'the highlight under the focused row',
+    );
   });
 }

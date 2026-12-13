@@ -11,6 +11,10 @@ import 'package:flutter/foundation.dart';
 /// The silhouette of a menu morph: its two shapes fused the way UIKit's
 /// morph container fuses them.
 ///
+/// [silhouette] is the fusion of any two shapes, so a second presentation
+/// that grows out of a glass source (a sheet zooming out of a button) fuses
+/// the same way on a fusion of its own.
+///
 /// The container is one SDF layer whose elements, the menu shape and the
 /// button shape, are united by a plain minimum (its smoothness is 0) and
 /// whose distance field is blurred by a Gaussian of standard deviation
@@ -89,6 +93,18 @@ class MenuFusion() {
   /// Before, it fuses the edge alone, which is all a renderer that only fills
   /// the body reads.
   bool shades = false;
+
+  /// The silhouette of [body] and [source] fused by a blur of [radius]:
+  /// their fused [outline], or their plain union when [radius] is under
+  /// [minimumRadius].
+  ///
+  /// The menu's morph passes its menu and its button; another presentation
+  /// passes its own two shapes. Each caller keeps a fusion of its own: a
+  /// fusion reuses its last outline while its inputs stay the same.
+  GlassOutline silhouette(RRect body, RRect source, double radius) =>
+      radius < minimumRadius
+      ? unionOutline([body, source])
+      : outline(body, source, radius)!;
 
   /// The fused outline of [menu] and [source] blurred by [radius], or
   /// null when [radius] is under [minimumRadius] and the silhouette is

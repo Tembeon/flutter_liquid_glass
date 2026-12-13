@@ -442,7 +442,12 @@ const _glassBans = [
     reason:
         "A measured spring lives with its law; the app's own choice of "
         'a spring is a parameter of its scope.',
-    allowedIn: {'lib/src/motions/', 'lib/src/liquid/scope.dart'},
+    allowedIn: {
+      'lib/src/motions/',
+      'lib/src/liquid/scope.dart',
+      // The generated lerp of the app's own springs for a menu.
+      'lib/src/widgets/presentations/menu_style.style.g.dart',
+    },
   ),
   Ban(
     'law-outside-motions',

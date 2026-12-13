@@ -216,8 +216,9 @@ final class MenuMotion._({
          clock: clock,
        );
 
-  /// Seconds a held finger needs to open the menu without a release: the
-  /// host's hold recognizes it after this and calls [holdOpen].
+  /// Seconds a held finger needs to open the menu without a release, as
+  /// measured: the host's hold recognizes it after this, or after the hold
+  /// delay its style sets, and calls [holdOpen].
   static double get holdDuration => MenuTuning.standard.holdDuration;
 
   // UIKit's link for the open and the close asks for 48 - 120 Hz and the
@@ -256,6 +257,13 @@ final class MenuMotion._({
   // stands at its frame and fades there, both kept until the next open.
   bool _reduced = false;
   bool _fading = false;
+
+  // The reduced law ignores an app's springs: where it keeps the morph, the
+  // morph runs on the measured ones.
+  Spring get _openSpring =>
+      _reduced ? _tuning.measuredOpenSpring : _tuning.openSpring;
+  Spring get _closeSpring =>
+      _reduced ? _tuning.measuredCloseSpring : _tuning.closeSpring;
 
   // Where the dim stood when the menu began to close, which the glass fades
   // from.
@@ -818,18 +826,15 @@ final class MenuMotion._({
   /// [MenuTuning.fusionRadius], so a reversal never makes it jump.
   double get fusionRadius => _fusions.radiusAt(now);
 
-  /// The silhouette of [rootBlob] and [buttonBlob] fused at [fusionRadius], in
-  /// the motion's coordinates.
+  /// The silhouette of [rootBlob] and [buttonBlob] fused at [fusionRadius]
+  /// ([MenuFusion.silhouette]), in the motion's coordinates.
   ///
   /// Below 1 pixel it is the exact plain union of the two; null only while
   /// idle. Its field is computed when a renderer first reads it.
   GlassOutline? get silhouette {
     if (_phase == _Phase.idle) return null;
     if (!drawsSource) return unionOutline([rootBlob.rrect]);
-    final radius = fusionRadius;
-    return radius < MenuFusion.minimumRadius
-        ? unionOutline([rootBlob.rrect, buttonBlob.rrect])
-        : _fusion.outline(rootBlob.rrect, buttonBlob.rrect, radius)!;
+    return _fusion.silhouette(rootBlob.rrect, buttonBlob.rrect, fusionRadius);
   }
 
   /// Whether the menu and its source draw as one [silhouette] this frame:
@@ -1365,7 +1370,7 @@ final class MenuMotion._({
       _cardContainerActive = false;
       _cardContainer.snap(t, 1);
     } else if (_cardContainerActive) {
-      _cardContainer.retarget(t, 1, spring: _tuning.openSpring);
+      _cardContainer.retarget(t, 1, spring: _openSpring);
     }
     final p = _cardFadeProgress(t);
     _cardFade = Ramp(from: fresh ? 1 : _cardFade.at(p), start: p);
@@ -1384,12 +1389,12 @@ final class MenuMotion._({
         _fusions.start(t, opening: true);
       }
       _kicks.open(t);
-      _progress.retarget(t, 1, spring: _tuning.openSpring);
+      _progress.retarget(t, 1, spring: _openSpring);
       _fadeIn(t, from: opacity, fresh: fresh);
       _radius.snap(t, 0);
       at(
         t + _tuning.radiusDelay,
-        (double s) => _radius.retarget(s, 1, spring: _tuning.openSpring),
+        (double s) => _radius.retarget(s, 1, spring: _openSpring),
         slot: _radiusSlot,
       );
     }
@@ -1439,7 +1444,7 @@ final class MenuMotion._({
       start: p,
       end: _closeEnd(p, _tuning.cardCloseFadeEnd),
     );
-    _progress.retarget(t, 0, spring: _tuning.closeSpring);
+    _progress.retarget(t, 0, spring: _closeSpring);
     _fadeOut(t, from: opacity);
     if (_stack.isNotEmpty && !_cardContainerActive) {
       _cardContainerActive = true;

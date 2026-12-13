@@ -211,6 +211,7 @@ GlassMenuHighlightDetails
 GlassMenuIconVisibility
 GlassMenuItem
 GlassMenuItemState
+GlassMenuMotionStyle
 GlassMenuOrder
 GlassMenuRow
 GlassMenuRowBuilder

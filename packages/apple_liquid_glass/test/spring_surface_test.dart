@@ -6,6 +6,14 @@ import 'kinesis_api.dart';
 
 /// Members of exported classes that may name `Spring`, each with its reason.
 const _allowed = {
+  // The app's own springs for a menu, over the measured law the menu keeps
+  // in its tuning.
+  'GlassMenuMotionStyle.GlassMenuMotionStyle',
+  'GlassMenuMotionStyle.close',
+  'GlassMenuMotionStyle.copyWith',
+  'GlassMenuMotionStyle.highlight',
+  'GlassMenuMotionStyle.open',
+  'GlassMenuMotionStyle.submenu',
   // The app's own choice of spring for its theme change.
   'GlassScope.GlassScope',
   'GlassScope.themeSpring',

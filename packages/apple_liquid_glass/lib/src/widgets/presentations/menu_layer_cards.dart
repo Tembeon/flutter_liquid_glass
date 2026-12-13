@@ -31,7 +31,8 @@ class MenuLayerCards(
   /// with [scroll] and whose rows show [highlight].
   this;
 
-  final Map<MenuLayout, (int?, Widget)> _rows = Map.identity();
+  final Map<MenuLayout, (int?, MenuCardHighlight, Widget)> _rows =
+      Map.identity();
   GlassMenuStyle? _rowsStyle;
 
   MenuMotion get _motion => _layer.motion;
@@ -44,8 +45,12 @@ class MenuLayerCards(
       _rowsStyle = style;
     }
     final hidden = _layer.built.hidden[card];
+    final lit = highlight.cardOf(card);
     final cached = _rows[layout];
-    if (cached != null && cached.$1 == hidden) return cached.$2;
+    if (cached case (final was, final heard, final rows)
+        when was == hidden && identical(heard, lit)) {
+      return rows;
+    }
     final rows = RepaintBoundary(
       child: DefaultTextStyle(
         style: GlassTextScale.of(
@@ -56,11 +61,12 @@ class MenuLayerCards(
           layout: layout,
           style: style,
           hidden: hidden,
+          highlight: lit,
           content: _layer.content,
         ),
       ),
     );
-    _rows[layout] = (hidden, rows);
+    _rows[layout] = (hidden, lit, rows);
     return rows;
   }
 
