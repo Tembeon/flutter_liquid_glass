@@ -446,7 +446,7 @@ void main() {
                   GlassListRow(
                     key: ValueKey(id),
                     title: Text(id),
-                    value: id,
+                    id: id,
                   ),
               ],
             ),

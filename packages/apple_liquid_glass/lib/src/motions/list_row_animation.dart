@@ -86,10 +86,6 @@ final class const ListRowPlanner({
   /// Plans changes with [rowAnimation].
   this;
 
-  /// The planner with [levelOf] given.
-  ListRowPlanner withLevels(int? Function(Object id) levelOf) =>
-      ListRowPlanner(rowAnimation: rowAnimation, levelOf: levelOf);
-
   // UIKit's collection view list spring, critically damped at 0.25, which
   // an outline's rows move on as a row expands or collapses.
   static const _listSpring = Spring.response(0.25, dampingRatio: 1);

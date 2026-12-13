@@ -38,7 +38,7 @@ class _ListState() extends State<_List> {
       key: ValueKey(ids[i]),
       title: Text(ids[i]),
       detail: const Text('94'),
-      value: ids[i],
+      id: ids[i],
       accessories: [
         if (widget.deletes)
           GlassListAccessory.delete(onPressed: () => deleted.add(ids[i])),

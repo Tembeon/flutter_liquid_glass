@@ -9,9 +9,15 @@ class const _Plants({final bool editing = false, final bool empty = false})
 }
 
 class _PlantsState() extends State<_Plants> {
-  Set<Object> selection = {'Fern', 'Fig'};
-  final List<Set<Object>> built = [];
+  final selection = GlassListSelectionController<String>({'Fern', 'Fig'});
+  final List<Set<String>> built = [];
   final List<String> log = [];
+
+  @override
+  void dispose() {
+    selection.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) => WidgetsApp(
@@ -20,7 +26,7 @@ class _PlantsState() extends State<_Plants> {
         GlassPageRoute<T>(builder: builder, settings: settings),
     builder: (context, child) =>
         GlassScope(renderer: const FlatGlassRenderer(), child: child!),
-    home: GlassListContextMenu(
+    home: GlassListContextMenu<String>(
       menuBuilder: (context, values) {
         built.add(values);
         if (widget.empty) return const [];
@@ -35,16 +41,15 @@ class _PlantsState() extends State<_Plants> {
       child: GlassListEditing(
         editing: widget.editing,
         selection: selection,
-        onSelectionChanged: (next) => setState(() => selection = next),
         child: Align(
           alignment: Alignment.topCenter,
           child: GlassListSection(
             children: [
               for (final name in ['Fern', 'Fig', 'Jade'])
-                GlassListRow(title: Text(name), value: name),
+                GlassListRow(title: Text(name), id: name),
               GlassListRow(
                 title: const Text('Lily'),
-                value: 'Lily',
+                id: 'Lily',
                 onPressed: () => log.add('pressed Lily'),
               ),
             ],
@@ -123,7 +128,7 @@ void main() {
     await tester.tap(find.text('Jade'));
     await _frames(tester, 30);
     expect(state.log, ['open Jade', 'pressed Lily']);
-    expect(state.selection, {'Fern', 'Fig', 'Jade'});
+    expect(state.selection.value, {'Fern', 'Fig', 'Jade'});
   });
 
   testWidgets('no entries, no menu', (tester) async {

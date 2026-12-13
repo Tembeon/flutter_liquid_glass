@@ -51,6 +51,17 @@ transforms:
         oldName: 'data'
         newName: 'theme'
 
+  - title: "Rename to 'id'"
+    date: 2026-12-13
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassListRow'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'value'
+        newName: 'id'
+
   - title: "Rename to 'maxShown'"
     date: 2026-12-08
     element:

@@ -86,23 +86,18 @@ class const RawGlassList({
   static bool reordersOf(BuildContext context) =>
       _ReorderItem.maybeOf(context)?.reorders ?? false;
 
-  /// Tells the list around [context] the outline level of the row [context] is
-  /// in, for a widget inside a row [itemBuilder] built, as it builds: a
-  /// [ListRowPlanner] moves the rows an outline row's expansion brings in, or
-  /// its collapse takes away, from under it.
-  ///
-  /// A row that heads a section without being a level of it is level -1, and
-  /// one that takes no part in an outline is null; outside a [RawGlassList] it
-  /// does nothing.
-  static void setOutlineLevel(BuildContext context, int? level) {
-    final item = context.getInheritedWidgetOfExactType<_ReorderItem>();
-    if (item == null) return;
-    if (level == null) {
-      item.state._levels.remove(item.id);
-    } else {
-      item.state._levels[item.id] = level;
-    }
-  }
+  /// The id of the row around [context], for a widget inside a row
+  /// [itemBuilder] built; null outside a [RawGlassList].
+  static Object? idOf(BuildContext context) =>
+      _ReorderItem.maybeOf(context)?.id;
+
+  /// The outline level the list's [ListRowPlanner] gives the row around
+  /// [context] ([ListRowPlanner.levelOf]), for a widget inside a row
+  /// [itemBuilder] built: -1 for a row that heads its section without being
+  /// a level of it; null for a row that takes no part in an outline, in a
+  /// list that plans no outline, or outside a [RawGlassList].
+  static int? levelOf(BuildContext context) =>
+      _ReorderItem.maybeOf(context)?.level;
 
   @override
   State<RawGlassList> createState() => _RawGlassListState();
@@ -110,22 +105,9 @@ class const RawGlassList({
 
 class _RawGlassListState() extends State<RawGlassList> {
   late final LayoutMotion _motion = LayoutMotion(
-    planner: _planner,
+    planner: widget.planner,
     clock: MotionClockScope.of(context),
   );
-  // The rows' outline levels, as they told them
-  // ([RawGlassList.setOutlineLevel]).
-  final _levels = <Object, int>{};
-
-  int? _levelOf(Object id) => _levels[id];
-
-  // The list's planner, told the rows' outline levels where it plans by
-  // them.
-  LayoutPlanner get _planner => switch (widget.planner) {
-    final ListRowPlanner planner when planner.levelOf == null =>
-      planner.withLevels(_levelOf),
-    final planner => planner,
-  };
   late final MotionSelection<double> _lift = _motion.select(
     (_) => _liftNow(),
   );
@@ -162,8 +144,6 @@ class _RawGlassListState() extends State<RawGlassList> {
 
   void _endArriving() {
     if (!_motion.isSettled || !mounted) return;
-    final ids = widget.ids.toSet();
-    _levels.removeWhere((id, _) => !ids.contains(id) && !_motion.contains(id));
     if (_arriving.isEmpty) return;
     setState(() => _arriving = const {});
   }
@@ -181,7 +161,7 @@ class _RawGlassListState() extends State<RawGlassList> {
       // A change that jumped settles in the frame it is laid out in.
       _motion.clock.schedulePublish(_endArriving);
     }
-    _motion.planner = _planner;
+    _motion.planner = widget.planner;
     if (_held != null &&
         (!listEquals(oldWidget.ids, widget.ids) ||
             widget.onReorderItem == null)) {
@@ -305,6 +285,10 @@ class _RawGlassListState() extends State<RawGlassList> {
     final shown = _shown;
     final position = {for (final (i, id) in shown.indexed) id: i};
     final raised = _held ?? _landing;
+    final levelOf = switch (widget.planner) {
+      final ListRowPlanner planner => planner.levelOf,
+      _ => null,
+    };
     return SliverMotionList(
       ids: shown,
       motion: _motion,
@@ -313,6 +297,7 @@ class _RawGlassListState() extends State<RawGlassList> {
       itemBuilder: (context, id) => _ReorderItem(
         state: this,
         id: id,
+        level: levelOf?.call(id),
         position: position[id],
         lift: id == raised ? _lift : null,
         reorders: widget.onReorderItem != null,
@@ -325,6 +310,7 @@ class _RawGlassListState() extends State<RawGlassList> {
 class const _ReorderItem({
   required final _RawGlassListState state,
   required final Object id,
+  required final int? level,
   required final int? position,
   required final ValueListenable<double>? lift,
   required final bool reorders,
@@ -335,6 +321,8 @@ class const _ReorderItem({
 
   @override
   bool updateShouldNotify(_ReorderItem oldWidget) =>
+      id != oldWidget.id ||
+      level != oldWidget.level ||
       position != oldWidget.position ||
       lift != oldWidget.lift ||
       reorders != oldWidget.reorders;

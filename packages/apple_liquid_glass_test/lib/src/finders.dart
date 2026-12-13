@@ -64,15 +64,17 @@ extension GlassFinders on CommonFinders {
     skipOffstage: skipOffstage,
   );
 
-  /// Finds the list row of [row]: its `GlassListRow.value`, or the text of
-  /// its title (of its child for a row without one). A value equal to
-  /// another row's title finds both rows.
+  /// Finds the list row of [row]: its id (its section's, else its own
+  /// `GlassListRow.id`), or the text of its title (of its child for a row
+  /// without one). An id equal to another row's title finds both rows.
   Finder glassListRow(Object row, {bool skipOffstage = true}) =>
-      byWidgetPredicate(
-        (widget) =>
-            widget is GlassListRow &&
-            (widget.value == row ||
-                glassLabelTextOf(widget.title ?? widget.child) == row),
+      byElementPredicate(
+        (element) => switch (element.widget) {
+          final GlassListRow widget =>
+            (RawGlassList.idOf(element) ?? widget.id) == row ||
+                glassLabelTextOf(widget.title ?? widget.child) == row,
+          _ => false,
+        },
         description: 'the list row $row',
         skipOffstage: skipOffstage,
       );

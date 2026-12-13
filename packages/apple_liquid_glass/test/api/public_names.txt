@@ -185,6 +185,7 @@ GlassListAccessoryDisplay
 GlassListBackground
 GlassListContextMenu
 GlassListEditing
+GlassListEditingDetails
 GlassListLayout
 GlassListRow
 GlassListRowAnimation
@@ -195,6 +196,7 @@ GlassListRowBuilder
 GlassListRowDetails
 GlassListRowMark
 GlassListSection
+GlassListSelectionController
 GlassListStyle
 GlassLocalizations
 GlassMagnifier

@@ -188,7 +188,7 @@ void main() {
               onPressed: () => opened.add('wifi'),
             ),
             GlassListRow(
-              value: 'bt',
+              id: 'bt',
               title: const Text('Bluetooth'),
               onPressed: () => opened.add('bt'),
             ),

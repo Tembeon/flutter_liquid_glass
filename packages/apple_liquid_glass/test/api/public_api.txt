@@ -2465,32 +2465,36 @@ class GlassListBackground extends StatelessWidget
   final Widget? child
   final Color color
   overrides: build
-class GlassListContextMenu extends InheritedWidget
+class GlassListContextMenu<T extends Object?> extends StatelessWidget
   const GlassListContextMenu({
-    required List<GlassMenuEntry> Function(BuildContext, Set<Object>) menuBuilder,
+    required List<GlassMenuEntry> Function(BuildContext, Set<T>) menuBuilder,
     required Widget child,
-    void Function(Set<Object>)? onPrimaryAction,
+    void Function(Set<T>)? onPrimaryAction,
     Key? key,
   })
-  static GlassListContextMenu? maybeOf(BuildContext context)
-  final List<GlassMenuEntry> Function(BuildContext, Set<Object>) menuBuilder
-  final void Function(Set<Object>)? onPrimaryAction
-  overrides: updateShouldNotify
-class GlassListEditing extends InheritedWidget
+  final Widget child
+  final List<GlassMenuEntry> Function(BuildContext, Set<T>) menuBuilder
+  final void Function(Set<T>)? onPrimaryAction
+  overrides: build
+class GlassListEditing<T extends Object?> extends StatelessWidget
   const GlassListEditing({
     required bool editing,
     required Widget child,
-    Set<Object> selection = ...,
-    void Function(Set<Object>)? onSelectionChanged,
+    GlassListSelectionController<T>? selection,
     Key? key,
   })
+  final Widget child
   final bool editing
-  static GlassListEditing? maybeOf(BuildContext context)
-  final void Function(Set<Object>)? onSelectionChanged
-  final Set<Object> selection
+  static GlassListEditingDetails? maybeOf(BuildContext context)
+  final GlassListSelectionController<T>? selection
+  overrides: build, debugFillProperties
+final class GlassListEditingDetails
+  bool accepts(Object? id)
+  final bool editing
+  bool isSelected(Object? id)
+  Set<Object?> get selection
   bool get selects
-  void toggle(Object value)
-  overrides: updateShouldNotify
+  void toggle(Object? id)
 enum GlassListLayout
   insetGrouped,
   grouped,
@@ -2512,9 +2516,9 @@ class GlassListRow extends StatefulWidget
     WidgetStatesController? statesController,
     FocusNode? focusNode,
     bool autofocus = ...,
-    Object? value,
+    Object? id,
     bool expanded = ...,
-    int indentationLevel = ...,
+    int? indentationLevel,
     bool header = ...,
     Key? key,
   })
@@ -2526,7 +2530,8 @@ class GlassListRow extends StatefulWidget
   final bool expanded
   final FocusNode? focusNode
   final bool header
-  final int indentationLevel
+  final Object? id
+  final int? indentationLevel
   final Widget? leading
   final void Function()? onLongPress
   final void Function()? onPressed
@@ -2536,7 +2541,6 @@ class GlassListRow extends StatefulWidget
   final GlassListStyle? style
   final Widget? subtitle
   final Widget? title
-  final Object? value
   overrides: createState
 enum GlassListRowAnimation
   automatic,
@@ -2605,6 +2609,7 @@ class GlassListSection extends StatelessWidget
     required List<Widget> children,
     List<Object>? ids,
     GlassListRowAnimation rowAnimation = ...,
+    int? Function(Object)? outlineLevelOf,
     void Function(int, int)? onReorderItem,
     Widget? header,
     Widget? footer,
@@ -2621,6 +2626,7 @@ class GlassListSection extends StatelessWidget
   final GlassListLayout layout
   static const double margin
   final void Function(int, int)? onReorderItem
+  final int? Function(Object)? outlineLevelOf
   final GlassListRowAnimation rowAnimation
   final bool showsSeparators
   final GlassListStyle? style
@@ -2652,6 +2658,12 @@ class GlassListSection extends StatelessWidget
     Widget Function(BuildContext, GlassListRowBodyDetails)? builder,
   })
   overrides: build
+class GlassListSelectionController<T extends Object?> extends ValueNotifier<Set<T>>
+  GlassListSelectionController([Set<T>? selection])
+  void clear()
+  void deselect(T id)
+  void select(T id)
+  void toggle(T id)
 class GlassListStyle extends GlassStyle<GlassListStyle>
   const GlassListStyle({
     WidgetStateProperty<Color?>? backgroundColor,
@@ -4632,6 +4644,7 @@ class GlassSliverListSection extends StatelessWidget
     required int itemCount,
     List<Object>? ids,
     GlassListRowAnimation rowAnimation = ...,
+    int? Function(Object)? outlineLevelOf,
     void Function(int, int)? onReorderItem,
     Widget? header,
     Widget? footer,
@@ -4647,6 +4660,7 @@ class GlassSliverListSection extends StatelessWidget
   final int itemCount
   final GlassListLayout layout
   final void Function(int, int)? onReorderItem
+  final int? Function(Object)? outlineLevelOf
   final GlassListRowAnimation rowAnimation
   final bool showsSeparators
   final GlassListStyle? style
@@ -7219,7 +7233,6 @@ final class ListRowPlanner extends LayoutPlanner
   })
   final int? Function(Object)? levelOf
   final GlassListRowAnimation rowAnimation
-  ListRowPlanner withLevels(int? Function(Object) levelOf)
   overrides: ==, hashCode, plan
 final class LongPressArmEvent extends InteractionEvent
   const LongPressArmEvent({required double time})
@@ -9017,14 +9030,15 @@ class RawGlassList extends StatefulWidget
     void Function(int, int)? onReorderItem,
     Key? key,
   })
+  static Object? idOf(BuildContext context)
   final List<Object> ids
   final Widget Function(BuildContext, Object) itemBuilder
+  static int? levelOf(BuildContext context)
   static ValueListenable<double>? liftOf(BuildContext context)
   final void Function(int, int)? onReorderItem
   final LayoutPlanner planner
   static int? positionOf(BuildContext context)
   static bool reordersOf(BuildContext context)
-  static void setOutlineLevel(BuildContext context, int? level)
   overrides: createState
 class RawGlassListRow extends StatefulWidget
   const RawGlassListRow({
@@ -11890,6 +11904,7 @@ enum GlassListAccessoryDisplay (see package:apple_liquid_glass/apple_liquid_glas
 class GlassListBackground (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListContextMenu (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListEditing (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassListEditingDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassListLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListRow (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListRowBody (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -11897,6 +11912,7 @@ typedef GlassListRowBodyBuilder (see package:apple_liquid_glass/apple_liquid_gla
 class GlassListRowBodyDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListRowMark (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListSection (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassListSelectionController (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassListStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuAnchor (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassMenuAnchorChildBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)

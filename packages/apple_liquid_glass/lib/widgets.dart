@@ -73,11 +73,13 @@ export 'src/widgets/controls/list.dart'
         GlassListBackground,
         GlassListContextMenu,
         GlassListEditing,
+        GlassListEditingDetails,
         GlassListLayout,
         GlassListRow,
         GlassListRowBody,
         GlassListRowMark,
         GlassListSection,
+        GlassListSelectionController,
         GlassSliverListSection,
         GlassTextFieldRow;
 export 'src/widgets/controls/list_section_index.dart'

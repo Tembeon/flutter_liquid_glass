@@ -154,12 +154,11 @@ void main() {
       _app(
         GlassListEditing(
           editing: true,
-          selection: const {'Picked'},
-          onSelectionChanged: (_) {},
+          selection: GlassListSelectionController({'Picked'}),
           child: const GlassListSection(
             children: [
-              GlassListRow(title: Text('Open'), value: 'Open'),
-              GlassListRow(title: Text('Picked'), value: 'Picked'),
+              GlassListRow(title: Text('Open'), id: 'Open'),
+              GlassListRow(title: Text('Picked'), id: 'Picked'),
             ],
           ),
         ),

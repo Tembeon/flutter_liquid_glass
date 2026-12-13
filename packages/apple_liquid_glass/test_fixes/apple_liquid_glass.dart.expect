@@ -70,3 +70,5 @@ Widget themedApp(Widget app) =>
 
 GlassBarItem done(VoidCallback onDone) =>
     GlassBarButton.prominent(label: const Text('Done'), onPressed: onDone);
+
+Widget plantRow(String name) => GlassListRow(title: Text(name), id: name);

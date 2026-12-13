@@ -67,7 +67,7 @@ part of 'list.dart';
 ///
 /// Below a [GlassListEditing] that is editing, a row listing
 /// [GlassListAccessory.delete] or [GlassListAccessory.insert] or, where the
-/// editing selects, with a [value] shows its edit control and moves its text
+/// editing selects, with an [id] shows its edit control and moves its text
 /// to 60 points; see [GlassListEditing]. In a [GlassSliverListSection] whose
 /// rows reorder it also shows the reorder control at its trailing edge
 /// ([GlassListAccessory.reorder]).
@@ -113,7 +113,7 @@ class const GlassListRow({
   /// The row's accessories: its trailing glyphs and the app's own widgets
   /// in the order it lists them, and the edit controls it shows while its
   /// list edits. A row in a list that reorders shows the reorder grip, and a
-  /// row with a [value] in a list that edits and selects the selection
+  /// row with an [id] in a list that edits and selects the selection
   /// circle, unless it lists that accessory itself; at most one info button
   /// or outline chevron, and not a delete and an insert control together.
   final List<GlassListAccessory> accessories = const [],
@@ -156,11 +156,12 @@ class const GlassListRow({
   /// Whether the row takes focus when it first appears.
   final bool autofocus = false,
 
-  /// What identifies the row in a [GlassListEditing.selection]: in editing
-  /// that selects, a row with a value shows a ring at its leading side,
-  /// filled with a check while selected, and a tap on the row selects or
-  /// deselects it.
-  final Object? value,
+  /// What identifies the row in a [GlassListEditing.selection] and to a
+  /// [GlassListContextMenu]; null for the id the row has in its section's
+  /// `ids`, which an id given here must equal. In editing that selects, a
+  /// row with an id shows a ring at its leading side, filled with a check
+  /// while selected, and a tap on the row selects or deselects it.
+  final Object? id,
 
   /// Whether an outline row shows its children: its
   /// [GlassListAccessory.outlineDisclosure] chevron points down, turning there
@@ -178,9 +179,12 @@ class const GlassListRow({
   /// separator and edit control 10 points in, and an indented row's content
   /// inset drops from 20 to 16 points, as UIKit's `indentationLevel` does.
   ///
+  /// Null for the level its section's `outlineLevelOf` gives the row's id,
+  /// which a level given here must equal; 0 outside an outline.
+  ///
   /// Measured on the iOS 27.2 simulator (lists passport, "headerMode
   /// .firstItemInSection and outline rows").
-  final int indentationLevel = 0,
+  final int? indentationLevel,
 
   /// Whether the row heads its section, as the first item of a UIKit list whose
   /// `headerMode` is `.firstItemInSection` does, usually with a
@@ -197,7 +201,10 @@ class const GlassListRow({
 }) extends StatefulWidget {
   /// Creates a row.
   this
-    : assert(indentationLevel >= 0, 'A level is 0 or more.'),
+    : assert(
+        indentationLevel == null || indentationLevel >= 0,
+        'A level is 0 or more.',
+      ),
       assert(
         title != null || child != null,
         'A row needs a title or a child.',
@@ -332,22 +339,36 @@ class _GlassListRowState() extends State<GlassListRow> {
     return inset;
   }
 
+  // The row's id: its list's, or its own.
+  Object? _idIn(BuildContext context) {
+    final listed = RawGlassList.idOf(context);
+    assert(
+      widget.id == null || listed == null || widget.id == listed,
+      'The row of id ${widget.id} stands at the id $listed in its section.',
+    );
+    return listed ?? widget.id;
+  }
+
+  // How deep the row indents: its own level, or its list's.
+  int _levelIn(BuildContext context) {
+    final listed = RawGlassList.levelOf(context);
+    final own = widget.indentationLevel;
+    final level = listed == null ? 0 : math.max(listed, 0);
+    assert(
+      own == null || listed == null || own == level,
+      'The row of indentationLevel $own stands at the level $listed in its '
+      "section's outline.",
+    );
+    return own ?? level;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final outlined = _listed(_AccessoryKind.outlineDisclosure) != null;
-    RawGlassList.setOutlineLevel(
-      context,
-      widget.header
-          ? -1
-          : outlined || widget.indentationLevel > 0
-          ? widget.indentationLevel
-          : null,
-    );
     final place = _RowPlace.maybeOf(context);
     final section = place?.look ?? _sectionLook(context, null);
     final look = widget.style?.merge(section) ?? section;
     final editing = GlassListEditing.maybeOf(context);
-    final value = widget.value;
+    final id = _idIn(context);
     bool shows(_AccessoryKind kind) => !(_listed(kind)?.hidden ?? false);
     final delete = _listed(_AccessoryKind.delete);
     final insert = _listed(_AccessoryKind.insert);
@@ -357,15 +378,19 @@ class _GlassListRowState() extends State<GlassListRow> {
     );
     final edit = editing == null || !editing.editing
         ? null
-        : editing.selects && value != null && shows(_AccessoryKind.multiselect)
+        : editing.selects && id != null && shows(_AccessoryKind.multiselect)
         ? _EditKind.select
         : delete != null && !delete.hidden
         ? _EditKind.delete
         : insert != null && !insert.hidden
         ? _EditKind.insert
         : null;
-    final picked =
-        edit == _EditKind.select && editing!.selection.contains(value);
+    assert(
+      edit != _EditKind.select || editing!.accepts(id),
+      'The row of id $id (${widget.title ?? widget.child}) has an id its '
+      "GlassListEditing's selection does not hold.",
+    );
+    final picked = edit == _EditKind.select && editing!.isSelected(id);
     final grip =
         editing != null &&
         editing.editing &&
@@ -401,17 +426,23 @@ class _GlassListRowState() extends State<GlassListRow> {
     );
     final turn = outline ? _outlineTurn : null;
     _syncEdit(edit: edit, grip: grip);
-    final menus = value == null ? null : GlassListContextMenu.maybeOf(context);
-    final primary = menus?.onPrimaryAction;
+    final menus = id == null ? null : _MenuScope.maybeOf(context)?.menu;
+    assert(
+      menus == null || menus._accepts(id),
+      'The row of id $id (${widget.title ?? widget.child}) has an id of '
+      'type ${id.runtimeType}, not the ${menus._idType} its '
+      'GlassListContextMenu takes.',
+    );
+    final primary = menus == null || !menus._acts ? null : menus._act;
     final row = RawGlassListRow(
       onPressed: edit == _EditKind.select
-          ? () => editing!.toggle(value!)
+          ? () => editing!.toggle(id)
           : edits
           ? null
           : widget.onPressed ??
                 (primary == null || (editing?.editing ?? false)
                     ? null
-                    : () => primary({value!})),
+                    : () => primary({id})),
       onLongPress: edits ? null : widget.onLongPress,
       enabled: widget.enabled,
       selected: edit == _EditKind.select
@@ -479,7 +510,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     );
     final held = menus == null
         ? row
-        : _held(context, menus, row, editing: editing, value: value!);
+        : _held(context, menus, row, editing: editing, id: id);
     if (edit != _EditKind.delete) return held;
     return GlassSwipeActions(
       fullSwipe: false,
@@ -499,19 +530,16 @@ class _GlassListRowState() extends State<GlassListRow> {
   // A held row acts on the selection it is in, or on itself.
   static Widget _held(
     BuildContext context,
-    GlassListContextMenu menus,
+    GlassListContextMenu<Object?> menus,
     Widget row, {
-    required GlassListEditing? editing,
-    required Object value,
+    required GlassListEditingDetails? editing,
+    required Object? id,
   }) {
     final selected =
-        editing != null &&
-        editing.editing &&
-        editing.selects &&
-        editing.selection.contains(value);
-    final entries = menus.menuBuilder(
+        editing != null && editing.editing && editing.isSelected(id);
+    final entries = menus._entries(
       context,
-      selected ? editing.selection : {value},
+      selected ? editing.selection : {id},
     );
     return GlassContextMenu(
       menuChildren: entries,
@@ -578,7 +606,7 @@ class _GlassListRowState() extends State<GlassListRow> {
     );
     final inset = place?.layout.contentInset ?? GlassListSection.contentInset;
     final padding = look.contentPadding?.resolve(Directionality.of(context));
-    final level = widget.indentationLevel;
+    final level = _levelIn(context);
     final indent = _Metrics.indentationWidth * level;
     final start =
         indent +

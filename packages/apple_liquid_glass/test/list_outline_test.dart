@@ -67,6 +67,11 @@ class _GardenState() extends State<_Garden> {
   Widget build(BuildContext context) => GlassListSection(
     ids: ['Plants', if (expanded) ...plants, 'Tools'],
     rowAnimation: widget.animation,
+    outlineLevelOf: (id) => switch (id) {
+      'Plants' => widget.discloses ? 0 : null,
+      'Tools' => null,
+      _ => 1,
+    },
     children: [
       GlassListRow(
         key: const ValueKey('Plants'),
@@ -79,11 +84,7 @@ class _GardenState() extends State<_Garden> {
       ),
       if (expanded)
         for (final plant in plants)
-          GlassListRow(
-            key: ValueKey(plant),
-            title: Text(plant),
-            indentationLevel: 1,
-          ),
+          GlassListRow(key: ValueKey(plant), title: Text(plant)),
       const GlassListRow(key: ValueKey('Tools'), title: Text('Tools')),
     ],
   );

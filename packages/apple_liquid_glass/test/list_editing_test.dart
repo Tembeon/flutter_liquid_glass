@@ -222,27 +222,27 @@ void main() {
 
   testWidgets('selecting editing toggles a row by its value on a tap, one '
       'selection across sections, and fills a selected row', (tester) async {
-    var selection = <Object>{'b'};
+    final selection = GlassListSelectionController<Object>({'b'});
+    addTearDown(selection.dispose);
     Widget list() => _app(
       StatefulBuilder(
         builder: (context, setState) => GlassListEditing(
           editing: true,
           selection: selection,
-          onSelectionChanged: (value) => setState(() => selection = value),
           child: Column(
             children: [
               GlassListSection(
                 children: [
                   GlassListRow(
                     title: const Text('A'),
-                    value: 'a',
+                    id: 'a',
                     accessories: [GlassListAccessory.delete(onPressed: () {})],
                   ),
-                  const GlassListRow(title: Text('B'), value: 'b'),
+                  const GlassListRow(title: Text('B'), id: 'b'),
                 ],
               ),
               const GlassListSection(
-                children: [GlassListRow(title: Text('C'), value: 'c')],
+                children: [GlassListRow(title: Text('C'), id: 'c')],
               ),
             ],
           ),
@@ -265,10 +265,10 @@ void main() {
     await _settle(tester);
     await tester.tap(find.text('C'));
     await _settle(tester);
-    expect(selection, {'a', 'b', 'c'});
+    expect(selection.value, {'a', 'b', 'c'});
     await tester.tap(find.text('B'));
     await _settle(tester);
-    expect(selection, {'a', 'c'});
+    expect(selection.value, {'a', 'c'});
     expect(find.bySemanticsLabel('Delete'), findsNothing);
   });
 

@@ -363,8 +363,8 @@ void main() {
             alignment: Alignment.topCenter,
             child: GlassListSection(
               children: [
-                GlassListRow(title: Text('Fern'), value: 'fern'),
-                GlassListRow(title: Text('Fig'), value: 'fig'),
+                GlassListRow(title: Text('Fern'), id: 'fern'),
+                GlassListRow(title: Text('Fig'), id: 'fig'),
               ],
             ),
           ),

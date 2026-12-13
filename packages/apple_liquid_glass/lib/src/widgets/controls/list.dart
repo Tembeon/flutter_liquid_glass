@@ -70,11 +70,12 @@ class const GlassListBackground({
 ///
 /// While [editing], a [GlassListRow] shows a control at its leading side,
 /// 19.17 points from the card's edge, and its text moves to 60 points from
-/// it in every [GlassListLayout]: a red minus for a row with an
-/// `onDelete`, whose tap reveals a trailing Delete action as a swipe does,
-/// a green plus for one with an `onInsert`, and, with [onSelectionChanged],
-/// a ring for each row with a `value`, filled with a check while the row is
-/// in [selection], whose tap on the row selects or deselects it. Rows hide
+/// it in every [GlassListLayout]: a red minus for a row listing
+/// [GlassListAccessory.delete], whose tap reveals a trailing Delete action as
+/// a swipe does, a green plus for one listing [GlassListAccessory.insert],
+/// and, with a [selection], a ring for each row with an id (its section's,
+/// or its own `GlassListRow.id`), filled with a check while [selection]
+/// holds the id, whose tap on the row selects or deselects it. Rows hide
 /// their accessories and trailing controls, and take no tap of their own.
 /// A row with none of these keeps its layout, as a UIKit row that does not
 /// indent while editing. One scope above a list's sections holds one
@@ -97,56 +98,173 @@ class const GlassListBackground({
 ///  * [GlassListRow], whose controls it shows.
 ///  * [GlassSliverListSection], whose rows reorder under it.
 ///  * [GlassListContextMenu], which acts on its selection.
-class const GlassListEditing({
+class const GlassListEditing<T extends Object?>({
   /// Whether the rows are in editing.
   required final bool editing,
-  required super.child,
 
-  /// The values of the selected rows, while [onSelectionChanged] selects.
-  final Set<Object> selection = const {},
+  /// The rows, usually in one or more list sections.
+  required final Widget child,
 
-  /// Called with the new selection as a tap selects or deselects a row;
-  /// null for editing that does not select.
-  final ValueChanged<Set<Object>>? onSelectionChanged,
+  /// The ids of the selected rows; editing selects while it has one, and a
+  /// tap on a row in editing toggles the row's id in it. Null for editing
+  /// that does not select.
+  ///
+  /// The controller is the app's: the editing never disposes it.
+  final GlassListSelectionController<T>? selection,
   super.key,
-}) extends InheritedWidget {
+}) extends StatelessWidget {
   /// Puts the rows below into editing while [editing].
   this;
 
-  /// Whether editing selects rows.
-  bool get selects => onSelectionChanged != null;
-
   /// The editing around [context], or null.
-  static GlassListEditing? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<GlassListEditing>();
+  static GlassListEditingDetails? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_EditingScope>()?.details;
 
-  /// Selects the row of [value], or deselects it when it is selected.
-  void toggle(Object value) => onSelectionChanged?.call(
-    selection.contains(value)
-        ? ({...selection}..remove(value))
-        : {...selection, value},
+  @override
+  Widget build(BuildContext context) => _EditingScope(
+    details: GlassListEditingDetails._(editing, selection),
+    notifier: selection,
+    child: child,
   );
 
   @override
-  bool updateShouldNotify(GlassListEditing oldWidget) =>
-      editing != oldWidget.editing ||
-      !setEquals(selection, oldWidget.selection) ||
-      onSelectionChanged != oldWidget.onSelectionChanged;
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(FlagProperty('editing', value: editing, ifTrue: 'editing'))
+      ..add(
+        DiagnosticsProperty<GlassListSelectionController<T>>(
+          'selection',
+          selection,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
-/// Context menus over the list rows below it by their values, as SwiftUI's
+/// What a [GlassListEditing] tells the rows below it: whether they are in
+/// editing, and which of them are selected, by id.
+///
+/// A row an app builds on `RawGlassListRow` reads it from
+/// [GlassListEditing.maybeOf] as a [GlassListRow] does.
+@immutable
+final class const GlassListEditingDetails._(
+  /// Whether the rows are in editing.
+  final bool editing,
+  final GlassListSelectionController<Object?>? _selection,
+) {
+  /// Whether editing selects rows: the editing has a selection.
+  bool get selects => _selection != null;
+
+  /// The ids of the selected rows; empty for editing that does not select.
+  Set<Object?> get selection => _selection?.value ?? const {};
+
+  /// Whether the row of [id] is selected.
+  bool isSelected(Object? id) => _selection?.value.contains(id) ?? false;
+
+  /// Whether [id] is of the type the selection holds; true for editing that
+  /// does not select.
+  bool accepts(Object? id) => _selection?._accepts(id) ?? true;
+
+  /// Selects the row of [id], or deselects it when it is selected; nothing
+  /// for editing that does not select.
+  ///
+  /// [id] must be of the type the selection holds ([accepts]).
+  void toggle(Object? id) {
+    assert(
+      accepts(id),
+      'The id $id is a ${id.runtimeType}, not the ${_selection?._idType} '
+      'the selection holds.',
+    );
+    _selection?.toggle(id);
+  }
+}
+
+class const _EditingScope({
+  required final GlassListEditingDetails details,
+  required super.notifier,
+  required super.child,
+}) extends InheritedNotifier<Listenable> {
+  // The notifier tells the rows of a change of the selection; a change of
+  // editing, or of the controller, tells them too.
+  @override
+  bool updateShouldNotify(_EditingScope oldWidget) =>
+      details.editing != oldWidget.details.editing ||
+      notifier != oldWidget.notifier;
+}
+
+/// The selected rows of a [GlassListEditing], by id, as SwiftUI's
+/// `List(selection:)` binding holds them.
+///
+/// UIKit: `UITableView.indexPathsForSelectedRows`. SwiftUI:
+/// `List(selection:)`. Flutter: none.
+///
+/// Its [value] is a new set on each change, so its listeners hear each
+/// one.
+///
+/// ```dart
+/// final selection = GlassListSelectionController<String>();
+///
+/// GlassListEditing(
+///   editing: true,
+///   selection: selection,
+///   child: GlassListSection(
+///     ids: const ['Fern', 'Fig'],
+///     children: const [
+///       GlassListRow(title: Text('Fern')),
+///       GlassListRow(title: Text('Fig')),
+///     ],
+///   ),
+/// )
+/// ```
+///
+/// See also:
+///
+///  * [GlassListEditing], whose rows it selects.
+///  * [GlassListContextMenu], which acts on it.
+class GlassListSelectionController<T extends Object?>([Set<T>? selection])
+    extends ValueNotifier<Set<T>> {
+  /// Creates a controller holding [selection], or nothing selected.
+  this : super(selection ?? <T>{});
+
+  /// Selects [id], or deselects it when it is selected.
+  void toggle(T id) =>
+      value = value.contains(id) ? ({...value}..remove(id)) : {...value, id};
+
+  /// Selects [id].
+  void select(T id) {
+    if (!value.contains(id)) value = {...value, id};
+  }
+
+  /// Deselects [id].
+  void deselect(T id) {
+    if (value.contains(id)) value = {...value}..remove(id);
+  }
+
+  /// Deselects every row.
+  void clear() {
+    if (value.isNotEmpty) value = <T>{};
+  }
+
+  bool _accepts(Object? id) => id is T;
+
+  Type get _idType => T;
+}
+
+/// Context menus over the list rows below it by their ids, as SwiftUI's
 /// context menus over a list's selection.
 ///
 /// UIKit: `UICollectionViewDelegate`
 /// `contextMenuConfigurationForItemsAt:point:`. SwiftUI:
 /// `contextMenu(forSelectionType:menu:primaryAction:)`. Flutter: none.
 ///
-/// A [GlassListRow] with a value below it, held, opens a [GlassContextMenu]
-/// of the entries [menuBuilder] gives for the values it acts on: the whole
-/// selection of a [GlassListEditing] that selects when the held row is in
-/// it, the row's own value otherwise. No entries, no menu. [onPrimaryAction]
-/// runs with the row's value on a tap of a row without an `onPressed` of
-/// its own, out of editing, as SwiftUI's primary action on iOS.
+/// A [GlassListRow] with an id below it (its section's, or its own
+/// `GlassListRow.id`), held, opens a [GlassContextMenu] of the entries
+/// [menuBuilder] gives for the ids it acts on: the whole selection of a
+/// [GlassListEditing] that selects when the held row is in it, the row's own
+/// id otherwise. No entries, no menu. [onPrimaryAction] runs with the row's
+/// id on a tap of a row without an `onPressed` of its own, out of editing,
+/// as SwiftUI's primary action on iOS. Each id must be a [T].
 ///
 /// Fidelity. Which values a menu acts on follows SwiftUI's documentation;
 /// the hold, the menu and its preview of the held row are
@@ -157,32 +275,54 @@ class const GlassListEditing({
 ///
 ///  * `GlassContextMenu`, the menu it opens.
 ///  * [GlassListEditing], whose selection it acts on.
-class const GlassListContextMenu({
-  /// The entries of the menu over the values of the rows a held row acts
-  /// on.
-  required final List<GlassMenuEntry> Function(
-    BuildContext context,
-    Set<Object> values,
-  )
+class const GlassListContextMenu<T extends Object?>({
+  /// The entries of the menu over the ids of the rows a held row acts on.
+  required final List<GlassMenuEntry> Function(BuildContext context, Set<T> ids)
   menuBuilder,
-  required super.child,
 
-  /// Called with a tapped row's value, out of editing, for a row without
-  /// an `onPressed` of its own; null for rows a tap leaves alone.
-  final ValueChanged<Set<Object>>? onPrimaryAction,
+  /// The rows, usually in one or more list sections.
+  required final Widget child,
+
+  /// Called with a tapped row's id, out of editing, for a row without an
+  /// `onPressed` of its own; null for rows a tap leaves alone.
+  final ValueChanged<Set<T>>? onPrimaryAction,
   super.key,
-}) extends InheritedWidget {
+}) extends StatelessWidget {
   /// Gives the rows below context menus of [menuBuilder]'s entries.
   this;
 
-  /// The menus around [context], or null.
-  static GlassListContextMenu? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<GlassListContextMenu>();
+  @override
+  Widget build(BuildContext context) => _MenuScope(menu: this, child: child);
+
+  List<GlassMenuEntry> _entries(BuildContext context, Set<Object?> ids) =>
+      menuBuilder(context, {for (final id in ids) id as T});
+
+  bool get _acts => onPrimaryAction != null;
+
+  void _act(Set<Object?> ids) =>
+      onPrimaryAction?.call({for (final id in ids) id as T});
+
+  bool _accepts(Object? id) => id is T;
+
+  Type get _idType => T;
+
+  // Read as Object, the calls compare without the type they take.
+  Object get _builderKey => menuBuilder;
+
+  Object? get _actionKey => onPrimaryAction;
+}
+
+class const _MenuScope({
+  required final GlassListContextMenu<Object?> menu,
+  required super.child,
+}) extends InheritedWidget {
+  static _MenuScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_MenuScope>();
 
   @override
-  bool updateShouldNotify(GlassListContextMenu oldWidget) =>
-      menuBuilder != oldWidget.menuBuilder ||
-      onPrimaryAction != oldWidget.onPrimaryAction;
+  bool updateShouldNotify(_MenuScope oldWidget) =>
+      menu._builderKey != oldWidget.menu._builderKey ||
+      menu._actionKey != oldWidget.menu._actionKey;
 }
 
 // A card's margin from the list's edges, past the safe area's sides as
@@ -416,6 +556,10 @@ class const GlassListSection({
   /// How rows animate as they come, go and move, with [ids].
   final GlassListRowAnimation rowAnimation = GlassListRowAnimation.automatic,
 
+  /// The outline level of the row of an id, with [ids]; see
+  /// [GlassSliverListSection.outlineLevelOf].
+  final int? Function(Object id)? outlineLevelOf,
+
   /// Called when the user drags a row from `fromIndex` to `toIndex`; the
   /// rows need [ids].
   final void Function(int fromIndex, int toIndex)? onReorderItem,
@@ -449,6 +593,10 @@ class const GlassListSection({
       assert(
         onReorderItem == null || ids != null,
         'Rows reorder by their ids.',
+      ),
+      assert(
+        outlineLevelOf == null || ids != null,
+        'An outline gives the levels of ids.',
       );
 
   /// How far a section's card stands in from the list's edges, past the
@@ -531,6 +679,7 @@ class const GlassListSection({
         itemCount: children.length,
         ids: ids,
         rowAnimation: rowAnimation,
+        outlineLevelOf: outlineLevelOf,
         onReorderItem: onReorderItem,
         header: header,
         footer: footer,
@@ -606,6 +755,18 @@ class const GlassSliverListSection({
   /// From UIKit's code (list API passport, "Table animations").
   final GlassListRowAnimation rowAnimation = GlassListRowAnimation.automatic,
 
+  /// The outline level of the row of an id, as a UIKit section snapshot
+  /// holds its hierarchy: 0 for a top row, one more for each level down,
+  /// -1 for a row that heads the section without being a level of it (a
+  /// [GlassListRow.header]), null for a row that takes no part in the
+  /// outline. Needs [ids].
+  ///
+  /// An outline row's expansion brings the rows below it in from under it,
+  /// and its collapse takes them back there, rows not built yet included;
+  /// a [GlassListRow] without an `indentationLevel` of its own indents by
+  /// its level.
+  final int? Function(Object id)? outlineLevelOf,
+
   /// Called when a row dragged by its reorder control is dropped somewhere
   /// else, with the index it had and the index it takes once moved; null for
   /// rows that do not reorder.
@@ -639,6 +800,10 @@ class const GlassSliverListSection({
       assert(
         onReorderItem == null || ids != null,
         'Rows reorder by their ids.',
+      ),
+      assert(
+        outlineLevelOf == null || ids != null,
+        'An outline gives the levels of ids.',
       );
 
   @override
@@ -648,6 +813,7 @@ class const GlassSliverListSection({
     itemCount: itemCount,
     ids: ids,
     rowAnimation: rowAnimation,
+    outlineLevelOf: outlineLevelOf,
     onReorderItem: onReorderItem,
     header: header,
     footer: footer,
@@ -668,6 +834,7 @@ Widget _section(
   required int itemCount,
   required List<Object>? ids,
   required GlassListRowAnimation rowAnimation,
+  required int? Function(Object id)? outlineLevelOf,
   required void Function(int fromIndex, int toIndex)? onReorderItem,
   required Widget? header,
   required Widget? footer,
@@ -713,7 +880,10 @@ Widget _section(
     if (ids case final ids?)
       RawGlassList(
         ids: ids,
-        planner: ListRowPlanner(rowAnimation: rowAnimation),
+        planner: ListRowPlanner(
+          rowAnimation: rowAnimation,
+          levelOf: outlineLevelOf,
+        ),
         onReorderItem: onReorderItem,
         itemBuilder: (context, id) => piece(context, indexOf[id]!),
       )

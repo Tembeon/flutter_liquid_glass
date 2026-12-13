@@ -43,11 +43,17 @@ class _ListPageState() extends State<ListPage> {
   var _edit = _Edit.off;
   var _tight = false;
   var _animation = GlassListRowAnimation.automatic;
-  var _picked = <Object>{};
+  final _picked = GlassListSelectionController<Object>();
   var _open = false;
 
   void _change(VoidCallback change) =>
       withSpring(Spring.smooth, () => setState(change));
+
+  @override
+  void dispose() {
+    _picked.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -205,7 +211,7 @@ class _ListPageState() extends State<ListPage> {
                         GlassListAccessory.insert(onPressed: () {}),
                     ],
                     onPressed: () {},
-                    value: name,
+                    id: name,
                   ),
               ],
             ),
@@ -301,7 +307,7 @@ class _ListPageState() extends State<ListPage> {
               if (_edit != _Edit.off) {
                 return GlassListRow(
                   title: Text(task),
-                  value: task,
+                  id: task,
                   accessories: [
                     GlassListAccessory.delete(
                       onPressed: () => _change(() => _tasks.remove(task)),
@@ -357,10 +363,7 @@ class _ListPageState() extends State<ListPage> {
 
   Widget _editing(Widget list) => GlassListEditing(
     editing: _edit != _Edit.off,
-    selection: _picked,
-    onSelectionChanged: _edit == _Edit.select
-        ? (picked) => setState(() => _picked = picked)
-        : null,
+    selection: _edit == _Edit.select ? _picked : null,
     child: list,
   );
 }
