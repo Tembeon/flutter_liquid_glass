@@ -2430,8 +2430,23 @@ final class GlassListRowDetails
 class GlassListRowMark extends StatelessWidget
   const GlassListRowMark.checkmark({required Color color, Key? key})
   const GlassListRowMark.chevron({required Color color, Key? key})
+  const GlassListRowMark.delete({Color? color, Key? key})
   const GlassListRowMark.info({required Color color, Key? key})
-  final Color color
+  const GlassListRowMark.insert({Color? color, Key? key})
+  const GlassListRowMark.multiselect({
+    required bool selected,
+    Color? color,
+    Key? key,
+  })
+  const GlassListRowMark.outlineDisclosure({
+    required Color color,
+    required ValueListenable<double> turn,
+    Key? key,
+  })
+  const GlassListRowMark.reorder({required Color color, Key? key})
+  final Color? color
+  final bool selected
+  final ValueListenable<double>? turn
   overrides: build
 class GlassListSection extends StatelessWidget
   const GlassListSection({

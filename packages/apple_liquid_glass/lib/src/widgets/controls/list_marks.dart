@@ -202,28 +202,19 @@ class _EditMarkState() extends State<_EditMark> {
 
   @override
   Widget build(BuildContext context) {
-    Color resolve(Color color) => GlassDynamicColor.resolve(color, context);
     final mark = Align(
       alignment: AlignmentDirectional.centerStart,
       child: Padding(
         padding: const EdgeInsetsDirectional.only(
           start: _Metrics.editMarkStart,
         ),
-        child: CustomPaint(
-          size: const Size.square(_Metrics.editMarkBox),
-          painter: _EditMarkPainter(
-            kind: widget.kind,
-            picked: widget.picked,
-            fill: resolve(switch (widget.kind) {
-              _EditKind.delete => GlassColors.systemRed,
-              _EditKind.insert => GlassColors.systemGreen,
-              _EditKind.select when widget.picked => GlassTheme.tintOf(
-                context,
-              ),
-              _EditKind.select => GlassColors.tertiaryLabel,
-            }),
+        child: switch (widget.kind) {
+          _EditKind.delete => const GlassListRowMark.delete(),
+          _EditKind.insert => const GlassListRowMark.insert(),
+          _EditKind.select => GlassListRowMark.multiselect(
+            selected: widget.picked,
           ),
-        ),
+        },
       ),
     );
     if (widget.kind == _EditKind.select) return ExcludeSemantics(child: mark);
@@ -305,10 +296,7 @@ class const _Grip({required final Color color}) extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox.expand(
     child: Align(
       alignment: AlignmentDirectional.centerStart,
-      child: CustomPaint(
-        size: const Size(_Metrics.gripWidth, 15),
-        painter: _GripPainter(GlassDynamicColor.resolve(color, context)),
-      ),
+      child: GlassListRowMark.reorder(color: color),
     ),
   );
 }
@@ -342,15 +330,25 @@ enum _MarkKind() {
   chevron,
   checkmark,
   info,
+  outlineDisclosure,
+  delete,
+  insert,
+  multiselect,
+  reorder,
 }
 
-/// A mark at the end of a glass list row, a part of its look a raw list row's
-/// builder may keep: the disclosure chevron, the checkmark or the info button's
-/// glyph in [color], in the box the row gives it at the text size around it:
-/// the chevron and the checkmark grow with the text, the info glyph keeps its
-/// 25.67 points.
+/// A mark of a glass list row, a part of its look a raw list row's builder may
+/// keep, drawn by the painter the row draws it with: the disclosure chevron,
+/// the checkmark or the info button's glyph in [color], in the box the row
+/// gives it at the text size around it (the chevron and the checkmark grow
+/// with the text, the info glyph keeps its 25.67 points); the outline
+/// chevron in its 44 point button; the edit controls in their 22.67 point
+/// box; the reorder grip.
 ///
-/// The chevron points to the trailing side.
+/// The marks take no input: the row puts its own input around them, and an
+/// app's builder puts its own.
+///
+/// The chevrons point to the trailing side.
 ///
 /// Measured on the iOS 27.2 simulator (lists passport, "Accessory glyphs,
 /// outline rows and expand animation").
@@ -362,21 +360,82 @@ enum _MarkKind() {
 ///  * [GlassListAccessory], the accessories it stands for.
 class GlassListRowMark extends StatelessWidget {
   /// The disclosure chevron.
-  const GlassListRowMark.chevron({required this.color, super.key})
-    : _kind = _MarkKind.chevron;
+  const GlassListRowMark.chevron({required Color this.color, super.key})
+    : _kind = _MarkKind.chevron,
+      turn = null,
+      selected = false;
 
   /// The checkmark of a checked row.
-  const GlassListRowMark.checkmark({required this.color, super.key})
-    : _kind = _MarkKind.checkmark;
+  const GlassListRowMark.checkmark({required Color this.color, super.key})
+    : _kind = _MarkKind.checkmark,
+      turn = null,
+      selected = false;
 
   /// The glyph of the info button ([RawGlassListRow.infoBuilder]).
-  const GlassListRowMark.info({required this.color, super.key})
-    : _kind = _MarkKind.info;
+  const GlassListRowMark.info({required Color this.color, super.key})
+    : _kind = _MarkKind.info,
+      turn = null,
+      selected = false;
 
-  /// The mark's color, resolved.
-  final Color color;
+  /// The chevron of an outline row's disclosure button, centered in its 44
+  /// point box and turned a quarter toward pointing down by [turn] (0 to 1).
+  const GlassListRowMark.outlineDisclosure({
+    required Color this.color,
+    required ValueListenable<double> this.turn,
+    super.key,
+  }) : _kind = _MarkKind.outlineDisclosure,
+       selected = false;
+
+  /// The red disc with a white bar of a row in editing that deletes, in
+  /// [color] or the system red.
+  const GlassListRowMark.delete({this.color, super.key})
+    : _kind = _MarkKind.delete,
+      turn = null,
+      selected = false;
+
+  /// The green disc with a white plus of a row in editing that inserts, in
+  /// [color] or the system green.
+  const GlassListRowMark.insert({this.color, super.key})
+    : _kind = _MarkKind.insert,
+      turn = null,
+      selected = false;
+
+  /// The selection circle of a row in a list that edits and selects: a ring
+  /// in [color] or the tertiary label color, or while [selected] a disc in
+  /// [color] or the theme's tint with a white checkmark.
+  const GlassListRowMark.multiselect({
+    required this.selected,
+    this.color,
+    super.key,
+  }) : _kind = _MarkKind.multiselect,
+       turn = null;
+
+  /// The reorder grip: three lines 20.67 long and 1.33 thick, 4.67 apart,
+  /// in [color].
+  const GlassListRowMark.reorder({required Color this.color, super.key})
+    : _kind = _MarkKind.reorder,
+      turn = null,
+      selected = false;
+
+  /// The mark's color; for an edit control, null takes its system color.
+  final Color? color;
+
+  /// How far an outline chevron has turned toward pointing down, 0 to 1.
+  final ValueListenable<double>? turn;
+
+  /// Whether a selection circle shows its row selected.
+  final bool selected;
 
   final _MarkKind _kind;
+
+  Widget _edit(BuildContext context, _EditKind kind, Color fill) => CustomPaint(
+    size: const Size.square(_Metrics.editMarkBox),
+    painter: _EditMarkPainter(
+      kind: kind,
+      picked: selected,
+      fill: GlassDynamicColor.resolve(fill, context),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -384,9 +443,33 @@ class GlassListRowMark extends StatelessWidget {
       GlassTextRole.body.sizeFor(GlassTextScale.of(context).scaler),
     );
     return switch (_kind) {
-      _MarkKind.chevron => _Chevron(color: color, size: glyphs.chevron),
-      _MarkKind.checkmark => _Glyph.checkmark(color, size: glyphs.checkmark),
-      _MarkKind.info => _Glyph.info(color),
+      _MarkKind.chevron => _Chevron(color: color!, size: glyphs.chevron),
+      _MarkKind.checkmark => _Glyph.checkmark(color!, size: glyphs.checkmark),
+      _MarkKind.info => _Glyph.info(color!),
+      _MarkKind.outlineDisclosure => _OutlineChevron(
+        turn: turn!,
+        color: color!,
+      ),
+      _MarkKind.delete => _edit(
+        context,
+        _EditKind.delete,
+        color ?? GlassColors.systemRed,
+      ),
+      _MarkKind.insert => _edit(
+        context,
+        _EditKind.insert,
+        color ?? GlassColors.systemGreen,
+      ),
+      _MarkKind.multiselect => _edit(
+        context,
+        _EditKind.select,
+        color ??
+            (selected ? GlassTheme.tintOf(context) : GlassColors.tertiaryLabel),
+      ),
+      _MarkKind.reorder => CustomPaint(
+        size: const Size(_Metrics.gripWidth, 15),
+        painter: _GripPainter(GlassDynamicColor.resolve(color!, context)),
+      ),
     };
   }
 }

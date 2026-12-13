@@ -445,7 +445,7 @@ class _GlassListRowState() extends State<GlassListRow> {
               focusColor: look.focusColor,
               hoverColor: _hover(look, details.states, context),
               shape: const LiquidOval(),
-              child: _OutlineChevron(
+              child: GlassListRowMark.outlineDisclosure(
                 turn: turn,
                 color: StateColors(context, details.states)(
                   look.secondaryColor,
