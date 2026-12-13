@@ -228,7 +228,8 @@ void usePhone(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
-/// Builds [entry] on the conformance root.
+/// Builds [entry] on the conformance root; [wrap], such as an accessibility
+/// setting's, wraps the navigator under the root.
 Widget app(
   Entry entry,
   Probe probe, {
@@ -240,10 +241,8 @@ Widget app(
   Size? box,
   GlassTraitsOverrideData traits = const GlassTraitsOverrideData(),
   GlassRenderer renderer = const FlatGlassRenderer(),
+  Widget Function(Widget child)? wrap,
 }) {
-  final background = brightness == Brightness.light
-      ? const Color(0xFFFFFFFF)
-      : const Color(0xFF000000);
   final body = KeyedSubtree(
     key: subjectKey,
     child: entry.build(probe, enabled: enabled),
@@ -268,14 +267,13 @@ Widget app(
           textDirection: direction,
           child: glassRoot(
             traits.copyWith(brightness: brightness),
-            child!,
+            wrap == null ? child! : wrap(child!),
             renderer: renderer,
           ),
         ),
       ),
-      home: ColoredBox(
+      home: _Background(
         key: homeKey,
-        color: background,
         child: Stack(
           children: [
             Positioned(
@@ -301,6 +299,17 @@ Widget app(
   );
 }
 
+class const _Background({required final Widget child, super.key})
+    extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: GlassTraits.of(context).brightness == Brightness.light
+        ? const Color(0xFFFFFFFF)
+        : const Color(0xFF000000),
+    child: child,
+  );
+}
+
 /// Pumps [frames] frames of 16 ms.
 Future<void> settle(WidgetTester tester, [int frames = 60]) async {
   for (var i = 0; i < frames; i++) {
@@ -319,6 +328,7 @@ Future<Probe> pumpEntry(
   Map<ShortcutActivator, Intent>? shortcuts,
   GlassTraitsOverrideData traits = const GlassTraitsOverrideData(),
   GlassRenderer renderer = const FlatGlassRenderer(),
+  Widget Function(Widget child)? wrap,
 }) async {
   usePhone(tester);
   final probe = Probe();
@@ -333,6 +343,7 @@ Future<Probe> pumpEntry(
       shortcuts: shortcuts,
       traits: traits,
       renderer: renderer,
+      wrap: wrap,
     ),
   );
   await settle(tester);

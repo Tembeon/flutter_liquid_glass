@@ -48,6 +48,8 @@ export 'package:apple_liquid_glass/kinesis/testing.dart'
         MotionHapticEvent,
         MotionHapticRecorder;
 
+export 'src/accessibility.dart'
+    show GlassAccessibilitySetting, GlassAccessibilitySettings;
 export 'src/finders.dart' show GlassFinders, GlassSemanticsFinders;
 export 'src/island_probe.dart'
     show
