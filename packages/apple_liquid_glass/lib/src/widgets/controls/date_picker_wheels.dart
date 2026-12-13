@@ -61,16 +61,17 @@ Widget _wheel({
   );
 }
 
-/// What a compound picker gives one of its wheels: the focus node Tab
-/// enters the picker through goes to the first.
+/// What a compound picker gives one of its wheels: the first takes the
+/// focus the picker's own node is given.
 typedef _WheelPart = ({
   FocusNode? focusNode,
   bool autofocus,
   WidgetStatesController statesController,
 });
 
-/// The wheels of a compound picker, one control to its app: [focusNode] is
-/// the first wheel's, and [statesController] shows disabled without
+/// The wheels of a compound picker, one control to its app: [focusNode] has
+/// focus while any wheel does and hands focus given to it to the first,
+/// and [statesController] shows disabled without
 /// [enabled], focused while any wheel has focus, hovered while a pointer is
 /// over any, and dragged while a finger drags one, not through the glide
 /// that follows. A state the app keeps there, such as selected or error,
@@ -98,6 +99,10 @@ class _WheelGroupState() extends State<_WheelGroup> {
 
   late List<WidgetStatesController> _states = _statesFor(widget.wheels);
   Set<WidgetState> _written = const {};
+  final FocusNode _first = FocusNode();
+  FocusNode? _ownFocus;
+
+  FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
 
   List<WidgetStatesController> _statesFor(int wheels) => [
     for (var i = 0; i < wheels; i++)
@@ -107,12 +112,21 @@ class _WheelGroupState() extends State<_WheelGroup> {
   @override
   void initState() {
     super.initState();
+    _focus.addListener(_focusChanged);
     _sync();
   }
 
   @override
   void didUpdateWidget(_WheelGroup oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode != widget.focusNode) {
+      (oldWidget.focusNode ?? _ownFocus)?.removeListener(_focusChanged);
+      if (widget.focusNode != null) {
+        _ownFocus?.dispose();
+        _ownFocus = null;
+      }
+      _focus.addListener(_focusChanged);
+    }
     if (widget.wheels != oldWidget.wheels) {
       final old = _states;
       _states = _statesFor(widget.wheels);
@@ -133,10 +147,17 @@ class _WheelGroupState() extends State<_WheelGroup> {
 
   @override
   void dispose() {
+    _focus.removeListener(_focusChanged);
+    _ownFocus?.dispose();
+    _first.dispose();
     for (final states in _states) {
       states.dispose();
     }
     super.dispose();
+  }
+
+  void _focusChanged() {
+    if (_focus.hasPrimaryFocus) _first.requestFocus();
   }
 
   bool _any(WidgetState state) =>
@@ -161,14 +182,19 @@ class _WheelGroupState() extends State<_WheelGroup> {
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(context, [
-    for (var i = 0; i < _states.length; i++)
-      (
-        focusNode: i == 0 ? widget.focusNode : null,
-        autofocus: i == 0 && widget.autofocus,
-        statesController: _states[i],
-      ),
-  ]);
+  Widget build(BuildContext context) => Focus(
+    focusNode: _focus,
+    skipTraversal: true,
+    includeSemantics: false,
+    child: widget.builder(context, [
+      for (var i = 0; i < _states.length; i++)
+        (
+          focusNode: i == 0 ? _first : null,
+          autofocus: i == 0 && widget.autofocus,
+          statesController: _states[i],
+        ),
+    ]),
+  );
 }
 
 /// The band behind a picker's selected row: a capsule across the wheels.

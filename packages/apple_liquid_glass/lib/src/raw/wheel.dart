@@ -200,7 +200,7 @@ class _RawGlassWheelState()
   FixedExtentScrollController? _own;
   late final ValueNotifier<AdjustRange> _range = ValueNotifier(_rangeNow());
   late final List<Interaction> _interactions = [
-    _WheelInput(onCommand: _command, onDown: _down, onUp: _up),
+    _WheelInput(onCommand: _command, onDown: _down, onUp: _up, drags: _drags),
   ];
   // The item the wheel last came to; a looping wheel's items run past its
   // rows both ways.
@@ -343,6 +343,9 @@ class _RawGlassWheelState()
       runOutsideBuild(() => onRowChanged(item % _count, laps));
     }
   }
+
+  bool _drags(PointerDeviceKind kind) =>
+      ScrollConfiguration.of(context).dragDevices.contains(kind);
 
   void _down() {
     _pointers++;
@@ -519,17 +522,20 @@ class _RawGlassWheelState()
 
 /// A wheel's value commands, for the keyboard and accessibility, and the
 /// touches on it, heard beside the wheel's own scrolling, which takes them:
-/// the first touch drags the wheel once it moves past the slop of a drag.
+/// the first touch, of a kind that [drags] the wheel, drags it once it moves
+/// past the slop of a drag.
 final class _WheelInput({
   required final ValueChanged<ValueCommand> onCommand,
   required final VoidCallback onDown,
   required final VoidCallback onUp,
+  required final bool Function(PointerDeviceKind kind) drags,
 }) extends Interaction {
   this : super(role: InteractionRole.observer);
 
   int? _pointer;
   Offset _from = Offset.zero;
   double _slop = 0;
+  bool _drags = false;
   bool _dragged = false;
 
   @override
@@ -551,10 +557,11 @@ final class _WheelInput({
           _pointer = pointer;
           _from = position;
           _slop = computeHitSlop(kind, null);
+          _drags = drags(kind);
         }
         onDown();
       case PointerMoveInput(:final pointer, :final position)
-          when pointer == _pointer && !_dragged:
+          when pointer == _pointer && _drags && !_dragged:
         _dragged = (position.dy - _from.dy).abs() > _slop;
       case PointerUpInput(:final pointer) || PointerCancelInput(:final pointer):
         if (pointer == _pointer) {

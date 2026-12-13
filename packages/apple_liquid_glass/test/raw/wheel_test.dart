@@ -568,8 +568,9 @@ void main() {
       'touch that does not move past the slop does not', (tester) async {
     final states = WidgetStatesController({WidgetState.selected});
     addTearDown(states.dispose);
+    final reports = <int>[];
     await tester.pumpWidget(
-      _app(_Host(reports: <int>[], statesController: states)),
+      _app(_Host(reports: reports, statesController: states)),
     );
     final center = tester.getCenter(find.byType(RawGlassWheel));
     final tap = await tester.startGesture(center);

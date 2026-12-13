@@ -291,11 +291,11 @@ class const GlassTimePicker({
   /// The wheels honor its time on its day.
   final DateTime? maximumDate,
 
-  /// The focus node of the wheel Tab enters the picker through, the
-  /// hours'; null makes one.
+  /// The picker's focus node, which has focus while any of its wheels does;
+  /// focusing it focuses the first wheel, the hours'. Null makes one.
   final FocusNode? focusNode,
 
-  /// Whether that wheel takes focus when the picker is first built.
+  /// Whether the first wheel takes focus when the picker is first built.
   final bool autofocus = false,
 
   /// The picker's states: disabled without [onChanged], focused while any

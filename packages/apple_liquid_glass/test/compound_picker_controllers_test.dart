@@ -85,6 +85,21 @@ final _pickers = <_Picker>[
   ),
 ];
 
+/// The wheel, counted from the first, that holds the primary focus.
+int? _focusedWheel(WidgetTester tester) {
+  final focused = FocusManager.instance.primaryFocus?.context;
+  if (focused == null) return null;
+  final wheels = tester.elementList(find.byType(RawGlassWheel)).toList();
+  int? found;
+  focused.visitAncestorElements((element) {
+    final i = wheels.indexOf(element);
+    if (i < 0) return true;
+    found = i;
+    return false;
+  });
+  return found;
+}
+
 Future<void> _settle(WidgetTester tester) => tester.pumpAndSettle(
   const Duration(milliseconds: 100),
   EnginePhase.sendSemanticsUpdate,
@@ -103,8 +118,10 @@ void main() {
 
   for (final picker in _pickers) {
     group(picker.name, () {
-      testWidgets('its focus node is the first wheel, and Tab goes on to '
-          'the next', (tester) async {
+      testWidgets("its focus node is the group's: focusing it focuses the "
+          'first wheel, and it has focus while Tab walks the wheels', (
+        tester,
+      ) async {
         final focus = FocusNode();
         addTearDown(focus.dispose);
         final states = WidgetStatesController();
@@ -115,16 +132,17 @@ void main() {
         expect(states.value, isEmpty);
         focus.requestFocus();
         await tester.pump();
-        expect(focus.hasPrimaryFocus, isTrue);
+        expect(_focusedWheel(tester), 0);
+        expect(focus.hasFocus, isTrue);
         expect(states.value, {WidgetState.focused});
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
         await tester.pump();
-        expect(focus.hasFocus, isFalse);
+        expect(_focusedWheel(tester), 1);
+        expect(focus.hasFocus, isTrue);
         expect(states.value, {WidgetState.focused});
-        focus.requestFocus();
-        await tester.pump();
         focus.unfocus();
         await tester.pump();
+        expect(_focusedWheel(tester), isNull);
         expect(states.value, isEmpty);
       });
 
@@ -135,7 +153,8 @@ void main() {
           _app(picker.build(focusNode: focus, autofocus: true)),
         );
         await tester.pump();
-        expect(focus.hasPrimaryFocus, isTrue);
+        expect(_focusedWheel(tester), 0);
+        expect(focus.hasFocus, isTrue);
       });
 
       testWidgets('its states show disabled without onChanged and keep what '
@@ -186,6 +205,44 @@ void main() {
         await _settle(tester);
         expect(states.value, isEmpty);
       });
+
+      testWidgets('a mouse dragging a wheel does not turn it, so its states '
+          'do not show dragged', (tester) async {
+        final states = WidgetStatesController();
+        addTearDown(states.dispose);
+        await tester.pumpWidget(_app(picker.build(statesController: states)));
+        final mouse = await tester.startGesture(
+          tester.getCenter(find.text(picker.second).last),
+          kind: PointerDeviceKind.mouse,
+        );
+        for (var i = 0; i < 3; i++) {
+          await mouse.moveBy(const Offset(0, -20));
+          await tester.pump(const Duration(milliseconds: 20));
+          expect(states.value, isNot(contains(WidgetState.dragged)));
+        }
+        await mouse.up();
+        await tester.pump();
+      });
+
+      testWidgets('a finger on a disabled picker does not show dragged', (
+        tester,
+      ) async {
+        final states = WidgetStatesController();
+        addTearDown(states.dispose);
+        await tester.pumpWidget(
+          _app(picker.build(statesController: states, enabled: false)),
+        );
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.text(picker.second).last),
+        );
+        for (var i = 0; i < 3; i++) {
+          await gesture.moveBy(const Offset(0, -20));
+          await tester.pump(const Duration(milliseconds: 20));
+          expect(states.value, {WidgetState.disabled});
+        }
+        await gesture.up();
+        await tester.pump();
+      });
     });
   }
 
@@ -208,9 +265,11 @@ void main() {
     focus.requestFocus();
     await tester.pump();
     expect(states.value, {WidgetState.focused});
-    for (var i = 0; i < 2; i++) {
+    for (var i = 1; i < 3; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
+      expect(_focusedWheel(tester), i);
+      expect(focus.hasFocus, isTrue);
       expect(states.value, {WidgetState.focused});
     }
   });

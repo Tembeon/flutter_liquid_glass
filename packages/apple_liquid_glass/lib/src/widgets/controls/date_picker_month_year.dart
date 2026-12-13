@@ -48,11 +48,11 @@ class const GlassMonthYearPicker({
   /// The latest month that can be picked; null for no limit.
   final DateTime? maximumDate,
 
-  /// The focus node of the wheel Tab enters the picker through, the
-  /// month's; null makes one.
+  /// The picker's focus node, which has focus while any of its wheels does;
+  /// focusing it focuses the first wheel, the month's. Null makes one.
   final FocusNode? focusNode,
 
-  /// Whether that wheel takes focus when the picker is first built.
+  /// Whether the first wheel takes focus when the picker is first built.
   final bool autofocus = false,
 
   /// The picker's states: disabled without [onChanged], focused while any
