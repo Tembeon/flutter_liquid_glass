@@ -3251,6 +3251,32 @@ class GlassPageView extends StatefulWidget
   final String? semanticLabel
   static const double touchSlop
   overrides: createState
+class GlassPane extends StatelessWidget
+  GlassPane.frame(
+    Rect frame, {
+    required Size within,
+    required Widget child,
+    EdgeInsetsGeometry covered = ...,
+    Key? key,
+  })
+  const GlassPane({
+    required Widget child,
+    bool left = ...,
+    bool top = ...,
+    bool right = ...,
+    bool bottom = ...,
+    EdgeInsetsGeometry covered = ...,
+    Key? key,
+  })
+  final bool bottom
+  final Widget child
+  final EdgeInsetsGeometry covered
+  final Rect? frame
+  final bool left
+  final bool right
+  final bool top
+  final Size? within
+  overrides: build, debugFillProperties
 final class GlassPartnerTuning
   const GlassPartnerTuning({
     required double pulseMaxScale,
@@ -11695,6 +11721,7 @@ class GlassPageRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageScaffold (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageScrollPhysics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageView (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassPane (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPicker (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPickerColumn (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPickerStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)

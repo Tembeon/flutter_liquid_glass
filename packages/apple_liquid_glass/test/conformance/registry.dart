@@ -1597,6 +1597,9 @@ const Map<String, String> nonInteractive = {
       'pins a header over a section of slivers; the slivers take the input',
   'GlassMenuEntry': 'the sealed base of the menu entries',
   'GlassPageScaffold': 'lays out bars around content; its bars are entries',
+  'GlassPane':
+      'writes what its child reads of the window; draws nothing and takes no '
+      'input',
   'GlassPopUpButtonDetails':
       "what a pop-up button's builder takes; the GlassPopUpButton entry "
       'checks the button',
