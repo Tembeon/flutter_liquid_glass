@@ -6,10 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'paint_probe.dart';
 
-/// The presentations that break the invariant today, each with what the
-/// check observes. A presentation leaves the list when it passes.
-const Map<String, String> known = {};
-
 const _probeKey = Key('source probe');
 
 /// A presentation that grows out of a source: how to build the source
@@ -102,7 +98,7 @@ final _cases = [
       final gesture = await tester.startGesture(
         tester.getCenter(find.byKey(_probeKey).first),
       );
-      await _rest(tester);
+      await tester.pumpMotionFrames(120);
       await gesture.up();
     },
     close: _escape,
@@ -135,36 +131,18 @@ void main() {
   for (final c in _cases) {
     testWidgets('${c.name}: the source is not painted while what grows out '
         'of it is open, and is painted again once it closes', (tester) async {
-      String? reason;
       try {
         await _invariant(tester, c);
-      } on TestFailure catch (failure) {
-        reason = failure.message;
       } finally {
         await tester.pumpWidget(const SizedBox());
         await tester.pump(const Duration(seconds: 1));
       }
-      final listed = known[c.name];
-      if (listed == null) {
-        if (reason != null) fail('${c.name}: $reason');
-        return;
-      }
-      if (reason == null) fail('${c.name} passes now; remove it from `known`');
-      expect(reason, listed, reason: '${c.name} fails for another reason');
     });
   }
 }
 
-Future<void> _rest(WidgetTester tester) async {
-  for (var i = 0; i < 120; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Future<void> _invariant(WidgetTester tester, _Case c) async {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
+  GlassTestWindows.iPhone.apply(tester);
   final handles = _Handles();
   final painted = <RenderObject>{};
   // A presentation may draw a copy of its source as it grows; only the
@@ -181,13 +159,8 @@ Future<void> _invariant(WidgetTester tester, _Case c) async {
     ),
   );
   await tester.pumpWidget(
-    WidgetsApp(
+    GlassTestApp(
       navigatorKey: handles.navigator,
-      color: const Color(0xFF000000),
-      pageRouteBuilder: <T>(settings, builder) =>
-          GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, child) =>
-          GlassTestScope(child: child!),
       home: ColoredBox(
         color: const Color(0xFFF2F2F7),
         child: Align(
@@ -197,7 +170,7 @@ Future<void> _invariant(WidgetTester tester, _Case c) async {
       ),
     ),
   );
-  await _rest(tester);
+  await tester.settleMotion();
 
   Future<Set<RenderObject>> paintsOf(Set<RenderObject>? only) async {
     painted.clear();
@@ -206,22 +179,28 @@ Future<void> _invariant(WidgetTester tester, _Case c) async {
   }
 
   final source = await paintsOf(null);
-  if (source.isEmpty) throw TestFailure('the source does not paint at rest');
+  expect(source, isNotEmpty, reason: 'the source paints at rest');
 
   await c.open(tester, handles);
-  await _rest(tester);
-  if (c.marker.evaluate().isEmpty) throw TestFailure('it did not open');
-  if (source.any((object) => !object.attached)) {
-    throw TestFailure('the source was rebuilt as it opened');
-  }
-  if ((await paintsOf(source)).isNotEmpty) {
-    throw TestFailure('the source paints while it is open');
-  }
+  await tester.settleMotion();
+  expect(c.marker, findsWidgets, reason: 'it opened');
+  expect(
+    source.where((object) => !object.attached),
+    isEmpty,
+    reason: 'the source was not rebuilt as it opened',
+  );
+  expect(
+    await paintsOf(source),
+    isEmpty,
+    reason: 'the source does not paint while it is open',
+  );
 
   await c.close(tester, handles);
-  await _rest(tester);
-  if (c.marker.evaluate().isNotEmpty) throw TestFailure('it did not close');
-  if ((await paintsOf(null)).isEmpty) {
-    throw TestFailure('the source does not paint once it closed');
-  }
+  await tester.settleMotion();
+  expect(c.marker, findsNothing, reason: 'it closed');
+  expect(
+    await paintsOf(null),
+    isNotEmpty,
+    reason: 'the source paints again once it closed',
+  );
 }
