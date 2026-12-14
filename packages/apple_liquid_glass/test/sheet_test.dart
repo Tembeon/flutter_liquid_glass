@@ -12,25 +12,6 @@ import 'package:liquid_glass_renderer/rendering.dart';
 
 import 'presentations/support.dart';
 
-Widget _app({
-  required void Function(BuildContext context) onPresent,
-  Brightness brightness = Brightness.light,
-  VoidCallback? onPageTap,
-  GlassRenderer renderer = const FlatGlassRenderer(),
-  GlassTestKeyboard? keyboardReader,
-}) => WidgetsApp(
-  color: const Color(0xFF000000),
-  pageRouteBuilder: <T>(settings, builder) =>
-      GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, child) => GlassScope(
-    renderer: renderer,
-    traits: GlassTraitsOverrideData(brightness: brightness),
-    keyboardReader: keyboardReader,
-    child: child!,
-  ),
-  home: sheetOpener(onPresent, onPageTap: onPageTap),
-);
-
 Widget _list(BuildContext context) => ListView.builder(
   key: sheetContentKey,
   controller: GlassSheet.scrollControllerOf(context),
@@ -68,37 +49,28 @@ Future<void> _present(
   String? semanticLabel,
   GlassSheetStyle? style,
   GlassSheetController? controller,
-  GlassRenderer renderer = const FlatGlassRenderer(),
   bool scalesOnTouch = true,
   GlassTestKeyboard? keyboardReader,
-}) async {
-  await tester.pumpWidget(
-    _app(
-      brightness: brightness,
-      onPageTap: onPageTap,
-      renderer: renderer,
-      keyboardReader: keyboardReader,
-      onPresent: (context) => unawaited(
-        showGlassSheet<String>(
-          context,
-          builder: builder,
-          detents: detents,
-          largestUndimmedDetent: largestUndimmedDetent,
-          showDragHandle: showDragHandle,
-          isDismissible: isDismissible,
-          scalesOnTouch: scalesOnTouch,
-          semanticLabel: semanticLabel,
-          onDetentChanged: onDetentChanged,
-          onDismissAttempt: onDismissAttempt,
-          style: style,
-          controller: controller,
-        ).then((value) => onResult?.call(value)),
-      ),
-    ),
-  );
-  await tester.tap(find.text('present'));
-  await tester.settleMotion();
-}
+}) => presentSheet(
+  tester,
+  (context) => showGlassSheet<String>(
+    context,
+    builder: builder,
+    detents: detents,
+    largestUndimmedDetent: largestUndimmedDetent,
+    showDragHandle: showDragHandle,
+    isDismissible: isDismissible,
+    scalesOnTouch: scalesOnTouch,
+    semanticLabel: semanticLabel,
+    onDetentChanged: onDetentChanged,
+    onDismissAttempt: onDismissAttempt,
+    style: style,
+    controller: controller,
+  ).then((value) => onResult?.call(value)),
+  traits: GlassTraitsOverrideData(brightness: brightness),
+  keyboardReader: keyboardReader,
+  onPageTap: onPageTap,
+);
 
 bool _docked(WidgetTester tester, Color color) => tester
     .elementList(find.byType(ColoredBox))
@@ -141,11 +113,11 @@ void main() {
       tester.getRect(find.byKey(const Key('upper'))).top,
       moreOrLessEquals(72, epsilon: 0.5),
     );
-    final dims = find.byWidgetPredicate(
-      (widget) =>
-          widget is ColoredBox && widget.color == const Color(0xFF000000),
+    expect(
+      pageDims,
+      findsOneWidget,
+      reason: 'the stacked sheet adds no page dim',
     );
-    expect(dims, findsOneWidget, reason: 'the stacked sheet adds no page dim');
 
     Navigator.of(lower).pop();
     await tester.settleMotion();
@@ -521,20 +493,15 @@ void main() {
     GlassTestWindows.iPhone.apply(tester);
     var dismissed = 0;
     var completed = false;
-    await tester.pumpWidget(
-      _app(
-        onPresent: (context) => unawaited(
-          showGlassSheet<void>(
-            context,
-            detents: const [GlassSheetDetent.medium],
-            onDismissed: () => dismissed++,
-            builder: sheetContent,
-          ).then((_) => completed = true),
-        ),
-      ),
+    await presentSheet(
+      tester,
+      (context) => showGlassSheet<void>(
+        context,
+        detents: const [GlassSheetDetent.medium],
+        onDismissed: () => dismissed++,
+        builder: sheetContent,
+      ).then((_) => completed = true),
     );
-    await tester.tap(find.text('present'));
-    await tester.settleMotion();
     Navigator.of(tester.element(find.byKey(sheetContentKey))).pop();
     await tester.pump(glassPumpStep);
     expect(completed, isTrue);
@@ -549,25 +516,20 @@ void main() {
     var height = 300.0;
     final controller = GlassSheetController();
     addTearDown(controller.dispose);
-    await tester.pumpWidget(
-      _app(
-        onPresent: (context) => unawaited(
-          showGlassSheet<void>(
-            context,
-            controller: controller,
-            detents: [
-              GlassSheetDetent.custom(
-                (context) => height,
-                identifier: 'notes',
-              ),
-            ],
-            builder: sheetContent,
+    await presentSheet(
+      tester,
+      (context) => showGlassSheet<void>(
+        context,
+        controller: controller,
+        detents: [
+          GlassSheetDetent.custom(
+            (context) => height,
+            identifier: 'notes',
           ),
-        ),
+        ],
+        builder: sheetContent,
       ),
     );
-    await tester.tap(find.text('present'));
-    await tester.settleMotion();
     final before = sheetRect(tester).height;
     height = 400;
     await tester.settleMotion();
@@ -690,24 +652,19 @@ void main() {
       (GlassSheetPlacement.center, 127.0),
     ]) {
       await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(
-        _app(
-          onPresent: (context) => unawaited(
-            showGlassSheet<void>(
-              context,
-              sizing: GlassSheetSizing.form,
-              placement: placement,
-              detents: const [
-                GlassSheetDetent.height(300),
-                GlassSheetDetent.medium,
-              ],
-              builder: sheetContent,
-            ),
-          ),
+      await presentSheet(
+        tester,
+        (context) => showGlassSheet<void>(
+          context,
+          sizing: GlassSheetSizing.form,
+          placement: placement,
+          detents: const [
+            GlassSheetDetent.height(300),
+            GlassSheetDetent.medium,
+          ],
+          builder: sheetContent,
         ),
       );
-      await tester.tap(find.text('present'));
-      await tester.settleMotion();
       final sheet = sheetRect(tester);
       expect(
         sheet.left,
@@ -736,12 +693,14 @@ void main() {
         controller: controller,
       ).then((value) => result = value),
     );
-    const rest = Rect.fromLTWH(127, 275, 580, 660);
-    expect(sheetRect(tester), rectMoreOrLessEquals(rest, epsilon: 0.1));
+    expect(
+      sheetRect(tester),
+      rectMoreOrLessEquals(formCardRest, epsilon: 0.1),
+    );
     expect(controller.isAttached, isTrue);
     expect(controller.detent, GlassSheetDetent.large);
 
-    await tester.flingFrom(rest.center, const Offset(0, 300), 1500);
+    await tester.flingFrom(formCardRest.center, const Offset(0, 300), 1500);
     await tester.settleMotion();
     expect(find.byKey(sheetContentKey), findsNothing);
     expect(result, isNull);
@@ -773,22 +732,17 @@ void main() {
       [GlassSheetDetent.height(300), GlassSheetDetent.medium],
     ]) {
       await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(
-        _app(
-          onPresent: (context) => unawaited(
-            showGlassSheet<void>(
-              context,
-              sizing: GlassSheetSizing.form,
-              placement: GlassSheetPlacement.center,
-              style: const GlassSheetStyle(formSize: Size(500, 400)),
-              detents: detents,
-              builder: sheetContent,
-            ),
-          ),
+      await presentSheet(
+        tester,
+        (context) => showGlassSheet<void>(
+          context,
+          sizing: GlassSheetSizing.form,
+          placement: GlassSheetPlacement.center,
+          style: const GlassSheetStyle(formSize: Size(500, 400)),
+          detents: detents,
+          builder: sheetContent,
         ),
       );
-      await tester.tap(find.text('present'));
-      await tester.settleMotion();
       expect(
         sheetRect(tester),
         rectMoreOrLessEquals(
@@ -985,7 +939,6 @@ void main() {
     expect(docked.top, lessThan(before - 100));
     expect(docked.width, moreOrLessEquals(402, epsilon: 0.05));
     await tester.fling(find.text('sheet'), const Offset(0, 500), 3000);
-    await tester.settleMotion();
     await tester.settleMotion();
     expect(find.byKey(sheetContentKey), findsNothing);
     expect(result, isNull);
@@ -1702,21 +1655,34 @@ void main() {
   testWidgets('with the liquid renderer a row on a glass card reads its '
       'backdrop only while it shows pressed', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
-    await _present(
-      tester,
-      (context) => ListView(
-        key: sheetContentKey,
-        controller: GlassSheet.scrollControllerOf(context),
-        children: [
-          GlassListSection(
-            children: [
-              GlassListRow(title: const Text('row'), onPressed: () {}),
-            ],
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        pageRouteBuilder: <T>(settings, builder) =>
+            GlassPageRoute<T>(builder: builder, settings: settings),
+        builder: (context, child) =>
+            GlassScope(renderer: const LiquidGlassRenderer(), child: child!),
+        home: sheetOpener(
+          (context) => showGlassSheet<void>(
+            context,
+            detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+            builder: (context) => ListView(
+              key: sheetContentKey,
+              controller: GlassSheet.scrollControllerOf(context),
+              children: [
+                GlassListSection(
+                  children: [
+                    GlassListRow(title: const Text('row'), onPressed: () {}),
+                  ],
+                ),
+              ],
+            ),
           ),
-        ],
+        ),
       ),
-      renderer: const LiquidGlassRenderer(),
     );
+    await tester.tap(find.text('present'));
+    await tester.settleMotion();
     RenderLiquidGlassBackdropFilter filter() => tester.renderObject(
       find.descendant(
         of: find.descendant(
@@ -1876,33 +1842,25 @@ void main() {
     tester,
   ) async {
     GlassTestWindows.iPhone.apply(tester);
-    double dim() => tester
-        .widget<MotionTransition>(
-          find.byWidgetPredicate(
-            (w) =>
-                w is MotionTransition &&
-                w.child is ColoredBox &&
-                (w.child! as ColoredBox).color == const Color(0xFF000000),
-          ),
-        )
-        .opacity!
-        .value;
-    Widget app(Brightness brightness) => _app(
-      brightness: brightness,
-      onPresent: (context) => unawaited(
-        showGlassSheet<void>(context, builder: sheetContent),
-      ),
+    Future<void> show(BuildContext context) =>
+        showGlassSheet<void>(context, builder: sheetContent);
+    // presentSheet's own app, pumped again with another appearance.
+    Widget app(Brightness brightness) => GlassTestApp(
+      traits: GlassTraitsOverrideData(brightness: brightness),
+      home: sheetOpener(show),
     );
-    await tester.pumpWidget(app(Brightness.light));
-    await tester.tap(find.text('present'));
-    await tester.settleMotion();
-    expect(dim(), moreOrLessEquals(0.2, epsilon: 1e-6));
+    await presentSheet(
+      tester,
+      show,
+      traits: const GlassTraitsOverrideData(brightness: Brightness.light),
+    );
+    expect(pageDim(tester), moreOrLessEquals(0.2, epsilon: 1e-6));
     await tester.pumpWidget(app(Brightness.dark));
     await tester.pump(glassPumpStep);
-    expect(dim(), moreOrLessEquals(0.48, epsilon: 1e-6));
+    expect(pageDim(tester), moreOrLessEquals(0.48, epsilon: 1e-6));
     await tester.pumpWidget(app(Brightness.light));
     await tester.pump(glassPumpStep);
-    expect(dim(), moreOrLessEquals(0.2, epsilon: 1e-6));
+    expect(pageDim(tester), moreOrLessEquals(0.2, epsilon: 1e-6));
   });
 
   testWidgets('docked, the sheet is opaque white, or dark gray in the dark', (
@@ -2169,7 +2127,6 @@ void main() {
           },
         ),
       );
-      await tester.settleMotion();
       expect(padding, given, reason: '$given over $view');
       Navigator.of(tester.element(find.byKey(sheetContentKey))).pop();
       await tester.settleMotion();
@@ -2238,7 +2195,6 @@ void main() {
       detents: const [GlassSheetDetent.medium],
       keyboardReader: reader,
     );
-    await tester.settleMotion();
     reader.announce(showing);
     await tester.pump();
     expect(keyboard.phase, GlassKeyboardPhase.showing);
@@ -2256,7 +2212,6 @@ void main() {
     // [medium, large] goes to large, docked, where the keyboard covers all
     // 328 points of it.
     await _present(tester, reading, keyboardReader: reader);
-    await tester.settleMotion();
     reader.announce(showing);
     await tester.pump();
     expect(keyboard.restHeight, 328);
@@ -2279,7 +2234,6 @@ void main() {
       keyboardReader: reader,
       onDetentChanged: reported.add,
     );
-    await tester.settleMotion();
     final rest = sheetRect(tester).top;
     tester.view.viewInsets = const FakeViewPadding(bottom: 336 * 3);
     await tester.settleMotion();
@@ -2333,7 +2287,6 @@ void main() {
       (const [GlassSheetDetent.medium, GlassSheetDetent.large], 1.0),
     ]) {
       await _present(tester, bar, detents: detents, keyboardReader: reader);
-      await tester.settleMotion();
       reader.announce(
         const GlassKeyboard(
           phase: GlassKeyboardPhase.showing,
@@ -2370,20 +2323,15 @@ void main() {
       'it leaves it drawn', (tester) async {
     GlassTestWindows.iPadPro11.apply(tester);
     final reader = GlassTestKeyboard();
-    await tester.pumpWidget(
-      _app(
-        onPresent: (context) => unawaited(
-          showGlassSheet<void>(
-            context,
-            builder: sheetContent,
-            sizing: GlassSheetSizing.form,
-          ),
-        ),
-        keyboardReader: reader,
+    await presentSheet(
+      tester,
+      (context) => showGlassSheet<void>(
+        context,
+        builder: sheetContent,
+        sizing: GlassSheetSizing.form,
       ),
+      keyboardReader: reader,
     );
-    await tester.tap(find.text('present'));
-    await tester.settleMotion();
     final rest = sheetRect(tester).top;
     tester.view.viewInsets = const FakeViewPadding(bottom: 600 * 2);
     await tester.pump();
@@ -2436,17 +2384,6 @@ void main() {
         '${window.width.round()} wide leaves the page sheet drawn under its '
         'card, and dims it as a first sheet', (tester) async {
       iPadWindow(window).apply(tester);
-      List<double> dims() => [
-        for (final dim in tester.widgetList<MotionTransition>(
-          find.byWidgetPredicate(
-            (w) =>
-                w is MotionTransition &&
-                w.child is ColoredBox &&
-                (w.child! as ColoredBox).color == const Color(0xFF000000),
-          ),
-        ))
-          dim.opacity!.value,
-      ];
       await _present(
         tester,
         (context) => SizedBox.expand(
@@ -2483,7 +2420,7 @@ void main() {
         [...pageClips, 580],
         reason: 'the page sheet still paints under the card',
       );
-      expect(dims(), [
+      expect(pageDimOpacities(tester), [
         moreOrLessEquals(0.2, epsilon: 1e-6),
         moreOrLessEquals(0.2, epsilon: 1e-6),
       ]);
@@ -2654,30 +2591,25 @@ void main() {
     Color? color() =>
         DefaultTextStyle.of(tester.element(find.text('sheet'))).style.color;
     var popover = false;
-    await tester.pumpWidget(
-      _app(
-        onPresent: (context) => unawaited(
-          popover
-              ? showGlassPopover<void>(
-                  context,
-                  anchor: const GlassAnchor.rect(Rect.fromLTWH(0, 0, 10, 10)),
-                  builder: sheetContent,
-                  style: const GlassPopoverStyle(
-                    textStyle: TextStyle(color: Color(0xFF0000AA)),
-                  ),
-                )
-              : showGlassSheet<void>(
-                  context,
-                  builder: sheetContent,
-                  style: const GlassSheetStyle(
-                    textStyle: TextStyle(color: Color(0xFF00AA00)),
-                  ),
-                ),
-        ),
-      ),
+    await presentSheet(
+      tester,
+      (context) => popover
+          ? showGlassPopover<void>(
+              context,
+              anchor: const GlassAnchor.rect(Rect.fromLTWH(0, 0, 10, 10)),
+              builder: sheetContent,
+              style: const GlassPopoverStyle(
+                textStyle: TextStyle(color: Color(0xFF0000AA)),
+              ),
+            )
+          : showGlassSheet<void>(
+              context,
+              builder: sheetContent,
+              style: const GlassSheetStyle(
+                textStyle: TextStyle(color: Color(0xFF00AA00)),
+              ),
+            ),
     );
-    await tester.tap(find.text('present'));
-    await tester.settleMotion();
     expect(color(), const Color(0xFF00AA00));
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.settleMotion();

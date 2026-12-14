@@ -16,20 +16,17 @@ Future<void> _present(
   ValueChanged<String?>? onResult,
 }) async {
   await tester.pumpWidget(const SizedBox());
-  await tester.pumpWidget(
-    GlassTestApp(
-      keyboardReader: keyboard,
-      home: sheetOpener(
-        (context) => showGlassSheet<String>(
-          context,
-          builder: sheetContent,
-          sizing: GlassSheetSizing.form,
-          controller: controller,
-        ).then((value) => onResult?.call(value)),
-      ),
-    ),
+  await presentSheet(
+    tester,
+    (context) => showGlassSheet<String>(
+      context,
+      builder: sheetContent,
+      sizing: GlassSheetSizing.form,
+      controller: controller,
+    ).then((value) => onResult?.call(value)),
+    keyboardReader: keyboard,
+    settle: false,
   );
-  await tester.tap(find.text('present'));
 }
 
 void _atRest(WidgetTester tester, Rect rest, {String? reason}) {

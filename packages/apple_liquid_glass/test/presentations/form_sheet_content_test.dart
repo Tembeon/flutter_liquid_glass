@@ -13,19 +13,16 @@ Future<void> _presentCard(
   GlassTestKeyboard? keyboardReader,
   ValueChanged<String?>? onResult,
 }) async {
-  await tester.pumpWidget(
-    GlassTestApp(
-      keyboardReader: keyboardReader,
-      home: sheetOpener(
-        (context) => showGlassSheet<String>(
-          context,
-          builder: builder,
-          sizing: GlassSheetSizing.form,
-        ).then((value) => onResult?.call(value)),
-      ),
-    ),
+  await presentSheet(
+    tester,
+    (context) => showGlassSheet<String>(
+      context,
+      builder: builder,
+      sizing: GlassSheetSizing.form,
+    ).then((value) => onResult?.call(value)),
+    keyboardReader: keyboardReader,
+    settle: false,
   );
-  await tester.tap(find.text('present'));
   await tester.settleMotion(step: formSheetFrame);
 }
 
