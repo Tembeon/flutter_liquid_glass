@@ -329,6 +329,57 @@ void main() {
     }
   });
 
+  // A split view in a tablet window, a navigation bar over a list in each
+  // column and the sidebar button in the primary column's bar: at rest, as
+  // the primary column slides out and back, as a hand drags the divider, with
+  // the primary column hidden, and as one stack.
+  testWidgets('the split scenes cost what test/cost.txt says', (tester) async {
+    final worst = _Worst()..listen();
+    final navigator = GlobalKey<NavigatorState>();
+    tester.view.physicalSize = const Size(1180, 820) * 2;
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    Future<void> fresh(Widget split) async {
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+      worst.take();
+      await tester.pumpWidget(_sceneApp(navigator, split));
+      await settle(tester);
+    }
+
+    final controller = GlassSplitViewController();
+    addTearDown(controller.dispose);
+    final hidden = GlassSplitViewController(showsPrimary: false);
+    addTearDown(hidden.dispose);
+    try {
+      await fresh(_splitScene(controller));
+      _measured['scene.split rest'] = worst.take();
+      controller.hide(GlassSplitViewColumn.primary);
+      await settle(tester);
+      controller.show(GlassSplitViewColumn.primary);
+      await settle(tester);
+      _measured['scene.split slide'] = worst.take();
+      final drag = await tester.startGesture(
+        tester.getCenter(find.byType(GlassColumnDivider)),
+      );
+      for (var i = 0; i < 10; i++) {
+        await drag.moveBy(const Offset(-4, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await drag.up();
+      await settle(tester);
+      _measured['scene.split drag'] = worst.take();
+      await fresh(_splitScene(hidden));
+      _measured['scene.split secondary only rest'] = worst.take();
+      await fresh(_splitScene(controller, stacked: true));
+      _measured['scene.split stacked rest'] = worst.take();
+    } finally {
+      worst.stop();
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+    }
+  });
+
   testWidgets('a toolbar whose items are swapped, and one a push hides, cost '
       'what test/cost.txt says', (tester) async {
     final worst = _Worst()..listen();
@@ -668,6 +719,17 @@ Widget _barPage(String title, {required List<GlassBarEntry> trailing}) =>
       navigationBar: GlassNavigationBar(title: Text(title), trailing: trailing),
       child: _list(),
     );
+
+Widget _splitScene(
+  GlassSplitViewController controller, {
+  bool stacked = false,
+}) => GlassSplitView(
+  controller: controller,
+  collapsed: stacked ? true : null,
+  resizable: true,
+  primary: _barPage('Mailboxes', trailing: [_barItem('edit')]),
+  secondary: _barPage('Inbox', trailing: [_barItem('compose')]),
+);
 
 Widget _toolbarPage(List<GlassBarEntry>? items) => GlassPageScaffold(
   toolbar: items == null ? null : GlassToolbar(items: items),

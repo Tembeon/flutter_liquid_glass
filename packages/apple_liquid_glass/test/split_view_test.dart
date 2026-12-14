@@ -622,6 +622,57 @@ void main() {
     expect(controller.isShowing(GlassSplitViewColumn.primary), isTrue);
   });
 
+  testWidgets('a slide or a drag of the columns builds no column in its '
+      'frames past the first', (tester) async {
+    _window(tester, width: 1180, height: 820);
+    var builds = 0;
+    Widget counted(String title) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(title: Text(title)),
+      child: Builder(
+        builder: (context) {
+          MediaQuery.sizeOf(context);
+          builds++;
+          return SizedBox.expand(key: Key(title));
+        },
+      ),
+    );
+    final controller = GlassSplitViewController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(
+        _split(
+          controller: controller,
+          resizable: true,
+          primary: counted('Primary'),
+          secondary: counted('Secondary'),
+        ),
+      ),
+    );
+    await _settle(tester);
+    controller.hide(GlassSplitViewColumn.primary);
+    await tester.pump();
+    builds = 0;
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(_frame);
+    }
+    expect(builds, 0);
+    controller.show(GlassSplitViewColumn.primary);
+    await _settle(tester);
+    final drag = await tester.startGesture(
+      tester.getCenter(find.byType(GlassColumnDivider)),
+    );
+    await drag.moveBy(const Offset(20, 0));
+    await tester.pump(_frame);
+    builds = 0;
+    for (var i = 0; i < 10; i++) {
+      await drag.moveBy(const Offset(-4, 0));
+      await tester.pump(_frame);
+    }
+    expect(builds, 0);
+    await drag.up();
+    await _settle(tester);
+  });
+
   testWidgets('a mouse dragging the divider past the minimum hides the '
       'primary column, and in the same drag brings it back at the width it '
       'had', (tester) async {
