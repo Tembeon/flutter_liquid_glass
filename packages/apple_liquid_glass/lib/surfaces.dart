@@ -61,6 +61,12 @@ export 'src/surfaces/renderer.dart'
         GlassScrollEdgeDetails,
         GlassSurfaceDetails;
 export 'src/surfaces/renderer_scope.dart' show GlassRendererScope;
-export 'src/surfaces/scroll_edge.dart' show RenderScrollEdge, ScrollEdgeBand;
+export 'src/surfaces/scroll_edge.dart'
+    show
+        GlassScrollEdgeMask,
+        RenderScrollEdge,
+        RenderScrollEdgeMasked,
+        ScrollEdgeBand,
+        ScrollEdgeMasked;
 export 'src/surfaces/solid_backdrop.dart' show GlassSolidBackdrop;
 export 'src/surfaces/surface.dart' show GlassSurface;

@@ -1802,6 +1802,7 @@ const Map<String, String> nonInteractive = {
       'one; list_reorder_test drives it',
   'RawTooltipScope': "gives a tooltip's message to the raw controls under it",
   'ScrollEdgeBand': 'draws the scroll edge band of a renderer',
+  'ScrollEdgeMasked': 'masks content under the scroll edge bands',
   'SliderMotion': 'the slider law; a control runs it',
   'SwipeGroup':
       'keeps one swiped row of its subtree open; the rows are entries',

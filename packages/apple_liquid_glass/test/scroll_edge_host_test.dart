@@ -16,6 +16,7 @@ Widget _page(
   ScrollController controller, {
   GlassScrollEdgeEffect edge = GlassScrollEdgeEffect.hard,
   bool reduceTransparency = false,
+  bool glass = false,
 }) => MediaQuery(
   data: const MediaQueryData(size: Size(200, 400)),
   child: Directionality(
@@ -39,23 +40,26 @@ Widget _page(
                   preferredSize: Size.fromHeight(60),
                   child: SizedBox(height: 60),
                 ),
-                child: GlassContentScroll(
-                  edgeEffects: GlassScrollEdgeEffects(top: edge),
-                  child: ListView(
-                    controller: controller,
-                    children: [
-                      Container(
-                        height: 1000,
-                        color: const Color(0xFFFF0000),
-                        alignment: Alignment.topLeft,
-                        padding: const EdgeInsets.only(left: 100),
-                        child: const SizedBox(
-                          width: 2,
+                child: GlassMaterialScope(
+                  glass: AlwaysStoppedAnimation<double>(glass ? 1 : 0),
+                  child: GlassContentScroll(
+                    edgeEffects: GlassScrollEdgeEffects(top: edge),
+                    child: ListView(
+                      controller: controller,
+                      children: [
+                        Container(
                           height: 1000,
-                          child: ColoredBox(color: Color(0xFFFFFFFF)),
+                          color: const Color(0xFFFF0000),
+                          alignment: Alignment.topLeft,
+                          padding: const EdgeInsets.only(left: 100),
+                          child: const SizedBox(
+                            width: 2,
+                            height: 1000,
+                            child: ColoredBox(color: Color(0xFFFFFFFF)),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -85,6 +89,7 @@ Future<Uint8List> _scrolled(
   GlassRenderer renderer, {
   GlassScrollEdgeEffect edge = GlassScrollEdgeEffect.hard,
   bool reduceTransparency = false,
+  bool glass = false,
 }) async {
   final controller = ScrollController();
   addTearDown(controller.dispose);
@@ -94,6 +99,7 @@ Future<Uint8List> _scrolled(
       controller,
       edge: edge,
       reduceTransparency: reduceTransparency,
+      glass: glass,
     ),
   );
   await tester.pump();
@@ -118,6 +124,44 @@ void main() {
     expect(_pixel(liquid, 98, 200), [255, 0, 0]);
     expect(_pixel(liquid, 98, 30)[1], greaterThan(band[1] + 10));
   });
+
+  for (final edge in const [
+    GlassScrollEdgeEffect.hard,
+    GlassScrollEdgeEffect.soft,
+  ]) {
+    testWidgets('on glass the $edge band fades the content toward what lies '
+        'under it, as far as it fades toward the page on an opaque fill', (
+      tester,
+    ) async {
+      final opaque = await _scrolled(
+        tester,
+        const LiquidGlassRenderer(),
+        edge: edge,
+      );
+      final glass = await _scrolled(
+        tester,
+        const LiquidGlassRenderer(),
+        edge: edge,
+        glass: true,
+      );
+      // The opaque fill is laid over the band's frost, the mask under it,
+      // where UIKit lays its replay: the band's colour matrix and the soft
+      // band's dissolving frost then see the faded content, up to 16 levels
+      // apart from the fill laid over them (the hard band's within 2).
+      for (final y in [4, 20, 40]) {
+        final faded = _pixel(opaque, 40, y);
+        final masked = _pixel(glass, 40, y);
+        for (var c = 0; c < 3; c++) {
+          expect(
+            masked[c],
+            closeTo(faded[c], 16),
+            reason: 'row $y channel $c: $masked against $faded',
+          );
+        }
+      }
+      expect(_pixel(glass, 40, 300), [255, 0, 0]);
+    });
+  }
 
   testWidgets('flat glass dissolves the band without a blur', (tester) async {
     final flat = await _scrolled(tester, const FlatGlassRenderer());

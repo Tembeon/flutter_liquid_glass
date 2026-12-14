@@ -284,7 +284,12 @@ class RenderScrollEdge({
   GlassScrollEdgeDetails get details => _details;
   set details(GlassScrollEdgeDetails value) {
     if (value == _details) return;
+    if (attached && value.mask != _details.mask) {
+      _details.mask?._leave(this);
+      value.mask?._join(this);
+    }
     _details = value;
+    value.mask?._changed();
     _hear();
     markNeedsPaint();
   }
@@ -294,6 +299,7 @@ class RenderScrollEdge({
   set brightness(Brightness value) {
     if (value == _brightness) return;
     _brightness = value;
+    _details.mask?._changed();
     markNeedsPaint();
   }
 
@@ -409,6 +415,7 @@ class RenderScrollEdge({
     final presence = this.presence;
     final painted = _painted;
     if (presence == painted) return;
+    _details.mask?._changed();
     final fade = _fade.layer;
     if (painted == null ||
         painted <= 0.001 ||
@@ -438,9 +445,40 @@ class RenderScrollEdge({
   ]);
 
   @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _details.mask?._join(this);
+  }
+
+  @override
+  void detach() {
+    _details.mask?._leave(this);
+    super.detach();
+  }
+
+  @override
   void dispose() {
     _drop();
     super.dispose();
+  }
+
+  // The fade this band lays over the content of its details' mask: where, in
+  // [ancestor]'s coordinates, and the shader that fades the content there by
+  // the band's fade at its presence; null while the band does not show.
+  ({Rect rect, Shader shader})? _contentFade(RenderObject ancestor) {
+    final presence = this.presence;
+    if (presence <= 0.001 || !hasSize) return null;
+    final rect = MatrixUtils.transformRect(
+      getTransformTo(ancestor),
+      Offset.zero & bandSize,
+    );
+    return (
+      rect: rect,
+      shader: bandAt(presence).fadeShader(
+        Offset.zero & rect.size,
+        Color.fromRGBO(0, 0, 0, ScrollEdgeTuning.fade(_brightness) * presence),
+      ),
+    );
   }
 
   void _drop() {
@@ -503,5 +541,140 @@ class RenderScrollEdge({
       ),
       oldLayer: _fade.layer,
     );
+  }
+}
+
+/// The content a scroll view's bands lie over on glass, faded by each band
+/// toward what lies under the content rather than toward a color: a floating
+/// sheet's pocket shows the sheet's glass through the content scrolled under
+/// its bar (iOS 27.2, the sheet passport).
+///
+/// A scroll view on glass makes one, hands it to its bands through
+/// [GlassScrollEdgeDetails.mask] and wraps its content in a
+/// [ScrollEdgeMasked] of it. Each band a [RenderScrollEdge] draws then fades
+/// the content under it by its own fade ([LiquidGlassFrostBand.fadeShader]),
+/// asked for in the frame the content paints.
+final class GlassScrollEdgeMask() extends ChangeNotifier {
+  /// Creates a mask no band has joined.
+  this;
+
+  final _edges = <RenderScrollEdge>{};
+
+  void _join(RenderScrollEdge edge) {
+    if (_edges.add(edge)) notifyListeners();
+  }
+
+  void _leave(RenderScrollEdge edge) {
+    if (_edges.remove(edge)) notifyListeners();
+  }
+
+  void _changed() => notifyListeners();
+}
+
+/// Paints [child] faded by the bands of [mask] that show over it, or plainly
+/// without a [mask], so content keeps its place whether it lies on glass.
+class const ScrollEdgeMasked({
+  /// The bands' mask, or null to paint the child plainly.
+  required final GlassScrollEdgeMask? mask,
+  super.child,
+  super.key,
+}) extends SingleChildRenderObjectWidget {
+  /// Creates the masked content.
+  this;
+
+  @override
+  RenderScrollEdgeMasked createRenderObject(BuildContext context) =>
+      RenderScrollEdgeMasked(mask: mask);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    RenderScrollEdgeMasked renderObject,
+  ) {
+    renderObject.mask = mask;
+  }
+}
+
+/// The render object of [ScrollEdgeMasked]: its child in one shader mask
+/// layer for each band of [mask] that shows, each erasing the child under
+/// the band as far as the band fades it.
+class RenderScrollEdgeMasked({required var GlassScrollEdgeMask? _mask})
+    extends RenderProxyBox {
+  /// Creates the masked content.
+  this;
+
+  final _layers = <LayerHandle<ShaderMaskLayer>>[];
+
+  /// The bands' mask, or null to paint the child plainly.
+  GlassScrollEdgeMask? get mask => _mask;
+  set mask(GlassScrollEdgeMask? value) {
+    if (identical(value, _mask)) return;
+    if (attached) {
+      _mask?.removeListener(markNeedsPaint);
+      value?.addListener(markNeedsPaint);
+    }
+    if ((value == null) != (_mask == null)) markNeedsCompositingBitsUpdate();
+    _mask = value;
+    markNeedsPaint();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _mask?.addListener(markNeedsPaint);
+  }
+
+  @override
+  void detach() {
+    _mask?.removeListener(markNeedsPaint);
+    super.detach();
+  }
+
+  @override
+  bool get alwaysNeedsCompositing => child != null && _mask != null;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final mask = _mask;
+    final fades = [
+      if (mask != null)
+        for (final edge in mask._edges)
+          if (edge.attached) ?edge._contentFade(this),
+    ];
+    for (var i = fades.length; i < _layers.length; i++) {
+      _layers[i].layer = null;
+    }
+    _paintFrom(context, offset, fades, 0);
+  }
+
+  void _paintFrom(
+    PaintingContext context,
+    Offset offset,
+    List<({Rect rect, Shader shader})> fades,
+    int index,
+  ) {
+    if (index == fades.length) {
+      super.paint(context, offset);
+      return;
+    }
+    if (_layers.length == index) _layers.add(LayerHandle());
+    final fade = fades[index];
+    final layer = (_layers[index].layer ??= ShaderMaskLayer())
+      ..shader = fade.shader
+      ..maskRect = fade.rect.shift(offset)
+      ..blendMode = BlendMode.dstOut;
+    context.pushLayer(
+      layer,
+      (context, offset) => _paintFrom(context, offset, fades, index + 1),
+      offset,
+    );
+  }
+
+  @override
+  void dispose() {
+    for (final handle in _layers) {
+      handle.layer = null;
+    }
+    super.dispose();
   }
 }

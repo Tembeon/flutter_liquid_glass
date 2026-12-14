@@ -241,6 +241,11 @@ final class const GlassScrollEdgeDetails({
   /// height of a section header pinned under the bar, which UIKit's band
   /// grows by (list passport); null for nothing past it.
   final ValueListenable<double>? reach,
+
+  /// The content the band lies over, when it fades that content toward what
+  /// lies under it rather than toward [background]: a scroll view's content
+  /// on glass. A band a [RenderScrollEdge] draws fades it by its own fade.
+  final GlassScrollEdgeMask? mask,
 }) {
   /// Describes an edge effect.
   this
@@ -258,7 +263,8 @@ final class const GlassScrollEdgeDetails({
       other.systemExtent == systemExtent &&
       other.presence == presence &&
       other.background == background &&
-      other.reach == reach;
+      other.reach == reach &&
+      other.mask == mask;
 
   @override
   int get hashCode => Object.hash(
@@ -269,6 +275,7 @@ final class const GlassScrollEdgeDetails({
     presence,
     background,
     reach,
+    mask,
   );
 }
 

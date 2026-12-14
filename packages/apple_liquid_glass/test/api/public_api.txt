@@ -4016,11 +4016,13 @@ final class GlassScrollEdgeDetails
     required Color background,
     double systemExtent = ...,
     ValueListenable<double>? reach,
+    GlassScrollEdgeMask? mask,
   })
   final Color background
   final AxisDirection edge
   final double extent
   final bool hard
+  final GlassScrollEdgeMask? mask
   final ValueListenable<double> presence
   final ValueListenable<double>? reach
   final double systemExtent
@@ -4038,6 +4040,8 @@ final class GlassScrollEdgeEffects
   final GlassScrollEdgeEffect bottom
   final GlassScrollEdgeEffect top
   overrides: ==, hashCode
+final class GlassScrollEdgeMask extends ChangeNotifier
+  GlassScrollEdgeMask()
 class GlassScrollIndicator extends StatefulWidget
   const GlassScrollIndicator({
     required ScrollController controller,
@@ -10082,7 +10086,12 @@ class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin
   bool get reduceTransparency
   set reduceTransparency(bool value)
   @protected bool updateBand(double presence)
-  overrides: alwaysNeedsCompositing, computeDryLayout, dispose, hitTestSelf, isRepaintBoundary, paint, sizedByParent
+  overrides: alwaysNeedsCompositing, attach, computeDryLayout, detach, dispose, hitTestSelf, isRepaintBoundary, paint, sizedByParent
+class RenderScrollEdgeMasked extends RenderProxyBox
+  RenderScrollEdgeMasked({required GlassScrollEdgeMask? mask})
+  GlassScrollEdgeMask? get mask
+  set mask(GlassScrollEdgeMask? value)
+  overrides: alwaysNeedsCompositing, attach, detach, dispose, paint
 final class RotateSymbolEffect extends SymbolEffect
   const RotateSymbolEffect({bool clockwise = ...})
   final bool clockwise
@@ -10156,6 +10165,14 @@ class ScrollEdgeBand extends StatelessWidget
   final Widget paint
   static const double softReach
   overrides: build
+class ScrollEdgeMasked extends SingleChildRenderObjectWidget
+  const ScrollEdgeMasked({
+    required GlassScrollEdgeMask? mask,
+    Widget? child,
+    Key? key,
+  })
+  final GlassScrollEdgeMask? mask
+  overrides: createRenderObject, updateRenderObject
 final class ScrollIndicatorMotion extends Motion
   ScrollIndicatorMotion({MotionClock? clock})
   static Color colorForStyle(
@@ -12271,13 +12288,16 @@ class GlassPresentationBoundary (see package:apple_liquid_glass/apple_liquid_gla
 class GlassRenderer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassRendererScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassScrollEdgeDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassScrollEdgeMask (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSolidBackdrop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSurface (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSurfaceDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassVibrancy (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassVibrantFill (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RenderScrollEdge (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RenderScrollEdgeMasked (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ScrollEdgeBand (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class ScrollEdgeMasked (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function withGlassContainerAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 
 # package:apple_liquid_glass/widgets.dart

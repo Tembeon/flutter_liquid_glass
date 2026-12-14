@@ -385,10 +385,13 @@ const _glassBans = [
         "the flat renderer's blur of a body appearing in place, and the "
         "blur of a body's content (GlassContentLayers) a body's painter "
         'pushes. The selector blurs the items that dissolve as its bar '
-        'collapses in its own paint, with either renderer.',
+        'collapses in its own paint, with either renderer. A scroll '
+        "view's content on glass is masked by its bands' fades in a shader "
+        'mask the composer copies past (`MaskNode`).',
     allowedIn: {
       'lib/src/liquid/',
       'lib/src/surfaces/flat.dart',
+      'lib/src/surfaces/scroll_edge.dart',
       'lib/src/surfaces/body_content.dart',
       'lib/src/raw/selector_render.dart',
     },

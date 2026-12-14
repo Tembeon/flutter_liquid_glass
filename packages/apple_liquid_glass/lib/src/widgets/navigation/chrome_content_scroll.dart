@@ -167,9 +167,13 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     }
   }
 
+  // The content's mask while it lies on glass, which its bands fade toward.
+  GlassScrollEdgeMask? _mask;
+
   @override
   void dispose() {
     _release();
+    _mask?.dispose();
     _bare.dispose();
     _metrics.removeRenderListener(_scrolled);
     _pinned.dispose();
@@ -327,12 +331,13 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     final page =
         edges?.background ??
         GlassDynamicColor.resolve(GlassColors.systemBackground, context);
-    // On glass the band fades the content toward the glass, on an opaque
-    // fill toward the page (iOS 27.2: in a floating sheet the pocket replays
-    // the blurred glass behind the content, docked the page's colour).
-    final background = GlassMaterialContext.of(context).isGlass
-        ? page.withValues(alpha: 0)
-        : page;
+    // On glass the band fades the content toward the glass, by masking it,
+    // on an opaque fill toward the page (iOS 27.2: in a floating sheet the
+    // pocket replays the blurred glass behind the content, docked the page's
+    // colour).
+    final onGlass = GlassMaterialContext.of(context).isGlass;
+    final mask = onGlass ? _mask ??= GlassScrollEdgeMask() : null;
+    final background = onGlass ? page.withValues(alpha: 0) : page;
     final padding = MediaQuery.paddingOf(context);
     final topExtent = edges?.topExtent ?? padding.top;
     final bottomExtent = edges?.bottomExtent ?? padding.bottom;
@@ -376,11 +381,14 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
             key: _tapBand,
             fit: StackFit.passthrough,
             children: [
-              PinnedHeaderScope(
-                top: topExtent,
-                collapse: after,
-                headers: _pinned,
-                child: content,
+              ScrollEdgeMasked(
+                mask: mask,
+                child: PinnedHeaderScope(
+                  top: topExtent,
+                  collapse: after,
+                  headers: _pinned,
+                  child: content,
+                ),
               ),
               if (top != null && topExtent > 0)
                 Positioned.fill(
@@ -397,6 +405,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
                       presence: _top.progressListenable,
                       background: background,
                       reach: _pinned,
+                      mask: mask,
                     ),
                   ),
                 ),
@@ -410,6 +419,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
                       extent: bottomExtent + bottom.past,
                       presence: _bottom.progressListenable,
                       background: background,
+                      mask: mask,
                     ),
                   ),
                 ),
