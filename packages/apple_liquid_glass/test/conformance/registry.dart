@@ -484,6 +484,7 @@ final List<Entry> registry = [
             'which the flat renderer draws at its measured #ECECEC: 3.18:1 '
             'for the 10 pt semibold label, as on iOS',
       ),
+      'contrast-light-increased': _tabsIncreased,
     },
     kind: Kind.selection,
     width: 402,
@@ -510,6 +511,7 @@ final List<Entry> registry = [
             'which the flat renderer draws at its measured #ECECEC: 3.18:1 '
             'for the 10 pt semibold label, as on iOS',
       ),
+      'contrast-light-increased': _tabsIncreased,
     },
     kind: Kind.selection,
     noDisabledForm:
@@ -547,6 +549,7 @@ final List<Entry> registry = [
             'which the flat renderer draws at its measured #ECECEC: 3.18:1 '
             'for the 10 pt semibold label, as on iOS',
       ),
+      'contrast-light-increased': _tabsIncreased,
     },
     kind: Kind.selection,
     focusStops: 2,
@@ -583,6 +586,7 @@ final List<Entry> registry = [
             'which the flat renderer draws at its measured #ECECEC: 3.18:1 '
             'for the 10 pt semibold label, as on iOS',
       ),
+      'contrast-light-increased': _tabsIncreased,
     },
     kind: Kind.selection,
     focusStops: 2,
@@ -1992,6 +1996,16 @@ const _searchTabBounds = {
       "the bar with a search tab centres its group in the room the "
       "scaffold gives it above the bottom inset",
 };
+
+const _tabsIncreased = Exemption(
+  '"Library": expected contrast ratio of at least 4.5 but found 3.87 for a '
+  'font size of 10.0',
+  because:
+      'iOS 27 colours under Increase Contrast: the selected tab label is the '
+      "tint's own variant, measured as #1E6EF4 on the 27.2 simulator, over "
+      'the platter Increase Contrast leaves as it is (tab bar passport, IC): '
+      '3.87:1, up from 3.18',
+);
 
 const _badgeContrast =
     'iOS 27 colours: a badge is white 12 pt medium text on systemRed, '

@@ -60,6 +60,8 @@ const List<Check> checks = [
   Check('reduce-motion', _all, _reduceMotion),
   Check('contrast-light', _ownLook, _contrastLight),
   Check('contrast-dark', _ownLook, _contrastDark),
+  Check('contrast-light-increased', _ownLook, _contrastLightIncreased),
+  Check('contrast-dark-increased', _ownLook, _contrastDarkIncreased),
   Check('overlay-focus-in', _presents, _overlayFocusIn),
   Check('overlay-focus-return', _presents, _overlayFocusReturn),
   Check('barrier-hides-behind', _presents, _barrierHides),
@@ -245,19 +247,43 @@ Future<void> _rtlTextScale(WidgetTester tester, Entry entry) async {
   if (entry.presents) await present(tester, entry, probe);
 }
 
+// Labels hold at the default text size and again at the largest one,
+// right to left, where a label that follows the layout could drop out.
 Future<void> _label(WidgetTester tester, Entry entry) async {
-  if (entry.kind == Kind.display) return _displayLabel(tester, entry);
-  final probe = await pumpEntry(tester, entry);
-  if (entry.presents) await present(tester, entry, probe);
-  await _guideline(tester, labeledTapTargetGuideline);
-  for (final node in subjectNodes(tester)) {
-    final data = node.getSemanticsData();
-    if ((data.hasAction(SemanticsAction.increase) ||
-            data.hasAction(SemanticsAction.decrease)) &&
-        data.label.isEmpty) {
-      throw TestFailure(
-        'an adjustable node valued "${data.value}" has no semantic label',
-      );
+  for (final (under, textScale, direction) in [
+    ('', 1.0, TextDirection.ltr),
+    (
+      ' at AX5, right to left',
+      GlassAccessibilitySettings.textSizes.last.textScale,
+      TextDirection.rtl,
+    ),
+  ]) {
+    await tester.pumpWidget(const SizedBox());
+    final probe = await pumpEntry(
+      tester,
+      entry,
+      textScale: textScale,
+      direction: direction,
+    );
+    try {
+      if (entry.kind == Kind.display) {
+        _displayLabel(tester, entry);
+        continue;
+      }
+      if (entry.presents) await present(tester, entry, probe);
+      await _guideline(tester, labeledTapTargetGuideline);
+      for (final node in subjectNodes(tester)) {
+        final data = node.getSemanticsData();
+        if ((data.hasAction(SemanticsAction.increase) ||
+                data.hasAction(SemanticsAction.decrease)) &&
+            data.label.isEmpty) {
+          throw TestFailure(
+            'an adjustable node valued "${data.value}" has no semantic label',
+          );
+        }
+      }
+    } on TestFailure catch (failure) {
+      throw TestFailure('${failure.message}$under');
     }
   }
 }
@@ -305,8 +331,7 @@ Widget _disableAnimations(Widget child) => Builder(
 );
 
 // A display announces what it shows, and a decorative one nothing.
-Future<void> _displayLabel(WidgetTester tester, Entry entry) async {
-  await pumpEntry(tester, entry);
+void _displayLabel(WidgetTester tester, Entry entry) {
   final said = [
     for (final node in subjectNodes(tester)) ...[
       node.getSemanticsData().label,
@@ -372,22 +397,69 @@ const double _slack = 0.01;
 Future<void> _contrast(
   WidgetTester tester,
   Entry entry,
-  Brightness brightness,
-) async {
-  final probe = await pumpEntry(tester, entry, brightness: brightness);
+  Brightness brightness, {
+  bool increased = false,
+}) async {
+  final failures = await _contrastFailures(
+    tester,
+    entry,
+    brightness,
+    increased: increased,
+  );
+  if (failures.isEmpty) return;
+  if (increased) {
+    await tester.pumpWidget(const SizedBox());
+    final before = {
+      for (final failure in await _contrastFailures(tester, entry, brightness))
+        _labelOf(failure): _foundOf(failure),
+    };
+    for (final failure in failures) {
+      final label = _labelOf(failure);
+      final found = _foundOf(failure);
+      final was = before[label];
+      if (was == null || (found != null && found < was)) {
+        throw TestFailure(
+          '"$label": Increase Contrast lowers its contrast to $found, from '
+          '${was ?? 'passing'}',
+        );
+      }
+    }
+  }
+  throw TestFailure(_guidelineReason(failures.join('\n')));
+}
+
+// The guideline's failures for the text of [entry] in [brightness], with
+// Increase Contrast on when [increased], less the bold text Apple holds to
+// 3.
+Future<List<String>> _contrastFailures(
+  WidgetTester tester,
+  Entry entry,
+  Brightness brightness, {
+  bool increased = false,
+}) async {
+  final probe = await pumpEntry(
+    tester,
+    entry,
+    brightness: brightness,
+    traits: GlassTraitsOverrideData(highContrast: increased),
+  );
   if (entry.presents) await present(tester, entry, probe);
   final result = await textContrastGuideline.evaluate(tester);
-  if (result.passed) return;
-  final failures = [
+  if (result.passed) return const [];
+  return [
     for (final failure in result.reason!.split(
       RegExp(r'\n(?=SemanticsNode#)'),
     ))
       if (!_boldEnough(tester, failure)) failure,
   ];
-  if (failures.isNotEmpty) {
-    throw TestFailure(_guidelineReason(failures.join('\n')));
-  }
 }
+
+String? _labelOf(String failure) =>
+    RegExp('label: "([^"]*)"').firstMatch(failure)?.group(1);
+
+double? _foundOf(String failure) => double.tryParse(
+  RegExp(r'but found ([\d.]+)').firstMatch(failure)?.group(1) ?? '',
+);
 
 // Apple's minimum text contrast (Human Interface Guidelines, Accessibility:
 // the WCAG AA values Accessibility Inspector applies) is 4.5 up to 17
@@ -398,10 +470,8 @@ Future<void> _contrast(
 const double _boldContrast = 3;
 
 bool _boldEnough(WidgetTester tester, String failure) {
-  final label = RegExp('label: "([^"]*)"').firstMatch(failure)?.group(1);
-  final found = double.tryParse(
-    RegExp(r'but found ([\d.]+)').firstMatch(failure)?.group(1) ?? '',
-  );
+  final label = _labelOf(failure);
+  final found = _foundOf(failure);
   if (label == null || found == null || found < _boldContrast) return false;
   final texts = find.text(label).evaluate();
   if (texts.isEmpty) return false;
@@ -422,6 +492,12 @@ Future<void> _contrastLight(WidgetTester tester, Entry entry) =>
 
 Future<void> _contrastDark(WidgetTester tester, Entry entry) =>
     _contrast(tester, entry, Brightness.dark);
+
+Future<void> _contrastLightIncreased(WidgetTester tester, Entry entry) =>
+    _contrast(tester, entry, Brightness.light, increased: true);
+
+Future<void> _contrastDarkIncreased(WidgetTester tester, Entry entry) =>
+    _contrast(tester, entry, Brightness.dark, increased: true);
 
 Future<void> _role(WidgetTester tester, Entry entry) async {
   final probe = await pumpEntry(tester, entry);

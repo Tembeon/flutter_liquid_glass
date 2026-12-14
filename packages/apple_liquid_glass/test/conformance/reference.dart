@@ -221,10 +221,16 @@ final List<Entry> references = [
       'contrast-dark':
           '"Overlay content": expected contrast ratio of at least 4.5 but '
           'found 1.32 for a font size of 17.0',
+      'contrast-dark-increased':
+          '"Overlay content": expected contrast ratio of at least 4.5 but '
+          'found 1.32 for a font size of 17.0',
       'barrier-hides-behind':
           'assistive technology still reaches what is behind it',
       'barrier-label': 'no barrier is offered to assistive technology',
       'contrast-light':
+          '"Overlay content": expected contrast ratio of at least 4.5 but '
+          'found 1.36 for a font size of 17.0',
+      'contrast-light-increased':
           '"Overlay content": expected contrast ratio of at least 4.5 but '
           'found 1.36 for a font size of 17.0',
       'key-escape': 'Escape leaves it open',

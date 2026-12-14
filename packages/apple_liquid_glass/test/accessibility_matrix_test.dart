@@ -1,7 +1,8 @@
 // Every conformance entry under every Dynamic Type size and every trait
 // GlassTraitsOverrideData carries (the kit's GlassAccessibilitySettings.all):
 // it builds without an error or an overflow, presents what it presents, and
-// keeps its tap targets and labels.
+// keeps its tap targets and labels. Reduce Transparency runs on liquid glass,
+// the renderer that draws it.
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -45,13 +46,23 @@ Future<String?> _run(
   FlutterError.onError = (details) => errors.add(reasonOf(details.exception));
   final handle = tester.ensureSemantics();
   try {
-    final probe = await pumpEntry(tester, entry, wrap: setting.wrap);
+    final transparency = setting.traits.reduceTransparency ?? false;
+    final probe = await pumpEntry(
+      tester,
+      entry,
+      wrap: setting.wrap,
+      renderer: transparency
+          ? const LiquidGlassRenderer()
+          : const FlatGlassRenderer(),
+    );
     final context = tester.element(subject);
+    final traits = GlassTraits.of(context);
     if (MediaQuery.textScalerOf(context) !=
             TextScaler.linear(setting.textScale) ||
         Directionality.of(context) != setting.direction ||
-        GlassTraits.of(context).brightness !=
-            (setting.traits.brightness ?? Brightness.light)) {
+        traits.brightness != (setting.traits.brightness ?? Brightness.light) ||
+        traits.highContrast != (setting.traits.highContrast ?? false) ||
+        traits.reduceTransparency != transparency) {
       errors.add('the entry is not under ${setting.name}');
     }
     if (entry.presents) await present(tester, entry, probe);
