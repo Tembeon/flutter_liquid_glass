@@ -11,9 +11,11 @@ final class _Content() {
   EdgeInsets padding = EdgeInsets.zero;
   EdgeInsets viewInsets = EdgeInsets.zero;
   double keyboard = -1;
+  int builds = 0;
 
   Widget widget() => Builder(
     builder: (context) {
+      builds++;
       padding = MediaQuery.paddingOf(context);
       viewInsets = MediaQuery.viewInsetsOf(context);
       keyboard = GlassKeyboard.heightOf(context);
@@ -154,6 +156,31 @@ void main() {
       874 - 300 - 8,
       reason: 'at rest the view inset tells where the keyboard stands',
     );
+  });
+
+  testWidgets('riding the keyboard, the content under the bar builds once '
+      'in each frame that moves the bar', (tester) async {
+    _phone(tester);
+    final reader = GlassTestKeyboard();
+    final content = _Content();
+    await tester.pumpWidget(
+      _app(_keyboardBar(content), keyboardReader: reader),
+    );
+    reader.announce(_showing);
+    _keyboard(tester, 40);
+    await tester.pump();
+    var last = _barRect(tester).bottom;
+    var moved = 0;
+    for (var i = 0; i < 8; i++) {
+      final before = content.builds;
+      await tester.pump(_frame);
+      final bottom = _barRect(tester).bottom;
+      final moves = bottom != last;
+      expect(content.builds - before, moves ? 1 : 0, reason: 'frame $i');
+      if (moves) moved++;
+      last = bottom;
+    }
+    expect(moved, greaterThan(5));
   });
 
   testWidgets('a keyboard announced to move in no time puts the bar on it '

@@ -48,12 +48,14 @@ void main() {
 
 // A text field shows its caret when a click focuses it, as it should; an
 // overlay entry's opener is the harness's own button; a search field's
-// clear button leaves the field with the text its click clears, so a click
-// cannot leave it focused.
+// clear button leaves the field with the text its click clears, and a split
+// view's buttons move to the other column's bar or leave with the page they
+// pop, so a click cannot leave them focused.
 bool _takesPointerFocus(Entry e) =>
     e.kind != Kind.overlay &&
     e.kind != Kind.textInput &&
     e.id != 'GlassSearchField.clear' &&
+    !(e.id.startsWith('GlassSplitView.') && e.kind == Kind.pressable) &&
     !e.id.startsWith('reference.');
 
 void _judge(String id, String? reason) {

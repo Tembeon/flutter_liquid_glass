@@ -13,6 +13,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart'
@@ -876,6 +877,115 @@ void main() {
     }
   });
 
+  // Two pages with glass bars side by side, and over each other.
+  testWidgets('an arrangement costs what test/cost.txt says', (tester) async {
+    final worst = _Worst()..listen();
+    final navigator = GlobalKey<NavigatorState>();
+    try {
+      tester.view.physicalSize = const Size(1180, 820) * 2;
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      for (final (name, layout) in const [
+        ('split', GlassArrangementLayout.split()),
+        ('overlay', GlassArrangementLayout.overlay()),
+      ]) {
+        await tester.pumpWidget(
+          _sceneApp(
+            navigator,
+            GlassArrangement(
+              layout: layout,
+              primary: _barPage('Mailboxes', trailing: [_barItem('edit')]),
+              secondary: _barPage('Inbox', trailing: [_barItem('compose')]),
+            ),
+          ),
+        );
+        await settle(tester);
+        _measured['scene.arrangement $name rest'] = worst.take();
+        await tester.pumpWidget(const SizedBox());
+        await settle(tester, 30);
+        worst.take();
+      }
+    } finally {
+      worst.stop();
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+    }
+  });
+
+  // A bar of glass controls over a list at rest, riding the keyboard up on
+  // its spring, and standing on it.
+  testWidgets('a keyboard bar costs what test/cost.txt says at rest, riding '
+      'the keyboard and on it', (tester) async {
+    final worst = _Worst()..listen();
+    final navigator = GlobalKey<NavigatorState>();
+    final keyboard = GlassTestKeyboard();
+    void inset(double height) {
+      tester.view
+        ..viewInsets = FakeViewPadding(bottom: height * 3)
+        ..padding = FakeViewPadding(
+          top: 62 * 3,
+          bottom: (34 - height).clamp(0, 34) * 3,
+        );
+    }
+
+    try {
+      usePhone(tester);
+      tester.view.viewPadding = const FakeViewPadding(
+        top: 62 * 3,
+        bottom: 34 * 3,
+      );
+      inset(0);
+      await tester.pumpWidget(
+        _sceneApp(
+          navigator,
+          GlassKeyboardBar(
+            bar: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  const Expanded(
+                    child: GlassTextField(placeholder: 'Message'),
+                  ),
+                  const SizedBox(width: 8),
+                  GlassButton(onPressed: () {}, child: const Text('Send')),
+                ],
+              ),
+            ),
+            child: _list(),
+          ),
+          keyboard: keyboard,
+        ),
+      );
+      await settle(tester);
+      _measured['scene.keyboard bar rest'] = worst.take();
+      keyboard.announce(
+        const GlassKeyboard(
+          phase: GlassKeyboardPhase.showing,
+          restHeight: 336,
+          duration: Duration(milliseconds: 250),
+        ),
+      );
+      for (var i = 0; i < 16; i++) {
+        inset(336.0 * (i + 1) / 16);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      _measured['scene.keyboard bar ride'] = worst.take();
+      keyboard.announce(
+        const GlassKeyboard(phase: GlassKeyboardPhase.shown, restHeight: 336),
+      );
+      await settle(tester);
+      _measured['scene.keyboard bar shown'] = worst.take();
+      expect(
+        tester.getRect(find.byType(GlassButton)).bottom,
+        lessThan(874 - 336),
+      );
+    } finally {
+      worst.stop();
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+    }
+  });
+
   tearDownAll(() {
     final lines = [
       for (final MapEntry(key: key, value: cost) in _measured.entries)
@@ -940,18 +1050,22 @@ final class _Worst() {
   }
 }
 
-Widget _sceneApp(GlobalKey<NavigatorState> navigator, Widget home) =>
-    WidgetsApp(
-      navigatorKey: navigator,
-      color: const Color(0xFF000000),
-      pageRouteBuilder: <T>(settings, builder) =>
-          GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, child) => GlassScope(
-        renderer: const LiquidGlassRenderer(),
-        child: child!,
-      ),
-      home: home,
-    );
+Widget _sceneApp(
+  GlobalKey<NavigatorState> navigator,
+  Widget home, {
+  GlassTestKeyboard? keyboard,
+}) => WidgetsApp(
+  navigatorKey: navigator,
+  color: const Color(0xFF000000),
+  pageRouteBuilder: <T>(settings, builder) =>
+      GlassPageRoute<T>(builder: builder, settings: settings),
+  builder: (context, child) => GlassScope(
+    renderer: const LiquidGlassRenderer(),
+    keyboardReader: keyboard,
+    child: child!,
+  ),
+  home: home,
+);
 
 Widget _tabPage(
   ScrollController scroll, {

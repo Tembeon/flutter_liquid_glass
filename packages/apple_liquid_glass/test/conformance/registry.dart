@@ -1361,57 +1361,76 @@ final List<Entry> registry = [
       'GlassSplitViewColumn',
       'GlassSplitViewController',
     ],
-    exempt: const {
-      'tap-target': Exemption(
-        '"Column divider": expected an adjustable target of at least '
-        'Size(44.0, 44.0), but found Size(16.0, 400.0)',
-        because:
-            "the divider lies over both columns' edges: a zone 44 points "
-            "wide would take touches from their rows' trailing accessories",
-      ),
-      'mouse-cursor': Exemption(
-        'the cursor over it is SystemMouseCursor(resizeColumn), expected '
-        'one of {SystemMouseCursor(click), SystemMou...',
-        because:
-            'the divider drags sideways, and a mouse over it shows the '
-            'cursor that resizes a column, as a desktop split view does',
-      ),
-    },
+    exempt: _dividerExemptions,
     kind: Kind.value,
     canDisable: false,
-    part: find.byWidgetPredicate(
-      (widget) =>
-          widget is InputRegion &&
-          widget.mouseCursor == SystemMouseCursors.resizeColumn,
-    ),
-    build: (probe, {required enabled}) => SizedBox(
-      height: 400,
-      child: _Owned<GlassSplitViewController>(
-        create: () {
-          final controller = GlassSplitViewController(primaryWidth: 160);
-          probe.value = controller.primaryWidth;
-          controller.addListener(() {
-            probe.value = controller.primaryWidth;
-            probe.add('value ${controller.primaryWidth}');
-          });
-          return controller;
-        },
-        dispose: (controller) => controller.dispose(),
-        builder: (context, controller) => GlassSplitView(
-          controller: controller,
-          mode: GlassSplitViewMode.beside,
-          primaryWidth: const GlassWidthRange(
-            minimum: 0,
-            preferred: 160,
-            maximum: 400,
-          ),
-          minimumSecondaryWidth: 160,
-          resizable: true,
-          primary: const SizedBox.expand(),
-          secondary: const SizedBox.expand(),
+    part: _divider,
+    build: (probe, {required enabled}) => _resizableSplit(probe),
+  ),
+  Entry(
+    'GlassSplitView.style',
+    covers: const [],
+    exempt: _dividerExemptions,
+    kind: Kind.value,
+    canDisable: false,
+    part: _divider,
+    build: (probe, {required enabled}) => _resizableSplit(
+      probe,
+      style: const GlassSplitViewStyle(
+        primaryBackgroundColor: Color(0xFFDDE8F0),
+        dividerStyle: GlassColumnDividerStyle(
+          grabberColor: WidgetStatePropertyAll(Color(0xFF3060A0)),
+          grabberSize: Size(6, 40),
         ),
       ),
     ),
+  ),
+  Entry(
+    'GlassSplitView.sidebarButton',
+    covers: const [],
+    kind: Kind.pressable,
+    canDisable: false,
+    part: _sidebarButton,
+    build: (probe, {required enabled}) =>
+        _splitOf(probe, mode: GlassSplitViewMode.beside),
+  ),
+  Entry(
+    'GlassSplitView.secondaryOnly',
+    covers: const [],
+    kind: Kind.pressable,
+    canDisable: false,
+    part: _sidebarButton,
+    build: (probe, {required enabled}) =>
+        _splitOf(probe, mode: GlassSplitViewMode.secondaryOnly),
+  ),
+  Entry(
+    'GlassSplitView.sidebarButtonBuilder',
+    covers: const [],
+    kind: Kind.pressable,
+    canDisable: false,
+    part: find.byKey(const Key('own sidebar button')),
+    build: (probe, {required enabled}) => _splitOf(
+      probe,
+      mode: GlassSplitViewMode.beside,
+      builder: (context, details) => GlassButton(
+        key: const Key('own sidebar button'),
+        onPressed: details.toggle,
+        child: Text(details.semanticLabel),
+      ),
+    ),
+  ),
+  Entry(
+    'GlassSplitView.stacked',
+    covers: const [],
+    kind: Kind.pressable,
+    canDisable: false,
+    part: find.byWidgetPredicate(
+      (widget) =>
+          widget is CustomPaint &&
+          '${widget.painter.runtimeType}' == 'GlassChevronPainter',
+    ),
+    build: (probe, {required enabled}) =>
+        _splitOf(probe, mode: GlassSplitViewMode.stacked),
   ),
   Entry(
     'showGlassAlert',
@@ -1897,6 +1916,104 @@ Widget _content(Probe probe) => Column(
     ProbeButton(label: 'Inside', onPressed: () => probe.add('inside')),
   ],
 );
+
+const _dividerExemptions = {
+  'tap-target': Exemption(
+    '"Column divider": expected an adjustable target of at least '
+    'Size(44.0, 44.0), but found Size(16.0, 400.0)',
+    because:
+        "the divider lies over both columns' edges: a zone 44 points "
+        "wide would take touches from their rows' trailing accessories",
+  ),
+  'mouse-cursor': Exemption(
+    'the cursor over it is SystemMouseCursor(resizeColumn), expected '
+    'one of {SystemMouseCursor(click), SystemMou...',
+    because:
+        'the divider drags sideways, and a mouse over it shows the '
+        'cursor that resizes a column, as a desktop split view does',
+  ),
+};
+
+final _divider = find.byWidgetPredicate(
+  (widget) =>
+      widget is InputRegion &&
+      widget.mouseCursor == SystemMouseCursors.resizeColumn,
+);
+
+final _sidebarButton = find.byWidgetPredicate(
+  (widget) => '${widget.runtimeType}' == 'GlassSidebarGlyph',
+);
+
+Widget _resizableSplit(Probe probe, {GlassSplitViewStyle? style}) => SizedBox(
+  height: 400,
+  child: _Owned<GlassSplitViewController>(
+    create: () {
+      final controller = GlassSplitViewController(primaryWidth: 160);
+      probe.value = controller.primaryWidth;
+      controller.addListener(() {
+        probe.value = controller.primaryWidth;
+        probe.add('value ${controller.primaryWidth}');
+      });
+      return controller;
+    },
+    dispose: (controller) => controller.dispose(),
+    builder: (context, controller) => GlassSplitView(
+      controller: controller,
+      mode: GlassSplitViewMode.beside,
+      primaryWidth: const GlassWidthRange(
+        minimum: 0,
+        preferred: 160,
+        maximum: 400,
+      ),
+      minimumSecondaryWidth: 160,
+      resizable: true,
+      style: style,
+      primary: const SizedBox.expand(),
+      secondary: const SizedBox.expand(),
+    ),
+  ),
+);
+
+// A split whose columns are pages with bars, its controller telling [probe]
+// what the view's buttons show and hide.
+Widget _splitOf(
+  Probe probe, {
+  required GlassSplitViewMode mode,
+  GlassSidebarButtonBuilder? builder,
+}) => SizedBox(
+  height: 400,
+  child: _Owned<GlassSplitViewController>(
+    create: () => _ToldSplit(probe),
+    dispose: (controller) => controller.dispose(),
+    builder: (context, controller) => GlassSplitView(
+      controller: controller,
+      mode: mode,
+      sidebarButtonBuilder: builder,
+      primary: const GlassPageScaffold(
+        navigationBar: GlassNavigationBar(title: Text('List')),
+        child: SizedBox.expand(),
+      ),
+      secondary: const GlassPageScaffold(
+        navigationBar: GlassNavigationBar(title: Text('Detail')),
+        child: SizedBox.expand(),
+      ),
+    ),
+  ),
+);
+
+final class _ToldSplit(final Probe probe) extends GlassSplitViewController {
+  @override
+  void show(GlassSplitViewColumn column) {
+    probe.add('show ${column.name}');
+    super.show(column);
+  }
+
+  @override
+  void hide(GlassSplitViewColumn column) {
+    probe.add('hide ${column.name}');
+    super.hide(column);
+  }
+}
 
 class const _Owned<T extends Object>({
   required final T Function() create,

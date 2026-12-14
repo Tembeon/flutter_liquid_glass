@@ -271,6 +271,38 @@ void main() {
     expect(tester.getRect(tinted).width, 320);
   });
 
+  testWidgets('beside an opaque primary the secondary column draws inside '
+      'its frame, beside a translucent one past it too', (tester) async {
+    _window(tester);
+    Rect? clip() {
+      var column = tester.renderObject<RenderObject>(
+        find.byKey(const Key('Secondary')).first,
+      );
+      while ('${column.parent.runtimeType}' != '_RenderSplit') {
+        column = column.parent!;
+      }
+      return column.parent!.describeApproximatePaintClip(column);
+    }
+
+    await tester.pumpWidget(_app(_split()));
+    expect(clip(), const Rect.fromLTWH(320, 0, 547, 500));
+    await tester.pumpWidget(
+      _app(
+        _split(
+          style: const GlassSplitViewStyle(
+            primaryBackgroundColor: Color(0xCCEAEFF2),
+          ),
+        ),
+      ),
+    );
+    expect(clip(), isNull);
+    await tester.pumpWidget(
+      _app(_split(mode: GlassSplitViewMode.secondaryOnly)),
+    );
+    await _settle(tester);
+    expect(clip(), isNull);
+  });
+
   testWidgets("a theme's style sets the primary background, and the view's "
       'own style wins over it', (tester) async {
     _window(tester);

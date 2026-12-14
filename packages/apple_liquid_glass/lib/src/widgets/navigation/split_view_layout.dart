@@ -14,16 +14,18 @@ Widget _sizeClassOf(double width, Widget child) => GlassEnvironmentOverride(
 class const _SplitLayout({
   required final _GlassSplitViewState state,
   required final TextDirection direction,
+  required final bool clipsSecondary,
   required super.children,
 }) extends MultiChildRenderObjectWidget {
   @override
   _RenderSplit createRenderObject(BuildContext context) =>
-      _RenderSplit(state, direction);
+      _RenderSplit(state, direction, clipsSecondary);
 
   @override
   void updateRenderObject(BuildContext context, _RenderSplit renderObject) {
     renderObject
       ..direction = direction
+      ..clipsSecondary = clipsSecondary
       ..markNeedsLayout();
   }
 }
@@ -36,6 +38,7 @@ class _SplitParentData() extends ContainerBoxParentData<RenderBox> {}
 class _RenderSplit(
   final _GlassSplitViewState _state,
   var TextDirection _direction,
+  var bool _clipsSecondary,
 ) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _SplitParentData>,
@@ -45,6 +48,13 @@ class _RenderSplit(
     if (value == _direction) return;
     _direction = value;
     markNeedsLayout();
+  }
+
+  bool get clipsSecondary => _clipsSecondary;
+  set clipsSecondary(bool value) {
+    if (value == _clipsSecondary) return;
+    _clipsSecondary = value;
+    markNeedsPaint();
   }
 
   double get _reveal => _state._motion.reveal.value.clamp(0.0, 1.0);
@@ -116,14 +126,44 @@ class _RenderSplit(
     }
   }
 
+  final _clip = LayerHandle<ClipRectLayer>();
+
+  @override
+  void dispose() {
+    _clip.layer = null;
+    super.dispose();
+  }
+
+  // Beside an opaque primary, what the secondary leaves past its edge (a
+  // bar's leaving item) lies under the primary; cut there, its glass stays
+  // out of what the primary's glass reads.
+  Rect? get _secondaryClip {
+    final secondary = firstChild!;
+    if (!_clipsSecondary || secondary.size.width >= size.width) return null;
+    return (secondary.parentData! as _SplitParentData).offset & secondary.size;
+  }
+
+  @override
+  Rect? describeApproximatePaintClip(RenderObject child) =>
+      child == firstChild ? _secondaryClip : null;
+
   @override
   void paint(PaintingContext context, Offset offset) {
     final secondary = firstChild!;
     final primary = childAfter(secondary)!;
-    context.paintChild(
-      secondary,
-      offset + (secondary.parentData! as _SplitParentData).offset,
-    );
+    final at = (secondary.parentData! as _SplitParentData).offset;
+    if (_secondaryClip case final clip?) {
+      _clip.layer = context.pushClipRect(
+        needsCompositing,
+        offset,
+        clip,
+        (context, offset) => context.paintChild(secondary, offset + at),
+        oldLayer: _clip.layer,
+      );
+    } else {
+      _clip.layer = null;
+      context.paintChild(secondary, offset + at);
+    }
     if (_reveal > 0) {
       context.paintChild(
         primary,
