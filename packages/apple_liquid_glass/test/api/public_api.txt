@@ -1596,6 +1596,7 @@ class GlassDatePicker extends StatelessWidget
     GlassDatePickerStyle? style,
     FocusNode? focusNode,
     bool autofocus = ...,
+    WidgetStatesController? statesController,
     String? restorationId,
     bool defersDays = ...,
     Key? key,
@@ -1611,6 +1612,7 @@ class GlassDatePicker extends StatelessWidget
   final void Function(DateTime)? onDisplayedMonthChanged
   final String? restorationId
   final bool Function(DateTime)? selectableDayPredicate
+  final WidgetStatesController? statesController
   final GlassDatePickerStyle? style
   final DateTime? today
   final DateTime value
@@ -9197,6 +9199,7 @@ class RawGlassDatePicker extends StatefulWidget
     DateTime? today,
     FocusNode? focusNode,
     bool autofocus = ...,
+    WidgetStatesController? statesController,
     String? restorationId,
     bool defersDays = ...,
     Key? key,
@@ -9214,6 +9217,7 @@ class RawGlassDatePicker extends StatefulWidget
   final void Function(DateTime)? onDisplayedMonthChanged
   final String? restorationId
   final bool Function(DateTime)? selectableDayPredicate
+  final WidgetStatesController? statesController
   final Widget Function(BuildContext, GlassDatePickerTitle) titleBuilder
   final DateTime? today
   final DateTime value

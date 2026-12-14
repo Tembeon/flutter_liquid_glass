@@ -90,65 +90,28 @@ class const _WheelGroup({
 }
 
 class _WheelGroupState() extends State<_WheelGroup> {
-  static const Set<WidgetState> _shownHere = {
-    WidgetState.disabled,
-    WidgetState.focused,
-    WidgetState.hovered,
-    WidgetState.dragged,
-  };
-
   late List<WidgetStatesController> _states = _statesFor(widget.wheels);
-  Set<WidgetState> _written = const {};
+  late Listenable _parts = Listenable.merge(_states);
   final FocusNode _first = FocusNode();
-  FocusNode? _ownFocus;
-
-  FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
 
   List<WidgetStatesController> _statesFor(int wheels) => [
-    for (var i = 0; i < wheels; i++)
-      WidgetStatesController()..addListener(_sync),
+    for (var i = 0; i < wheels; i++) WidgetStatesController(),
   ];
-
-  @override
-  void initState() {
-    super.initState();
-    _focus.addListener(_focusChanged);
-    _sync();
-  }
 
   @override
   void didUpdateWidget(_WheelGroup oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.focusNode != widget.focusNode) {
-      (oldWidget.focusNode ?? _ownFocus)?.removeListener(_focusChanged);
-      if (widget.focusNode != null) {
-        _ownFocus?.dispose();
-        _ownFocus = null;
-      }
-      _focus.addListener(_focusChanged);
+    if (widget.wheels == oldWidget.wheels) return;
+    final old = _states;
+    _states = _statesFor(widget.wheels);
+    _parts = Listenable.merge(_states);
+    for (final states in old) {
+      states.dispose();
     }
-    if (widget.wheels != oldWidget.wheels) {
-      final old = _states;
-      _states = _statesFor(widget.wheels);
-      for (final states in old) {
-        states.dispose();
-      }
-    }
-    final previous = oldWidget.statesController;
-    if (previous != widget.statesController && previous != null) {
-      previous.value = {
-        for (final state in previous.value)
-          if (!_written.contains(state)) state,
-      };
-      _written = const {};
-    }
-    _sync();
   }
 
   @override
   void dispose() {
-    _focus.removeListener(_focusChanged);
-    _ownFocus?.dispose();
     _first.dispose();
     for (final states in _states) {
       states.dispose();
@@ -156,36 +119,14 @@ class _WheelGroupState() extends State<_WheelGroup> {
     super.dispose();
   }
 
-  void _focusChanged() {
-    if (_focus.hasPrimaryFocus) _first.requestFocus();
-  }
-
-  bool _any(WidgetState state) =>
-      _states.any((states) => states.value.contains(state));
-
-  void _sync() {
-    final controller = widget.statesController;
-    if (controller == null) return;
-    final shown = {
-      if (!widget.enabled) WidgetState.disabled,
-      if (_any(WidgetState.focused)) WidgetState.focused,
-      if (_any(WidgetState.hovered)) WidgetState.hovered,
-      if (_any(WidgetState.dragged)) WidgetState.dragged,
-    };
-    final next = {
-      for (final state in controller.value)
-        if (!_shownHere.contains(state) && !_written.contains(state)) state,
-      ...shown,
-    };
-    _written = shown;
-    if (!setEquals(next, controller.value)) controller.value = next;
-  }
-
   @override
-  Widget build(BuildContext context) => Focus(
-    focusNode: _focus,
-    skipTraversal: true,
-    includeSemantics: false,
+  Widget build(BuildContext context) => ControlGroup(
+    focusNode: widget.focusNode,
+    entry: _first,
+    enabled: widget.enabled,
+    statesController: widget.statesController,
+    parts: _parts,
+    states: () => {for (final states in _states) ...states.value},
     child: widget.builder(context, [
       for (var i = 0; i < _states.length; i++)
         (

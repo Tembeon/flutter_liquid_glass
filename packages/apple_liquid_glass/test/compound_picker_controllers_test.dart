@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/raw/control_group.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -144,6 +145,12 @@ void main() {
         await tester.pump();
         expect(_focusedWheel(tester), isNull);
         expect(states.value, isEmpty);
+      });
+
+      testWidgets("its wheels are one control group, the calendar's "
+          'mechanism', (tester) async {
+        await tester.pumpWidget(_app(picker.build()));
+        expect(find.byType(ControlGroup), findsOneWidget);
       });
 
       testWidgets('autofocus focuses the first wheel', (tester) async {
