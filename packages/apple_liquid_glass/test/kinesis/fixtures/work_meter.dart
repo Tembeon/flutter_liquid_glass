@@ -39,8 +39,13 @@ final class WorkMeter({
   /// Every element built while the meter watched, in order.
   final List<Element> built = [];
 
-  /// The elements of [built] that had been built before: the rebuilds.
+  /// The elements of [built] that had been built before, in the tree when
+  /// the meter started or earlier while it watched: the rebuilds. Flutter's
+  /// own `builtOnce` flag is kept only under `debugPrintRebuildDirtyWidgets`,
+  /// and is false otherwise.
   final List<Element> rebuilt = [];
+
+  final Set<Element> _known = {};
 
   final List<String> _laidOut = [];
   var _watching = false;
@@ -58,10 +63,16 @@ final class WorkMeter({
   /// the test's tear-down calls it too, should the test throw first.
   void start() {
     _watching = true;
-    debugOnRebuildDirtyWidget = (element, builtOnce) {
+    void know(Element element) {
+      _known.add(element);
+      element.visitChildren(know);
+    }
+
+    if (WidgetsBinding.instance.rootElement case final root?) know(root);
+    debugOnRebuildDirtyWidget = (element, _) {
       _builds++;
       built.add(element);
-      if (builtOnce) rebuilt.add(element);
+      if (!_known.add(element)) rebuilt.add(element);
     };
     debugProfileLayoutsEnabled = true;
     debugProfilePaintsEnabled = true;
