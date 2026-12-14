@@ -49,16 +49,15 @@ Future<List<int>> _topEdge(WidgetTester tester) async {
     ),
   );
   await tester.pump();
-  final pixels = await boundaryPixels(
+  final pixels = await boundaryImage(
     tester,
     find.byKey(_key),
     pixelRatio: _dpr,
   );
-  final width = (_view.width * _dpr).round();
   final x = (_glass.center.dx * _dpr).round();
   final column = [
     for (var y = 0; y < (_glass.center.dy * _dpr).round(); y++)
-      pixels[(y * width + x) * 4],
+      pixels.rgbaAt(x, y).r,
   ];
   final edge = column.indexWhere((value) => value > 0);
   return column.sublist(edge, edge + 6);

@@ -64,14 +64,14 @@ Future<int Function(int offset)> _endRow(
     ),
   );
   await tester.pump();
-  final pixels = await boundaryPixels(
+  final pixels = await boundaryImage(
     tester,
     find.byKey(_key),
     pixelRatio: dpr,
   );
   final y = ((13 + size.height / 2) * dpr).floor();
   final edge = (left * dpr).floor();
-  return (int offset) => pixels[(y * 420 + edge + offset) * 4];
+  return (int offset) => pixels.rgbaAt(edge + offset, y).r;
 }
 
 Future<int> _innerPixel(WidgetTester tester, {required bool fake}) async =>
