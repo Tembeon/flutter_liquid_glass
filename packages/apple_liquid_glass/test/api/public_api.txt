@@ -9594,6 +9594,7 @@ class RawGlassSheet extends StatelessWidget
     Widget Function(BuildContext, RawGlassSheetGrabberDetails)? grabber,
     GlassStackHost? stackedOn,
     GlassSheetStackHost? stackHost,
+    Widget? sourceLook,
     Key? key,
   })
   final Widget Function(BuildContext, RawGlassSheetBackgroundDetails)? background
@@ -9615,6 +9616,7 @@ class RawGlassSheet extends StatelessWidget
   final bool scrollingExpandsSheet
   final bool showDragHandle
   final GlassSheetSizing sizing
+  final Widget? sourceLook
   final GlassSheetStackHost? stackHost
   final GlassStackHost? stackedOn
   overrides: build
@@ -10396,7 +10398,7 @@ enum SheetMode
   edgeAttached,
   floating,
   fullScreen,
-final class SheetMotion extends Motion with Presented, PredictiveBack
+final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced
   SheetMotion({
     required List<double> heights,
     required double width,
@@ -10473,6 +10475,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack
   })
   static const double minimumBottomRadius
   double get offset
+  Offset origin
   void pick(double t, int index)
   double? preferredRadius
   void present(double t)
@@ -10495,7 +10498,8 @@ final class SheetMotion extends Motion with Presented, PredictiveBack
   void unpress(double t)
   Rect visibleRect(double containerHeight)
   double width
-  overrides: backEnded, backMoved, backStarted, holds, leave, needsFullFrameRate, open, presence
+  ({double look, double reach, Rect rect, Size source, double sourceRadius})? get zoom
+  overrides: backEnded, backMoved, backStarted, hidesSource, holds, leave, needsFullFrameRate, open, presence, sourceMoved
 final class SheetPlacement
   const SheetPlacement.at(Rect frame)
   const SheetPlacement.edgeAttached()
@@ -11230,6 +11234,7 @@ PresentationRoute<T> glassSheetRoute<T>(
   GlassSheetSizing sizing = ...,
   GlassSheetPlacement placement = ...,
   String? restorationId,
+  MotionSource? source,
 })
 const PressReach glassTargetReach
 List<GlassBarCapsuleLayout> layoutGlassBar({
@@ -11377,6 +11382,7 @@ Future<T?> showGlassSheet<T>(
   GlassSheetSizing sizing = ...,
   GlassSheetPlacement placement = ...,
   PresentationLevel level = ...,
+  MotionSource? source,
 })
 GlassToastEntry showGlassToast({
   required BuildContext context,

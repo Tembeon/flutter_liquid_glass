@@ -379,8 +379,8 @@ final _zoomSources = Expando<GlassZoomSource>('GlassZoomSource');
 @internal
 GlassZoomSource? zoomSourceOf(MotionSource source) => _zoomSources[source];
 
-/// The widget a [GlassPageRoute] with a [source] grows out of when it is
-/// pushed and lands in when it is popped.
+/// The widget a [GlassPageRoute] or a sheet with a [source] grows out of
+/// when it is shown and lands in when it goes (`showGlassSheet`).
 ///
 /// UIKit: the `sourceViewProvider` of `.zoom`. SwiftUI:
 /// `matchedTransitionSource(id:in:)`.
@@ -395,7 +395,7 @@ GlassZoomSource? zoomSourceOf(MotionSource source) => _zoomSources[source];
 ///  * [GlassPageRoute], which grows out of it.
 ///  * [Hero], which flies a widget from one route to the next.
 class const GlassZoomSource({
-  /// The source the page is pushed with.
+  /// The source the page is pushed or the sheet shown with.
   required final MotionSource source,
 
   /// The widget the page grows out of and lands in; the zoom draws it

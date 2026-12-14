@@ -15,6 +15,31 @@ abstract final class ZoomTuning() {
 
   /// The zoom out's spring.
   static const Spring zoomOut = Spring.response(0.34, dampingRatio: 0.92);
+
+  /// The spring the container's center travels on into the source after a
+  /// drag let it go.
+  static const Spring interactivePosition = Spring.response(
+    0.45,
+    dampingRatio: 0.82,
+  );
+
+  /// The spring the container's size travels on into the source after a drag
+  /// let it go.
+  static const Spring interactiveTransform = Spring.response(
+    0.42,
+    dampingRatio: 0.8,
+  );
+
+  /// The spring a presentation's content and the source's look crossfade on,
+  /// both ways.
+  ///
+  /// Fitted to device films (sheets passport, "Spec - zoom from a source").
+  static const Spring crossfade = Spring.response(0.154);
+
+  /// How long after a zoom in starts its crossfade starts, in seconds.
+  ///
+  /// Fitted to device films (sheets passport, "Spec - zoom from a source").
+  static const double crossfadeDelay = 0.045;
 }
 
 /// The frame law of a zoom out of a source: how far the container has come

@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/src/motions/flex_spec.dart';
 import 'package:apple_liquid_glass/src/motions/sheet_event.dart';
 import 'package:apple_liquid_glass/src/motions/sheet_layout.dart';
 import 'package:apple_liquid_glass/src/motions/sheet_tuning.dart';
+import 'package:apple_liquid_glass/src/motions/zoom_frame.dart';
 import 'package:meta/meta.dart';
 
 part 'package:apple_liquid_glass/src/motions/sheet_geometry.dart';
@@ -70,10 +71,21 @@ part 'package:apple_liquid_glass/src/motions/sheet_geometry.dart';
 /// then it holds no heights, is opening once opened, and a leave ends the
 /// presentation at once.
 ///
+/// Presented with a source it heard of ([sourceMoved]), the sheet zooms out
+/// of it and back into it, as UIKit's sheet with the zoom transition does:
+/// a container that grows from the source's frame to the sheet's rect at
+/// its detent on UIKit's zoom-in spring (0.34 s, critically damped) and
+/// shrinks back on its zoom-out spring (0.34 s, damping 0.92), or, released
+/// by a finger, on UIKit's interactive springs from where the finger let it
+/// go ([zoom]). Under Reduce Motion it slides and the source stays in place.
+///
 /// From UIKit's code: the docking, the press swell and drag stretch of a
 /// floating sheet and the release (sheets passport, "Spec - laws from
 /// UIKit's code" and "Spec - release, from UIKit's code checked on every
-/// drag recording").
+/// drag recording"); the zoom's springs (sheets passport, "Spec - zoom
+/// from a source"), not checked on a device. NEAR: a finger that catches
+/// the sheet while it zooms puts it at once where a sliding sheet would
+/// stand.
 ///
 /// See also:
 ///
@@ -81,7 +93,7 @@ part 'package:apple_liquid_glass/src/motions/sheet_geometry.dart';
 ///  * `GlassSheetDetent`, the heights it rests at.
 ///  * [SheetEvent], what the motion tells its host.
 ///  * `GlassSheet`, the widget that runs it.
-final class SheetMotion extends Motion with Presented, PredictiveBack {
+final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   /// Creates a motion with the given detent [heights] (ascending), resting
   /// hidden below the screen until [present].
   ///
@@ -294,6 +306,105 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
       restDistance: () => _driftRest,
     ),
   );
+
+  /// Where the sheet's container stands on the screen: a source the sheet
+  /// zooms out of is given in the screen's coordinates.
+  Offset origin = Offset.zero;
+
+  SourceGeometry? _source;
+  late final MotionRect _zoom = own(MotionRect(Rect.zero));
+  late final MotionValue<double> _look = own(
+    MotionValue<double>(0, converter: MotionConverter.opacity),
+  );
+  _ZoomPhase _zooming = _ZoomPhase.none;
+  RectAnimation _zoomAnimation = const RectAnimation.all(ZoomTuning.zoomIn);
+  // The far end of the zoom from the source: where the sheet rests, or
+  // where it stood as it began to zoom back.
+  Rect _zoomSheet = Rect.zero;
+
+  Rect get _sourceRect => _source!.rect.shift(-origin);
+
+  bool get _zooms => _source != null && !traits.reduceMotion && isLaidOut;
+
+  // Whether the zoom draws the sheet: on its way back into the source, and
+  // on its way out until it rests where the sheet rests.
+  bool get _zoomDraws =>
+      _zooming == _ZoomPhase.closing ||
+      (_zooming == _ZoomPhase.opening && !_zoom.restsAt(now));
+
+  /// The zoom out of the source or back into it, while it draws the sheet:
+  /// the container's frame, in the container's coordinates; how far it has
+  /// come from the source toward the sheet, 0 to 1; the source's size and
+  /// corner radius; and the opacity of the source's look over the
+  /// container. Null while the sheet slides or rests as any sheet does.
+  ({Rect rect, double reach, Size source, double sourceRadius, double look})?
+  get zoom {
+    if (!_zoomDraws) return null;
+    final rect = _zoom.valueAt(now);
+    return (
+      rect: rect,
+      reach: ZoomFrame.reach(rect, _sourceRect.size, _zoomSheet.size),
+      source: _sourceRect.size,
+      sourceRadius: _source!.borderRadius.topLeft.x,
+      look: _look.valueAt(now).clamp(0.0, 1.0),
+    );
+  }
+
+  @override
+  bool get hidesSource => !traits.reduceMotion;
+
+  /// The source is at [geometry] at [t]: a sheet zooming back into it
+  /// follows it there; one gone keeps its last place.
+  @override
+  void sourceMoved(double t, SourceGeometry? geometry) {
+    if (geometry == null) return;
+    advance(t);
+    _source = geometry;
+    if (_zooming != _ZoomPhase.closing) return;
+    final to = _sourceRect;
+    if (_zoom.target != to) _zoom.retarget(t, to, animation: _zoomAnimation);
+  }
+
+  void _zoomIn(double t) {
+    _offset.snap(t, 0);
+    _drift.snap(t, 0);
+    if (_zooming == _ZoomPhase.none) {
+      _zoom.snap(t, _sourceRect);
+      _look.snap(t, 1);
+    }
+    _zooming = _ZoomPhase.opening;
+    _zoomSheet = _slidRect(_layout!.size.height);
+    _zoomAnimation = const RectAnimation.all(ZoomTuning.zoomIn);
+    _zoom.retarget(t, _zoomSheet, animation: _zoomAnimation);
+    _look.retarget(
+      t,
+      0,
+      spring: ZoomTuning.crossfade,
+      delay: ZoomTuning.crossfadeDelay,
+    );
+  }
+
+  void _zoomOut(double t, double velocity) {
+    if (!_zoomDraws) {
+      _zoomSheet = _slidRect(_layout!.size.height);
+      _zoom.snap(t, _zoomSheet);
+      _look.snap(t, 0);
+    }
+    _zooming = _ZoomPhase.closing;
+    _zoomAnimation = velocity == 0
+        ? const RectAnimation.all(ZoomTuning.zoomOut)
+        : const RectAnimation(
+            center: ZoomTuning.interactivePosition,
+            width: ZoomTuning.interactiveTransform,
+            height: ZoomTuning.interactiveTransform,
+          );
+    if (velocity != 0) {
+      _zoom.setVelocity(t, RectVelocity(center: Offset(0, velocity)));
+    }
+    _zoom.retarget(t, _sourceRect, animation: _zoomAnimation);
+    _look.retarget(t, 1, spring: ZoomTuning.crossfade);
+  }
+
   // While a finger drags a sheet that floated when the drag began: how far
   // the finger has travelled since the touch, the slop included, and how
   // far of that it travelled on the sheet, down positive.
@@ -389,7 +500,11 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// than half a point about the hidden offset, where the sheet's top sits
   /// at the container's bottom edge.
   bool get isDismissed =>
-      _dismissing && _offset.restsAt(now, 0.5) && _dragFrom == null;
+      _dismissing &&
+      (_zooming == _ZoomPhase.closing
+          ? _zoom.restsAt(now, 0.5)
+          : _offset.restsAt(now, 0.5)) &&
+      _dragFrom == null;
 
   @override
   bool get holds => _dragFrom != null;
@@ -407,6 +522,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// hidden or not laid out yet, 1 there.
   double get entry {
     if (!isLaidOut) return 0;
+    if (zoom case final zoom?) return zoom.reach;
     final hidden = hiddenOffset;
     return hidden <= 0
         ? 1.0
@@ -777,6 +893,12 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     // docked sheet (iOS 27.2 simulator); a large-only one keeps the
     // display's radius (device).
     if (_toDocked && _heights.length > 1) _squareAtRest = true;
+    // A sheet shown already, as after a drag ended the zoom, stays where it
+    // is.
+    if (_zooms && (_zooming != _ZoomPhase.none || entry == 0)) {
+      _zoomIn(t);
+      return;
+    }
     final hidden = hiddenOffset;
     if (hidden > 0) {
       _drift.snap(t, (_offset.valueAt(t) / hidden).clamp(0.0, 1.0));
@@ -792,6 +914,10 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     _dragFrom = null;
     _dismissing = true;
     _releaseStretch(t);
+    if (_zooms) {
+      _zoomOut(t, velocity);
+      return;
+    }
     if (velocity != 0) _offset.setVelocity(t, velocity);
     _offset.retarget(t, hiddenOffset, spring: _spring);
   }
@@ -931,6 +1057,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   /// A finger started dragging the sheet at screen position [y].
   void dragStart(double t, double y) {
     advance(t);
+    _zooming = _ZoomPhase.none;
     _backing = false;
     _cardDrag = _layout?.form ?? false;
     _cardTravel = 0;
@@ -1081,12 +1208,16 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
     if (leaving) {
       _dragFrom = null;
       _dismissing = true;
-      if (_index != 0) {
-        _index = 0;
-        _height.retarget(t, _heights.first, spring: spring);
+      if (_zooms) {
+        _zoomOut(t, carried);
+      } else {
+        if (_index != 0) {
+          _index = 0;
+          _height.retarget(t, _heights.first, spring: spring);
+        }
+        _offset.setVelocity(t, carried);
+        _offset.retarget(t, hiddenOffset, spring: spring);
       }
-      _offset.setVelocity(t, carried);
-      _offset.retarget(t, hiddenOffset, spring: spring);
       _events.add(const SheetDismissed());
       return;
     }
@@ -1117,8 +1248,11 @@ final class SheetMotion extends Motion with Presented, PredictiveBack {
   }
 
   /// The sheet's visible rect in a container [containerHeight]
-  /// pixels tall, transforms applied.
-  Rect visibleRect(double containerHeight) {
+  /// pixels tall, transforms applied: the zoom's frame while it draws.
+  Rect visibleRect(double containerHeight) =>
+      zoom?.rect ?? _slidRect(containerHeight);
+
+  Rect _slidRect(double containerHeight) {
     final t = now;
     final h = _height.valueAt(t);
     final s = _scaleAt(t);
@@ -1162,3 +1296,9 @@ final class _SheetFlexLoop(final SheetMotion _sheet) extends MotionLoop {
 /// bar has been measured on it.
 @internal
 const keyboardSpring = Spring.response(0.2667);
+
+enum _ZoomPhase() {
+  none,
+  opening,
+  closing,
+}

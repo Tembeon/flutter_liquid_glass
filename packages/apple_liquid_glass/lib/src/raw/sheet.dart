@@ -204,6 +204,12 @@ class const RawGlassSheet({
 
   /// The host this sheet holds for what is shown from inside it.
   final GlassSheetStackHost? stackHost,
+
+  /// What the source the sheet zooms out of looks like, drawn over the
+  /// sheet while it zooms ([SheetMotion.zoom]) as wide as the sheet from its
+  /// top, crossfading into the sheet as it grows and back as it shrinks;
+  /// null draws only the sheet.
+  final Widget? sourceLook,
   super.key,
 }) extends StatelessWidget {
   /// Creates the behaviour of a sheet on [motion].

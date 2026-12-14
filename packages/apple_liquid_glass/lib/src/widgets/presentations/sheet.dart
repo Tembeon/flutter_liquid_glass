@@ -7,6 +7,8 @@ import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/raw/sheet.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
+    show GlassZoomSource, zoomSourceOf;
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -357,6 +359,16 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// points down from where the drag started, dismisses it. Its content reads
 /// a compact width, as UIKit's does.
 ///
+/// With a [source], shown by a [GlassZoomSource], the sheet zooms out of
+/// it as UIKit's sheet with the zoom transition does
+/// (`preferredTransition = .zoom`): its container grows from the source's
+/// frame to the sheet's at its detent, its content drawn as wide as the
+/// container from its top, its corners turning from the source's to the
+/// sheet's, and the source's look crossfades into it; dismissed, it zooms
+/// back into the source wherever the source has moved, the source hidden
+/// meanwhile. Under Reduce Motion it slides in and out, the source in
+/// place.
+///
 /// Fidelity. From UIKit's code, checked on an iPhone 16 Pro: the spring between
 /// detents and the release (sheets passport, "Motion" and "Release"). Measured:
 /// the corners, with the floating glass one outline whose rim runs unbroken
@@ -382,8 +394,10 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// sides; and a window with no safe area, as a desktop's, where the sheet meets
 /// the window's bottom edge, stays on glass, slides up from below the window
 /// and keeps the phone's law for its swell and stretch under a finger, a
-/// keyboard and a sheet stacked on it. Not ported: UIKit's form sheet cuts
-/// itself to its detents.
+/// keyboard and a sheet stacked on it. From UIKit's code, not checked on a
+/// device: the zoom's springs; NEAR, fitted to device films: its crossfade
+/// (sheets passport, "Spec - zoom from a source"). Not ported: UIKit's form
+/// sheet cuts itself to its detents; a zoom a finger scrubs.
 ///
 /// See also:
 ///
@@ -411,10 +425,12 @@ Future<T?> showGlassSheet<T>(
   GlassSheetSizing sizing = GlassSheetSizing.page,
   GlassSheetPlacement placement = GlassSheetPlacement.automatic,
   PresentationLevel level = PresentationLevel.window,
+  MotionSource? source,
 }) => showPresentation(
   context,
   glassSheetRoute<T>(
     context,
+    source: source,
     builder: builder,
     detents: detents,
     initialDetent: initialDetent,
@@ -486,9 +502,11 @@ PresentationRoute<T> glassSheetRoute<T>(
   GlassSheetSizing sizing = GlassSheetSizing.page,
   GlassSheetPlacement placement = GlassSheetPlacement.automatic,
   String? restorationId,
+  MotionSource? source,
 }) {
   assert(detents.isNotEmpty, 'a sheet rests at a detent');
   final spec = _SheetSpec(
+    source: source,
     builder: builder,
     detents: detents,
     initialDetent: initialDetent,
@@ -521,6 +539,7 @@ PresentationRoute<T> glassSheetRoute<T>(
   return PresentationRoute(
     settings: routeSettings,
     presentation: Presentation<T, SheetMotion>(
+      source: source,
       motion: (environment) {
         final own = environment.traits.reduceMotion ? null : given;
         return SheetMotion.presented(
@@ -566,6 +585,7 @@ PresentationRoute<T> glassSheetRoute<T>(
 /// What [showGlassSheet] was asked for.
 @immutable
 class const _SheetSpec({
+  required final MotionSource? source,
   required final WidgetBuilder builder,
   required final List<GlassSheetDetent> detents,
   required final GlassSheetDetent? initialDetent,
@@ -695,6 +715,10 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
       grabber: _grabber,
       stackedOn: widget.stackedOn,
       stackHost: widget.stack,
+      sourceLook: switch (spec.source) {
+        final source? => zoomSourceOf(source)?.child,
+        null => null,
+      },
     );
   }
 }

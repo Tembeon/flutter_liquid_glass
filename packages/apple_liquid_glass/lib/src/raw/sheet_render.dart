@@ -242,3 +242,94 @@ class const _SheetGrabberPart({
     );
   }
 }
+
+typedef _LookPose = ({Size size, double scale, double opacity});
+
+/// Draws the source's look over a sheet that zooms, as the zoom poses it:
+/// laid out at the source's size, drawn scaled from the sheet's top and
+/// faded; nothing while the sheet does not zoom. It takes no touches.
+class const _ZoomLook({
+  required final ValueListenable<_LookPose?> look,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderZoomLook createRenderObject(BuildContext context) =>
+      _RenderZoomLook(look);
+}
+
+class _RenderZoomLook(
+  // The view's own selection, which lives as long as the view.
+  final ValueListenable<_LookPose?> _look,
+) extends RenderProxyBox {
+  Size? _laidAt;
+  final _fade = LayerHandle<OpacityLayer>();
+  final _scale = LayerHandle<TransformLayer>();
+
+  void _changed() {
+    if (_look.value?.size != _laidAt) {
+      markNeedsLayout();
+    } else {
+      markNeedsPaint();
+    }
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _look.addListener(_changed);
+  }
+
+  @override
+  void detach() {
+    _look.removeListener(_changed);
+    super.detach();
+  }
+
+  @override
+  void dispose() {
+    _fade.layer = null;
+    _scale.layer = null;
+    super.dispose();
+  }
+
+  @override
+  void performLayout() {
+    size = constraints.biggest;
+    final at = _laidAt = _look.value?.size;
+    child?.layout(BoxConstraints.tight(at ?? Size.zero));
+  }
+
+  @override
+  bool hitTest(BoxHitTestResult result, {required Offset position}) => false;
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    final scale = _look.value?.scale ?? 1;
+    transform.multiply(Matrix4.diagonal3Values(scale, scale, 1));
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final child = this.child;
+    final look = _look.value;
+    if (child == null || look == null || look.opacity <= 0) {
+      _fade.layer = null;
+      _scale.layer = null;
+      return;
+    }
+    _fade.layer = context.pushOpacity(
+      offset,
+      (look.opacity.clamp(0.0, 1.0) * 255).round(),
+      (context, offset) {
+        _scale.layer = context.pushTransform(
+          needsCompositing,
+          offset,
+          Matrix4.diagonal3Values(look.scale, look.scale, 1),
+          (context, offset) => context.paintChild(child, offset),
+          oldLayer: _scale.layer,
+        );
+      },
+      oldLayer: _fade.layer,
+    );
+  }
+}

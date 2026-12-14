@@ -134,6 +134,52 @@ void main() {
     }
   });
 
+  testWidgets('a sheet of thirty rows zoomed out of a card and back', (
+    tester,
+  ) async {
+    _phone(tester);
+    final link = MotionSource();
+    await tester.pumpWidget(
+      _app(
+        Center(
+          child: GlassZoomSource(
+            source: link,
+            borderRadius: 16,
+            child: const SizedBox(
+              width: 160,
+              height: 100,
+              child: ColoredBox(color: Color(0xFF3478F6)),
+            ),
+          ),
+        ),
+      ),
+    );
+    await _settle(tester);
+    final meter = _meter()..start();
+    try {
+      unawaited(
+        showGlassSheet<void>(
+          _navigator.currentContext!,
+          source: link,
+          detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+          builder: (context) => ListView(
+            children: [
+              for (var i = 0; i < 30; i++)
+                SizedBox(height: 44, child: Text('Row $i')),
+            ],
+          ),
+        ),
+      );
+      await meter.untilRest(tester);
+      _measured['showGlassSheet zoom open'] = meter.take();
+      _navigator.currentState!.pop();
+      await meter.untilRest(tester);
+      _measured['showGlassSheet zoom close'] = meter.take();
+    } finally {
+      meter.stop();
+    }
+  });
+
   tearDownAll(() {
     final rows = [
       for (final MapEntry(:key, :value) in _measured.entries) '$key $value',

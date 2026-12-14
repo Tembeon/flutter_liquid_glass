@@ -213,6 +213,7 @@ class _SheetPageState() extends State<SheetPage> {
   var _open = false;
   final _sheet = GlassSheetController();
   final _plantSearch = GlassSearchController();
+  final _greenhouse = MotionSource();
 
   @override
   void dispose() {
@@ -386,6 +387,49 @@ class _SheetPageState() extends State<SheetPage> {
                 ),
               ),
               child: const Text('Cover the screen'),
+            ),
+          ),
+        ),
+      ),
+      Idea(
+        'Out of what was tapped',
+        'Given a source, the sheet grows out of the card it was opened from '
+            'and shrinks back into it, as a zoom transition does.',
+        child: Stage(
+          height: 150,
+          child: Center(
+            child: Semantics(
+              button: true,
+              label: 'Open the greenhouse',
+              child: GestureDetector(
+                onTap: () => unawaited(
+                  showGlassSheet<void>(
+                    context,
+                    source: _greenhouse,
+                    detents: const [
+                      GlassSheetDetent.medium,
+                      GlassSheetDetent.large,
+                    ],
+                    showDragHandle: true,
+                    builder: (context) => const _Plants(),
+                  ),
+                ),
+                child: GlassZoomSource(
+                  source: _greenhouse,
+                  borderRadius: 16,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: SizedBox(
+                      width: 160,
+                      height: 110,
+                      child: Image(
+                        image: Wallpaper.bloom.image,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ),

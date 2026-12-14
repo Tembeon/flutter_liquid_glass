@@ -187,6 +187,10 @@ scene.toolbar swap 3 1 3 3 19
 scene.zoom page back 4 1 3 3 21
 scene.zoom page opening 3 1 3 2 3
 scene.zoom page shown 4 1 3 3 21
+scene.zoom sheet back 3 2 3 1 2
+scene.zoom sheet closing 3 2 3 1 1
+scene.zoom sheet opening 6 2 3 2 3
+scene.zoom sheet shown 3 2 3 1 1
 showGlassActionSheet rest 0 0 0 0 0
 showGlassActionSheet shown 3 1 3 2 2
 showGlassAlert rest 0 0 0 0 0

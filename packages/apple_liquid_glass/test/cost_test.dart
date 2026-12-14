@@ -803,6 +803,62 @@ void main() {
     }
   });
 
+  // A sheet zoomed out of a card on a page with a bar: mid-open, shown,
+  // mid-close and back in its card.
+  testWidgets('a sheet zoom costs what test/cost.txt says', (tester) async {
+    final worst = _Worst()..listen();
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    try {
+      usePhone(tester);
+      await tester.pumpWidget(
+        _sceneApp(
+          navigator,
+          GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Photos'),
+              trailing: [_barItem('add')],
+            ),
+            child: Center(
+              child: GlassZoomSource(
+                source: link,
+                borderRadius: 16,
+                child: const SizedBox(
+                  width: 160,
+                  height: 100,
+                  child: ColoredBox(color: Color(0xFF3478F6)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await settle(tester);
+      worst.take();
+      showGlassSheet<void>(
+        navigator.currentContext!,
+        source: link,
+        detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+        builder: (context) => const SizedBox.expand(),
+      ).ignore();
+      await settle(tester, 6);
+      _measured['scene.zoom sheet opening'] = worst.take();
+      await settle(tester);
+      _measured['scene.zoom sheet shown'] = worst.take();
+      expect(link.isHidden, isTrue);
+      navigator.currentState!.pop();
+      await settle(tester, 6);
+      _measured['scene.zoom sheet closing'] = worst.take();
+      await settle(tester);
+      _measured['scene.zoom sheet back'] = worst.take();
+      expect(link.isHidden, isFalse);
+    } finally {
+      worst.stop();
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+    }
+  });
+
   // A refresh control spinning over a list under a bar, then the content
   // scroll's indicator under a finger that scrolls the list.
   testWidgets('a refresh and a scroll indicator cost what test/cost.txt '

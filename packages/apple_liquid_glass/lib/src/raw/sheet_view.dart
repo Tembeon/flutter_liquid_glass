@@ -62,12 +62,31 @@ class _SheetViewState()
     return (
       m.height,
       m.visibleRect(layout.size.height),
+      m.zoom,
       m.bottomRadius,
       m.fill,
       m.hasEvents,
     );
   });
   late final _SheetScrollController _scroll = _SheetScrollController(this);
+  // The sheet's container, whose place on the screen a source the sheet
+  // zooms out of is placed against.
+  final _container = GlobalKey();
+  // The source's look while the sheet zooms: its size, how much the sheet's
+  // width scales it and how opaque it is.
+  late final MotionSelection<_LookPose?> _look = widget.sheet.motion.select((
+    m,
+  ) {
+    final zoom = m.zoom;
+    if (zoom == null) return null;
+    final source = zoom.source;
+    final width = m.lastLayout?.size.width ?? 0;
+    return (
+      size: source,
+      scale: source.width <= 0 ? 1.0 : width / source.width,
+      opacity: zoom.look,
+    );
+  });
   // What is shown from inside the sheet stands on.
   late final _SheetStack _stack = _SheetStack(this);
   // What the sheet was built with first, which it lets go of as it goes
@@ -90,14 +109,48 @@ class _SheetViewState()
   // The glass's outline: the top corners' radius and the bottom corners'
   // of the moment, one shape, so its rim runs round the bottom corners.
   late final MotionSelection<GlassFrame> _glassFrame = widget.sheet.motion
-      .select(
-        (m) => GlassFrame(
+      .select((m) {
+        if (!m.isLaidOut) {
+          return GlassFrame(
+            shape: LiquidRoundedSuperellipse.vertical(
+              top: _topRadius,
+              bottom: _topRadius,
+            ),
+          );
+        }
+        final top = Radius.circular(m.topRadiusFor(_topRadius));
+        final bottom = Radius.circular(m.bottomRadius);
+        final zoomed = _zoomed(m, top, bottom);
+        return GlassFrame(
           shape: LiquidRoundedSuperellipse.vertical(
-            top: m.isLaidOut ? m.topRadiusFor(_topRadius) : _topRadius,
-            bottom: m.isLaidOut ? m.bottomRadius : _topRadius,
+            top: (zoomed?.top ?? top).x,
+            bottom: (zoomed?.bottom ?? bottom).x,
           ),
-        ),
-      );
+          rect: zoomed?.body,
+        );
+      });
+
+  // A sheet zooming out of its source or back into it, in its own
+  // coordinates: laid out at its size, it is drawn scaled by the
+  // container's width from the container's top, its body the container and
+  // its corners on their way from the source's to its own.
+  ({Rect body, Radius top, Radius bottom})? _zoomed(
+    SheetMotion motion,
+    Radius top,
+    Radius bottom,
+  ) {
+    final zoom = motion.zoom;
+    final width = motion.lastLayout?.size.width ?? 0;
+    if (zoom == null || width <= 0 || zoom.rect.width <= 0) return null;
+    final scale = zoom.rect.width / width;
+    final from = Radius.circular(zoom.sourceRadius / scale);
+    return (
+      body: Rect.fromLTWH(0, 0, width, zoom.rect.height / scale),
+      top: Radius.lerp(from, top, zoom.reach)!,
+      bottom: Radius.lerp(from, bottom, zoom.reach)!,
+    );
+  }
+
   // The detent the sheet rests at or heads to, as an index of its detents.
   @override
   final _DetentIndex _detent = _DetentIndex();
@@ -452,6 +505,10 @@ class _SheetViewState()
   // the sheet's first frame draws it where it starts.
   void _sized(double t, Size size) {
     if (!mounted) return;
+    final box = _container.currentContext?.findRenderObject();
+    if (box is RenderBox && box.attached) {
+      widget.sheet.motion.origin = box.localToGlobal(Offset.zero);
+    }
     _layout(t, size);
     _publish();
   }
@@ -576,12 +633,21 @@ class _SheetViewState()
     final size = motion.lastLayout!.size;
     final h = motion.height;
     final drawn = motion.visibleRect(size.height);
+    var bottom = Radius.circular(motion.bottomRadius);
+    var top = Radius.circular(motion.topRadiusFor(_topRadius));
+    var body = Size(size.width, h);
+    final zoomed = _zoomed(motion, top, bottom);
+    if (zoomed != null) {
+      body = zoomed.body.size;
+      top = zoomed.top;
+      bottom = zoomed.bottom;
+    }
     final k = size.width <= 0 ? 1.0 : drawn.width / size.width;
-    final ky = motion.stretch != 1 && h > 0 ? drawn.height / h : k;
+    final ky = zoomed == null && motion.stretch != 1 && h > 0
+        ? drawn.height / h
+        : k;
     final transform = Matrix4.translationValues(drawn.left, drawn.top, 0);
     transform.multiply(Matrix4.diagonal3Values(k, ky, 1));
-    final bottom = Radius.circular(motion.bottomRadius);
-    var top = Radius.circular(motion.topRadiusFor(_topRadius));
     final stacked = _stack._top;
     var hidden = false;
     var cover = 0.0;
@@ -620,8 +686,8 @@ class _SheetViewState()
       body: RSuperellipse.fromLTRBAndCorners(
         0,
         0,
-        size.width,
-        h,
+        body.width,
+        body.height,
         topLeft: top,
         topRight: top,
         bottomLeft: bottom,
@@ -956,6 +1022,7 @@ class _SheetViewState()
       builder: (context, constraints) => MotionMeasure(
         onSize: _sized,
         child: Stack(
+          key: _container,
           children: [
             Positioned.fill(
               key: const ValueKey('sheet'),
@@ -996,6 +1063,10 @@ class _SheetViewState()
                             !_placement.form &&
                             (_spec.showDragHandle || detents.length > 1))
                           _grabber(context, _grabberFor()),
+                        if (_spec.sourceLook case final look?)
+                          ExcludeSemantics(
+                            child: _ZoomLook(look: _look, child: look),
+                          ),
                       ],
                     ),
                   ),

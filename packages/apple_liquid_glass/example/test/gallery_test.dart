@@ -925,6 +925,14 @@ void galleryTests({bool onDevice = false}) {
     await tester.tapAt(_centerOf(tester, find.bySemanticsLabel('Close')));
     await _frames(tester, 90);
     expect(find.text('Greenhouse'), findsNothing);
+    final greenhouse = find.byType(GlassZoomSource);
+    await _bring(tester, greenhouse, _scrollOf(ComponentPage).first);
+    await tester.tap(greenhouse);
+    await _frames(tester, 90);
+    expect(find.text('Monstera'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Monstera'))).pop();
+    await _frames(tester, 90);
+    expect(find.text('Monstera'), findsNothing);
     await _back(tester);
 
     await _open(tester, 'Navigation bar and toolbar');
