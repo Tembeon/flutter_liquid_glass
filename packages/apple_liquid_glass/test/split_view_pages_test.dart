@@ -3,8 +3,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _app(Widget home) => GlassTestApp(home: home);
-
 // A page body whose count a tap on it raises, so a test sees whether its
 // state survived.
 class const _Counter({required final String name}) extends StatefulWidget {
@@ -76,7 +74,7 @@ void main() {
     tester,
   ) async {
     final split = _Pages(['A', 'B'], GlassSplitViewMode.stacked);
-    await tester.pumpWidget(_app(split.build()));
+    await tester.pumpWidget(GlassTestApp(home: split.build()));
     await tester.settleMotion();
     expect(find.text('B count 0'), findsOneWidget);
     expect(find.text('A count 0'), findsNothing);
@@ -102,7 +100,7 @@ void main() {
     tester.view.physicalSize = const Size(1180, 820) * 2;
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(_app(split.build()));
+    await tester.pumpWidget(GlassTestApp(home: split.build()));
     await tester.settleMotion();
     expect(find.text('P count 0'), findsOneWidget);
     expect(find.text('B count 0'), findsOneWidget);
@@ -132,7 +130,7 @@ void main() {
       tester.view.physicalSize = const Size(1180, 820) * 2;
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(_app(split.build()));
+      await tester.pumpWidget(GlassTestApp(home: split.build()));
       await tester.settleMotion();
       await tester.tap(find.text('P count 0'));
       await tester.tap(find.text('B count 0'));
@@ -166,8 +164,8 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _app(
-        GlassSplitView(
+      GlassTestApp(
+        home: GlassSplitView(
           mode: GlassSplitViewMode.stacked,
           leadingInset: 200,
           primary: _body('P'),
@@ -192,7 +190,7 @@ void main() {
     final controller = split.controller;
     var heard = 0;
     controller.addListener(() => heard++);
-    await tester.pumpWidget(_app(split.build()));
+    await tester.pumpWidget(GlassTestApp(home: split.build()));
     await tester.settleMotion();
     expect(controller.isShowing(GlassSplitViewColumn.primary), isTrue);
     expect(controller.isShowing(GlassSplitViewColumn.secondary), isFalse);

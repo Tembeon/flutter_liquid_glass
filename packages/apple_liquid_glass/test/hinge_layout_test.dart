@@ -8,8 +8,7 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The iPhone Duo's inner display half open as a book (glass-lab
-// spec/fold.md).
+// glass-lab spec/fold.md
 final _crease = GlassTestWindows.duoInnerHalfOpen.displayFeatures.single;
 
 // The same, without the safe area, for the paddings a column takes from the
@@ -26,9 +25,6 @@ const _flat = DisplayFeature(
   type: DisplayFeatureType.fold,
   state: DisplayFeatureState.postureFlat,
 );
-
-Widget _app(Widget home, {TextDirection direction = TextDirection.ltr}) =>
-    GlassTestApp(textDirection: direction, home: home);
 
 Widget _page(String title) => GlassPageScaffold(
   navigationBar: GlassNavigationBar(title: Text(title)),
@@ -71,7 +67,9 @@ void main() {
           'each keeping out of its half of the band, and flat, its own '
           'widths again, ${direction.name}', (tester) async {
         _halfOpenBare.apply(tester);
-        await tester.pumpWidget(_app(_split(), direction: direction));
+        await tester.pumpWidget(
+          GlassTestApp(textDirection: direction, home: _split()),
+        );
         await tester.pump();
         final ltr = direction == TextDirection.ltr;
         expect(
@@ -136,7 +134,9 @@ void main() {
         displayFeatures: [hinge],
       ).apply(tester);
       for (final inset in [280.0, 72.0]) {
-        await tester.pumpWidget(_app(_split(leadingInset: inset)));
+        await tester.pumpWidget(
+          GlassTestApp(home: _split(leadingInset: inset)),
+        );
         await tester.pump();
         expect(_column(tester, 'Primary'), const Rect.fromLTWH(0, 0, 700, 834));
         expect(_media(tester, 'Primary').padding.left, inset);
@@ -173,7 +173,7 @@ void main() {
             ),
           ],
         ).apply(tester);
-        await tester.pumpWidget(_app(_split(leadingInset: 280)));
+        await tester.pumpWidget(GlassTestApp(home: _split(leadingInset: 280)));
         await tester.pump();
         expect(_column(tester, 'Primary').width, primary);
         expect(
@@ -200,7 +200,7 @@ void main() {
         devicePixelRatio: 1,
         displayFeatures: [across],
       ).apply(tester);
-      await tester.pumpWidget(_app(_split()));
+      await tester.pumpWidget(GlassTestApp(home: _split()));
       await tester.pump();
       expect(_column(tester, 'Primary').width, 320);
       expect(
@@ -227,7 +227,7 @@ void main() {
           displayFeatures: features,
         ).apply(tester);
         tester.view.viewInsets = const FakeViewPadding(bottom: 300);
-        await tester.pumpWidget(_app(_split(pages: false)));
+        await tester.pumpWidget(GlassTestApp(home: _split(pages: false)));
         await tester.pump();
         for (final column in ['Primary', 'Secondary']) {
           final media = _media(tester, column);
@@ -242,7 +242,9 @@ void main() {
       GlassTestWindows.duoInnerHalfOpen.apply(tester);
       final controller = GlassSplitViewController();
       addTearDown(controller.dispose);
-      await tester.pumpWidget(_app(_split(controller: controller)));
+      await tester.pumpWidget(
+        GlassTestApp(home: _split(controller: controller)),
+      );
       controller.hide(GlassSplitViewColumn.primary);
       await tester.settleMotion();
       expect(
@@ -273,8 +275,8 @@ void main() {
     final controller = GlassTabController()..sidebarWidth = 400;
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      _app(
-        GlassTabScaffold(
+      GlassTestApp(
+        home: GlassTabScaffold(
           controller: controller,
           tabs: [
             for (final name in ['One', 'Two'])
@@ -304,14 +306,14 @@ void main() {
     }) async {
       late BuildContext page;
       await tester.pumpWidget(
-        _app(
-          Builder(
+        GlassTestApp(
+          textDirection: direction,
+          home: Builder(
             builder: (context) {
               page = context;
               return const SizedBox.expand();
             },
           ),
-          direction: direction,
         ),
       );
       unawaited(
@@ -414,9 +416,9 @@ void main() {
       }
     }
 
-    Widget split(Widget primary, TextDirection direction) => _app(
-      GlassSplitView(primary: primary, secondary: _page('Secondary')),
-      direction: direction,
+    Widget split(Widget primary, TextDirection direction) => GlassTestApp(
+      textDirection: direction,
+      home: GlassSplitView(primary: primary, secondary: _page('Secondary')),
     );
 
     for (final direction in TextDirection.values) {

@@ -24,9 +24,6 @@ const double _side = 10;
 // button: a 36 point button in a 44 point circle on the iPad).
 const double _glyphInset = (44 - 25) / 2;
 
-Widget _app(Widget home, {TextDirection direction = TextDirection.ltr}) =>
-    GlassTestApp(textDirection: direction, home: home);
-
 Widget _page(String title, {List<GlassBarEntry> leading = const []}) =>
     GlassPageScaffold(
       navigationBar: GlassNavigationBar(title: Text(title), leading: leading),
@@ -120,7 +117,7 @@ void main() {
       'each column with its own bar, the sidebar button at the trailing end '
       'of the primary bar', (tester) async {
     _window(tester);
-    await tester.pumpWidget(_app(_split()));
+    await tester.pumpWidget(GlassTestApp(home: _split()));
     await tester.pump();
     expect(_column(tester, 'Primary'), const Rect.fromLTWH(0, 0, 320, 500));
     expect(
@@ -148,8 +145,8 @@ void main() {
         return _page(title);
       },
     );
-    Widget split({GlassSplitViewMode? mode}) => _app(
-      _split(
+    Widget split({GlassSplitViewMode? mode}) => GlassTestApp(
+      home: _split(
         controller: controller,
         mode: mode,
         primary: page('Primary'),
@@ -216,7 +213,7 @@ void main() {
       ),
     ]) {
       _window(tester, width: width);
-      await tester.pumpWidget(_app(_split(primaryWidth: range)));
+      await tester.pumpWidget(GlassTestApp(home: _split(primaryWidth: range)));
       expect(_column(tester, 'Primary').width, expected);
       expect(_column(tester, 'Secondary').left, expected);
     }
@@ -226,8 +223,8 @@ void main() {
       'minimums do', (tester) async {
     _window(tester, width: 500);
     await tester.pumpWidget(
-      _app(
-        _split(
+      GlassTestApp(
+        home: _split(
           minimumSecondaryWidth: 280,
           mode: GlassSplitViewMode.beside,
         ),
@@ -240,7 +237,7 @@ void main() {
 
   testWidgets('the primary column takes the sidebar tint', (tester) async {
     _window(tester);
-    await tester.pumpWidget(_app(_split()));
+    await tester.pumpWidget(GlassTestApp(home: _split()));
     expect(
       find.descendant(
         of: find.byKey(const Key('Primary')).first,
@@ -268,11 +265,11 @@ void main() {
       return column.parent!.describeApproximatePaintClip(column);
     }
 
-    await tester.pumpWidget(_app(_split()));
+    await tester.pumpWidget(GlassTestApp(home: _split()));
     expect(clip(), const Rect.fromLTWH(320, 0, 547, 500));
     await tester.pumpWidget(
-      _app(
-        _split(
+      GlassTestApp(
+        home: _split(
           style: const GlassSplitViewStyle(
             primaryBackgroundColor: Color(0xCCEAEFF2),
           ),
@@ -281,7 +278,7 @@ void main() {
     );
     expect(clip(), isNull);
     await tester.pumpWidget(
-      _app(_split(mode: GlassSplitViewMode.secondaryOnly)),
+      GlassTestApp(home: _split(mode: GlassSplitViewMode.secondaryOnly)),
     );
     await tester.settleMotion();
     expect(clip(), isNull);
@@ -301,14 +298,14 @@ void main() {
       ),
       child: split,
     );
-    await tester.pumpWidget(_app(themed(_split())));
+    await tester.pumpWidget(GlassTestApp(home: themed(_split())));
     expect(tinted(green), findsOneWidget);
     expect(tester.getRect(tinted(green)).width, 320);
     expect(tinted(const Color(0xFFEAEFF2)), findsNothing);
 
     await tester.pumpWidget(
-      _app(
-        themed(
+      GlassTestApp(
+        home: themed(
           _split(style: const GlassSplitViewStyle(primaryBackgroundColor: red)),
         ),
       ),
@@ -321,12 +318,12 @@ void main() {
       "glyph over the bar's items", (tester) async {
     _window(tester);
     const red = Color(0xFFDD0000);
-    await tester.pumpWidget(_app(_split()));
+    await tester.pumpWidget(GlassTestApp(home: _split()));
     final label = IconTheme.of(tester.element(_sidebarGlyph)).color;
     expect(label, isNot(red));
     await tester.pumpWidget(
-      _app(
-        _split(
+      GlassTestApp(
+        home: _split(
           style: GlassSplitViewStyle(
             sidebarButtonStyle: GlassBarItem.styleFrom(foregroundColor: red),
           ),
@@ -342,8 +339,8 @@ void main() {
     _window(tester);
     const green = WidgetStatePropertyAll<Color?>(Color(0xFF00AA00));
     await tester.pumpWidget(
-      _app(
-        GlassTheme(
+      GlassTestApp(
+        home: GlassTheme(
           data: const GlassThemeData(
             styles: [
               GlassSplitViewStyle(
@@ -387,7 +384,9 @@ void main() {
     }
 
     await tester.pumpWidget(
-      _app(_split(controller: controller, sidebarButtonBuilder: button)),
+      GlassTestApp(
+        home: _split(controller: controller, sidebarButtonBuilder: button),
+      ),
     );
     final strings = GlassLocalizations.of(
       tester.element(find.byType(GlassSplitView)),
@@ -428,8 +427,8 @@ void main() {
         addTearDown(controller.dispose);
         await tester.pumpWidget(const SizedBox());
         await tester.pumpWidget(
-          _app(
-            _split(
+          GlassTestApp(
+            home: _split(
               controller: controller,
               secondary: Focus(autofocus: true, child: _page('Secondary')),
             ),
@@ -467,7 +466,7 @@ void main() {
     _window(tester);
     final controller = GlassSplitViewController();
     addTearDown(controller.dispose);
-    await tester.pumpWidget(_app(_split(controller: controller)));
+    await tester.pumpWidget(GlassTestApp(home: _split(controller: controller)));
     await tester.tap(find.glassSidebarButton());
     expect(controller.isShowing(GlassSplitViewColumn.primary), isFalse);
     await tester.pump();
@@ -495,8 +494,8 @@ void main() {
     final controller = GlassSplitViewController(showsPrimary: false);
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      _app(
-        _split(
+      GlassTestApp(
+        home: _split(
           controller: controller,
           secondary: _page(
             'Secondary',
@@ -517,8 +516,8 @@ void main() {
       greaterThan(tester.getRect(_sidebarGlyph).right + 11),
     );
     await tester.pumpWidget(
-      _app(
-        GlassSplitView(
+      GlassTestApp(
+        home: GlassSplitView(
           controller: controller,
           showsSidebarButton: false,
           primary: _page('Primary'),
@@ -551,8 +550,8 @@ void main() {
             ),
           );
       await tester.pumpWidget(
-        _app(
-          GlassSplitView(
+        GlassTestApp(
+          home: GlassSplitView(
             key: ValueKey(zoom),
             primary: _page('Primary'),
             secondary: Navigator(
@@ -598,7 +597,7 @@ void main() {
     tester.view.padding = const FakeViewPadding(left: 20, right: 30, top: 24);
     final controller = GlassSplitViewController();
     addTearDown(controller.dispose);
-    await tester.pumpWidget(_app(_split(controller: controller)));
+    await tester.pumpWidget(GlassTestApp(home: _split(controller: controller)));
     MediaQueryData media(String title) =>
         MediaQuery.of(tester.element(find.byKey(Key(title))));
     expect(media('Primary').size, const Size(320, 500));
@@ -620,8 +619,8 @@ void main() {
     _window(tester, width: 1210, height: 834);
     final controller = GlassSplitViewController();
     addTearDown(controller.dispose);
-    Widget split({double? fraction}) => _app(
-      GlassSplitView(
+    Widget split({double? fraction}) => GlassTestApp(
+      home: GlassSplitView(
         controller: controller,
         leadingInset: 280,
         primaryWidth: fraction == null
@@ -684,14 +683,14 @@ void main() {
         ),
       );
       await tester.pumpWidget(
-        _app(
-          GlassSplitView(
+        GlassTestApp(
+          textDirection: direction,
+          home: GlassSplitView(
             controller: controller,
             leadingInset: 280,
             primary: stack('Primary'),
             secondary: stack('Secondary'),
           ),
-          direction: direction,
         ),
       );
       await tester.pump();
@@ -732,8 +731,8 @@ void main() {
     final controller = GlassSplitViewController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      _app(
-        GlassSplitView(
+      GlassTestApp(
+        home: GlassSplitView(
           controller: controller,
           leadingInset: 280,
           primary: _page('Primary'),
@@ -762,8 +761,8 @@ void main() {
     final semantics = tester.ensureSemantics();
     _window(tester, width: 1210, height: 834);
     await tester.pumpWidget(
-      _app(
-        GlassSplitView(
+      GlassTestApp(
+        home: GlassSplitView(
           primary: Navigator(
             onGenerateRoute: (settings) => GlassPageRoute<void>(
               settings: settings,
@@ -784,7 +783,9 @@ void main() {
     tester,
   ) async {
     _window(tester);
-    await tester.pumpWidget(_app(_split(), direction: TextDirection.rtl));
+    await tester.pumpWidget(
+      GlassTestApp(textDirection: TextDirection.rtl, home: _split()),
+    );
     expect(
       _column(tester, 'Primary'),
       const Rect.fromLTWH(867 - 320, 0, 320, 500),
@@ -801,8 +802,8 @@ void main() {
     final controller = GlassSplitViewController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      _app(
-        _split(
+      GlassTestApp(
+        home: _split(
           controller: controller,
           resizable: true,
           primaryWidth: _from200,
@@ -854,8 +855,8 @@ void main() {
     final controller = GlassSplitViewController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      _app(
-        _split(
+      GlassTestApp(
+        home: _split(
           controller: controller,
           resizable: true,
           primary: counted('Primary'),
@@ -895,8 +896,8 @@ void main() {
     final controller = GlassSplitViewController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      _app(
-        _split(
+      GlassTestApp(
+        home: _split(
           controller: controller,
           resizable: true,
           primaryWidth: _from200,
@@ -950,8 +951,8 @@ void main() {
     final controller = GlassSplitViewController(primaryWidth: 400);
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      _app(
-        _split(
+      GlassTestApp(
+        home: _split(
           controller: controller,
           resizable: true,
           primaryWidth: _from200,
@@ -980,7 +981,7 @@ void main() {
     _window(tester);
     final controller = GlassSplitViewController(primaryWidth: 400);
     addTearDown(controller.dispose);
-    await tester.pumpWidget(_app(_split(controller: controller)));
+    await tester.pumpWidget(GlassTestApp(home: _split(controller: controller)));
     expect(_column(tester, 'Primary').width, 400);
     controller.resetPrimaryWidth();
     expect(controller.primaryWidth, isNull);
@@ -997,8 +998,8 @@ void main() {
     _window(tester);
     final taps = <String>[];
     await tester.pumpWidget(
-      _app(
-        GlassSplitView(
+      GlassTestApp(
+        home: GlassSplitView(
           resizable: true,
           primary: const SizedBox.expand(),
           secondary: GestureDetector(
@@ -1023,7 +1024,7 @@ void main() {
     final controller = GlassSplitViewController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      _app(_split(controller: controller, resizable: true)),
+      GlassTestApp(home: _split(controller: controller, resizable: true)),
     );
     final divider = find.semantics.byPredicate(
       (node) => node.label == 'Column divider' && node.flagsCollection.isSlider,
@@ -1060,8 +1061,8 @@ void main() {
     final controller = GlassSplitViewController(primaryWidth: 200);
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      _app(
-        _split(
+      GlassTestApp(
+        home: _split(
           controller: controller,
           resizable: true,
           primaryWidth: _from200,
@@ -1095,8 +1096,8 @@ void main() {
     final controller = GlassSplitViewController(showsPrimary: false);
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      _app(
-        _split(
+      GlassTestApp(
+        home: _split(
           controller: controller,
           secondary: Navigator(
             key: navigator,
@@ -1153,8 +1154,8 @@ void main() {
       "from the page's", (tester) async {
     _window(tester);
     await tester.pumpWidget(
-      _app(
-        GlassPageScaffold(
+      GlassTestApp(
+        home: GlassPageScaffold(
           navigationBar: const GlassNavigationBar(title: Text('Outer')),
           child: _split(),
         ),
@@ -1177,7 +1178,7 @@ void main() {
     addTearDown(controller.dispose);
     final heard = <GlassSplitViewMode?>[];
     controller.addListener(() => heard.add(controller.mode));
-    await tester.pumpWidget(_app(_split(controller: controller)));
+    await tester.pumpWidget(GlassTestApp(home: _split(controller: controller)));
     await tester.pump();
     expect(controller.mode, GlassSplitViewMode.stacked);
     expect(heard, [GlassSplitViewMode.stacked]);
@@ -1215,8 +1216,8 @@ void main() {
     final controller = GlassSplitViewController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      _app(
-        _split(
+      GlassTestApp(
+        home: _split(
           controller: controller,
           secondary: const GlassPageScaffold(
             navigationBar: GlassNavigationBar(title: Text('Secondary')),
@@ -1250,8 +1251,8 @@ void main() {
     final semantics = tester.ensureSemantics();
     _window(tester);
     await tester.pumpWidget(
-      _app(
-        _split(
+      GlassTestApp(
+        home: _split(
           primary: GlassPageScaffold(
             navigationBar: const GlassNavigationBar(title: Text('Primary')),
             child: ListView(
@@ -1287,8 +1288,8 @@ void main() {
     final controller = GlassSplitViewController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      _app(
-        _split(
+      GlassTestApp(
+        home: _split(
           controller: controller,
           secondary: Navigator(
             onGenerateRoute: (settings) =>
@@ -1312,12 +1313,14 @@ void main() {
     tester,
   ) async {
     _window(tester, width: 402, height: 874);
-    await tester.pumpWidget(_app(_split(mode: GlassSplitViewMode.beside)));
+    await tester.pumpWidget(
+      GlassTestApp(home: _split(mode: GlassSplitViewMode.beside)),
+    );
     expect(_column(tester, 'Primary').left, 0);
     expect(_column(tester, 'Secondary').right, 402);
     await tester.pumpWidget(
-      _app(
-        _split(
+      GlassTestApp(
+        home: _split(
           mode: GlassSplitViewMode.stacked,
           topColumnWhenCollapsed: GlassSplitViewColumn.primary,
         ),
@@ -1341,7 +1344,9 @@ void main() {
       _window(tester, width: width, height: 834);
       final controller = GlassSplitViewController();
       addTearDown(controller.dispose);
-      await tester.pumpWidget(_app(_split(controller: controller)));
+      await tester.pumpWidget(
+        GlassTestApp(home: _split(controller: controller)),
+      );
       await tester.settleMotion();
       expect(controller.mode, mode, reason: 'at $width');
       expect(
@@ -1367,8 +1372,8 @@ void main() {
     final controller = GlassSplitViewController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      _app(
-        Align(
+      GlassTestApp(
+        home: Align(
           alignment: Alignment.centerLeft,
           child: SizedBox(width: 700, child: _split(controller: controller)),
         ),
@@ -1387,7 +1392,7 @@ void main() {
     _window(tester, width: 727, height: 834);
     final controller = GlassSplitViewController();
     addTearDown(controller.dispose);
-    await tester.pumpWidget(_app(_split(controller: controller)));
+    await tester.pumpWidget(GlassTestApp(home: _split(controller: controller)));
     await tester.settleMotion();
     expect(find.bySemanticsLabel('Show Sidebar'), findsOneWidget);
     _window(tester, width: 728, height: 834);
@@ -1425,7 +1430,9 @@ void main() {
       addTearDown(controller.dispose);
       final heard = <GlassSplitViewMode?>[];
       controller.addListener(() => heard.add(controller.mode));
-      await tester.pumpWidget(_app(_split(controller: controller)));
+      await tester.pumpWidget(
+        GlassTestApp(home: _split(controller: controller)),
+      );
       await tester.settleMotion();
       expect(heard, first, reason: 'from $start');
       for (final (width, mode) in [
@@ -1449,8 +1456,8 @@ void main() {
     final ids = ValueNotifier(['a', 'b']);
     addTearDown(ids.dispose);
     await tester.pumpWidget(
-      _app(
-        _split(
+      GlassTestApp(
+        home: _split(
           secondary: GlassPageScaffold(
             child: ValueListenableBuilder(
               valueListenable: ids,
@@ -1494,8 +1501,8 @@ void main() {
     final ids = ValueNotifier(['a', 'b']);
     addTearDown(ids.dispose);
     await tester.pumpWidget(
-      _app(
-        _split(
+      GlassTestApp(
+        home: _split(
           controller: controller,
           secondary: GlassPageScaffold(
             child: ValueListenableBuilder(
@@ -1561,7 +1568,9 @@ void main() {
     final controller = GlassSplitViewController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      _app(_split(controller: controller, showsSidebarButton: false)),
+      GlassTestApp(
+        home: _split(controller: controller, showsSidebarButton: false),
+      ),
     );
     await tester.settleMotion();
     expect(controller.mode, GlassSplitViewMode.beside);
@@ -1587,8 +1596,8 @@ void main() {
       reservedWidth: 84,
     );
     await tester.pumpWidget(
-      _app(
-        GlassEnvironmentOverride(
+      GlassTestApp(
+        home: GlassEnvironmentOverride(
           barColumn: column,
           child: _split(
             primary: reader('Primary', (read) => primary = read),
@@ -1624,8 +1633,8 @@ void main() {
         ),
       );
       await tester.pumpWidget(
-        _app(
-          reported == null
+        GlassTestApp(
+          home: reported == null
               ? split
               : GlassEnvironmentOverride(
                   horizontalSizeClass: reported,
