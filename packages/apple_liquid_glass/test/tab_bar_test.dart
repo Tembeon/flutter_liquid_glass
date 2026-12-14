@@ -1113,4 +1113,64 @@ void main() {
       );
     });
   });
+
+  testWidgets("a bar keeps its selector's state as its accessory, its "
+      'minimize behavior and its search come and go', (tester) async {
+    tester.view.physicalSize = const Size(402, 874) * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    Widget? accessory;
+    var behavior = GlassTabBarMinimizeBehavior.automatic;
+    GlassSearchController? searching;
+    late StateSetter rebuild;
+    await tester.pumpWidget(
+      _keys(
+        StatefulBuilder(
+          builder: (context, setState) {
+            rebuild = setState;
+            return GlassTabBar(
+              destinations: _tabs(3),
+              selectedIndex: 2,
+              onDestinationSelected: (_) {},
+              focusNode: focus,
+              bottomAccessory: accessory,
+              minimizeBehavior: behavior,
+              searchController: searching,
+            );
+          },
+        ),
+      ),
+    );
+    await _settle(tester);
+    focus.requestFocus();
+    await tester.pump();
+    State<StatefulWidget> selector() => tester.state(
+      find.byWidgetPredicate((widget) => widget is RawGlassSelector),
+    );
+    final first = selector();
+    expect(focus.hasFocus, isTrue);
+    for (final (name, change) in [
+      ('accessory', () => accessory = const Text('Playing')),
+      ('no accessory', () => accessory = null),
+      (
+        'minimizes',
+        () => behavior = GlassTabBarMinimizeBehavior.onScrollDown,
+      ),
+      ('search', () => searching = search),
+      ('no search', () => searching = null),
+      ('alone', () => behavior = GlassTabBarMinimizeBehavior.automatic),
+    ]) {
+      rebuild(change);
+      await tester.pump();
+      expect(selector(), same(first), reason: name);
+      expect(focus.hasFocus, isTrue, reason: name);
+      await _settle(tester);
+      expect(selector(), same(first), reason: name);
+      expect(focus.hasFocus, isTrue, reason: name);
+    }
+  });
 }

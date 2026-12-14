@@ -613,7 +613,12 @@ class const GlassTabBar({
   );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _TabBarRoot(bar: this);
+
+  // The bar's build under its root, whose [selector] key moves the selector,
+  // with its lens, focus and motion, between the hosts a change of the bar's
+  // accessory, minimize behavior or trailing picks.
+  Widget _build(BuildContext context, GlobalKey selector) {
     final metrics = metricsOf(context, style: style);
     final look = GlassTheme.resolveStyle(
       context,
@@ -650,6 +655,7 @@ class const GlassTabBar({
         : toBar(selectedIndex);
     Widget bar(GlassSelectorCollapse? collapse, {required TabBarHost host}) =>
         RawGlassSelector(
+          key: selector,
           layout: TabBarSelectorLayout(
             spans: collapse != null,
             host: host,
@@ -755,3 +761,16 @@ class const GlassTabBar({
 }
 
 final ValueNotifier<double> _alwaysZero = ValueNotifier<double>(0);
+
+class const _TabBarRoot({required final GlassTabBar bar})
+    extends StatefulWidget {
+  @override
+  State<_TabBarRoot> createState() => _TabBarRootState();
+}
+
+class _TabBarRootState() extends State<_TabBarRoot> {
+  final _selector = GlobalKey(debugLabel: 'GlassTabBar selector');
+
+  @override
+  Widget build(BuildContext context) => widget.bar._build(context, _selector);
+}
