@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/src/kinesis/motion/listen.dart';
+import 'package:apple_liquid_glass/src/kinesis/motion/part.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -159,6 +160,10 @@ mixin RenderMotionFollowMixin on RenderObject {
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
+    assert(() {
+      debugCheckMotionChange ??= _debugRefuseChangeInPaint;
+      return true;
+    }(), 'refuses a change in paint in debug only');
     motionFollow.attach();
   }
 
@@ -167,4 +172,20 @@ mixin RenderMotionFollowMixin on RenderObject {
     motionFollow.detach();
     super.detach();
   }
+}
+
+void _debugRefuseChangeInPaint(MotionPart part) {
+  final painter = RenderObject.debugActivePaint;
+  if (painter == null) return;
+  throw FlutterError.fromParts([
+    ErrorSummary(
+      'A ${part.runtimeType} changed while a render object painted.',
+    ),
+    ErrorDescription('It changed while this render object painted: $painter'),
+    ErrorHint(
+      'Paint reads motion and never moves it, or what painted before the '
+      'change and what paints after it disagree within one frame. Move it '
+      'in build or layout, or defer it with MotionClock.runOutsideBuild.',
+    ),
+  ]);
 }

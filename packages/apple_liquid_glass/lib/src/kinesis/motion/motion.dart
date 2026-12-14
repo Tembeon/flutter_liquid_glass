@@ -104,7 +104,13 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   /// the selections read the change.
   @override
   @protected
-  void changed() => _partChanged();
+  void changed() {
+    assert(() {
+      debugCheckMotionChange?.call(this);
+      return true;
+    }(), 'checks a change in debug only');
+    _partChanged();
+  }
 
   bool get _attached => _retains > 0 || _stepper.hasListeners;
 

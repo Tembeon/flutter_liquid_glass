@@ -1,5 +1,6 @@
+import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -44,4 +45,52 @@ void main() {
     expect(heard, ['second']);
     follow.detach();
   });
+
+  testWidgets('a motion that a render object moves while it paints fails, '
+      'as paint reads motion and never moves it', (tester) async {
+    final value = MotionValue<double>(0);
+    await tester.pumpWidget(_Moves(value, inPaint: true));
+    expect(
+      tester.takeException(),
+      isA<FlutterError>().having(
+        (error) => error.message,
+        'message',
+        contains('changed while a render object painted'),
+      ),
+    );
+  });
+
+  testWidgets('a motion moved in layout stays legal: a measure may move one', (
+    tester,
+  ) async {
+    final value = MotionValue<double>(0);
+    await tester.pumpWidget(_Moves(value, inPaint: false));
+    expect(tester.takeException(), isNull);
+    expect(value.target, 1);
+  });
+}
+
+final class const _Moves(
+  final MotionValue<double> value, {
+  required final bool inPaint,
+}) extends LeafRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderMoves(value, inPaint: inPaint);
+}
+
+final class _RenderMoves(
+  final MotionValue<double> value, {
+  required final bool inPaint,
+}) extends RenderBox with RenderMotionFollowMixin {
+  @override
+  void performLayout() {
+    size = constraints.biggest;
+    if (!inPaint) value.snap(0, 1);
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (inPaint) value.snap(0, 1);
+  }
 }

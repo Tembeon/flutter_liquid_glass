@@ -3,6 +3,15 @@ import 'package:apple_liquid_glass/src/kinesis/motion/motion.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/traits.dart';
 import 'package:meta/meta.dart';
 
+/// Checks, in debug builds, each change of a motion part before its owner
+/// hears it, and throws to refuse one.
+///
+/// Kinesis's render objects set it once one follows motion
+/// (`RenderMotionFollowMixin`): it refuses a change made while a render
+/// object paints, since paint reads motion and never moves it.
+@internal
+void Function(MotionPart part)? debugCheckMotionChange;
+
 /// Something a `Motion` owns and moves on its time cursor: a value moving to
 /// a target, keyframes, a signal, a rect, a loop or a smaller motion.
 ///
@@ -25,7 +34,13 @@ abstract base class MotionPart() {
   /// Tells the owning motion that the part changed, so its root wakes on
   /// the clock; a part calls it after every command that moves it.
   @protected
-  void changed() => _owner?.partChanged();
+  void changed() {
+    assert(() {
+      debugCheckMotionChange?.call(this);
+      return true;
+    }(), 'checks a change in debug only');
+    _owner?.partChanged();
+  }
 
   /// The parts this part is made of, which share its owner and so its
   /// clock and traits: a rect's center, width and height.
