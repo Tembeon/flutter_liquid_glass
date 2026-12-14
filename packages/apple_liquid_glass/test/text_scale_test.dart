@@ -237,8 +237,8 @@ void main() {
     );
   }, variant: _ios);
 
-  testWidgets('a date picker resolves its title and weekdays at its cap and '
-      'its days unscaled', (tester) async {
+  testWidgets('a date picker at an accessibility size resolves its title, '
+      'its one-letter weekdays and its days at its cap', (tester) async {
     _phone(tester);
     await tester.pumpWidget(
       _app(
@@ -253,7 +253,7 @@ void main() {
     await _settle(tester);
     expect(
       _expectOpticalSizesDrawn(tester),
-      containsAll(['November 2026', 'SUN', '17']),
+      containsAll(['November 2026', 'S', '17']),
     );
   }, variant: _ios);
 
