@@ -329,6 +329,45 @@ void main() {
     }
   });
 
+  // A page that hides the tab bar pushed on a tab over a long list: the bar
+  // fades while the page slides in.
+  testWidgets('a push that hides the tab bar costs what test/cost.txt says', (
+    tester,
+  ) async {
+    final worst = _Worst()..listen();
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final navigator = GlobalKey<NavigatorState>();
+    try {
+      usePhone(tester);
+      await tester.pumpWidget(_sceneApp(navigator, _tabPage(scroll)));
+      await settle(tester);
+      worst.take();
+      GlassTabStack.of(tester.element(find.text('Row 0').first)).push(
+        GlassPage(
+          child: GlassPageScaffold(
+            hidesTabBar: true,
+            navigationBar: const GlassNavigationBar(title: Text('Detail')),
+            child: GlassContentScroll(
+              child: ListView(
+                children: [
+                  for (var i = 0; i < 30; i++)
+                    GlassListRow(title: Text('Detail $i'), onPressed: () {}),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await settle(tester);
+      _measured['scene.tab hidesTabBar push'] = worst.take();
+    } finally {
+      worst.stop();
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+    }
+  });
+
   // A split view in a tablet window, a navigation bar over a list in each
   // column and the sidebar button in the primary column's bar: at rest, as
   // the primary column slides out and back, as a hand drags the divider, with
