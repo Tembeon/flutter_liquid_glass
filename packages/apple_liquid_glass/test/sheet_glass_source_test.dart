@@ -5,13 +5,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'presentations/support.dart' show isShown, sheetMotion;
+import 'presentations/support.dart' show isShown, sheetContentKey, sheetMotion;
 
 /// A 44 point glass button in a bottom toolbar of an iPhone 17 Pro.
 const _button = Rect.fromLTWH(320, 790, 44, 44);
 const _label = Key('label');
 const _labelColor = Color(0xFF34C759);
-const _sheet = Key('content');
 
 // Each case runs on flat glass and on the liquid renderer.
 GlassRenderer _renderer = const FlatGlassRenderer();
@@ -45,7 +44,7 @@ void _show(
   style: style,
   detents: const [GlassSheetDetent.medium],
   builder: (context) =>
-      SizedBox.expand(key: _sheet, child: content?.call(context)),
+      SizedBox.expand(key: sheetContentKey, child: content?.call(context)),
 );
 
 Widget _glassButton(
@@ -158,12 +157,12 @@ void _cases() {
     );
     expect(settled, lessThan(90), reason: 'rests within 90 frames');
 
-    Navigator.of(tester.element(find.byKey(_sheet))).pop();
+    Navigator.of(tester.element(find.byKey(sheetContentKey))).pop();
     await tester.pump();
     expect(sheetMotion(tester).liquid, isNotNull);
     expect(_glass(tester), (own: false, liquid: true));
     await tester.settleMotion();
-    expect(find.byKey(_sheet), findsNothing);
+    expect(find.byKey(sheetContentKey), findsNothing);
     expect(link.isHidden, isFalse);
   });
 
@@ -199,7 +198,7 @@ void _cases() {
     await tester.pump();
     expect(sheetMotion(tester).liquid, isNotNull);
     await tester.settleMotion();
-    expect(find.byKey(_sheet), findsNothing);
+    expect(find.byKey(sheetContentKey), findsNothing);
     expect(link.isHidden, isFalse);
   });
 
@@ -254,7 +253,7 @@ void _cases() {
         expect(_glass(tester), (own: true, liquid: false));
       }
       await tester.settleMotion();
-      Navigator.of(tester.element(find.byKey(_sheet))).pop();
+      Navigator.of(tester.element(find.byKey(sheetContentKey))).pop();
       await tester.settleMotion();
       await tester.pumpWidget(const SizedBox());
       MotionClock.debugReset();

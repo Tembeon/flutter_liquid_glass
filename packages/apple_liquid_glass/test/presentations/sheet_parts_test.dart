@@ -87,7 +87,6 @@ int _surfaces(WidgetTester tester) =>
 
 void main() {
   setUp(() {
-    MotionClock.debugReset();
     _seen = _Seen();
   });
 

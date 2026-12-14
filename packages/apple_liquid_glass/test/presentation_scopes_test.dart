@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,11 +21,7 @@ void main() {
   Future<BuildContext> pump(WidgetTester tester) async {
     late BuildContext source;
     await tester.pumpWidget(
-      WidgetsApp(
-        color: const Color(0xFF000000),
-        pageRouteBuilder: <T>(settings, builder) =>
-            GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, page) => GlassTestScope(child: page!),
+      GlassTestApp(
         home: GlassTheme(
           data: const GlassThemeData(primaryColor: _accent),
           child: GlassTraitsOverride(
@@ -75,14 +70,8 @@ void main() {
   testWidgets('a sheet shown from under a nested theme keeps it and follows '
       "a change of the root's theme", (tester) async {
     late BuildContext source;
-    Widget app(Color accent) => WidgetsApp(
-      color: const Color(0xFF000000),
-      pageRouteBuilder: <T>(settings, builder) =>
-          GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, page) => GlassTestScope(
-        theme: GlassThemeData(primaryColor: accent, fontFamily: 'Root'),
-        child: page!,
-      ),
+    Widget app(Color accent) => GlassTestApp(
+      theme: GlassThemeData(primaryColor: accent, fontFamily: 'Root'),
       home: GlassTheme(
         data: const GlassThemeData(fontFamily: 'Nested'),
         child: Builder(
@@ -136,14 +125,8 @@ void main() {
   testWidgets('a sheet shown from under two nested doors keeps both and '
       'follows the root as it changes', (tester) async {
     late BuildContext source;
-    Widget app(double slider) => WidgetsApp(
-      color: const Color(0xFF000000),
-      pageRouteBuilder: <T>(settings, builder) =>
-          GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, page) => GlassTestScope(
-        traits: GlassTraitsOverrideData(glassSliderPosition: slider),
-        child: page!,
-      ),
+    Widget app(double slider) => GlassTestApp(
+      traits: GlassTraitsOverrideData(glassSliderPosition: slider),
       home: GlassTraitsOverride(
         data: const GlassTraitsOverrideData(reduceTransparency: true),
         child: GlassTraitsOverride(
@@ -185,11 +168,7 @@ void main() {
   Future<BuildContext> plain(WidgetTester tester, {Widget? home}) async {
     late BuildContext source;
     await tester.pumpWidget(
-      WidgetsApp(
-        color: const Color(0xFF000000),
-        pageRouteBuilder: <T>(settings, builder) =>
-            GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, page) => GlassTestScope(child: page!),
+      GlassTestApp(
         home:
             home ??
             Builder(
@@ -344,13 +323,7 @@ void main() {
         ),
       ),
     );
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    addTearDown(mouse.removePointer);
-    await mouse.addPointer(location: Offset.zero);
-    await mouse.moveTo(tester.getCenter(find.byKey(const Key('named'))));
-    for (var t = 0; t < 700; t += 16) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.showGlassTooltip(find.byKey(const Key('named')));
     final tip = DefaultTextStyle.of(tester.element(find.text('New letter')));
     expect(tip.style.fontWeight, isNot(FontWeight.w700));
     expect(tip.maxLines, isNull);

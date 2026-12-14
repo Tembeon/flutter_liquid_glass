@@ -52,7 +52,6 @@ Widget _app() => WidgetsApp(
 
 void main() {
   setUp(() {
-    MotionClock.debugReset();
     debugLiquidGlassReadsCopies = true;
   });
   testWidgets('glass beside no toast and beside a shown one reads a copy', (

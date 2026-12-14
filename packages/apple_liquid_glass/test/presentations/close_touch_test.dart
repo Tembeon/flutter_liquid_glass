@@ -82,11 +82,7 @@ void main() {
         late BuildContext page;
         await tester.pumpWidget(
           MediaQuery(
-            data: const MediaQueryData(
-              size: Size(402, 874),
-              devicePixelRatio: 3,
-              padding: EdgeInsets.only(top: 62, bottom: 34),
-            ),
+            data: MediaQueryData.fromView(tester.view),
             child: GlassTestScope(
               child: WidgetsApp(
                 color: const Color(0xFFFFFFFF),

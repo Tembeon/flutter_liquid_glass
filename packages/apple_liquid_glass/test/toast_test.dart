@@ -14,15 +14,10 @@ import 'presentations/support.dart' show motionOnTestClock, toastWindow;
 const _page = Key('page');
 const _metrics = GlassToastMetrics();
 
-Widget _app({Widget? home, List<String>? log, int? maxShown}) => WidgetsApp(
-  color: const Color(0xFF000000),
-  pageRouteBuilder: <T>(settings, builder) =>
-      GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, child) => GlassTestScope(
-    child: maxShown == null
-        ? GlassToaster(child: child!)
-        : GlassToaster(maxShown: maxShown, child: child!),
-  ),
+Widget _app({Widget? home, List<String>? log, int? maxShown}) => GlassTestApp(
+  builder: (context, child) => maxShown == null
+      ? GlassToaster(child: child!)
+      : GlassToaster(maxShown: maxShown, child: child!),
   home:
       home ??
       GestureDetector(
@@ -263,14 +258,9 @@ void main() {
     motionOnTestClock(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
-      WidgetsApp(
-        color: const Color(0xFF000000),
+      GlassTestApp(
         navigatorKey: navigator,
-        pageRouteBuilder: <T>(settings, builder) =>
-            GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) => GlassTestScope(
-          child: GlassToaster(child: child!),
-        ),
+        builder: (context, child) => GlassToaster(child: child!),
         home: const SizedBox.expand(),
       ),
     );

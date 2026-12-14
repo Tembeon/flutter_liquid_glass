@@ -61,7 +61,6 @@ Widget _page() => WidgetsApp(
 
 void main() {
   setUp(() {
-    MotionClock.debugReset();
     debugLiquidGlassReadsCopies = true;
   });
   testWidgets('glass beside a closed and an open tooltip reads a copy', (
