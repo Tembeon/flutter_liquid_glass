@@ -567,13 +567,25 @@ void runBackdropFilterWidgetTests(TestWidgetsFlutterBinding testBinding) {
   }
 
   testWidgets(
+    'the filter widget draws from a copy while copies are on',
+    (
+      tester,
+    ) async {
+      await tester.runAsync(precacheLiquidGlass);
+      useView(tester, _view);
+      await capture(tester, copies: true);
+    },
+    skip: skipProperGlassTests,
+    tags: 'composer',
+  );
+
+  testWidgets(
     'the filter widget drawn from a copy is near the backdrop read, and '
     'both keep to the rounded clip above it',
     (tester) async {
       await tester.runAsync(precacheLiquidGlass);
       useView(tester, _view);
       final copied = await capture(tester, copies: true);
-      if (!onDevice) return;
       final read = await capture(tester, copies: false);
       final plain = await capture(tester, copies: false, filtered: false);
       debugUninstallGlassComposer();
@@ -654,7 +666,8 @@ void runBackdropFilterWidgetTests(TestWidgetsFlutterBinding testBinding) {
         }
       }
     },
-    skip: skipProperGlassTests,
+    // flutter_tester draws a backdrop filter only in its first render.
+    skip: skipProperGlassTests || !onDevice,
     tags: 'composer',
   );
 }
