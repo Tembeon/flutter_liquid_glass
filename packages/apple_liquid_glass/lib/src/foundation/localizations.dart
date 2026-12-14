@@ -179,6 +179,12 @@ abstract class const GlassLocalizations() {
   /// [DateTime] weekday: 1 for Monday to 7 for Sunday.
   String weekdayAbbreviation(int weekday);
 
+  /// The one letter a calendar heads the column of [weekday] with at the
+  /// accessibility text sizes, as a [DateTime] weekday. UIKit:
+  /// `Calendar.veryShortWeekdaySymbols`; Flutter:
+  /// `MaterialLocalizations.narrowWeekdays`.
+  String weekdayNarrow(int weekday);
+
   /// The title of a calendar showing the month of [month] and its year.
   String monthYear(DateTime month);
 
@@ -419,6 +425,9 @@ class const DefaultGlassLocalizations() extends GlassLocalizations {
   @override
   String weekdayAbbreviation(int weekday) =>
       _weekdays[weekday - 1].substring(0, 3).toUpperCase();
+
+  @override
+  String weekdayNarrow(int weekday) => _weekdays[weekday - 1].substring(0, 1);
 
   @override
   String monthYear(DateTime month) => '${monthName(month.month)} ${month.year}';

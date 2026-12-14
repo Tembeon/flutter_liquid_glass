@@ -143,7 +143,8 @@ typedef GlassDatePickerDayBuilder = Widget Function(
 ///  * `RawGlassDatePicker`, the calendar that describes its weekdays.
 @immutable
 final class const GlassDatePickerWeekday({
-  /// The initial the locale heads the column with, such as "SUN".
+  /// The initial the locale heads the column with, such as "SUN", or one
+  /// letter, such as "S", at the accessibility text sizes.
   required final String label,
 
   /// The weekday, as a [DateTime] weekday: 1 for Monday to 7 for Sunday.

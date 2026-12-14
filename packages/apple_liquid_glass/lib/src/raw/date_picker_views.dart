@@ -77,18 +77,32 @@ class _RenderScopedRepaintBoundary()
   }
 }
 
-/// Paints its child clipped [inset] inside its left and right edges, but
-/// takes hits and bounds semantics in its whole box: the outer days'
-/// targets reach past the grid that the paging months must not paint
-/// beyond.
-class const _PageClip({required final double inset, super.child})
-    extends SingleChildRenderObjectWidget {
+/// Paints its child clipped [inset] inside its left and right edges and
+/// [overhang] above its top, but takes hits in its whole box and bounds
+/// semantics in that box and the [overhang] above: the outer days' targets
+/// reach past the grid that the paging months must not paint beyond, and a
+/// day's disc and target may reach above it.
+class const _PageClip({
+  required final double inset,
+  required final double overhang,
+  super.child,
+}) extends SingleChildRenderObjectWidget {
   @override
   _RenderPageClip createRenderObject(BuildContext context) =>
-      _RenderPageClip(inset);
+      _RenderPageClip(inset: inset, overhang: overhang);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderPageClip renderObject) {
+    if (renderObject.inset != inset || renderObject.overhang != overhang) {
+      renderObject.inset = inset;
+      renderObject.overhang = overhang;
+      renderObject.markNeedsPaint();
+    }
+  }
 }
 
-class _RenderPageClip(final double _inset) extends RenderProxyBox {
+class _RenderPageClip({required var double inset, required var double overhang})
+    extends RenderProxyBox {
   final LayerHandle<ClipRectLayer> _clip = LayerHandle<ClipRectLayer>();
 
   @override
@@ -100,14 +114,15 @@ class _RenderPageClip(final double _inset) extends RenderProxyBox {
     _clip.layer = context.pushClipRect(
       needsCompositing,
       offset,
-      Rect.fromLTRB(_inset, 0, size.width - _inset, size.height),
+      Rect.fromLTRB(inset, -overhang, size.width - inset, size.height),
       super.paint,
       oldLayer: _clip.layer,
     );
   }
 
   @override
-  Rect? describeApproximatePaintClip(RenderObject child) => Offset.zero & size;
+  Rect? describeApproximatePaintClip(RenderObject child) =>
+      Rect.fromLTRB(0, -overhang, size.width, size.height);
 
   @override
   void dispose() {

@@ -117,8 +117,9 @@ class const GlassDatePickerArrowChevron({
 
 /// One day of a glass date picker's month, a part of its look a raw date
 /// picker's [RawGlassDatePicker.dayBuilder] may keep: the day's number
-/// centered on a disc as wide as the cell's shorter side, both colored by the
-/// day's state.
+/// centered on a disc as wide as the cell's shorter side, or 44 points across
+/// at the accessibility text sizes, past the cell's edges, both colored by
+/// the day's state.
 ///
 /// The picked day sits on a disc of [color], or of [accentColor] when it is
 /// today, its number in [selectedColor], or [onAccentColor] on the accent, in
@@ -131,7 +132,8 @@ class const GlassDatePickerArrowChevron({
 ///
 /// From UIKit's code: today's disc and the look of a day that cannot be
 /// picked (calendar passport, "Decorations, multi-date selection and
-/// unselectable days").
+/// unselectable days"). Measured on the iOS 27.2 simulator: the 44 point disc
+/// at AX3 (calendar passport, "Geometry").
 ///
 /// See also:
 ///
@@ -168,7 +170,8 @@ class const GlassDatePickerDayCell({
   required final TextStyle selectedStyle,
 
   /// The scale the number is drawn at, such as [GlassTextScale.fixed] for
-  /// UIKit's day numbers, which keep their size; null for the ambient one.
+  /// UIKit's day numbers below the accessibility sizes, where they keep
+  /// their size; null for the ambient one.
   final GlassTextScale? scale,
 
   /// The focus ring's and the hover's colors, or null for those the ambient
@@ -178,6 +181,8 @@ class const GlassDatePickerDayCell({
 }) extends StatelessWidget {
   /// Draws the day [details] describes.
   this;
+
+  static const double _accessibleDisc = 44;
 
   @override
   Widget build(BuildContext context) {
@@ -195,7 +200,9 @@ class const GlassDatePickerDayCell({
     };
     return _DayCell(
       width: details.size.width,
-      disc: math.min(details.size.width, details.size.height),
+      disc: GlassTextScale.of(context).isAccessibilitySize
+          ? _accessibleDisc
+          : math.min(details.size.width, details.size.height),
       fill: disc,
       states: details.statesListenable,
       highlights:
@@ -278,10 +285,10 @@ class const _DayLookScope({
 }
 
 /// One day of the grid: [width] wide and as tall as its row, a [disc]
-/// across filled with [fill] at its center and the number centered on the
-/// disc, with the focus ring inside the disc's edge and the hover's wash
-/// over it. It lays out and paints as the Center, Container and Align it
-/// stands for, offset for offset.
+/// across, which may reach past the cell, filled with [fill] at its center
+/// and the number centered on the disc, with the focus ring inside the
+/// disc's edge and the hover's wash over it. It lays out and paints as the
+/// Center, Container and Align it stands for, offset for offset.
 class const _DayCell({
   required final double width,
   required final double disc,
@@ -346,9 +353,7 @@ class _RenderDayCell({
   @override
   void performLayout() {
     size = computeDryLayout(constraints);
-    final discBox = BoxConstraints.tight(
-      Size(disc, disc),
-    ).enforce(BoxConstraints.loose(size));
+    final discBox = BoxConstraints.tight(Size(disc, disc));
     final discSize = discBox.constrain(Size.infinite);
     _discSize = discSize;
     _discOffset = Alignment.center.alongOffset(size - discSize as Offset);

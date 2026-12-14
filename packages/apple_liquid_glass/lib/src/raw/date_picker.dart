@@ -35,6 +35,14 @@ part 'package:apple_liquid_glass/src/raw/date_picker_views.dart';
 /// page passes half way, as UIKit's does. A month outside the bounds does not
 /// move in. A tap on a day picks it; the time of [value] is kept.
 ///
+/// At the accessibility text sizes ([GlassTextScale.isAccessibilitySize])
+/// it keeps that frame and its columns, as UIKit keeps the inline calendar's
+/// frame: the header grows to 51 points with arrows 51.67 wide, the weekday
+/// row to one 27.67 point line that heads each column with the first letter
+/// of its initials, and the rows of a month share what remains of the five
+/// rows' height, 40.6 points in a month of five weeks or fewer and 33.84 in
+/// one of six. The pages paint a day as far as 22 points around its center.
+///
 /// A day can be picked when it lies between [minimumDate] and [maximumDate]
 /// and [selectableDayPredicate] allows it; any other day is described to
 /// [dayBuilder] as disabled and takes no tap, focus or key. [value]'s day must
@@ -73,9 +81,12 @@ part 'package:apple_liquid_glass/src/raw/date_picker_views.dart';
 ///
 /// Fidelity. Measured on the iOS 27 simulator: the 320 by 332 layout and the
 /// six week month (date picker passport, "Spec - overlay" and "Spec -
-/// calendar"). Fitted to the iOS 27 frames: the arrows' month slide, 0.3 s on a
-/// sine ease (date picker passport, "Spec - calendar"). From UIKit's code: the
-/// 300 points a second a release turns the page at (scroll passport, "Paging").
+/// calendar"), and the accessibility sizes' header, arrows and one-letter
+/// weekdays (calendar passport, "Geometry"); their rows are derived from
+/// the frame UIKit keeps. Fitted to the iOS 27 frames: the arrows' month
+/// slide, 0.3 s on a sine ease (date picker passport, "Spec - calendar").
+/// From UIKit's code: the 300 points a second a release turns the page at
+/// (scroll passport, "Paging").
 ///
 /// See also:
 ///
@@ -250,6 +261,7 @@ class _RawGlassDatePickerState()
   VoidCallback? _cancelFocus;
   _Grid? _liveGrid;
   _Grid? _stillGrid;
+  _Layout _layout = _Layout.standard;
 
   DateTime get _shown => _bounded(widget.value);
 
@@ -337,6 +349,9 @@ class _RawGlassDatePickerState()
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _layout = GlassTextScale.of(context).isAccessibilitySize
+        ? _Layout.accessible
+        : _Layout.standard;
     // What a day builder read from the context changed.
     _forgetGrids();
   }
@@ -546,9 +561,7 @@ class _RawGlassDatePickerState()
   int _weeksOf(DateTime month) =>
       ((_leadOf(month) + _daysIn(month)) / 7).ceil();
 
-  double _rowOf(DateTime month) => _weeksOf(month) > 5
-      ? DatePickerCalendarMotion.sixWeekRowHeight
-      : _Metrics.row;
+  double _rowOf(DateTime month) => _layout.rowFor(_weeksOf(month));
 
   InputZoneFrame? _dayFrame(DateTime day) {
     if (day.year != _month.year || day.month != _month.month) return null;
@@ -711,6 +724,7 @@ class _RawGlassDatePickerState()
       _chevronAngle = _angle(rtl: rtl);
     }
     final loc = GlassLocalizations.of(context);
+    final layout = _layout;
     final years = _showsYears;
     final month = _month;
     final from = _swipeFrom;
@@ -728,8 +742,8 @@ class _RawGlassDatePickerState()
         enabled: enabled,
         label: next ? loc.nextMonthLabel : loc.previousMonthLabel,
         child: SizedBox(
-          width: _Metrics.chevronButton,
-          height: _Metrics.headerHeight,
+          width: layout.chevronButton,
+          height: layout.headerHeight,
           child: widget.arrowBuilder(
             context,
             GlassDatePickerArrow(
@@ -763,7 +777,7 @@ class _RawGlassDatePickerState()
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(
-            height: _Metrics.headerHeight,
+            height: layout.headerHeight,
             child: Row(
               children: [
                 const SizedBox(width: _Metrics.titleButtonStart),
@@ -789,7 +803,7 @@ class _RawGlassDatePickerState()
                               end: _Metrics.titleButtonEnd,
                             ),
                             child: SizedBox(
-                              height: _Metrics.headerHeight,
+                              height: layout.headerHeight,
                               child: widget.titleBuilder(
                                 context,
                                 GlassDatePickerTitle(
@@ -844,7 +858,7 @@ class _RawGlassDatePickerState()
                             horizontal: _Metrics.gridInset,
                           ),
                           child: SizedBox(
-                            height: _Metrics.weekdayHeight,
+                            height: layout.weekdayHeight,
                             child: ExcludeSemantics(
                               child: Row(
                                 children: [
@@ -857,6 +871,7 @@ class _RawGlassDatePickerState()
                                           loc,
                                           (widget.firstDayOfWeek + i - 1) % 7 +
                                               1,
+                                          narrow: layout == _Layout.accessible,
                                         ),
                                       ),
                                     ),
@@ -878,7 +893,8 @@ class _RawGlassDatePickerState()
                               enabled: enabled && !years,
                               statesController: _pages,
                               child: _PageClip(
-                                inset: _Metrics.reach,
+                                inset: layout.clipInset,
+                                overhang: layout.clipOverhang,
                                 // A page turn repaints the moving grids'
                                 // offsets only, not the weekday row above;
                                 // mounting or swapping a grid lays out only
