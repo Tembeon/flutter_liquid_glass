@@ -39,7 +39,7 @@ dependencies:
   vector_math: ^2.1.4
 
 dev_dependencies:
-  alchemist: ^0.12.1
+  alchemist: ^0.15.0
   api_listing:
     path: ../../tool/api_listing
   cupertino_ui: ^1.1.6
