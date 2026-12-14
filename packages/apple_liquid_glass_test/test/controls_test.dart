@@ -16,6 +16,10 @@ Widget _app(Widget child, {TextDirection direction = TextDirection.ltr}) =>
       ),
     );
 
+// One instance for every segment: debug builds give each const widget
+// expression its own instance, as they track where widgets are made.
+const _glyph = Icon(IconData(0xe000));
+
 Future<void> _phone(WidgetTester tester) async {
   tester.view.physicalSize = const Size(402, 874) * 3;
   tester.view.devicePixelRatio = 3;
@@ -58,6 +62,123 @@ void main() {
     );
     expect(unit, 'steps');
   });
+
+  for (final direction in TextDirection.values) {
+    testWidgets('selectGlassSegment tells apart two segments of one icon by '
+        'value, beside a disabled one and another control, '
+        '${direction.name}', (tester) async {
+      await _phone(tester);
+      var view = 'list';
+      await tester.pumpWidget(
+        _app(
+          direction: direction,
+          StatefulBuilder(
+            builder: (context, set) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GlassSegmentedControl<String>(
+                  groupValue: 'day',
+                  segments: const [
+                    GlassSegment(value: 'day', label: Text('Day')),
+                    GlassSegment(value: 'week', label: Text('Week')),
+                  ],
+                  onChanged: (value) {},
+                ),
+                const SizedBox(height: 16),
+                GlassSegmentedControl<String>(
+                  key: const Key('view'),
+                  groupValue: view,
+                  segments: const [
+                    GlassSegment(value: 'list', label: _glyph),
+                    GlassSegment(value: 'grid', label: _glyph),
+                    GlassSegment(
+                      value: 'map',
+                      label: Text('Map'),
+                      enabled: false,
+                    ),
+                  ],
+                  onChanged: (value) => set(() => view = value),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final control = find.byKey(const Key('view'));
+      await tester.selectGlassSegment(control, 'grid');
+      expect(view, 'grid');
+      await tester.selectGlassSegment(control, 'list');
+      expect(view, 'list');
+    });
+  }
+
+  testWidgets('selectGlassSegment calls a momentary segment by its value', (
+    tester,
+  ) async {
+    await _phone(tester);
+    final calls = <String>[];
+    await tester.pumpWidget(
+      _app(
+        GlassSegmentedControl<String>.momentary(
+          segments: const [
+            GlassSegment(value: 'undo', label: Text('Undo')),
+            GlassSegment(value: 'redo', label: Text('Redo')),
+          ],
+          onChanged: calls.add,
+        ),
+      ),
+    );
+    await tester.selectGlassSegment(
+      find.byType(GlassSegmentedControl<String>),
+      'redo',
+    );
+    expect(calls, ['redo']);
+  });
+
+  for (final (name, layout) in [
+    ('segmented', const SegmentedSelectorLayout()),
+    ('tab bar', const TabBarSelectorLayout()),
+  ]) {
+    testWidgets('selectGlassSelectorItem taps a raw selector item by index, '
+        '$name', (tester) async {
+      await _phone(tester);
+      var selected = 0;
+      await tester.pumpWidget(
+        _app(
+          StatefulBuilder(
+            builder: (context, set) => RawGlassSelector(
+              itemCount: 3,
+              selectedIndex: selected,
+              layout: layout,
+              onChanged: (index) => set(() => selected = index),
+              itemBuilder: (context, item) => _glyph,
+              builder: (context, details) => Stack(
+                children: [
+                  Positioned.fill(child: GlassSelectorBody(details: details)),
+                  details.items(lens: GlassSelectorLens(details: details)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      final selector = find.byType(RawGlassSelector);
+      await tester.selectGlassSelectorItem(selector, 2);
+      expect(selected, 2);
+      await tester.selectGlassSelectorItem(selector, 1);
+      expect(selected, 1);
+      await expectLater(
+        tester.selectGlassSelectorItem(selector, 3),
+        throwsA(
+          isA<FlutterError>().having(
+            (error) => error.message,
+            'message',
+            'The selector has no item 3 of 3.',
+          ),
+        ),
+      );
+    });
+  }
 
   for (final (name, direction, axis) in [
     ('left to right', TextDirection.ltr, null),
