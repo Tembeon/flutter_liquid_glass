@@ -84,11 +84,13 @@ class Home extends StatelessWidget {
   Widget build(BuildContext context) => GlassTabScaffold(
     tabs: [
       GlassTab(
+        id: 'home',
         icon: const Icon(CupertinoIcons.house),
         label: const Text('Home'),
         builder: (context) => const HomePage(),
       ),
       GlassTab(
+        id: 'settings',
         icon: const Icon(CupertinoIcons.gear),
         label: const Text('Settings'),
         builder: (context) => const SettingsPage(),
