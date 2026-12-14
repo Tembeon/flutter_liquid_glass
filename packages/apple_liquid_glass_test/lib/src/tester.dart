@@ -87,23 +87,37 @@ extension GlassTester on WidgetTester {
   /// Taps the segment of [value] in the segmented control [control] finds
   /// and waits for the lens to rest on it.
   ///
-  /// The segment is found by its `GlassSegment.label`, so a segment of an
-  /// icon alone is found as one of text.
+  /// The segment is found by its place among the control's segments, as a
+  /// screen reader reads them, so segments that show one label, such as two
+  /// of one icon, are told apart, and a segment of an icon alone is found
+  /// as one of text, in either reading direction.
   Future<void> selectGlassSegment(Finder control, Object? value) async {
     final found = _inside<GlassSegmentedControl<Object?>>(control);
     final segments = widget<GlassSegmentedControl<Object?>>(found).segments;
-    final segment = segments.where((segment) => segment.value == value);
-    if (segment.isEmpty) {
+    final index = segments.indexWhere((segment) => segment.value == value);
+    if (index < 0) {
       throw FlutterError(
         'The segmented control has no segment of $value among '
         '${segments.map((segment) => segment.value)}.',
       );
     }
-    final label = find.descendant(
-      of: found,
-      matching: find.byWidget(segment.first.label),
-    );
-    await tapAt(getCenter(label.first));
+    await _tapSelectorItem(found, index);
+    await settleMotion();
+  }
+
+  /// Taps item [index] of the `RawGlassSelector` [selector] finds, or the
+  /// one inside it, and waits for the selector to rest.
+  ///
+  /// The item is found by its place among the selector's items, as a screen
+  /// reader reads them, whatever it shows and in either reading direction;
+  /// a tab bar collapsed into its circle offers none of them.
+  Future<void> selectGlassSelectorItem(Finder selector, int index) async {
+    final raw = _inside<RawGlassSelector>(selector);
+    final count = widget<RawGlassSelector>(raw).itemCount;
+    if (index < 0 || index >= count) {
+      throw FlutterError('The selector has no item $index of $count.');
+    }
+    await _tapSelectorItem(raw, index);
     await settleMotion();
   }
 
@@ -325,6 +339,58 @@ extension GlassTester on WidgetTester {
     await _slide(gesture, from, const Offset(0, -60));
     await gesture.up();
     await settleMotion();
+  }
+
+  /// Rests a mouse on what [child] finds until the `GlassTooltip` at or
+  /// around it shows its hint, and waits; returns the mouse, still resting.
+  ///
+  /// The mouse rests on [at], a point in the box of what [child] finds from
+  /// its top left, as `GlassTooltip.configurationAt` reads a point in the
+  /// tooltip's child, or on the box's center. A child that names several
+  /// regions shows the hint of the region under [at].
+  ///
+  /// It waits the tooltip's `GlassTooltipStyle.waitDuration`
+  /// (`GlassTooltip.waitDuration` by default) and a frame. Move the mouse
+  /// (`TestGesture.moveTo`) to take the hint away. A test has one mouse, as
+  /// flutter_test gives every mouse one device: a later call moves it, and
+  /// the test's end removes it, so a test that adds a mouse of its own
+  /// removes that one first.
+  Future<TestGesture> showGlassTooltip(Finder child, {Offset? at}) async {
+    final tooltip = find
+        .ancestor(
+          of: child,
+          matching: find.byType(GlassTooltip),
+          matchRoot: true,
+        )
+        .evaluate()
+        .firstOrNull;
+    if (tooltip == null) {
+      throw FlutterError(
+        'The finder finds no GlassTooltip and none around it.',
+      );
+    }
+    final box = renderObject<RenderBox>(child);
+    final point = box.localToGlobal(at ?? box.size.center(Offset.zero));
+    final style = (tooltip.widget as GlassTooltip).style;
+    final wait =
+        GlassTheme.givenStyle(tooltip, style)?.waitDuration ??
+        GlassTooltip.waitDuration;
+    var mouse = _mice[this];
+    if (mouse == null) {
+      final added = await createGesture(kind: PointerDeviceKind.mouse);
+      _mice[this] = mouse = added;
+      await added.addPointer(location: point);
+      addTearDown(() async {
+        _mice[this] = null;
+        await added.removePointer();
+      });
+    }
+    await mouse.moveTo(point);
+    for (var waited = Duration.zero; waited <= wait; waited += glassPumpStep) {
+      await pump(glassPumpStep);
+    }
+    await settleMotion();
+    return mouse;
   }
 
   /// Swipes the row [row] finds, inside a `GlassSwipeActions` or a raw one,
@@ -1196,6 +1262,33 @@ extension on WidgetTester {
     }
   }
 
+  // Taps the item of the raw selector inside [outer] that a screen reader
+  // reads [index]-th: its items read in index order, from the right in
+  // right to left as they stand.
+  Future<void> _tapSelectorItem(Finder outer, int index) async {
+    final semantics = ensureSemantics();
+    try {
+      final raw = _inside<RawGlassSelector>(outer);
+      final count = widget<RawGlassSelector>(raw).itemCount;
+      final area = getRect(raw);
+      final items = [
+        for (final node in this.semantics.simulatedAccessibilityTraversal())
+          if (_isSelectorItem(node) && area.contains(_onScreen(node).center))
+            node,
+      ];
+      if (items.length != count) {
+        throw FlutterError(
+          'The selector offers ${items.length} of its $count items to a '
+          'screen reader, so its item $index cannot be told: is it a tab bar '
+          'collapsed into its circle?',
+        );
+      }
+      await tapAt(_onScreen(items[index]).center);
+    } finally {
+      semantics.dispose();
+    }
+  }
+
   Future<void> _pickInMenu(String title, List<String> submenus) async {
     final semantics = ensureSemantics();
     try {
@@ -1254,6 +1347,17 @@ Element? _shellOf(Element element) {
   });
   return shell;
 }
+
+bool _isSelectorItem(SemanticsNode node) {
+  final data = node.getSemanticsData();
+  return data.role == SemanticsRole.tab ||
+      data.flagsCollection.isButton &&
+          data.flagsCollection.isInMutuallyExclusiveGroup;
+}
+
+// The mouse of `showGlassTooltip`, one a test: flutter_test adds every
+// mouse as one device, which the mouse tracker takes once.
+final _mice = Expando<TestGesture>();
 
 bool _isShell(Widget widget) =>
     widget is GlassTabScaffold ||

@@ -6692,6 +6692,7 @@ class GlassTooltip extends StatefulWidget
   final String message
   final Widget? shortcut
   final GlassTooltipStyle? style
+  static const Duration waitDuration
   overrides: createState
 typedef GlassTooltipBuilder = Widget Function(BuildContext, GlassTooltipDetails)
 final class GlassTooltipConfiguration

@@ -304,6 +304,67 @@ void main() {
     expect(find.text('Copied'), findsNothing);
   });
 
+  testWidgets('showGlassTooltip shows the message of a tooltip, and of the '
+      'region at a point of a child that names several, after its own wait', (
+    tester,
+  ) async {
+    _window(tester, _phone);
+    const bar = Key('bar');
+    await tester.pumpWidget(
+      _app(
+        Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const GlassTooltip(
+                message: 'New letter',
+                child: SizedBox.square(key: Key('compose'), dimension: 44),
+              ),
+              const SizedBox(height: 80),
+              GlassTooltip(
+                message: 'Format',
+                style: const GlassTooltipStyle(
+                  waitDuration: Duration(seconds: 2),
+                ),
+                configurationAt: (position) => switch (position.dx) {
+                  < 60 => const GlassTooltipConfiguration(
+                    'Bold',
+                    rect: Rect.fromLTWH(0, 0, 60, 44),
+                  ),
+                  > 140 => const GlassTooltipConfiguration(
+                    'Italic',
+                    rect: Rect.fromLTWH(140, 0, 60, 44),
+                  ),
+                  _ => null,
+                },
+                child: const SizedBox(key: bar, width: 200, height: 44),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    await tester.showGlassTooltip(find.byKey(const Key('compose')));
+    expect(find.text('New letter'), findsOneWidget);
+
+    await tester.showGlassTooltip(find.byKey(bar), at: const Offset(170, 22));
+    expect(find.text('New letter'), findsNothing);
+    expect(find.text('Italic'), findsOneWidget);
+    expect(find.text('Bold'), findsNothing);
+
+    final mouse = await tester.showGlassTooltip(
+      find.byKey(bar),
+      at: const Offset(30, 22),
+    );
+    expect(find.text('Bold'), findsOneWidget);
+    expect(find.text('Italic'), findsNothing);
+
+    await mouse.moveTo(Offset.zero);
+    await tester.pump();
+    expect(find.text('Bold'), findsNothing);
+  });
+
   testWidgets('pickGlassContextMenuItem holds a context menu open and picks '
       'an entry, inside a submenu too', (tester) async {
     _window(tester, _phone);

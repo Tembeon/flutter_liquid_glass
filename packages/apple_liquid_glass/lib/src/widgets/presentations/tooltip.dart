@@ -313,9 +313,13 @@ class const GlassTooltip({
   /// Names [child] with [message].
   this;
 
+  /// How long a pointer rests on the child by default before the hint
+  /// shows ([GlassTooltipStyle.waitDuration]).
+  static const Duration waitDuration = Duration(milliseconds: 500);
+
   static GlassTooltipStyle _defaults(BuildContext context) => GlassTooltipStyle(
     shortcutColor: GlassTheme.colorsOf(context).secondaryLabel,
-    waitDuration: const Duration(milliseconds: 500),
+    waitDuration: waitDuration,
     metrics: const GlassTooltipMetrics(),
   );
 

@@ -121,6 +121,7 @@ extension GlassTester on WidgetTester
   Future<void> selectGlassPage(Finder pageControl, int page)
   Future<void> selectGlassRow(Finder row)
   Future<void> selectGlassSegment(Finder control, Object? value)
+  Future<void> selectGlassSelectorItem(Finder selector, int index)
   Future<void> selectGlassSheetDetent(Finder inSheet, GlassSheetDetent detent)
   Future<void> selectGlassTab(Object tab)
   Future<void> selectGlassWheelRow(Finder wheel, int row)
@@ -130,6 +131,7 @@ extension GlassTester on WidgetTester
     Duration quiet = ...,
     Duration timeout = ...,
   })
+  Future<TestGesture> showGlassTooltip(Finder child, {Offset? at})
   Future<TestGesture> startGlassPageBackSwipe(double progress)
   Future<void> stepGlassStepper(Finder stepper, {bool up = ...})
   Future<void> submitGlassText(Finder field, String text)
