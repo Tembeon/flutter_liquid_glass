@@ -638,12 +638,8 @@ void main() {
       GlassKeyboardDismissBehavior behavior,
       FocusNode focus,
       GlassTestKeyboard keyboard,
-    ) => WidgetsApp(
-      color: const Color(0xFF000000),
-      pageRouteBuilder: <T>(settings, builder) =>
-          GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, child) =>
-          GlassTestScope(keyboardReader: keyboard, child: child!),
+    ) => GlassTestApp(
+      keyboardReader: keyboard,
       home: GlassContentScroll(
         keyboardDismissBehavior: behavior,
         child: ListView(

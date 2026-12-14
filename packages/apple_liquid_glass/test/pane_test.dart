@@ -293,11 +293,7 @@ void main() {
   ) async {
     GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
-      WidgetsApp(
-        color: const Color(0xFF000000),
-        pageRouteBuilder: <T>(settings, builder) =>
-            GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) => GlassTestScope(child: child!),
+      GlassTestApp(
         home: Builder(
           builder: (context) => GestureDetector(
             onTap: () => unawaited(

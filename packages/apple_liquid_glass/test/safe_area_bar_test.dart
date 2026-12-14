@@ -50,11 +50,16 @@ List<GlassScrollEdgeDetails> _edges(WidgetTester tester) => [
 GlassScrollEdgeDetails _edge(WidgetTester tester, AxisDirection edge) =>
     _edges(tester).firstWhere((details) => details.edge == edge);
 
+// The phone's window without its safe area, which these tests' positions
+// leave out.
+const _phoneBare = GlassTestWindow(
+  'iPhone portrait, no safe area',
+  size: Size(402, 874),
+);
+
 void main() {
   Future<void> phone(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    _phoneBare.apply(tester);
   }
 
   testWidgets('a bar under the navigation bar stands at its far edge; the '

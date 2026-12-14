@@ -11,12 +11,17 @@ Widget _app(Widget child) => MediaQuery(
   ),
 );
 
+// The phone's window without its safe area, which these tests' positions
+// leave out.
+const _phoneBare = GlassTestWindow(
+  'iPhone portrait, no safe area',
+  size: Size(402, 874),
+);
+
 void main() {
   testWidgets('a page control across the foot follows the pages and turns '
       'them', (tester) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    _phoneBare.apply(tester);
     final shown = <int>[];
     await tester.pumpWidget(
       _app(
@@ -68,9 +73,7 @@ void main() {
   testWidgets('pages stand the spacing apart, each as wide as the view', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    _phoneBare.apply(tester);
     final controller = PageController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -96,9 +99,7 @@ void main() {
 
   testWidgets('a drag starts moving the pages 10 points in, then follows '
       'the finger', (tester) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    _phoneBare.apply(tester);
     await tester.pumpWidget(
       _app(
         const GlassPageView(

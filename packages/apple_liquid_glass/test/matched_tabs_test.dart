@@ -19,12 +19,17 @@ Widget _app(Widget child) => MediaQuery(
   ),
 );
 
+// The phone's window without its safe area, which these tests' positions
+// leave out.
+const _phoneBare = GlassTestWindow(
+  'iPhone portrait, no safe area',
+  size: Size(402, 874),
+);
+
 void main() {
   testWidgets('a matched identity shared by two tabs shows in the tab on '
       'screen, and a switch of tabs hands it over in place', (tester) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    _phoneBare.apply(tester);
     await tester.pumpWidget(
       _app(
         GlassTabScaffold(
@@ -86,18 +91,10 @@ void main() {
         );
 
     Future<void> pushed(WidgetTester tester) async {
-      tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
+      _phoneBare.apply(tester);
       await tester.pumpWidget(
-        WidgetsApp(
+        GlassTestApp(
           navigatorKey: navigator,
-          color: const Color(0xFF000000),
-          pageRouteBuilder: <T>(settings, builder) =>
-              GlassPageRoute<T>(builder: builder, settings: settings),
-          builder: (context, child) => GlassTestScope(
-            child: child!,
-          ),
           home: Align(alignment: Alignment.topLeft, child: badge(home, 40)),
         ),
       );
