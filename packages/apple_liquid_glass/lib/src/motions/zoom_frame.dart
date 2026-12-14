@@ -130,8 +130,8 @@ abstract final class LiquidZoomTuning() {
   /// NEAR: a sheet of other corners heads to that share of its own way
   /// (211 points for the 54 point bottom corners of an inset iPhone sheet),
   /// where a sheet this small is a capsule anyway.
-  static const double closeRounding = (virtualRadius - 201) /
-      (virtualRadius - 38);
+  static const double closeRounding =
+      (virtualRadius - 201) / (virtualRadius - 38);
 
   /// How far the source's glass travels toward the sheet's center as the
   /// sheet opens.

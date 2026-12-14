@@ -54,8 +54,7 @@ class BlurredUnion(
       _menuRadii[j] = menuRadius;
       _sourceRadii[j] = sourceRadius;
       _menuY[j] = (y - boxes.centerY(0)).abs() - _menuHalfY + menuRadius;
-      _sourceY[j] =
-          (y - boxes.centerY(1)).abs() - _sourceHalfY + sourceRadius;
+      _sourceY[j] = (y - boxes.centerY(1)).abs() - _sourceHalfY + sourceRadius;
     }
     BlurScratch.begin(width * height, cols * height);
     _rawValues = BlurScratch.raw;
