@@ -285,4 +285,57 @@ void main() {
       throwsA(isA<FlutterError>()),
     );
   });
+  testWidgets('pickGlassIndexTitle touches the title on the strip and waits '
+      'for the list to land on its section; a title the index lacks fails', (
+    tester,
+  ) async {
+    final picked = <int>[];
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlassSectionIndex(
+          titles: const ['A', 'B', 'C', 'D', 'E'],
+          onSelected: picked.add,
+          child: CustomScrollView(
+            controller: scroll,
+            slivers: [
+              for (final title in ['A', 'B', 'C', 'D', 'E'])
+                GlassSectionIndexTarget(
+                  sliver: SliverMainAxisGroup(
+                    slivers: [
+                      SliverToBoxAdapter(
+                        child: SizedBox(
+                          height: 28,
+                          child: Text('Section $title'),
+                        ),
+                      ),
+                      SliverList.builder(
+                        itemCount: 8,
+                        itemBuilder: (context, row) => SizedBox(
+                          height: 44,
+                          child: Text('Row $title$row'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    await tester.pickGlassIndexTitle(find.byType(GlassSectionIndex), 'D');
+    expect(picked, [3]);
+    expect(tester.getTopLeft(find.text('Section D')).dy, 0);
+    await tester.pickGlassIndexTitle(find.byType(GlassSectionIndex), 'B');
+    expect(picked, [3, 1]);
+    expect(tester.getTopLeft(find.text('Section B')).dy, 0);
+    await expectLater(
+      tester.pickGlassIndexTitle(find.byType(GlassSectionIndex), 'Z'),
+      throwsA(isA<FlutterError>()),
+    );
+    expect(picked, [3, 1]);
+  });
 }

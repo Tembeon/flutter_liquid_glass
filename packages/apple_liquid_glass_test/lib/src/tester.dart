@@ -1358,6 +1358,86 @@ extension GlassTester on WidgetTester {
     await gesture.up();
     await settleMotion(timeout: timeout);
   }
+
+  /// Drags the zoomed page [inPage] lies in down from where [inPage] stands,
+  /// holds still before lifting and waits for the page to zoom back into
+  /// its source.
+  ///
+  /// The page has to be pushed with a `GlassPageRoute.source`: only a page
+  /// that zoomed out of a source follows a finger down. The finger travels
+  /// 240 points, well past the 150 that dismiss such a page; the action
+  /// fails when the page stays, as one a `PopScope` holds does.
+  Future<void> dragGlassZoomClosed(Finder inPage) async {
+    final route = ModalRoute.of(element(inPage));
+    if (route is! GlassPageRoute || route.source == null) {
+      throw FlutterError(
+        'The finder finds nothing on a page that zoomed out of a source: '
+        'push the page with a GlassPageRoute that names its source.',
+      );
+    }
+    final (gesture, time) = await _stampedDrag(getCenter(inPage), [
+      for (var i = 0; i < 24; i++) const Offset(0, 10),
+      for (var i = 0; i < 8; i++) Offset.zero,
+    ]);
+    await gesture.up(timeStamp: time);
+    await settleMotion();
+    if (route.isActive) {
+      throw FlutterError('The page came back instead of closing.');
+    }
+  }
+
+  /// Touches [title] on the section index [index] finds, as a finger picks
+  /// a section, lifts the finger and waits for the list to land on the
+  /// section.
+  ///
+  /// The touch lands on the middle of the title's touch band on the
+  /// index's strip. It fails when the index has no such title or picks
+  /// another one, as titles cut off past the strip's ends do.
+  Future<void> pickGlassIndexTitle(Finder index, String title) async {
+    final raw = _inside<RawGlassSectionIndex>(index);
+    final shown = widget<RawGlassSectionIndex>(raw);
+    final titles = shown.titles;
+    final at = titles.indexOf(title);
+    if (at < 0) {
+      throw FlutterError('The index has no title "$title" among $titles.');
+    }
+    final label =
+        shown.semanticLabel ??
+        GlassLocalizations.of(element(raw)).sectionIndexLabel;
+    final strip = getRect(
+      find
+          .descendant(
+            of: raw,
+            matching: find.byWidgetPredicate(
+              (widget) =>
+                  widget is InputRegion && widget.semantics?.label == label,
+            ),
+          )
+          .first,
+    );
+    final pitch = shown.metrics.touchPitch;
+    final first = strip.height / 2 - titles.length * pitch / 2;
+    await tapAt(
+      Offset(strip.center.dx, strip.top + first + (at + 0.5) * pitch),
+    );
+    await settleMotion();
+    final semantics = ensureSemantics();
+    try {
+      final picked = find.semantics.byLabel(label).evaluate();
+      final value = picked.isEmpty
+          ? null
+          : picked.first.getSemanticsData().value;
+      if (value != title) {
+        final got = value == null || value.isEmpty ? 'nothing' : '"$value"';
+        throw FlutterError(
+          'The index picked $got where "$title" was asked for: is the title '
+          "cut off past the strip's ends?",
+        );
+      }
+    } finally {
+      semantics.dispose();
+    }
+  }
 }
 
 TestFailure _onManualClock(String where) => TestFailure(

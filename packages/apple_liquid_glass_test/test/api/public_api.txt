@@ -95,6 +95,7 @@ extension GlassTester on WidgetTester
   Future<void> dismissGlassToast(Finder toast)
   Future<void> dragGlassSheet(Finder inSheet, double by)
   Future<void> dragGlassSheetAway(Finder inSheet)
+  Future<void> dragGlassZoomClosed(Finder inPage)
   Future<void> enterGlassText(Finder field, String text)
   Future<void> flingGlassSheet(Finder inSheet, double velocity)
   Future<void> holdAndSlideGlassMenu(
@@ -111,6 +112,7 @@ extension GlassTester on WidgetTester
     String title, {
     List<String> submenus = ...,
   })
+  Future<void> pickGlassIndexTitle(Finder index, String title)
   Future<void> pickGlassMenuItem(
     Finder anchor,
     String title, {

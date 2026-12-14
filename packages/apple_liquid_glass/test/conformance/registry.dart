@@ -1319,6 +1319,41 @@ final List<Entry> registry = [
     ),
   ),
   Entry(
+    'GlassPageRoute.zoom',
+    covers: const ['GlassZoomSource'],
+    kind: Kind.overlay,
+    dismissible: false,
+    glassRoutes: true,
+    marker: find.text(overlayText),
+    build: (probe, {required enabled}) => _Owned<MotionSource>(
+      create: MotionSource.new,
+      dispose: (_) {},
+      builder: (context, source) => Align(
+        alignment: const Alignment(0, -0.8),
+        child: GlassZoomSource(
+          source: source,
+          borderRadius: 12,
+          child: ProbeButton(
+            label: openerLabel,
+            onPressed: () => Navigator.of(context).push(
+              GlassPageRoute<void>(
+                source: source,
+                title: overlayText,
+                builder: (context) => const GlassPageScaffold(
+                  navigationBar: GlassNavigationBar(
+                    title: Text(overlayText),
+                    previousPageTitle: 'Home',
+                  ),
+                  child: SizedBox.expand(),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
+  Entry(
     'GlassSplitView',
     covers: const [
       'GlassColumnDivider',
@@ -1739,7 +1774,6 @@ const Map<String, String> nonInteractive = {
       'dims the tint under a presentation while it comes in; its child takes '
       'the input',
   'GlassTraitsOverride': 'overrides accessibility traits for its subtree',
-  'GlassZoomSource': 'marks a child as the source of a zoom transition',
   'LensMotion': 'the lens law; a control runs it, it takes no input',
   'MenuRowSpec': 'describes a menu row to the layout law',
   'PageControlMotion': 'the page control law; a control runs it',

@@ -9,6 +9,7 @@ library;
 // a visible diff in its commit. The counts are the composer's plan with glass
 // reading copies, as a device plans it, read on the host; the frame time is
 // the device's.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -662,6 +663,209 @@ void main() {
       await settle(tester, 20);
       _measured['scene.sheet list pressed'] = worst.take();
       await press.up();
+      await settle(tester);
+    } finally {
+      worst.stop();
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+    }
+  });
+
+  // A popover over an iPad page, where it floats beside its anchor rather
+  // than adapting to a sheet: the worst frame of its opening and at rest.
+  testWidgets('a popover at regular width costs what test/cost.txt says', (
+    tester,
+  ) async {
+    final worst = _Worst()..listen();
+    final navigator = GlobalKey<NavigatorState>();
+    try {
+      tester.view.physicalSize = const Size(1024, 1366) * 2;
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(_sceneApp(navigator, _list()));
+      await settle(tester);
+      worst.take();
+      showGlassPopover<void>(
+        navigator.currentContext!,
+        anchor: const GlassAnchor.rect(Rect.fromLTWH(900, 80, 44, 44)),
+        builder: (context) => const SizedBox(
+          width: 320,
+          height: 240,
+          child: Center(child: Text('Popover')),
+        ),
+      ).ignore();
+      await settle(tester, 6);
+      _measured['scene.popover regular opening'] = worst.take();
+      await settle(tester);
+      _measured['scene.popover regular shown'] = worst.take();
+    } finally {
+      worst.stop();
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+    }
+  });
+
+  // The compact date picker's calendar overlay mid-open and shown.
+  testWidgets("the compact date picker's overlay costs what test/cost.txt "
+      'says', (tester) async {
+    final worst = _Worst()..listen();
+    final navigator = GlobalKey<NavigatorState>();
+    try {
+      usePhone(tester);
+      await tester.pumpWidget(
+        _sceneApp(
+          navigator,
+          Center(
+            child: GlassCompactDatePicker(
+              value: DateTime(2026, 10, 3, 9, 41),
+              today: DateTime(2026, 10, 3),
+              onChanged: (_) {},
+            ),
+          ),
+        ),
+      );
+      await settle(tester);
+      worst.take();
+      // The calendar opens 0.14 s after the lift, as UIKit's does
+      // (DatePickerTuning.openDelay): mid-open is past that.
+      await tester.tap(find.byType(GlassCompactDatePicker));
+      await settle(tester, 15);
+      _measured['scene.picker overlay opening'] = worst.take();
+      await settle(tester);
+      _measured['scene.picker overlay shown'] = worst.take();
+      expect(find.text('October 2026'), findsOneWidget);
+    } finally {
+      worst.stop();
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+    }
+  });
+
+  // A page with its bar zoomed out of a card on a page with a bar:
+  // mid-open, shown and back in its card.
+  testWidgets('a page zoom costs what test/cost.txt says', (tester) async {
+    final worst = _Worst()..listen();
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    try {
+      usePhone(tester);
+      await tester.pumpWidget(
+        _sceneApp(
+          navigator,
+          GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Photos'),
+              trailing: [_barItem('add')],
+            ),
+            child: Center(
+              child: GlassZoomSource(
+                source: link,
+                borderRadius: 16,
+                child: const SizedBox(
+                  width: 160,
+                  height: 100,
+                  child: ColoredBox(color: Color(0xFF3478F6)),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await settle(tester);
+      worst.take();
+      navigator.currentState!
+          .push(
+            GlassPageRoute<void>(
+              source: link,
+              builder: (_) => _barPage(
+                'Detail',
+                trailing: [_barItem('share'), _barItem('done')],
+              ),
+            ),
+          )
+          .ignore();
+      await settle(tester, 6);
+      _measured['scene.zoom page opening'] = worst.take();
+      await settle(tester);
+      _measured['scene.zoom page shown'] = worst.take();
+      expect(link.isHidden, isTrue);
+      navigator.currentState!.pop();
+      await settle(tester);
+      _measured['scene.zoom page back'] = worst.take();
+      expect(link.isHidden, isFalse);
+    } finally {
+      worst.stop();
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+    }
+  });
+
+  // A refresh control spinning over a list under a bar, then the content
+  // scroll's indicator under a finger that scrolls the list.
+  testWidgets('a refresh and a scroll indicator cost what test/cost.txt '
+      'says', (tester) async {
+    final worst = _Worst()..listen();
+    final navigator = GlobalKey<NavigatorState>();
+    final refresh = Completer<void>();
+    var refreshing = false;
+    try {
+      usePhone(tester);
+      await tester.pumpWidget(
+        _sceneApp(
+          navigator,
+          GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Mail'),
+              trailing: [_barItem('edit')],
+            ),
+            child: GlassContentScroll(
+              child: CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics(),
+                ),
+                slivers: [
+                  GlassSliverRefreshControl(
+                    onRefresh: () {
+                      refreshing = true;
+                      return refresh.future;
+                    },
+                  ),
+                  SliverList.builder(
+                    itemCount: 30,
+                    itemBuilder: (context, i) =>
+                        GlassListRow(title: Text('Row $i'), onPressed: () {}),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await settle(tester);
+      worst.take();
+      final pull = await tester.startGesture(const Offset(201, 300));
+      for (var i = 0; i < 50; i++) {
+        await pull.moveBy(const Offset(0, 20));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await pull.up();
+      await settle(tester, 6);
+      worst.take();
+      await settle(tester, 30);
+      _measured['scene.refresh spin'] = worst.take();
+      expect(refreshing, isTrue);
+      refresh.complete();
+      await settle(tester);
+      worst.take();
+
+      final drag = await tester.startGesture(const Offset(201, 700));
+      for (var i = 0; i < 30; i++) {
+        await drag.moveBy(const Offset(0, -12));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      _measured['scene.indicator scrolling'] = worst.take();
+      expect(find.byType(GlassScrollIndicator), findsOneWidget);
+      await drag.up();
       await settle(tester);
     } finally {
       worst.stop();

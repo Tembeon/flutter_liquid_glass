@@ -667,4 +667,60 @@ void main() {
     expect(find.text('Player'), findsNothing);
     expect(result, isNull);
   });
+  testWidgets('dragGlassZoomClosed drags a zoomed page back into its '
+      'source; a page pushed with no source, or one a PopScope holds, '
+      'fails', (tester) async {
+    _window(tester, _phone);
+    final link = MotionSource();
+    await tester.pumpWidget(
+      _app(
+        Center(
+          child: GlassZoomSource(
+            source: link,
+            borderRadius: 16,
+            child: const SizedBox(
+              width: 160,
+              height: 100,
+              child: ColoredBox(color: Color(0xFF3478F6)),
+            ),
+          ),
+        ),
+      ),
+    );
+    Route<void> page({MotionSource? source, bool canPop = true}) =>
+        GlassPageRoute<void>(
+          source: source,
+          builder: (context) => PopScope<void>(
+            canPop: canPop,
+            child: const ColoredBox(
+              color: Color(0xFFFFFFFF),
+              child: Center(child: Text('Detail')),
+            ),
+          ),
+        );
+
+    unawaited(Navigator.of(_context).push(page(source: link)));
+    await tester.settleMotion();
+    expect(link.isHidden, isTrue);
+    await tester.dragGlassZoomClosed(find.text('Detail'));
+    expect(find.text('Detail'), findsNothing);
+    expect(link.isHidden, isFalse);
+
+    unawaited(Navigator.of(_context).push(page()));
+    await tester.settleMotion();
+    await expectLater(
+      tester.dragGlassZoomClosed(find.text('Detail')),
+      throwsA(isA<FlutterError>()),
+    );
+    Navigator.of(_context).pop();
+    await tester.settleMotion();
+
+    unawaited(Navigator.of(_context).push(page(source: link, canPop: false)));
+    await tester.settleMotion();
+    await expectLater(
+      tester.dragGlassZoomClosed(find.text('Detail')),
+      throwsA(isA<FlutterError>()),
+    );
+    expect(find.text('Detail'), findsOneWidget);
+  });
 }
