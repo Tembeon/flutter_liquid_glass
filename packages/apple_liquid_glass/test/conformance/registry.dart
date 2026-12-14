@@ -1,4 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/sidebar_glyph.dart'
+    show GlassSidebarGlyph;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -1435,11 +1437,7 @@ final List<Entry> registry = [
     noDisabledForm:
         "the stacked columns' back button has no disabled state, "
         "as a navigation bar's back button has none",
-    part: find.byWidgetPredicate(
-      (widget) =>
-          widget is CustomPaint &&
-          '${widget.painter.runtimeType}' == 'GlassChevronPainter',
-    ),
+    part: find.backButton(),
     height: 400,
     bounded: _page,
     build: (probe, {required enabled}) =>
@@ -2090,9 +2088,7 @@ final _divider = find.byWidgetPredicate(
       widget.mouseCursor == SystemMouseCursors.resizeColumn,
 );
 
-final _sidebarButton = find.byWidgetPredicate(
-  (widget) => '${widget.runtimeType}' == 'GlassSidebarGlyph',
-);
+final _sidebarButton = find.byType(GlassSidebarGlyph);
 
 Widget _resizableSplit(Probe probe, {GlassSplitViewStyle? style}) =>
     _Owned<GlassSplitViewController>(
