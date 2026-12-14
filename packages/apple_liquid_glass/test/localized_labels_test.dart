@@ -110,9 +110,7 @@ void main() {
       ),
     );
     await tester.tap(find.text('More'));
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(30);
     expect(find.text('Laden'), findsOneWidget);
     expect(find.text('Loading...'), findsNothing);
   });

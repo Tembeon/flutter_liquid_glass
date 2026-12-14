@@ -88,9 +88,7 @@ void main() {
     }
     expect(shadows, isNot(paintsNothing));
     await gesture.up();
-    for (var i = 0; i < 120; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.settleMotion();
     expect(shadows, paintsNothing);
   });
 
