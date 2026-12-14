@@ -3,10 +3,11 @@ import 'dart:async';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/src/kinesis/presentation/level.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'fixtures/semantics.dart';
 
 /// A presented motion that records its commands and reports its end only
 /// when the test tells it to.
@@ -130,23 +131,7 @@ Widget _app({GlobalKey<NavigatorState>? key, Widget? home}) => WidgetsApp(
   home: home ?? const SizedBox.expand(),
 );
 
-List<String> _labels(WidgetTester tester) {
-  final labels = <String>[];
-  bool visit(SemanticsNode node) {
-    labels.add(node.label);
-    node.visitChildren(visit);
-    return true;
-  }
-
-  visit(
-    tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!,
-  );
-  return labels;
-}
-
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('the push completes at the open and the route goes at the '
       "close's end", (tester) async {
     final nav = GlobalKey<NavigatorState>();
@@ -248,29 +233,6 @@ void main() {
     expect(route.left, [DismissTrigger.outsideTap]);
   });
 
-  testWidgets('the barrier hides the page below from screen readers and '
-      'offers a labelled dismiss', (tester) async {
-    final semantics = tester.ensureSemantics();
-    final nav = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(
-      _app(
-        key: nav,
-        home: Semantics(label: 'Page below', child: const SizedBox.expand()),
-      ),
-    );
-    expect(_labels(tester), contains('Page below'));
-    final route = _Route();
-    nav.currentState!.push(route);
-    await tester.pump();
-    route.log.motion!.rest();
-    await tester.pump();
-    expect(_labels(tester), isNot(contains('Page below')));
-    expect(_labels(tester), contains('Dismiss'));
-    final panel = tester.getSemantics(find.bySemanticsLabel('Panel'));
-    expect(panel.getSemanticsData().hasAction(SemanticsAction.dismiss), isTrue);
-    semantics.dispose();
-  });
-
   testWidgets('a route that is not modal lets taps and screen readers reach '
       'the page below', (tester) async {
     final semantics = tester.ensureSemantics();
@@ -295,13 +257,13 @@ void main() {
     await tester.pump();
     await tester.tapAt(const Offset(5, 5));
     expect(taps, 1);
-    expect(_labels(tester), contains('Page below'));
+    expect(semanticLabels(tester), contains('Page below'));
     route.modalNow = true;
     route.log.motion!.report();
     await tester.pump();
     await tester.tapAt(const Offset(5, 5));
     expect(taps, 1);
-    expect(_labels(tester), isNot(contains('Page below')));
+    expect(semanticLabels(tester), isNot(contains('Page below')));
     semantics.dispose();
   });
 

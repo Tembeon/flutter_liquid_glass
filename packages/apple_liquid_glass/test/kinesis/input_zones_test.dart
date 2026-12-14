@@ -270,7 +270,6 @@ void main() {
   late List<String> pressed;
 
   setUp(() {
-    MotionClock.debugReset();
     _haptics.clear();
     motion = ToyMotion();
     zones = InputZonesController<String>();
@@ -895,22 +894,8 @@ void main() {
       expect(zones.focusedZone, 'b');
     });
 
-    testWidgets('in a grid the arrows go to the nearest zone on screen', (
-      tester,
-    ) async {
-      await tester.pumpWidget(_app(toolbar(arrows: InputZoneArrows.grid)));
-      zones.requestFocus('c');
-      await tester.pump();
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-      await tester.pump();
-      expect(zones.focusedZone, 'b');
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-      await tester.pump();
-      expect(zones.focusedZone, 'a');
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-      await tester.pump();
-      expect(zones.focusedZone, 'b');
-    });
+    // The toy toolbar is one row, where grid arrows move as these do; grid
+    // arrows are held on two rows in input_zones_grid_test.dart.
 
     testWidgets('an arrow past the end asks the host before focus leaves', (
       tester,
