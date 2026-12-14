@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show SemanticsAction, SemanticsRole;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -31,7 +32,7 @@ void main() {
     ({GlobalKey<NavigatorState> navigator, FocusNode opener, List<String> taps})
   >
   open(WidgetTester tester, {bool keyboard = false}) async {
-    phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     if (keyboard) {
       FocusManager.instance.highlightStrategy =
           FocusHighlightStrategy.alwaysTraditional;
@@ -56,7 +57,7 @@ void main() {
         builder: (context) => _Content(taps: taps),
       ),
     );
-    await settle(tester);
+    await tester.settleMotion();
     return (navigator: navigator, opener: opener, taps: taps);
   }
 
@@ -69,7 +70,7 @@ void main() {
     final barrier = find.bySemanticsLabel('Dismiss popover');
     expect(barrier, findsOneWidget);
     perform(tester, barrier, SemanticsAction.tap);
-    await settle(tester);
+    await tester.settleMotion();
     expect(find.text('First'), findsNothing);
     semantics.dispose();
   });
@@ -89,7 +90,7 @@ void main() {
     }
     expect(seen, ['Second', 'First', 'Second']);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await settle(tester);
+    await tester.settleMotion();
     expect(find.text('First'), findsNothing);
     expect(popover.opener.hasPrimaryFocus, isTrue);
     semantics.dispose();
@@ -99,9 +100,9 @@ void main() {
     final popover = await open(tester);
     final first = tester.getCenter(find.text('First'));
     await popover.navigator.currentState!.maybePop();
-    await tester.pump(frame);
+    await tester.pump(glassPumpStep);
     await tester.tapAt(first);
-    await settle(tester);
+    await tester.settleMotion();
     expect(popover.taps, isEmpty);
   });
 
@@ -113,7 +114,7 @@ void main() {
     expect(popover.navigator.currentState!.userGestureInProgress, isTrue);
     expect(tester.getRect(find.text('First')).width, lessThan(before.width));
     await backGesture(tester, 'commitBackGesture');
-    await settle(tester);
+    await tester.settleMotion();
     expect(find.text('First'), findsNothing);
   });
 
@@ -122,7 +123,7 @@ void main() {
     final before = tester.getRect(find.text('First'));
     await backTo(tester, 0.5);
     await backGesture(tester, 'cancelBackGesture');
-    await settle(tester);
+    await tester.settleMotion();
     expect(tester.getRect(find.text('First')), before);
     expect(popover.navigator.currentState!.userGestureInProgress, isFalse);
     await tester.tap(find.text('Second'));

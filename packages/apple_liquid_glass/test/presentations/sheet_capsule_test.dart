@@ -1,26 +1,21 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _contentKey = Key('content');
+import 'support.dart';
+
 const _capsule = GlassSheetDetent.height(70);
 
-void _phone(WidgetTester tester, {double bottom = 34, double gestures = 0}) {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  tester.view.padding = FakeViewPadding(top: 62 * 3, bottom: bottom * 3);
-  tester.view.viewPadding = FakeViewPadding(top: 62 * 3, bottom: bottom * 3);
-  tester.view.systemGestureInsets = FakeViewPadding(bottom: gestures * 3);
-  addTearDown(tester.view.reset);
-}
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
+// A phone whose bottom 48 points are the system's gesture area, as on
+// Android with gesture navigation.
+void _gestureInsetPhone(WidgetTester tester) {
+  const GlassTestWindow(
+    '402 x 874, 48 point gesture inset',
+    size: Size(402, 874),
+    padding: EdgeInsets.only(top: 62, bottom: 48),
+  ).apply(tester);
+  tester.view.systemGestureInsets = const FakeViewPadding(bottom: 48 * 3);
 }
 
 Future<void> _present(
@@ -29,38 +24,21 @@ Future<void> _present(
   List<GlassSheetDetent> detents = const [_capsule, GlassSheetDetent.medium],
   GlassSheetDetent? initialDetent,
   GlassSheetController? controller,
-}) async {
-  await tester.pumpWidget(
-    WidgetsApp(
-      color: const Color(0xFF000000),
-      pageRouteBuilder: <T>(settings, builder) =>
-          GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, child) =>
-          GlassTestScope(child: child!),
-      home: Builder(
-        builder: (context) => GestureDetector(
-          onTap: () => unawaited(
-            showGlassSheet<void>(
-              context,
-              detents: detents,
-              initialDetent: initialDetent,
-              controller: controller,
-              isDismissible: false,
-              builder: builder,
-            ),
-          ),
-          child: const Center(child: Text('present')),
-        ),
-      ),
-    ),
-  );
-  await tester.tap(find.text('present'));
-  await _settle(tester);
-}
+}) => presentSheet(
+  tester,
+  (context) => showGlassSheet<void>(
+    context,
+    detents: detents,
+    initialDetent: initialDetent,
+    controller: controller,
+    isDismissible: false,
+    builder: builder,
+  ),
+);
 
 Widget _page({GlassToolbarStyle? style, PreferredSizeWidget? toolbar}) =>
     GlassPageScaffold(
-      key: _contentKey,
+      key: sheetContentKey,
       navigationBar: const GlassNavigationBar(title: Text('title')),
       toolbar:
           toolbar ??
@@ -74,8 +52,6 @@ Widget _page({GlassToolbarStyle? style, PreferredSizeWidget? toolbar}) =>
           ),
       child: const SizedBox.expand(),
     );
-
-Rect _sheet(WidgetTester tester) => tester.getRect(find.byKey(_contentKey));
 
 Rect _item(WidgetTester tester) =>
     tester.getRect(find.byKey(const Key('item')));
@@ -93,7 +69,7 @@ void main() {
   testWidgets('a toolbar of its own height stands centred in the capsule', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await _present(
       tester,
       (context) => _page(
@@ -104,23 +80,23 @@ void main() {
     );
     expect(
       _item(tester).center.dy,
-      moreOrLessEquals(_sheet(tester).center.dy, epsilon: 0.5),
+      moreOrLessEquals(sheetRect(tester).center.dy, epsilon: 0.5),
     );
   });
 
   testWidgets('over a button navigation bar the toolbar still stands centred '
       'in the capsule, from where it really stands', (tester) async {
-    _phone(tester, bottom: 48, gestures: 48);
+    _gestureInsetPhone(tester);
     await _present(tester, (context) => _page());
     expect(
       _item(tester).center.dy,
-      moreOrLessEquals(_sheet(tester).center.dy, epsilon: 0.5),
+      moreOrLessEquals(sheetRect(tester).center.dy, epsilon: 0.5),
     );
   });
 
   testWidgets('the page does not build while the sheet becomes a capsule, '
       'its detent change included', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final sheet = GlassSheetController();
     await _present(
       tester,
@@ -134,7 +110,7 @@ void main() {
     };
     addTearDown(() => debugOnRebuildDirtyWidget = null);
     sheet.animateTo(_capsule);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(sheet.detent, _capsule);
     expect(_barShift(tester), moreOrLessEquals(-70, epsilon: 1e-6));
     expect(builds, 0);
@@ -142,7 +118,7 @@ void main() {
 
   testWidgets('a sheet with no capsule detent never notifies a page of its '
       'capsule', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     late BuildContext page;
     await _present(
       tester,
@@ -156,16 +132,16 @@ void main() {
     var heard = 0;
     capsule.addListener(() => heard++);
     GlassSheet.of(page).animateTo(GlassSheetDetent.large);
-    await _settle(tester);
+    await tester.settleMotion();
     GlassSheet.of(page).animateTo(GlassSheetDetent.medium);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(heard, 0);
     expect(capsule.share, 0);
   });
 
   testWidgets("an app's widget beside the page reads the capsule as the page "
       'does, in the same frame', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     late BuildContext page;
     GlassSheetCapsule? capsule;
     double? heard;
@@ -188,7 +164,7 @@ void main() {
 
   testWidgets('outside a sheet there is no capsule; a toolbar swapped to a '
       'plain bar stops following it', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     late BuildContext outside;
     await tester.pumpWidget(
       Builder(

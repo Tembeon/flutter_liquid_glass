@@ -27,7 +27,7 @@ void main() {
     bool isDismissible = true,
     TextDirection direction = TextDirection.ltr,
   }) async {
-    phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final opener = FocusNode(debugLabel: 'opener');
     addTearDown(opener.dispose);
@@ -54,7 +54,7 @@ void main() {
         ),
       ),
     );
-    await settle(tester);
+    await tester.settleMotion();
     return (navigator: navigator, opener: opener, changes: changes);
   }
 
@@ -71,7 +71,7 @@ void main() {
     final barrier = find.bySemanticsLabel('Dismiss sheet');
     expect(barrier, findsOneWidget);
     perform(tester, barrier, SemanticsAction.tap);
-    await settle(tester);
+    await tester.settleMotion();
     expect(find.text('Body'), findsNothing);
     semantics.dispose();
   });
@@ -98,7 +98,7 @@ void main() {
     expect(data.hasAction(SemanticsAction.decrease), isFalse);
     final medium = top(tester);
     perform(tester, grabber(), SemanticsAction.increase);
-    await settle(tester);
+    await tester.settleMotion();
     expect(top(tester), lessThan(medium));
     expect(sheet.changes, [GlassSheetDetent.large]);
     data = tester.getSemantics(grabber()).getSemanticsData();
@@ -106,7 +106,7 @@ void main() {
     expect(data.decreasedValue, 'Medium');
     expect(data.hasAction(SemanticsAction.increase), isFalse);
     perform(tester, grabber(), SemanticsAction.decrease);
-    await settle(tester);
+    await tester.settleMotion();
     expect(top(tester), medium);
     expect(sheet.changes, [GlassSheetDetent.large, GlassSheetDetent.medium]);
     semantics.dispose();
@@ -122,10 +122,10 @@ void main() {
     }
     await tester.pump(glassPumpStep);
     await pull.up();
-    await settle(tester);
+    await tester.settleMotion();
     expect(sheet.changes, isEmpty, reason: 'a 15 point pull, past 12');
     await tester.tapAt(tester.getCenter(grabber()));
-    await settle(tester);
+    await tester.settleMotion();
     expect(sheet.changes, [GlassSheetDetent.large]);
   });
 
@@ -163,17 +163,17 @@ void main() {
     expect(focusedLabel(tester), 'Sheet grabber');
     final medium = top(tester);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-    await settle(tester);
+    await tester.settleMotion();
     final large = top(tester);
     expect(large, lessThan(medium));
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-    await settle(tester);
+    await tester.settleMotion();
     expect(top(tester), large);
     await tester.sendKeyEvent(LogicalKeyboardKey.home);
-    await settle(tester);
+    await tester.settleMotion();
     expect(top(tester), medium);
     await tester.sendKeyEvent(LogicalKeyboardKey.end);
-    await settle(tester);
+    await tester.settleMotion();
     expect(top(tester), large);
     expect(sheet.changes, [
       GlassSheetDetent.large,
@@ -192,7 +192,7 @@ void main() {
     await tester.pump();
     expect(focusedLabel(tester), 'Sheet grabber');
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-    await settle(tester);
+    await tester.settleMotion();
     expect(sheet.changes, [GlassSheetDetent.large]);
     expect(
       tester.getSemantics(grabber()).getSemanticsData().textDirection,
@@ -208,7 +208,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await settle(tester);
+    await tester.settleMotion();
     expect(find.text('Body'), findsNothing);
     expect(sheet.opener.hasPrimaryFocus, isTrue);
   });
@@ -219,9 +219,9 @@ void main() {
     final at = Offset(tester.getCenter(find.text('Body')).dx, band.dy);
     await sheet.navigator.currentState!.maybePop();
     await tester.tapAt(at);
-    await tester.pump(frame);
+    await tester.pump(glassPumpStep);
     expect(sheet.changes, isEmpty);
-    await settle(tester);
+    await tester.settleMotion();
     expect(find.text('Body'), findsNothing);
   });
 
@@ -233,7 +233,7 @@ void main() {
     expect(sheet.navigator.currentState!.userGestureInProgress, isTrue);
     expect(top(tester), greaterThan(before));
     await backGesture(tester, 'commitBackGesture');
-    await settle(tester);
+    await tester.settleMotion();
     expect(find.text('Body'), findsNothing);
     expect(sheet.changes, isEmpty);
   });
@@ -245,7 +245,7 @@ void main() {
     final before = top(tester);
     await backTo(tester, 0.5);
     await backGesture(tester, 'cancelBackGesture');
-    await settle(tester);
+    await tester.settleMotion();
     expect(top(tester), before);
     expect(sheet.navigator.currentState!.userGestureInProgress, isFalse);
     expect(sheet.changes, isEmpty);

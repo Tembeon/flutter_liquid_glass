@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -7,26 +5,10 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support.dart';
+
+// A 60 Hz frame, which every pump steps, the settles too.
 const _frame = Duration(microseconds: 16667);
-const _contentKey = Key('content');
-
-void _tablet(WidgetTester tester) {
-  const size = Size(834, 1210);
-  tester.view.physicalSize = size * 2;
-  tester.view.devicePixelRatio = 2;
-  tester.view.padding = const FakeViewPadding(top: 32 * 2, bottom: 20 * 2);
-  tester.view.viewPadding = const FakeViewPadding(top: 32 * 2, bottom: 20 * 2);
-  tester.view.display.size = size * 2;
-  tester.view.display.devicePixelRatio = 2;
-  addTearDown(tester.view.reset);
-  addTearDown(tester.view.display.reset);
-}
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(_frame);
-  }
-}
 
 Future<void> _presentCard(
   WidgetTester tester, {
@@ -35,40 +17,26 @@ Future<void> _presentCard(
   ValueChanged<String?>? onResult,
 }) async {
   await tester.pumpWidget(
-    WidgetsApp(
-      color: const Color(0xFF000000),
-      pageRouteBuilder: <T>(settings, builder) =>
-          GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, child) => GlassTestScope(
-        keyboardReader: keyboardReader,
-        child: child!,
-      ),
-      home: Builder(
-        builder: (context) => Align(
-          alignment: Alignment.topCenter,
-          child: GestureDetector(
-            onTap: () => unawaited(
-              showGlassSheet<String>(
-                context,
-                builder: builder,
-                sizing: GlassSheetSizing.form,
-              ).then((value) => onResult?.call(value)),
-            ),
-            child: const Text('present'),
-          ),
-        ),
+    GlassTestApp(
+      keyboardReader: keyboardReader,
+      home: sheetOpener(
+        (context) => showGlassSheet<String>(
+          context,
+          builder: builder,
+          sizing: GlassSheetSizing.form,
+        ).then((value) => onResult?.call(value)),
       ),
     ),
   );
   await tester.tap(find.text('present'));
-  await _settle(tester);
+  await tester.settleMotion(step: _frame);
 }
 
 void main() {
   testWidgets("a card's content keyboard inset is what the keyboard covers "
       'of the card where it is drawn in each frame, as the keyboard shows '
       'and hides', (tester) async {
-    _tablet(tester);
+    GlassTestWindows.iPadPro11.apply(tester);
     final reader = GlassTestKeyboard();
     var inset = -1.0;
     await _presentCard(
@@ -76,7 +44,7 @@ void main() {
       keyboardReader: reader,
       builder: (context) {
         inset = MediaQuery.viewInsetsOf(context).bottom;
-        return const SizedBox.expand(key: _contentKey);
+        return const SizedBox.expand(key: sheetContentKey);
       },
     );
     final frames = <String>[];
@@ -84,7 +52,7 @@ void main() {
       for (final height in keyboard) {
         tester.view.viewInsets = FakeViewPadding(bottom: height * 2);
         await tester.pump(_frame);
-        final bottom = tester.getRect(find.byKey(_contentKey)).bottom;
+        final bottom = tester.getRect(find.byKey(sheetContentKey)).bottom;
         final covered = math.max(0, height - (1210 - bottom));
         if ((inset - covered).abs() > 0.01) {
           frames.add(
@@ -110,7 +78,7 @@ void main() {
       const GlassKeyboard(phase: GlassKeyboardPhase.shown, restHeight: 400),
     );
     await follow([for (var i = 0; i < 60; i++) 400]);
-    expect(tester.getRect(find.byKey(_contentKey)).bottom, lessThan(810));
+    expect(tester.getRect(find.byKey(sheetContentKey)).bottom, lessThan(810));
     expect(inset, 0);
     reader.announce(
       const GlassKeyboard(
@@ -131,18 +99,18 @@ void main() {
       'dismisses the card: the list takes no drag it has no room for', (
     tester,
   ) async {
-    _tablet(tester);
+    GlassTestWindows.iPadPro11.apply(tester);
     String? result = 'pending';
     await _presentCard(
       tester,
       onResult: (value) => result = value,
       builder: (context) => ListView(
-        key: _contentKey,
+        key: sheetContentKey,
         controller: GlassSheet.scrollControllerOf(context),
         children: const [SizedBox(height: 100, child: Text('one row'))],
       ),
     );
-    final card = tester.getRect(find.byKey(_contentKey));
+    final card = tester.getRect(find.byKey(sheetContentKey));
     expect(card.size, const Size(580, 660));
     const speed = 1500.0;
     final step = speed * _frame.inMicroseconds / 1e6;
@@ -155,7 +123,38 @@ void main() {
       await tester.pump(_frame);
     }
     await finger.up(timeStamp: time);
-    await _settle(tester);
+    await tester.settleMotion(step: _frame);
     expect(result, isNull);
+  });
+
+  testWidgets("a card's keyboard announcement reads, before the keyboard "
+      'moves, the part of the card it will cover once the card centres '
+      'above it', (tester) async {
+    GlassTestWindows.iPadPro11.apply(tester);
+    final reader = GlassTestKeyboard();
+    late GlassKeyboard keyboard;
+    late double height;
+    await _presentCard(
+      tester,
+      keyboardReader: reader,
+      builder: (context) {
+        keyboard = GlassKeyboard.of(context);
+        height = GlassKeyboard.heightOf(context);
+        return sheetContent(context);
+      },
+    );
+    reader.announce(
+      const GlassKeyboard(
+        phase: GlassKeyboardPhase.showing,
+        restHeight: 600,
+        duration: Duration(milliseconds: 250),
+      ),
+    );
+    await tester.pump();
+    // The 660 point card centres in the 610 points above the keyboard as
+    // far as the 32 point margin lets it: its bottom at 32 + 660, 82 below
+    // the keyboard's top.
+    expect(keyboard.restHeight, moreOrLessEquals(82, epsilon: 1e-6));
+    expect(height, 0);
   });
 }

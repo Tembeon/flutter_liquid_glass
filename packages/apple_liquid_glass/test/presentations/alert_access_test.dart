@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show SemanticsAction, SemanticsRole;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,7 +27,7 @@ void main() {
     TextDirection direction = TextDirection.ltr,
     bool sheet = false,
   }) async {
-    phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final opener = FocusNode(debugLabel: 'opener');
     addTearDown(opener.dispose);
@@ -51,7 +52,7 @@ void main() {
                 ))
           .then(results.add),
     );
-    await settle(tester);
+    await tester.settleMotion();
     return (navigator: navigator, opener: opener, results: results);
   }
 
@@ -62,7 +63,7 @@ void main() {
     final alert = await open(tester);
     expect(focusedLabel(tester), 'Save');
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await settle(tester);
+    await tester.settleMotion();
     expect(alert.results, [_cancel]);
     expect(alert.opener.hasPrimaryFocus, isTrue);
     semantics.dispose();
@@ -97,7 +98,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await settle(tester);
+    await tester.settleMotion();
     expect(alert.results, [_keep]);
     semantics.dispose();
   });
@@ -105,7 +106,7 @@ void main() {
   testWidgets('Space chooses the focused action too', (tester) async {
     final alert = await open(tester);
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await settle(tester);
+    await tester.settleMotion();
     expect(alert.results, [_save]);
   });
 
@@ -130,7 +131,7 @@ void main() {
     await tester.pump();
     expect(focusedLabel(tester), 'Cancel');
     await tester.tap(find.text('Delete'));
-    await settle(tester);
+    await tester.settleMotion();
     expect(alert.results, [delete]);
     semantics.dispose();
   });
@@ -148,7 +149,7 @@ void main() {
     expect(keep.rect.height, greaterThanOrEqualTo(44));
     expect(find.bySemanticsLabel('Keep'), findsOneWidget);
     perform(tester, find.bySemanticsLabel('Keep'), SemanticsAction.tap);
-    await settle(tester);
+    await tester.settleMotion();
     expect(alert.results, [_keep]);
     semantics.dispose();
   });
@@ -158,9 +159,9 @@ void main() {
     final semantics = tester.ensureSemantics();
     final alert = await open(tester, actions: const [_keep, _save]);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await settle(tester);
+    await tester.settleMotion();
     expect(await alert.navigator.currentState!.maybePop(), isTrue);
-    await settle(tester);
+    await tester.settleMotion();
     expect(alert.results, isEmpty);
     expect(find.text('Save changes?'), findsOneWidget);
     expect(find.bySemanticsLabel('Dismiss action sheet'), findsNothing);
@@ -170,7 +171,7 @@ void main() {
   testWidgets('Back chooses the cancel action', (tester) async {
     final alert = await open(tester);
     await alert.navigator.currentState!.maybePop();
-    await settle(tester);
+    await tester.settleMotion();
     expect(alert.results, [_cancel]);
   });
 
@@ -193,7 +194,7 @@ void main() {
       find.bySemanticsLabel('Dismiss action sheet'),
       SemanticsAction.tap,
     );
-    await settle(tester);
+    await tester.settleMotion();
     expect(sheet.results, [_cancel]);
     semantics.dispose();
   });
@@ -205,13 +206,13 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.text('Keep')),
     );
-    await tester.pump(frame);
+    await tester.pump(glassPumpStep);
     await gesture.moveTo(tester.getCenter(find.text('Save')));
-    await tester.pump(frame);
+    await tester.pump(glassPumpStep);
     await gesture.moveTo(tester.getCenter(find.text('Cancel')));
-    await tester.pump(frame);
+    await tester.pump(glassPumpStep);
     await gesture.up();
-    await settle(tester);
+    await tester.settleMotion();
     expect(alert.results, [_cancel]);
   });
 
@@ -225,7 +226,7 @@ void main() {
       expect(navigator.userGestureInProgress, isTrue);
       expect(alert.results, isEmpty);
       await backGesture(tester, 'commitBackGesture');
-      await settle(tester);
+      await tester.settleMotion();
       expect(alert.results, [_cancel]);
       expect(find.text('Save changes?'), findsNothing);
       expect(navigator.userGestureInProgress, isFalse);
@@ -236,12 +237,12 @@ void main() {
       final navigator = alert.navigator.currentState!;
       await backTo(tester, 0.6);
       await backGesture(tester, 'cancelBackGesture');
-      await settle(tester);
+      await tester.settleMotion();
       expect(alert.results, isEmpty);
       expect(find.text('Save changes?'), findsOneWidget);
       expect(navigator.userGestureInProgress, isFalse);
       await tester.tap(find.text('Save'));
-      await settle(tester);
+      await tester.settleMotion();
       expect(alert.results, [_save]);
     });
 
@@ -252,7 +253,7 @@ void main() {
       await backTo(tester, 0.5);
       expect(alert.navigator.currentState!.userGestureInProgress, isFalse);
       await backGesture(tester, 'commitBackGesture');
-      await settle(tester);
+      await tester.settleMotion();
       expect(find.text('Save changes?'), findsOneWidget);
     });
   });

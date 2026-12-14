@@ -3,7 +3,7 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'presentations/support.dart' show backGesture, backTo;
+import 'presentations/support.dart' show backGesture, backTo, sheetMotion;
 
 const _card = Key('card');
 const _sheet = Key('content');
@@ -48,20 +48,6 @@ Widget _app(
     ),
   ),
 );
-
-void _phone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  tester.view.viewPadding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  addTearDown(tester.view.reset);
-}
-
-Future<void> _frames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
 
 void _show(
   BuildContext context,
@@ -110,9 +96,6 @@ Future<(TestGesture, Duration)> _drag(
 
 final _hold = List.filled(8, Offset.zero);
 
-SheetMotion _motion(WidgetTester tester) =>
-    tester.widget<RawGlassSheet>(find.byType(RawGlassSheet)).motion;
-
 // The sheet's content and the source's look drawn over it.
 Rect _drawn(WidgetTester tester) => tester.getRect(find.byKey(_sheet));
 Finder get _look => find.byKey(_card).last;
@@ -130,10 +113,10 @@ void _cases() {
   Future<Rect> rest(WidgetTester tester) async {
     await tester.pumpWidget(_app(MotionSource(), (c) => _show(c, null)));
     await tester.tap(find.byKey(_card));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     final rect = _drawn(tester);
     Navigator.of(tester.element(find.byKey(_sheet))).pop();
-    await _frames(tester, 90);
+    await tester.settleMotion();
     await tester.pumpWidget(const SizedBox());
     MotionClock.debugReset();
     return rect;
@@ -143,7 +126,7 @@ void _cases() {
       'source hidden meanwhile and its look over the sheet at the start', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final resting = await rest(tester);
     final link = MotionSource();
     await tester.pumpWidget(_app(link, (c) => _show(c, link)));
@@ -158,33 +141,33 @@ void _cases() {
     expect(look.topLeft, offsetMoreOrLessEquals(_cardRect.topLeft));
     expect(look.width, moreOrLessEquals(_cardRect.width, epsilon: 0.5));
     expect(tester.renderObject(_look), paints..rect());
-    await _frames(tester, 8);
+    await tester.pumpMotionFrames(8);
     final growing = _drawn(tester);
     expect(growing.width, greaterThan(_cardRect.width + 1));
     expect(growing.width, lessThan(resting.width));
-    await _frames(tester, 90);
+    final settled = await tester.settleMotion();
     expect(_drawn(tester), rectMoreOrLessEquals(resting, epsilon: 0.01));
     expect(tester.renderObject(_look), paintsNothing);
     expect(link.isHidden, isTrue);
-    expect(tester.binding.hasScheduledFrame, isFalse);
+    expect(settled, lessThan(90), reason: 'rests within 90 frames');
   });
 
   testWidgets('dismissed, it zooms back into its source, which shows again', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final resting = await rest(tester);
     final link = MotionSource();
     await tester.pumpWidget(_app(link, (c) => _show(c, link)));
     await tester.tap(find.byKey(_card));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     Navigator.of(tester.element(find.byKey(_sheet))).pop();
-    await _frames(tester, 6);
+    await tester.pumpMotionFrames(6);
     final shrinking = _drawn(tester);
     expect(shrinking.width, lessThan(resting.width - 20));
     expect(shrinking.width, greaterThan(_cardRect.width));
     expect(link.isHidden, isTrue);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.byKey(_sheet), findsNothing);
     expect(link.isHidden, isFalse);
     expect(tester.getRect(find.byKey(_card)), _cardRect);
@@ -193,13 +176,13 @@ void _cases() {
   testWidgets('dragged below its smallest detent it shrinks under the '
       'finger, the shade kept, and let go past the threshold it zooms into '
       'its source from there', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final link = MotionSource();
     await tester.pumpWidget(_app(link, (c) => _show(c, link)));
     await tester.tap(find.byKey(_card));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     final resting = _drawn(tester);
-    final shade = _motion(tester).dimming;
+    final shade = sheetMotion(tester).dimming;
     final (gesture, time) = await _drag(
       tester,
       resting.topCenter + const Offset(0, 20),
@@ -209,28 +192,28 @@ void _cases() {
     expect(held.top, greaterThan(resting.top + 120));
     expect(held.width, lessThan(resting.width - 40));
     expect(held.center.dx, moreOrLessEquals(resting.center.dx, epsilon: 0.5));
-    expect(_motion(tester).dimming, moreOrLessEquals(shade, epsilon: 0.01));
+    expect(sheetMotion(tester).dimming, moreOrLessEquals(shade, epsilon: 0.01));
     expect(link.isHidden, isTrue);
     await gesture.up(timeStamp: time);
     await tester.pump(glassPumpStep);
     final released = _drawn(tester);
     expect((released.top - held.top).abs(), lessThan(10));
     expect((released.width - held.width).abs(), lessThan(10));
-    await _frames(tester, 6);
+    await tester.pumpMotionFrames(6);
     final shrinking = _drawn(tester);
     expect(shrinking.width, lessThan(held.width - 20));
     expect(shrinking.width, greaterThan(_cardRect.width));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.byKey(_sheet), findsNothing);
     expect(link.isHidden, isFalse);
   });
 
   testWidgets('it shrinks about where the finger holds it', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final link = MotionSource();
     await tester.pumpWidget(_app(link, (c) => _show(c, link)));
     await tester.tap(find.byKey(_card));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     final resting = _drawn(tester);
     final touch = resting.topLeft + const Offset(60, 200);
     final (gesture, time) = await _drag(tester, touch, [
@@ -246,12 +229,12 @@ void _cases() {
       moreOrLessEquals(share, epsilon: 0.01),
     );
     await gesture.up(timeStamp: time);
-    await _frames(tester, 90);
+    await tester.settleMotion();
   });
 
   testWidgets('one that cannot be dismissed, caught on its way out and '
       'flung down, stays and reports the attempt', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final resting = await rest(tester);
     final link = MotionSource();
     var attempts = 0;
@@ -267,53 +250,53 @@ void _cases() {
       ),
     );
     await tester.tap(find.byKey(_card));
-    await _frames(tester, 4);
+    await tester.pumpMotionFrames(4);
     final (gesture, time) = await _drag(tester, _drawn(tester).center, [
       for (var i = 0; i < 5; i++) const Offset(0, 30),
     ]);
     await gesture.up(timeStamp: time);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.byKey(_sheet), findsOneWidget);
     expect(attempts, 1);
     expect(_drawn(tester), rectMoreOrLessEquals(resting, epsilon: 0.01));
-    expect(_motion(tester).zoom, isNull);
+    expect(sheetMotion(tester).zoom, isNull);
   });
 
   testWidgets("Android's predictive back scrubs it: cancelled it grows back "
       'to its detent, committed it zooms into its source from there', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final link = MotionSource();
     await tester.pumpWidget(_app(link, (c) => _show(c, link)));
     await tester.tap(find.byKey(_card));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     final resting = _drawn(tester);
     await backTo(tester, 0.5);
     expect(_drawn(tester).width, lessThan(resting.width - 20));
     await backGesture(tester, 'cancelBackGesture');
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(_drawn(tester), rectMoreOrLessEquals(resting, epsilon: 0.01));
-    expect(_motion(tester).zoom, isNull);
+    expect(sheetMotion(tester).zoom, isNull);
     await backTo(tester, 0.5);
     final held = _drawn(tester);
     await backGesture(tester, 'commitBackGesture');
-    await _frames(tester, 6);
+    await tester.pumpMotionFrames(6);
     final shrinking = _drawn(tester);
     expect(shrinking.width, lessThan(held.width - 20));
     expect(shrinking.width, greaterThan(_cardRect.width));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.byKey(_sheet), findsNothing);
     expect(link.isHidden, isFalse);
   });
 
   testWidgets('let go short of the threshold it grows back to its detent, '
       'where the zoom ends', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final link = MotionSource();
     await tester.pumpWidget(_app(link, (c) => _show(c, link)));
     await tester.tap(find.byKey(_card));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     final resting = _drawn(tester);
     final (gesture, time) = await _drag(
       tester,
@@ -322,21 +305,21 @@ void _cases() {
     );
     expect(_drawn(tester).width, lessThan(resting.width - 10));
     await gesture.up(timeStamp: time);
-    await _frames(tester, 60);
+    final settled = await tester.settleMotion();
     expect(find.byKey(_sheet), findsOneWidget);
     expect(_drawn(tester), rectMoreOrLessEquals(resting, epsilon: 0.01));
-    expect(_motion(tester).zoom, isNull);
+    expect(sheetMotion(tester).zoom, isNull);
     expect(link.isHidden, isTrue);
-    expect(tester.binding.hasScheduledFrame, isFalse);
+    expect(settled, lessThan(60), reason: 'rests within 60 frames');
   });
 
   testWidgets('let go moving, it dismisses where its travel and speed '
       'together project past the threshold, neither alone', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final link = MotionSource();
     await tester.pumpWidget(_app(link, (c) => _show(c, link)));
     await tester.tap(find.byKey(_card));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     final resting = _drawn(tester);
     final (gesture, time) = await _drag(
       tester,
@@ -344,18 +327,18 @@ void _cases() {
       [for (var i = 0; i < 10; i++) const Offset(0, 12)],
     );
     await gesture.up(timeStamp: time);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.byKey(_sheet), findsNothing);
     expect(link.isHidden, isFalse);
   });
 
   testWidgets('scrubbed and brought back up it rises to the larger detent as '
       'a sliding sheet does, the zoom ending there', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final link = MotionSource();
     await tester.pumpWidget(_app(link, (c) => _show(c, link)));
     await tester.tap(find.byKey(_card));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     final resting = _drawn(tester);
     final (gesture, time) = await _drag(
       tester,
@@ -367,22 +350,22 @@ void _cases() {
       ],
     );
     await gesture.up(timeStamp: time);
-    await _frames(tester, 90);
+    final settled = await tester.settleMotion();
     final large = _drawn(tester);
     expect(large.top, lessThan(resting.top - 200));
     expect(large.width, greaterThanOrEqualTo(resting.width));
-    expect(_motion(tester).zoom, isNull);
-    expect(tester.binding.hasScheduledFrame, isFalse);
+    expect(sheetMotion(tester).zoom, isNull);
+    expect(settled, lessThan(90), reason: 'rests within 90 frames');
   });
 
   testWidgets('a finger that catches it on its way out takes it from where '
       'it is, and let go it grows on to its detent', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final resting = await rest(tester);
     final link = MotionSource();
     await tester.pumpWidget(_app(link, (c) => _show(c, link)));
     await tester.tap(find.byKey(_card));
-    await _frames(tester, 4);
+    await tester.pumpMotionFrames(4);
     final flying = _drawn(tester);
     expect(flying.width, lessThan(resting.width - 60));
     final gesture = await tester.createGesture();
@@ -401,16 +384,16 @@ void _cases() {
       await tester.pump(glassPumpStep);
     }
     await gesture.up(timeStamp: time);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(_drawn(tester), rectMoreOrLessEquals(resting, epsilon: 0.01));
-    expect(_motion(tester).zoom, isNull);
+    expect(sheetMotion(tester).zoom, isNull);
     expect(tester.renderObject(_look), paintsNothing);
   });
 
   testWidgets('under Reduce Motion it slides in and out, the source showing', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final resting = await rest(tester);
     final link = MotionSource();
     await tester.pumpWidget(
@@ -422,12 +405,12 @@ void _cases() {
     expect(_drawn(tester).width, resting.width);
     expect(link.isHidden, isFalse);
     expect(tester.renderObject(_look), paintsNothing);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(_drawn(tester), rectMoreOrLessEquals(resting, epsilon: 0.01));
     Navigator.of(tester.element(find.byKey(_sheet))).pop();
-    await _frames(tester, 4);
+    await tester.pumpMotionFrames(4);
     expect(_drawn(tester).width, resting.width);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.byKey(_sheet), findsNothing);
   });
 
@@ -435,7 +418,7 @@ void _cases() {
       'past the sheet: the sheet covers it and the look stretches over it', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final link = MotionSource();
     await tester.pumpWidget(
       _app(
@@ -465,7 +448,7 @@ void _cases() {
 
   testWidgets('a fitted detent whose height arrives a frame late lands '
       'without a step', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final link = MotionSource();
     await tester.pumpWidget(
       _app(
@@ -499,14 +482,12 @@ void _cases() {
 
   testWidgets("a sheet that stands clear of an iPad's edges grows out of "
       'the source where the source is', (tester) async {
-    tester.view.physicalSize = const Size(1032, 1376) * 2;
-    tester.view.devicePixelRatio = 2;
-    tester.view.padding = const FakeViewPadding(top: 24 * 2, bottom: 20 * 2);
-    tester.view.viewPadding = const FakeViewPadding(
-      top: 24 * 2,
-      bottom: 20 * 2,
-    );
-    addTearDown(tester.view.reset);
+    const GlassTestWindow(
+      'iPad Pro 13 portrait',
+      size: Size(1032, 1376),
+      padding: EdgeInsets.only(top: 24, bottom: 20),
+      devicePixelRatio: 2,
+    ).apply(tester);
     final link = MotionSource();
     await tester.pumpWidget(_app(link, (c) => _show(c, link)));
     await tester.tap(find.byKey(_card));
@@ -515,7 +496,7 @@ void _cases() {
     expect(first.left, moreOrLessEquals(_cardRect.left, epsilon: 0.5));
     expect(first.top, moreOrLessEquals(_cardRect.top, epsilon: 0.5));
     expect(first.width, moreOrLessEquals(_cardRect.width, epsilon: 0.5));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     final resting = _drawn(tester);
     expect(resting.left, greaterThan(40));
     expect(resting.width, lessThan(1000));
@@ -523,7 +504,7 @@ void _cases() {
 
   testWidgets('a sheet at the large detent alone grows out of its source '
       'to the large detent', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final link = MotionSource();
     await tester.pumpWidget(
       _app(
@@ -536,10 +517,10 @@ void _cases() {
     final first = _drawn(tester);
     expect(first.left, moreOrLessEquals(_cardRect.left, epsilon: 0.5));
     expect(first.top, moreOrLessEquals(_cardRect.top, epsilon: 0.5));
-    await _frames(tester, 90);
+    final settled = await tester.settleMotion();
     final resting = _drawn(tester);
     expect(resting.width, moreOrLessEquals(402, epsilon: 0.5));
     expect(resting.top, lessThan(80));
-    expect(tester.binding.hasScheduledFrame, isFalse);
+    expect(settled, lessThan(90), reason: 'rests within 90 frames');
   });
 }

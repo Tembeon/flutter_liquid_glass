@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,7 +13,7 @@ void main() {
     WidgetTester tester, {
     TextDirection direction = TextDirection.ltr,
   }) async {
-    phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final opener = FocusNode(debugLabel: 'opener');
     addTearDown(opener.dispose);
@@ -31,7 +32,7 @@ void main() {
         ),
       ),
     );
-    await settle(tester);
+    await tester.settleMotion();
     return (navigator: navigator, opener: opener);
   }
 
@@ -42,7 +43,7 @@ void main() {
   ) async {
     final page = await open(tester);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await settle(tester);
+    await tester.settleMotion();
     expect(find.text('Page'), findsNothing);
     expect(page.opener.hasPrimaryFocus, isTrue);
   });
@@ -58,7 +59,7 @@ void main() {
     expect(moved, closeTo(0.3 * 402, 1));
     expect(find.text('Opener'), findsOneWidget);
     await backGesture(tester, 'commitBackGesture');
-    await settle(tester);
+    await tester.settleMotion();
     expect(find.text('Page'), findsNothing);
     expect(navigator.userGestureInProgress, isFalse);
   });
@@ -71,7 +72,7 @@ void main() {
     await backTo(tester, 0.3);
     expect(left(tester) - rest, closeTo(-0.3 * 402, 1));
     await backGesture(tester, 'commitBackGesture');
-    await settle(tester);
+    await tester.settleMotion();
     expect(find.text('Page'), findsNothing);
   });
 
@@ -81,21 +82,21 @@ void main() {
     final navigator = page.navigator.currentState!;
     await backTo(tester, 0.4);
     await backGesture(tester, 'cancelBackGesture');
-    await settle(tester);
+    await tester.settleMotion();
     expect(left(tester), rest);
     expect(navigator.userGestureInProgress, isFalse);
     expect(navigator.canPop(), isTrue);
     await backTo(tester, 0.2);
     expect(navigator.userGestureInProgress, isTrue);
     await backGesture(tester, 'commitBackGesture');
-    await settle(tester);
+    await tester.settleMotion();
     expect(find.text('Page'), findsNothing);
   });
 
   testWidgets('a page a PopScope keeps takes no predictive back', (
     tester,
   ) async {
-    phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final opener = FocusNode();
     addTearDown(opener.dispose);
@@ -108,13 +109,13 @@ void main() {
         ),
       ),
     );
-    await settle(tester);
+    await tester.settleMotion();
     final rest = left(tester);
     await backTo(tester, 0.3);
     expect(navigator.currentState!.userGestureInProgress, isFalse);
     expect(left(tester), rest);
     await backGesture(tester, 'commitBackGesture');
-    await settle(tester);
+    await tester.settleMotion();
     expect(find.text('Page'), findsOneWidget);
   });
 }

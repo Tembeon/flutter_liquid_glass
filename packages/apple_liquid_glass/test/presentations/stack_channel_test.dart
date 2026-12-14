@@ -6,48 +6,15 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _contentKey = Key('content');
+import 'support.dart';
 
 Widget _app({
   required void Function(BuildContext context) onPresent,
   bool reduceMotion = false,
-}) => WidgetsApp(
-  color: const Color(0xFF000000),
-  pageRouteBuilder: <T>(settings, builder) =>
-      GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, child) => GlassTestScope(
-    traits: GlassTraitsOverrideData(reduceMotion: reduceMotion),
-    child: child!,
-  ),
-  home: Builder(
-    builder: (context) => ColoredBox(
-      color: const Color(0xFFF2F2F7),
-      child: Column(
-        children: [
-          const SizedBox(height: 80),
-          GestureDetector(
-            onTap: () => onPresent(context),
-            child: const Text('present'),
-          ),
-        ],
-      ),
-    ),
-  ),
+}) => GlassTestApp(
+  traits: GlassTraitsOverrideData(reduceMotion: reduceMotion),
+  home: sheetOpener(onPresent),
 );
-
-void _phone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  tester.view.viewPadding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  addTearDown(tester.view.reset);
-}
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
 
 // Shows a sheet from the home page and returns its content's context.
 Future<BuildContext> _lower(
@@ -66,19 +33,16 @@ Future<BuildContext> _lower(
           detents: detents,
           builder: (context) {
             lower = context;
-            return builder?.call(context) ??
-                const SizedBox.expand(key: _contentKey, child: Text('sheet'));
+            return builder?.call(context) ?? sheetContent(context);
           },
         ),
       ),
     ),
   );
   await tester.tap(find.text('present'));
-  await _settle(tester);
+  await tester.settleMotion();
   return lower;
 }
-
-Rect _sheet(WidgetTester tester) => tester.getRect(find.byKey(_contentKey));
 
 RenderObject _box(WidgetTester tester, Finder content) {
   var node = tester.renderObject(content);
@@ -235,12 +199,12 @@ void _showApp(
 void main() {
   testWidgets('a medium sheet over a medium one hides it once it lands, and '
       'shows it again in the first frame it leaves', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final lower = await _lower(
       tester,
       detents: const [GlassSheetDetent.medium],
     );
-    expect(_box(tester, find.byKey(_contentKey)), isNot(paintsNothing));
+    expect(_box(tester, find.byKey(sheetContentKey)), isNot(paintsNothing));
     unawaited(
       showGlassSheet<void>(
         lower,
@@ -248,17 +212,17 @@ void main() {
         builder: (context) => const SizedBox.expand(key: Key('upper')),
       ),
     );
-    await _settle(tester);
-    expect(_box(tester, find.byKey(_contentKey)), paintsNothing);
+    await tester.settleMotion();
+    expect(_box(tester, find.byKey(sheetContentKey)), paintsNothing);
 
     Navigator.of(lower).pop();
     await tester.pump(glassPumpStep);
-    expect(_box(tester, find.byKey(_contentKey)), isNot(paintsNothing));
+    expect(_box(tester, find.byKey(sheetContentKey)), isNot(paintsNothing));
   });
 
   testWidgets('under Reduce Motion a docked sheet keeps its place while a '
       'sheet stacks on it, and still takes the cover', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final lower = await _lower(tester, reduceMotion: true);
     unawaited(
       showGlassSheet<void>(
@@ -268,43 +232,43 @@ void main() {
     );
     for (var i = 0; i < 90; i++) {
       await tester.pump(glassPumpStep);
-      final sheet = _sheet(tester);
+      final sheet = sheetRect(tester);
       expect(sheet.width, moreOrLessEquals(402, epsilon: 1e-6), reason: '$i');
       expect(sheet.top, moreOrLessEquals(62, epsilon: 1e-6), reason: '$i');
     }
-    expect(_box(tester, find.byKey(_contentKey)), _covers(0.12));
+    expect(_box(tester, find.byKey(sheetContentKey)), _covers(0.12));
   });
 
   testWidgets("an app's own presentation that stacks its presence on a "
       'docked sheet presses it back and covers it as a sheet does', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final lower = await _lower(tester);
     _showApp(lower);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.byKey(const Key('app')), findsOneWidget);
-    expect(_sheet(tester).width, moreOrLessEquals(402 - 32, epsilon: 0.5));
-    expect(_box(tester, find.byKey(_contentKey)), _covers(0.12));
+    expect(sheetRect(tester).width, moreOrLessEquals(402 - 32, epsilon: 0.5));
+    expect(_box(tester, find.byKey(sheetContentKey)), _covers(0.12));
 
     Navigator.of(lower).pop();
-    await _settle(tester);
-    expect(_sheet(tester).width, moreOrLessEquals(402, epsilon: 0.5));
-    expect(_box(tester, find.byKey(_contentKey)), isNot(_covers(0.12)));
+    await tester.settleMotion();
+    expect(sheetRect(tester).width, moreOrLessEquals(402, epsilon: 0.5));
+    expect(_box(tester, find.byKey(sheetContentKey)), isNot(_covers(0.12)));
   });
 
   testWidgets("what is stacked on an app's presentation deepens the cover of "
       'the sheet below it to 0.16', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final lower = await _lower(tester);
     _showApp(lower, deep: 1);
-    await _settle(tester);
-    expect(_box(tester, find.byKey(_contentKey)), _covers(0.16));
+    await tester.settleMotion();
+    expect(_box(tester, find.byKey(sheetContentKey)), _covers(0.16));
   });
 
   testWidgets("a sheet shown from inside an app's host docked at 1 rests a "
       'band below the window top; at 0 it rests at the top', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     for (final (dock, top) in const [(1.0, 72.0), (0.0, 62.0)]) {
       await tester.pumpWidget(const SizedBox());
       late BuildContext inside;
@@ -322,21 +286,21 @@ void main() {
         ),
       );
       await tester.tap(find.text('present'));
-      await _settle(tester);
+      await tester.settleMotion();
       unawaited(
         showGlassSheet<void>(
           inside,
-          builder: (context) => const SizedBox.expand(key: _contentKey),
+          builder: (context) => const SizedBox.expand(key: sheetContentKey),
         ),
       );
-      await _settle(tester);
-      expect(_sheet(tester).top, moreOrLessEquals(top, epsilon: 0.5));
+      await tester.settleMotion();
+      expect(sheetRect(tester).top, moreOrLessEquals(top, epsilon: 0.5));
     }
   });
 
   testWidgets("a sheet shown from inside an app's host adds no page dim; the "
       'host hears its dimming come in', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final host = _AppHost();
     late BuildContext inside;
     await tester.pumpWidget(
@@ -353,22 +317,22 @@ void main() {
       ),
     );
     await tester.tap(find.text('present'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_dims, findsNothing);
     unawaited(
       showGlassSheet<void>(
         inside,
-        builder: (context) => const SizedBox.expand(key: _contentKey),
+        builder: (context) => const SizedBox.expand(key: sheetContentKey),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_dims, findsNothing, reason: 'the host covers instead');
     expect(host.stacked, isNotNull);
     expect(host.dimmings.first, lessThan(0.5));
     expect(host.dimmings.last, moreOrLessEquals(1, epsilon: 1e-3));
 
     Navigator.of(inside).pop();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(host.stacked, isNull);
   });
 
@@ -376,13 +340,7 @@ void main() {
       'the card drawn and uncovered (declared: no dim under it)', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(834, 1210) * 2;
-    tester.view.devicePixelRatio = 2;
-    tester.view.padding = const FakeViewPadding(top: 32 * 2, bottom: 20 * 2);
-    tester.view.display.size = const Size(834, 1210) * 2;
-    tester.view.display.devicePixelRatio = 2;
-    addTearDown(tester.view.reset);
-    addTearDown(tester.view.display.reset);
+    GlassTestWindows.iPadPro11.apply(tester);
     late BuildContext card;
     await tester.pumpWidget(
       _app(
@@ -392,16 +350,16 @@ void main() {
             sizing: GlassSheetSizing.form,
             builder: (context) {
               card = context;
-              return const SizedBox.expand(key: _contentKey);
+              return const SizedBox.expand(key: sheetContentKey);
             },
           ),
         ),
       ),
     );
     await tester.tap(find.text('present'));
-    await _settle(tester);
+    await tester.settleMotion();
     _showApp(card);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.byKey(const Key('app')), findsOneWidget);
     expect(
       tester.layers.whereType<ClipRSuperellipseLayer>().where(
@@ -410,17 +368,17 @@ void main() {
       hasLength(1),
       reason: 'the card still paints under the presentation',
     );
-    expect(_box(tester, find.byKey(_contentKey)), isNot(_covers(0.12)));
+    expect(_box(tester, find.byKey(sheetContentKey)), isNot(_covers(0.12)));
   });
 
   testWidgets('a sheet shown from a menu open in a docked sheet stacks on '
       'that sheet', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     late BuildContext row;
     await _lower(
       tester,
       builder: (context) => SizedBox.expand(
-        key: _contentKey,
+        key: sheetContentKey,
         child: Align(
           alignment: Alignment.topCenter,
           child: GlassMenuAnchor(
@@ -442,21 +400,21 @@ void main() {
       ),
     );
     await tester.tap(find.text('More'));
-    await _settle(tester);
+    await tester.settleMotion();
     unawaited(
       showGlassSheet<void>(
         row,
         builder: (context) => const SizedBox.expand(key: Key('upper')),
       ),
     );
-    await _settle(tester);
-    expect(_sheet(tester).width, moreOrLessEquals(402 - 32, epsilon: 0.5));
+    await tester.settleMotion();
+    expect(sheetRect(tester).width, moreOrLessEquals(402 - 32, epsilon: 0.5));
   });
 
   testWidgets("a presentation of the app's that keeps the level of where it "
       'was shown keeps its stack too: a sheet shown from inside it stacks on '
       'the sheet below', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final lower = await _lower(tester);
     late BuildContext inside;
     _showApp(
@@ -468,27 +426,27 @@ void main() {
         return const SizedBox(key: Key('app'), width: 100, height: 100);
       },
     );
-    await _settle(tester);
-    expect(_sheet(tester).width, moreOrLessEquals(402, epsilon: 0.5));
+    await tester.settleMotion();
+    expect(sheetRect(tester).width, moreOrLessEquals(402, epsilon: 0.5));
     unawaited(
       showGlassSheet<void>(
         inside,
         builder: (context) => const SizedBox.expand(key: Key('upper')),
       ),
     );
-    await _settle(tester);
-    expect(_sheet(tester).width, moreOrLessEquals(402 - 32, epsilon: 0.5));
+    await tester.settleMotion();
+    expect(sheetRect(tester).width, moreOrLessEquals(402 - 32, epsilon: 0.5));
     expect(_dims, findsOneWidget, reason: 'the stacked sheet adds no dim');
   });
 
   testWidgets('a tint adjustment in a sheet keeps its stack: a sheet shown '
       'from inside it stacks on that sheet', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     late BuildContext inside;
     await _lower(
       tester,
       builder: (context) => SizedBox.expand(
-        key: _contentKey,
+        key: sheetContentKey,
         child: GlassTintAdjustment(
           mode: GlassTintAdjustmentMode.normal,
           child: Builder(
@@ -506,13 +464,13 @@ void main() {
         builder: (context) => const SizedBox.expand(key: Key('upper')),
       ),
     );
-    await _settle(tester);
-    expect(_sheet(tester).width, moreOrLessEquals(402 - 32, epsilon: 0.5));
+    await tester.settleMotion();
+    expect(sheetRect(tester).width, moreOrLessEquals(402 - 32, epsilon: 0.5));
   });
 
   testWidgets('a sheet shown from a full screen stacks on nothing and dims '
       'the page as a first sheet', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final lower = await _lower(tester);
     late BuildContext inside;
     unawaited(
@@ -524,7 +482,7 @@ void main() {
         },
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final before = _dims.evaluate().length;
     unawaited(
       showGlassSheet<void>(
@@ -532,7 +490,7 @@ void main() {
         builder: (context) => const SizedBox.expand(key: Key('upper')),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_dims.evaluate().length, before + 1);
   });
 }

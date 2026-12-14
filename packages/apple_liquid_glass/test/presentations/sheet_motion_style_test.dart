@@ -1,31 +1,11 @@
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _contentKey = Key('content');
+import 'support.dart';
+
 const _slow = Spring.response(0.9);
-
-void _phone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  tester.view.viewPadding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  addTearDown(tester.view.reset);
-}
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 240; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
-Rect _sheet(WidgetTester tester) => tester.getRect(find.byKey(_contentKey));
-
-GlassSheet _of(WidgetTester tester) =>
-    GlassSheet.of(tester.element(find.byKey(_contentKey)));
 
 /// Shows a medium and large sheet wearing [style] under a theme of [theme]
 /// and returns the top of its content over the 40 frames that follow the
@@ -38,38 +18,18 @@ Future<List<double>> _open(
 }) async {
   await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(
-    WidgetsApp(
-      color: const Color(0xFF000000),
-      pageRouteBuilder: <T>(settings, builder) =>
-          GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(
-          context,
-        ).copyWith(disableAnimations: reduceMotion),
-        child: GlassTestScope(
-          theme: GlassThemeData(styles: [?theme]),
-          child: child!,
-        ),
+    GlassTestApp(
+      theme: GlassThemeData(styles: [?theme]),
+      builder: (context, page) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
+        child: page!,
       ),
-      home: Builder(
-        builder: (context) => ColoredBox(
-          color: const Color(0xFFF2F2F7),
-          child: Center(
-            child: GestureDetector(
-              onTap: () => unawaited(
-                showGlassSheet<void>(
-                  context,
-                  builder: (context) => const SizedBox.expand(key: _contentKey),
-                  detents: const [
-                    GlassSheetDetent.medium,
-                    GlassSheetDetent.large,
-                  ],
-                  style: style,
-                ),
-              ),
-              child: const Text('present'),
-            ),
-          ),
+      home: sheetOpener(
+        (context) => showGlassSheet<void>(
+          context,
+          builder: sheetContent,
+          detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+          style: style,
         ),
       ),
     ),
@@ -83,7 +43,7 @@ Future<List<double>> _track(WidgetTester tester) async {
   final tops = <double>[];
   for (var i = 0; i < 40; i++) {
     await tester.pump(glassPumpStep);
-    tops.add(_sheet(tester).top);
+    tops.add(sheetRect(tester).top);
   }
   return tops;
 }
@@ -97,27 +57,27 @@ void main() {
   testWidgets('a sheet whose style sets a slower spring comes in and moves '
       'between its detents on it, and rests where the measured sheet '
       'rests', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final measuredOpen = await _open(tester);
-    await _settle(tester);
-    final medium = _sheet(tester);
-    _of(tester).animateTo(GlassSheetDetent.large);
+    await tester.settleMotion();
+    final medium = sheetRect(tester);
+    sheetOf(tester).animateTo(GlassSheetDetent.large);
     await tester.pump();
     final measuredMove = await _track(tester);
-    await _settle(tester);
-    final large = _sheet(tester);
+    await tester.settleMotion();
+    final large = sheetRect(tester);
 
     const style = GlassSheetStyle(motion: GlassSheetMotionStyle(spring: _slow));
     final slowOpen = await _open(tester, style: style);
-    await _settle(tester);
-    expect(_sheet(tester), rectMoreOrLessEquals(medium, epsilon: 0.01));
-    expect(_of(tester).detent, GlassSheetDetent.medium);
-    _of(tester).animateTo(GlassSheetDetent.large);
+    await tester.settleMotion();
+    expect(sheetRect(tester), rectMoreOrLessEquals(medium, epsilon: 0.01));
+    expect(sheetOf(tester).detent, GlassSheetDetent.medium);
+    sheetOf(tester).animateTo(GlassSheetDetent.large);
     await tester.pump();
     final slowMove = await _track(tester);
-    await _settle(tester);
-    expect(_sheet(tester), rectMoreOrLessEquals(large, epsilon: 0.01));
-    expect(_of(tester).detent, GlassSheetDetent.large);
+    await tester.settleMotion();
+    expect(sheetRect(tester), rectMoreOrLessEquals(large, epsilon: 0.01));
+    expect(sheetOf(tester).detent, GlassSheetDetent.large);
 
     final measuredIn = _off(measuredOpen, medium.top);
     final slowIn = _off(slowOpen, medium.top);
@@ -137,22 +97,22 @@ void main() {
 
   testWidgets("a theme's spring and an instance's fling velocity both "
       'apply', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     const theme = GlassSheetStyle(motion: GlassSheetMotionStyle(spring: _slow));
     const style = GlassSheetStyle(
       motion: GlassSheetMotionStyle(flingVelocity: 400),
     );
     final measuredOpen = await _open(tester);
-    await _settle(tester);
-    final medium = _sheet(tester);
+    await tester.settleMotion();
+    final medium = sheetRect(tester);
 
     // A short flick up at 700 points per second: under the measured 1000
     // the sheet settles back where it was.
     final themed = await _open(tester, theme: theme);
-    await _settle(tester);
-    await tester.flingFrom(_sheet(tester).center, const Offset(0, -40), 700);
-    await _settle(tester);
-    expect(_of(tester).detent, GlassSheetDetent.medium);
+    await tester.settleMotion();
+    await tester.flingFrom(sheetRect(tester).center, const Offset(0, -40), 700);
+    await tester.settleMotion();
+    expect(sheetOf(tester).detent, GlassSheetDetent.medium);
     expect(_off(themed, medium.top).last, greaterThan(20));
 
     final both = await _open(tester, style: style, theme: theme);
@@ -162,11 +122,11 @@ void main() {
       greaterThan(20),
       reason: "the theme's spring",
     );
-    await _settle(tester);
-    await tester.flingFrom(_sheet(tester).center, const Offset(0, -40), 700);
-    await _settle(tester);
+    await tester.settleMotion();
+    await tester.flingFrom(sheetRect(tester).center, const Offset(0, -40), 700);
+    await tester.settleMotion();
     expect(
-      _of(tester).detent,
+      sheetOf(tester).detent,
       GlassSheetDetent.large,
       reason: "the instance's fling velocity",
     );
@@ -174,9 +134,9 @@ void main() {
 
   testWidgets('under Reduce Motion a sheet keeps the measured law, whatever '
       'its style says', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final measured = await _open(tester, reduceMotion: true);
-    await _settle(tester);
+    await tester.settleMotion();
     const style = GlassSheetStyle(motion: GlassSheetMotionStyle(spring: _slow));
     final styled = await _open(tester, style: style, reduceMotion: true);
     for (var i = 0; i < 40; i++) {

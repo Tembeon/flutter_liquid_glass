@@ -2,36 +2,18 @@
 // that leaves it, and as its frame moves: it goes back to its rest from
 // wherever a finger, a back gesture or a layout left it, on the card's own
 // spring.
-import 'dart:async';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support.dart';
+
+// A 60 Hz frame, which every pump steps, the settles too.
 const _frame = Duration(microseconds: 16667);
-const _contentKey = Key('content');
-const _black = Color(0xFF000000);
-const _pageColor = Color(0xFFF2F2F7);
 
 // The card at rest in the iPad's portrait window.
 const _card = Rect.fromLTWH(127, 275, 580, 660);
-
-const _window = Size(834, 1210);
-
-void _tablet(WidgetTester tester) {
-  tester.view.physicalSize = _window * 2;
-  tester.view.devicePixelRatio = 2;
-  tester.view.padding = const FakeViewPadding(top: 32 * 2, bottom: 20 * 2);
-  tester.view.viewPadding = const FakeViewPadding(top: 32 * 2, bottom: 20 * 2);
-  tester.view.display.size = _window * 2;
-  tester.view.display.devicePixelRatio = 2;
-  addTearDown(tester.view.reset);
-  addTearDown(tester.view.display.reset);
-}
-
-Widget _content(BuildContext context) =>
-    const SizedBox.expand(key: _contentKey, child: Text('sheet'));
 
 Future<void> _present(
   WidgetTester tester, {
@@ -41,63 +23,24 @@ Future<void> _present(
 }) async {
   await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(
-    WidgetsApp(
-      color: _black,
-      pageRouteBuilder: <T>(settings, builder) =>
-          GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, child) => GlassTestScope(
-        keyboardReader: keyboard,
-        child: child!,
-      ),
-      home: Builder(
-        builder: (context) => ColoredBox(
-          color: _pageColor,
-          child: Column(
-            children: [
-              const SizedBox(height: 80),
-              GestureDetector(
-                onTap: () => unawaited(
-                  showGlassSheet<String>(
-                    context,
-                    builder: _content,
-                    sizing: GlassSheetSizing.form,
-                    controller: controller,
-                  ).then((value) => onResult?.call(value)),
-                ),
-                child: const Text('present'),
-              ),
-            ],
-          ),
-        ),
+    GlassTestApp(
+      keyboardReader: keyboard,
+      home: sheetOpener(
+        (context) => showGlassSheet<String>(
+          context,
+          builder: sheetContent,
+          sizing: GlassSheetSizing.form,
+          controller: controller,
+        ).then((value) => onResult?.call(value)),
       ),
     ),
   );
   await tester.tap(find.text('present'));
 }
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(_frame);
-  }
-}
-
-Rect _sheet(WidgetTester tester) => tester.getRect(find.byKey(_contentKey));
-
-double _dim(WidgetTester tester) => tester
-    .widget<MotionTransition>(
-      find.byWidgetPredicate(
-        (w) =>
-            w is MotionTransition &&
-            w.child is ColoredBox &&
-            (w.child! as ColoredBox).color == _black,
-      ),
-    )
-    .opacity!
-    .value;
-
 void _atRest(WidgetTester tester, Rect rest, {String? reason}) {
-  expect(_sheet(tester), rectMoreOrLessEquals(rest, epsilon: 0.01));
-  expect(_dim(tester), moreOrLessEquals(0.2, epsilon: 1e-4), reason: reason);
+  expect(sheetRect(tester), rectMoreOrLessEquals(rest, epsilon: 0.01));
+  expect(pageDim(tester), moreOrLessEquals(0.2, epsilon: 1e-4), reason: reason);
 }
 
 // A finger down where the card is drawn that moves [distance] points down at
@@ -114,11 +57,11 @@ Future<void> _swipe(
   final finger = await tester.createGesture();
   var time = Duration.zero;
   var moved = 0.0;
-  final top = _sheet(tester).top;
-  await finger.down(_sheet(tester).center, timeStamp: time);
+  final top = sheetRect(tester).top;
+  await finger.down(sheetRect(tester).center, timeStamp: time);
   await tester.pump(_frame);
   expect(
-    _sheet(tester).top,
+    sheetRect(tester).top,
     lessThanOrEqualTo(top + 1e-6),
     reason: 'a touch does not take the card back down',
   );
@@ -150,8 +93,9 @@ Future<List<List<double>>> _open(WidgetTester tester, Rect rest) async {
   for (var i = 0; i < 40; i++) {
     await tester.pump(_frame);
     rows.add([
-      (_sheet(tester).top - rest.top) / (_window.height - rest.top),
-      _dim(tester),
+      (sheetRect(tester).top - rest.top) /
+          (GlassTestWindows.iPadPro11.size.height - rest.top),
+      pageDim(tester),
     ]);
   }
   return rows;
@@ -187,25 +131,25 @@ void main() {
   testWidgets('a swipe on the card while it opens, short of a dismissal, '
       'leaves it to finish its open: it rests in its frame with the full '
       'dim', (tester) async {
-    _tablet(tester);
+    GlassTestWindows.iPadPro11.apply(tester);
     String? result = 'pending';
     await _present(tester, onResult: (value) => result = value);
     for (var i = 0; i < 6; i++) {
       await tester.pump(_frame);
     }
-    expect(_sheet(tester).top, greaterThan(_card.top + 100));
+    expect(sheetRect(tester).top, greaterThan(_card.top + 100));
     await _swipe(tester);
-    await _settle(tester);
+    await tester.settleMotion(step: _frame);
     _atRest(tester, _card);
     expect(result, 'pending');
   });
 
   testWidgets('a card a finger holds while its window shrinks takes its new '
       'frame once the finger lifts', (tester) async {
-    _tablet(tester);
+    GlassTestWindows.iPadPro11.apply(tester);
     String? result = 'pending';
     await _present(tester, onResult: (value) => result = value);
-    await _settle(tester);
+    await tester.settleMotion(step: _frame);
     // A 700 point window leaves the card the 636 points between its 32
     // point margins.
     await _swipe(
@@ -216,7 +160,7 @@ void main() {
         await tester.pump(_frame);
       },
     );
-    await _settle(tester);
+    await tester.settleMotion(step: _frame);
     _atRest(tester, const Rect.fromLTWH(127, 32, 580, 636));
     expect(result, 'pending');
   });
@@ -224,14 +168,14 @@ void main() {
   testWidgets('a card presented while a keyboard UIKit announces moves opens '
       'on the path of any open, from below the window to its frame above '
       'the keyboard', (tester) async {
-    _tablet(tester);
+    GlassTestWindows.iPadPro11.apply(tester);
     await _present(tester);
     final plain = await _open(tester, _card);
     final keyboard = GlassTestKeyboard();
     keyboard.announce(_announced);
     await _present(tester, keyboard: keyboard);
     final raised = await _open(tester, _raised);
-    await _settle(tester);
+    await tester.settleMotion(step: _frame);
     _atRest(tester, _raised);
     for (var i = 0; i < plain.length; i++) {
       expect(
@@ -249,13 +193,13 @@ void main() {
 
   testWidgets('a layout that moves no keyboard leaves a card rising on an '
       'announced keyboard on its course', (tester) async {
-    _tablet(tester);
+    GlassTestWindows.iPadPro11.apply(tester);
     Future<List<double>> rise({required bool invalidates}) async {
       final keyboard = GlassTestKeyboard();
       final controller = GlassSheetController();
       addTearDown(controller.dispose);
       await _present(tester, keyboard: keyboard, controller: controller);
-      await _settle(tester);
+      await tester.settleMotion(step: _frame);
       keyboard.announce(_announced);
       await tester.pump();
       await tester.pump(_frame);
@@ -263,7 +207,7 @@ void main() {
       final tops = <double>[];
       for (var i = 0; i < 30; i++) {
         await tester.pump(_frame);
-        tops.add(_sheet(tester).top);
+        tops.add(sheetRect(tester).top);
       }
       return tops;
     }

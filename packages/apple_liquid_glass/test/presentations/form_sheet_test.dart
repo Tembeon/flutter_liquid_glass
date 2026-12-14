@@ -2,7 +2,6 @@
 // form sizing is the page sheet, and on an iPad Pro 11 inch in portrait,
 // where it is the card. The sheet's one view keeps these frames or declares
 // each difference against them.
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -12,10 +11,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support.dart';
+
+// The tables are frames of a 60 Hz clock: every pump steps one, the settles
+// too, or the frames fall at other times of the motion.
 const _frame = Duration(microseconds: 16667);
-const _contentKey = Key('content');
-const _black = Color(0xFF000000);
-const _pageColor = Color(0xFFF2F2F7);
 
 // The card at rest in the iPad's portrait window.
 const _card = Rect.fromLTWH(127, 275, 580, 660);
@@ -23,32 +23,9 @@ const _card = Rect.fromLTWH(127, 275, 580, 660);
 // The form sizing's page sheet at rest on the phone.
 const _phoneRest = Rect.fromLTRB(0, 62, 402, 874);
 
-void _phone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  tester.view.viewPadding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  addTearDown(tester.view.reset);
-}
-
-void _tablet(WidgetTester tester) {
-  const size = Size(834, 1210);
-  tester.view.physicalSize = size * 2;
-  tester.view.devicePixelRatio = 2;
-  tester.view.padding = const FakeViewPadding(top: 32 * 2, bottom: 20 * 2);
-  tester.view.viewPadding = const FakeViewPadding(top: 32 * 2, bottom: 20 * 2);
-  tester.view.display.size = size * 2;
-  tester.view.display.devicePixelRatio = 2;
-  addTearDown(tester.view.reset);
-  addTearDown(tester.view.display.reset);
-}
-
-Widget _content(BuildContext context) =>
-    const SizedBox.expand(key: _contentKey, child: Text('sheet'));
-
 Future<void> _present(
   WidgetTester tester, {
-  WidgetBuilder builder = _content,
+  WidgetBuilder builder = sheetContent,
   bool isDismissible = true,
   bool reduceMotion = false,
   GlassSheetStyle? style,
@@ -57,36 +34,17 @@ Future<void> _present(
 }) async {
   await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(
-    WidgetsApp(
-      color: _black,
-      pageRouteBuilder: <T>(settings, builder) =>
-          GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, child) => GlassTestScope(
-        traits: GlassTraitsOverrideData(reduceMotion: reduceMotion),
-        child: child!,
-      ),
-      home: Builder(
-        builder: (context) => ColoredBox(
-          color: _pageColor,
-          child: Column(
-            children: [
-              const SizedBox(height: 80),
-              GestureDetector(
-                onTap: () => unawaited(
-                  showGlassSheet<String>(
-                    context,
-                    builder: builder,
-                    sizing: GlassSheetSizing.form,
-                    isDismissible: isDismissible,
-                    style: style,
-                    onDismissAttempt: onDismissAttempt,
-                  ).then((value) => onResult?.call(value)),
-                ),
-                child: const Text('present'),
-              ),
-            ],
-          ),
-        ),
+    GlassTestApp(
+      traits: GlassTraitsOverrideData(reduceMotion: reduceMotion),
+      home: sheetOpener(
+        (context) => showGlassSheet<String>(
+          context,
+          builder: builder,
+          sizing: GlassSheetSizing.form,
+          isDismissible: isDismissible,
+          style: style,
+          onDismissAttempt: onDismissAttempt,
+        ).then((value) => onResult?.call(value)),
       ),
     ),
   );
@@ -96,7 +54,7 @@ Future<void> _present(
 
 Future<void> _presentAtRest(
   WidgetTester tester, {
-  WidgetBuilder builder = _content,
+  WidgetBuilder builder = sheetContent,
   bool isDismissible = true,
   GlassSheetStyle? style,
   VoidCallback? onDismissAttempt,
@@ -111,37 +69,17 @@ Future<void> _presentAtRest(
     onDismissAttempt: onDismissAttempt,
     onResult: onResult,
   );
-  await _settle(tester);
-  expect(_sheet(tester), rectMoreOrLessEquals(rest, epsilon: 1e-6));
+  await tester.settleMotion(step: _frame);
+  expect(sheetRect(tester), rectMoreOrLessEquals(rest, epsilon: 1e-6));
 }
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(_frame);
-  }
-}
-
-bool get _shown => find.byKey(_contentKey).evaluate().isNotEmpty;
-
-Rect _sheet(WidgetTester tester) => tester.getRect(find.byKey(_contentKey));
-
-double _dim(WidgetTester tester) => tester
-    .widget<MotionTransition>(
-      find.byWidgetPredicate(
-        (w) =>
-            w is MotionTransition &&
-            w.child is ColoredBox &&
-            (w.child! as ColoredBox).color == _black,
-      ),
-    )
-    .opacity!
-    .value;
+bool get _shown => find.byKey(sheetContentKey).evaluate().isNotEmpty;
 
 // Whether a touch just inside the page's top edge, above every sheet,
 // reaches the page.
 bool _reachesPage(WidgetTester tester) {
   final finder = find.byWidgetPredicate(
-    (w) => w is ColoredBox && w.color == _pageColor,
+    (w) => w is ColoredBox && w.color == sheetPageColor,
   );
   final page = tester.renderObject(finder);
   final rect = tester.getRect(finder);
@@ -152,13 +90,13 @@ bool _reachesPage(WidgetTester tester) {
 }
 
 List<double> _cardRow(WidgetTester tester) => [
-  _sheet(tester).top,
-  _dim(tester),
+  sheetRect(tester).top,
+  pageDim(tester),
 ];
 
 List<double> _phoneRow(WidgetTester tester) {
-  final sheet = _sheet(tester);
-  return [sheet.top, sheet.left, _dim(tester)];
+  final sheet = sheetRect(tester);
+  return [sheet.top, sheet.left, pageDim(tester)];
 }
 
 // The rows after each frame until [done] holds after one; [each] checks
@@ -180,18 +118,18 @@ Future<List<List<double>>> _frames(
 }
 
 bool _rests(WidgetTester tester, Rect rest) =>
-    (_sheet(tester).top - rest.top).abs() < 1e-3 &&
-    (_dim(tester) - 0.2).abs() < 1e-6;
+    (sheetRect(tester).top - rest.top).abs() < 1e-3 &&
+    (pageDim(tester) - 0.2).abs() < 1e-6;
 
 bool _cardRests(WidgetTester tester) => _rests(tester, _card);
 
 void _atRest(WidgetTester tester) {
-  expect(_sheet(tester), rectMoreOrLessEquals(_card, epsilon: 1e-6));
-  expect(_dim(tester), moreOrLessEquals(0.2, epsilon: 1e-9));
+  expect(sheetRect(tester), rectMoreOrLessEquals(_card, epsilon: 1e-6));
+  expect(pageDim(tester), moreOrLessEquals(0.2, epsilon: 1e-9));
 }
 
 void _cardInPlace(WidgetTester tester) {
-  final sheet = _sheet(tester);
+  final sheet = sheetRect(tester);
   expect(sheet.left, moreOrLessEquals(_card.left, epsilon: 1e-6));
   expect(sheet.width, moreOrLessEquals(_card.width, epsilon: 1e-6));
   expect(sheet.height, moreOrLessEquals(_card.height, epsilon: 1e-6));
@@ -254,7 +192,7 @@ Future<void> _flick(WidgetTester tester, double speed) =>
 // The radius of each corner of the clip the card's content draws in: the
 // clip layer as wide as the card.
 List<double> _corners(WidgetTester tester) {
-  final width = _sheet(tester).width;
+  final width = sheetRect(tester).width;
   final clip = tester.layers
       .whereType<ClipRSuperellipseLayer>()
       .map((layer) => layer.clipRSuperellipse!)
@@ -518,7 +456,7 @@ void main() {
       'to the last before the exit, the page reached from the exit on', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await _present(tester);
     void modal() => expect(_reachesPage(tester), isFalse);
     final open = await _frames(
@@ -528,9 +466,9 @@ void main() {
       each: modal,
     );
     _expectFrames(open, _phoneOpen, decimals: [2, 2, 4], reason: 'open');
-    expect(_sheet(tester), rectMoreOrLessEquals(_phoneRest, epsilon: 1e-6));
+    expect(sheetRect(tester), rectMoreOrLessEquals(_phoneRest, epsilon: 1e-6));
     modal();
-    Navigator.of(tester.element(find.byKey(_contentKey))).pop();
+    Navigator.of(tester.element(find.byKey(sheetContentKey))).pop();
     final reached = <bool>[];
     final close = await _frames(
       tester,
@@ -547,7 +485,7 @@ void main() {
       'never sideways, and dims with its progress; it keeps every touch from '
       'the page from the first frame of the open to the last before the '
       'exit, and the page is reached from the exit on', (tester) async {
-    _tablet(tester);
+    GlassTestWindows.iPadPro11.apply(tester);
     await _present(tester);
     void modal() {
       _cardInPlace(tester);
@@ -562,7 +500,7 @@ void main() {
     );
     _expectFrames(open, _cardOpen, decimals: [2, 4], reason: 'open');
     modal();
-    Navigator.of(tester.element(find.byKey(_contentKey))).pop();
+    Navigator.of(tester.element(find.byKey(sheetContentKey))).pop();
     final reached = <bool>[];
     final close = await _frames(
       tester,
@@ -581,7 +519,7 @@ void main() {
   testWidgets('a finger dragging the card moves nothing: each frame of the '
       'drag shows it at rest, and a release short of both thresholds leaves '
       'it there', (tester) async {
-    _tablet(tester);
+    GlassTestWindows.iPadPro11.apply(tester);
     String? result = 'pending';
     await _presentAtRest(tester, onResult: (value) => result = value);
     await _drag(tester, 300, speed: 900, each: () => _atRest(tester));
@@ -595,7 +533,7 @@ void main() {
   testWidgets('a release dismisses from 1000 pt/s down or 450 points down past '
       "the slop, each on its own, and the card leaves on the close's frames, "
       'from rest speed', (tester) async {
-    _tablet(tester);
+    GlassTestWindows.iPadPro11.apply(tester);
     const slop = 10.0;
     for (final (name, drag, leaves)
         in <(String, Future<void> Function(), bool)>[
@@ -612,7 +550,7 @@ void main() {
       await _presentAtRest(tester, onResult: (value) => result = value);
       await drag();
       if (!leaves) {
-        await _settle(tester);
+        await tester.settleMotion(step: _frame);
         _atRest(tester);
         expect(result, 'pending', reason: name);
         continue;
@@ -638,7 +576,7 @@ void main() {
 
   testWidgets('isDismissible false refuses a fast release, a long one and a '
       'tap on the dim, each calling onDismissAttempt', (tester) async {
-    _tablet(tester);
+    GlassTestWindows.iPadPro11.apply(tester);
     var attempts = 0;
     String? result = 'pending';
     await _presentAtRest(
@@ -669,7 +607,7 @@ void main() {
   testWidgets("a keyboard raises the card's centre to half the keyboard's top "
       'in the frame its inset moves, no higher than the margin, and the '
       'content reads the part of it over the card', (tester) async {
-    _tablet(tester);
+    GlassTestWindows.iPadPro11.apply(tester);
     late double keyboard;
     late EdgeInsets insets;
     await _presentAtRest(
@@ -677,7 +615,7 @@ void main() {
       builder: (context) {
         keyboard = GlassKeyboard.heightOf(context);
         insets = MediaQuery.viewInsetsOf(context);
-        return _content(context);
+        return sheetContent(context);
       },
     );
     for (final [inset, top, covered] in const <List<double>>[
@@ -699,7 +637,7 @@ void main() {
       await tester.pump(_frame);
       final reason = 'keyboard $inset';
       expect(
-        _sheet(tester).top,
+        sheetRect(tester).top,
         moreOrLessEquals(top, epsilon: 1e-6),
         reason: reason,
       );
@@ -715,7 +653,7 @@ void main() {
 
   testWidgets("the card's corners are 32 points, or the style's "
       'cornerRadius', (tester) async {
-    _tablet(tester);
+    GlassTestWindows.iPadPro11.apply(tester);
     for (final (style, radius) in const [
       (null, 32.0),
       (GlassSheetStyle(cornerRadius: 20), 20.0),
@@ -728,7 +666,7 @@ void main() {
   testWidgets("the card's content lays out in a compact width at the card's "
       'size, with no safe area of its own, also on a card wide enough to '
       'read a regular width by itself', (tester) async {
-    _tablet(tester);
+    GlassTestWindows.iPadPro11.apply(tester);
     for (final (style, rest) in const [
       (null, _card),
       (
@@ -745,7 +683,7 @@ void main() {
         builder: (context) {
           environment = GlassEnvironment.of(context);
           media = MediaQuery.of(context);
-          return _content(context);
+          return sheetContent(context);
         },
       );
       final page = GlassEnvironment.of(tester.element(find.text('present')));
@@ -762,12 +700,12 @@ void main() {
 
   testWidgets("predictive back holds the card at the gesture's progress, "
       'closes it on commit and puts it back on cancel', (tester) async {
-    _tablet(tester);
+    GlassTestWindows.iPadPro11.apply(tester);
     for (final commits in [true, false]) {
       String? result = 'pending';
       await _presentAtRest(tester, onResult: (value) => result = value);
       final navigator = Navigator.of(
-        tester.element(find.byKey(_contentKey)),
+        tester.element(find.byKey(sheetContentKey)),
       );
       await _backGesture(tester, 'startBackGesture');
       await tester.pump(_frame);
@@ -779,11 +717,11 @@ void main() {
         );
         await tester.pump(_frame);
         expect(
-          _sheet(tester).top,
+          sheetRect(tester).top,
           moreOrLessEquals(_card.top + progress * 935, epsilon: 1e-6),
         );
         expect(
-          _dim(tester),
+          pageDim(tester),
           moreOrLessEquals(0.2 * (1 - progress), epsilon: 1e-9),
         );
         _cardInPlace(tester);
@@ -814,14 +752,14 @@ void main() {
 
   testWidgets('under Reduce Motion the card opens and closes on the same '
       'frames', (tester) async {
-    _tablet(tester);
+    GlassTestWindows.iPadPro11.apply(tester);
     late bool reduced;
     await _present(
       tester,
       reduceMotion: true,
       builder: (context) {
         reduced = GlassTraits.of(context).reduceMotion;
-        return _content(context);
+        return sheetContent(context);
       },
     );
     final open = await _frames(
@@ -832,7 +770,7 @@ void main() {
     );
     expect(reduced, isTrue);
     _expectFrames(open, _cardOpen, decimals: [2, 4], reason: 'reduced open');
-    Navigator.of(tester.element(find.byKey(_contentKey))).pop();
+    Navigator.of(tester.element(find.byKey(sheetContentKey))).pop();
     final close = await _frames(
       tester,
       () => _cardRow(tester),

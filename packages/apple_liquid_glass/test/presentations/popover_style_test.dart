@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -10,7 +11,7 @@ void main() {
   testWidgets("the popover's glass takes the style's background", (
     tester,
   ) async {
-    phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final opener = FocusNode(debugLabel: 'opener');
     addTearDown(opener.dispose);
@@ -24,7 +25,7 @@ void main() {
         builder: (context) => const SizedBox(width: 200, height: 80),
       ),
     );
-    await settle(tester);
+    await tester.settleMotion();
     final glass = tester
         .widgetList<GlassSurface>(find.byType(GlassSurface))
         .where((surface) => surface.role == GlassRole.panel)
