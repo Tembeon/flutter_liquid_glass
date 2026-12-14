@@ -1,10 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/kinesis/testing.dart';
-import 'package:apple_liquid_glass/src/motions/glass_press.dart';
 import 'package:apple_liquid_glass/src/motions/slider_motion.dart';
 import 'package:apple_liquid_glass/src/motions/small_lens.dart';
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/onset.dart';
@@ -74,27 +72,6 @@ _slider(
   return (drag: rms(drag), n: drag.length);
 }
 
-/// The time after a step's start at which [value] of the step is first
-/// reached, found by bisection over the first [span] seconds.
-double _solveStart(
-  double Function(double dt) value,
-  double target,
-  double span,
-) {
-  var lo = 0.0;
-  var hi = span;
-  final rising = value(span) > value(0);
-  for (var i = 0; i < 60; i++) {
-    final mid = (lo + hi) / 2;
-    if ((value(mid) < target) == rising) {
-      lo = mid;
-    } else {
-      hi = mid;
-    }
-  }
-  return lo;
-}
-
 /// The lens of [file] against the small lens model: lift progress and
 /// size, with the lift and landing starts solved from the first moving
 /// frames because the simulator delivers touches 16 to 45 ms late.
@@ -103,21 +80,21 @@ double _solveStart(
   final frames = trace.track('lens');
   final lifting = frames.indexWhere((f) => f.opt('lpp')! > 0.5);
   final first = frames[lifting];
-  final liftDt = _solveStart(
+  final liftDt = timeToReach(
     (dt) {
       final lens = _lens();
       lens.lift(0);
       return lens.progress(dt);
     },
     first.opt('lpp')!,
-    0.1,
+    span: 0.1,
   );
   final liftAt = first.t - liftDt;
   final landing = frames.indexWhere(
     (f) => f.t > liftAt + 0.5 && f.opt('lpp')! < 0.999,
   );
   final drop = frames[landing];
-  final landDt = _solveStart(
+  final landDt = timeToReach(
     (dt) {
       final lens = _lens();
       lens.lift(-5);
@@ -126,7 +103,7 @@ double _solveStart(
       return lens.progress(dt);
     },
     drop.opt('lpp')!,
-    0.1,
+    span: 0.1,
   );
   final landAt = drop.t - landDt;
   final lens = _lens();
@@ -159,107 +136,6 @@ SmallLens _lens() => SmallLens(
   liftedSize: GlassSliderMetrics.ios.liftedThumbSize,
   clock: ManualMotionClock(frameRate: 60),
 );
-
-/// The lift scale of the button in [file] against the model, with the
-/// press and release starts solved from the first moving frames because
-/// the simulator delivers touches 16 to 45 ms late; `releaseLag` is the
-/// model's release stamp, which the model takes up
-/// [GlassPress.touchDelay] later, minus the recorded one.
-({double press, double release, double peak, double releaseLag}) _buttonReplay(
-  String file,
-  Size size,
-) {
-  final trace = Trace.load('$_dir/$file');
-  final rows = trace.layer('0.0');
-  final up = trace.touches.lastWhere((t) => t.phase == TraceTouch.ended).t;
-  final center = Offset(size.width / 2, size.height / 2);
-  final moving = rows.indexWhere(
-    (f) => f.t > trace.touches.first.t - 0.02 && f.sx > 1.0005,
-  );
-  final first = rows[moving];
-  final pressDt = _solveStart(
-    (dt) {
-      final m = GlassPress(size: size);
-      m.pointerDown(0, center);
-      m.advance(dt);
-      return m.scale;
-    },
-    first.sx,
-    0.1,
-  );
-  final plateau = rows.lastWhere((f) => f.t < up - 0.005).sx;
-  final dropping = rows.indexWhere(
-    (f) => f.t > up - 0.03 && f.sx < plateau - 0.002,
-  );
-  final drop = rows[dropping];
-  final releaseDt = _solveStart(
-    (dt) {
-      final m = GlassPress(size: size);
-      m.pointerDown(-5, center);
-      m.pointerUp(0, center);
-      m.advance(dt);
-      return m.scale;
-    },
-    drop.sx,
-    0.1,
-  );
-  final releaseAt = drop.t - releaseDt;
-  final m = GlassPress(size: size);
-  m.advance(first.t - pressDt - 0.1);
-  m.pointerDown(first.t - pressDt, center);
-  final press = <double>[];
-  final release = <double>[];
-  var released = false;
-  for (final f in rows.skip(moving)) {
-    if (!released && f.t >= releaseAt) {
-      m.pointerUp(releaseAt, center);
-      released = true;
-    }
-    if (f.t > releaseAt + 1.2) break;
-    m.advance(f.t);
-    (released ? release : press).add(m.scale - f.sx);
-  }
-  return (
-    press: rms(press),
-    release: rms(release),
-    peak: m.liftedScale - plateau,
-    releaseLag: releaseAt - up,
-  );
-}
-
-/// The lean of the 120 x 44 button while a finger drags 150 pixels off
-/// and back, against the model fed the recorded touches.
-({double lean, double stretch}) _leanReplay({bool device = false}) {
-  final trace = Trace.load(
-    '${device ? _deviceDir : _dir}/button-glass-120x44-drag-off-back.jsonl',
-  );
-  const size = Size(120, 44);
-  final origin = Offset((device ? _deviceControlX : _controlX) - 60, 400 - 22);
-  final m = GlassPress(size: size);
-  m.advance(trace.touches.first.t - 1);
-  final touches = trace.cursor();
-  final up = trace.touches.lastWhere((t) => t.phase == TraceTouch.ended).t;
-  final lean = <double>[];
-  final stretch = <double>[];
-  for (final f in trace.layer('0.0')) {
-    if (f.t < trace.touches.first.t + 0.3 || f.t > up) continue;
-    touches.until(f.t, (touch) {
-      final p = Offset(touch.x, touch.y) - origin;
-      switch (touch.phase) {
-        case TraceTouch.began:
-          m.pointerDown(touch.t, p);
-        case TraceTouch.ended:
-          m.pointerUp(touch.t, p);
-        case _:
-          m.pointerMove(touch.t, p);
-      }
-    });
-    m.advance(f.t);
-    lean.add(m.lean.dx - f.tx);
-    stretch.add((m.scaleX - m.scaleY) - (f.sx - f.sy));
-  }
-  return (lean: rms(lean), stretch: rms(stretch));
-}
 
 /// The track ends and height of the slider in [file] against the model.
 ({double left, double right, double height, int n}) _stretchReplay(
@@ -550,41 +426,6 @@ void main() {
       expect(drag.progress, lessThan(0.025));
       expect(drag.width, lessThan(0.35));
       expect(drag.height, lessThan(0.25));
-    });
-
-    test('glass buttons lift and land by their size', () {
-      for (final (file, size) in [
-        ('button-glass-44x44-hold800.jsonl', const Size(44, 44)),
-        ('button-glass-60x44-hold800.jsonl', const Size(60, 44)),
-        ('button-glass-120x44-hold800.jsonl', const Size(120, 44)),
-        ('button-glass-200x44-hold800.jsonl', const Size(200, 44)),
-        ('button-glass-300x44-hold800.jsonl', const Size(300, 44)),
-        ('button-glass-200x100-hold800.jsonl', const Size(200, 100)),
-        ('button-prominent-120x44-hold800.jsonl', const Size(120, 44)),
-      ]) {
-        final e = _buttonReplay(file, size);
-        expect(e.press, lessThan(3e-4), reason: '$file press');
-        expect(e.release, lessThan(3e-4), reason: '$file release');
-        expect(e.peak.abs(), lessThan(1e-4), reason: '$file lifted scale');
-        expect(
-          (e.releaseLag + GlassPress.touchDelay).abs(),
-          lessThan(0.02),
-          reason: '$file release',
-        );
-      }
-    });
-
-    test('a glass button leans after a finger that drags off', () {
-      // The flex takes up each touch GlassPress.touchDelay
-      // after its stamp, as UIKit's does: the device lean halves (0.065 to
-      // 0.026 pt rms) and the stretch, against the touches taken up at
-      // once, grows from 0.0015 / 0.0016 to 0.0024 / 0.0026.
-      final e = _leanReplay();
-      expect(e.lean, lessThan(0.05));
-      expect(e.stretch, lessThan(0.003));
-      final d = _leanReplay(device: true);
-      expect(d.lean, lessThan(0.05));
-      expect(d.stretch, lessThan(0.003));
     });
 
     test('the fill runs out to the track ends like the device', () {
