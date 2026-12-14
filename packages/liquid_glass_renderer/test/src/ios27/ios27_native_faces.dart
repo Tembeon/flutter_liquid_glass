@@ -1,3 +1,4 @@
+import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/ios27/ios27_looks.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
@@ -6,8 +7,36 @@ import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../shared.dart';
+
 const nativeFaceKey = ValueKey('face');
 const nativeFaceView = Size(260, 190);
+
+/// How far a channel of the face glass draws may stand from the native one.
+const nativeFaceTolerance = 2;
+
+/// The red, green and blue at the centre of the [nativeFaceKey] boundary.
+Future<List<int>> nativeFaceCentre(WidgetTester tester) async {
+  final image = await boundaryImage(tester, find.byKey(nativeFaceKey));
+  final (:r, :g, :b, a: _) = image.rgbaAt(image.width ~/ 2, image.height ~/ 2);
+  return [r, g, b];
+}
+
+/// The native face [nativeFaces] holds for these values.
+Color nativeFaceOf(
+  Brightness brightness,
+  Size size,
+  double slider,
+  Color page,
+) => nativeFaces
+    .singleWhere(
+      (face) =>
+          face.$1 == brightness &&
+          face.$2 == size &&
+          face.$3 == slider &&
+          face.$4 == page,
+    )
+    .$5;
 
 // The face of native iOS 27 glass at its center over a plain color:
 // captures of `glassEffect` and `.buttonStyle(.glass)` on the iOS 27

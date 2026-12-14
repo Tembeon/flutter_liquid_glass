@@ -1,4 +1,3 @@
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/src/ios27/ios27_looks.dart';
 import 'package:liquid_glass_renderer/src/ios27/ios27_recipe.dart';
@@ -15,10 +14,7 @@ import 'ios27_native_faces.dart';
 void main() {
   testWidgets('glass over a plain color shows the face native glass of its '
       'size shows', (tester) async {
-    tester.view
-      ..physicalSize = nativeFaceView
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useView(tester, nativeFaceView);
     final off = <String>[];
     for (final (brightness, size, slider, page, native, tint)
         in nativeFaceCases) {
@@ -26,25 +22,14 @@ void main() {
         nativeFaceScene(brightness, size, slider, page, tint: tint),
       );
       await tester.pump();
-      final boundary = tester.renderObject<RenderRepaintBoundary>(
-        find.byKey(nativeFaceKey),
-      );
-      final image = (await tester.runAsync(boundary.toImage))!;
-      final bytes = (await tester.runAsync(image.toByteData))!;
-      image.dispose();
-      final rgba = bytes.buffer.asUint8List();
-      final at =
-          ((nativeFaceView.height ~/ 2) * nativeFaceView.width.toInt() +
-              nativeFaceView.width ~/ 2) *
-          4;
-      final drawn = [rgba[at], rgba[at + 1], rgba[at + 2]];
+      final drawn = await nativeFaceCentre(tester);
       final wanted = [
         (native.r * 255).round(),
         (native.g * 255).round(),
         (native.b * 255).round(),
       ];
       for (var channel = 0; channel < 3; channel++) {
-        if ((drawn[channel] - wanted[channel]).abs() > 2) {
+        if ((drawn[channel] - wanted[channel]).abs() > nativeFaceTolerance) {
           off.add(
             '${brightness?.name ?? 'clear'} ${size.height} pt at slider '
             '$slider over $page under $tint: drew $drawn, native $wanted',
@@ -60,10 +45,7 @@ void main() {
   testWidgets('Increase Contrast reaches the face glass draws', (
     tester,
   ) async {
-    tester.view
-      ..physicalSize = nativeFaceView
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useView(tester, nativeFaceView);
     const black = Color(0xFF000000);
     Future<List<int>> centre(
       GlassOptics settings,
@@ -73,19 +55,9 @@ void main() {
         nativeFaceGlass(settings, appearance, nativeControl, black),
       );
       await tester.pump();
-      final boundary = tester.renderObject<RenderRepaintBoundary>(
-        find.byKey(nativeFaceKey),
-      );
-      final image = (await tester.runAsync(boundary.toImage))!;
-      final bytes = (await tester.runAsync(image.toByteData))!;
-      image.dispose();
-      final rgba = bytes.buffer.asUint8List();
-      final at =
-          ((nativeFaceView.height ~/ 2) * nativeFaceView.width.toInt() +
-              nativeFaceView.width ~/ 2) *
-          4;
+      final drawn = await nativeFaceCentre(tester);
       await tester.pumpWidget(const SizedBox());
-      return [rgba[at], rgba[at + 1], rgba[at + 2]];
+      return drawn;
     }
 
     for (final (variant, brightness) in [
@@ -147,31 +119,29 @@ void main() {
   testWidgets('a shape that grows takes the face of its new size', (
     tester,
   ) async {
-    tester.view
-      ..physicalSize = nativeFaceView
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useView(tester, nativeFaceView);
+    const white = Color(0xFFFFFFFF);
     Future<int> face(Size size) async {
       await tester.pumpWidget(
-        nativeFaceScene(Brightness.dark, size, 0, const Color(0xFFFFFFFF)),
+        nativeFaceScene(Brightness.dark, size, 0, white),
       );
       await tester.pump();
-      final boundary = tester.renderObject<RenderRepaintBoundary>(
-        find.byKey(nativeFaceKey),
-      );
-      final image = (await tester.runAsync(boundary.toImage))!;
-      final bytes = (await tester.runAsync(image.toByteData))!;
-      image.dispose();
-      return bytes.buffer.asUint8List()[((nativeFaceView.height ~/ 2) *
-                  nativeFaceView.width.toInt() +
-              nativeFaceView.width ~/ 2) *
-          4];
+      return (await nativeFaceCentre(tester)).first;
     }
 
-    expect(await face(nativeControl), closeTo(0xB9, 2));
-    expect(await face(nativePanel), closeTo(0x92, 2));
-    expect(await face(nativeToolbar), closeTo(0x9C, 2));
-    expect(await face(nativeControl), closeTo(0xB9, 2));
+    for (final size in [
+      nativeControl,
+      nativePanel,
+      nativeToolbar,
+      nativeControl,
+    ]) {
+      final native = nativeFaceOf(Brightness.dark, size, 0, white);
+      expect(
+        await face(size),
+        closeTo((native.r * 255).round(), nativeFaceTolerance),
+        reason: '$size',
+      );
+    }
   }, skip: skipProperGlassTests);
 
   test('glass up to 64 points and from 160 points wears one model each', () {

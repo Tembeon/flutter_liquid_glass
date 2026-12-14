@@ -13,6 +13,7 @@ import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'gpu_test_helpers.dart';
 import 'shared.dart';
 
 const _key = ValueKey('corner');
@@ -21,14 +22,8 @@ const _radius = 16.0;
 const _pixelRatio = 2.0;
 const _view = Size(210, 150);
 
-double _boxDistance(double x, double y) {
-  final qx = (x - _box.center.dx).abs() - _box.width / 2 + _radius;
-  final qy = (y - _box.center.dy).abs() - _box.height / 2 + _radius;
-  final outside = math.sqrt(
-    math.pow(math.max(qx, 0), 2) + math.pow(math.max(qy, 0), 2),
-  );
-  return outside + math.min(math.max(qx, qy), 0) - _radius;
-}
+double _boxDistance(double x, double y) =>
+    roundedBoxDistance(Offset(x, y) - _box.center, _box.size, _radius);
 
 // The field of [_box] as an owner that fuses rounded boxes builds it: the
 // exact distance, and a gradient that turns on a corner of [opticalRadius].

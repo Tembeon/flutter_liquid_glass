@@ -1,12 +1,14 @@
 import 'dart:math';
 import 'dart:typed_data';
-import 'dart:ui' show Path;
+import 'dart:ui' show Path, Size;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_field.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
+
+import 'gpu_test_helpers.dart';
 
 const _rectangle = RawShapeType.roundedRectangle;
 const _ellipse = RawShapeType.ellipse;
@@ -96,17 +98,9 @@ final class _Shape {
     final ly = i10 * dx + i11 * dy;
     final local = type == _ellipse
         ? _ellipseDistance(lx, ly, width / 2, height / 2)
-        : _roundedBoxDistance(lx, ly, width / 2, height / 2, radius);
+        : roundedBoxDistance(Offset(lx, ly), Size(width, height), radius);
     return local * distanceScale;
   }
-}
-
-double _roundedBoxDistance(double x, double y, double bx, double by, double r) {
-  final qx = x.abs() - bx + r;
-  final qy = y.abs() - by + r;
-  return min(max(qx, qy), 0) +
-      sqrt(pow(max(qx, 0), 2) + pow(max(qy, 0), 2)) -
-      r;
 }
 
 double _ellipseDistance(double x, double y, double rx, double ry) {

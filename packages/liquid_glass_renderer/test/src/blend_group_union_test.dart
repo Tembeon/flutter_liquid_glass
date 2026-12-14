@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show Size;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
@@ -45,13 +46,7 @@ class _Shape {
     if (type == RawShapeType.ellipse) {
       return math.sqrt(qx * qx + qy * qy) - width / 2;
     }
-    final r = math.min(radius, math.min(width, height) / 2);
-    final ox = qx - width / 2 + r;
-    final oy = qy - height / 2 + r;
-    final outside = math.sqrt(
-      math.pow(math.max(ox, 0), 2) + math.pow(math.max(oy, 0), 2),
-    );
-    return math.min(math.max(ox, oy), 0) + outside - r;
+    return roundedBoxDistance(Offset(qx, qy), Size(width, height), radius);
   }
 }
 

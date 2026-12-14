@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui' as ui;
+import 'dart:ui' show Size;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
@@ -332,14 +333,11 @@ void main() {
     var worst = 0.0;
     for (var y = 0; y < height; y += 3) {
       for (var x = 0; x < width; x += 3) {
-        final qx = (x + 0.5 - cx).abs() - w / 2 + r;
-        final qy = (y + 0.5 - cy).abs() - h / 2 + r;
-        final inward =
-            r -
-            math.min(math.max(qx, qy), 0) -
-            math.sqrt(
-              math.pow(math.max(qx, 0), 2) + math.pow(math.max(qy, 0), 2),
-            );
+        final inward = -roundedBoxDistance(
+          Offset(x + 0.5 - cx, y + 0.5 - cy),
+          const Size(w, h),
+          r,
+        );
         if (inward < 66) continue;
         final (depth, _, _, half) = atlas.pixel(x, y);
         worst = math.max(worst, (depth - inward).abs());
