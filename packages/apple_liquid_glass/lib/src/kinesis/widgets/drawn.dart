@@ -343,6 +343,8 @@ class MotionTransitionLayer() extends OffsetLayer {
   /// The blur sigma the layer adds innermost; zero adds none.
   double get blur => _blur;
 
+  bool get _inScene => engineLayer != null;
+
   @override
   void addToScene(ui.SceneBuilder builder) {
     // A transparent subtree shows nothing, as RenderOpacity paints nothing
@@ -455,3 +457,12 @@ int _alphaOf(double opacity) => ui.Color.getAlphaFromOpacity(opacity);
 // argument, and a constant equal to the native default is reported as
 // redundant, so it is not one.
 Clip get _roundedClip => Clip.antiAlias;
+
+/// What a test reads of a [MotionTransitionLayer] that its public API keeps
+/// to itself.
+@visibleForTesting
+extension MotionTransitionLayerScene on MotionTransitionLayer {
+  /// Whether the last scene the layer was asked into holds it: a
+  /// transparent layer leaves its subtree out, blur and all.
+  bool get debugInScene => _inScene;
+}

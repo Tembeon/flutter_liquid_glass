@@ -2,11 +2,14 @@ import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
+import 'package:apple_liquid_glass/src/kinesis/widgets/drawn.dart'
+    show MotionTransitionLayerScene;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures/described.dart';
+import 'fixtures/semantics.dart';
 
 class const _Counted() extends LeafRenderObjectWidget {
   @override
@@ -40,23 +43,7 @@ bool _addsTransform(MotionTransitionLayer layer) =>
     layer.total !=
     Matrix4.translationValues(layer.offset.dx, layer.offset.dy, 0);
 
-List<String> _labels(WidgetTester tester) {
-  final labels = <String>[];
-  bool visit(SemanticsNode node) {
-    labels.add(node.label);
-    node.visitChildren(visit);
-    return true;
-  }
-
-  final owner = tester.renderObject(find.byType(MotionTransition)).owner;
-  final root = owner?.semanticsOwner?.rootSemanticsNode;
-  if (root != null) visit(root);
-  return labels;
-}
-
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('moving values reach the layer without building, laying out '
       'or repainting the child', (tester) async {
     final offset = MotionValue(Offset.zero);
@@ -122,12 +109,10 @@ void main() {
         ),
       ),
     );
-    // ignore: invalid_use_of_protected_member
-    expect(_layer(tester).engineLayer, isNull);
+    expect(_layer(tester).debugInScene, isFalse);
     opacity.target = 0.5;
     await tester.pump();
-    // ignore: invalid_use_of_protected_member
-    expect(_layer(tester).engineLayer, isNotNull);
+    expect(_layer(tester).debugInScene, isTrue);
   });
 
   testWidgets('a height takes part in the layout at its presented value '
@@ -468,7 +453,7 @@ void main() {
         ),
       ),
     );
-    expect(_labels(tester), contains('faded'));
+    expect(semanticLabels(tester), contains('faded'));
     await tester.tapAt(const Offset(25, 25));
     expect(taps, 1);
 
@@ -478,9 +463,9 @@ void main() {
     withSpring(const Spring.response(0.3), () => opacity.target = 0);
     await tester.pump(const Duration(milliseconds: 16));
     expect(opacity.value, greaterThan(0));
-    expect(_labels(tester), contains('faded'));
+    expect(semanticLabels(tester), contains('faded'));
     await tester.pumpAndSettle();
-    expect(_labels(tester), isNot(contains('faded')));
+    expect(semanticLabels(tester), isNot(contains('faded')));
     await tester.tapAt(const Offset(25, 25));
     expect(taps, 1);
 
@@ -488,7 +473,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 16));
     await tester.pump(const Duration(milliseconds: 16));
     expect(opacity.value, lessThan(1));
-    expect(_labels(tester), contains('faded'));
+    expect(semanticLabels(tester), contains('faded'));
     await tester.tapAt(const Offset(25, 25));
     expect(taps, 2);
     debugOnRebuildDirtyWidget = null;
@@ -597,7 +582,7 @@ void main() {
         ),
       ),
     );
-    expect(_labels(tester), contains('faint'));
+    expect(semanticLabels(tester), contains('faint'));
     await tester.tapAt(const Offset(25, 25));
     expect(taps, 0);
     opacity.target = PressReach.minimumOpacity;
