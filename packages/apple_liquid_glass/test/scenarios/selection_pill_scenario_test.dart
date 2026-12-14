@@ -5,6 +5,7 @@
 // bars-on-public-islands plan.
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -122,7 +123,7 @@ class PlacedPillState() extends State<PlacedPill> {
 
 /// Where the pill's glass draws now: a flight or a move slides it in its
 /// frame.
-Rect _pill(WidgetTester tester) => islandBody(tester, 'pill')!;
+Rect _pill(WidgetTester tester) => islandOf(tester, 'pill')!.rect;
 
 void main() {
   testWidgets('the pill id under another chip: the glass flies from the old '
@@ -136,7 +137,7 @@ void main() {
     tester.state<ChipRowState>(find.byType(ChipRow)).select('videos');
     await tester.pump();
     expect(_pill(tester).center.dx, moreOrLessEquals(from.center.dx));
-    await pumpFrames(tester, 8);
+    await tester.pumpMotionFrames(8);
     final mid = _pill(tester).center.dx;
     expect(mid, greaterThan(from.center.dx + 20));
     expect(mid, lessThan(2.5 * _chipWidth - 20));
@@ -159,7 +160,7 @@ void main() {
     await tester.pump();
     tester.state<ChipRowState>(find.byType(ChipRow)).select('videos');
     await tester.pump();
-    await pumpFrames(tester, 8);
+    await tester.pumpMotionFrames(8);
     final label = contentOf(tester, 'videos').left;
     expect(label, greaterThan(20));
     expect(label, lessThan(2 * _chipWidth - 20));
@@ -177,7 +178,7 @@ void main() {
       tester.state<PlacedPillState>(find.byType(PlacedPill)).select(2);
       await tester.pump();
       expect(_pill(tester).left, moreOrLessEquals(0), reason: '$slides');
-      await pumpFrames(tester, 8);
+      await tester.pumpMotionFrames(8);
       expect(_pill(tester).left, greaterThan(20), reason: '$slides');
       expect(_pill(tester).left, lessThan(2 * _chipWidth - 20));
       await tester.pumpAndSettle();
@@ -197,7 +198,7 @@ void main() {
     });
     await tester.pump();
     expect(_pill(tester).left, moreOrLessEquals(0, epsilon: 0.5));
-    await pumpFrames(tester, 8);
+    await tester.pumpMotionFrames(8);
     final mid = _pill(tester).left;
     expect(mid, greaterThan(20));
     expect(mid, lessThan(2 * _chipWidth - 20));
@@ -214,7 +215,7 @@ void main() {
     });
     await tester.pump();
     expect(_pill(tester).left, moreOrLessEquals(0, epsilon: 0.5));
-    await pumpFrames(tester, 8);
+    await tester.pumpMotionFrames(8);
     expect(_pill(tester).left, greaterThan(20));
     expect(_pill(tester).left, lessThan(2 * _chipWidth - 20));
     await tester.pumpAndSettle();
@@ -229,7 +230,7 @@ void main() {
       tester.state<PlacedPillState>(find.byType(PlacedPill)).select(2);
     });
     await tester.pump();
-    await pumpFrames(tester, 8);
+    await tester.pumpMotionFrames(8);
     expect(_pill(tester).left, lessThan(2 * _chipWidth - 20));
   });
 }

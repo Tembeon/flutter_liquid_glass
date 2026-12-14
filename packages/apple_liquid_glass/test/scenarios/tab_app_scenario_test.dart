@@ -16,8 +16,7 @@ class const _TabApp({
     color: const Color(0xFF000000),
     pageRouteBuilder: <T>(settings, builder) =>
         GlassPageRoute<T>(builder: builder, settings: settings),
-    builder: (context, child) =>
-        GlassTestScope(child: child!),
+    builder: (context, child) => GlassTestScope(child: child!),
     home: GlassTabScaffold(
       restorationId: 'tabs',
       searchController: search,
@@ -67,9 +66,10 @@ bool _shows(String text) => find.text(text).evaluate().isNotEmpty;
 void main() {
   testWidgets('tabs keep their stacks through a back swipe, a reorder, the '
       'search tab and a restore by id', (tester) async {
-    tester.view.physicalSize = const Size(402, 874) * 3;
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    const GlassTestWindow(
+      'iPhone portrait, no safe area',
+      size: Size(402, 874),
+    ).apply(tester);
     final search = GlassSearchController();
     addTearDown(search.dispose);
     var order = ['Inbox', 'Plants', 'Settings'];

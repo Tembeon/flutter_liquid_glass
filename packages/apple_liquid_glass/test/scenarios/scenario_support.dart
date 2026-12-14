@@ -3,32 +3,17 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// One frame at 60 Hz.
-const scenarioFrame = Duration(milliseconds: 16);
-
-/// What an app puts at its root: a direction, the motion traits and a glass
-/// scope, the islands top left.
-Widget scenarioApp(
-  Widget child, {
-  bool reduceMotion = false,
-  GlassRenderer renderer = const FlatGlassRenderer(),
-}) => Directionality(
+/// What an app puts at its root: a direction, the motion traits and a flat
+/// glass scope, the islands top left.
+Widget scenarioApp(Widget child, {bool reduceMotion = false}) => Directionality(
   textDirection: TextDirection.ltr,
   child: MotionTraitsOverride(
     reduceMotion: reduceMotion,
-    child: GlassScope(
-      renderer: renderer,
+    child: GlassTestScope(
       child: Align(alignment: Alignment.topLeft, child: child),
     ),
   ),
 );
-
-/// Pumps [count] frames of [scenarioFrame].
-Future<void> pumpFrames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(scenarioFrame);
-  }
-}
 
 /// The content box an item draws, keyed `content-<id>`, where it paints
 /// now: a flight or a slide moves it at paint.
@@ -50,27 +35,12 @@ bool paintsContent(WidgetTester tester, String id) {
   return true;
 }
 
-/// The glass frame of island [id]'s own body, keyed by its id, while it
-/// draws one; its rect in the island's box, null where it fills the box.
-GlassFrame? islandFrame(WidgetTester tester, String id) =>
-    tester.probeGlassContainer().island(find.byKey(ValueKey(id)))?.frame;
-
-/// Where island [id]'s own body is placed now, globally, however opaque, or
-/// null while it has none.
-Rect? islandBody(WidgetTester tester, String id) =>
-    tester.probeGlassContainer().island(find.byKey(ValueKey(id)))?.rect;
+/// The body island [id], keyed by its id, draws of its own now, however
+/// opaque, or null while it draws none.
+GlassContainerBody? islandOf(WidgetTester tester, String id) =>
+    tester.probeGlassContainer().island(find.byKey(ValueKey(id)));
 
 /// The glass bodies a container draws itself rather than inside one of its
-/// islands, which show now: union bodies and islands leaving. Their rects
-/// are in the container's coordinates.
-List<GlassFrame> containerBodies(WidgetTester tester) => [
-  for (final body in tester.probeGlassContainer().shownByContainer) body.frame,
-];
-
-/// The rect of a container-drawn [frame], globally.
-Rect bodyRect(WidgetTester tester, GlassFrame frame) =>
-    frame.rect!.shift(tester.getRect(find.byType(GlassContainer)).topLeft);
-
-/// The larger of a frame's two scales.
-double swellOf(GlassFrame frame) =>
-    frame.scaleX > frame.scaleY ? frame.scaleX : frame.scaleY;
+/// islands, which show now: union bodies and islands leaving.
+List<GlassContainerBody> containerBodies(WidgetTester tester) =>
+    tester.probeGlassContainer().shownByContainer;

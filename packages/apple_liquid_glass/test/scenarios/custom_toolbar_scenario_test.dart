@@ -4,6 +4,7 @@
 // ranked list in the bars-on-public-islands plan.
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -80,31 +81,22 @@ CustomToolbarState _toolbar(WidgetTester tester) =>
 
 /// The capsule bodies left to right.
 List<Rect> _capsules(WidgetTester tester) =>
-    [for (final body in containerBodies(tester)) bodyRect(tester, body)]
+    [for (final body in containerBodies(tester)) body.rect]
       ..sort((a, b) => a.left.compareTo(b.left));
 
 /// The bodies the container builds that do not show now, as a union held
 /// for its stagger: what [containerBodies] leaves out.
-List<GlassFrame> _hiddenBodies(WidgetTester tester) => [
-  for (final element
-      in find
-          .descendant(
-            of: find.byType(GlassContainer),
-            matching: find.byType(GlassSurface),
-          )
-          .evaluate())
-    if (element.findAncestorWidgetOfExactType<GlassIsland>() == null)
-      if ((element.widget as GlassSurface).frame?.value case final frame?
-          when frame.opacity <= 0 && frame.rect != Rect.zero)
-        frame,
+List<GlassContainerBody> _hiddenBodies(WidgetTester tester) => [
+  for (final union in tester.probeGlassContainer().unions)
+    if (union.opacity <= 0 && union.frame.rect != Rect.zero) union,
 ];
 
 /// The trailing capsule's body as it draws now, and how much it swells.
 (Rect, double) _trailing(WidgetTester tester) {
   final bodies = containerBodies(tester)
-    ..sort((a, b) => a.rect!.left.compareTo(b.rect!.left));
+    ..sort((a, b) => a.rect.left.compareTo(b.rect.left));
   final last = bodies.last;
-  return (bodyRect(tester, last), swellOf(last));
+  return (last.rect, last.swell);
 }
 
 void main() {
@@ -125,7 +117,7 @@ void main() {
         contentOf(tester, 'plus'),
       ),
     );
-    expect(islandFrame(tester, 'share'), isNull);
+    expect(islandOf(tester, 'share'), isNull);
   });
 
   testWidgets('an item added to a capsule: the capsule grows to take it in '
@@ -143,7 +135,7 @@ void main() {
     ]);
     await tester.pump();
     expect(_trailing(tester).$1.width, moreOrLessEquals(before.width));
-    expect(islandFrame(tester, 'edit'), isNull);
+    expect(islandOf(tester, 'edit'), isNull);
     final grows = contentOf(tester, 'edit');
     expect(grows.width, moreOrLessEquals(_itemWidth / 5));
     expect(grows.center.dx, lessThan(before.right));
@@ -151,7 +143,7 @@ void main() {
     var swell = 1.0;
     var shown = 0;
     for (var i = 0; i < 40; i++) {
-      await tester.pump(scenarioFrame);
+      await tester.pump(glassPumpStep);
       final (_, s) = _trailing(tester);
       if (s > swell) swell = s;
       if (shown == 0 && paintsContent(tester, 'edit')) shown = i + 1;
@@ -183,7 +175,7 @@ void main() {
     expect(_trailing(tester).$1.width, moreOrLessEquals(2 * _itemWidth));
     var swell = 1.0;
     for (var i = 0; i < 40; i++) {
-      await tester.pump(scenarioFrame);
+      await tester.pump(glassPumpStep);
       final (_, s) = _trailing(tester);
       if (s > swell) swell = s;
     }
@@ -213,7 +205,7 @@ void main() {
     expect(contentOf(tester, 'share').left, moreOrLessEquals(shareBefore.left));
     final first = _capsules(tester);
     expect(first.first.width, moreOrLessEquals(2 * _itemWidth));
-    await pumpFrames(tester, 4);
+    await tester.pumpMotionFrames(4);
     expect(
       contentOf(tester, 'share').left,
       inExclusiveRange(shareBefore.left, shareBefore.left + _capsuleGap),
@@ -259,11 +251,11 @@ void main() {
     );
     final swells = <double>[1, 1];
     for (var i = 0; i < 40; i++) {
-      await tester.pump(scenarioFrame);
+      await tester.pump(glassPumpStep);
       final bodies = containerBodies(tester)
-        ..sort((a, b) => a.rect!.left.compareTo(b.rect!.left));
+        ..sort((a, b) => a.rect.left.compareTo(b.rect.left));
       for (final (index, body) in bodies.indexed) {
-        if (swellOf(body) > swells[index]) swells[index] = swellOf(body);
+        if (body.swell > swells[index]) swells[index] = body.swell;
       }
     }
     expect(swells, everyElement(greaterThan(1.01)));
@@ -300,7 +292,7 @@ void main() {
       await tester.pump();
       var swell = 1.0;
       for (var i = 0; i < 40; i++) {
-        await tester.pump(scenarioFrame);
+        await tester.pump(glassPumpStep);
         final (_, s) = _trailing(tester);
         if (s > swell) swell = s;
       }
@@ -324,7 +316,7 @@ void main() {
       ]);
     });
     await tester.pump();
-    await pumpFrames(tester, 5);
+    await tester.pumpMotionFrames(5);
     expect(showsContent('plus'), isTrue);
     expect(paintsContent(tester, 'plus'), isTrue);
     final shrinking = contentOf(tester, 'plus');
@@ -383,24 +375,22 @@ void main() {
     _toolbar(tester).show(start);
     await tester.pump();
     for (final id in ['share', 'plus']) {
-      expect(islandFrame(tester, id)?.opacity ?? 0, lessThan(0.01));
+      expect(islandOf(tester, id)?.opacity ?? 0, lessThan(0.01));
     }
-    await tester.pump(scenarioFrame);
+    await tester.pump(glassPumpStep);
     expect(containerBodies(tester), hasLength(1), reason: 'held unseen');
     final born = _hiddenBodies(tester).single;
-    expect(born.rect!.width, lessThan(2 * _itemWidth / 3));
-    expect(bodyRect(tester, born).center.dx, lessThan(leading.right + 12));
+    expect(born.rect.width, lessThan(2 * _itemWidth / 3));
+    expect(born.rect.center.dx, lessThan(leading.right + 12));
     var widest = 1.0;
     var pushed = 0.0;
     for (var i = 0; i < 40; i++) {
-      await tester.pump(scenarioFrame);
+      await tester.pump(glassPumpStep);
       final frames = containerBodies(tester)
-        ..sort((a, b) => a.rect!.left.compareTo(b.rect!.left));
+        ..sort((a, b) => a.rect.left.compareTo(b.rect.left));
       final first = frames.first;
       if (first.scaleX > widest) widest = first.scaleX;
-      final left =
-          bodyRect(tester, first).center.dx -
-          first.rect!.width * first.scaleX / 2;
+      final left = first.rect.center.dx - first.rect.width * first.scaleX / 2;
       if (left - leading.left > pushed) pushed = left - leading.left;
     }
     expect(widest, greaterThan(1.01));
@@ -452,8 +442,8 @@ void main() {
     var finger = await tester.startGesture(
       tester.getCenter(find.byKey(const ValueKey('share'))),
     );
-    await pumpFrames(tester, 60);
-    expect(islandFrame(tester, 'share'), isNull);
+    await tester.pumpMotionFrames(60);
+    expect(islandOf(tester, 'share'), isNull);
     final (pressed, swell) = _trailing(tester);
     final lifted = GlassPress(size: before.size).liftedScale;
     expect(swell, moreOrLessEquals(lifted, epsilon: 0.005));
@@ -467,8 +457,8 @@ void main() {
         epsilon: 0.5,
       ),
     );
-    expect(swellOf(islandFrame(tester, 'back')!), 1);
-    expect(islandBody(tester, 'back'), back);
+    expect(islandOf(tester, 'back')!.swell, 1);
+    expect(islandOf(tester, 'back')?.rect, back);
     await finger.up();
     await tester.pumpAndSettle();
     expect(_trailing(tester).$2, 1);
@@ -477,10 +467,10 @@ void main() {
     finger = await tester.startGesture(
       tester.getCenter(find.byKey(const ValueKey('back'))),
     );
-    await pumpFrames(tester, 60);
-    final alone = islandFrame(tester, 'back')!;
+    await tester.pumpMotionFrames(60);
+    final alone = islandOf(tester, 'back')!;
     expect(
-      swellOf(alone),
+      alone.swell,
       moreOrLessEquals(GlassPress(size: back.size).liftedScale, epsilon: 0.005),
     );
     expect(_trailing(tester), (before, 1.0));
@@ -488,7 +478,7 @@ void main() {
     expect(contentOf(tester, 'back').width, greaterThan(back.width));
     await finger.up();
     await tester.pumpAndSettle();
-    expect(swellOf(islandFrame(tester, 'back')!), 1);
+    expect(islandOf(tester, 'back')!.swell, 1);
   });
 
   testWidgets('native: on a push the old items leave drawn, shrinking into '
@@ -502,7 +492,7 @@ void main() {
       ]),
     );
     await tester.pump();
-    await pumpFrames(tester, 2);
+    await tester.pumpMotionFrames(2);
     for (final id in ['share', 'plus']) {
       expect(paintsContent(tester, id), isTrue, reason: id);
       expect(

@@ -3,6 +3,7 @@
 // ids (F1, F2, ...) are the ranked list in the bars-on-public-islands plan.
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -96,18 +97,18 @@ void main() {
     _cluster(tester).toggle();
     await tester.pump();
     for (final id in _actions) {
-      final body = islandBody(tester, id)!;
+      final body = islandOf(tester, id)!.rect;
       expect(body.width, lessThan(_button / 2), reason: id);
       expect(main.inflate(_button).contains(body.center), isTrue, reason: id);
     }
     var swell = 1.0;
     var lift = 0.0;
     for (var i = 0; i < 40; i++) {
-      await tester.pump(scenarioFrame);
-      final frame = islandFrame(tester, 'main')!;
-      if (swellOf(frame) > swell) swell = swellOf(frame);
+      await tester.pump(glassPumpStep);
+      final body = islandOf(tester, 'main')!;
+      if (body.swell > swell) swell = body.swell;
       final box = tester.getRect(find.byKey(const ValueKey('main')));
-      final drawn = frame.rect?.shift(box.topLeft) ?? box;
+      final drawn = body.rect;
       if (box.center.dy - drawn.center.dy > lift) {
         lift = box.center.dy - drawn.center.dy;
       }
@@ -117,7 +118,7 @@ void main() {
     expect(tester.getRect(find.byKey(const ValueKey('main'))), main);
     await tester.pumpAndSettle();
     for (final id in _actions) {
-      expect(islandFrame(tester, id)!.rect, isNull);
+      expect(islandOf(tester, id)!.frame.rect, isNull);
     }
   });
 
@@ -137,13 +138,13 @@ void main() {
       await tester.pump();
       var swell = 1.0;
       for (var i = 0; i < 40; i++) {
-        await tester.pump(scenarioFrame);
+        await tester.pump(glassPumpStep);
         if (i == 8) {
-          final opacity = islandFrame(tester, 'file')!.opacity;
+          final opacity = islandOf(tester, 'file')!.opacity;
           expect(opacity, containers ? 0 : greaterThan(0), reason: '$i');
         }
-        final frame = islandFrame(tester, 'main')!;
-        if (swellOf(frame) > swell) swell = swellOf(frame);
+        final body = islandOf(tester, 'main')!;
+        if (body.swell > swell) swell = body.swell;
       }
       expect(swell, containers ? greaterThan(1.05) : 1);
     }
@@ -160,12 +161,12 @@ void main() {
     final main = tester.getRect(find.byKey(const ValueKey('main')));
     _cluster(tester).toggle();
     await tester.pump();
-    await pumpFrames(tester, 2);
+    await tester.pumpMotionFrames(2);
     final leaving = containerBodies(tester);
     expect(leaving, hasLength(_actions.length));
-    await pumpFrames(tester, 20);
+    await tester.pumpMotionFrames(20);
     for (final body in containerBodies(tester)) {
-      expect(main.inflate(8).contains(bodyRect(tester, body).center), isTrue);
+      expect(main.inflate(8).contains(body.rect.center), isTrue);
     }
     await tester.pumpAndSettle();
     expect(containerBodies(tester), isEmpty);
@@ -177,14 +178,14 @@ void main() {
     await tester.pump();
     _cluster(tester).toggle();
     await tester.pump();
-    await pumpFrames(tester, 14);
-    final drawn = islandBody(tester, 'file')!;
-    final shown = islandFrame(tester, 'file')!.opacity;
+    await tester.pumpMotionFrames(14);
+    final drawn = islandOf(tester, 'file')!.rect;
+    final shown = islandOf(tester, 'file')!.opacity;
     expect(shown, greaterThan(0.1));
     _cluster(tester).toggle();
     await tester.pump();
     final leaving = containerBodies(tester).where(
-      (body) => (bodyRect(tester, body).center - drawn.center).distance < 1,
+      (body) => (body.rect.center - drawn.center).distance < 1,
     );
     expect(leaving.single.opacity, moreOrLessEquals(shown, epsilon: 0.05));
   });
@@ -198,20 +199,20 @@ void main() {
     final main = tester.getRect(find.byKey(const ValueKey('main')));
     _cluster(tester).toggle();
     await tester.pump();
-    await pumpFrames(tester, 14);
-    expect(islandFrame(tester, 'camera')!.opacity, 0);
+    await tester.pumpMotionFrames(14);
+    expect(islandOf(tester, 'camera')!.opacity, 0);
     final rest = tester.getRect(find.byKey(const ValueKey('camera')));
     _cluster(tester).toggle();
     await tester.pump();
     final full = containerBodies(
       tester,
-    ).where((body) => bodyRect(tester, body) == rest);
+    ).where((body) => body.rect == rest);
     expect(full.single.opacity, 1);
-    await pumpFrames(tester, 20);
+    await tester.pumpMotionFrames(20);
     final shrunk = containerBodies(
       tester,
-    ).reduce((a, b) => a.rect!.top < b.rect!.top ? a : b);
-    expect(main.inflate(8).contains(bodyRect(tester, shrunk).center), isTrue);
+    ).reduce((a, b) => a.rect.top < b.rect.top ? a : b);
+    expect(main.inflate(8).contains(shrunk.rect.center), isTrue);
     expect(shrunk.opacity, lessThan(0.5));
   });
 
@@ -225,10 +226,10 @@ void main() {
     _cluster(tester).toggle();
     await tester.pump();
     final camera = tester.getRect(find.byKey(const ValueKey('camera')));
-    final body = islandBody(tester, 'camera')!;
+    final body = islandOf(tester, 'camera')!.rect;
     expect(body.center, camera.center);
     expect(body.width, greaterThanOrEqualTo(_button));
-    expect(islandFrame(tester, 'camera')!.opacity, lessThan(0.2));
+    expect(islandOf(tester, 'camera')!.opacity, lessThan(0.2));
   });
 
   testWidgets('a container that wraps the cluster, growing upward as it '
@@ -249,9 +250,9 @@ void main() {
       void record() => frames.add([
         for (final id in ['main', ..._actions])
           if (find.byKey(ValueKey(id)).evaluate().isNotEmpty)
-            islandBody(tester, id),
+            islandOf(tester, id)?.rect,
         ...<Rect>[
-          for (final body in containerBodies(tester)) bodyRect(tester, body),
+          for (final body in containerBodies(tester)) body.rect,
         ]..sort((a, b) => a.top.compareTo(b.top)),
       ]);
       // Open, fold, open again, then fold and open once more while the
@@ -267,7 +268,7 @@ void main() {
         await tester.pump();
         record();
         for (var i = 0; i < frameCount; i++) {
-          await tester.pump(scenarioFrame);
+          await tester.pump(glassPumpStep);
           record();
         }
         if (settles) await tester.pumpAndSettle();
