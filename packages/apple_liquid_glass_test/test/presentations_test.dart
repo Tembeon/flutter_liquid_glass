@@ -769,6 +769,45 @@ void main() {
     expect(find.text('Plant'), findsOneWidget);
   });
 
+  testWidgets('dragGlassZoomClosed fails as the sheet came back when a sheet '
+      'that may not be dismissed follows the finger and stays', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final link = MotionSource();
+    await tester.pumpWidget(
+      _app(
+        Center(
+          child: GlassZoomSource(
+            source: link,
+            borderRadius: 16,
+            child: const SizedBox(
+              width: 160,
+              height: 100,
+              child: ColoredBox(color: Color(0xFF3478F6)),
+            ),
+          ),
+        ),
+      ),
+    );
+    var attempts = 0;
+    unawaited(
+      showGlassSheet<void>(
+        _context,
+        source: link,
+        isDismissible: false,
+        onDismissAttempt: () => attempts++,
+        builder: (context) => const Center(child: Text('Plant')),
+      ),
+    );
+    await tester.settleMotion();
+
+    await expectLater(
+      tester.dragGlassZoomClosed(find.text('Plant')),
+      throwsGlassFailure('It came back instead of closing'),
+    );
+    expect(find.text('Plant'), findsOneWidget);
+    expect(attempts, 1);
+  });
+
   testWidgets('dragGlassZoomClosed drags a full-screen page shown out of a '
       'source back into it; one that may not be dismissed fails', (
     tester,
