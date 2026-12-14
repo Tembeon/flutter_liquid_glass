@@ -472,8 +472,20 @@ void main() {
     await tester.pumpWidget(_app(log: <String>[]));
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
-    final first = FocusManager.instance.primaryFocus;
-    expect(first?.debugLabel, 'GlassContextMenu');
+    final first = FocusManager.instance.primaryFocus!;
+    expect(
+      find.descendant(
+        of: find.byType(GlassContextMenu),
+        matching: find.ancestor(
+          of: find.byKey(_held),
+          matching: find.byElementPredicate(
+            (element) => identical(element, first.context),
+          ),
+        ),
+      ),
+      findsOneWidget,
+      reason: "the menu's own stop, around the view it holds",
+    );
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
     expect(FocusManager.instance.primaryFocus, same(first));
@@ -504,7 +516,6 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
     final first = FocusManager.instance.primaryFocus;
-    expect(first?.debugLabel, isNot('GlassContextMenu'));
     expect(
       find.descendant(
         of: find.byType(GlassListRow),

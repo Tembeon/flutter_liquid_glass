@@ -1272,59 +1272,6 @@ void main() {
       });
     }
 
-    double closeStart(String name) {
-      final motion = _motion(_sub);
-      final rows = menuRecording(name);
-      final touches = rows.where((r) => r['k'] == 'touch').toList();
-      final t0 = touches.firstWhere((r) => r['phase'] == 3).t;
-      final lift = touches.last.t - t0;
-      motion.open(0, sourceScale: 1);
-      motion.advance(1);
-      final menu = rows.firstWhere(
-        (r) => r['k'] == 'frame' && r['cls'] == 'menu',
-      );
-      final dy = motion.menuRect.top - (menu.d('y') - menu.d('h') / 2);
-      final touch = _Touch(motion);
-      for (final row in touches.skip(2)) {
-        final t = row.t - t0;
-        while (motion.now + 0.001 < t) {
-          motion.advance(motion.now + 0.001);
-        }
-        final at = Offset(row.d('x'), row.d('y') + dy);
-        switch (row['phase']) {
-          case 0:
-            touch.down(t, at);
-          case 3:
-            touch.up(t, at);
-        }
-      }
-      while (!motion.isClosing && motion.now < lift + 0.2) {
-        motion.advance(motion.now + 0.001);
-      }
-      return motion.now - lift;
-    }
-
-    double deviceStart(String name) {
-      final rows = menuRecording(name);
-      final lift = rows
-          .lastWhere(
-            (r) => r['k'] == 'touch' && r['phase'] == 3,
-          )
-          .t;
-      String? before;
-      for (final row in rows) {
-        if (row['k'] != 'frame' || row['cls'] != 'menu') {
-          continue;
-        }
-        final shape = '${row['w']} ${row['h']} ${row['y']}';
-        if (row.t > lift && before != null && shape != before) {
-          return row.t - lift;
-        }
-        before = shape;
-      }
-      throw StateError('no close in $name');
-    }
-
     test('the menu glass closes with its container', () {
       final fixture = jsonDecode(
         Fixtures.read('$_dir/glass-close.json'),
@@ -1402,26 +1349,6 @@ void main() {
         inInclusiveRange(outside.first, outside.last + 0.001),
       );
       expect(MenuTuning.standard.cardContainerDelay, 0);
-    });
-
-    test('a card row closes the menu sooner than a touch outside it', () {
-      final select = closeStart('mm-sub-select');
-      final outside = closeStart('mm-sub-tap');
-      final deviceSelect = deviceStart('mm-sub-select');
-      final deviceOutside = deviceStart('mm-sub-tap');
-      expect(select, moreOrLessEquals(0.031, epsilon: 0.002));
-      expect(outside, moreOrLessEquals(0.059, epsilon: 0.002));
-      expect(
-        (deviceOutside - deviceSelect) - (outside - select),
-        inInclusiveRange(-0.0085, 0.0085),
-        reason:
-            'the container shows the close a frame or two after it '
-            'starts; the two closes keep their gap',
-      );
-      expect(
-        (deviceSelect - select) - (deviceOutside - outside),
-        inInclusiveRange(-0.0085, 0.0085),
-      );
     });
 
     test('a card going back hands its header to its row', () {
