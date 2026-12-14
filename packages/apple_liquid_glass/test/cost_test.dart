@@ -368,6 +368,90 @@ void main() {
     }
   });
 
+  // The tab app past rest: the bar minimized under a scroll, the search tab
+  // opened, a plain page pushed on a tab and, on an iPad's width, the
+  // sidebar opened and folded to its rail. Each row is the worst frame of
+  // the change and the rest after it.
+  testWidgets('the tab app past rest costs what test/cost.txt says', (
+    tester,
+  ) async {
+    final worst = _Worst()..listen();
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    final tabs = GlassTabController();
+    addTearDown(tabs.dispose);
+    final navigator = GlobalKey<NavigatorState>();
+    try {
+      usePhone(tester);
+      await tester.pumpWidget(
+        _sceneApp(
+          navigator,
+          _tabPage(
+            scroll,
+            search: search,
+            minimize: GlassTabBarMinimizeBehavior.onScrollDown,
+          ),
+        ),
+      );
+      await settle(tester);
+      worst.take();
+      await tester.timedDrag(
+        find.text('Row 3').first,
+        const Offset(0, -300),
+        const Duration(milliseconds: 400),
+      );
+      await settle(tester);
+      _measured['scene.tab minimized'] = worst.take();
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+
+      await tester.pumpWidget(
+        _sceneApp(navigator, _tabPage(scroll, search: search)),
+      );
+      await settle(tester);
+      worst.take();
+      search.openView();
+      await settle(tester);
+      _measured['scene.tab search open'] = worst.take();
+      search.closeView();
+      await settle(tester);
+      worst.take();
+      GlassTabStack.of(tester.element(find.text('Row 0').first)).push(
+        GlassPage(
+          child: GlassPageScaffold(
+            navigationBar: const GlassNavigationBar(title: Text('Detail')),
+            child: _list(),
+          ),
+        ),
+      );
+      await settle(tester);
+      _measured['scene.page push'] = worst.take();
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+
+      tester.view.physicalSize = const Size(1180, 820) * 2;
+      tester.view.devicePixelRatio = 2;
+      tabs.sidebarShown = false;
+      await tester.pumpWidget(
+        _sceneApp(navigator, _tabPage(scroll, controller: tabs)),
+      );
+      await settle(tester);
+      worst.take();
+      tabs.sidebarShown = true;
+      await settle(tester);
+      _measured['scene.tab sidebar open'] = worst.take();
+      tabs.sidebarRail = true;
+      await settle(tester);
+      _measured['scene.tab sidebar rail'] = worst.take();
+    } finally {
+      worst.stop();
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+    }
+  });
+
   // A split view in a tablet window, a navigation bar over a list in each
   // column and the sidebar button in the primary column's bar: at rest, as
   // the primary column slides out and back, as a hand drags the divider, with
@@ -668,7 +752,13 @@ Widget _tabPage(
   bool box = false,
   bool ids = false,
   bool safeAreaBar = false,
+  GlassTabController? controller,
+  GlassSearchController? search,
+  GlassTabBarMinimizeBehavior minimize = GlassTabBarMinimizeBehavior.never,
 }) => GlassTabScaffold(
+  controller: controller,
+  searchController: search,
+  minimizeBehavior: minimize,
   tabs: [
     for (final name in ['Home', 'Search', 'Library'])
       GlassTab(

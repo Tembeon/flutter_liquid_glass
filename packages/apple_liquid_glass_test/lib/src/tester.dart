@@ -1123,6 +1123,11 @@ extension GlassTester on WidgetTester {
   /// bars see a finger's scroll, so their edge effects fade as they do
   /// under a finger, where a jump of the content shows them at once.
   ///
+  /// This is how a test drives what a scroll does to the bars: a positive
+  /// [by] collapses a large title into the bar and minimizes a tab bar whose
+  /// `minimizeBehavior` minimizes on a scroll down; a negative one brings
+  /// them back. Neither has an action of its own.
+  ///
   /// The finger moves for at most 600 frames and stops once the content
   /// has not moved for 8 of them; it fails when the content stops half a
   /// point or more short of [by].
