@@ -33,10 +33,7 @@ Widget _probe({
 );
 
 void main() {
-  setUp(() {
-    MotionClock.debugReset();
-    MotionTraits.debugPlatformOverride = null;
-  });
+  setUp(() => MotionTraits.debugPlatformOverride = null);
   tearDown(() => MotionTraits.debugPlatformOverride = null);
 
   testWidgets('prefer cross-fade follows Reduce Motion unless an override '

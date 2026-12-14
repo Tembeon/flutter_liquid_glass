@@ -87,7 +87,6 @@ void main() {
   late GlassRenderer renderer;
 
   setUp(() {
-    MotionClock.debugReset();
     seen = [];
     renderer = _Recording(seen);
   });

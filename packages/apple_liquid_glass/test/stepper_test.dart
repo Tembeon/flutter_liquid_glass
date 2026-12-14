@@ -287,10 +287,13 @@ void main() {
     await tester.pumpWidget(
       _app(RawGlassStepper(value: 5, onChanged: null, builder: probe.build)),
     );
-    await tester.tapAt(_half(tester, GlassStepperHalf.increment));
+    final finger = await tester.startGesture(
+      _half(tester, GlassStepperHalf.increment),
+    );
     await tester.pump();
     expect(probe.pressed, isNull);
     expect(probe.details!.states, contains(WidgetState.disabled));
+    await finger.up();
   });
 
   testWidgets('the stock stepper mirrors its glyphs in right to left and '

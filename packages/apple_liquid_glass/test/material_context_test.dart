@@ -117,7 +117,6 @@ void _sameFrame() => expect(_seen.last, _share!.value > 0.5);
 
 void main() {
   setUp(() {
-    MotionClock.debugReset();
     _seen.clear();
     _share = null;
   });

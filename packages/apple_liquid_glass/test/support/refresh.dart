@@ -2,9 +2,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The phone the refresh tests lay out on, its safe area left to each
-/// host's own MediaQuery.
-
 /// The top of the scroll view's first row (keyed 0), which a pull moves.
 double firstRowTop(WidgetTester tester) =>
     tester.getTopLeft(find.byKey(const ValueKey(0))).dy;
