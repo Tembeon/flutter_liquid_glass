@@ -2,6 +2,8 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'presentations/support.dart' show backGesture, backTo;
+
 const _card = Key('card');
 const _sheet = Key('content');
 const _cardRect = Rect.fromLTWH(121, 300, 160, 100);
@@ -68,10 +70,14 @@ void _show(
     GlassSheetDetent.large,
   ],
   double? fitted,
+  bool isDismissible = true,
+  VoidCallback? onDismissAttempt,
 }) => showGlassSheet<void>(
   context,
   source: link,
   detents: detents,
+  isDismissible: isDismissible,
+  onDismissAttempt: onDismissAttempt,
   builder: (context) => ColoredBox(
     key: _sheet,
     color: const Color(0xFFFFFFFF),
@@ -242,6 +248,64 @@ void _cases() {
     );
     await gesture.up(timeStamp: time);
     await _frames(tester, 90);
+  });
+
+  testWidgets('one that cannot be dismissed, caught on its way out and '
+      'flung down, stays and reports the attempt', (tester) async {
+    _phone(tester);
+    final resting = await rest(tester);
+    final link = MotionSource();
+    var attempts = 0;
+    await tester.pumpWidget(
+      _app(
+        link,
+        (c) => _show(
+          c,
+          link,
+          isDismissible: false,
+          onDismissAttempt: () => attempts++,
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(_card));
+    await _frames(tester, 4);
+    final (gesture, time) = await _drag(tester, _drawn(tester).center, [
+      for (var i = 0; i < 5; i++) const Offset(0, 30),
+    ]);
+    await gesture.up(timeStamp: time);
+    await _frames(tester, 90);
+    expect(find.byKey(_sheet), findsOneWidget);
+    expect(attempts, 1);
+    expect(_drawn(tester), rectMoreOrLessEquals(resting, epsilon: 0.01));
+    expect(_motion(tester).zoom, isNull);
+  });
+
+  testWidgets("Android's predictive back scrubs it: cancelled it grows back "
+      'to its detent, committed it zooms into its source from there', (
+    tester,
+  ) async {
+    _phone(tester);
+    final link = MotionSource();
+    await tester.pumpWidget(_app(link, (c) => _show(c, link)));
+    await tester.tap(find.byKey(_card));
+    await _frames(tester, 90);
+    final resting = _drawn(tester);
+    await backTo(tester, 0.5);
+    expect(_drawn(tester).width, lessThan(resting.width - 20));
+    await backGesture(tester, 'cancelBackGesture');
+    await _frames(tester, 90);
+    expect(_drawn(tester), rectMoreOrLessEquals(resting, epsilon: 0.01));
+    expect(_motion(tester).zoom, isNull);
+    await backTo(tester, 0.5);
+    final held = _drawn(tester);
+    await backGesture(tester, 'commitBackGesture');
+    await _frames(tester, 6);
+    final shrinking = _drawn(tester);
+    expect(shrinking.width, lessThan(held.width - 20));
+    expect(shrinking.width, greaterThan(_cardRect.width));
+    await _frames(tester, 90);
+    expect(find.byKey(_sheet), findsNothing);
+    expect(link.isHidden, isFalse);
   });
 
   testWidgets('let go short of the threshold it grows back to its detent, '

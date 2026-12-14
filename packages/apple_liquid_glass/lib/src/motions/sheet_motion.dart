@@ -81,9 +81,12 @@ part 'package:apple_liquid_glass/src/motions/sheet_geometry.dart';
 /// finger holds it ([dragStart]), 0.4 of its size per 0.6 of its height of
 /// travel. A release whose projection passes 150 points sends it into the
 /// source on UIKit's interactive springs, any other back to a detent on
-/// UIKit's return spring (0.25 s, critically damped). A finger that
-/// catches the zoom on its way out takes it from where it is. Under Reduce
-/// Motion it slides and the source stays in place.
+/// UIKit's return spring (0.25 s, critically damped). A sheet that may
+/// not go away by a drag ([dismissible]) slides and resists there as any
+/// sheet does. A finger that catches the zoom on its way out takes it from
+/// where it is; NEAR: one that may not go away it puts at once where a
+/// sliding sheet would stand. Under Reduce Motion it slides and the source
+/// stays in place.
 ///
 /// From UIKit's code: the docking, the press swell and drag stretch of a
 /// floating sheet and the release (sheets passport, "Spec - laws from
@@ -350,6 +353,10 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   Rect get _sheetRect => _slidRect(_layout!.size.height);
 
   bool get _zooms => _source != null && !traits.reduceMotion && isLaidOut;
+
+  // Whether a finger below the smallest detent scrubs the zoom, which may
+  // take the sheet away.
+  bool get _scrubs => _zooms && dismissible && !_fullScreen;
 
   // Whether the zoom draws the sheet: on its way back into the source, and
   // on its way out until it and its shade rest where the sheet rests.
@@ -1148,9 +1155,9 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
       _grip = (at - shown.topLeft) * k;
     }
     // A finger that catches the zoom on its way out takes it from where it
-    // is.
+    // is, where the scrub may take the sheet away.
     final caught =
-        _zooms &&
+        _scrubs &&
         _zoomDraws &&
         _zooming == _ZoomPhase.opening &&
         !(_layout?.form ?? false);
@@ -1209,7 +1216,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
         _dockFor(top) >= SheetTuning.backgroundSwitch ? 1 : 0,
       );
       if (_zooming == _ZoomPhase.scrubbing) _scrub(t, 0);
-    } else if (_zooms && dismissible && !_fullScreen) {
+    } else if (_scrubs) {
       _height.snap(t, lowest);
       _offset.snap(t, 0);
       _scrub(t, lowest - top);
@@ -1352,7 +1359,8 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   // threshold, as the zoomed page's does; any other settles on a detent as
   // a sliding sheet's release would, the zoom carrying the sheet there.
   void _settleScrub(double t, double velocity) {
-    if (Projection.fast.exitFor(_scrubbed, velocity, _scrubExits) != null) {
+    if (_scrubs &&
+        Projection.fast.exitFor(_scrubbed, velocity, _scrubExits) != null) {
       _dragFrom = null;
       _dismissing = true;
       _zoomOut(t, velocity);
