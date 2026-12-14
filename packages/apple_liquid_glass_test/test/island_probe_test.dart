@@ -3,6 +3,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/glass_failure.dart';
+
 Widget _island(String id, {Object? union}) => GlassIsland(
   key: ValueKey(id),
   id: id,
@@ -170,13 +172,7 @@ void main() {
     await tester.pumpWidget(_scoped(_island('alone')));
     expect(
       tester.probeGlassContainers,
-      throwsA(
-        isA<FlutterError>().having(
-          (error) => error.message,
-          'message',
-          startsWith('probeGlassContainers found no container'),
-        ),
-      ),
+      throwsGlassFailure('probeGlassContainers found no container'),
     );
   });
 

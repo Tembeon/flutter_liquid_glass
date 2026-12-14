@@ -273,13 +273,7 @@ void main() {
     await tester.settleMotion();
     await expectLater(
       tester.toggleGlassSidebar(),
-      throwsA(
-        isA<FlutterError>().having(
-          (error) => error.message,
-          'message',
-          startsWith('Several shells'),
-        ),
-      ),
+      throwsGlassFailure('Several shells'),
     );
     await tester.toggleGlassSidebar(find.byType(GlassSplitView));
     expect(controller.splitOf('inbox').showsPrimary, isFalse);
@@ -330,13 +324,7 @@ void main() {
     );
     await expectLater(
       () => tester.scrollGlassContent(find.byType(ListView), 200),
-      throwsA(
-        isA<FlutterError>().having(
-          (error) => error.message,
-          'message',
-          startsWith('The content stopped 200.0 short'),
-        ),
-      ),
+      throwsGlassFailure('The content stopped 200.0 short'),
     );
   });
 
