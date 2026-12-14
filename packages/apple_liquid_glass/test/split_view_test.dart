@@ -1291,6 +1291,75 @@ void main() {
     expect(top(), from - 40);
   });
 
+  testWidgets('a layout changed in the frame the primary column slides or '
+      "resizes keeps the app's animation, or none", (tester) async {
+    _window(tester, width: 1180, height: 834);
+    final controller = GlassSplitViewController();
+    addTearDown(controller.dispose);
+    final ids = ValueNotifier(['a', 'b']);
+    addTearDown(ids.dispose);
+    await tester.pumpWidget(
+      _app(
+        _split(
+          controller: controller,
+          secondary: GlassPageScaffold(
+            child: ValueListenableBuilder(
+              valueListenable: ids,
+              builder: (context, ids, _) => Align(
+                alignment: Alignment.topLeft,
+                child: MotionLayout(
+                  layoutBuilder: (context, children) => Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: children,
+                  ),
+                  children: [
+                    for (final id in ids)
+                      SizedBox(key: ValueKey(id), width: 100, height: 40),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await _settle(tester);
+    double top(String id) => tester.getTopLeft(find.byKey(ValueKey(id))).dy;
+    for (final change in [
+      () => controller.primaryWidth = 360,
+      () => controller.hide(GlassSplitViewColumn.primary),
+    ]) {
+      final first = ids.value.first;
+      final to = top(first);
+      change();
+      ids.value = ids.value.reversed.toList();
+      await tester.pump();
+      await tester.pump(_frame);
+      expect(top(ids.value.first), to, reason: 'it jumped');
+      await _settle(tester);
+    }
+    expect(controller.primaryWidth, 360);
+    expect(controller.isShowing(GlassSplitViewColumn.primary), isFalse);
+
+    // A slow spring of the app's, far from the split's own.
+    const slow = Spring.response(2);
+    final first = ids.value.first;
+    final to = top(first);
+    final from = top(ids.value.last);
+    withSpring(slow, () {
+      controller.primaryWidth = 320;
+      ids.value = ids.value.reversed.toList();
+    });
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final moved = (top(ids.value.first) - from).abs();
+    expect(moved, greaterThan(0.2), reason: 'it moves');
+    expect(moved, lessThan(4), reason: "on the app's slow spring");
+    await _settle(tester);
+    await tester.pump(const Duration(seconds: 3));
+    expect(top(ids.value.first), to);
+  });
+
   testWidgets('without the sidebar button a view too narrow for both '
       'columns keeps its primary column beside', (tester) async {
     _window(tester, width: 700, height: 834);

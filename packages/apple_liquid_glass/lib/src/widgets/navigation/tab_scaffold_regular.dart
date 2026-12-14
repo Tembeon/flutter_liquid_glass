@@ -107,20 +107,15 @@ class const _RegularChrome({
 class _RegularChromeState() extends State<_RegularChrome> {
   late final MotionClock _clock = MotionClockScope.of(context);
   late final _hiding = GlassTabBarHiding(clock: _clock);
-  // How far the glass has gone from the button to the side, 0 to 1:
-  // across, its place and width; down, its top and height.
-  late final _across = MotionValue<double>(
-    0,
+  late final _motion = TabSidebarMotion(
     clock: _clock,
-    restDistance: () => _restOver(_acrossSpan),
+    side: widget.sidebarWidth,
+    acrossRest: () => _restOver(_acrossSpan),
+    downRest: () => _restOver(_downSpan),
   );
-  late final _down = MotionValue<double>(
-    0,
-    clock: _clock,
-    restDistance: () => _restOver(_downSpan),
-  );
-  // The side's width.
-  late final _side = MotionValue<double>(widget.sidebarWidth, clock: _clock);
+  MotionValue<double> get _across => _motion.across;
+  MotionValue<double> get _down => _motion.down;
+  MotionValue<double> get _side => _motion.side;
   late MotionSelection<GlassFrame> _frame;
   late final _buttonOpacity = MotionSelection(
     () => 1 - _shareOf(_across),
@@ -254,14 +249,12 @@ class _RegularChromeState() extends State<_RegularChrome> {
     _toSidebar = toSidebar;
     _beside = beside;
     _aiming = true;
+    final now = _clock.now;
     if (jump) {
-      final to = toSidebar ? 1.0 : 0.0;
-      _across.target = to;
-      _down.target = to;
+      _motion.jump(now, toSidebar: toSidebar);
       _morphed = true;
     } else if (turned) {
-      TabSidebarMotion.morph(_across, _down, toSidebar: toSidebar);
-      final now = _clock.now;
+      _motion.morph(now, toSidebar: toSidebar);
       _morphed = _across.settledAt(now) && _down.settledAt(now);
     }
     _aiming = false;
@@ -316,10 +309,10 @@ class _RegularChromeState() extends State<_RegularChrome> {
     if (_fold != null || _side.target == to) return;
     _aiming = true;
     if (turned) {
-      TabSidebarMotion.fold(_side, to: to);
+      _motion.fold(_clock.now, to: to);
       _sized = false;
     } else {
-      _side.target = to;
+      _motion.jumpSide(_clock.now, to: to);
     }
     _aiming = false;
   }
@@ -402,10 +395,11 @@ class _RegularChromeState() extends State<_RegularChrome> {
     final to = fold.form;
     if (_kinds[to] != _SideForm.hidden) {
       _aiming = true;
-      if (folded || !_side.settledAt(_clock.now)) {
-        TabSidebarMotion.fold(_side, to: fold.width);
+      final now = _clock.now;
+      if (folded || !_side.settledAt(now)) {
+        _motion.fold(now, to: fold.width);
       } else {
-        _side.target = fold.width;
+        _motion.jumpSide(now, to: fold.width);
       }
       _aiming = false;
     }
@@ -561,154 +555,158 @@ class _RegularChromeState() extends State<_RegularChrome> {
     final withButton = !shown || !_morphed;
     final withSidebar = shown || !_morphed;
     final over = !beside && withSidebar && (!rail || !_sized);
-    return ChromeHost(
-      edges: ChromeEdges(
-        top: null,
-        topExtent: top,
-        scrolledUnderAfter: 0,
-        bottom: null,
-        bottomExtent: bottom,
-        background: widget.background,
-      ),
-      tabBar: _hiding,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          _SideInset(
-            inset: _inset,
-            child: MediaQuery(
-              data: media.copyWith(
-                padding: media.padding.copyWith(top: top, bottom: bottom),
-              ),
-              // Beside the side's button the content's bars start past it.
-              child: GlassEnvironmentOverride(
-                windowControls: placed
-                    ? null
-                    : _buttonReserve(button, rtl: rtl),
-                child: widget.child,
+    return MotionScope(
+      motion: _motion,
+      child: ChromeHost(
+        edges: ChromeEdges(
+          top: null,
+          topExtent: top,
+          scrolledUnderAfter: 0,
+          bottom: null,
+          bottomExtent: bottom,
+          background: widget.background,
+        ),
+        tabBar: _hiding,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            _SideInset(
+              inset: _inset,
+              child: MediaQuery(
+                data: media.copyWith(
+                  padding: media.padding.copyWith(top: top, bottom: bottom),
+                ),
+                // Beside the side's button the content's bars start past it.
+                child: GlassEnvironmentOverride(
+                  windowControls: placed
+                      ? null
+                      : _buttonReserve(button, rtl: rtl),
+                  child: widget.child,
+                ),
               ),
             ),
-          ),
-          if (over)
-            Positioned.fill(
-              key: const ValueKey('dimming'),
-              child: _leaving(
-                !shown || rail,
-                MotionTransition(
-                  opacity: _dimming,
-                  child: InputRegion(
-                    interactions: [_dismiss],
-                    semantics: SemanticsProperties(
-                      label: GlassLocalizations.of(context).hideSidebarLabel,
-                      button: true,
+            if (over)
+              Positioned.fill(
+                key: const ValueKey('dimming'),
+                child: _leaving(
+                  !shown || rail,
+                  MotionTransition(
+                    opacity: _dimming,
+                    child: InputRegion(
+                      interactions: [_dismiss],
+                      semantics: SemanticsProperties(
+                        label: GlassLocalizations.of(context).hideSidebarLabel,
+                        button: true,
+                      ),
+                      child: const ColoredBox(color: _Regular.dimming),
                     ),
-                    child: const ColoredBox(color: _Regular.dimming),
                   ),
                 ),
               ),
-            ),
-          if (accessory != null)
-            PositionedDirectional(
-              key: const ValueKey('accessory'),
-              start: 0,
-              end: 0,
-              bottom: BarRoom.bottomOf(
-                context,
-                inset: _Regular.accessoryInset,
-              ),
-              height: _Regular.accessoryHeight,
-              child: CustomSingleChildLayout(
-                delegate: _InsetShift(_accessoryShift, settled: 0, rtl: rtl),
-                child: Center(child: _RegularAccessory(child: accessory)),
-              ),
-            ),
-          Positioned.fill(
-            key: const ValueKey('glass'),
-            child: GlassSurface.live(
-              role: GlassRole.bar,
-              frame: _frame,
-              glass: Glass.regular(
-                tint: widget.look.backgroundColor?.resolve(const {}),
-              ),
-              child: const SizedBox.expand(),
-            ),
-          ),
-          if (widget.opaque)
-            Positioned.fill(
-              key: const ValueKey('panel'),
-              child: CustomPaint(
-                painter: _FlushPanel.of(
+            if (accessory != null)
+              PositionedDirectional(
+                key: const ValueKey('accessory'),
+                start: 0,
+                end: 0,
+                bottom: BarRoom.bottomOf(
                   context,
-                  sideLook,
-                  fill: widget.background,
-                  frame: _frame,
-                  grown: _sidebarOpacity,
+                  inset: _Regular.accessoryInset,
+                ),
+                height: _Regular.accessoryHeight,
+                child: CustomSingleChildLayout(
+                  delegate: _InsetShift(_accessoryShift, settled: 0, rtl: rtl),
+                  child: Center(child: _RegularAccessory(child: accessory)),
                 ),
               ),
+            Positioned.fill(
+              key: const ValueKey('glass'),
+              child: GlassSurface.live(
+                role: GlassRole.bar,
+                frame: _frame,
+                glass: Glass.regular(
+                  tint: widget.look.backgroundColor?.resolve(const {}),
+                ),
+                child: const SizedBox.expand(),
+              ),
             ),
-          Positioned.fill(
-            key: const ValueKey('content'),
-            child: ClipRect(
-              clipper: _FrameClip(_frame),
-              clipBehavior: _morphed && _sized ? Clip.none : Clip.hardEdge,
-              child: Stack(
-                children: [
-                  if (withButton)
-                    Positioned.fromRect(
-                      key: const ValueKey('button'),
-                      rect: button,
-                      child: MotionTransition(
-                        opacity: _buttonOpacity,
-                        child: _leaving(
-                          shown,
-                          _SidebarButton(
-                            onPressed: () => widget.onSidebar(true),
-                            look: widget.look,
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (withSidebar)
-                    Positioned.fill(
-                      key: const ValueKey('sidebar'),
-                      child: CustomSingleChildLayout(
-                        delegate: _SideLayout(
-                          _side,
-                          rtl: rtl,
-                          margin: widget.margin,
-                        ),
+            if (widget.opaque)
+              Positioned.fill(
+                key: const ValueKey('panel'),
+                child: CustomPaint(
+                  painter: _FlushPanel.of(
+                    context,
+                    sideLook,
+                    fill: widget.background,
+                    frame: _frame,
+                    grown: _sidebarOpacity,
+                  ),
+                ),
+              ),
+            Positioned.fill(
+              key: const ValueKey('content'),
+              child: ClipRect(
+                clipper: _FrameClip(_frame),
+                clipBehavior: _morphed && _sized ? Clip.none : Clip.hardEdge,
+                child: Stack(
+                  children: [
+                    if (withButton)
+                      Positioned.fromRect(
+                        key: const ValueKey('button'),
+                        rect: button,
                         child: MotionTransition(
-                          opacity: _sidebarOpacity,
+                          opacity: _buttonOpacity,
                           child: _leaving(
-                            !shown,
-                            GlassTabSidebar(
-                              destinations: widget.items,
-                              selectedIndex: widget.selected,
-                              onDestinationSelected: widget.onSelected,
-                              quietSelection: widget.quiet,
-                              style: widget.sidebarStyle,
-                              header: widget.header,
-                              footer: widget.footer,
-                              topBackground: widget.topBackground,
-                              rowBuilder: widget.rowBuilder,
-                              action: action,
-                              onToggle: widget.toggle?.onPressed,
-                              toggleSemanticLabel: widget.toggle?.semanticLabel,
-                              railWidth: widget.railWidth,
-                              minimumWidth: widget.minSidebarWidth,
-                              panel: null,
-                              besideContent: beside,
+                            shown,
+                            _SidebarButton(
+                              onPressed: () => widget.onSidebar(true),
+                              look: widget.look,
                             ),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                    if (withSidebar)
+                      Positioned.fill(
+                        key: const ValueKey('sidebar'),
+                        child: CustomSingleChildLayout(
+                          delegate: _SideLayout(
+                            _side,
+                            rtl: rtl,
+                            margin: widget.margin,
+                          ),
+                          child: MotionTransition(
+                            opacity: _sidebarOpacity,
+                            child: _leaving(
+                              !shown,
+                              GlassTabSidebar(
+                                destinations: widget.items,
+                                selectedIndex: widget.selected,
+                                onDestinationSelected: widget.onSelected,
+                                quietSelection: widget.quiet,
+                                style: widget.sidebarStyle,
+                                header: widget.header,
+                                footer: widget.footer,
+                                topBackground: widget.topBackground,
+                                rowBuilder: widget.rowBuilder,
+                                action: action,
+                                onToggle: widget.toggle?.onPressed,
+                                toggleSemanticLabel:
+                                    widget.toggle?.semanticLabel,
+                                railWidth: widget.railWidth,
+                                minimumWidth: widget.minSidebarWidth,
+                                panel: null,
+                                besideContent: beside,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
-          ),
-          if (widget.resizable && (shown || _fold != null)) _edge(rtl: rtl),
-        ],
+            if (widget.resizable && (shown || _fold != null)) _edge(rtl: rtl),
+          ],
+        ),
       ),
     );
   }

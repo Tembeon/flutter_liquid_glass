@@ -6,11 +6,6 @@ import 'package:apple_liquid_glass/src/motions/tab_minimize.dart';
 import 'package:apple_liquid_glass/src/motions/tab_sidebar_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-final class _Glass({super.clock}) extends Motion {
-  late final across = own(MotionValue<double>(0));
-  late final down = own(MotionValue<double>(0));
-}
-
 void main() {
   test("iOS 27's liquid morph: 0.3 at damping 0.8, 0.15 critically damped "
       'under Reduce Motion; a menu opens on 0.5 / 0.75 and closes on '
@@ -29,9 +24,9 @@ void main() {
       "liquid morph's reduced form", () {
     double downAt({required bool reduceMotion}) {
       final clock = ManualMotionClock();
-      final glass = _Glass(clock: clock)
-        ..traits = MotionTraits(reduceMotion: reduceMotion);
-      TabSidebarMotion.morph(glass.across, glass.down, toSidebar: true);
+      final glass = TabSidebarMotion(clock: clock, side: 320)
+        ..traits = MotionTraits(reduceMotion: reduceMotion)
+        ..morph(clock.now, toSidebar: true);
       clock.advanceTo(0.105 + 0.15);
       glass.advance(clock.now);
       return glass.down.valueAt(glass.now);

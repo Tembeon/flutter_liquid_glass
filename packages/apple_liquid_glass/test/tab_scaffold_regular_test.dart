@@ -80,6 +80,8 @@ Future<void> _pump(
   Widget? sidebarTopBackground,
   WidgetBuilder? one,
   GlassThemeData theme = const GlassThemeData(),
+  GlassTraitsOverrideData traits = const GlassTraitsOverrideData(),
+  Widget Function(Widget child)? wrap,
 }) async {
   if (pose != null) {
     pose.apply(tester);
@@ -106,40 +108,43 @@ Future<void> _pump(
           child: GlassScope(
             renderer: const FlatGlassRenderer(),
             theme: theme,
-            child: GlassTabScaffold(
-              controller: controller,
-              layout: layout,
-              searchController: search,
-              searchBuilder: search == null
-                  ? null
-                  : (context) => const _Page('Search'),
-              bottomAccessory: accessory,
-              action: action,
-              sidebarTopBackground: sidebarTopBackground,
-              tabs: [
-                GlassTab(
-                  id: 'one',
-                  icon: const SizedBox.square(dimension: 24),
-                  label: const Text('One'),
-                  builder: one ?? (context) => const _Page('One'),
-                  detailPlaceholder: list
-                      ? (context) => const Text('Nothing open')
-                      : null,
-                ),
-                GlassTab(
-                  id: 'two',
-                  icon: const SizedBox.square(dimension: 24),
-                  label: const Text('Two'),
-                  builder: (context) => const _Page('Two'),
-                ),
-                for (var i = 0; i < more; i++)
+            traits: traits,
+            child: (wrap ?? (child) => child)(
+              GlassTabScaffold(
+                controller: controller,
+                layout: layout,
+                searchController: search,
+                searchBuilder: search == null
+                    ? null
+                    : (context) => const _Page('Search'),
+                bottomAccessory: accessory,
+                action: action,
+                sidebarTopBackground: sidebarTopBackground,
+                tabs: [
                   GlassTab(
-                    id: 'More $i',
+                    id: 'one',
                     icon: const SizedBox.square(dimension: 24),
-                    label: Text('More $i'),
-                    builder: (context) => _Page('More $i'),
+                    label: const Text('One'),
+                    builder: one ?? (context) => const _Page('One'),
+                    detailPlaceholder: list
+                        ? (context) => const Text('Nothing open')
+                        : null,
                   ),
-              ],
+                  GlassTab(
+                    id: 'two',
+                    icon: const SizedBox.square(dimension: 24),
+                    label: const Text('Two'),
+                    builder: (context) => const _Page('Two'),
+                  ),
+                  for (var i = 0; i < more; i++)
+                    GlassTab(
+                      id: 'More $i',
+                      icon: const SizedBox.square(dimension: 24),
+                      label: Text('More $i'),
+                      builder: (context) => _Page('More $i'),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -337,6 +342,66 @@ void main() {
       );
       await _settle(tester);
     }
+  });
+
+  testWidgets("the sidebar's morph takes Reduce Motion from the traits of "
+      "its place: an app override, a MotionTraitsOverride or the platform's "
+      'report', (tester) async {
+    Future<(Rect, Rect)> morph({
+      GlassTraitsOverrideData traits = const GlassTraitsOverrideData(),
+      Widget Function(Widget child)? wrap,
+    }) async {
+      final controller = GlassTabController();
+      addTearDown(controller.dispose);
+      await _pump(
+        tester,
+        controller,
+        _portrait,
+        layout: _overInPortrait,
+        traits: traits,
+        wrap: wrap,
+      );
+      controller.sidebarShown = true;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      final early = _glass(tester);
+      await _settle(tester);
+      final settled = _glass(tester);
+      await tester.pumpWidget(const SizedBox());
+      return (early, settled);
+    }
+
+    bool settles((Rect, Rect) morphed) =>
+        (morphed.$1.top - morphed.$2.top).abs() < 0.5 &&
+        (morphed.$1.height - morphed.$2.height).abs() < 0.5;
+
+    expect(settles(await morph()), isFalse);
+    expect(
+      settles(
+        await morph(traits: const GlassTraitsOverrideData(reduceMotion: true)),
+      ),
+      isTrue,
+    );
+    expect(
+      settles(
+        await morph(
+          wrap: (child) =>
+              MotionTraitsOverride(reduceMotion: true, child: child),
+        ),
+      ),
+      isTrue,
+    );
+    // Where GlassPlatformScope writes the platform's report, macOS's Reduce
+    // Motion among it (platform_scope_test).
+    expect(
+      settles(
+        await morph(
+          wrap: (child) =>
+              MotionPlatformTraits(reduceMotion: true, child: child),
+        ),
+      ),
+      isTrue,
+    );
   });
 
   testWidgets('a row of the sidebar selects its tab, and over the content '
