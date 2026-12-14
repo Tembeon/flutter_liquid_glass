@@ -9,15 +9,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fixtures.dart';
+import 'menu_stage.dart';
 
-const _dir = 'test/fixtures/ios27-device/menu_api';
-
-final Map<String, Object?> _layoutJson = jsonDecode(
-  Fixtures.read('$_dir/layout.json'),
-) as Map<String, Object?>;
-
-Map<String, Object?> _section(String key) =>
-    _layoutJson['layout']! as Map<String, Object?>;
+final _layout =
+    (jsonDecode(Fixtures.read('$menuApiFixtures/layout.json'))
+            as Map<String, Object?>)['layout']!
+        as Map<String, Object?>;
 
 const _sort = GlassMenuSection(
   title: 'Sort by',
@@ -109,61 +106,12 @@ const _rich2 = <GlassMenuEntry>[
   GlassMenuItem(title: 'Plain row', icon: Icon(IconData(4))),
 ];
 
-const _deeper = GlassSubmenu(
-  title: 'Deeper',
-  icon: Icon(IconData(13)),
-  children: [
-    GlassMenuItem(title: 'Deep one'),
-    GlassMenuItem(title: 'Deep two'),
-  ],
-);
-
-final _log = <String>[];
-
-final _sub = <GlassMenuEntry>[
-  const GlassMenuItem(title: 'Copy', icon: Icon(IconData(1))),
-  const GlassMenuItem(title: 'Share', icon: Icon(IconData(2))),
-  GlassSubmenu(
-    title: 'More',
-    icon: const Icon(IconData(3)),
-    children: [
-      GlassMenuItem(
-        title: 'Sub one',
-        icon: const Icon(IconData(11)),
-        onPressed: () => _log.add('Sub one'),
-      ),
-      GlassMenuItem(
-        title: 'Sub two',
-        icon: const Icon(IconData(12)),
-        onPressed: () => _log.add('Sub two'),
-      ),
-      _deeper,
-    ],
-  ),
-  const GlassMenuItem(
-    title: 'Delete',
-    icon: Icon(IconData(4)),
-    destructive: true,
-  ),
-];
-
-Rect _element(MenuLayout layout, String title) {
-  for (final element in layout.elements) {
-    final entry = element.entry;
-    final name = switch (entry) {
-      GlassMenuItem(:final title) => title,
-      GlassSubmenu(:final title) => title,
-      _ => element.title,
-    };
-    if (name == title) return element.rect;
-  }
-  throw StateError('no $title');
-}
+final _sub = submenuEntries();
 
 void main() {
   group('layout (device view tree)', () {
     test('the measured metrics match layout.json', () {
-      final layout = _section('layout');
+      final layout = _layout;
       const m = MenuMetrics.standard;
       expect(m.width, layout['menu_width']);
       expect(m.rowHeight, layout['row_height']);
@@ -218,7 +166,7 @@ void main() {
       final layout = MenuLayout.build(
         menuSpecs(_rich1, loadingLabel: 'Loading...'),
       );
-      expect(_element(layout, 'Sort by').top, 0);
+      expect(elementRect(layout, 'Sort by').top, 0);
       final tops = {
         'Name': 38.33,
         'Date': 80.33,
@@ -231,12 +179,12 @@ void main() {
       };
       for (final MapEntry(key: title, value: top) in tops.entries) {
         expect(
-          _element(layout, title).top,
+          elementRect(layout, title).top,
           moreOrLessEquals(top, epsilon: 0.02),
           reason: title,
         );
       }
-      expect(_element(layout, 'With subtitle').height, 60);
+      expect(elementRect(layout, 'With subtitle').height, 60);
       expect(layout.height, moreOrLessEquals(444.33, epsilon: 0.02));
       final name = layout.elements.firstWhere(
         (MenuPlaced e) =>
@@ -296,15 +244,15 @@ void main() {
       expect([for (final e in medium) e.rect.left], [8, 86, 164]);
       expect(medium.first.rect.top, moreOrLessEquals(135, epsilon: 0.02));
       expect(
-        _element(layout, 'Inline submenu').top,
+        elementRect(layout, 'Inline submenu').top,
         moreOrLessEquals(213, epsilon: 0.02),
       );
       expect(
-        _element(layout, 'Inline one').top,
+        elementRect(layout, 'Inline one').top,
         moreOrLessEquals(251.33, epsilon: 0.02),
       );
       expect(
-        _element(layout, 'Plain row').top,
+        elementRect(layout, 'Plain row').top,
         moreOrLessEquals(356.33, epsilon: 0.02),
       );
       expect(layout.height, moreOrLessEquals(408.33, epsilon: 0.02));
@@ -365,11 +313,11 @@ void main() {
           .toList();
       expect(cells, hasLength(3));
       expect(cells.first.rect.top, 0);
-      final strike = _element(medium, 'Strike');
+      final strike = elementRect(medium, 'Strike');
       expect(strike.top, 77);
       expect(strike.height, 42);
       expect(
-        _element(medium, 'Plain row').top,
+        elementRect(medium, 'Plain row').top,
         moreOrLessEquals(77 + 42 + 21, epsilon: 0.02),
       );
     });
@@ -394,11 +342,11 @@ void main() {
           );
       final five = group(.medium, 5);
       expect(cellsOf(five, MenuPlacedKind.medium), hasLength(3));
-      expect(_element(five, 'E3').height, 42);
-      expect(_element(five, 'E4').top, _element(five, 'E3').bottom);
+      expect(elementRect(five, 'E3').height, 42);
+      expect(elementRect(five, 'E4').top, elementRect(five, 'E3').bottom);
       final smallFive = group(.small, 5);
       expect(cellsOf(smallFive, MenuPlacedKind.small), hasLength(4));
-      expect(_element(smallFive, 'E4').height, 42);
+      expect(elementRect(smallFive, 'E4').height, 42);
       expect(
         [
           for (final r in cellsOf(group(.small, 4), MenuPlacedKind.small))
@@ -447,14 +395,14 @@ void main() {
       );
       final cellsThenRows = build(const [cells, rows]);
       expect(
-        _element(cellsThenRows, 'R0').top -
-            _element(cellsThenRows, 'S0').bottom,
+        elementRect(cellsThenRows, 'R0').top -
+            elementRect(cellsThenRows, 'S0').bottom,
         moreOrLessEquals(11, epsilon: 0.01),
       );
       final rowsThenCells = build(const [rows, cells]);
       expect(
-        _element(rowsThenCells, 'S0').top -
-            _element(rowsThenCells, 'R1').bottom,
+        elementRect(rowsThenCells, 'S0').top -
+            elementRect(rowsThenCells, 'R1').bottom,
         moreOrLessEquals(11, epsilon: 0.01),
       );
       final rowsThenTitled = build(const [
@@ -468,7 +416,7 @@ void main() {
         (e) => e.kind == MenuPlacedKind.header,
       );
       expect(
-        header.rect.top - _element(rowsThenTitled, 'R1').bottom,
+        header.rect.top - elementRect(rowsThenTitled, 'R1').bottom,
         moreOrLessEquals(11, epsilon: 0.01),
       );
     });
@@ -481,8 +429,8 @@ void main() {
         ),
         header: menuRowSpec(_sub[2]),
       );
-      expect(_element(layout, 'More').height, 62);
-      expect(_element(layout, 'Sub one').top, 72);
+      expect(elementRect(layout, 'More').height, 62);
+      expect(elementRect(layout, 'Sub one').top, 72);
       expect(layout.height, moreOrLessEquals(208, epsilon: 0.5));
       expect(layout.targets.first.kind, MenuTargetKind.back);
       expect(
@@ -552,14 +500,14 @@ void main() {
           required bool subtitle,
         }) => int.parse(text.split(' ').last),
       );
-      expect(_element(layout, 'A 1').height, 42);
-      expect(_element(layout, 'B 2').height, 62);
-      expect(_element(layout, 'C 3').height, 82);
-      expect(_element(layout, 'D 5').height, 82);
-      expect(_element(layout, 'E 1').height, 60);
-      expect(_element(layout, 'F 2').height, 98);
-      expect(_element(layout, 'G 3').height, 136);
-      expect(_element(layout, 'H 2').height, 42);
+      expect(elementRect(layout, 'A 1').height, 42);
+      expect(elementRect(layout, 'B 2').height, 62);
+      expect(elementRect(layout, 'C 3').height, 82);
+      expect(elementRect(layout, 'D 5').height, 82);
+      expect(elementRect(layout, 'E 1').height, 60);
+      expect(elementRect(layout, 'F 2').height, 98);
+      expect(elementRect(layout, 'G 3').height, 136);
+      expect(elementRect(layout, 'H 2').height, 42);
     });
 
     test('at the accessibility sizes a title wraps to as many lines as it '
@@ -592,15 +540,21 @@ void main() {
         menuSpecs(_rich1, loadingLabel: 'Loading...'),
         reversed: true,
       );
-      expect(_element(up, 'Delete').top, lessThan(_element(up, 'Name').top));
-      expect(_element(up, 'Sort by').top, lessThan(_element(up, 'Size').top));
+      expect(
+        elementRect(up, 'Delete').top,
+        lessThan(elementRect(up, 'Name').top),
+      );
+      expect(
+        elementRect(up, 'Sort by').top,
+        lessThan(elementRect(up, 'Size').top),
+      );
       final content = MenuContent(onChanged: ({required bool animate}) {});
       content.entries = _rich1;
       content.order = GlassMenuOrder.fixed;
       final fixed = content.root(reversed: true);
       expect(
-        _element(fixed, 'Name').top,
-        lessThan(_element(fixed, 'Delete').top),
+        elementRect(fixed, 'Name').top,
+        lessThan(elementRect(fixed, 'Delete').top),
       );
     });
 

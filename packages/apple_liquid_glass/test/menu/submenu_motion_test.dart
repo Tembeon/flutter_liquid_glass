@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:apple_liquid_glass/src/motions/menu_layout.dart';
 import 'package:apple_liquid_glass/src/motions/menu_motion.dart';
 import 'package:apple_liquid_glass/src/motions/menu_placed.dart';
 import 'package:apple_liquid_glass/src/motions/menu_tuning.dart';
@@ -11,62 +10,17 @@ import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../motion/support/onset.dart' show rms;
 import '../motion/support/trace.dart';
 import '../support/fixtures.dart';
 import 'menu_stage.dart';
 
-const _dir = 'test/fixtures/ios27-device/menu_api';
+final _sub = submenuEntries();
 
-const _deeper = GlassSubmenu(
-  title: 'Deeper',
-  icon: Icon(IconData(13)),
-  children: [
-    GlassMenuItem(title: 'Deep one'),
-    GlassMenuItem(title: 'Deep two'),
-  ],
-);
-
-final _log = <String>[];
-
-final _sub = <GlassMenuEntry>[
-  const GlassMenuItem(title: 'Copy', icon: Icon(IconData(1))),
-  const GlassMenuItem(title: 'Share', icon: Icon(IconData(2))),
-  GlassSubmenu(
-    title: 'More',
-    icon: const Icon(IconData(3)),
-    children: [
-      GlassMenuItem(
-        title: 'Sub one',
-        icon: const Icon(IconData(11)),
-        onPressed: () => _log.add('Sub one'),
-      ),
-      GlassMenuItem(
-        title: 'Sub two',
-        icon: const Icon(IconData(12)),
-        onPressed: () => _log.add('Sub two'),
-      ),
-      _deeper,
-    ],
-  ),
-  const GlassMenuItem(
-    title: 'Delete',
-    icon: Icon(IconData(4)),
-    destructive: true,
-  ),
-];
-
-Rect _element(MenuLayout layout, String title) {
-  for (final element in layout.elements) {
-    final entry = element.entry;
-    final name = switch (entry) {
-      GlassMenuItem(:final title) => title,
-      GlassSubmenu(:final title) => title,
-      _ => element.title,
-    };
-    if (name == title) return element.rect;
-  }
-  throw StateError('no $title');
-}
+final _cardContainer =
+    (jsonDecode(Fixtures.read('$menuApiFixtures/card-container.json'))
+            as Map<String, Object?>)['records']!
+        as Map<String, Object?>;
 
 MenuMotion _motion(
   List<GlassMenuEntry> entries, {
@@ -167,13 +121,6 @@ void _replay(
   }
 }
 
-double _rms(List<double> errors) => errors.isEmpty
-    ? 0
-    : math.sqrt(
-        errors.fold<double>(0, (double a, double e) => a + e * e) /
-            errors.length,
-      );
-
 Rect _windowCard(MenuMotion motion, int index) {
   final card = motion.cards[index];
   final width = motion.menuWidth;
@@ -224,10 +171,10 @@ void main() {
       });
       expect(motion.cards.length, 2);
       expect(heights.length, greaterThan(20));
-      expect(_rms(heights), lessThan(0.01), reason: 'card progress');
-      expect(_rms(widths), lessThan(0.1), reason: 'root list width');
+      expect(rms(heights), lessThan(0.01), reason: 'card progress');
+      expect(rms(widths), lessThan(0.1), reason: 'root list width');
       expect(cardErrors.length, greaterThan(20));
-      expect(_rms(cardErrors), lessThan(1), reason: 'card frame');
+      expect(rms(cardErrors), lessThan(1), reason: 'card frame');
     });
 
     test('the root glass width and height replay the native parent list', () {
@@ -250,7 +197,7 @@ void main() {
         errors.add(motion.rootBlob.rect.height - frame.d('h'));
       });
       expect(errors.length, greaterThan(40));
-      expect(_rms(errors), lessThan(0.1));
+      expect(rms(errors), lessThan(0.1));
     });
 
     test('the header sends the card back into its row', () {
@@ -271,7 +218,7 @@ void main() {
         errors.add(card.width - frame.d('w'));
       });
       expect(errors.length, greaterThan(20));
-      expect(_rms(errors), lessThan(1.5));
+      expect(rms(errors), lessThan(1.5));
     });
 
     test('a deeper card grows on its own spring', () {
@@ -286,7 +233,7 @@ void main() {
         errors.add(card.height - frame.d('h'));
       });
       expect(errors.length, greaterThan(8));
-      expect(_rms(errors), lessThan(2));
+      expect(rms(errors), lessThan(2));
       expect(
         motion.cards.first.scale,
         moreOrLessEquals(0.97 * 0.97, epsilon: 1e-3),
@@ -349,10 +296,10 @@ void main() {
         }
       }
       expect(errors.length, greaterThan(100));
-      expect(_rms(segments[1]!), lessThan(0.5), reason: 'first row added');
-      expect(_rms(segments[3]!), lessThan(0.3), reason: 'row removed');
+      expect(rms(segments[1]!), lessThan(0.5), reason: 'first row added');
+      expect(rms(segments[3]!), lessThan(0.3), reason: 'row removed');
       expect(
-        _rms(segments[2]!),
+        rms(segments[2]!),
         lessThan(6),
         reason:
             'the second add started 0.02 s earlier after its action on the '
@@ -428,7 +375,7 @@ void main() {
       motion.open(0, sourceScale: 1);
       motion.advance(1);
       final more =
-          motion.menuRect.topLeft + _element(motion.layout, 'More').center;
+          motion.menuRect.topLeft + elementRect(motion.layout, 'More').center;
       final touch = _Touch(motion);
       touch.down(1, more);
       touch.up(1.02, more);
@@ -514,7 +461,7 @@ void main() {
       motion.advance(1);
       expect(motion.isSettled, isTrue);
       expect(motion.wakeTime, isNull);
-      final more = _element(motion.layout, 'More');
+      final more = elementRect(motion.layout, 'More');
       motion.pointerDown(1, motion.menuRect.topLeft + more.center);
       motion.advance(1.01);
       expect(
@@ -562,11 +509,7 @@ void main() {
 
     for (final name in ['mm-sub-tap', 'mm-sub-back', 'mm-sub-deeper']) {
       test('$name opening and hand-back replay native window bounds', () {
-        final fit = jsonDecode(
-          Fixtures.read('$_dir/card-container.json'),
-        ) as Map<String, Object?>;
-        final records = fit['records']! as Map<String, Object?>;
-        final record = TraceRow(records[name]! as Map<String, Object?>);
+        final record = TraceRow(_cardContainer[name]! as Map<String, Object?>);
         final motion = _motion(
           [
             ..._sub,
@@ -624,17 +567,13 @@ void main() {
           });
         });
         expect(frames.length, greaterThan(50));
-        expect(_rms(errors), lessThan(1.5), reason: '$name window bounds');
+        expect(rms(errors), lessThan(1.5), reason: '$name window bounds');
       });
     }
 
     for (final name in ['mm-sub-select', 'mm-sub-tap', 'mm-sub-deeper']) {
       test('$name closing cards replay their native window bounds', () {
-        final fit = jsonDecode(
-          Fixtures.read('$_dir/card-container.json'),
-        ) as Map<String, Object?>;
-        final records = fit['records']! as Map<String, Object?>;
-        final record = TraceRow(records[name]! as Map<String, Object?>);
+        final record = TraceRow(_cardContainer[name]! as Map<String, Object?>);
         final motion = _motion(
           [
             ..._sub,
@@ -703,18 +642,14 @@ void main() {
           });
         });
         expect(frames.length, greaterThan(25));
-        expect(_rms(errors), lessThan(1), reason: '$name window bounds');
+        expect(rms(errors), lessThan(1), reason: '$name window bounds');
       });
     }
 
     test('the menu glass closes with its container', () {
       final fixture = jsonDecode(
-        Fixtures.read('$_dir/glass-close.json'),
+        Fixtures.read('$menuApiFixtures/glass-close.json'),
       ) as Map<String, Object?>;
-      final carriers =
-          (jsonDecode(Fixtures.read('$_dir/card-container.json'))
-                  as Map<String, Object?>)['records']!
-              as Map<String, Object?>;
       final motion = _motion(_sub);
       motion.open(0, sourceScale: 1);
       motion.advance(1);
@@ -753,11 +688,11 @@ void main() {
             for (final s in samples)
               if (s[0] < d + 0.3) w0 * at(s[0] - d) - s[1],
           ];
-          final rms = _rms(errors);
-          if (rms < best.rms) best = (delay: d, rms: rms);
+          final fit = rms(errors);
+          if (fit < best.rms) best = (delay: d, rms: fit);
         }
         expect(best.rms, lessThan(0.6), reason: key);
-        final carrier = carriers[key] as Map<String, Object?>?;
+        final carrier = _cardContainer[key] as Map<String, Object?>?;
         final lift = carrier?['start_after_lift'] as num?;
         if (lift != null) {
           expect(
@@ -857,7 +792,7 @@ void main() {
   });
   group('submenu card look (device film and stills)', () {
     final film = jsonDecode(
-      Fixtures.read('$_dir/film-sub.json'),
+      Fixtures.read('$menuApiFixtures/film-sub.json'),
     ) as Map<String, Object?>;
 
     test('the pill left by a card going back fades out with it', () {

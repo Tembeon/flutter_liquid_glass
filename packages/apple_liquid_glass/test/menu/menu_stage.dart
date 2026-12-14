@@ -6,9 +6,62 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../motion/support/trace.dart';
 
+/// The folder of the menu family's device recordings and their fits.
+const menuApiFixtures = 'test/fixtures/ios27-device/menu_api';
+
 /// The rows of the recording [name] of the menu family on the device.
 List<TraceRow> menuRecording(String name) =>
-    Trace.load('test/fixtures/ios27-device/menu_api/$name.jsonl').rows;
+    Trace.load('$menuApiFixtures/$name.jsonl').rows;
+
+/// The menu of the submenu recordings: Copy, Share, More (Sub one, Sub two
+/// and Deeper, of Deep one and Deep two) and Delete. [onPressed] hears the
+/// title of each sub row run.
+List<GlassMenuEntry> submenuEntries({ValueChanged<String>? onPressed}) => [
+  const GlassMenuItem(title: 'Copy', icon: Icon(IconData(1))),
+  const GlassMenuItem(title: 'Share', icon: Icon(IconData(2))),
+  GlassSubmenu(
+    title: 'More',
+    icon: const Icon(IconData(3)),
+    children: [
+      GlassMenuItem(
+        title: 'Sub one',
+        icon: const Icon(IconData(11)),
+        onPressed: () => onPressed?.call('Sub one'),
+      ),
+      GlassMenuItem(
+        title: 'Sub two',
+        icon: const Icon(IconData(12)),
+        onPressed: () => onPressed?.call('Sub two'),
+      ),
+      const GlassSubmenu(
+        title: 'Deeper',
+        icon: Icon(IconData(13)),
+        children: [
+          GlassMenuItem(title: 'Deep one'),
+          GlassMenuItem(title: 'Deep two'),
+        ],
+      ),
+    ],
+  ),
+  const GlassMenuItem(
+    title: 'Delete',
+    icon: Icon(IconData(4)),
+    destructive: true,
+  ),
+];
+
+/// The rect in [layout] of the row, submenu or section titled [title].
+Rect elementRect(MenuLayout layout, String title) {
+  for (final element in layout.elements) {
+    final name = switch (element.entry) {
+      GlassMenuItem(:final title) => title,
+      GlassSubmenu(:final title) => title,
+      _ => element.title,
+    };
+    if (name == title) return element.rect;
+  }
+  throw StateError('no $title');
+}
 
 final _menuLayer = find.byElementPredicate(
   (element) => element is StatefulElement && element.state is MenuLayerScope,
@@ -73,14 +126,12 @@ class MenuStage(final WidgetTester tester) {
         },
       );
 
-  /// Shows [home] in a glass app on a phone of [size] whose bars take
-  /// [padding], recording the haptics.
+  /// Shows [home] in a glass app in [window], recording the haptics.
   Future<void> show(
     Widget home, {
-    Size size = const Size(402, 874),
-    EdgeInsets padding = const EdgeInsets.only(top: 62, bottom: 34),
+    GlassTestWindow window = GlassTestWindows.iPhone,
   }) async {
-    GlassTestWindow('$size', size: size, padding: padding).apply(tester);
+    window.apply(tester);
     await tester.pumpWidget(
       WidgetsApp(
         key: ObjectKey(this),

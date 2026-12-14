@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/motions/menu_tuning.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -212,8 +213,11 @@ void main() {
       final s = MenuStage(tester);
       await s.show(
         _button(s, capture.button, [for (final t in titles) s.item(t)]),
-        size: const Size(390, 844),
-        padding: const EdgeInsets.only(top: 47, bottom: 34),
+        window: const GlassTestWindow(
+          "the button captures' iPhone",
+          size: Size(390, 844),
+          padding: EdgeInsets.only(top: 47, bottom: 34),
+        ),
       );
       const start = 1.0;
       await s.runTo(start);

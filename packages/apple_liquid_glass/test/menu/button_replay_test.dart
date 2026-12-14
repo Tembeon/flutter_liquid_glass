@@ -9,6 +9,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../motion/support/onset.dart' show rms;
 import '../motion/support/trace.dart';
 import '../support/fixtures.dart';
 
@@ -542,9 +543,6 @@ void main() {
       itemCount: 3,
       bounds: _screen,
       padding: _safeArea,
-    );
-    double rms(List<double> errors) => math.sqrt(
-      errors.fold<double>(0, (sum, e) => sum + e * e) / errors.length,
     );
     final open = motion();
     open.open(0, sourceScale: 1);
