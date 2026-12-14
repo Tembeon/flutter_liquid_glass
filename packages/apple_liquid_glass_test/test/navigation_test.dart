@@ -7,15 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/glass_failure.dart';
 
-Widget _app(Widget home, {GlobalKey<NavigatorState>? navigator}) => WidgetsApp(
-  navigatorKey: navigator,
-  color: const Color(0xFF000000),
-  pageRouteBuilder: <T>(settings, builder) =>
-      GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, page) => GlassTestScope(child: page!),
-  home: home,
-);
-
 void _window(WidgetTester tester, Size size, {double top = 0}) {
   tester.view.physicalSize = size * 2;
   tester.view.devicePixelRatio = 2;
@@ -72,8 +63,8 @@ void main() {
       'its title elsewhere, and selectGlassTab taps it', (tester) async {
     var tab = 0;
     await tester.pumpWidget(
-      _app(
-        StatefulBuilder(
+      GlassTestApp(
+        home: StatefulBuilder(
           builder: (context, set) => Column(
             children: [
               const Text('Inbox'),
@@ -124,8 +115,8 @@ void main() {
     _window(tester, const Size(402, 874));
     var tab = 0;
     await tester.pumpWidget(
-      _app(
-        StatefulBuilder(
+      GlassTestApp(
+        home: StatefulBuilder(
           builder: (context, set) => Align(
             alignment: Alignment.bottomCenter,
             child: GlassTabBar(
@@ -164,7 +155,9 @@ void main() {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      _app(GlassTabScaffold(controller: controller, tabs: _tabs())),
+      GlassTestApp(
+        home: GlassTabScaffold(controller: controller, tabs: _tabs()),
+      ),
     );
     await tester.settleMotion();
     await tester.selectGlassTab('Sent');
@@ -178,7 +171,9 @@ void main() {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      _app(GlassTabScaffold(controller: controller, tabs: _tabs())),
+      GlassTestApp(
+        home: GlassTabScaffold(controller: controller, tabs: _tabs()),
+      ),
     );
     await tester.settleMotion();
     expect(find.byType(GlassTabSidebar), findsOneWidget);
@@ -193,8 +188,8 @@ void main() {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      _app(
-        GlassTabScaffold(
+      GlassTestApp(
+        home: GlassTabScaffold(
           controller: controller,
           layout: _sidebarOver,
           tabs: _tabs(),
@@ -213,8 +208,8 @@ void main() {
     final controller = GlassSplitViewController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      _app(
-        GlassSplitView(
+      GlassTestApp(
+        home: GlassSplitView(
           controller: controller,
           primary: _page('List'),
           secondary: _page('Detail'),
@@ -246,8 +241,8 @@ void main() {
     final controller = GlassSplitViewController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      _app(
-        GlassSplitView(
+      GlassTestApp(
+        home: GlassSplitView(
           controller: controller,
           primary: _page('List'),
           secondary: _page('Detail'),
@@ -267,8 +262,8 @@ void main() {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      _app(
-        GlassTabScaffold(
+      GlassTestApp(
+        home: GlassTabScaffold(
           controller: controller,
           layout: _sidebarOver,
           tabs: _tabs(list: true),
@@ -302,8 +297,8 @@ void main() {
       final scroll = ScrollController();
       addTearDown(scroll.dispose);
       await tester.pumpWidget(
-        _app(
-          ListView.builder(
+        GlassTestApp(
+          home: ListView.builder(
             controller: scroll,
             physics: physics,
             itemCount: 40,
@@ -324,8 +319,8 @@ void main() {
   ) async {
     _window(tester, const Size(402, 874));
     await tester.pumpWidget(
-      _app(
-        ListView.builder(
+      GlassTestApp(
+        home: ListView.builder(
           physics: const NeverScrollableScrollPhysics(),
           itemCount: 40,
           itemBuilder: (context, i) =>
@@ -351,8 +346,8 @@ void main() {
     final scroll = ScrollController();
     addTearDown(scroll.dispose);
     await tester.pumpWidget(
-      _app(
-        GlassPageScaffold(
+      GlassTestApp(
+        home: GlassPageScaffold(
           navigationBar: const GlassNavigationBar(largeTitle: Text('Notes')),
           child: GlassContentScroll(
             child: ListView.builder(
@@ -377,7 +372,12 @@ void main() {
     Future<GlobalKey<NavigatorState>> pushed(WidgetTester tester) async {
       _window(tester, const Size(402, 874), top: 62);
       final navigator = GlobalKey<NavigatorState>();
-      await tester.pumpWidget(_app(_page('Home'), navigator: navigator));
+      await tester.pumpWidget(
+        GlassTestApp(
+          navigatorKey: navigator,
+          home: _page('Home'),
+        ),
+      );
       await tester.settleMotion();
       unawaited(
         navigator.currentState!.push(
@@ -461,8 +461,8 @@ void main() {
     testWidgets("a toolbar's search item", (tester) async {
       _window(tester, const Size(402, 874), top: 62);
       await tester.pumpWidget(
-        _app(
-          GlassPageScaffold(
+        GlassTestApp(
+          home: GlassPageScaffold(
             navigationBar: const GlassNavigationBar(title: Text('Mail')),
             toolbar: GlassToolbar(
               items: [GlassBarItem.search(controller: search)],
@@ -478,8 +478,8 @@ void main() {
     testWidgets("a navigation bar's stacked search", (tester) async {
       _window(tester, const Size(402, 874), top: 62);
       await tester.pumpWidget(
-        _app(
-          GlassPageScaffold(
+        GlassTestApp(
+          home: GlassPageScaffold(
             navigationBar: GlassNavigationBar(
               largeTitle: const Text('Notes'),
               searchField: GlassSearchField(controller: search),
@@ -497,8 +497,8 @@ void main() {
     testWidgets("a tab bar's search tab", (tester) async {
       _window(tester, const Size(402, 874), top: 62);
       await tester.pumpWidget(
-        _app(
-          GlassTabScaffold(
+        GlassTestApp(
+          home: GlassTabScaffold(
             tabs: _tabs(),
             searchController: search,
             searchBuilder: (context) => _page('Search'),
@@ -517,8 +517,8 @@ void main() {
       final stacked = GlassSearchController();
       addTearDown(stacked.dispose);
       await tester.pumpWidget(
-        _app(
-          GlassPageScaffold(
+        GlassTestApp(
+          home: GlassPageScaffold(
             navigationBar: GlassNavigationBar(
               largeTitle: const Text('Notes'),
               searchField: GlassSearchField(controller: stacked),
@@ -538,5 +538,38 @@ void main() {
       expect(search.isOpen, isTrue);
       expect(stacked.isOpen, isFalse);
     });
+  });
+
+  testWidgets('find.glassBarItem finds a bar item by its key, and '
+      'tapGlassBarItem taps it', (tester) async {
+    var shared = 0;
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: SizedBox(
+            width: 360,
+            child: GlassPageScaffold(
+              navigationBar: GlassNavigationBar(
+                title: const Text('Notes'),
+                trailing: [
+                  GlassBarItem(
+                    key: const ValueKey('share'),
+                    icon: const SizedBox.square(dimension: 20),
+                    semanticLabel: 'Share',
+                    onPressed: () => shared++,
+                  ),
+                ],
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    expect(find.glassBarItem(const ValueKey('share')), findsOneWidget);
+    expect(find.glassBarItem(const ValueKey('edit')), findsNothing);
+    await tester.tapGlassBarItem(const ValueKey('share'));
+    expect(shared, 1);
   });
 }

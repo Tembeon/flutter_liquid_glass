@@ -59,4 +59,21 @@ void main() {
       findsOneWidget,
     );
   });
+
+  test("GlassTestScope is a GlassScope with the root's own defaults that "
+      'draws flat', () {
+    const scope = GlassTestScope(
+      themeSpring: Spring.snappy,
+      barColumnBehavior: GlassBarColumnBehavior.automatic,
+      child: SizedBox(),
+    );
+    const root = GlassScope(child: SizedBox());
+    expect(scope.themeSpring, Spring.snappy);
+    expect(scope.barColumnBehavior, GlassBarColumnBehavior.automatic);
+    expect(scope.renderer, isA<FlatGlassRenderer>());
+    const defaults = GlassTestScope(child: SizedBox());
+    expect(defaults.themeSpring, root.themeSpring);
+    expect(defaults.theme, root.theme);
+    expect(defaults.traits, root.traits);
+  });
 }

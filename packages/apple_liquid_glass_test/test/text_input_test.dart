@@ -3,14 +3,7 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _app(Widget child) => WidgetsApp(
-  color: const Color(0xFF000000),
-  pageRouteBuilder: <T>(settings, builder) =>
-      GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, page) => Directionality(
-    textDirection: TextDirection.ltr,
-    child: GlassTestScope(child: page!),
-  ),
+Widget _app(Widget child) => GlassTestApp(
   home: Center(child: SizedBox(width: 300, child: child)),
 );
 
@@ -60,4 +53,21 @@ void main() {
       }),
     );
   }
+
+  testWidgets('enterGlassText types into a text field', (tester) async {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: SizedBox(
+            width: 360,
+            child: GlassTextField(controller: controller, placeholder: 'Name'),
+          ),
+        ),
+      ),
+    );
+    await tester.enterGlassText(find.byType(GlassTextField), 'Moss');
+    expect(controller.text, 'Moss');
+  });
 }

@@ -325,4 +325,106 @@ void main() {
     await tester.settleMotion();
     expect(opened, ['bt']);
   });
+
+  testWidgets('toggleGlassSwitch and stepGlassStepper act as a finger does', (
+    tester,
+  ) async {
+    var on = false;
+    var count = 1.0;
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, set) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              GlassSwitch(
+                value: on,
+                onChanged: (value) => set(() => on = value),
+              ),
+              GlassStepper(
+                value: count,
+                onChanged: (value) => set(() => count = value),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.toggleGlassSwitch(find.byType(GlassSwitch));
+    expect(on, isTrue);
+    await tester.stepGlassStepper(find.byType(GlassStepper));
+    expect(count, 2);
+    await tester.stepGlassStepper(find.byType(GlassStepper), up: false);
+    expect(count, 1);
+  });
+
+  testWidgets("a haptic recorder above the test scope hears a switch's "
+      'toggle, over the platform player the scope gives', (tester) async {
+    final haptics = MotionHapticRecorder();
+    await tester.pumpWidget(
+      MotionHapticScope(
+        player: haptics,
+        child: _app(GlassSwitch(value: false, onChanged: (_) {})),
+      ),
+    );
+    await tester.toggleGlassSwitch(find.byType(GlassSwitch));
+    expect(haptics.played, [MotionHaptic.lightImpact]);
+  });
+
+  testWidgets('setGlassSlider drags the thumb to a value', (tester) async {
+    var volume = 0.2;
+    var stops = 0.0;
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, set) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              GlassSlider(
+                key: const Key('volume'),
+                value: volume,
+                onChanged: (value) => set(() => volume = value),
+              ),
+              GlassSlider(
+                key: const Key('stops'),
+                value: stops,
+                ticks: 5,
+                onChanged: (value) => set(() => stops = value),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.setGlassSlider(find.byKey(const Key('volume')), 0.7);
+    expect(volume, moreOrLessEquals(0.7, epsilon: 0.02));
+    await tester.setGlassSlider(find.byKey(const Key('volume')), 0.1);
+    expect(volume, moreOrLessEquals(0.1, epsilon: 0.02));
+    await tester.setGlassSlider(find.byKey(const Key('stops')), 0.75);
+    expect(stops, 0.75);
+  });
+
+  testWidgets('selectGlassWheelRow turns a wheel to a row', (tester) async {
+    var row = 3;
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, set) => SizedBox(
+            height: 216,
+            child: RawGlassWheel(
+              count: 30,
+              value: row,
+              onChanged: (value) => set(() => row = value),
+              cylinder: const GlassPickerCylinder(height: 216, row: 34),
+              rowBuilder: (context, row) => Center(child: Text('$row')),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.selectGlassWheelRow(find.byType(RawGlassWheel), 9);
+    expect(row, 9);
+    await tester.selectGlassWheelRow(find.byType(RawGlassWheel), 1);
+    expect(row, 1);
+  });
 }

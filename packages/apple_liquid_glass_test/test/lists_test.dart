@@ -340,4 +340,92 @@ void main() {
     );
     expect(picked, [3, 1]);
   });
+
+  testWidgets('pickGlassSwipeAction opens a row and taps its action', (
+    tester,
+  ) async {
+    final actions = <String>[];
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: SizedBox(
+            width: 360,
+            child: GlassListSection(
+              children: [
+                GlassSwipeActions(
+                  trailing: [
+                    GlassSwipeAction(
+                      title: 'Flag',
+                      onPressed: () => actions.add('flag'),
+                    ),
+                  ],
+                  child: const GlassListRow(title: Text('Fern')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pickGlassSwipeAction(find.text('Fern'), 'Flag');
+    expect(actions, ['flag']);
+  });
+
+  testWidgets('pickGlassSwipeAction opens a row of a raw core and taps its '
+      'action', (tester) async {
+    final actions = <int>[];
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: SizedBox(
+            width: 360,
+            child: RawGlassSwipeActions(
+              trailing: [
+                GlassSwipeAction(title: 'Pin', onPressed: () => actions.add(0)),
+              ],
+              actionBuilder: (context, details) =>
+                  const SizedBox(width: 80, child: Text('Pin')),
+              child: const SizedBox(
+                width: double.infinity,
+                height: 44,
+                child: Text('Fern'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pickGlassSwipeAction(find.text('Fern'), 'Pin');
+    expect(actions, [0]);
+  });
+
+  testWidgets('pickGlassSwipeAction opens a row whose actions take most of '
+      'it, as a quick finger does', (tester) async {
+    final actions = <String>[];
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: SizedBox(
+            width: 360,
+            child: GlassListSection(
+              children: [
+                GlassSwipeActions(
+                  trailing: [
+                    for (final title in ['Alpha1', 'Bravo2', 'Charl3'])
+                      GlassSwipeAction(
+                        title: title,
+                        onPressed: () => actions.add(title),
+                      ),
+                  ],
+                  child: const GlassListRow(title: Text('Fern')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pickGlassSwipeAction(find.text('Fern'), 'Charl3');
+    expect(actions, ['Charl3']);
+  });
 }

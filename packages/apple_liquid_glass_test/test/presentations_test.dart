@@ -11,12 +11,9 @@ final _navigator = GlobalKey<NavigatorState>();
 
 BuildContext get _context => _navigator.currentContext!;
 
-Widget _app(Widget home) => WidgetsApp(
-  color: const Color(0xFF000000),
+Widget _app(Widget home) => GlassTestApp(
   navigatorKey: _navigator,
-  pageRouteBuilder: <T>(settings, builder) =>
-      GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, page) => GlassTestScope(child: GlassToaster(child: page!)),
+  builder: (context, page) => GlassToaster(child: page!),
   home: home,
 );
 
@@ -825,5 +822,149 @@ void main() {
       throwsGlassFailure('It never followed the finger'),
     );
     expect(find.text('Plant'), findsOneWidget);
+  });
+
+  testWidgets('selectGlassDate picks on the calendar it is given, not on '
+      'another on screen', (tester) async {
+    _window(tester, _iPad);
+    var first = DateTime(2026, 10, 14);
+    var second = DateTime(2026, 10, 14);
+    await tester.pumpWidget(
+      _app(
+        Center(
+          child: SizedBox(
+            width: 360,
+            child: StatefulBuilder(
+              builder: (context, set) => Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  GlassDatePicker(
+                    value: first,
+                    today: DateTime(2026, 10, 14),
+                    onChanged: (value) => set(() => first = value),
+                  ),
+                  GlassDatePicker(
+                    key: const Key('second'),
+                    value: second,
+                    today: DateTime(2026, 10, 14),
+                    onChanged: (value) => set(() => second = value),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.selectGlassDate(
+      find.byKey(const Key('second')),
+      DateTime(2026, 11, 3),
+    );
+    expect(second, DateTime(2026, 11, 3));
+    expect(first, DateTime(2026, 10, 14));
+  });
+
+  testWidgets('pickGlassMenuItem opens a menu and picks an entry', (
+    tester,
+  ) async {
+    var room = 'Kitchen';
+    await tester.pumpWidget(
+      _app(
+        Center(
+          child: SizedBox(
+            width: 360,
+            child: StatefulBuilder(
+              builder: (context, set) => Center(
+                child: GlassPopUpButton<String>(
+                  value: room,
+                  menuChildren: const [
+                    GlassPopUpItem(value: 'Kitchen', title: 'Kitchen'),
+                    GlassPopUpItem(value: 'Balcony', title: 'Balcony'),
+                  ],
+                  onChanged: (value) => set(() => room = value),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pickGlassMenuItem(find.text('Kitchen'), 'Balcony');
+    expect(room, 'Balcony');
+  });
+
+  testWidgets('selectGlassDate turns the calendar to a month and picks a day', (
+    tester,
+  ) async {
+    var day = DateTime(2026, 10, 14);
+    await tester.pumpWidget(
+      _app(
+        Center(
+          child: SizedBox(
+            width: 360,
+            child: StatefulBuilder(
+              builder: (context, set) => GlassDatePicker(
+                value: day,
+                today: DateTime(2026, 10, 14),
+                onChanged: (value) => set(() => day = value),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.selectGlassDate(
+      find.byType(GlassDatePicker),
+      DateTime(2027, 1, 9),
+    );
+    expect(day, DateTime(2027, 1, 9));
+    await tester.selectGlassDate(
+      find.byType(GlassDatePicker),
+      DateTime(2026, 11, 30),
+    );
+    expect(day, DateTime(2026, 11, 30));
+  });
+
+  testWidgets('selectGlassSheetDetent cycles a sheet to a detent with its '
+      'grabber', (
+    tester,
+  ) async {
+    _window(tester, _phone);
+    await tester.pumpWidget(
+      _app(
+        Center(
+          child: SizedBox(
+            width: 360,
+            child: Builder(
+              builder: (context) => GestureDetector(
+                onTap: () => showGlassSheet<void>(
+                  context,
+                  detents: const [
+                    GlassSheetDetent.medium,
+                    GlassSheetDetent.large,
+                  ],
+                  builder: (context) => const Text('Filters'),
+                ),
+                child: const Text('Open'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.settleMotion();
+    final sheet = GlassSheet.of(tester.element(find.text('Filters')));
+    expect(sheet.detent, GlassSheetDetent.medium);
+    await tester.selectGlassSheetDetent(
+      find.text('Filters'),
+      GlassSheetDetent.large,
+    );
+    expect(sheet.detent, GlassSheetDetent.large);
+    await tester.selectGlassSheetDetent(
+      find.text('Filters'),
+      GlassSheetDetent.medium,
+    );
+    expect(sheet.detent, GlassSheetDetent.medium);
   });
 }
