@@ -9,16 +9,12 @@ import 'package:meta/meta.dart';
 /// The springs of an iOS 27 slider.
 @internal
 abstract final class SliderTuning() {
-  /// The spring the stretched track returns on.
-  ///
-  /// Fitted to the simulator (slider passport, "Spec").
-  static const releaseSpring = Spring.response(0.63, dampingRatio: 0.85);
-
-  /// The critically damped spring, response 0.4 s, a released stepped slider
-  /// moves onto its stop on, starting from the release speed.
+  /// The critically damped spring, response 0.4 s, a released slider moves
+  /// on from the release speed: a stepped one onto its stop, and a drag
+  /// released past an end back onto that end, the stretch following it.
   ///
   /// From UIKit's code (slider passport, "Spec").
-  static const tickReleaseSpring = Spring.response(0.4);
+  static const releaseSpring = Spring.response(0.4);
 
   /// The spring an animated [SliderMotion.setValue] moves the thumb and fill
   /// on: iOS's programmatic-update spring, response 0.4, damping 0.8.
@@ -228,7 +224,9 @@ final class const GlassSliderMetrics({
 /// at speed v travels v times their sum further, stopping at the ends. A
 /// release while the track is stretched does not glide. Past either end
 /// the whole track stretches toward the finger on a rubber band and gets
-/// thinner; on release it springs back.
+/// thinner ([stretch]); on release, after [releaseHold], the finger's travel
+/// past the end springs back onto it on [SliderTuning.releaseSpring] from the
+/// release speed, and the stretch follows it through the band.
 ///
 /// The fill ends under the thumb center, except within [fillRamp] of
 /// either end, where it runs linearly to the track end, so a full slider
@@ -243,7 +241,7 @@ final class const GlassSliderMetrics({
 /// midpoint, with no smoothing and no dependence on the finger's speed. A
 /// fast finger crosses that band within a frame or two and the thumb seems
 /// to jump stop to stop; a slow one shows it between. After a release the
-/// place springs ([SliderTuning.tickReleaseSpring], from the release
+/// place springs ([SliderTuning.releaseSpring], from the release
 /// speed) onto the stop nearest to where the release speed projects it
 /// ([Projection.fast], when that is at least [tickProjectionThreshold]),
 /// seen through the same curve, without a glide.
@@ -262,8 +260,8 @@ final class const GlassSliderMetrics({
 /// to [onEvent] as the command or the glide that raises it runs.
 ///
 /// From UIKit's code, checked on a device: the pan, the stops and their
-/// release. Fitted to the device: the glide and the track's stretch
-/// (slider passport, "Spec").
+/// release, the track's stretch and its return. Fitted to the device: the
+/// glide (slider passport, "Spec").
 ///
 /// See also:
 ///
@@ -289,7 +287,7 @@ final class SliderMotion({
   /// filters its motion once per frame of that clock.
   this : _value = value.clamp(0.0, 1.0), _reported = value.clamp(0.0, 1.0) {
     if (_stepped) _value = _reported = _stopNear(_value);
-    _stretch = own(
+    _overshoot = own(
       MotionValue<double>(
         0,
         spring: SliderTuning.releaseSpring,
@@ -299,7 +297,7 @@ final class SliderMotion({
     _settle = own(
       MotionValue<double>(
         _value,
-        spring: SliderTuning.tickReleaseSpring,
+        spring: SliderTuning.releaseSpring,
         restDistance: _settleRest,
       ),
     );
@@ -351,27 +349,42 @@ final class SliderMotion({
   /// Fitted to the device glides (slider passport, "Spec").
   static const double glideDecay = 0.083;
 
-  /// The rubber band of the near track end as (limit, stiffness), the limit
-  /// scaled by [GlassSliderMetrics.scale].
+  /// The most the track ever stretches past an end, scaled by
+  /// [GlassSliderMetrics.scale]: the dimension of the [RubberBand], on
+  /// UIKit's coefficient, that the finger's travel past the end goes through.
   ///
-  /// Fitted to the simulator (slider passport, "Spec").
-  static const (double, double) overdrag = (13, 0.74);
+  /// From UIKit's code; 12 read on the iOS 27.2 simulator, which two frame
+  /// fits agree with (slider passport, "Spec").
+  static const double stretchAmount = 12;
 
-  /// How far the far track end moves, as a fraction of the near end.
+  /// The share of the [stretch] the stretched track drifts by toward the
+  /// finger: it grows by the rest of the stretch about a center moved by
+  /// this share plus half, so its near end moves by `1 + drift / 2` of the
+  /// stretch and its far end by `1.5 * drift`.
   ///
-  /// Fitted to the simulator (slider passport, "Spec").
-  static const double farEdgeRatio = 0.357;
+  /// From UIKit's code (slider passport, "Spec").
+  static const double drift = 0.27;
 
-  /// How much thinner the track gets per pixel of stretch.
+  /// The share of its thickness a fully stretched track keeps, unless
+  /// [minSquish] takes more.
   ///
-  /// Fitted to the simulator (slider passport, "Spec").
-  static const double squish = 0.2936;
+  /// From UIKit's code (slider passport, "Spec").
+  static const double squish = 0.92;
 
-  /// Seconds between the release and the return of the stretched track; not
-  /// measured.
+  /// The least a fully stretched track loses of its thickness, scaled by
+  /// [GlassSliderMetrics.scale].
   ///
-  /// Source not recorded.
-  static const double releaseDelay = 0.07;
+  /// From UIKit's code (slider passport, "Spec").
+  static const double minSquish = 4;
+
+  /// Seconds the stretched track holds still after a release before its
+  /// return starts.
+  ///
+  /// NEAR, measured: UIKit's code starts the return as the pan ends, yet
+  /// every recorded return past an end, on the simulator and on a device,
+  /// starts about this long after the release reaches the slider, while the
+  /// drag shows each touch at once (slider passport, "Spec").
+  static const double releaseHold = 0.035;
 
   /// The span of value at either end over which the fill runs from the
   /// thumb center to the track end.
@@ -454,7 +467,9 @@ final class SliderMotion({
   double _value;
   double _reported;
   bool _programmatic = false;
-  late final MotionValue<double> _stretch;
+  // The finger's travel past an end, before the band: a release springs it
+  // back onto the end.
+  late final MotionValue<double> _overshoot;
   _Glide? _glide;
   late final MotionValue<double> _settle;
 
@@ -507,9 +522,16 @@ final class SliderMotion({
   bool get isAnimatingValueChange =>
       _programmatic && !_settle.restsAt(now, _valueRest);
 
-  /// How far the stretched track's near end has moved: positive past the
-  /// maximum end, negative past the minimum end.
-  double get stretch => _stretch.valueAt(now);
+  /// How far the track stretches past an end: the finger's travel past it
+  /// through a [RubberBand] of [stretchAmount], positive past the maximum
+  /// end, negative past the minimum end.
+  double get stretch => _stretchAt(now);
+
+  double _stretchAt(double t) => RubberBand(
+    0,
+    0,
+    dimension: stretchAmount * metrics.scale,
+  ).overshoot(_overshoot.valueAt(t));
 
   /// The thumb center along the track, stretch included.
   double get thumbCenter => _thumbAt(now);
@@ -538,11 +560,12 @@ final class SliderMotion({
 
   /// The track ends, stretch included.
   ({double left, double right}) get trackEnds {
-    final n = stretch;
-    final far = farEdgeRatio * n;
-    return n >= 0
-        ? (left: far, right: width + n)
-        : (left: n, right: width + far);
+    final s = stretch;
+    final near = (1 + drift / 2) * s;
+    final far = 1.5 * drift * s;
+    return s >= 0
+        ? (left: far, right: width + near)
+        : (left: near, right: width + far);
   }
 
   /// Whether the slider draws no thumb: its track is the metrics' thumbless
@@ -568,7 +591,13 @@ final class SliderMotion({
             _pressed.valueAt(now),
           )!
         : metrics.trackHeight;
-    return rest - squish * stretch.abs();
+    final amount = stretchAmount * metrics.scale;
+    final f = amount < 1 ? 0.0 : stretch.abs() / amount;
+    final squished = math.min(
+      squish * rest,
+      rest - minSquish * metrics.scale,
+    );
+    return rest * (1 - f) + squished * f;
   }
 
   /// Whether a press at [x] grabs the thumb: anywhere on a thumbless track.
@@ -583,7 +612,7 @@ final class SliderMotion({
     advance(t);
     if (isScheduled(_release)) {
       unschedule(_release);
-      _stretch.retarget(t, 0);
+      _overshoot.retarget(t, 0);
       lens.follow(t);
     }
     if (!hitsThumb(x)) return;
@@ -616,7 +645,8 @@ final class SliderMotion({
       return;
     }
     final raw = press.from + (x - press.anchor) / width;
-    _stretch.snap(t, _stretchFor(raw));
+    final travel = raw * width;
+    _overshoot.snap(t, travel - travel.clamp(0.0, width));
     lens.follow(t);
     final clamped = _enabled(raw.clamp(0.0, 1.0));
     if (!_stepped) {
@@ -649,8 +679,8 @@ final class SliderMotion({
     lens.unlift(t);
     _pressed.retarget(t, 0, spring: SliderTuning.thumblessPressSpring);
     if (!press.dragging) return;
-    final stretched = _stretch.target != 0;
-    _releaseStretch(t);
+    final stretched = _overshoot.target != 0;
+    _releaseStretch(t, velocity);
     if (_stepped) {
       _settleOnStop(t, velocity);
       _emit(SliderChangeEnded(_value));
@@ -676,12 +706,12 @@ final class SliderMotion({
     _pressed.retarget(t, 0, spring: SliderTuning.thumblessPressSpring);
     if (!press.dragging) return;
     if (revert) {
-      _stretch.snap(t, 0);
+      _overshoot.snap(t, 0);
       _set(_stepped ? _stopNear(press.from) : press.from);
       _settle.snap(t, press.from);
       lens.follow(t);
     }
-    _releaseStretch(t);
+    _releaseStretch(t, 0);
     if (_stepped && !revert) _settleOnStop(t, 0);
     _emit(SliderChangeEnded(_value));
   }
@@ -696,7 +726,7 @@ final class SliderMotion({
     );
     final stop = _stopNear(projection.landing(from, v));
     _settle.setVelocity(t, v);
-    _settle.retarget(t, stop, spring: SliderTuning.tickReleaseSpring);
+    _settle.retarget(t, stop, spring: SliderTuning.releaseSpring);
     _set(stop);
     lens.follow(t);
   }
@@ -736,14 +766,14 @@ final class SliderMotion({
   void setValue(double t, double value, {bool animated = false}) {
     advance(t);
     final shown = _positionAt(t);
-    unschedule(_release);
     _glide = null;
     final clamped = value.clamp(0.0, 1.0);
     _value = _stepped ? _stopNear(clamped) : clamped;
     _reported = _value;
     _detented = false;
     changed();
-    _stretch.snap(t, 0);
+    unschedule(_release);
+    _overshoot.snap(t, 0);
     if (animated && !_stepped && shown != _value) {
       if (!_programmatic) _settle.snap(t, shown);
       _programmatic = true;
@@ -777,28 +807,22 @@ final class SliderMotion({
     _set(_enabled(glide.value(t).clamp(0.0, 1.0)));
   }
 
-  double _stretchFor(double raw) {
-    final (limit, stiffness) = overdrag;
-    return RubberBand(
-      0,
-      width,
-      dimension: limit * metrics.scale,
-      coefficient: stiffness,
-    ).overshoot(raw * width);
-  }
-
   void _stopGlide() {
     if (_glide == null) return;
     _value = _valueAt(now);
     _glide = null;
-    _stretch.snap(now, 0);
+    _overshoot.snap(now, 0);
     lens.follow(now);
   }
 
-  void _releaseStretch(double t) {
-    if (_stretch.target == 0 && _stretch.valueAt(t) == 0) return;
-    at(t + releaseDelay, (s) {
-      _stretch.retarget(s, 0);
+  // The travel past an end springs back onto it from the release speed
+  // after the hold, and the stretch is its band on every frame.
+  void _releaseStretch(double t, double velocity) {
+    if (_overshoot.target == 0 && _overshoot.valueAt(t) == 0) return;
+    at(t + releaseHold, (s) {
+      _overshoot
+        ..setVelocity(s, velocity)
+        ..retarget(s, 0);
       lens.follow(s);
     }, slot: _release);
   }
@@ -822,7 +846,8 @@ final class SliderMotion({
   }
 
   double _thumbAt(double t) =>
-      metrics.thumbCenterAt(width, _positionAt(t)) + _stretch.valueAt(t);
+      metrics.thumbCenterAt(width, _positionAt(t)) +
+      (1 + drift / 2) * _stretchAt(t);
 }
 
 /// The value's glide after a release: the release speed held for

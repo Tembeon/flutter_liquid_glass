@@ -10563,9 +10563,9 @@ final class SliderMotion extends Motion
     MotionClock? clock,
   })
   double get currentTrackHeight
+  static const double drift
   double enabledMax
   double enabledMin
-  static const double farEdgeRatio
   double get fillEnd
   static const double fillRamp
   static const double glideCoast
@@ -10577,21 +10577,22 @@ final class SliderMotion extends Motion
   late final SmallLens lens
   GlassSliderMetrics get metrics
   set metrics(GlassSliderMetrics value)
+  static const double minSquish
   static const double minThumbHitSize
   final void Function(SliderEvent)? onEvent
-  static const (double, double) overdrag
   static const double panSlop
   void pointerCancel(double t, {bool revert = ...})
   void pointerDown(double t, double x)
   void pointerMove(double t, double x, {bool begin = ...})
   void pointerUp(double t, double x)
   double get position
-  static const double releaseDelay
+  static const double releaseHold
   double get reportedValue
   void setValue(double t, double value, {bool animated = ...})
   bool snapsToTicks
   static const double squish
   double get stretch
+  static const double stretchAmount
   double get thumbCenter
   bool thumbless
   List<double> get tickCenters

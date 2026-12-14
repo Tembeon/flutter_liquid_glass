@@ -1131,6 +1131,38 @@ void main() {
     expect(probe.thumb!.value.rect, const Rect.fromLTWH(0, 5, 37, 24));
   });
 
+  test('a drag released past an end holds its stretch for a moment, then '
+      'springs back on the critically damped release spring, the stretch its '
+      'band all the way', () {
+    final motion = SliderMotion(
+      width: 300,
+      value: 1,
+      clock: ManualMotionClock(),
+    );
+    final at = 300 - GlassSliderMetrics.ios.thumbSize.width / 2;
+    motion.pointerDown(0, at);
+    motion.pointerMove(0.1, at + 20);
+    for (var t = 0.2; t < 0.5; t += 0.05) {
+      motion.pointerMove(t, at + 110);
+    }
+    const band = RubberBand(0, 0, dimension: SliderMotion.stretchAmount);
+    expect(motion.stretch, moreOrLessEquals(band.overshoot(100)));
+    motion.pointerUp(0.5, at + 110);
+    motion.advance(0.5 + SliderMotion.releaseHold);
+    expect(motion.stretch, moreOrLessEquals(band.overshoot(100)));
+    const omega = 2 * math.pi / 0.4;
+    const since = 0.1 - SliderMotion.releaseHold;
+    final back = 100 * (1 + omega * since) * math.exp(-omega * since);
+    motion.advance(0.6);
+    expect(motion.stretch, moreOrLessEquals(band.overshoot(back)));
+    var last = motion.stretch;
+    for (var t = 0.6; t < 1.5; t += 1 / 60) {
+      motion.advance(t);
+      expect(motion.stretch, inInclusiveRange(0, last));
+      last = motion.stretch;
+    }
+  });
+
   test("a slider's rubber band past an end scales with its thumb", () {
     double stretchedBy(GlassSliderMetrics metrics) {
       final motion = SliderMotion(
