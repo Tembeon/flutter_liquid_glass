@@ -2,10 +2,9 @@ import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
-import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/liquid.dart';
 import 'package:apple_liquid_glass/src/foundation/platform.dart';
-import 'package:apple_liquid_glass/surfaces.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -578,8 +577,7 @@ void main() {
       final reader = _FakeReader(_innerReport());
       await _pump(
         tester,
-        const GlassScope(
-          renderer: FlatGlassRenderer(),
+        const GlassTestScope(
           barColumnBehavior: GlassBarColumnBehavior.automatic,
           child: SizedBox(),
         ),

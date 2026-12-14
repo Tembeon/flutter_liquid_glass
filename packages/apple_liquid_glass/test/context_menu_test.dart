@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -25,7 +26,7 @@ Widget _app({
   pageRouteBuilder: <T>(settings, builder) =>
       GlassPageRoute<T>(builder: builder, settings: settings),
   builder: (context, child) =>
-      GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+      GlassTestScope(child: child!),
   home: ColoredBox(
     color: const Color(0xFFF2F2F7),
     child: Align(
@@ -79,8 +80,7 @@ void main() {
     await tester.pumpWidget(
       WidgetsApp(
         color: const Color(0xFF000000),
-        builder: (context, _) => GlassScope(
-          renderer: const FlatGlassRenderer(),
+        builder: (context, _) => GlassTestScope(
           child: Center(
             child: GlassContextMenu(
               menuChildren: [

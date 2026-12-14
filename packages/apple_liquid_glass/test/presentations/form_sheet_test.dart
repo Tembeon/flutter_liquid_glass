@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -60,8 +61,7 @@ Future<void> _present(
       color: _black,
       pageRouteBuilder: <T>(settings, builder) =>
           GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, child) => GlassScope(
-        renderer: const FlatGlassRenderer(),
+      builder: (context, child) => GlassTestScope(
         traits: GlassTraitsOverrideData(reduceMotion: reduceMotion),
         child: child!,
       ),

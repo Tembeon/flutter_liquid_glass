@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
@@ -76,8 +77,7 @@ Widget _scene(
     textDirection: TextDirection.ltr,
     child: MediaQuery(
       data: const MediaQueryData(size: _size, devicePixelRatio: _dpr),
-      child: GlassScope(
-        renderer: const FlatGlassRenderer(),
+      child: GlassTestScope(
         child: Overlay.wrap(
           child: Stack(
             children: [

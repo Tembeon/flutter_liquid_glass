@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,8 +9,7 @@ const _wide = Key('wide');
 
 Widget _app([GlassToastStyle? style]) => WidgetsApp(
   color: const Color(0xFF000000),
-  builder: (context, _) => GlassScope(
-    renderer: const FlatGlassRenderer(),
+  builder: (context, _) => GlassTestScope(
     theme: GlassThemeData(styles: [?style]),
     child: const GlassToaster(child: SizedBox.expand(key: _page)),
   ),

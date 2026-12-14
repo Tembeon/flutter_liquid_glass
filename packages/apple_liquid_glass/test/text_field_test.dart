@@ -3,6 +3,7 @@ import 'dart:ui' show ColorSpace;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/raw/selection_handles.dart';
 import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -25,8 +26,7 @@ Widget _app(
       GlassPageRoute<T>(builder: builder, settings: settings),
   builder: (context, child) => Directionality(
     textDirection: direction,
-    child: GlassScope(
-      renderer: const FlatGlassRenderer(),
+    child: GlassTestScope(
       theme: GlassThemeData(styles: [GlassTextFieldStyle(borderStyle: border)]),
       child: child!,
     ),
@@ -70,8 +70,7 @@ void main() {
         color: const Color(0xFF000000),
         builder: (context, _) => const Directionality(
           textDirection: TextDirection.ltr,
-          child: GlassScope(
-            renderer: FlatGlassRenderer(),
+          child: GlassTestScope(
             child: Center(
               child: SizedBox(
                 width: 300,
@@ -166,8 +165,7 @@ void main() {
   ) async {
     EditableText editable() =>
         tester.widget<EditableText>(find.byType(EditableText));
-    Widget dark(Widget field) => GlassScope(
-      renderer: const FlatGlassRenderer(),
+    Widget dark(Widget field) => GlassTestScope(
       traits: const GlassTraitsOverrideData(brightness: Brightness.dark),
       child: field,
     );
@@ -197,8 +195,7 @@ void main() {
     Widget contrast(Widget field, {required Brightness brightness}) =>
         MediaQuery(
           data: const MediaQueryData(highContrast: true),
-          child: GlassScope(
-            renderer: const FlatGlassRenderer(),
+          child: GlassTestScope(
             traits: GlassTraitsOverrideData(brightness: brightness),
             child: field,
           ),
@@ -238,8 +235,7 @@ void main() {
               GlassPageRoute<T>(builder: builder, settings: settings),
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(highContrast: contrast),
-            child: GlassScope(
-              renderer: const FlatGlassRenderer(),
+            child: GlassTestScope(
               theme: GlassThemeData(
                 primaryColor: tint,
               ),
@@ -318,8 +314,7 @@ void main() {
       color: const Color(0xFF000000),
       pageRouteBuilder: <T>(settings, builder) =>
           GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, child) => GlassScope(
-        renderer: const FlatGlassRenderer(),
+      builder: (context, child) => GlassTestScope(
         theme: GlassThemeData(
           primaryColor: tint,
         ),
@@ -458,8 +453,7 @@ void main() {
         RepaintBoundary(
           key: screen,
           child: _app(
-            GlassScope(
-              renderer: const FlatGlassRenderer(),
+            GlassTestScope(
               traits: GlassTraitsOverrideData(brightness: brightness),
               child: GlassTextField(
                 controller: controller,
@@ -999,8 +993,7 @@ void main() {
     Future<(Brightness?, Color?)> pump(Brightness? keyboard) async {
       await tester.pumpWidget(
         _app(
-          GlassScope(
-            renderer: const FlatGlassRenderer(),
+          GlassTestScope(
             traits: const GlassTraitsOverrideData(
               brightness: Brightness.light,
             ),

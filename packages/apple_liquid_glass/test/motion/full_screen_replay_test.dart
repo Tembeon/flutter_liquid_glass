@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -43,8 +44,7 @@ void main() {
     await tester.pumpWidget(
       WidgetsApp(
         color: const Color(0xFF000000),
-        builder: (context, _) => GlassScope(
-          renderer: const FlatGlassRenderer(),
+        builder: (context, _) => GlassTestScope(
           child: Navigator(
             onGenerateRoute: (_) => PageRouteBuilder<void>(
               pageBuilder: (context, _, _) {

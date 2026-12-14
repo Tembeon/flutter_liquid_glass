@@ -1,7 +1,7 @@
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/kinesis/testing.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -23,8 +23,7 @@ Widget _scope(
   data: MediaQueryData(size: const Size(402, 874), padding: padding),
   child: Directionality(
     textDirection: direction,
-    child: GlassScope(
-      renderer: const FlatGlassRenderer(),
+    child: GlassTestScope(
       theme: theme,
       child: child,
     ),
@@ -47,8 +46,7 @@ Widget _app(List<int> picked) => MediaQuery(
   ),
   child: Directionality(
     textDirection: TextDirection.ltr,
-    child: GlassScope(
-      renderer: const FlatGlassRenderer(),
+    child: GlassTestScope(
       child: GlassSectionIndex(
         titles: _letters,
         onSelected: picked.add,
@@ -208,8 +206,7 @@ void main() {
         ),
         child: Directionality(
           textDirection: TextDirection.ltr,
-          child: GlassScope(
-            renderer: const FlatGlassRenderer(),
+          child: GlassTestScope(
             child: GlassSectionIndex(
               titles: _letters,
               onSelected: picked.add,

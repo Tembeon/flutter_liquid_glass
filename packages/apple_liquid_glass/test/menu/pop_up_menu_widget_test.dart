@@ -12,7 +12,7 @@ Widget _app(Widget home) => WidgetsApp(
   pageRouteBuilder: <T>(settings, builder) =>
       GlassPageRoute<T>(builder: builder, settings: settings),
   builder: (context, child) =>
-      GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+      GlassTestScope(child: child!),
   home: Align(alignment: const Alignment(0, -0.6), child: home),
 );
 

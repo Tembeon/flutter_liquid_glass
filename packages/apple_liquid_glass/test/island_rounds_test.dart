@@ -4,6 +4,7 @@
 // such a round leaves in that frame.
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -13,8 +14,7 @@ const _frame = Duration(milliseconds: 16);
 
 Widget _app(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
-  child: GlassScope(
-    renderer: const FlatGlassRenderer(),
+  child: GlassTestScope(
     child: Align(alignment: Alignment.topLeft, child: child),
   ),
 );

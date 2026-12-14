@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -18,7 +19,7 @@ Widget _app(Widget child, {TextDirection direction = TextDirection.ltr}) =>
       ),
       child: Directionality(
         textDirection: direction,
-        child: GlassScope(renderer: const FlatGlassRenderer(), child: child),
+        child: GlassTestScope(child: child),
       ),
     );
 
@@ -151,8 +152,7 @@ void main() {
         color: const Color(0xFF000000),
         pageRouteBuilder: <T>(settings, builder) =>
             GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) => GlassScope(
-          renderer: const FlatGlassRenderer(),
+        builder: (context, child) => GlassTestScope(
           child: child!,
         ),
         home: _page(title: const Text('Library')),
@@ -236,8 +236,7 @@ void main() {
         color: const Color(0xFF000000),
         pageRouteBuilder: <T>(settings, builder) =>
             GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) => GlassScope(
-          renderer: const FlatGlassRenderer(),
+        builder: (context, child) => GlassTestScope(
           child: child!,
         ),
         home: _page(title: const Text('Library')),
@@ -370,8 +369,7 @@ void main() {
           textDirection: TextDirection.ltr,
           child: GlassEnvironmentOverride(
             formFactor: GlassFormFactor.phone,
-            child: GlassScope(
-              renderer: const FlatGlassRenderer(),
+            child: GlassTestScope(
               child: GlassPageScaffold(
                 navigationBar: GlassNavigationBar(
                   largeTitle: const Text('Library'),

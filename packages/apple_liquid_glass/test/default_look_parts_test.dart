@@ -1,6 +1,7 @@
 import 'dart:ui' show SemanticsAction;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -8,8 +9,7 @@ Widget _app(Widget child) => MediaQuery(
   data: const MediaQueryData(),
   child: Directionality(
     textDirection: TextDirection.ltr,
-    child: GlassScope(
-      renderer: const FlatGlassRenderer(),
+    child: GlassTestScope(
       child: Center(child: child),
     ),
   ),

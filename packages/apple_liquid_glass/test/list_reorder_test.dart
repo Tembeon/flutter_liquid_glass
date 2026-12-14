@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,7 +83,7 @@ class _ListState() extends State<_List> {
       color: const Color(0xFF000000),
       builder: (context, _) => MediaQuery(
         data: MediaQuery.of(context).copyWith(size: const Size(402, 874)),
-        child: GlassScope(renderer: const FlatGlassRenderer(), child: list),
+        child: GlassTestScope(child: list),
       ),
     );
   }

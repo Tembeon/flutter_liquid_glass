@@ -75,8 +75,7 @@ Widget _app(
   ),
   child: Directionality(
     textDirection: direction,
-    child: GlassScope(
-      renderer: const FlatGlassRenderer(),
+    child: GlassTestScope(
       keyboardReader: keyboardReader,
       child: _Shell(
         search,

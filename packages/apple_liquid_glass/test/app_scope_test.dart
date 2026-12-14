@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -45,8 +46,7 @@ void main() {
   testWidgets("the scope's own traits reach its theme spring: under their "
       'Reduce Motion a new theme shows at once', (tester) async {
     final seen = <Color?>[];
-    Widget scope(Color color) => GlassScope(
-      renderer: const FlatGlassRenderer(),
+    Widget scope(Color color) => GlassTestScope(
       traits: const GlassTraitsOverrideData(reduceMotion: true),
       theme: GlassThemeData(primaryColor: color),
       child: Builder(
@@ -66,8 +66,7 @@ void main() {
     late BuildContext inside;
     Widget scope(Brightness brightness) => MediaQuery(
       data: const MediaQueryData(),
-      child: GlassScope(
-        renderer: const FlatGlassRenderer(),
+      child: GlassTestScope(
         traits: GlassTraitsOverrideData(brightness: brightness),
         child: Builder(
           builder: (context) {

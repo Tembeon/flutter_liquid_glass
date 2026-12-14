@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -13,8 +14,7 @@ Widget _app(Widget child, {GlassThemeData theme = const GlassThemeData()}) =>
       data: const MediaQueryData(devicePixelRatio: 3),
       child: Directionality(
         textDirection: TextDirection.ltr,
-        child: GlassScope(
-          renderer: const FlatGlassRenderer(),
+        child: GlassTestScope(
           theme: theme,
           child: Align(
             alignment: Alignment.topCenter,
@@ -28,8 +28,7 @@ Widget _keyApp(Widget child, {Map<ShortcutActivator, Intent>? shortcuts}) =>
     WidgetsApp(
       color: const Color(0xFF000000),
       shortcuts: shortcuts,
-      builder: (context, _) => GlassScope(
-        renderer: const FlatGlassRenderer(),
+      builder: (context, _) => GlassTestScope(
         child: FocusScope(
           autofocus: true,
           child: Align(
@@ -561,8 +560,7 @@ void main() {
           ),
           child: const Directionality(
             textDirection: TextDirection.ltr,
-            child: GlassScope(
-              renderer: FlatGlassRenderer(),
+            child: GlassTestScope(
               child: Align(
                 alignment: Alignment.topCenter,
                 child: SizedBox(
@@ -601,8 +599,7 @@ void main() {
           ),
           child: const Directionality(
             textDirection: TextDirection.ltr,
-            child: GlassScope(
-              renderer: FlatGlassRenderer(),
+            child: GlassTestScope(
               child: Align(
                 alignment: Alignment.topCenter,
                 child: SizedBox(
@@ -670,8 +667,7 @@ void main() {
           ),
           child: const Directionality(
             textDirection: TextDirection.ltr,
-            child: GlassScope(
-              renderer: FlatGlassRenderer(),
+            child: GlassTestScope(
               child: Align(
                 alignment: Alignment.topCenter,
                 child: SizedBox(
@@ -710,8 +706,7 @@ void main() {
         ),
         child: Directionality(
           textDirection: TextDirection.ltr,
-          child: GlassScope(
-            renderer: const FlatGlassRenderer(),
+          child: GlassTestScope(
             child: Builder(
               builder: (context) =>
                   GlassTextScale.of(

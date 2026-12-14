@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/foundation/colors.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -37,9 +38,8 @@ Widget _app(
       platformBrightness: brightness,
       highContrast: highContrast,
     ),
-    child: GlassScope(
+    child: GlassTestScope(
       theme: theme,
-      renderer: const FlatGlassRenderer(),
       child: home!,
     ),
   ),

@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -68,8 +69,7 @@ Widget _app({
         ),
   child: Directionality(
     textDirection: direction,
-    child: GlassScope(
-      renderer: const FlatGlassRenderer(),
+    child: GlassTestScope(
       child: MotionTraitsOverride(
         reduceMotion: reduceMotion,
         child: GlassTabScaffold(

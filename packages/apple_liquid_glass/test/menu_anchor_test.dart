@@ -2,6 +2,7 @@ import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scope.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -117,8 +118,7 @@ void main() {
               GlassPageRoute<T>(builder: builder, settings: settings),
           builder: (context, child) => GlassEnvironmentOverride(
             windowControls: controls,
-            child: GlassScope(
-              renderer: const FlatGlassRenderer(),
+            child: GlassTestScope(
               child: child!,
             ),
           ),
@@ -167,8 +167,7 @@ void main() {
           color: const Color(0xFF000000),
           pageRouteBuilder: <T>(settings, builder) =>
               GlassPageRoute<T>(builder: builder, settings: settings),
-          builder: (context, child) => GlassScope(
-            renderer: const FlatGlassRenderer(),
+          builder: (context, child) => GlassTestScope(
             theme: GlassThemeData(styles: [GlassMenuStyle(metrics: metrics)]),
             child: child!,
           ),

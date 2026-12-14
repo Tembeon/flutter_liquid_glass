@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -38,8 +39,7 @@ Widget _app(Widget child) => MediaQuery(
   data: const MediaQueryData(),
   child: Directionality(
     textDirection: TextDirection.ltr,
-    child: GlassScope(
-      renderer: const FlatGlassRenderer(),
+    child: GlassTestScope(
       child: Align(
         alignment: Alignment.topLeft,
         child: Padding(
@@ -521,8 +521,7 @@ void main() {
         ),
         child: Directionality(
           textDirection: TextDirection.ltr,
-          child: GlassScope(
-            renderer: const FlatGlassRenderer(),
+          child: GlassTestScope(
             child: GlassTabScaffold(
               controller: controller,
               minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
@@ -633,8 +632,7 @@ void main() {
         ),
         child: Directionality(
           textDirection: TextDirection.ltr,
-          child: GlassScope(
-            renderer: const FlatGlassRenderer(),
+          child: GlassTestScope(
             child: GlassTabScaffold(
               controller: controller,
               minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
@@ -701,8 +699,7 @@ void main() {
         ),
         child: Directionality(
           textDirection: TextDirection.ltr,
-          child: GlassScope(
-            renderer: const FlatGlassRenderer(),
+          child: GlassTestScope(
             child: GlassFloatingTabBar(
               tabBar: GlassTabBar(
                 minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,

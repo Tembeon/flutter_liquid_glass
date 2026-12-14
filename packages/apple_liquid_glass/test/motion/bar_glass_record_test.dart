@@ -14,6 +14,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -184,7 +185,7 @@ Widget _app(_Stage stage, {required bool crossFades}) => MotionTraitsOverride(
     pageRouteBuilder: <T>(settings, builder) =>
         GlassPageRoute<T>(builder: builder, settings: settings),
     builder: (context, child) =>
-        GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+        GlassTestScope(child: child!),
     home: _componentPage(),
   ),
 );

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -16,7 +17,7 @@ Widget _app({required void Function(BuildContext context) onPresent}) =>
       pageRouteBuilder: <T>(settings, builder) =>
           GlassPageRoute<T>(builder: builder, settings: settings),
       builder: (context, child) =>
-          GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+          GlassTestScope(child: child!),
       home: Column(
         children: [
           const _Tinted('page'),
@@ -101,7 +102,7 @@ void main() {
         pageRouteBuilder: <T>(settings, builder) =>
             GlassPageRoute<T>(builder: builder, settings: settings),
         builder: (context, child) =>
-            GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+            GlassTestScope(child: child!),
         home: GlassTintAdjustment(
           mode: GlassTintAdjustmentMode.dimmed,
           child: Column(
@@ -141,8 +142,7 @@ void main() {
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
-        child: GlassScope(
-          renderer: const FlatGlassRenderer(),
+        child: GlassTestScope(
           child: Column(
             children: [
               const _Tinted('page'),
@@ -187,8 +187,7 @@ void main() {
     addTearDown(second.dispose);
     Widget app(ValueListenable<double>? progress) => Directionality(
       textDirection: TextDirection.ltr,
-      child: GlassScope(
-        renderer: const FlatGlassRenderer(),
+      child: GlassTestScope(
         child: Column(
           children: [
             const _Tinted('page'),

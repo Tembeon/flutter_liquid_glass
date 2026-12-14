@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -19,8 +20,7 @@ Widget _app(GlassSearchController search) => MediaQuery(
   ),
   child: Directionality(
     textDirection: TextDirection.ltr,
-    child: GlassScope(
-      renderer: const FlatGlassRenderer(),
+    child: GlassTestScope(
       child: GlassTabScaffold(
         searchController: search,
         tabs: [
@@ -96,8 +96,7 @@ void main() {
       data: const MediaQueryData(size: Size(402, 874)),
       child: Directionality(
         textDirection: TextDirection.ltr,
-        child: GlassScope(
-          renderer: const FlatGlassRenderer(),
+        child: GlassTestScope(
           child: GlassTabScaffold(
             searchController: controller,
             tabs: [

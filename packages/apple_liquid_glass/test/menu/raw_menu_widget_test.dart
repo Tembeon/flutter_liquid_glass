@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -23,8 +24,7 @@ void main() {
             GlassPageRoute<T>(builder: builder, settings: settings),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(highContrast: highContrast),
-          child: GlassScope(
-            renderer: const FlatGlassRenderer(),
+          child: GlassTestScope(
             theme: GlassThemeData(
               styles: [?themeStyle],
             ),
@@ -140,8 +140,7 @@ void main() {
     await tester.pumpWidget(
       MediaQuery(
         data: const MediaQueryData(),
-        child: GlassScope(
-          renderer: const FlatGlassRenderer(),
+        child: GlassTestScope(
           theme: const GlassThemeData(
             colorScheme: GlassColorScheme(
               label: Color(0xFF111111),

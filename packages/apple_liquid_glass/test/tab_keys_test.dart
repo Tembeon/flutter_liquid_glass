@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -49,8 +50,7 @@ Future<void> _pump(
         settings: settings,
         pageBuilder: (context, _, _) => builder(context),
       ),
-      home: GlassScope(
-        renderer: const FlatGlassRenderer(),
+      home: GlassTestScope(
         child: InputCommands(
           actions: above,
           child: GlassTabScaffold(
@@ -480,8 +480,7 @@ void main() {
       await tester.pumpWidget(
         WidgetsApp(
           color: const Color(0xFFFFFFFF),
-          builder: (context, _) => GlassScope(
-            renderer: const FlatGlassRenderer(),
+          builder: (context, _) => GlassTestScope(
             child: InputCommands(
               actions: {
                 GlassToggleSidebarIntent:

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,7 +25,7 @@ void main() {
         pageRouteBuilder: <T>(settings, builder) =>
             GlassPageRoute<T>(builder: builder, settings: settings),
         builder: (context, page) =>
-            GlassScope(renderer: const FlatGlassRenderer(), child: page!),
+            GlassTestScope(child: page!),
         home: GlassTheme(
           data: const GlassThemeData(primaryColor: _accent),
           child: GlassTraitsOverride(
@@ -77,8 +78,7 @@ void main() {
       color: const Color(0xFF000000),
       pageRouteBuilder: <T>(settings, builder) =>
           GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, page) => GlassScope(
-        renderer: const FlatGlassRenderer(),
+      builder: (context, page) => GlassTestScope(
         theme: GlassThemeData(primaryColor: accent, fontFamily: 'Root'),
         child: page!,
       ),
@@ -139,8 +139,7 @@ void main() {
       color: const Color(0xFF000000),
       pageRouteBuilder: <T>(settings, builder) =>
           GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, page) => GlassScope(
-        renderer: const FlatGlassRenderer(),
+      builder: (context, page) => GlassTestScope(
         traits: GlassTraitsOverrideData(glassSliderPosition: slider),
         child: page!,
       ),
@@ -190,7 +189,7 @@ void main() {
         pageRouteBuilder: <T>(settings, builder) =>
             GlassPageRoute<T>(builder: builder, settings: settings),
         builder: (context, page) =>
-            GlassScope(renderer: const FlatGlassRenderer(), child: page!),
+            GlassTestScope(child: page!),
         home:
             home ??
             Builder(

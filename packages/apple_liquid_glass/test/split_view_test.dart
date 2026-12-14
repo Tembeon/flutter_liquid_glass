@@ -29,7 +29,7 @@ Widget _app(Widget home, {TextDirection direction = TextDirection.ltr}) =>
           GlassPageRoute<T>(builder: builder, settings: settings),
       builder: (context, child) => Directionality(
         textDirection: direction,
-        child: GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+        child: GlassTestScope(child: child!),
       ),
       home: home,
     );

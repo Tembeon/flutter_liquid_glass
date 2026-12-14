@@ -8,6 +8,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/surfaces/island.dart'
     show debugCheckIslandRecords, debugIslandPlaceReads, debugIslandRecords;
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -20,8 +21,7 @@ Widget _app(Widget child) => Directionality(
   child: MotionTraitsOverride(
     reduceMotion: false,
     prefersCrossFade: false,
-    child: GlassScope(
-      renderer: const FlatGlassRenderer(),
+    child: GlassTestScope(
       child: Align(alignment: Alignment.topLeft, child: child),
     ),
   ),

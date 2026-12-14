@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/matched.dart'
     show RenderMatched;
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -42,8 +43,7 @@ class _SceneState() extends State<_Scene> {
           data: GlassTraitsOverrideData(
             reduceTransparency: widget.reduceTransparency,
           ),
-          child: GlassScope(
-            renderer: const FlatGlassRenderer(),
+          child: GlassTestScope(
             child: Align(
               alignment: Alignment.topLeft,
               child: GlassContainer(

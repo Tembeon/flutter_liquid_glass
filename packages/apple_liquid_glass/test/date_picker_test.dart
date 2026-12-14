@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -24,8 +25,7 @@ class const _App({
     color: const Color(0xFF000000),
     pageRouteBuilder: <T>(settings, builder) =>
         GlassPageRoute<T>(builder: builder, settings: settings),
-    builder: (context, child) => GlassScope(
-      renderer: const FlatGlassRenderer(),
+    builder: (context, child) => GlassTestScope(
       traits: GlassTraitsOverrideData(brightness: brightness),
       child: Builder(
         builder: (context) => builder?.call(context, child) ?? child!,

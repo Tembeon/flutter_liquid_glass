@@ -19,8 +19,7 @@ Widget _app(
   shortcuts: shortcuts,
   builder: (context, _) => Directionality(
     textDirection: direction,
-    child: GlassScope(
-      renderer: const FlatGlassRenderer(),
+    child: GlassTestScope(
       child: FocusScope(
         autofocus: true,
         child: Align(
@@ -96,8 +95,7 @@ void main() {
       color: const Color(0xFF000000),
       builder: (context, _) => Directionality(
         textDirection: TextDirection.ltr,
-        child: GlassScope(
-          renderer: const FlatGlassRenderer(),
+        child: GlassTestScope(
           child: Align(
             alignment: Alignment.topCenter,
             child: SizedBox(
@@ -401,8 +399,7 @@ void main() {
       color: const Color(0xFF000000),
       builder: (context, _) => Directionality(
         textDirection: TextDirection.ltr,
-        child: GlassScope(
-          renderer: const FlatGlassRenderer(),
+        child: GlassTestScope(
           child: Align(
             alignment: Alignment.topCenter,
             child: SizedBox(
@@ -454,8 +451,7 @@ void main() {
           data: MediaQuery.of(
             context,
           ).copyWith(textScaler: TextScaler.linear(text / 17)),
-          child: GlassScope(
-            renderer: const FlatGlassRenderer(),
+          child: GlassTestScope(
             child: Align(
               alignment: Alignment.topCenter,
               child: SizedBox(
@@ -672,8 +668,7 @@ void main() {
         data: MediaQuery.of(
           context,
         ).copyWith(textScaler: TextScaler.linear(text / 17)),
-        child: GlassScope(
-          renderer: const FlatGlassRenderer(),
+        child: GlassTestScope(
           child: Align(
             alignment: Alignment.topCenter,
             child: SizedBox(

@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -34,8 +35,7 @@ Future<void> _pump(
   await tester.pumpWidget(
     WidgetsApp(
       color: const Color(0xFFFFFFFF),
-      builder: (context, _) => GlassScope(
-        renderer: const FlatGlassRenderer(),
+      builder: (context, _) => GlassTestScope(
         theme: theme,
         child: MediaQuery(
           data:
@@ -705,8 +705,7 @@ void main() {
     await tester.pumpWidget(
       WidgetsApp(
         color: const Color(0xFFFFFFFF),
-        builder: (context, _) => GlassScope(
-          renderer: const FlatGlassRenderer(),
+        builder: (context, _) => GlassTestScope(
           child: GlassTabScaffold(
             sidebarHeader: const Text('App'),
             sidebarFooter: const Text('Account'),

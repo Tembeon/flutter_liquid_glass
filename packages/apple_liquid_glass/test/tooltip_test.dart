@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -30,8 +31,7 @@ Widget _app({
   }
   return WidgetsApp(
     color: const Color(0xFF000000),
-    builder: (context, _) => GlassScope(
-      renderer: const FlatGlassRenderer(),
+    builder: (context, _) => GlassTestScope(
       child: Overlay(
         initialEntries: [
           OverlayEntry(
@@ -79,8 +79,7 @@ const _bar = Key('bar');
 
 Widget _regions() => WidgetsApp(
   color: const Color(0xFF000000),
-  builder: (context, _) => GlassScope(
-    renderer: const FlatGlassRenderer(),
+  builder: (context, _) => GlassTestScope(
     child: Overlay(
       initialEntries: [
         OverlayEntry(
@@ -203,8 +202,7 @@ void main() {
     await tester.pumpWidget(
       WidgetsApp(
         color: const Color(0xFF000000),
-        builder: (context, _) => GlassScope(
-          renderer: const FlatGlassRenderer(),
+        builder: (context, _) => GlassTestScope(
           child: Overlay(
             initialEntries: [
               OverlayEntry(
@@ -290,8 +288,7 @@ void main() {
     await tester.pumpWidget(
       WidgetsApp(
         color: const Color(0xFF000000),
-        builder: (context, _) => GlassScope(
-          renderer: const FlatGlassRenderer(),
+        builder: (context, _) => GlassTestScope(
           child: Overlay(
             initialEntries: [
               OverlayEntry(
@@ -378,8 +375,7 @@ void main() {
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
-        child: GlassScope(
-          renderer: const FlatGlassRenderer(),
+        child: GlassTestScope(
           child: Overlay(
             initialEntries: [
               OverlayEntry(
@@ -438,7 +434,7 @@ void main() {
         pageRouteBuilder: <T>(settings, builder) =>
             GlassPageRoute<T>(builder: builder, settings: settings),
         builder: (context, child) =>
-            GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+            GlassTestScope(child: child!),
         home: Center(
           child: Row(
             mainAxisSize: MainAxisSize.min,

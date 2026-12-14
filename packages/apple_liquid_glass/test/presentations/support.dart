@@ -1,6 +1,7 @@
 import 'dart:ui' show SemanticsAction, SemanticsRole, Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -36,7 +37,7 @@ Widget overlayApp(
       GlassPageRoute<T>(builder: builder, settings: settings),
   builder: (context, child) => Directionality(
     textDirection: direction,
-    child: GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+    child: GlassTestScope(child: child!),
   ),
   home: ColoredBox(
     color: const Color(0xFFFFFFFF),

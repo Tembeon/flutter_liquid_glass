@@ -1,5 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/kinesis/testing.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,8 +11,7 @@ Widget _app(
   GlassThemeData theme = const GlassThemeData(),
 }) => Directionality(
   textDirection: direction,
-  child: GlassScope(
-    renderer: const FlatGlassRenderer(),
+  child: GlassTestScope(
     theme: theme,
     child: Center(
       child: SizedBox(width: _width, child: child),

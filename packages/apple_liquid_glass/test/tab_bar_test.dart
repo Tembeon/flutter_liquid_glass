@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -118,8 +119,7 @@ Widget _minimizing(
     ),
     child: Directionality(
       textDirection: direction,
-      child: GlassScope(
-        renderer: const FlatGlassRenderer(),
+      child: GlassTestScope(
         theme: theme,
         child: GlassTabScaffold(
           minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
@@ -739,8 +739,7 @@ void main() {
         data: MediaQueryData(highContrast: true),
         child: Directionality(
           textDirection: TextDirection.ltr,
-          child: GlassScope(
-            renderer: FlatGlassRenderer(),
+          child: GlassTestScope(
             child: Center(
               child: SizedBox(width: _phoneRoom, child: _Controlled()),
             ),
@@ -827,8 +826,7 @@ void main() {
         ),
         child: Directionality(
           textDirection: TextDirection.ltr,
-          child: GlassScope(
-            renderer: const FlatGlassRenderer(),
+          child: GlassTestScope(
             child: Center(
               child: SizedBox(
                 width: _phoneRoom,
@@ -868,8 +866,7 @@ void main() {
             verticalSizeClass: GlassSizeClass.compact,
             child: Directionality(
               textDirection: direction,
-              child: GlassScope(
-                renderer: const FlatGlassRenderer(),
+              child: GlassTestScope(
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(

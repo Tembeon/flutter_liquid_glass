@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -8,8 +9,7 @@ const _frame = Duration(milliseconds: 16);
 Widget _app(Widget divider, {List<GlassStyle<Object>> styles = const []}) =>
     WidgetsApp(
       color: const Color(0xFF000000),
-      builder: (context, child) => GlassScope(
-        renderer: const FlatGlassRenderer(),
+      builder: (context, child) => GlassTestScope(
         child: GlassTheme(
           data: GlassThemeData(styles: styles),
           child: Center(

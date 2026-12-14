@@ -106,8 +106,7 @@ Future<void> _pump(
         onNotification: onScroll,
         child: Directionality(
           textDirection: direction,
-          child: GlassScope(
-            renderer: const FlatGlassRenderer(),
+          child: GlassTestScope(
             theme: theme,
             traits: traits,
             child: (wrap ?? (child) => child)(
@@ -1012,8 +1011,7 @@ void main() {
           ),
           home: Directionality(
             textDirection: TextDirection.ltr,
-            child: GlassScope(
-              renderer: const FlatGlassRenderer(),
+            child: GlassTestScope(
               child: GlassTabScaffold(
                 controller: controller,
                 layout: _overInPortrait,

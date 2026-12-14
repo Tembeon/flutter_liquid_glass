@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
@@ -15,8 +16,7 @@ Widget _app({Widget? home, List<String>? log, int? maxShown}) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) =>
       GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, child) => GlassScope(
-    renderer: const FlatGlassRenderer(),
+  builder: (context, child) => GlassTestScope(
     child: maxShown == null
         ? GlassToaster(child: child!)
         : GlassToaster(maxShown: maxShown, child: child!),
@@ -267,8 +267,7 @@ void main() {
         navigatorKey: navigator,
         pageRouteBuilder: <T>(settings, builder) =>
             GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) => GlassScope(
-          renderer: const FlatGlassRenderer(),
+        builder: (context, child) => GlassTestScope(
           child: GlassToaster(child: child!),
         ),
         home: const SizedBox.expand(),

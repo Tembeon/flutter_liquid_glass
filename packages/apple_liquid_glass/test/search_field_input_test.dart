@@ -1,6 +1,7 @@
 import 'dart:ui' show SemanticsAction, Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -12,8 +13,7 @@ import 'presentations/support.dart' show focusedLabel, perform;
 
 const _frame = Duration(milliseconds: 16);
 
-Widget _app(Widget child) => GlassScope(
-  renderer: const FlatGlassRenderer(),
+Widget _app(Widget child) => GlassTestScope(
   child: WidgetsApp(
     color: const Color(0xFFFFFFFF),
     pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(

@@ -1,6 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/src/surfaces/flat.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -84,8 +84,7 @@ void main() {
       data: const MediaQueryData(onOffSwitchLabels: true),
       child: Directionality(
         textDirection: TextDirection.ltr,
-        child: GlassScope(
-          renderer: const FlatGlassRenderer(),
+        child: GlassTestScope(
           child: Center(
             child: GlassSwitch(value: value, onChanged: (_) {}),
           ),
@@ -130,8 +129,7 @@ void main() {
           data: const MediaQueryData(onOffSwitchLabels: true),
           child: Directionality(
             textDirection: TextDirection.ltr,
-            child: GlassScope(
-              renderer: const FlatGlassRenderer(),
+            child: GlassTestScope(
               child: GlassTheme(
                 data: GlassThemeData(styles: [?theme]),
                 child: Center(
@@ -782,8 +780,7 @@ void main() {
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
-        child: GlassScope(
-          renderer: const FlatGlassRenderer(),
+        child: GlassTestScope(
           child: Center(
             child: StatefulBuilder(
               builder: (context, setState) {
@@ -840,8 +837,7 @@ void main() {
       data: MediaQueryData(onOffSwitchLabels: labels),
       child: Directionality(
         textDirection: TextDirection.ltr,
-        child: GlassScope(
-          renderer: const FlatGlassRenderer(),
+        child: GlassTestScope(
           child: Center(
             child: StatefulBuilder(
               builder: (context, setState) {

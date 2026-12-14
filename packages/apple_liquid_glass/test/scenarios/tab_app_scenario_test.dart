@@ -17,7 +17,7 @@ class const _TabApp({
     pageRouteBuilder: <T>(settings, builder) =>
         GlassPageRoute<T>(builder: builder, settings: settings),
     builder: (context, child) =>
-        GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+        GlassTestScope(child: child!),
     home: GlassTabScaffold(
       restorationId: 'tabs',
       searchController: search,

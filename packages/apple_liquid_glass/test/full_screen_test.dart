@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,8 +20,7 @@ Widget _app({
   VoidCallback? onDismissed,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
-  builder: (context, _) => GlassScope(
-    renderer: const FlatGlassRenderer(),
+  builder: (context, _) => GlassTestScope(
     child: Navigator(
       onGenerateRoute: (_) => PageRouteBuilder<void>(
         pageBuilder: (context, _, _) => Center(
@@ -133,8 +133,7 @@ void main() {
     await tester.pumpWidget(
       WidgetsApp(
         color: const Color(0xFF000000),
-        builder: (context, _) => GlassScope(
-          renderer: const FlatGlassRenderer(),
+        builder: (context, _) => GlassTestScope(
           child: Navigator(
             onGenerateRoute: (_) => PageRouteBuilder<void>(
               pageBuilder: (context, _, _) {
@@ -189,7 +188,7 @@ void main() {
           data: MediaQuery.of(
             context,
           ).copyWith(padding: const EdgeInsets.only(top: 62, bottom: 34)),
-          child: GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+          child: GlassTestScope(child: child!),
         ),
         home: Builder(
           builder: (context) => GlassPageScaffold(
@@ -258,8 +257,7 @@ void main() {
     await tester.pumpWidget(
       WidgetsApp(
         color: const Color(0xFF000000),
-        builder: (context, _) => GlassScope(
-          renderer: const FlatGlassRenderer(),
+        builder: (context, _) => GlassTestScope(
           child: Navigator(
             onGenerateRoute: (_) => PageRouteBuilder<void>(
               pageBuilder: (context, _, _) {
@@ -326,8 +324,7 @@ void main() {
     await tester.pumpWidget(
       WidgetsApp(
         color: const Color(0xFF000000),
-        builder: (context, _) => GlassScope(
-          renderer: const FlatGlassRenderer(),
+        builder: (context, _) => GlassTestScope(
           child: Navigator(
             onGenerateRoute: (_) => PageRouteBuilder<void>(
               pageBuilder: (context, _, _) {

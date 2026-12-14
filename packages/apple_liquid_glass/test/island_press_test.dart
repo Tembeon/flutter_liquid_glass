@@ -4,6 +4,7 @@
 // reads where that body stands.
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -13,8 +14,7 @@ const _origin = Offset(20, 30);
 
 Widget _app(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
-  child: GlassScope(
-    renderer: const FlatGlassRenderer(),
+  child: GlassTestScope(
     child: Align(
       alignment: Alignment.topLeft,
       child: Padding(

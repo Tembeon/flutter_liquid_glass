@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -10,8 +11,7 @@ Widget _app(Widget child, {GlassThemeData theme = const GlassThemeData()}) =>
       color: const Color(0xFF000000),
       builder: (context, _) => Directionality(
         textDirection: TextDirection.ltr,
-        child: GlassScope(
-          renderer: const FlatGlassRenderer(),
+        child: GlassTestScope(
           child: GlassTheme(
             data: theme,
             child: Align(

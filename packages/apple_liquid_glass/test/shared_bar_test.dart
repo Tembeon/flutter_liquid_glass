@@ -25,8 +25,7 @@ Widget _app(
     data: MediaQuery.of(
       context,
     ).copyWith(padding: const EdgeInsets.only(top: 62, bottom: 34)),
-    child: GlassScope(
-      renderer: const FlatGlassRenderer(),
+    child: GlassTestScope(
       keyboardReader: keyboardReader,
       child: child!,
     ),
@@ -154,8 +153,7 @@ void main() {
     await tester.pumpWidget(
       WidgetsApp(
         color: const Color(0xFF000000),
-        builder: (context, child) => GlassScope(
-          renderer: const FlatGlassRenderer(),
+        builder: (context, child) => GlassTestScope(
           child: Navigator(
             onGenerateInitialRoutes: (navigator, name) => [
               GlassPageRoute<void>(builder: (_) => _page('Home')),
@@ -180,8 +178,7 @@ void main() {
     await tester.pumpWidget(
       WidgetsApp(
         color: const Color(0xFF000000),
-        builder: (context, child) => GlassScope(
-          renderer: const FlatGlassRenderer(),
+        builder: (context, child) => GlassTestScope(
           child: Navigator(
             onGenerateInitialRoutes: (navigator, name) => [
               GlassPageRoute<void>(builder: (_) => _page('Home')),
@@ -215,8 +212,7 @@ void main() {
         WidgetsApp(
           key: ValueKey(supplements),
           color: const Color(0xFF000000),
-          builder: (context, child) => GlassScope(
-            renderer: const FlatGlassRenderer(),
+          builder: (context, child) => GlassTestScope(
             child: Navigator(
               onGenerateInitialRoutes: (navigator, name) => [
                 GlassPageRoute<void>(builder: (_) => _page('Home')),
@@ -267,8 +263,7 @@ void main() {
     await tester.pumpWidget(
       WidgetsApp(
         color: const Color(0xFF000000),
-        builder: (context, child) => GlassScope(
-          renderer: const FlatGlassRenderer(),
+        builder: (context, child) => GlassTestScope(
           child: ValueListenableBuilder<List<String>>(
             valueListenable: names,
             builder: (context, shown, _) => Navigator(
@@ -634,8 +629,7 @@ void main() {
         color: const Color(0xFF000000),
         pageRouteBuilder: <T>(settings, builder) =>
             GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) => GlassScope(
-          renderer: const FlatGlassRenderer(),
+        builder: (context, child) => GlassTestScope(
           theme: const GlassThemeData(fontFamily: 'Mono'),
           child: child!,
         ),
@@ -938,8 +932,7 @@ void main() {
         ),
         child: Directionality(
           textDirection: TextDirection.ltr,
-          child: GlassScope(
-            renderer: const FlatGlassRenderer(),
+          child: GlassTestScope(
             child: _page('Alone', trailing: [_icon('plus')]),
           ),
         ),

@@ -29,8 +29,7 @@ Widget _app(
   ),
   child: Directionality(
     textDirection: TextDirection.ltr,
-    child: GlassScope(
-      renderer: const FlatGlassRenderer(),
+    child: GlassTestScope(
       keyboardReader: keyboardReader,
       child: child,
     ),
@@ -277,8 +276,7 @@ void main() {
         data: MediaQueryData(size: size, devicePixelRatio: 3),
         child: Directionality(
           textDirection: TextDirection.ltr,
-          child: GlassScope(
-            renderer: const FlatGlassRenderer(),
+          child: GlassTestScope(
             child: Builder(
               builder: (context) {
                 at = context;
@@ -324,8 +322,7 @@ void main() {
           ),
           child: Directionality(
             textDirection: TextDirection.ltr,
-            child: GlassScope(
-              renderer: const FlatGlassRenderer(),
+            child: GlassTestScope(
               child: _page(),
             ),
           ),
@@ -945,8 +942,7 @@ void main() {
           color: const Color(0xFF000000),
           pageRouteBuilder: <T>(settings, builder) =>
               GlassPageRoute<T>(builder: builder, settings: settings),
-          builder: (context, child) => GlassScope(
-            renderer: const FlatGlassRenderer(),
+          builder: (context, child) => GlassTestScope(
             child: child!,
           ),
           home: home,
@@ -1618,8 +1614,7 @@ void main() {
           ),
           child: Directionality(
             textDirection: TextDirection.ltr,
-            child: GlassScope(
-              renderer: const FlatGlassRenderer(),
+            child: GlassTestScope(
               child: page(controller),
             ),
           ),
@@ -1939,8 +1934,7 @@ void main() {
         ),
         child: Directionality(
           textDirection: TextDirection.ltr,
-          child: GlassScope(
-            renderer: const FlatGlassRenderer(),
+          child: GlassTestScope(
             theme: const GlassThemeData(
               styles: [style],
             ),
@@ -2010,8 +2004,7 @@ void main() {
           ),
           child: const Directionality(
             textDirection: TextDirection.ltr,
-            child: GlassScope(
-              renderer: FlatGlassRenderer(),
+            child: GlassTestScope(
               child: GlassPageScaffold(
                 toolbar: GlassToolbar(
                   items: [

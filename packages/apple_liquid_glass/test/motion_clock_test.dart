@@ -25,8 +25,7 @@ Widget _app(
     color: const Color(0xFF000000),
     pageRouteBuilder: <T>(settings, builder) =>
         GlassPageRoute<T>(builder: builder, settings: settings),
-    builder: (context, child) => GlassScope(
-      renderer: const FlatGlassRenderer(),
+    builder: (context, child) => GlassTestScope(
       theme: data,
       child: child!,
     ),

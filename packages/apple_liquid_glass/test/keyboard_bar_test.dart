@@ -49,8 +49,7 @@ Widget _app(Widget child, {GlassTestKeyboard? keyboardReader}) => Builder(
     view: View.of(context),
     child: Directionality(
       textDirection: TextDirection.ltr,
-      child: GlassScope(
-        renderer: const FlatGlassRenderer(),
+      child: GlassTestScope(
         keyboardReader: keyboardReader,
         child: child,
       ),

@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/kinesis/testing.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -15,7 +15,7 @@ Widget _app(GlobalKey<NavigatorState> navigator) => WidgetsApp(
   pageRouteBuilder: <T>(settings, builder) =>
       GlassPageRoute<T>(builder: builder, settings: settings),
   builder: (context, child) =>
-      GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+      GlassTestScope(child: child!),
   home: const ColoredBox(
     color: Color(0xFFFFFFFF),
     child: Center(child: Text('Home')),
@@ -716,7 +716,7 @@ void main() {
         pageRouteBuilder: <T>(settings, builder) =>
             GlassPageRoute<T>(builder: builder, settings: settings),
         builder: (context, child) =>
-            GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+            GlassTestScope(child: child!),
         home: Builder(
           builder: (context) => Center(
             child: Text(

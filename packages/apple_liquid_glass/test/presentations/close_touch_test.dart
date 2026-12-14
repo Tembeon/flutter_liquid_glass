@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -97,8 +98,7 @@ void main() {
               devicePixelRatio: 3,
               padding: EdgeInsets.only(top: 62, bottom: 34),
             ),
-            child: GlassScope(
-              renderer: const FlatGlassRenderer(),
+            child: GlassTestScope(
               child: WidgetsApp(
                 color: const Color(0xFFFFFFFF),
                 textStyle: const TextStyle(fontSize: 17),

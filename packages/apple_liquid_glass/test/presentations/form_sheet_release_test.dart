@@ -45,8 +45,7 @@ Future<void> _present(
       color: _black,
       pageRouteBuilder: <T>(settings, builder) =>
           GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, child) => GlassScope(
-        renderer: const FlatGlassRenderer(),
+      builder: (context, child) => GlassTestScope(
         keyboardReader: keyboard,
         child: child!,
       ),

@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
     show GlassPageWrap;
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -43,8 +44,7 @@ Widget _app(
   return WidgetsApp(
     color: const Color(0xFF000000),
     restorationScopeId: 'app',
-    builder: (context, _) => GlassScope(
-      renderer: const FlatGlassRenderer(),
+    builder: (context, _) => GlassTestScope(
       child: wrap == null ? stack : GlassPageWrap(wrap: wrap, child: stack),
     ),
   );

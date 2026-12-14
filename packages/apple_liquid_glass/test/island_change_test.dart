@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -53,8 +54,7 @@ class _RowState() extends State<_Row> {
       child: MotionTraitsOverride(
         reduceMotion: widget.reduceMotion,
         prefersCrossFade: false,
-        child: GlassScope(
-          renderer: const FlatGlassRenderer(),
+        child: GlassTestScope(
           child: Align(
             alignment: Alignment.topLeft,
             child: GlassContainer(
@@ -156,8 +156,7 @@ class _PillState() extends State<_Pill> {
   @override
   Widget build(BuildContext context) => Directionality(
     textDirection: TextDirection.ltr,
-    child: GlassScope(
-      renderer: const FlatGlassRenderer(),
+    child: GlassTestScope(
       child: Align(
         alignment: Alignment.topLeft,
         child: GlassContainer(
@@ -599,8 +598,7 @@ void main() {
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,
-        child: GlassScope(
-          renderer: const FlatGlassRenderer(),
+        child: GlassTestScope(
           child: Align(
             alignment: Alignment.topLeft,
             child: GlassContainer(

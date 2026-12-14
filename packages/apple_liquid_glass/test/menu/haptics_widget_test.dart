@@ -1,5 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/kinesis/testing.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,7 +12,7 @@ Widget _app(MotionHapticPlayer haptics, {bool on = true}) => WidgetsApp(
   builder: (context, child) => MotionHapticScope(
     player: haptics,
     enabled: on,
-    child: GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+    child: GlassTestScope(child: child!),
   ),
   home: Align(
     alignment: const Alignment(0, -0.6),

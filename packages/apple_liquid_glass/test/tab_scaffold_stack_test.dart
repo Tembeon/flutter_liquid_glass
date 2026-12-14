@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -102,8 +103,7 @@ Future<void> _pump(
         settings: settings,
         pageBuilder: (context, _, _) => builder(context),
       ),
-      home: GlassScope(
-        renderer: const FlatGlassRenderer(),
+      home: GlassTestScope(
         child: GlassTabScaffold(
           controller: controller,
           tabs: [
@@ -148,8 +148,7 @@ Future<void> _pumpOwned(
         settings: settings,
         pageBuilder: (context, _, _) => builder(context),
       ),
-      home: GlassScope(
-        renderer: const FlatGlassRenderer(),
+      home: GlassTestScope(
         child: ValueListenableBuilder(
           valueListenable: names,
           builder: (context, shown, _) {
@@ -892,8 +891,7 @@ void main() {
             settings: settings,
             pageBuilder: (context, _, _) => builder(context),
           ),
-          home: GlassScope(
-            renderer: const FlatGlassRenderer(),
+          home: GlassTestScope(
             child: ValueListenableBuilder(
               valueListenable: pages,
               builder: (context, shown, _) => GlassTabScaffold(
@@ -941,8 +939,7 @@ void main() {
             settings: settings,
             pageBuilder: (context, _, _) => builder(context),
           ),
-          home: GlassScope(
-            renderer: const FlatGlassRenderer(),
+          home: GlassTestScope(
             child: GlassTabScaffold(
               tabs: [
                 GlassTab(

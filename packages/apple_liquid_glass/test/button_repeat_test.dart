@@ -1,12 +1,12 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _app({required VoidCallback onPressed, required bool repeats}) =>
     WidgetsApp(
       color: const Color(0xFF000000),
-      builder: (context, _) => GlassScope(
-        renderer: const FlatGlassRenderer(),
+      builder: (context, _) => GlassTestScope(
         child: Center(
           child: GlassButton(
             onPressed: onPressed,
@@ -77,8 +77,7 @@ void main() {
     await tester.pumpWidget(
       WidgetsApp(
         color: const Color(0xFF000000),
-        builder: (context, _) => GlassScope(
-          renderer: const FlatGlassRenderer(),
+        builder: (context, _) => GlassTestScope(
           child: Center(
             child: GlassButton.filled(
               onPressed: () {},

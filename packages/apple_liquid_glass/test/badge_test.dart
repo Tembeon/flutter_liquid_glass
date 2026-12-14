@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -184,8 +185,7 @@ void main() {
     Future<void> pump(Widget child) => tester.pumpWidget(
       WidgetsApp(
         color: const Color(0xFFFFFFFF),
-        builder: (context, _) => GlassScope(
-          renderer: const FlatGlassRenderer(),
+        builder: (context, _) => GlassTestScope(
           child: Directionality(
             textDirection: TextDirection.ltr,
             child: Align(alignment: Alignment.topLeft, child: child),
@@ -248,8 +248,7 @@ void main() {
     await tester.pumpWidget(
       WidgetsApp(
         color: const Color(0xFFFFFFFF),
-        builder: (context, _) => GlassScope(
-          renderer: const FlatGlassRenderer(),
+        builder: (context, _) => GlassTestScope(
           theme: const GlassThemeData(
             styles: [GlassBadgeStyle(backgroundColor: green)],
           ),

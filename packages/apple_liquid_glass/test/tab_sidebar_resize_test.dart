@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -114,8 +115,7 @@ Future<void> _pump(
       ),
       home: Directionality(
         textDirection: direction,
-        child: GlassScope(
-          renderer: const FlatGlassRenderer(),
+        child: GlassTestScope(
           child: GlassEnvironmentOverride(
             windowControls: windowControls,
             windowCornerRadius: windowCornerRadius,

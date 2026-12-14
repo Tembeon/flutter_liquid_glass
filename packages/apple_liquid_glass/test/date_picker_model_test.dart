@@ -1,6 +1,7 @@
 import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -13,7 +14,7 @@ class const _App({required final Widget home}) extends StatelessWidget {
     pageRouteBuilder: <T>(settings, builder) =>
         GlassPageRoute<T>(builder: builder, settings: settings),
     builder: (context, child) =>
-        GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+        GlassTestScope(child: child!),
     home: home,
   );
 }

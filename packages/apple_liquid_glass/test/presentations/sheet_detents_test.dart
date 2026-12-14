@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -55,7 +56,7 @@ Future<void> _present(
       pageRouteBuilder: <T>(settings, builder) =>
           GlassPageRoute<T>(builder: builder, settings: settings),
       builder: (context, child) =>
-          GlassScope(renderer: const FlatGlassRenderer(), child: child!),
+          GlassTestScope(child: child!),
       home: Builder(
         builder: (context) => Align(
           alignment: Alignment.topCenter,

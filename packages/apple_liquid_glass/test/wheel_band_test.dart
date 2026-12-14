@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -10,8 +11,7 @@ Widget _app(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) =>
       GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, child) => GlassScope(
-    renderer: const FlatGlassRenderer(),
+  builder: (context, child) => GlassTestScope(
     theme: GlassThemeData(styles: styles),
     traits: GlassTraitsOverrideData(brightness: brightness),
     child: child!,

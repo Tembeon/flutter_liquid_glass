@@ -2,6 +2,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/foundation/typography.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -412,8 +413,7 @@ void main() {
       late BuildContext inside;
       await tester.pumpWidget(
         _app(
-          GlassScope(
-            renderer: const FlatGlassRenderer(),
+          GlassTestScope(
             child: GlassTraitsOverride(
               data: const GlassTraitsOverrideData(brightness: .dark),
               child: Builder(
@@ -447,8 +447,7 @@ void main() {
       late BuildContext presented;
       await tester.pumpWidget(
         _app(
-          GlassScope(
-            renderer: const FlatGlassRenderer(),
+          GlassTestScope(
             child: GlassTheme(
               data: const GlassThemeData(
                 fontFamily: 'Nested',
@@ -530,8 +529,7 @@ void main() {
     ) async {
       late GlassThemeData data;
       await tester.pumpWidget(
-        GlassScope(
-          renderer: const FlatGlassRenderer(),
+        GlassTestScope(
           theme: GlassThemeData(
             fontFamily: 'Outer',
             styles: [
