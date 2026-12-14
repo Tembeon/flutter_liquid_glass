@@ -878,16 +878,22 @@ void main() {
         expect(atlas.width, lessThanOrEqualTo(AtlasLayout.maxSize));
         expect(atlas.height, lessThanOrEqualTo(AtlasLayout.maxSize));
         final (tableX, tableY) = AtlasLayout.tableOrigin;
+        final (outsideX, outsideY) = AtlasLayout.outsideBlock;
+        final (deepX, deepY) = AtlasLayout.deepBlockOf(0);
+        const block = AtlasLayout.blockSize;
+        const aprons = 2 * AtlasLayout.apron;
         final rects = <(int, int, int, int)>[
-          (0, 0, 18, 18),
-          (18, 0, 18, 18),
+          (outsideX, outsideY, block, block),
+          (deepX, deepY, block, block),
           (tableX, tableY, tiling.columns, tiling.rows),
           for (var i = 0; i < tiling.runs.length; i++)
             (
               atlas.strips[i * 2],
               atlas.strips[i * 2 + 1],
-              tiling.runs[i].length * Tiling.size ~/ tiling.runs[i].texel + 2,
-              tiling.runs[i].tall * Tiling.size ~/ tiling.runs[i].texel + 2,
+              tiling.runs[i].length * Tiling.size ~/ tiling.runs[i].texel +
+                  aprons,
+              tiling.runs[i].tall * Tiling.size ~/ tiling.runs[i].texel +
+                  aprons,
             ),
         ];
         for (final (x, y, w, h) in rects) {
@@ -915,8 +921,8 @@ void main() {
         for (var i = 0; i < tiling.runs.length; i++) {
           final texels = Tiling.size ~/ tiling.runs[i].texel;
           expect(atlas.entryOf(i, 2, 1), (
-            atlas.strips[i * 2] + 1 + 2 * texels,
-            atlas.strips[i * 2 + 1] + 1 + texels,
+            atlas.strips[i * 2] + AtlasLayout.apron + 2 * texels,
+            atlas.strips[i * 2 + 1] + AtlasLayout.apron + texels,
           ));
         }
       }

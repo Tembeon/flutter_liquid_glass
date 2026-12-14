@@ -9,6 +9,7 @@ import 'package:liquid_glass_renderer/src/rendering/rounded_superellipse_paramet
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 
 import 'gpu_test_helpers.dart';
+import 'shared.dart';
 
 // Exactness of the geometry atlas, which evaluates only the tiles near an
 // edge and holds constants for the rest.
@@ -16,8 +17,6 @@ import 'gpu_test_helpers.dart';
 // Renders a spread of sheets, pills, ovals and blend groups and checks the
 // atlas through its table: rules any correct geometry follows, and a circle
 // against its exact distance.
-const _expectFallback = bool.fromEnvironment('EXPECT_FLUTTER_GPU_FALLBACK');
-
 class _Shape {
   const _Shape(
     this.type,
@@ -269,7 +268,7 @@ void main() {
         expect(inside, greaterThan(0), reason: scene.name);
       }
     },
-    skip: _expectFallback,
+    skip: expectFlutterGpuFallback,
     timeout: const Timeout(Duration(minutes: 5)),
   );
 
@@ -294,7 +293,7 @@ void main() {
     }
     expect(checked, greaterThan(10000));
     expect(worst, lessThan(0.05));
-  }, skip: _expectFallback);
+  }, skip: expectFlutterGpuFallback);
 
   test('glass that reads its depth to the middle holds it past the reach: '
       'within half an interior texel of the exact depth, with half its '
@@ -350,5 +349,5 @@ void main() {
     }
     expect(checked, greaterThan(50000));
     expect(worst, lessThanOrEqualTo(Tiling.size / 2));
-  }, skip: _expectFallback);
+  }, skip: expectFlutterGpuFallback);
 }

@@ -37,7 +37,7 @@ void main() {
         3,
         shapeShortSide: 1,
       ),
-      2.1,
+      minBlurSigma,
     );
   });
 

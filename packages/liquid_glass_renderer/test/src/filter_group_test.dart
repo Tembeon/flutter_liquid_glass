@@ -1,6 +1,5 @@
 // Run with `flutter test --enable-impeller --enable-flutter-gpu`: glass over a
-// copy is drawn by a runtime effect, which only Impeller draws. Without them
-// these tests return early.
+// copy is drawn by a runtime effect, which only Impeller draws.
 @Tags(['composer'])
 library;
 
@@ -143,7 +142,6 @@ void main() {
     required int layersOn,
     required int layersOff,
   }) async {
-    if (skipProperGlassTests) return;
     final view = _CapturingView(tester);
     final (off, countOff) = await _draw(
       tester,
@@ -176,7 +174,7 @@ void main() {
       layersOn: 1,
       layersOff: 4,
     );
-  });
+  }, skip: skipProperGlassTests);
 
   testWidgets('buttons of different tints draw in one layer as they do alone', (
     tester,
@@ -211,11 +209,10 @@ void main() {
       layersOn: 1,
       layersOff: 4,
     );
-  });
+  }, skip: skipProperGlassTests);
 
   testWidgets('glass of two shapes in a shared read draws no atlas of its '
       'own', (tester) async {
-    if (skipProperGlassTests) return;
     Widget pair(double left, double top, {double side = 40}) => Positioned(
       left: left,
       top: top,
@@ -258,7 +255,7 @@ void main() {
       View(view: view, child: const SizedBox()),
       wrapWithView: false,
     );
-  });
+  }, skip: skipProperGlassTests);
 
   testWidgets('something painted over a later button leaves it out', (
     tester,
@@ -279,7 +276,7 @@ void main() {
       layersOn: 2,
       layersOff: 2,
     );
-  });
+  }, skip: skipProperGlassTests);
 
   testWidgets('something painted beside a later button leaves it in', (
     tester,
@@ -302,7 +299,7 @@ void main() {
       layersOn: 1,
       layersOff: 2,
     );
-  });
+  }, skip: skipProperGlassTests);
 
   testWidgets('glass under other clips groups with its own neighbours', (
     tester,
@@ -326,7 +323,7 @@ void main() {
       layersOn: 2,
       layersOff: 4,
     );
-  });
+  }, skip: skipProperGlassTests);
 
   // The faded button reads an image of its own, in its own layer: a scene
   // read's filter would lose the opacity.
@@ -356,7 +353,7 @@ void main() {
       layersOn: 1,
       layersOff: 2,
     );
-  });
+  }, skip: skipProperGlassTests);
 
   testWidgets('glass that overlaps stays apart', (tester) async {
     await expectSame(
@@ -365,10 +362,9 @@ void main() {
       layersOn: 2,
       layersOff: 2,
     );
-  });
+  }, skip: skipProperGlassTests);
 
   testWidgets('glass moving together renders its atlas once', (tester) async {
-    if (skipProperGlassTests) return;
     final view = _CapturingView(tester);
     final offset = ValueNotifier<double>(0);
     addTearDown(offset.dispose);
@@ -403,5 +399,5 @@ void main() {
       View(view: view, child: const SizedBox()),
       wrapWithView: false,
     );
-  });
+  }, skip: skipProperGlassTests);
 }

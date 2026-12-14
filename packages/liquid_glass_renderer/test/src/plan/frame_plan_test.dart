@@ -33,7 +33,6 @@ void main() {
   });
 
   testWidgets('joins three disjoint buttons on a real frame', (tester) async {
-    if (skipProperGlassTests) return;
     var sites = 0;
     var reads = 0;
     GlassComposer.debugOnPlan = (form, plan) {
@@ -61,10 +60,9 @@ void main() {
     expect(sites, greaterThanOrEqualTo(3));
     expect(reads, 1);
     expect(tester.takeException(), isNull);
-  });
+  }, skip: skipProperGlassTests);
 
   testWidgets('glass rests until something around it changes', (tester) async {
-    if (skipProperGlassTests) return;
     final beside = ValueNotifier<int>(0);
     final glassAt = ValueNotifier<double>(10);
     addTearDown(beside.dispose);
@@ -111,11 +109,10 @@ void main() {
     expect(await restsOfAFrame(), 1, reason: 'a repaint beside it');
     glassAt.value = 30;
     expect(await restsOfAFrame(), 0, reason: 'it moved');
-  });
+  }, skip: skipProperGlassTests);
 
   group('a plan kept over a scroll', () {
     testWidgets('goes when shared glass starts to fade', (tester) async {
-      if (skipProperGlassTests) return;
       final watch = PlanWatch();
       await tester.pumpWidget(
         _page([_faded(1, glassButton(10, 10)), _faded(1, glassButton(10, 80))]),
@@ -131,10 +128,9 @@ void main() {
       final fate = watch.last!.fates[1];
       expect(fate, isA<LeadFate>());
       expect((fate as LeadFate).read.source, isNot(isA<SceneRead>()));
-    });
+    }, skip: skipProperGlassTests);
 
     testWidgets('goes when content comes between shared glass', (tester) async {
-      if (skipProperGlassTests) return;
       final watch = PlanWatch();
       Widget page(double boxLeft) => _page([
         glassButton(10, 10),
@@ -154,7 +150,7 @@ void main() {
       expect(watch.last!.fates[1], isA<FollowFate>());
       await tester.pumpWidget(page(10));
       expect(watch.last!.fates[1], isA<LeadFate>());
-    });
+    }, skip: skipProperGlassTests);
   });
 
   testWidgets('sees no sites once the glass is gone', (tester) async {
