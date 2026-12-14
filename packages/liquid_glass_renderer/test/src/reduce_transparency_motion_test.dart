@@ -137,9 +137,7 @@ void main() {
   for (final c in cases) {
     testWidgets('glass under Reduce Transparency, ${c.name}, moving a point '
         'a frame changes its face smoothly', (tester) async {
-      tester.view.physicalSize = _view * _dpr;
-      tester.view.devicePixelRatio = _dpr;
-      addTearDown(tester.view.reset);
+      useView(tester, _view * _dpr, pixelRatio: _dpr);
       debugLiquidGlassReadsCopies = true;
       addTearDown(() => debugLiquidGlassReadsCopies = false);
       Offset at(double t) => c.across

@@ -49,9 +49,7 @@ void main() {
   testWidgets('a smaller copy held by a moving sheet starts inside its image', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(1206, 2622);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    useView(tester, const Size(1206, 2622), pixelRatio: 3);
     // Over budget the sheet reads an image and the glass under it stays live,
     // as on a screen of glass: the budget is the glass's own five targets,
     // its filter, the two axes of its frost and the two layers of its haze.
@@ -102,9 +100,7 @@ void main() {
 
   testWidgets('glass held by a copy over it keeps its filters while it holds '
       'still', (tester) async {
-    tester.view.physicalSize = const Size(800, 1200);
-    tester.view.devicePixelRatio = 2;
-    addTearDown(tester.view.reset);
+    useView(tester, const Size(800, 1200), pixelRatio: 2);
     GlassPlan? plan;
     GlassComposer.debugOnPlan = (_, next) => plan = next;
 

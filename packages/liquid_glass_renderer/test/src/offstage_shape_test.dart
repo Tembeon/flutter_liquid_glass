@@ -93,10 +93,7 @@ void main() {
       testWidgets('an offstage shape in a layer is not rendered: $variant', (
         tester,
       ) async {
-        tester.view
-          ..physicalSize = Size(_width.toDouble(), _height.toDouble())
-          ..devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
+        useView(tester, Size(_width.toDouble(), _height.toDouble()));
         final offstage = ValueNotifier(true);
         addTearDown(offstage.dispose);
 
@@ -135,10 +132,7 @@ void main() {
             'boundary shows in that frame: $variant alone=$alone', (
           tester,
         ) async {
-          tester.view
-            ..physicalSize = Size(_width.toDouble(), _height.toDouble())
-            ..devicePixelRatio = 1;
-          addTearDown(tester.view.reset);
+          useView(tester, Size(_width.toDouble(), _height.toDouble()));
           final offstage = ValueNotifier(true);
           addTearDown(offstage.dispose);
 

@@ -137,10 +137,7 @@ void main() {
       });
       debugLiquidGlassReadsCopies = true;
       debugGlassPolicy = const PlanPolicy();
-      tester.view
-        ..physicalSize = const Size(340, 440) * _dpr
-        ..devicePixelRatio = _dpr;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(340, 440) * _dpr, pixelRatio: _dpr);
       await tester.pumpWidget(_scene(settings, cell: cell, slider: slider));
       await tester.pump();
       final profile = await _contrastFromEdge(tester);
@@ -163,10 +160,7 @@ void main() {
       debugGlassPolicy = policy;
     });
     debugGlassPolicy = const PlanPolicy();
-    tester.view
-      ..physicalSize = const Size(340, 440) * _dpr
-      ..devicePixelRatio = _dpr;
-    addTearDown(tester.view.reset);
+    useView(tester, const Size(340, 440) * _dpr, pixelRatio: _dpr);
     Future<bool> interior(
       LiquidGlassSettings settings, {
       bool readsCopies = true,

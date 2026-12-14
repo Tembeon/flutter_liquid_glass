@@ -16,10 +16,7 @@ const _glass = Rect.fromLTWH(21, 30, 360, 62);
 
 // The middle of the glass's top edge, from its first lit pixel down.
 Future<List<int>> _topEdge(WidgetTester tester) async {
-  tester.view
-    ..physicalSize = _view * _dpr
-    ..devicePixelRatio = _dpr;
-  addTearDown(tester.view.reset);
+  useView(tester, _view * _dpr, pixelRatio: _dpr);
   await tester.pumpWidget(
     Directionality(
       textDirection: TextDirection.ltr,

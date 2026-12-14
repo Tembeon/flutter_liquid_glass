@@ -68,10 +68,7 @@ Widget _scene({required bool glass}) => Directionality(
 );
 
 Future<RgbaImage> _render(WidgetTester tester, {required bool glass}) async {
-  tester.view
-    ..physicalSize = const Size(260, 180)
-    ..devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
+  useView(tester, const Size(260, 180));
   // The test config precaches the glass, so it is real from the first frame.
   await tester.pumpWidget(_scene(glass: glass));
   await tester.pump();

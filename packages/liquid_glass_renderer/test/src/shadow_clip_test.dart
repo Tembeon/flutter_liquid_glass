@@ -64,10 +64,7 @@ Future<RgbaImage> _render(
   required List<Rect> glass,
   required bool shadows,
 }) async {
-  tester.view
-    ..physicalSize = _view
-    ..devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
+  useView(tester, _view);
   await tester.pumpWidget(_scene(glass: glass, shadows: shadows));
   await tester.pump();
   return boundaryImage(tester, find.byKey(_key));
@@ -110,10 +107,7 @@ void main() {
   }
 
   testWidgets('the shadow under a fading glass fades with it', (tester) async {
-    tester.view
-      ..physicalSize = _view
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useView(tester, _view);
     // The shadow's alpha under the glass's center: the shadow draws at the
     // glass's visibility, and the glass cuts it by that visibility again.
     Future<int> under(double visibility) async {

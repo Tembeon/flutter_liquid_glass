@@ -27,10 +27,7 @@ void main() {
           (
             tester,
           ) async {
-            tester.view
-              ..physicalSize = const Size(400, 300)
-              ..devicePixelRatio = 1;
-            addTearDown(tester.view.reset);
+            useView(tester, const Size(400, 300));
             // A backdrop read inside a clip that saves a layer reads that
             // layer, empty: Flutter 3.50's Impeller draws no glass there at
             // all.

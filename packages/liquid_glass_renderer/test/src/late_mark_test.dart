@@ -33,10 +33,7 @@ const _glass = RawGlass(
 void main() {
   testWidgets('glass over a solid backdrop paints a shape scaling under its '
       'own boundary in the frame it scales', (tester) async {
-    tester.view
-      ..physicalSize = const Size(400, 400)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useView(tester, const Size(400, 400));
     final scale = ValueNotifier<double>(1);
     addTearDown(scale.dispose);
     await tester.pumpWidget(
@@ -74,10 +71,7 @@ void main() {
 
   testWidgets('glass does not paint for a shape that repaints only what it '
       'holds under a boundary of its own', (tester) async {
-    tester.view
-      ..physicalSize = const Size(400, 400)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useView(tester, const Size(400, 400));
     final color = ValueNotifier(const Color(0xFF204060));
     addTearDown(color.dispose);
     await tester.pumpWidget(
@@ -117,10 +111,7 @@ void main() {
 
   testWidgets('a shape under a follower whose leader moves is the one late '
       'mark, over a solid backdrop', (tester) async {
-    tester.view
-      ..physicalSize = const Size(400, 400)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useView(tester, const Size(400, 400));
     final link = LayerLink();
     final left = ValueNotifier<double>(40);
     addTearDown(left.dispose);

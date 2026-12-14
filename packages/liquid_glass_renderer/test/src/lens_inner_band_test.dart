@@ -25,10 +25,7 @@ Future<int Function(int offset)> _endRow(
   ),
 }) async {
   const dpr = 3.0;
-  tester.view
-    ..physicalSize = const Size(420, 210)
-    ..devicePixelRatio = dpr;
-  addTearDown(tester.view.reset);
+  useView(tester, const Size(420, 210), pixelRatio: dpr);
   const left = 15 + 0.75 / dpr;
   const size = Size(110, 44);
   await tester.pumpWidget(

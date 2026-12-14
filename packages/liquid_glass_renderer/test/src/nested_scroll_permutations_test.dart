@@ -23,10 +23,7 @@ void main() {
     testWidgets('submitted nested frame survives a later scroll fake=$fake', (
       tester,
     ) async {
-      tester.view
-        ..physicalSize = const Size(420, 440)
-        ..devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(420, 440));
       final controller = ScrollController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(
@@ -92,10 +89,7 @@ void main() {
         (
           tester,
         ) async {
-          tester.view
-            ..physicalSize = const Size(420, 440)
-            ..devicePixelRatio = 1;
-          addTearDown(tester.view.reset);
+          useView(tester, const Size(420, 440));
 
           Future<({Uint8List png, Uint8List rgba})> render(
             double initial, {

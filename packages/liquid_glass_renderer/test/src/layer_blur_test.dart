@@ -113,9 +113,7 @@ void main() {
           'its backdrop (${reads.name}, fake: $fake)', (tester) async {
         debugLiquidGlassReadsCopies = reads != _Reads.noCopies;
         final filterUnder = reads == _Reads.backdropUnder;
-        tester.view.physicalSize = const Size(260, 280);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
+        useView(tester, const Size(260, 280));
         final frame = ValueNotifier(
           const LiquidGlassLayerFrame(
             settings: LiquidGlassSettings.ios27Regular(),
@@ -195,9 +193,7 @@ void main() {
     tester,
   ) async {
     debugLiquidGlassReadsCopies = true;
-    tester.view.physicalSize = const Size(260, 280);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useView(tester, const Size(260, 280));
     LiquidGlassLayerFrame blurredBy(double blur) => LiquidGlassLayerFrame(
       settings: const LiquidGlassSettings.ios27Regular(),
       blur: blur,

@@ -150,10 +150,7 @@ void runWideFrostCopyTests(TestWidgetsFlutterBinding binding) {
   ) async {
     _restoreAfter();
     const dpr = 3.0;
-    tester.view
-      ..physicalSize = const Size(260, 360) * dpr
-      ..devicePixelRatio = dpr;
-    addTearDown(tester.view.reset);
+    useView(tester, const Size(260, 360) * dpr, pixelRatio: dpr);
     await tester.runAsync(precacheLiquidGlass);
     Future<List<int>> capture(PlanPolicy policy) async {
       debugLiquidGlassReadsCopies = true;
@@ -185,10 +182,7 @@ void _frostTests(_Rows rows, {required bool onDevice}) {
       'rows)', (tester) async {
     _restoreAfter();
     const dpr = 2.625;
-    tester.view
-      ..physicalSize = const Size(260, 360) * dpr
-      ..devicePixelRatio = dpr;
-    addTearDown(tester.view.reset);
+    useView(tester, const Size(260, 360) * dpr, pixelRatio: dpr);
     await tester.runAsync(precacheLiquidGlass);
     Future<List<int>> capture(PlanPolicy policy, {bool copies = true}) async {
       debugLiquidGlassReadsCopies = copies;
@@ -248,10 +242,7 @@ void _frostTests(_Rows rows, {required bool onDevice}) {
     debugLiquidGlassReadsCopies = true;
     debugGlassPolicy = const PlanPolicy();
     const dpr = 3.0;
-    tester.view
-      ..physicalSize = const Size(260, 360) * dpr
-      ..devicePixelRatio = dpr;
-    addTearDown(tester.view.reset);
+    useView(tester, const Size(260, 360) * dpr, pixelRatio: dpr);
     final steps = <double>[];
     List<int>? last;
     for (var i = 0; i <= 12; i++) {

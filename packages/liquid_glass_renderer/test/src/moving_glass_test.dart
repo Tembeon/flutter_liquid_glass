@@ -120,10 +120,7 @@ void main() {
         addTearDown(() {
           debugLiquidGlassReadsCopies = copies;
         });
-        tester.view
-          ..physicalSize = _view * _dpr
-          ..devicePixelRatio = _dpr;
-        addTearDown(tester.view.reset);
+        useView(tester, _view * _dpr, pixelRatio: _dpr);
         GlassPlan? plan;
         GlassComposer.debugOnPlan = (_, next) => plan = next;
         addTearDown(() => GlassComposer.debugOnPlan = null);

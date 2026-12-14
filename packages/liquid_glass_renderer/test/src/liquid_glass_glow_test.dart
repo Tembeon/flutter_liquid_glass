@@ -71,10 +71,7 @@ Future<Uint8List> _render(
   List<(Rect, ValueListenable<LiquidGlassShapeFrame>)> glass, {
   bool fake = false,
 }) async {
-  tester.view
-    ..physicalSize = _view
-    ..devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
+  useView(tester, _view);
   await tester.pumpWidget(_scene(glass, fake: fake));
   await tester.pump();
   return boundaryPixels(tester, find.byKey(_key));
@@ -199,10 +196,7 @@ void main() {
     final frame = ValueNotifier(_frame(_glow));
     addTearDown(frame.dispose);
     // Over the backdrop, where the glass draws through a filter.
-    tester.view
-      ..physicalSize = _view
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useView(tester, _view);
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,

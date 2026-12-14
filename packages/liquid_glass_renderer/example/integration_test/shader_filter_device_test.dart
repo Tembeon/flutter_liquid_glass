@@ -9,6 +9,7 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/rendering.dart';
 import 'package:liquid_glass_renderer/src/composer/filter_plan_site.dart';
 
+import '../../test/src/shared.dart';
 import 'device_tests.dart';
 
 const _view = Size(320, 240);
@@ -111,10 +112,7 @@ void main() {
         binding
           ..captureWidth = physical.width.toInt()
           ..captureHeight = physical.height.toInt();
-        tester.view
-          ..physicalSize = physical
-          ..devicePixelRatio = dpr;
-        addTearDown(tester.view.reset);
+        useView(tester, physical, pixelRatio: dpr);
         final program = (await tester.runAsync(
           () => ui.FragmentProgram.fromAsset(shader.asset),
         ))!;

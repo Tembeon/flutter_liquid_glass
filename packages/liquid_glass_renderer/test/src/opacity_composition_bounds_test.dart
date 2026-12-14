@@ -25,10 +25,7 @@ void runOpacityCompositionBoundsTests(TestWidgetsFlutterBinding testBinding) {
       (
         tester,
       ) async {
-        tester.view
-          ..physicalSize = const Size(240, 160)
-          ..devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
+        useView(tester, const Size(240, 160));
         await tester.runAsync(
           () => GlassShaderPrograms.precacheShaders([
             ShaderProgram.fakeGlassSurface.key,

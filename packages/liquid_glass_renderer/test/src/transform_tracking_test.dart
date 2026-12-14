@@ -18,10 +18,7 @@ void main() {
   testWidgets(
     'updates the geometry when a repaint boundary retransforms a shape',
     (tester) async {
-      tester.view
-        ..physicalSize = const Size(500, 500)
-        ..devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(500, 500));
 
       final angle = ValueNotifier<double>(0);
       addTearDown(angle.dispose);
@@ -82,10 +79,7 @@ void main() {
   testWidgets(
     'updates the geometry when only one of two shapes moves',
     (tester) async {
-      tester.view
-        ..physicalSize = const Size(500, 500)
-        ..devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(500, 500));
 
       final scale = ValueNotifier<double>(1);
       addTearDown(scale.dispose);
@@ -153,10 +147,7 @@ void main() {
   testWidgets(
     'follows scrolling content clipped inside the layer',
     (tester) async {
-      tester.view
-        ..physicalSize = const Size(500, 500)
-        ..devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(500, 500));
 
       final controller = ScrollController();
       addTearDown(controller.dispose);
@@ -216,10 +207,7 @@ void main() {
     testWidgets(
       'geometry ignores a paint-time pushTransform (documented gap)',
       (tester) async {
-        tester.view
-          ..physicalSize = const Size(500, 500)
-          ..devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
+        useView(tester, const Size(500, 500));
 
         final angle = ValueNotifier<double>(0);
         addTearDown(angle.dispose);

@@ -41,10 +41,7 @@ void runSeededNestedTests(SubmittedSceneCapture binding) {
           ..captured = null
           ..captureWidth = 240
           ..captureHeight = 200;
-        tester.view
-          ..physicalSize = const Size(240, 200)
-          ..devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
+        useView(tester, const Size(240, 200));
         // A read that holds still moves to an image the next frame, which
         // draws a level apart from the read of the scene (NEAR): every frame
         // compared here reads the scene.

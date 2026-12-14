@@ -132,10 +132,7 @@ Widget _scene({required bool glass, LiquidGlassField? field}) => Directionality(
 );
 
 Future<RgbaImage> _render(WidgetTester tester, Widget scene) async {
-  tester.view
-    ..physicalSize = _view
-    ..devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
+  useView(tester, _view);
   await tester.pumpWidget(scene);
   await tester.pump();
   return boundaryImage(tester, find.byKey(_key));

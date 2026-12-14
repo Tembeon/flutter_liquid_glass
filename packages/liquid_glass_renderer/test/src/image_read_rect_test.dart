@@ -94,10 +94,7 @@ void main() {
   testWidgets('glass over a held image paints the same rect as its shapes '
       'come and go', (tester) async {
     debugLiquidGlassReadsCopies = true;
-    tester.view
-      ..devicePixelRatio = 2.625
-      ..physicalSize = const Size(400, 240) * 2.625;
-    addTearDown(tester.view.reset);
+    useView(tester, const Size(400, 240) * 2.625, pixelRatio: 2.625);
     final frame = ValueNotifier(0);
     addTearDown(frame.dispose);
     Future<void> next() async {

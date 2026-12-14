@@ -21,10 +21,7 @@ void main() {
     (
       tester,
     ) async {
-      tester.view
-        ..physicalSize = const Size(500, 500)
-        ..devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(500, 500));
 
       final captureKey = GlobalKey();
 
@@ -84,10 +81,7 @@ void main() {
     'inner layer follows a moving outer layer and draws what it draws laid '
     'out there',
     (tester) async {
-      tester.view
-        ..physicalSize = const Size(500, 500)
-        ..devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(500, 500));
 
       final captureKey = GlobalKey();
       await tester.pumpWidget(
@@ -150,10 +144,7 @@ void main() {
     (
       tester,
     ) async {
-      tester.view
-        ..physicalSize = const Size(500, 500)
-        ..devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(500, 500));
 
       final controller = ScrollController();
       addTearDown(controller.dispose);
@@ -205,10 +196,7 @@ void main() {
   testWidgets('uniform scroll does not repaint consolidated fake layers', (
     tester,
   ) async {
-    tester.view
-      ..physicalSize = const Size(500, 500)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useView(tester, const Size(500, 500));
 
     final controller = ScrollController();
     addTearDown(controller.dispose);
@@ -258,10 +246,7 @@ void main() {
     'nested glass is aligned on the first scroll frame without repainting, '
     'and draws what it draws laid out there',
     (tester) async {
-      tester.view
-        ..physicalSize = const Size(500, 500)
-        ..devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(500, 500));
 
       final controller = ScrollController();
       addTearDown(controller.dispose);

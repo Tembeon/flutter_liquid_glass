@@ -48,10 +48,7 @@ Future<Uint8List> _render(
   WidgetTester tester,
   LiquidGlassBackdrop backdrop,
 ) async {
-  tester.view
-    ..physicalSize = _view
-    ..devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
+  useView(tester, _view);
   await tester.pumpWidget(_scene(backdrop));
   await tester.pump();
   return boundaryPixels(tester, find.byKey(_key));

@@ -119,10 +119,7 @@ void main() {
       testWidgets('$name alone draws as it does from an atlas at $dpr', (
         tester,
       ) async {
-        tester.view
-          ..physicalSize = _view * dpr
-          ..devicePixelRatio = dpr;
-        addTearDown(tester.view.reset);
+        useView(tester, _view * dpr, pixelRatio: dpr);
 
         await tester.pumpWidget(_scene(glass, beside: false));
         await tester.pump();

@@ -59,9 +59,7 @@ Future<RgbaImage> _pixels(WidgetTester tester, double shrink) async {
 void main() {
   testWidgets('deep glass draws the same pixels with and without the shortcut '
       'past its bevel and rim', (tester) async {
-    tester.view.physicalSize = const Size(260, 200);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useView(tester, const Size(260, 200));
     // A shrink too small to see turns the shortcut off.
     final plain = await _pixels(tester, 0);
     final full = await _pixels(tester, 0.0005);
