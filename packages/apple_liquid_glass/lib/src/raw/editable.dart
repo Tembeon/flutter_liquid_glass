@@ -128,7 +128,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
   bool get forcePressEnabled => false;
 
   @override
-  bool get selectionEnabled => editable && focusNode.hasFocus;
+  bool get selectionEnabled => editable;
 
   @override
   void initState() {
@@ -442,6 +442,22 @@ final class _EditableGestures(final GlassEditable<StatefulWidget> _owner)
 
   @override
   void onUserTap() => _owner.onTap?.call();
+
+  @override
+  void onSingleLongTapStart(LongPressStartDetails details) {
+    if (delegate.selectionEnabled &&
+        !renderEditable.hasFocus &&
+        (defaultTargetPlatform == TargetPlatform.iOS ||
+            defaultTargetPlatform == TargetPlatform.macOS)) {
+      // UIKit focuses a field a long press finds unfocused and goes on as on
+      // a focused one, the caret under the finger rather than Flutter's
+      // selected word (text field passport). The text learns of the focus
+      // only in its next build.
+      editableText.requestKeyboard();
+      renderEditable.hasFocus = true;
+    }
+    super.onSingleLongTapStart(details);
+  }
 }
 
 /// A tap on the field around its text, which the text's gestures do not

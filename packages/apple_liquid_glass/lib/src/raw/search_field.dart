@@ -317,6 +317,11 @@ class _RawGlassSearchFieldState()
   @override
   bool get editable => widget.enabled;
 
+  // UIKit's search bar takes the focus on the lift of a touch, however long
+  // it was held (search passport): the text's selection gestures wait for it.
+  @override
+  bool get selectionEnabled => editable && focusNode.hasFocus;
+
   @override
   WidgetStatesController? get statesController => widget.statesController;
 

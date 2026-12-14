@@ -727,6 +727,59 @@ void main() {
     }),
   );
 
+  testWidgets(
+    'on an unfocused field a tap focuses it, the caret at the end of the '
+    'touched word on iOS and at the touch on Android, and a long press '
+    'focuses it too, the caret under the finger on iOS and the word '
+    'selected on Android',
+    (tester) async {
+      final ios = defaultTargetPlatform == TargetPlatform.iOS;
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      final controller = TextEditingController(text: 'Hello world from glass');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _app(GlassTextField(controller: controller, focusNode: focus)),
+      );
+      final text = tester
+          .state<EditableTextState>(find.byType(EditableText))
+          .renderEditable;
+      Offset at(int offset) => text.localToGlobal(
+        text.getLocalRectForCaret(TextPosition(offset: offset)).center,
+      );
+      final inWorld = Offset.lerp(at(8), at(9), 0.1)!;
+      final touched = text.getPositionForPoint(inWorld).offset;
+
+      await tester.tapAt(inWorld);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(focus.hasFocus, isTrue);
+      expect(
+        controller.selection,
+        TextSelection.collapsed(
+          offset: ios ? 11 : touched,
+          affinity: ios ? TextAffinity.upstream : TextAffinity.downstream,
+        ),
+      );
+
+      focus.unfocus();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.longPressAt(inWorld);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(focus.hasFocus, isTrue);
+      expect(
+        controller.selection,
+        ios
+            ? TextSelection.collapsed(offset: touched)
+            : const TextSelection(baseOffset: 6, extentOffset: 11),
+      );
+      await tester.pumpAndSettle();
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.android,
+    }),
+  );
+
   testWidgets('a disabled field takes no focus and no text', (tester) async {
     final focus = FocusNode();
     addTearDown(focus.dispose);
