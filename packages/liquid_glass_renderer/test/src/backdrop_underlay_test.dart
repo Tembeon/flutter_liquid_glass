@@ -142,26 +142,7 @@ Widget _scene({
       children: [
         Positioned.fill(
           child: RepaintBoundary(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: const [
-                    Color(0xFF1E3A8A),
-                    Color(0xFFF59E0B),
-                    Color(0xFF10B981),
-                  ],
-                  begin: Alignment(-1 + shift, -1),
-                  end: Alignment.bottomRight,
-                  tileMode: TileMode.mirror,
-                ),
-              ),
-              child: const Center(
-                child: Text(
-                  'Page under the glass',
-                  style: TextStyle(color: Color(0xFFFFFFFF), fontSize: 22),
-                ),
-              ),
-            ),
+            child: underlayPage(shift: shift),
           ),
         ),
         if (mask)

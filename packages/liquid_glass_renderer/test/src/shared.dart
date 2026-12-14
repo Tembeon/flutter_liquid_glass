@@ -254,6 +254,25 @@ Widget buildWithGridPaper(Widget child) {
   );
 }
 
+/// The page the underlay tests put glass over: a mirrored gradient that
+/// [shift] moves, under a line of white text.
+Widget underlayPage({double shift = 0}) => DecoratedBox(
+  decoration: BoxDecoration(
+    gradient: LinearGradient(
+      colors: const [Color(0xFF1E3A8A), Color(0xFFF59E0B), Color(0xFF10B981)],
+      begin: Alignment(-1 + shift, -1),
+      end: Alignment.bottomRight,
+      tileMode: TileMode.mirror,
+    ),
+  ),
+  child: const Center(
+    child: Text(
+      'Page under the glass',
+      style: TextStyle(color: Color(0xFFFFFFFF), fontSize: 22),
+    ),
+  ),
+);
+
 /// Draws every copy of the current test into an image, as copies asked for
 /// with a filter always are, for tests of how images are shared and held.
 void copyIntoImages() {

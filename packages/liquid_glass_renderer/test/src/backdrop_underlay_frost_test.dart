@@ -1,4 +1,4 @@
-@Tags(['macos_pixels', 'composer'])
+@Tags(['composer'])
 library;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -9,21 +9,31 @@ import 'shared.dart';
 import 'underlay_scene.dart';
 
 void main() {
-  testWidgets('frosted glass over its blurred copy draws what reading the '
-      'backdrop draws', (tester) async {
-    debugGlassPolicy = const PlanPolicy(shaderBlurs: false, maxCopyShare: 1);
-    expect(await underlayParity(tester, frost: 8), lessThanOrEqualTo(2));
-  }, skip: skipProperGlassTests);
+  testWidgets(
+    'frosted glass over its blurred copy draws what reading the '
+    'backdrop draws',
+    (tester) async {
+      debugGlassPolicy = const PlanPolicy(shaderBlurs: false, maxCopyShare: 1);
+      expect(await underlayParity(tester, frost: 8), lessThanOrEqualTo(2));
+    },
+    skip: skipProperGlassTests,
+    tags: 'macos_pixels',
+  );
 
-  testWidgets('frosted glass over a blurred copy at half size draws near '
-      'what reading the backdrop draws', (tester) async {
-    debugGlassPolicy = const PlanPolicy(shaderBlurs: false);
-    final difference = await underlayParity(tester, frost: 8);
-    final copy = underlayGlass(tester).debugImageCopy!.image;
-    // The whole 260 x 200 view, at half size.
-    expect((copy.width, copy.height), (130, 100));
-    expect(difference, lessThanOrEqualTo(4));
-  }, skip: skipProperGlassTests);
+  testWidgets(
+    'frosted glass over a blurred copy at half size draws near '
+    'what reading the backdrop draws',
+    (tester) async {
+      debugGlassPolicy = const PlanPolicy(shaderBlurs: false);
+      final difference = await underlayParity(tester, frost: 8);
+      final copy = underlayGlass(tester).debugImageCopy!.image;
+      // The whole 260 x 200 view, at half size.
+      expect((copy.width, copy.height), (130, 100));
+      expect(difference, lessThanOrEqualTo(4));
+    },
+    skip: skipProperGlassTests,
+    tags: 'macos_pixels',
+  );
 
   // NEAR: glass blurs a copy from levels, not by Impeller's blur. Over the
   // scene's white bars, the hardest edges a blur meets, it lies 0.3 to 0.9
@@ -36,22 +46,47 @@ void main() {
     (12.0, 4, 30),
     (20.0, 4, 24),
   ]) {
-    testWidgets('glass frosted by $frost over an unblurred copy draws near '
-        'what reading the backdrop draws', (tester) async {
-      copyIntoImages();
-      final difference = await underlayParity(tester, frost: frost);
-      final held = underlayGlass(tester).debugImageCopy!;
-      expect(held.place.share, share);
-      expect(held.place.levels, isNotNull);
-      expect(difference, lessThanOrEqualTo(near));
-    }, skip: skipProperGlassTests);
+    testWidgets(
+      'glass frosted by $frost over an unblurred copy draws near '
+      'what reading the backdrop draws',
+      (tester) async {
+        copyIntoImages();
+        final difference = await underlayParity(tester, frost: frost);
+        final held = underlayGlass(tester).debugImageCopy!;
+        expect(held.place.share, share);
+        expect(held.place.levels, isNotNull);
+        expect(difference, lessThanOrEqualTo(near));
+      },
+      skip: skipProperGlassTests,
+      tags: 'macos_pixels',
+    );
   }
 
-  testWidgets('scaled glass frosted over an unblurred copy draws near what '
-      'reading the backdrop draws', (tester) async {
-    expect(
-      await underlayParity(tester, frost: 8, scale: 1.2),
-      lessThanOrEqualTo(32),
-    );
-  }, skip: skipProperGlassTests);
+  testWidgets(
+    'scaled glass frosted over an unblurred copy draws near what '
+    'reading the backdrop draws',
+    (tester) async {
+      expect(
+        await underlayParity(tester, frost: 8, scale: 1.2),
+        lessThanOrEqualTo(32),
+      );
+    },
+    skip: skipProperGlassTests,
+    tags: 'macos_pixels',
+  );
+
+  testWidgets(
+    'scaled frosted glass over its blurred copy draws what reading the '
+    'backdrop draws',
+    (tester) async {
+      debugGlassPolicy = const PlanPolicy(shaderBlurs: false, maxCopyShare: 1);
+      expect(
+        await underlayParity(tester, frost: 8, scale: 1.2),
+        // NEAR: Impeller blurs a scaled canvas with other taps, 7 levels
+        // apart on the face, 21 where the rim highlight brightens a corner.
+        lessThanOrEqualTo(21),
+      );
+    },
+    skip: skipProperGlassTests,
+  );
 }

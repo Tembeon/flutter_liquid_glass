@@ -25,26 +25,7 @@ Widget _scene({double shift = 0, double opacity = 1}) => Directionality(
     child: Stack(
       children: [
         Positioned.fill(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: const [
-                  Color(0xFF1E3A8A),
-                  Color(0xFFF59E0B),
-                  Color(0xFF10B981),
-                ],
-                begin: Alignment(-1 + shift, -1),
-                end: Alignment.bottomRight,
-                tileMode: TileMode.mirror,
-              ),
-            ),
-            child: const Center(
-              child: Text(
-                'Page under the glass',
-                style: TextStyle(color: Color(0xFFFFFFFF), fontSize: 22),
-              ),
-            ),
-          ),
+          child: underlayPage(shift: shift),
         ),
         Positioned.fromRect(
           rect: const Rect.fromLTWH(40, 70, 180, 60),
