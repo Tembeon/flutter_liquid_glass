@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:vector_math/vector_math_64.dart' show Matrix4;
 
+import 'value_contract.dart';
+
 const _box = Size(120, 44);
 
 LiquidGlassShapeFrame _frame({Rect? rect, double sx = 1, double sy = 1}) =>
@@ -61,12 +63,7 @@ void main() {
       () => _frame(rect: rect, sy: 1.2).bodyIn(_box),
       () => _frame().bodyIn(const Size(120, 50)),
     ];
-    for (final (i, a) in bodies.indexed) {
-      for (final (j, b) in bodies.indexed) {
-        expect(a() == b(), i == j, reason: '${a()} and ${b()}');
-        if (i == j) expect(a().hashCode, b().hashCode);
-      }
-    }
+    expectValuesApart(bodies);
     expect(
       _frame().bodyIn(_box),
       _frame(rect: Offset.zero & _box).bodyIn(_box),
@@ -77,33 +74,5 @@ void main() {
       'LiquidGlassBody(Rect.fromLTRB(10.0, 4.0, 70.0, 34.0) in '
           'Size(120.0, 44.0), scale: 1.2 x 1.0)',
     );
-  });
-
-  test('frames are equal when they describe the same glass', () {
-    final frames = [
-      _frame,
-      () => _frame(rect: const Rect.fromLTWH(10, 4, 60, 30)),
-      () => _frame(sx: 1.2),
-      () => _frame(sy: 1.2),
-      () => const LiquidGlassShapeFrame(shape: LiquidOval()),
-      () => const LiquidGlassShapeFrame(
-        shape: LiquidRoundedSuperellipse(radius: 12),
-        tint: Color(0x66FF3B30),
-      ),
-      () => const LiquidGlassShapeFrame(
-        shape: LiquidRoundedSuperellipse(radius: 12),
-        visibility: 0.5,
-      ),
-      () => const LiquidGlassShapeFrame(
-        shape: LiquidRoundedSuperellipse(radius: 12),
-        glow: LiquidGlassGlow(wash: 0.1),
-      ),
-    ];
-    for (final (i, a) in frames.indexed) {
-      for (final (j, b) in frames.indexed) {
-        expect(a() == b(), i == j, reason: '${a()} and ${b()}');
-        if (i == j) expect(a().hashCode, b().hashCode);
-      }
-    }
   });
 }

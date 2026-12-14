@@ -9,33 +9,7 @@ import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
 import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 
 import 'shared.dart';
-
-// Values built at run time, so that const canonicalisation cannot make two
-// of them identical.
-double _n(double value) => double.parse('$value');
-
-// [make] built twice is equal, hashes alike and prints alike; each of
-// [others] differs from it and prints otherwise, but for [unprinted], which
-// differ in what the value does not print.
-void _isValue(
-  Object Function() make,
-  List<Object> others, {
-  List<Object> unprinted = const [],
-}) {
-  final a = make();
-  final b = make();
-  expect(identical(a, b), isFalse, reason: '$a is built anew');
-  expect(a, b);
-  expect(a.hashCode, b.hashCode, reason: '$a');
-  expect('$a', '$b');
-  expect('$a', isNot(startsWith('Instance of')));
-  for (final other in [...others, ...unprinted]) {
-    expect(a, isNot(other), reason: '$a against $other');
-  }
-  for (final other in others) {
-    expect('$a', isNot('$other'), reason: '$other prints as $a');
-  }
-}
+import 'value_contract.dart';
 
 void main() {
   test('custom settings compare and print by every field', () {
@@ -48,14 +22,14 @@ void main() {
       List<LiquidGlassShadow>? shadows,
     }) => LiquidGlassSettings.custom(
       colorModel: colorModel ?? const LiquidGlassColorModel.direct(),
-      refractionHeight: _n(height),
-      refractionAmount: _n(amount),
+      refractionHeight: n(height),
+      refractionAmount: n(amount),
       lens: lens,
-      blur: blur == null ? null : _n(blur),
-      shadows: shadows ?? [LiquidGlassShadow(blurRadius: _n(4))],
+      blur: blur == null ? null : n(blur),
+      shadows: shadows ?? [LiquidGlassShadow(blurRadius: n(4))],
     ) as LiquidGlassCustomSettings;
     final base = make();
-    _isValue(make, [
+    expectValue(make, [
       make(colorModel: const LiquidGlassColorModel.direct(saturation: 2)),
       make(height: 21),
       make(amount: 61),
@@ -69,12 +43,12 @@ void main() {
   });
 
   test('iOS 27 settings compare by kind and value', () {
-    _isValue(() => LiquidGlassSettings.ios27Knob(lift: _n(0.5)), [
-      LiquidGlassSettings.ios27Knob(lift: _n(0.25)),
-      LiquidGlassSettings.ios27Lens(lift: _n(0.5)),
-      LiquidGlassSettings.ios27Thumb(lift: _n(0.5)),
+    expectValue(() => LiquidGlassSettings.ios27Knob(lift: n(0.5)), [
+      LiquidGlassSettings.ios27Knob(lift: n(0.25)),
+      LiquidGlassSettings.ios27Lens(lift: n(0.5)),
+      LiquidGlassSettings.ios27Thumb(lift: n(0.5)),
     ]);
-    _isValue(
+    expectValue(
       () => LiquidGlassSettings.ios27Regular(castsShadow: bool.parse('true')),
       [
         const LiquidGlassSettings.ios27Regular(castsShadow: false),
@@ -95,15 +69,14 @@ void main() {
           bevelShadowStrength: v[6],
         );
     const values = [1.5, 0.9, 0.2, 0.6, 0.3, 0.4, 0.1];
-    _isValue(() => direct([...values.map(_n)]), [
-      for (var i = 0; i < values.length; i++)
-        direct([
-          for (var j = 0; j < values.length; j++)
-            _n(values[j] + (j == i ? 0.125 : 0)),
-        ]),
-      const LiquidGlassColorModel.direct(),
-      const LiquidGlassColorModel.ios27Regular(),
-    ]);
+    expectEveryField(
+      direct,
+      values,
+      others: [
+        const LiquidGlassColorModel.direct(),
+        const LiquidGlassColorModel.ios27Regular(),
+      ],
+    );
     final kinds = [
       LiquidGlassColorModel.ios27Regular,
       LiquidGlassColorModel.ios27Clear,
@@ -111,7 +84,7 @@ void main() {
       LiquidGlassColorModel.ios27SmallLens,
     ];
     for (final kind in kinds) {
-      _isValue(kind, [
+      expectValue(kind, [
         for (final other in kinds)
           if (other != kind) other(),
       ]);
@@ -126,17 +99,11 @@ void main() {
       spreadRadius: v[4],
     );
     const values = [0.5, 1.0, 2.0, 8.0, 1.0];
-    _isValue(() => shadow([...values.map(_n)]), [
-      for (var i = 0; i < values.length; i++)
-        shadow([
-          for (var j = 0; j < values.length; j++)
-            _n(values[j] + (j == i ? 0.125 : 0)),
-        ]),
-    ]);
-    _isValue(
+    expectEveryField(shadow, values);
+    expectValue(
       () => LiquidGlassSilhouette.shape(
-        LiquidRoundedSuperellipse(radius: _n(12)),
-        Rect.fromLTWH(0, 0, _n(40), 20),
+        LiquidRoundedSuperellipse(radius: n(12)),
+        Rect.fromLTWH(0, 0, n(40), 20),
       ),
       [
         const LiquidGlassSilhouette.shape(
@@ -154,7 +121,7 @@ void main() {
       ],
     );
     final path = Path()..addOval(const Rect.fromLTWH(0, 0, 10, 10));
-    _isValue(
+    expectValue(
       () => LiquidGlassSilhouette.path(path),
       const [],
       unprinted: [LiquidGlassSilhouette.path(Path())],
@@ -162,23 +129,23 @@ void main() {
   });
 
   test('filter effects and frost bands compare and print by every field', () {
-    _isValue(
+    expectValue(
       () => LiquidGlassFilterEffect.frost(
-        sigma: _n(6),
-        colorMatrix: [for (var i = 0; i < 20; i++) _n(i / 20)],
+        sigma: n(6),
+        colorMatrix: [for (var i = 0; i < 20; i++) n(i / 20)],
       ),
       [
-        LiquidGlassFilterEffect.frost(sigma: _n(7)),
+        LiquidGlassFilterEffect.frost(sigma: n(7)),
         LiquidGlassFilterEffect.frost(
-          sigma: _n(6),
-          colorMatrix: [for (var i = 0; i < 20; i++) _n(i / 10)],
+          sigma: n(6),
+          colorMatrix: [for (var i = 0; i < 20; i++) n(i / 10)],
         ),
       ],
     );
-    _isValue(
+    expectValue(
       () => LiquidGlassFilterEffect.image(
-        ui.ImageFilter.blur(sigmaX: _n(2), sigmaY: _n(2)),
-        reach: _n(6),
+        ui.ImageFilter.blur(sigmaX: n(2), sigmaY: n(2)),
+        reach: n(6),
       ),
       [
         LiquidGlassFilterEffect.image(
@@ -204,14 +171,13 @@ void main() {
           presence: v[7],
         );
     const hardValues = [8.0, 0.5, 0.25, 1.2, 0.1, 0.25, 0.25, 0.75];
-    _isValue(() => hard([...hardValues.map(_n)]), [
-      for (var i = 0; i < hardValues.length; i++)
-        hard([
-          for (var j = 0; j < hardValues.length; j++)
-            _n(hardValues[j] + (j == i ? 0.125 : 0)),
-        ]),
-      hard(hardValues, edge: AxisDirection.down),
-    ]);
+    expectEveryField(
+      hard,
+      hardValues,
+      others: [
+        hard(hardValues, edge: AxisDirection.down),
+      ],
+    );
     LiquidGlassFrostBand soft(List<double> v, {AxisDirection? edge}) =>
         LiquidGlassFrostBand.soft(
           sigma: v[0],
@@ -222,14 +188,13 @@ void main() {
           presence: v[4],
         );
     const softValues = [8.0, 0.5, 0.25, 0.75, 0.5];
-    _isValue(() => soft([...softValues.map(_n)]), [
-      for (var i = 0; i < softValues.length; i++)
-        soft([
-          for (var j = 0; j < softValues.length; j++)
-            _n(softValues[j] + (j == i ? 0.125 : 0)),
-        ]),
-      soft(softValues, edge: AxisDirection.down),
-    ]);
+    expectEveryField(
+      soft,
+      softValues,
+      others: [
+        soft(softValues, edge: AxisDirection.down),
+      ],
+    );
   });
 
   test('frames, fields, glows and backdrops compare and print by every '
@@ -245,20 +210,20 @@ void main() {
       samples: data ?? samples,
       columns: int.parse('$columns'),
       rows: 2,
-      origin: Offset(_n(x), 0),
-      step: _n(step),
+      origin: Offset(n(x), 0),
+      step: n(step),
       edge: edge,
     );
-    _isValue(
+    expectValue(
       field,
       [field(columns: 3), field(x: 1), field(step: 2)],
       unprinted: [field(data: Float32List(36))],
     );
-    _isValue(
+    expectValue(
       () => LiquidGlassLayerFrame(
-        settings: LiquidGlassSettings.ios27Knob(lift: _n(0.5)),
+        settings: LiquidGlassSettings.ios27Knob(lift: n(0.5)),
         field: field(),
-        blur: _n(2),
+        blur: n(2),
       ),
       [
         LiquidGlassLayerFrame(
@@ -284,47 +249,46 @@ void main() {
       wash: v[4],
     );
     const glowValues = [10.0, 20.0, 12.0, 0.5, 0.25];
-    _isValue(() => glow([...glowValues.map(_n)]), [
-      for (var i = 0; i < glowValues.length; i++)
-        glow([
-          for (var j = 0; j < glowValues.length; j++)
-            _n(glowValues[j] + (j == i ? 0.125 : 0)),
-        ]),
-    ]);
-    LiquidGlassShapeFrame shape(List<double> v, {LiquidGlassGlow? lit}) =>
-        LiquidGlassShapeFrame(
-          shape: LiquidRoundedSuperellipse(radius: v[0]),
-          tint: Color.from(alpha: v[1], red: 1, green: 0, blue: 0),
-          visibility: v[2],
-          rect: Rect.fromLTWH(v[3], 0, 40, 20),
-          scaleX: v[4],
-          scaleY: v[5],
-          restingSize: Size(v[6], 20),
-          glow: lit,
-        );
+    expectEveryField(glow, glowValues);
+    LiquidGlassShapeFrame shape(
+      List<double> v, {
+      LiquidGlassGlow? lit,
+      bool oval = false,
+    }) => LiquidGlassShapeFrame(
+      shape: oval
+          ? const LiquidOval()
+          : LiquidRoundedSuperellipse(radius: v[0]),
+      tint: Color.from(alpha: v[1], red: 1, green: 0, blue: 0),
+      visibility: v[2],
+      rect: Rect.fromLTWH(v[3], 0, 40, 20),
+      scaleX: v[4],
+      scaleY: v[5],
+      restingSize: Size(v[6], 20),
+      glow: lit,
+    );
     const shapeValues = [12.0, 0.5, 0.75, 4.0, 1.0, 1.0, 40.0];
-    _isValue(() => shape([...shapeValues.map(_n)]), [
-      for (var i = 0; i < shapeValues.length; i++)
-        shape([
-          for (var j = 0; j < shapeValues.length; j++)
-            _n(shapeValues[j] + (j == i ? 0.125 : 0)),
-        ]),
-      shape(shapeValues, lit: const LiquidGlassGlow()),
-    ]);
-    _isValue(
+    expectEveryField(
+      shape,
+      shapeValues,
+      others: [
+        shape(shapeValues, lit: const LiquidGlassGlow()),
+        shape(shapeValues, oval: true),
+      ],
+    );
+    expectValue(
       () => LiquidGlassBackdrop.solid(
-        Color.from(alpha: _n(1), red: 1, green: 0, blue: 0),
+        Color.from(alpha: n(1), red: 1, green: 0, blue: 0),
       ),
       [
         const LiquidGlassBackdrop.solid(Color(0xFF00FF00)),
         const LiquidGlassBackdrop.read(),
       ],
     );
-    _isValue(LiquidGlassBackdrop.read, const [
+    expectValue(LiquidGlassBackdrop.read, const [
       LiquidGlassBackdrop.solid(Color(0xFF000000)),
     ]);
-    _isValue(
-      () => LiquidGlassContentBend(amount: _n(2), depth: _n(9)),
+    expectValue(
+      () => LiquidGlassContentBend(amount: n(2), depth: n(9)),
       const [
         LiquidGlassContentBend(amount: 3, depth: 9),
         LiquidGlassContentBend(amount: 2, depth: 10),
@@ -338,11 +302,11 @@ void main() {
       ShaderProgram.backdropFrost.key,
     )!;
     final other = GlassShaderPrograms.cached(ShaderProgram.copyLevels.key)!;
-    _isValue(
+    expectValue(
       () => LiquidGlassFilterEffect.shader(
         program,
-        reach: _n(4),
-        floats: [_n(1), _n(2)],
+        reach: n(4),
+        floats: [n(1), n(2)],
       ),
       [
         LiquidGlassFilterEffect.shader(program, reach: 5, floats: const [1, 2]),
@@ -393,12 +357,12 @@ void main() {
       int alpha = 128,
       double sigma = 3,
     }) => LiquidGlassUnderlayEffects(
-      transform: Matrix4.translationValues(_n(x), 0, 0),
-      clip: RRect.fromLTRBR(0, 0, 40, 20, Radius.circular(_n(radius))),
+      transform: Matrix4.translationValues(n(x), 0, 0),
+      clip: RRect.fromLTRBR(0, 0, 40, 20, Radius.circular(n(radius))),
       alpha: int.parse('$alpha'),
-      blurSigma: _n(sigma),
+      blurSigma: n(sigma),
     );
-    _isValue(make, [
+    expectValue(make, [
       make(x: 5),
       make(radius: 7),
       make(alpha: 64),
