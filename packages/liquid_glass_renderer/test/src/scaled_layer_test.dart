@@ -96,10 +96,7 @@ void main() {
       ) async {
         debugLiquidGlassReadsCopies = copies;
         addTearDown(() => debugLiquidGlassReadsCopies = false);
-        tester.view
-          ..physicalSize = _view
-          ..devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
+        useView(tester, _view);
         final scale = ValueNotifier<double>(1);
         addTearDown(scale.dispose);
 

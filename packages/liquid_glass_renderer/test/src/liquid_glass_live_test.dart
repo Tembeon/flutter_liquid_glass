@@ -77,10 +77,7 @@ void main() {
 
   testWidgets('a live shape and layer draw what fixed ones draw, '
       'without rebuilding', (tester) async {
-    tester.view
-      ..physicalSize = _view
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useView(tester, _view);
 
     await tester.pumpWidget(
       _scene(

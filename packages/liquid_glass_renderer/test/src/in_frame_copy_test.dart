@@ -178,9 +178,7 @@ void main() {
 
   for (final pixelRatio in [1.0, 2.0]) {
     void sized(WidgetTester tester, {double height = 360}) {
-      tester.view.physicalSize = Size(260, height) * pixelRatio;
-      tester.view.devicePixelRatio = pixelRatio;
-      addTearDown(tester.view.reset);
+      useView(tester, Size(260, height) * pixelRatio, pixelRatio: pixelRatio);
     }
 
     testWidgets('glass over a copy drawn in the frame draws what it draws '
@@ -299,9 +297,7 @@ void main() {
   testWidgets('frosted glass over a smaller copy a clip cuts reads the copy', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(260, 640) * 3;
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    useView(tester, const Size(260, 640) * 3, pixelRatio: 3);
     const clip = Rect.fromLTRB(0, 230, 260, 640);
     final image = await _drawn(
       tester,
@@ -330,9 +326,7 @@ void main() {
   testWidgets('a coarse copy holds the glass under it at its own pixels', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(260, 360) * 2;
-    tester.view.devicePixelRatio = 2;
-    addTearDown(tester.view.reset);
+    useView(tester, const Size(260, 360) * 2, pixelRatio: 2);
     GlassPlan? plan;
     GlassComposer.debugOnPlan = (_, next) => plan = next;
     addTearDown(() => GlassComposer.debugOnPlan = null);
@@ -367,9 +361,7 @@ void main() {
   testWidgets('glass held in a coarse copy is drawn at the coarser grid', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(260, 360) * 2;
-    tester.view.devicePixelRatio = 2;
-    addTearDown(tester.view.reset);
+    useView(tester, const Size(260, 360) * 2, pixelRatio: 2);
     GlassPlan? plan;
     GlassComposer.debugOnPlan = (_, next) => plan = next;
     addTearDown(() => GlassComposer.debugOnPlan = null);
@@ -411,9 +403,7 @@ void main() {
   // amount in fragments.
   testWidgets('glass held in a coarser copy shifts as far as the shape lets '
       'it', (tester) async {
-    tester.view.physicalSize = const Size(260, 360) * 2;
-    tester.view.devicePixelRatio = 2;
-    addTearDown(tester.view.reset);
+    useView(tester, const Size(260, 360) * 2, pixelRatio: 2);
     GlassPlan? plan;
     GlassComposer.debugOnPlan = (_, next) => plan = next;
     addTearDown(() => GlassComposer.debugOnPlan = null);
@@ -437,9 +427,7 @@ void main() {
     tester,
   ) async {
     const pixelRatio = 2.625;
-    tester.view.physicalSize = const Size(260, 640) * pixelRatio;
-    tester.view.devicePixelRatio = pixelRatio;
-    addTearDown(tester.view.reset);
+    useView(tester, const Size(260, 640) * pixelRatio, pixelRatio: pixelRatio);
     for (var cut = 198.2; cut < 198.65; cut += 0.05) {
       final clip = Rect.fromLTRB(0, cut, 260, 640);
       final image = await _drawn(
@@ -474,9 +462,11 @@ void main() {
         'glass drawn in the frame where it lies (dpr $pixelRatio)', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(260, 360) * pixelRatio;
-      tester.view.devicePixelRatio = pixelRatio;
-      addTearDown(tester.view.reset);
+      useView(
+        tester,
+        const Size(260, 360) * pixelRatio,
+        pixelRatio: pixelRatio,
+      );
       debugGlassPolicy = const PlanPolicy(shaderBlurs: false);
       final image = await _drawn(
         tester,
@@ -528,9 +518,7 @@ void main() {
       testWidgets('moves to an image that draws what the frame draws, and '
           'draws what changes in the frame it changes '
           '(${second ? 'two glass' : 'one glass'})', (tester) async {
-        tester.view.physicalSize = const Size(260, 360) * 2;
-        tester.view.devicePixelRatio = 2;
-        addTearDown(tester.view.reset);
+        useView(tester, const Size(260, 360) * 2, pixelRatio: 2);
         final moved = await fresh(tester, top: 206, second: second);
         final changed = await fresh(
           tester,
@@ -577,9 +565,7 @@ void main() {
     testWidgets('asks for few images while glass moves far over it', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(260, 360) * 2;
-      tester.view.devicePixelRatio = 2;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(260, 360) * 2, pixelRatio: 2);
       for (var top = 0.0; top <= 8; top++) {
         await tester.pumpWidget(_scene(top: top, second: false));
       }
@@ -593,9 +579,7 @@ void main() {
     testWidgets('draws in the frame again once the page keeps changing', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(260, 360) * 2;
-      tester.view.devicePixelRatio = 2;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(260, 360) * 2, pixelRatio: 2);
       for (var top = 200.0; top <= 204; top++) {
         await tester.pumpWidget(_scene(top: top, second: false));
       }

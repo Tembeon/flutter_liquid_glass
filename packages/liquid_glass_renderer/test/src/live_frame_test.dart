@@ -80,10 +80,7 @@ Future<void> _drawsWhereFixedGlassDoes(
   double scaleX = 1,
   double scaleY = 1,
 }) async {
-  tester.view
-    ..physicalSize = _view
-    ..devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
+  useView(tester, _view);
 
   final scaled = scaleX != 1 || scaleY != 1;
   const fixedGlass = RawGlass(shape: _shape, child: _content);
@@ -174,10 +171,7 @@ void main() {
 
   testWidgets('a live frame writes shape and tint into fake glass without '
       'rebuilding', (tester) async {
-    tester.view
-      ..physicalSize = _view
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useView(tester, _view);
 
     const after = LiquidRoundedSuperellipse(radius: 44);
     const tint = Color(0x66FF3B30);
@@ -231,10 +225,7 @@ void main() {
   }, skip: skipProperGlassTests);
 
   testWidgets('a grouped live shape draws at its frame rect', (tester) async {
-    tester.view
-      ..physicalSize = _view
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useView(tester, _view);
 
     Widget grouped(Widget glass, Rect at) => _scene(
       at: Offset.zero & _view,
@@ -276,10 +267,7 @@ void main() {
   }, skip: skipProperGlassTests);
 
   testWidgets('a live glass is hit where it was laid out', (tester) async {
-    tester.view
-      ..physicalSize = _view
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useView(tester, _view);
 
     var taps = 0;
     final frame = ValueNotifier(
