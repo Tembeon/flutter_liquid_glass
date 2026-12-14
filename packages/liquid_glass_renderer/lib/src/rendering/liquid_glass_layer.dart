@@ -164,11 +164,6 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   @visibleForTesting
   bool get debugUsesShapeAppearances => _appearances is! OneAppearance;
 
-  /// Whether only the shapes' tints differ, so the atlas carries the tint
-  /// alone.
-  @visibleForTesting
-  bool get debugUsesTintOnlyAppearance => _appearances is TintedAppearances;
-
   /// The looks beside the atlas, where the shapes' appearances differ.
   @visibleForTesting
   List<ui.Image> get debugLookImages => switch (debugGeometry) {
