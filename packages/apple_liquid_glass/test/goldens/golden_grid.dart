@@ -38,6 +38,10 @@ Future<void> loadGoldenFont() async {
 /// ends that state after the capture, such as a finger's lift.
 typedef GoldenAction = Future<AsyncCallback?> Function(WidgetTester tester);
 
+/// The text scale of AX3, the size iOS draws body text at 40 points where it
+/// draws it at 17 by default.
+const goldenAX3 = TextScaler.linear(40 / 17);
+
 /// One image of a golden grid: [child] alone in a view of the grid's cell
 /// size, on a backdrop of [brightness], drawn by [renderer].
 final class const GoldenCell({
@@ -49,6 +53,17 @@ final class const GoldenCell({
 
   /// The renderer of the cell's glass.
   final GlassRenderer renderer = const LiquidGlassRenderer(),
+
+  /// The system's other settings the cell's scope gives its widgets, such
+  /// as Increase Contrast or Reduce Transparency; its brightness is
+  /// [brightness].
+  final GlassTraitsOverrideData traits = const GlassTraitsOverrideData(),
+
+  /// The cell's reading direction.
+  final TextDirection textDirection = TextDirection.ltr,
+
+  /// The cell's text size, such as [goldenAX3].
+  final TextScaler textScaler = TextScaler.noScaling,
 
   /// What brings the cell to its state once its motion has rested.
   final GoldenAction? act,
@@ -79,7 +94,8 @@ Future<AsyncCallback?> showKeyboardFocus(WidgetTester tester) async {
 ///
 /// Each cell is pumped alone into a view of [cellSize] logical points at
 /// [pixelRatio], under the kit's [GlassTestScope] in [goldenFontFamily]
-/// with the cell's brightness and renderer, waits out what glass loads off
+/// with the cell's brightness, traits, renderer, reading direction and text
+/// size, waits out what glass loads off
 /// the frame, rests its motion ([GlassTester.settleMotion]), takes its
 /// state, rests again and is captured as the view renders it, so every cell
 /// takes its own keyboard focus and finger, and no cell depends on the
@@ -223,20 +239,29 @@ void _label(Canvas canvas, String text, Rect box, TextAlign align) {
 
 class const _CellShell(final GoldenCell cell) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => Directionality(
-    textDirection: TextDirection.ltr,
-    child: GlassTestScope(
-      theme: const GlassThemeData(fontFamily: goldenFontFamily),
-      traits: GlassTraitsOverrideData(brightness: cell.brightness),
-      child: GlassRendererScope(
-        renderer: cell.renderer,
-        child: CustomPaint(
-          painter: _Backdrop(cell.brightness),
-          child: Center(child: cell.child),
+  Widget build(BuildContext context) {
+    assert(
+      cell.traits.brightness == null,
+      "A cell's brightness is its own parameter.",
+    );
+    return MediaQuery(
+      data: MediaQuery.of(context).copyWith(textScaler: cell.textScaler),
+      child: Directionality(
+        textDirection: cell.textDirection,
+        child: GlassTestScope(
+          theme: const GlassThemeData(fontFamily: goldenFontFamily),
+          traits: cell.traits.copyWith(brightness: cell.brightness),
+          child: GlassRendererScope(
+            renderer: cell.renderer,
+            child: CustomPaint(
+              painter: _Backdrop(cell.brightness),
+              child: Center(child: cell.child),
+            ),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 /// The system background of [brightness] crossed by soft vertical stripes,

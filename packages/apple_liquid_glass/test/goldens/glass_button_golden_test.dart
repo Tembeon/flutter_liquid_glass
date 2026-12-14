@@ -2,6 +2,8 @@
 library;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/chevron.dart'
+    show GlassChevronPainter;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -102,6 +104,91 @@ void main() {
   );
 
   testWidgets(
+    'the glass presets under Increase Contrast, Reduce Transparency, right '
+    'to left and AX3 text',
+    (tester) async {
+      const columns = [
+        (
+          'contrast light',
+          Brightness.light,
+          GlassTraitsOverrideData(highContrast: true),
+          TextDirection.ltr,
+          TextScaler.noScaling,
+        ),
+        (
+          'contrast dark',
+          Brightness.dark,
+          GlassTraitsOverrideData(highContrast: true),
+          TextDirection.ltr,
+          TextScaler.noScaling,
+        ),
+        (
+          'no transparency light',
+          Brightness.light,
+          GlassTraitsOverrideData(reduceTransparency: true),
+          TextDirection.ltr,
+          TextScaler.noScaling,
+        ),
+        (
+          'no transparency dark',
+          Brightness.dark,
+          GlassTraitsOverrideData(reduceTransparency: true),
+          TextDirection.ltr,
+          TextScaler.noScaling,
+        ),
+        (
+          'right to left',
+          Brightness.light,
+          GlassTraitsOverrideData(),
+          TextDirection.rtl,
+          TextScaler.noScaling,
+        ),
+        (
+          'AX3',
+          Brightness.light,
+          GlassTraitsOverrideData(),
+          TextDirection.ltr,
+          goldenAX3,
+        ),
+      ];
+      const presets = [
+        'regular',
+        'prominent',
+        'clear',
+        'prominentClear',
+        'tinted',
+      ];
+      await expectGoldenGrid(
+        tester,
+        'goldens/glass_button_traits.png',
+        cellSize: const Size(180, 96),
+        columns: [for (final (label, _, _, _, _) in columns) label],
+        rows: {
+          for (final name in presets)
+            name: [
+              for (final (_, brightness, traits, direction, scaler) in columns)
+                GoldenCell(
+                  brightness: brightness,
+                  traits: traits,
+                  textDirection: direction,
+                  textScaler: scaler,
+                  child: _presets[name]!(
+                    onPressed: () {},
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 6,
+                      children: [_BackChevron(), Text('Back')],
+                    ),
+                  ),
+                ),
+            ],
+        },
+      );
+    },
+    skip: skipGlassGoldens,
+  );
+
+  testWidgets(
     'each preset at rest and pressed on fake and flat glass',
     (tester) async {
       const columns = [
@@ -136,5 +223,21 @@ void main() {
       );
     },
     skip: skipGlassGoldens,
+  );
+}
+
+/// A back chevron before the label, pointing the way the reading direction
+/// goes back, so a cell shows which side the label starts from.
+class const _BackChevron() extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: 9,
+    height: 15,
+    child: CustomPaint(
+      painter: GlassChevronPainter(
+        color: DefaultTextStyle.of(context).style.color!,
+        pointsLeft: Directionality.of(context) == TextDirection.ltr,
+      ),
+    ),
   );
 }
