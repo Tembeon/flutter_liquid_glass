@@ -541,9 +541,9 @@ final List<(List<RRect>, GlassOutline)> _recentUnions = [];
 /// How many unions [_recentUnions] keeps per isolate.
 const int _recentLimit = 4;
 
-/// The plain union of [shapes], whose corners must share one circular radius
-/// each: one closed contour per connected part, a box inside another adding
-/// nothing.
+/// The plain union of [shapes], each with circular corners, one radius for
+/// its top two and one for its bottom two: one closed contour per connected
+/// part, a box inside another adding nothing.
 ///
 /// The latest unions are kept.
 ///
@@ -579,7 +579,7 @@ GlassOutline unionOutline(List<RRect> shapes) {
 /// connected part, a box inside another adding nothing.
 Path _unionPath(List<RRect> shapes) {
   for (final shape in shapes) {
-    assertUniformCorners(shape);
+    assertRowUniformCorners(shape);
   }
   final kept = [
     for (var i = 0; i < shapes.length; i++)

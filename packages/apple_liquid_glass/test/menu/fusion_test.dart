@@ -9,6 +9,7 @@ import 'package:apple_liquid_glass/src/motions/menu_motion.dart';
 import 'package:apple_liquid_glass/src/motions/menu_outline_math.dart';
 import 'package:apple_liquid_glass/src/motions/menu_tuning.dart';
 import 'package:apple_liquid_glass/src/motions/menu_values.dart';
+import 'package:apple_liquid_glass/src/motions/outline_boxes.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -321,6 +322,140 @@ void main() {
     }
   });
 
+  test('a body whose top corners are rounder or less round than its bottom '
+      'ones fuses each half with its own radius', () {
+    double box(RRect s, double x, double y) {
+      final half = math.min(s.width, s.height) / 2;
+      final r = math.min(y < s.center.dy ? s.tlRadiusX : s.blRadiusX, half);
+      final qx = (x - s.center.dx).abs() - (s.width / 2 - r);
+      final qy = (y - s.center.dy).abs() - (s.height / 2 - r);
+      final ox = math.max(qx, 0);
+      final oy = math.max(qy, 0);
+      return math.sqrt(ox * ox + oy * oy) + math.min(math.max(qx, qy), 0.0) - r;
+    }
+
+    final random = math.Random(5);
+    var turned = 0;
+    for (var n = 0; n < 8; n++) {
+      final radius = 1 + random.nextDouble() * 19;
+      final step = MenuFusion.stepOf(radius);
+      final reach = MenuFusion.reachOf(radius);
+      final width = 160 + random.nextDouble() * 160;
+      final height = 200 + random.nextDouble() * 300;
+      final upper = Radius.circular(random.nextDouble() * 60);
+      final lower = Radius.circular(random.nextDouble() * 60);
+      final g = RRect.fromLTRBAndCorners(
+        70,
+        300,
+        70 + width,
+        300 + height,
+        topLeft: upper,
+        topRight: upper,
+        bottomLeft: lower,
+        bottomRight: lower,
+      );
+      final d = 12 + random.nextDouble() * 30;
+      final cx = 70 + random.nextDouble() * width;
+      final s = RRect.fromLTRBXY(cx - d, 250, cx + d, 250 + d, d / 2, d / 2);
+      final outline = outlineFromParts(menuSilhouetteParts(g, s, radius));
+      final field = outline.field!;
+      final band = 1.26 * radius + 1.5 * step;
+      for (var j = 0; j < field.rows; j += 3) {
+        for (var i = 0; i < field.columns; i += 3) {
+          final x = field.origin.dx + i * field.step;
+          final y = field.origin.dy + j * field.step;
+          var sum = 0.0;
+          var blurred = 0.0;
+          for (var a = -reach; a <= reach; a++) {
+            for (var b = -reach; b <= reach; b++) {
+              final w = math.exp(
+                -0.5 * (a * a + b * b) * step * step / (radius * radius),
+              );
+              sum += w;
+              blurred +=
+                  w *
+                  math.min(
+                    box(g, x + a * step, y + b * step),
+                    box(s, x + a * step, y + b * step),
+                  );
+            }
+          }
+          blurred /= sum;
+          final raw = math.min(box(g, x, y), box(s, x, y));
+          final want = raw > band || raw < -math.max(band, 24) ? raw : blurred;
+          expect(
+            field.samples[(j * field.columns + i) * 4],
+            closeTo(want, 0.01),
+            reason: '($x, $y) at radius $radius',
+          );
+        }
+      }
+      final boxes = OutlineBoxes([g, s]);
+      final turn = Float64List(2);
+      final f = field.step;
+      for (var j = 1; j < field.rows - 1; j++) {
+        for (var i = 1; i < field.columns - 1; i++) {
+          final x = field.origin.dx + i * f;
+          final y = field.origin.dy + j * f;
+          if (y < g.center.dy || !boxes.inOpticalCorner(0, x, y)) continue;
+          if (box(s, x, y) - box(g, x, y) < math.max(radius, step) + f) {
+            continue;
+          }
+          final around = [
+            for (final (dx, dy) in [(f, 0.0), (-f, 0.0), (0.0, f), (0.0, -f)])
+              math.min(box(g, x + dx, y + dy), box(s, x + dx, y + dy)),
+          ];
+          if (around.any((d) => d <= band && d >= -math.max(band, 24))) {
+            continue;
+          }
+          final gx = (around[0] - around[1]) / (2 * f);
+          final gy = (around[2] - around[3]) / (2 * f);
+          boxes.opticalTurn(0, x, y, turn, 0);
+          final at = (j * field.columns + i) * 4;
+          expect(
+            field.samples[at + 1],
+            closeTo(gx * turn[0] - gy * turn[1], 1e-4),
+            reason: 'normal x at ($x, $y) at radius $radius',
+          );
+          expect(
+            field.samples[at + 2],
+            closeTo(gx * turn[1] + gy * turn[0], 1e-4),
+            reason: 'normal y at ($x, $y) at radius $radius',
+          );
+          turned++;
+        }
+      }
+    }
+    expect(turned, greaterThan(20));
+    const upper = Radius.circular(38);
+    const lower = Radius.circular(54);
+    final sheet = RRect.fromLTRBAndCorners(
+      0,
+      100,
+      400,
+      600,
+      topLeft: upper,
+      topRight: upper,
+      bottomLeft: lower,
+      bottomRight: lower,
+    );
+    const drop = RRect.fromLTRBXY(180, 60, 220, 100, 20, 20);
+    final union = unionOutline([sheet, drop]).path;
+    const corner = 1 - math.sqrt1_2;
+    expect(
+      union.contains(const Offset(38 * corner + 1, 100 + 38 * corner + 1)),
+      isTrue,
+    );
+    expect(
+      union.contains(const Offset(38 * corner + 1, 600 - 38 * corner - 1)),
+      isFalse,
+    );
+    expect(
+      union.contains(const Offset(54 * corner + 1, 600 - 54 * corner - 1)),
+      isTrue,
+    );
+  });
+
   test('a small radius leaves the plain union', () {
     final fusion = MenuFusion();
     final g = RRect.fromLTRBR(0, 0, 100, 100, const Radius.circular(20));
@@ -386,6 +521,39 @@ void main() {
         (hereGrid.cols, hereGrid.rows, hereGrid.origin, hereGrid.step),
       );
       expect(ahead.points, here.points);
+      expect(ahead.loops, here.loops);
+    });
+
+    test('of a body rounder below than above is its fusion too', () async {
+      const upper = Radius.circular(38);
+      const lower = Radius.circular(54);
+      final sheet = RRect.fromLTRBAndCorners(
+        20,
+        300,
+        380,
+        820,
+        topLeft: upper,
+        topRight: upper,
+        bottomLeft: lower,
+        bottomRight: lower,
+      );
+      final drop = RRect.fromLTRBR(
+        180,
+        270,
+        224,
+        314,
+        const Radius.circular(22),
+      );
+      final fusion = MenuFusion();
+      fusion.shades = true;
+      fusion.prefetch(sheet, drop, 9);
+      await ready();
+      final ahead = FusionWorker.take(
+        MenuFusion.encode(sheet, drop, 9, Float64List(MenuFusion.inputCount)),
+        0,
+      )!;
+      final here = menuSilhouetteParts(sheet, drop, 9);
+      expect(ahead.grid!.samples, here.grid!.samples);
       expect(ahead.loops, here.loops);
     });
 

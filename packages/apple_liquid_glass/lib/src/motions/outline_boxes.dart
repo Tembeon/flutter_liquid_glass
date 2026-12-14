@@ -5,24 +5,32 @@ import 'package:flutter/painting.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
 /// Rounded boxes laid out for inner loops: per box its center, half
-/// extents and corner radius, clamped to half its thickness.
+/// extents and the radius of its top corners and of its bottom corners,
+/// each clamped to half its thickness.
+///
+/// A sheet's glass rounds its top corners less than its bottom ones, as
+/// UIKit's one SDF element of a floating sheet does; every point of a box
+/// lies on the side of its center that gives it its radius.
 ///
 /// The menu's fused outline, the plain union of rounded boxes and the
 /// popover's field measure distances and optical corners through it.
 @internal
 class OutlineBoxes(List<RRect> shapes) {
-  /// Lays out [shapes], whose corners must share one circular radius.
-  this : length = shapes.length, _data = Float64List(shapes.length * 5) {
+  /// Lays out [shapes], whose top corners share one circular radius and
+  /// whose bottom corners share one.
+  this : length = shapes.length, _data = Float64List(shapes.length * 6) {
     for (var i = 0; i < shapes.length; i++) {
       final shape = shapes[i];
-      assertUniformCorners(shape);
+      assertRowUniformCorners(shape);
       final hx = shape.width / 2;
       final hy = shape.height / 2;
-      _data[i * 5] = shape.center.dx;
-      _data[i * 5 + 1] = shape.center.dy;
-      _data[i * 5 + 2] = hx;
-      _data[i * 5 + 3] = hy;
-      _data[i * 5 + 4] = math.min(shape.tlRadiusX, math.min(hx, hy));
+      final half = math.min(hx, hy);
+      _data[i * 6] = shape.center.dx;
+      _data[i * 6 + 1] = shape.center.dy;
+      _data[i * 6 + 2] = hx;
+      _data[i * 6 + 3] = hy;
+      _data[i * 6 + 4] = math.min(shape.tlRadiusX, half);
+      _data[i * 6 + 5] = math.min(shape.blRadiusX, half);
     }
   }
 
@@ -32,68 +40,92 @@ class OutlineBoxes(List<RRect> shapes) {
   final Float64List _data;
 
   /// The x of box [i]'s center.
-  double centerX(int i) => _data[i * 5];
+  double centerX(int i) => _data[i * 6];
 
   /// The y of box [i]'s center.
-  double centerY(int i) => _data[i * 5 + 1];
+  double centerY(int i) => _data[i * 6 + 1];
 
   /// Half the width of box [i].
-  double halfX(int i) => _data[i * 5 + 2];
+  double halfX(int i) => _data[i * 6 + 2];
 
   /// Half the height of box [i].
-  double halfY(int i) => _data[i * 5 + 3];
+  double halfY(int i) => _data[i * 6 + 3];
 
-  /// The corner radius of box [i], at most [halfMinor].
-  double radius(int i) => _data[i * 5 + 4];
+  /// The radius of box [i]'s top corners, at most [halfMinor].
+  double topRadius(int i) => _data[i * 6 + 4];
+
+  /// The radius of box [i]'s bottom corners, at most [halfMinor].
+  double bottomRadius(int i) => _data[i * 6 + 5];
+
+  /// The radius of box [i]'s corners on the side of its center [y] lies.
+  double radiusAt(int i, double y) =>
+      y < _data[i * 6 + 1] ? _data[i * 6 + 4] : _data[i * 6 + 5];
 
   /// The half thickness of box [i].
-  double halfMinor(int i) => math.min(_data[i * 5 + 2], _data[i * 5 + 3]);
+  double halfMinor(int i) => math.min(_data[i * 6 + 2], _data[i * 6 + 3]);
 
-  /// The corner radius box [i]'s optical normals turn on: [radius] times
+  /// The corner radius box [i]'s optical normals turn on for an exact
+  /// [radius] of its: [radius] times
   /// [LiquidGlassField.opticalCornerScale], at most [halfMinor].
-  double opticalRadius(int i) => math.min(
-    _data[i * 5 + 4] * LiquidGlassField.opticalCornerScale,
-    halfMinor(i),
-  );
+  double opticalOf(int i, double radius) =>
+      math.min(radius * LiquidGlassField.opticalCornerScale, halfMinor(i));
+
+  /// The optical radius of box [i]'s corners on the side of its center [y]
+  /// lies ([opticalOf]).
+  double opticalRadiusAt(int i, double y) => opticalOf(i, radiusAt(i, y));
 
   /// Whether box [i]'s optical normals ever differ from its exact ones:
   /// false for a capsule or a circle, whose corners are already as round
   /// as its thickness allows.
-  bool turns(int i) => _data[i * 5 + 4] > 0 && _data[i * 5 + 4] < halfMinor(i);
+  bool turns(int i) {
+    final half = halfMinor(i);
+    final top = _data[i * 6 + 4];
+    final bottom = _data[i * 6 + 5];
+    return (top > 0 && top < half) || (bottom > 0 && bottom < half);
+  }
 
   /// The signed distance from (x, y) to box [i].
   double distance(int i, double x, double y) {
-    final r = _data[i * 5 + 4];
-    final qx = (x - _data[i * 5]).abs() - _data[i * 5 + 2] + r;
-    final qy = (y - _data[i * 5 + 1]).abs() - _data[i * 5 + 3] + r;
+    final r = radiusAt(i, y);
+    final qx = (x - _data[i * 6]).abs() - _data[i * 6 + 2] + r;
+    final qy = (y - _data[i * 6 + 1]).abs() - _data[i * 6 + 3] + r;
     return boxDistance(qx, qy, r);
   }
 
   /// Whether (x, y) lies where box [i]'s optical normals can differ from
   /// its exact ones: in the square of a corner of the optical radius.
-  bool inOpticalCorner(int i, double x, double y) =>
-      inOpticalCornerColumns(i, x) && inOpticalCornerRows(i, y);
+  bool inOpticalCorner(int i, double x, double y) {
+    final optical = opticalRadiusAt(i, y);
+    return (x - _data[i * 6]).abs() > _data[i * 6 + 2] - optical &&
+        (y - _data[i * 6 + 1]).abs() > _data[i * 6 + 3] - optical;
+  }
 
-  /// Whether [x] lies in the columns of box [i]'s optical corners: the
-  /// horizontal half of [inOpticalCorner].
+  /// Whether [x] may lie in the columns of box [i]'s optical corners, top
+  /// or bottom: the horizontal half of [inOpticalCorner], which a row
+  /// then decides ([inOpticalCornerRows]).
   bool inOpticalCornerColumns(int i, double x) =>
-      (x - _data[i * 5]).abs() > _data[i * 5 + 2] - opticalRadius(i);
+      (x - _data[i * 6]).abs() >
+      _data[i * 6 + 2] -
+          math.max(
+            opticalOf(i, _data[i * 6 + 4]),
+            opticalOf(i, _data[i * 6 + 5]),
+          );
 
   /// Whether [y] lies in the rows of box [i]'s optical corners: the
   /// vertical half of [inOpticalCorner].
   bool inOpticalCornerRows(int i, double y) =>
-      (y - _data[i * 5 + 1]).abs() > _data[i * 5 + 3] - opticalRadius(i);
+      (y - _data[i * 6 + 1]).abs() > _data[i * 6 + 3] - opticalRadiusAt(i, y);
 
   /// The rotation from box [i]'s exact normal at (x, y) to its optical
   /// normal, the one a corner [LiquidGlassField.opticalCornerScale] times
   /// rounder gives, as (cos, sin) written into [out] at [at].
   void opticalTurn(int i, double x, double y, Float64List out, int at) {
-    final exact = _data[i * 5 + 4];
-    final optical = opticalRadius(i);
-    final px = x - _data[i * 5];
-    final py = y - _data[i * 5 + 1];
-    final ax = px.abs() - _data[i * 5 + 2];
-    final ay = py.abs() - _data[i * 5 + 3];
+    final exact = radiusAt(i, y);
+    final optical = opticalOf(i, exact);
+    final px = x - _data[i * 6];
+    final py = y - _data[i * 6 + 1];
+    final ax = px.abs() - _data[i * 6 + 2];
+    final ay = py.abs() - _data[i * 6 + 3];
     writeOpticalTurn(
       exact: exact,
       optical: optical,
@@ -188,20 +220,32 @@ double boxDistance(double qx, double qy, double r) {
 @internal
 bool encloses(RRect outer, RRect inner) {
   final boxes = OutlineBoxes([outer, inner]);
-  final r = boxes.radius(1);
-  final hx = boxes.halfX(1) - r;
-  final hy = boxes.halfY(1) - r;
   for (final (sx, sy) in const [
     (-1.0, -1.0),
     (1.0, -1.0),
     (-1.0, 1.0),
     (1.0, 1.0),
   ]) {
-    final x = boxes.centerX(1) + sx * hx;
-    final y = boxes.centerY(1) + sy * hy;
+    final r = sy < 0 ? boxes.topRadius(1) : boxes.bottomRadius(1);
+    final x = boxes.centerX(1) + sx * (boxes.halfX(1) - r);
+    final y = boxes.centerY(1) + sy * (boxes.halfY(1) - r);
     if (boxes.distance(0, x, y) > -r) return false;
   }
   return true;
+}
+
+/// Asserts that [shape]'s top corners share one circular radius and its
+/// bottom corners share one, which [OutlineBoxes] requires.
+@internal
+void assertRowUniformCorners(RRect shape) {
+  assert(
+    shape.tlRadiusX == shape.tlRadiusY &&
+        shape.blRadiusX == shape.blRadiusY &&
+        shape.tlRadius == shape.trRadius &&
+        shape.blRadius == shape.brRadius,
+    'Glass distance fields require circular corners, one radius for the top '
+    'two and one for the bottom two.',
+  );
 }
 
 /// Asserts that [shape]'s four corners share one circular radius, which

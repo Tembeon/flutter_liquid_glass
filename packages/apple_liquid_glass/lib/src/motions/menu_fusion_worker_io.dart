@@ -96,7 +96,8 @@ abstract final class FusionWorker() {
   static bool _known(Float64List inputs) {
     bool same(Float64List other) {
       if (other[11] != inputs[11]) return false;
-      for (var i = 0; i < 11; i++) {
+      for (var i = 0; i < MenuFusion.inputCount; i++) {
+        if (i == 11) continue;
         if (!((other[i] - inputs[i]).abs() <= _sameRequest)) return false;
       }
       return true;
@@ -115,7 +116,8 @@ abstract final class FusionWorker() {
   }
 
   static bool _matches(Float64List a, Float64List b, double tolerance) {
-    for (var i = 0; i < 11; i++) {
+    for (var i = 0; i < MenuFusion.inputCount; i++) {
+      if (i == 11) continue;
       if (!((a[i] - b[i]).abs() <= tolerance)) return false;
     }
     return (a[11] != 0 || b[11] == 0) && MenuFusion.sameGrid(a[10], b[10]);
@@ -229,8 +231,8 @@ abstract final class FusionWorker() {
     port.listen((Object? message) {
       final v = message! as Float64List;
       final parts = menuSilhouetteParts(
-        RRect.fromLTRBXY(v[0], v[1], v[2], v[3], v[4], v[4]),
-        RRect.fromLTRBXY(v[5], v[6], v[7], v[8], v[9], v[9]),
+        MenuFusion.menuOf(v),
+        MenuFusion.sourceOf(v),
         v[10],
         withField: v[11] != 0,
       );

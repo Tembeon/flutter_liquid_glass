@@ -208,12 +208,13 @@ class MenuFusion() {
   static int strideOf(double radius) => stepOf(radius) < 4 ? 2 : 1;
 
   /// The length of [encode]'s inputs.
-  static const int inputCount = 12;
+  static const int inputCount = 14;
 
   /// The inputs of a fusion as the worker receives them, written into
   /// [out] ([inputCount] long): each shape's left, top, right, bottom and
-  /// corner radius, the fusion radius, then 1 when the fusion carries its
-  /// field and 0 for the edge alone.
+  /// top corners' radius, the fusion radius, 1 when the fusion carries its
+  /// field and 0 for the edge alone, then each shape's bottom corners'
+  /// radius.
   static Float64List encode(
     RRect menu,
     RRect source,
@@ -233,7 +234,30 @@ class MenuFusion() {
     out[9] = source.tlRadiusX;
     out[10] = radius;
     out[11] = withField ? 1 : 0;
+    out[12] = menu.blRadiusX;
+    out[13] = source.blRadiusX;
     return out;
+  }
+
+  /// The menu's box of [encode]'s inputs [v].
+  static RRect menuOf(Float64List v) => _boxOf(v, 0, v[12]);
+
+  /// The source's box of [encode]'s inputs [v].
+  static RRect sourceOf(Float64List v) => _boxOf(v, 5, v[13]);
+
+  static RRect _boxOf(Float64List v, int at, double bottom) {
+    final top = Radius.circular(v[at + 4]);
+    final below = Radius.circular(bottom);
+    return RRect.fromLTRBAndCorners(
+      v[at],
+      v[at + 1],
+      v[at + 2],
+      v[at + 3],
+      topLeft: top,
+      topRight: top,
+      bottomLeft: below,
+      bottomRight: below,
+    );
   }
 }
 
@@ -516,25 +540,29 @@ class _MenuOptics(
 }
 
 /// The optical turn of one rounded box (`OutlineBoxes.opticalTurn`)
-/// over the field grid, its per-axis terms computed once per column and
-/// once per row.
+/// over the field grid, its per-axis terms computed once per column, for
+/// the top corners' radius and the bottom corners', and once per row.
 class _OpticalCorners(OutlineBoxes boxes, int i, int cols, int rows) {
   this
     : _centerX = boxes.centerX(i),
       _centerY = boxes.centerY(i),
       _halfX = boxes.halfX(i),
       _halfY = boxes.halfY(i),
-      _exact = boxes.radius(i),
-      _optical = boxes.opticalRadius(i),
-      _columns = BlurScratch.optics(i * 2, cols * 3),
-      _rows = BlurScratch.optics(i * 2 + 1, rows * 3);
+      _exactTop = boxes.topRadius(i),
+      _opticalTop = boxes.opticalOf(i, boxes.topRadius(i)),
+      _exactBottom = boxes.bottomRadius(i),
+      _opticalBottom = boxes.opticalOf(i, boxes.bottomRadius(i)),
+      _columns = BlurScratch.optics(i * 2, cols * 5),
+      _rows = BlurScratch.optics(i * 2 + 1, rows * 4);
 
   final double _centerX;
   final double _centerY;
   final double _halfX;
   final double _halfY;
-  final double _exact;
-  final double _optical;
+  final double _exactTop;
+  final double _opticalTop;
+  final double _exactBottom;
+  final double _opticalBottom;
   final Float64List _columns;
   final Float64List _rows;
 
@@ -543,9 +571,11 @@ class _OpticalCorners(OutlineBoxes boxes, int i, int cols, int rows) {
   void column(int fi, double x) {
     final p = x - _centerX;
     final a = p.abs() - _halfX;
-    _columns[fi * 3] = p;
-    _columns[fi * 3 + 1] = a + _optical;
-    _columns[fi * 3 + 2] = a + _exact;
+    _columns[fi * 5] = p;
+    _columns[fi * 5 + 1] = a + _opticalTop;
+    _columns[fi * 5 + 2] = a + _exactTop;
+    _columns[fi * 5 + 3] = a + _opticalBottom;
+    _columns[fi * 5 + 4] = a + _exactBottom;
   }
 
   /// Records field row [fj] at [y].
@@ -553,23 +583,29 @@ class _OpticalCorners(OutlineBoxes boxes, int i, int cols, int rows) {
   void row(int fj, double y) {
     final p = y - _centerY;
     final a = p.abs() - _halfY;
-    _rows[fj * 3] = p;
-    _rows[fj * 3 + 1] = a + _optical;
-    _rows[fj * 3 + 2] = a + _exact;
+    final bottom = p >= 0;
+    _rows[fj * 4] = p;
+    _rows[fj * 4 + 1] = a + (bottom ? _opticalBottom : _opticalTop);
+    _rows[fj * 4 + 2] = a + (bottom ? _exactBottom : _exactTop);
+    _rows[fj * 4 + 3] = bottom ? 2 : 0;
   }
 
   /// The rotation from the exact normal at field node ([fi], [fj]) to
   /// the optical one, as (cos, sin) written into [out] at [at].
   @pragma('vm:unsafe:no-bounds-checks')
-  void turn(int fi, int fj, Float64List out, int at) => writeOpticalTurn(
-    exact: _exact,
-    optical: _optical,
-    ox: _columns[fi * 3 + 1],
-    oy: _rows[fj * 3 + 1],
-    ex: _columns[fi * 3 + 2],
-    ey: _rows[fj * 3 + 2],
-    mirrored: (_columns[fi * 3] < 0) != (_rows[fj * 3] < 0),
-    out: out,
-    at: at,
-  );
+  void turn(int fi, int fj, Float64List out, int at) {
+    final half = _rows[fj * 4 + 3].toInt();
+    final bottom = half != 0;
+    writeOpticalTurn(
+      exact: bottom ? _exactBottom : _exactTop,
+      optical: bottom ? _opticalBottom : _opticalTop,
+      ox: _columns[fi * 5 + 1 + half],
+      oy: _rows[fj * 4 + 1],
+      ex: _columns[fi * 5 + 2 + half],
+      ey: _rows[fj * 4 + 2],
+      mirrored: (_columns[fi * 5] < 0) != (_rows[fj * 4] < 0),
+      out: out,
+      at: at,
+    );
+  }
 }

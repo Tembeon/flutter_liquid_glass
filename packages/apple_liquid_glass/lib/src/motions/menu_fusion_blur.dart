@@ -32,29 +32,30 @@ class BlurredUnion(
       deviation = _deviationOf(kernel, step),
       _menuX = Float64List(cols + kernel.length - 1),
       _menuY = Float64List(rows + kernel.length - 1),
+      _menuRadii = Float64List(rows + kernel.length - 1),
       _sourceX = Float64List(cols + kernel.length - 1),
       _sourceY = Float64List(rows + kernel.length - 1),
-      _menuRadius = boxes.radius(0),
-      _sourceRadius = boxes.radius(1),
-      _menuInner = Offset(
-        boxes.halfX(0) - boxes.radius(0),
-        boxes.halfY(0) - boxes.radius(0),
-      ),
-      _sourceInner = Offset(
-        boxes.halfX(1) - boxes.radius(1),
-        boxes.halfY(1) - boxes.radius(1),
-      ) {
+      _sourceRadii = Float64List(rows + kernel.length - 1),
+      _menuHalfX = boxes.halfX(0),
+      _menuHalfY = boxes.halfY(0),
+      _sourceHalfX = boxes.halfX(1),
+      _sourceHalfY = boxes.halfY(1) {
     final left = area.left - reach * step;
     final top = area.top - reach * step;
     for (var i = 0; i < width; i++) {
       final x = left + i * step;
-      _menuX[i] = (x - boxes.centerX(0)).abs() - _menuInner.dx;
-      _sourceX[i] = (x - boxes.centerX(1)).abs() - _sourceInner.dx;
+      _menuX[i] = (x - boxes.centerX(0)).abs() - _menuHalfX;
+      _sourceX[i] = (x - boxes.centerX(1)).abs() - _sourceHalfX;
     }
     for (var j = 0; j < height; j++) {
       final y = top + j * step;
-      _menuY[j] = (y - boxes.centerY(0)).abs() - _menuInner.dy;
-      _sourceY[j] = (y - boxes.centerY(1)).abs() - _sourceInner.dy;
+      final menuRadius = boxes.radiusAt(0, y);
+      final sourceRadius = boxes.radiusAt(1, y);
+      _menuRadii[j] = menuRadius;
+      _sourceRadii[j] = sourceRadius;
+      _menuY[j] = (y - boxes.centerY(0)).abs() - _menuHalfY + menuRadius;
+      _sourceY[j] =
+          (y - boxes.centerY(1)).abs() - _sourceHalfY + sourceRadius;
     }
     BlurScratch.begin(width * height, cols * height);
     _rawValues = BlurScratch.raw;
@@ -66,13 +67,15 @@ class BlurredUnion(
       for (var j = 0; j < height; j++) {
         final menuY = _menuY[j];
         final sourceY = _sourceY[j];
+        final menuRadius = _menuRadii[j];
+        final sourceRadius = _sourceRadii[j];
         final row = j * width;
         for (var i = 0; i < width; i++) {
-          final dg = boxDistance(_menuX[i], menuY, _menuRadius);
+          final dg = boxDistance(_menuX[i] + menuRadius, menuY, menuRadius);
           final ds = boxDistance(
-            _sourceX[i],
+            _sourceX[i] + sourceRadius,
             sourceY,
-            _sourceRadius,
+            sourceRadius,
           );
           _rawValues[row + i] = dg < ds ? dg : ds;
         }
@@ -105,22 +108,31 @@ class BlurredUnion(
   /// The standard deviation of the truncated kernel along each axis.
   final double deviation;
 
+  // Per padded column, the distance past each box's side; per padded row,
+  // past its top or bottom with the radius of that row's corners added, and
+  // that radius.
   final Float64List _menuX;
   final Float64List _menuY;
+  final Float64List _menuRadii;
   final Float64List _sourceX;
   final Float64List _sourceY;
-  final double _menuRadius;
-  final double _sourceRadius;
-  final Offset _menuInner;
-  final Offset _sourceInner;
+  final Float64List _sourceRadii;
+  final double _menuHalfX;
+  final double _menuHalfY;
+  final double _sourceHalfX;
+  final double _sourceHalfY;
 
   /// The menu's distance at trace node (i, j).
-  double menuDistance(int i, int j) =>
-      boxDistance(_menuX[i + reach], _menuY[j + reach], _menuRadius);
+  double menuDistance(int i, int j) {
+    final r = _menuRadii[j + reach];
+    return boxDistance(_menuX[i + reach] + r, _menuY[j + reach], r);
+  }
 
   /// The button's distance at trace node (i, j).
-  double sourceDistance(int i, int j) =>
-      boxDistance(_sourceX[i + reach], _sourceY[j + reach], _sourceRadius);
+  double sourceDistance(int i, int j) {
+    final r = _sourceRadii[j + reach];
+    return boxDistance(_sourceX[i + reach] + r, _sourceY[j + reach], r);
+  }
 
   Float64List _rawValues = BlurScratch.raw;
   Int32List _rawStamps = BlurScratch.rawStamp;
@@ -149,8 +161,6 @@ class BlurredUnion(
     final rawStamps = _rawStamps;
     final menuX = _menuX;
     final sourceX = _sourceX;
-    final menuRadius = _menuRadius;
-    final sourceRadius = _sourceRadius;
     var v = 0.0;
     for (var k = 0; k < taps; k++) {
       final row = j + k;
@@ -162,6 +172,8 @@ class BlurredUnion(
         h = 0;
         final menuY = _menuY[row];
         final sourceY = _sourceY[row];
+        final menuRadius = _menuRadii[row];
+        final sourceRadius = _sourceRadii[row];
         final base = row * width + i;
         if (_dense) {
           for (var m = 0; m < taps; m++) {
@@ -179,8 +191,12 @@ class BlurredUnion(
             raw = rawValues[node];
           } else {
             raw = math.min(
-              boxDistance(menuX[i + m], menuY, menuRadius),
-              boxDistance(sourceX[i + m], sourceY, sourceRadius),
+              boxDistance(menuX[i + m] + menuRadius, menuY, menuRadius),
+              boxDistance(
+                sourceX[i + m] + sourceRadius,
+                sourceY,
+                sourceRadius,
+              ),
             );
             rawStamps[node] = generation;
             rawValues[node] = raw;
@@ -208,17 +224,21 @@ class BlurredUnion(
     final raw = dg < ds ? dg : ds;
     if ((dg - ds).abs() < 2 * math.sqrt2 * window) return blurred(i, j);
     final menu = dg < ds;
-    final qx = menu ? _menuX[i + reach] : _sourceX[i + reach];
+    final corner = menu ? _menuRadii[j + reach] : _sourceRadii[j + reach];
+    final qx = (menu ? _menuX[i + reach] : _sourceX[i + reach]) + corner;
     final qy = menu ? _menuY[j + reach] : _sourceY[j + reach];
-    final inner = menu ? _menuInner : _sourceInner;
+    final innerX = (menu ? _menuHalfX : _sourceHalfX) - corner;
+    final innerY = (menu ? _menuHalfY : _sourceHalfY) - corner;
     final r = window;
-    if ((qx + r <= 0 && qy - qx >= 2 * r && qy + inner.dy >= r) ||
-        (qy + r <= 0 && qx - qy >= 2 * r && qx + inner.dx >= r)) {
+    // A window that spans the center row sees both radii: the kernel.
+    final rows = menu ? _menuRadii : _sourceRadii;
+    if (rows[j] != rows[j + 2 * reach]) return blurred(i, j);
+    if ((qx + r <= 0 && qy - qx >= 2 * r && qy + innerY >= r) ||
+        (qy + r <= 0 && qx - qy >= 2 * r && qx + innerX >= r)) {
       return raw;
     }
-    if ((inner.dx <= 0 || qx >= r) && (inner.dy <= 0 || qy >= r)) {
-      return riceMean(math.sqrt(qx * qx + qy * qy), deviation) -
-          (menu ? _menuRadius : _sourceRadius);
+    if ((innerX <= 0 || qx >= r) && (innerY <= 0 || qy >= r)) {
+      return riceMean(math.sqrt(qx * qx + qy * qy), deviation) - corner;
     }
     return blurred(i, j);
   }
