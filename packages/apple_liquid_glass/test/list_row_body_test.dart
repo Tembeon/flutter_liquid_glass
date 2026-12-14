@@ -3,25 +3,14 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _app(Widget child) => MediaQuery(
-  data: const MediaQueryData(devicePixelRatio: 3),
-  child: Directionality(
-    textDirection: TextDirection.ltr,
-    child: GlassTestScope(
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: SizedBox(width: 402, child: child),
-      ),
-    ),
-  ),
-);
+import 'support/list_host.dart';
 
 void main() {
   testWidgets("a style's builder builds the row's body around the row's "
       'content and sees a press as its highlight', (tester) async {
     final seen = <GlassListRowBodyDetails>[];
     await tester.pumpWidget(
-      _app(
+      listHost(
         GlassListSection(
           style: GlassListStyle(
             builder: (context, details) {
@@ -70,7 +59,7 @@ void main() {
   testWidgets('without a builder the row draws the default body, and a row '
       'that does not highlight shows its content as it is', (tester) async {
     await tester.pumpWidget(
-      _app(
+      listHost(
         GlassListSection(
           children: [
             GlassListRow(title: const Text('Pressable'), onPressed: () {}),
@@ -98,7 +87,7 @@ void main() {
     const enabled = Color(0xFF112233);
     const disabled = Color(0xFF445566);
     await tester.pumpWidget(
-      _app(
+      listHost(
         GlassListSection(
           style: GlassListSection.styleFrom(
             foregroundColor: enabled,

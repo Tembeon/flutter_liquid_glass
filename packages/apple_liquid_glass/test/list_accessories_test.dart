@@ -3,18 +3,7 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _app(Widget child) => MediaQuery(
-  data: const MediaQueryData(devicePixelRatio: 3),
-  child: Directionality(
-    textDirection: TextDirection.ltr,
-    child: GlassTestScope(
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: SizedBox(width: 402, child: child),
-      ),
-    ),
-  ),
-);
+import 'support/list_host.dart';
 
 Iterable<Rect> _paints(WidgetTester tester, int row) => tester
     .widgetList<CustomPaint>(
@@ -34,7 +23,7 @@ void main() {
   testWidgets('a checkmark and a chevron stand side by side, 8 apart, the '
       'chevron 20 from the end', (tester) async {
     await tester.pumpWidget(
-      _app(
+      listHost(
         const GlassListSection(
           children: [
             GlassListRow(
@@ -60,7 +49,7 @@ void main() {
       'its tap calls the accessory', (tester) async {
     final log = <String>[];
     await tester.pumpWidget(
-      _app(
+      listHost(
         GlassListSection(
           children: [
             GlassListRow(
@@ -89,7 +78,7 @@ void main() {
   testWidgets("an app's widget before a chevron keeps the places a trailing "
       'widget had (guard)', (tester) async {
     await tester.pumpWidget(
-      _app(
+      listHost(
         const GlassListSection(
           children: [
             GlassListRow(
@@ -114,7 +103,7 @@ void main() {
 
   testWidgets('an accessory shown when editing shows only while the row '
       'edits, and one shown always stays', (tester) async {
-    Widget list({required bool editing}) => _app(
+    Widget list({required bool editing}) => listHost(
       GlassListEditing(
         editing: editing,
         child: GlassListSection(
@@ -150,7 +139,7 @@ void main() {
       "its chevron, and a deleting row drops its chevron and the app's "
       'widget', (tester) async {
     await tester.pumpWidget(
-      _app(
+      listHost(
         GlassListEditing(
           editing: true,
           child: GlassListSection(
@@ -186,7 +175,7 @@ void main() {
       'nothing', (tester) async {
     final log = <String>[];
     await tester.pumpWidget(
-      _app(
+      listHost(
         GlassListEditing(
           editing: true,
           child: GlassListSection(
@@ -226,7 +215,7 @@ void main() {
 
   testWidgets('a row that deletes and inserts asserts', (tester) async {
     await tester.pumpWidget(
-      _app(
+      listHost(
         GlassListSection(
           children: [
             GlassListRow(

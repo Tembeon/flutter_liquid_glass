@@ -3,18 +3,7 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _app(Widget child) => MediaQuery(
-  data: const MediaQueryData(devicePixelRatio: 3),
-  child: Directionality(
-    textDirection: TextDirection.ltr,
-    child: GlassTestScope(
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: SizedBox(width: 402, child: child),
-      ),
-    ),
-  ),
-);
+import 'support/list_host.dart';
 
 // Whether the selection ring of the row titled [title] shows its check.
 bool _picked(WidgetTester tester, String title) => tester
@@ -32,7 +21,7 @@ bool _picked(WidgetTester tester, String title) => tester
 Widget _plants({
   required GlassListSelectionController<String> selection,
   bool editing = true,
-}) => _app(
+}) => listHost(
   GlassListEditing(
     editing: editing,
     selection: selection,
@@ -97,7 +86,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _app(
+      listHost(
         GlassListSection(
           ids: const ['Fern'],
           children: const [GlassListRow(title: Text('Fern'), id: 'Fig')],
@@ -119,7 +108,7 @@ void main() {
     final selection = GlassListSelectionController<int>();
     addTearDown(selection.dispose);
     await tester.pumpWidget(
-      _app(
+      listHost(
         GlassListEditing(
           editing: true,
           selection: selection,
@@ -186,7 +175,7 @@ void main() {
     final children = [for (var i = 0; i < 40; i++) 'Fern $i'];
     final ids = ['Plants', ...children, 'Tools'];
     await tester.pumpWidget(
-      _app(
+      listHost(
         SizedBox(
           height: 600,
           child: CustomScrollView(
@@ -221,7 +210,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _app(
+      listHost(
         GlassListSection(
           ids: const ['Fern'],
           outlineLevelOf: (id) => 1,

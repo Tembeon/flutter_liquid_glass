@@ -5,18 +5,7 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _app(Widget child) => MediaQuery(
-  data: const MediaQueryData(devicePixelRatio: 3),
-  child: Directionality(
-    textDirection: TextDirection.ltr,
-    child: GlassTestScope(
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: SizedBox(width: 402, child: child),
-      ),
-    ),
-  ),
-);
+import 'support/list_host.dart';
 
 class const _Outline() extends StatefulWidget {
   @override
@@ -114,7 +103,7 @@ void main() {
       'their height, shown only where they stand, as the rows below give way '
       'on the 0.25 s list spring; a collapse slides them back under (iOS '
       '27.2 simulator)', (tester) async {
-    await tester.pumpWidget(_app(const _Garden()));
+    await tester.pumpWidget(listHost(const _Garden()));
     final garden = tester.state<_GardenState>(find.byType(_Garden));
     final parent = _drawn(tester, 'Plants');
     final tools = _drawn(tester, 'Tools').top;
@@ -173,7 +162,7 @@ void main() {
       const _Garden(discloses: false),
     ]) {
       await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(_app(garden));
+      await tester.pumpWidget(listHost(garden));
       final parent = _drawn(tester, 'Plants');
       tester.state<_GardenState>(find.byType(_Garden)).toggle();
       await tester.pump();
@@ -188,7 +177,7 @@ void main() {
       'indented inset of 16: 36, 42 and 52 on a card at 16 (iOS 27.2 '
       'simulator)', (tester) async {
     await tester.pumpWidget(
-      _app(
+      listHost(
         const GlassListSection(
           children: [
             GlassListRow(title: Text('Zero')),
@@ -209,7 +198,7 @@ void main() {
       'card end, turns its chevron down on the 0.25 s list spring and reads '
       'as expand and collapse', (tester) async {
     final semantics = tester.ensureSemantics();
-    await tester.pumpWidget(_app(const _Outline()));
+    await tester.pumpWidget(listHost(const _Outline()));
     final card = tester.getRect(find.byType(GlassListRow).first);
     final button = find.bySemanticsLabel('Expand');
     expect(button, findsOneWidget);
@@ -232,7 +221,7 @@ void main() {
       tester,
     ) async {
       await tester.pumpWidget(
-        _app(
+        listHost(
           const GlassListSection(
             children: [
               GlassListRow(title: Text('Plants'), header: true),

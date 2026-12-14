@@ -6,18 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _app(Widget child) => MediaQuery(
-  data: const MediaQueryData(devicePixelRatio: 3),
-  child: Directionality(
-    textDirection: TextDirection.ltr,
-    child: GlassTestScope(
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: SizedBox(width: 402, child: child),
-      ),
-    ),
-  ),
-);
+import 'support/list_host.dart';
 
 final _marks = find.byWidgetPredicate(
   (widget) => '${widget.runtimeType}' == '_EditMark',
@@ -39,7 +28,7 @@ void main() {
         'control 19.17 in and the separator from the text to $inset before '
         'the end, and hides the accessories', (tester) async {
       await tester.pumpWidget(
-        _app(
+        listHost(
           GlassListEditing(
             editing: true,
             child: GlassListSection(
@@ -89,7 +78,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _app(
+      listHost(
         GlassListEditing(
           editing: true,
           child: GlassListSection(
@@ -112,7 +101,7 @@ void main() {
       'row takes no press while editing', (tester) async {
     final log = <String>[];
     await tester.pumpWidget(
-      _app(
+      listHost(
         GlassListEditing(
           editing: true,
           child: GlassListSection(
@@ -149,7 +138,7 @@ void main() {
     tester,
   ) async {
     final log = <String>[];
-    Widget list({required bool editing}) => _app(
+    Widget list({required bool editing}) => listHost(
       GlassListEditing(
         editing: editing,
         child: GlassListSection(
@@ -182,7 +171,7 @@ void main() {
   testWidgets('the controls read as Delete and Insert buttons', (tester) async {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(
-      _app(
+      listHost(
         GlassListEditing(
           editing: true,
           child: GlassListSection(
@@ -214,7 +203,7 @@ void main() {
       'selection across sections, and fills a selected row', (tester) async {
     final selection = GlassListSelectionController<Object>({'b'});
     addTearDown(selection.dispose);
-    Widget list() => _app(
+    Widget list() => listHost(
       StatefulBuilder(
         builder: (context, setState) => GlassListEditing(
           editing: true,
@@ -265,7 +254,7 @@ void main() {
   testWidgets('a row without a value or an edit callback keeps its own '
       'layout in editing', (tester) async {
     await tester.pumpWidget(
-      _app(
+      listHost(
         const GlassListEditing(
           editing: true,
           child: GlassListSection(children: [GlassListRow(title: Text('One'))]),
@@ -280,7 +269,7 @@ void main() {
   testWidgets('going into editing moves the text to 60 on the table spring, '
       'critically damped at 0.3, with the control sliding and fading in; '
       'coming out moves it all back', (tester) async {
-    Widget list({required bool editing}) => _app(
+    Widget list({required bool editing}) => listHost(
       GlassListEditing(
         editing: editing,
         child: GlassListSection(

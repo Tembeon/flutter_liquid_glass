@@ -3,18 +3,7 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _app(Widget child) => MediaQuery(
-  data: const MediaQueryData(devicePixelRatio: 3),
-  child: Directionality(
-    textDirection: TextDirection.ltr,
-    child: GlassTestScope(
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: SizedBox(width: 402, child: child),
-      ),
-    ),
-  ),
-);
+import 'support/list_host.dart';
 
 Finder _marksIn(String row) => find.descendant(
   of: find.ancestor(of: find.text(row), matching: find.byType(GlassListRow)),
@@ -36,7 +25,7 @@ void main() {
     final turn = ValueNotifier<double>(0);
     addTearDown(turn.dispose);
     await tester.pumpWidget(
-      _app(
+      listHost(
         GlassListEditing(
           editing: true,
           child: Column(
@@ -102,7 +91,7 @@ void main() {
     );
 
     await tester.pumpWidget(
-      _app(
+      listHost(
         const Column(
           children: [
             GlassListRowMark.delete(),
@@ -141,7 +130,7 @@ void main() {
   testWidgets('a selecting row draws the selection circle with the public '
       'mark: a ring, then a tinted disc with a checkmark', (tester) async {
     await tester.pumpWidget(
-      _app(
+      listHost(
         GlassListEditing(
           editing: true,
           selection: GlassListSelectionController({'Picked'}),
@@ -192,7 +181,7 @@ void main() {
   testWidgets('an outline row turns the public mark it draws as it expands', (
     tester,
   ) async {
-    Widget list({required bool expanded}) => _app(
+    Widget list({required bool expanded}) => listHost(
       GlassListSection(
         children: [
           GlassListRow(

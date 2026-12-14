@@ -5,22 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _infoOut = (25.67 - 44) / 2;
+import 'support/list_host.dart';
 
-Widget _app(Widget child, {GlassThemeData theme = const GlassThemeData()}) =>
-    MediaQuery(
-      data: const MediaQueryData(devicePixelRatio: 3),
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: GlassTestScope(
-          theme: theme,
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: SizedBox(width: 402, child: child),
-          ),
-        ),
-      ),
-    );
+const _infoOut = (25.67 - 44) / 2;
 
 Widget _keyApp(Widget child, {Map<ShortcutActivator, Intent>? shortcuts}) =>
     WidgetsApp(
@@ -51,7 +38,7 @@ void main() {
     final separators = find.byWidgetPredicate(
       (widget) => '${widget.runtimeType}' == '_RowSeparator',
     );
-    Widget section({required bool shows, bool? first}) => _app(
+    Widget section({required bool shows, bool? first}) => listHost(
       GlassListSection(
         showsSeparators: shows,
         children: [
@@ -76,7 +63,7 @@ void main() {
     const secondary = Color(0xFF000077);
     const quaternary = Color(0xFF000088);
     await tester.pumpWidget(
-      _app(
+      listHost(
         const GlassListSection(
           footer: Text('Footer'),
           children: [
@@ -107,7 +94,7 @@ void main() {
   testWidgets('a section lays its rows on an inset card with separators '
       'between them', (tester) async {
     await tester.pumpWidget(
-      _app(
+      listHost(
         const GlassListSection(
           header: Text('Header'),
           footer: Text('Footer'),
@@ -150,7 +137,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _app(
+      listHost(
         const Column(
           children: [
             GlassListSection(
@@ -221,7 +208,7 @@ void main() {
 
   testWidgets('a row with a symbol moves its separator when its section '
       'changes layout', (tester) async {
-    Widget section(GlassListLayout layout) => _app(
+    Widget section(GlassListLayout layout) => listHost(
       GlassListSection(
         layout: layout,
         children: const [
@@ -245,7 +232,7 @@ void main() {
 
   testWidgets('a style pads the row content and sets where its separator '
       'starts and ends', (tester) async {
-    Widget section(GlassListStyle style) => _app(
+    Widget section(GlassListStyle style) => listHost(
       GlassListSection(
         style: style,
         children: const [
@@ -288,7 +275,7 @@ void main() {
       'below the rows above and 28 tall, the last row separated but before '
       'a footer', (tester) async {
     await tester.pumpWidget(
-      _app(
+      listHost(
         const Column(
           children: [
             GlassListSection(
@@ -356,7 +343,7 @@ void main() {
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      _app(
+      listHost(
         SizedBox(
           height: 300,
           child: NotificationListener<ScrollNotification>(
@@ -400,7 +387,7 @@ void main() {
     FlutterError.onError = errors.add;
     try {
       await tester.pumpWidget(
-        _app(
+        listHost(
           const IntrinsicHeight(
             child: GlassListSection(
               children: [GlassListRow(title: Text('One'))],
@@ -423,7 +410,7 @@ void main() {
 
   testWidgets('a card stands its margin inside the safe area, as beside a '
       'tab sidebar or on an iPhone in landscape', (tester) async {
-    Widget padded(Widget child) => _app(
+    Widget padded(Widget child) => listHost(
       MediaQuery(
         data: const MediaQueryData(
           devicePixelRatio: 3,
@@ -465,7 +452,7 @@ void main() {
       'size and moves the text and separator along', (tester) async {
     const image = Key('image');
     await tester.pumpWidget(
-      _app(
+      listHost(
         const GlassListSection(
           children: [
             GlassListRow(leading: Icon(IconData(0x41)), title: Text('One')),
@@ -497,7 +484,7 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      _app(
+      listHost(
         const GlassListSection(
           children: [
             GlassListRow(
@@ -741,7 +728,7 @@ void main() {
   ) async {
     var pressed = 0;
     await tester.pumpWidget(
-      _app(
+      listHost(
         GlassListSection(
           children: [
             GlassListRow(title: const Text('Row'), onPressed: () => pressed++),
@@ -769,7 +756,7 @@ void main() {
     var selected = 0;
     late StateSetter update;
     await tester.pumpWidget(
-      _app(
+      listHost(
         StatefulBuilder(
           builder: (context, setState) {
             update = setState;
@@ -836,7 +823,7 @@ void main() {
     var pressed = 0;
     var held = 0;
     await tester.pumpWidget(
-      _app(
+      listHost(
         GlassListSection(
           children: [
             GlassListRow(
@@ -902,7 +889,7 @@ void main() {
       'from the row', (tester) async {
     var pressed = 0;
     await tester.pumpWidget(
-      _app(
+      listHost(
         SizedBox(
           height: 400,
           child: ListView(
@@ -941,7 +928,7 @@ void main() {
     var row = 0;
     var info = 0;
     await tester.pumpWidget(
-      _app(
+      listHost(
         GlassListSection(
           children: [
             GlassListRow(
@@ -1067,7 +1054,7 @@ void main() {
       'one beyond does not', (tester) async {
     var info = 0;
     await tester.pumpWidget(
-      _app(
+      listHost(
         GlassListSection(
           children: [
             GlassListRow(
@@ -1157,7 +1144,7 @@ void main() {
           onPressed: onPressed,
         );
     await tester.pumpWidget(
-      _app(
+      listHost(
         GlassListSection(
           children: [
             row('Off', enabled: false, onPressed: () {}),
@@ -1183,7 +1170,7 @@ void main() {
   ) async {
     final built = <int>{};
     await tester.pumpWidget(
-      _app(
+      listHost(
         SizedBox(
           height: 400,
           child: CustomScrollView(
@@ -1211,7 +1198,7 @@ void main() {
     final built = <int>{};
     final ids = [for (var i = 0; i < 5000; i++) 'id $i'];
     await tester.pumpWidget(
-      _app(
+      listHost(
         SizedBox(
           height: 400,
           child: CustomScrollView(
@@ -1240,7 +1227,7 @@ void main() {
       String detail, {
       double scale = 1,
       TextDirection direction = TextDirection.ltr,
-    }) => _app(
+    }) => listHost(
       Builder(
         builder: (context) => MediaQuery(
           data: MediaQuery.of(
@@ -1310,7 +1297,7 @@ void main() {
   ) async {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(
-      _app(
+      listHost(
         const GlassListSection(
           header: Text('Section'),
           children: [GlassListRow(title: Text('Row'), detail: Text('Value'))],
@@ -1337,7 +1324,7 @@ void main() {
       "over the theme, their colors stay the roles', and a row is as tall as "
       'its text needs but no less than its least height', (tester) async {
     await tester.pumpWidget(
-      _app(
+      listHost(
         Column(
           children: [
             GlassListSection(
@@ -1405,7 +1392,7 @@ void main() {
 
   testWidgets('a line is as tall as UIKit makes a label', (tester) async {
     await tester.pumpWidget(
-      _app(
+      listHost(
         const GlassListSection(
           children: [
             GlassListRow(title: Text('Title'), subtitle: Text('Subtitle')),
@@ -1421,7 +1408,7 @@ void main() {
   testWidgets("a style sets the cards' margin from the sides and the space "
       "between two sections, as SwiftUI's listSectionMargins and "
       'listSectionSpacing', (tester) async {
-    Widget sections(GlassListStyle? style) => _app(
+    Widget sections(GlassListStyle? style) => listHost(
       Column(
         children: [
           GlassListSection(
@@ -1457,7 +1444,7 @@ void main() {
     const name = Key('name');
     const email = Key('email');
     await tester.pumpWidget(
-      _app(
+      listHost(
         const GlassListSection(
           children: [
             GlassTextFieldRow(
