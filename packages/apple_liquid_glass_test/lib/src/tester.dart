@@ -151,10 +151,28 @@ extension GlassTester on WidgetTester {
   ///
   /// Where the tabs stand in a sidebar hidden behind its button, as a
   /// `GlassTabScaffold` keeps them in a narrow window, it taps the button
-  /// first and picks the tab from the sidebar that shows.
+  /// first and picks the tab from the sidebar that shows. Where the tab's
+  /// bar shows its search, it leaves the search as a finger does, as
+  /// [closeGlassSearch] does: it ends the typing by the close button and
+  /// taps the circle the tabs turned into, which shows the selected tab; any
+  /// other tab it then taps in the bar turned back.
   Future<void> selectGlassTab(Object tab) async {
     final semantics = ensureSemantics();
     try {
+      final searching = find.ancestor(
+        of: find.glassTab(tab),
+        matching: _searchingTabBars,
+      );
+      if (searching.evaluate().isNotEmpty) {
+        final bar = widget<GlassTabBar>(searching.first);
+        final label = bar.destinations[bar.selectedIndex].label;
+        final selected = find
+            .glassTab(tab)
+            .evaluate()
+            .any((element) => identical(element.widget, label));
+        await _leaveTabBarSearch(searching.first);
+        if (selected) return;
+      }
       if (find.glassTab(tab).evaluate().isEmpty) {
         final strings = _strings();
         final button = find
@@ -1237,7 +1255,8 @@ extension GlassTester on WidgetTester {
   /// search is open, or a toolbar's, which shows only then; where several
   /// show, the last. A tab bar's close button only ends the typing, as on
   /// iOS, so a tab bar's search then goes on to the selected tab, which its
-  /// circle beside the field shows.
+  /// circle beside the field shows: it taps the circle where the bar's
+  /// selector draws it, which its `RawGlassSelector.collapse` says.
   Future<void> closeGlassSearch() async {
     final buttons = find
         .ancestor(
@@ -1269,24 +1288,56 @@ extension GlassTester on WidgetTester {
       await tapAt(getCenter(_the(close.last)));
       await settleMotion();
     }
-    final searching = find.byWidgetPredicate(
-      (widget) =>
-          widget is GlassTabBar &&
-          switch (widget.trailing) {
-            GlassTabBarSearch(:final controller) => controller.isOpen,
-            _ => false,
-          },
-    );
+    final searching = _searchingTabBars;
     if (searching.evaluate().isEmpty) {
       if (!typing) throw FlutterError('No search is open.');
       return;
     }
-    final bar = widget<GlassTabBar>(searching.first);
-    final tab = find.descendant(
-      of: searching.first,
-      matching: find.byWidget(bar.destinations[bar.selectedIndex].label),
-    );
-    await tapAt(getCenter(tab.first));
+    await _leaveTabBarSearch(searching.first);
+  }
+
+  // The tab bars whose search is open.
+  Finder get _searchingTabBars => find.byWidgetPredicate(
+    (widget) =>
+        widget is GlassTabBar &&
+        switch (widget.trailing) {
+          GlassTabBarSearch(:final controller) => controller.isOpen,
+          _ => false,
+        },
+  );
+
+  // Leaves the open search of the tab bar [bar] finds as a finger does:
+  // where the field still types, which leaves the circle no touch, the
+  // bar's close button ends the typing; then a tap on the circle the tabs
+  // turned into, where the bar's selector draws it, closes the search onto
+  // the selected tab. The circle shows the selected tab's glyph, while the
+  // tabs' titles and semantics stand where the bar stood.
+  Future<void> _leaveTabBarSearch(Finder bar) async {
+    final selector = find
+        .descendant(of: bar, matching: find.byType(RawGlassSelector))
+        .first;
+    GlassSelectorCollapse? collapse() =>
+        widget<RawGlassSelector>(selector).collapse;
+    if (collapse() case final circle? when !circle.takesFinger) {
+      final close = find
+          .ancestor(
+            of: find.descendant(of: bar, matching: find.byType(GlassCloseIcon)),
+            matching: find.byType(GlassButton),
+          )
+          .hitTestable();
+      if (close.evaluate().isNotEmpty) {
+        await tapAt(getCenter(close.last));
+        await settleMotion();
+      }
+    }
+    final circle = collapse();
+    if (circle == null || !circle.takesFinger) {
+      throw FlutterError(
+        "The tab bar's circle beside its search takes no tap.",
+      );
+    }
+    final box = renderObject<RenderBox>(selector);
+    await tapAt(box.localToGlobal(circle.circleIn(box.size).center));
     await settleMotion();
   }
 

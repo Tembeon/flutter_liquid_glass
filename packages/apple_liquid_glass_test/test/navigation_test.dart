@@ -19,12 +19,17 @@ Widget _page(String name) => GlassPageScaffold(
   child: ListView(children: [Text('$name page')]),
 );
 
-List<GlassTab> _tabs({bool list = false}) => [
+List<GlassTab> _tabs({
+  bool list = false,
+  String inbox = 'Inbox',
+  VoidCallback? onReselect,
+}) => [
   GlassTab(
     id: 'inbox',
     icon: const SizedBox.square(dimension: 24),
-    label: const Text('Inbox'),
-    builder: (context) => _page('Inbox'),
+    label: Text(inbox),
+    builder: (context) => _page(inbox),
+    onReselect: onReselect,
     detailPlaceholder: list ? (context) => const Text('Nothing open') : null,
   ),
   GlassTab(
@@ -496,6 +501,51 @@ void main() {
       await tester.settleMotion();
       await openTypeAndClose(tester);
       expect(find.text('Inbox page'), findsOneWidget);
+    });
+
+    // A selected tab whose title is as long as the gallery's Components:
+    // the middle of its title lies on the field beside the circle.
+    Future<void> searchUnderLongTitle(
+      WidgetTester tester, {
+      VoidCallback? onReselect,
+    }) async {
+      _window(tester, const Size(402, 874), top: 62);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassTabScaffold(
+            tabs: _tabs(inbox: 'Components', onReselect: onReselect),
+            searchController: search,
+            searchBuilder: (context) => _page('Search'),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+    }
+
+    testWidgets("a tab bar's search tab beside a long title", (tester) async {
+      await searchUnderLongTitle(tester);
+      await openTypeAndClose(tester);
+      expect(find.text('Components page'), findsOneWidget);
+    });
+
+    testWidgets('selectGlassTab of the selected tab during a search leaves '
+        'the search by the circle', (tester) async {
+      var reselected = 0;
+      await searchUnderLongTitle(tester, onReselect: () => reselected++);
+      await tester.openGlassSearch();
+      await tester.selectGlassTab('Components');
+      expect(search.isOpen, isFalse);
+      expect(find.text('Components page'), findsOneWidget);
+      expect(reselected, 0);
+    });
+
+    testWidgets('selectGlassTab of another tab during a search leaves the '
+        'search, then picks the tab', (tester) async {
+      await searchUnderLongTitle(tester);
+      await tester.openGlassSearch();
+      await tester.selectGlassTab('drafts');
+      expect(search.isOpen, isFalse);
+      expect(find.text('Drafts page'), findsOneWidget);
     });
 
     testWidgets('of several searches, the one its finder finds', (
