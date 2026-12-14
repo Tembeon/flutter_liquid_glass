@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/swipe_rows.dart';
 
-// The open leading strip of one action.
 const _leadingStrip = 10 + swipeActionWidth + 10;
 
 Widget _row(
