@@ -21,12 +21,7 @@ void _unfolded(WidgetTester tester, {bool hinge = true}) {
   addTearDown(tester.view.reset);
 }
 
-Widget _app(Widget home) => WidgetsApp(
-  color: const Color(0xFF000000),
-  pageRouteBuilder: <T>(settings, builder) =>
-      GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, child) =>
-      GlassTestScope(child: child!),
+Widget _app(Widget home) => GlassTestApp(
   home: ColoredBox(color: const Color(0xFFF2F2F7), child: home),
 );
 
@@ -34,12 +29,6 @@ List<GlassMenuEntry> get _rows => [
   for (final title in ['Copy', 'Share', 'Delete'])
     GlassMenuItem(title: title, onPressed: () {}),
 ];
-
-Future<void> _frames(WidgetTester tester, [int count = 90]) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
 
 // The open menu's glass.
 Rect _menu(WidgetTester tester) => tester
@@ -127,7 +116,7 @@ void main() {
         ),
       );
       controller.open();
-      await _frames(tester);
+      await tester.settleMotion();
       final menu = _menu(tester);
       if (hinge) {
         expect(menu.left, greaterThanOrEqualTo(430));
@@ -163,9 +152,9 @@ void main() {
       ),
     );
     final gesture = await tester.startGesture(const Offset(350, 130));
-    await _frames(tester, 60);
+    await tester.pumpMotionFrames(60);
     await gesture.up();
-    await _frames(tester);
+    await tester.settleMotion();
     expect(find.text('Copy'), findsOneWidget);
     expect(
       tester.getRect(find.byKey(const Key('held')).last).right,
@@ -205,7 +194,7 @@ void main() {
       ),
     );
     await tester.tap(find.text('Open'));
-    await _frames(tester);
+    await tester.settleMotion();
     expect(
       tester.getRect(find.byKey(const Key('content'))).left,
       greaterThanOrEqualTo(430),
@@ -233,7 +222,7 @@ void main() {
       ),
     );
     await tester.tap(find.byType(GlassCompactDatePicker));
-    await _frames(tester);
+    await tester.settleMotion();
     // The first column holds the 4th or the 5th, by the first weekday.
     for (final day in ['4', '5']) {
       expect(tester.getRect(find.text(day)).left, greaterThanOrEqualTo(430));
@@ -268,12 +257,12 @@ void main() {
           anchorPoint: anchor,
         ),
       );
-      await _frames(tester);
+      await tester.settleMotion();
       // The button spans the card, its label centered in it.
       final button = tester.getRect(find.text('OK'));
       expect(button.center.dx, closeTo((part.$1 + part.$2) / 2, 1));
       await tester.tap(find.text('OK'));
-      await _frames(tester);
+      await tester.settleMotion();
     }
   });
 
@@ -284,12 +273,8 @@ void main() {
   ) async {
     for (final (size, feature, direction, part) in [
       (
-        const Size(951, 669),
-        const DisplayFeature(
-          bounds: Rect.fromLTWH(455.5, 0, 40, 669),
-          type: DisplayFeatureType.fold,
-          state: DisplayFeatureState.postureHalfOpened,
-        ),
+        GlassTestWindows.duoInnerHalfOpen.size,
+        GlassTestWindows.duoInnerHalfOpen.displayFeatures.single,
         TextDirection.rtl,
         const Rect.fromLTRB(0, 0, 455.5, 669),
       ),
@@ -314,23 +299,16 @@ void main() {
         const Rect.fromLTRB(0, 0, 951, 669),
       ),
     ]) {
-      tester.view
-        ..physicalSize = size
-        ..devicePixelRatio = 1
-        ..displayFeatures = [feature];
-      addTearDown(tester.view.reset);
+      GlassTestWindow(
+        '$size, ${feature.state.name}, no safe area',
+        size: size,
+        devicePixelRatio: 1,
+        displayFeatures: [feature],
+      ).apply(tester);
       late BuildContext page;
       await tester.pumpWidget(
-        WidgetsApp(
-          color: const Color(0xFF000000),
-          pageRouteBuilder: <T>(settings, builder) =>
-              GlassPageRoute<T>(builder: builder, settings: settings),
-          builder: (context, child) => Directionality(
-            textDirection: direction,
-            child: GlassTestScope(
-              child: child!,
-            ),
-          ),
+        GlassTestApp(
+          textDirection: direction,
           home: Builder(
             builder: (context) {
               page = context;
@@ -348,12 +326,12 @@ void main() {
           ],
         ),
       );
-      await _frames(tester);
+      await tester.settleMotion();
       final button = tester.getRect(find.text('OK'));
       expect(button.center.dx, closeTo(part.center.dx, 1), reason: '$part');
       expect(part.contains(button.center), isTrue, reason: '$part');
       await tester.tap(find.text('OK'));
-      await _frames(tester);
+      await tester.settleMotion();
       await tester.pumpWidget(const SizedBox());
     }
   });

@@ -8,12 +8,16 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The iPhone Duo's inner display half open as a book: a band 40 wide
-// centered on the crease at 475.5 (glass-lab spec/fold.md).
-const _crease = DisplayFeature(
-  bounds: Rect.fromLTWH(455.5, 0, 40, 669),
-  type: DisplayFeatureType.fold,
-  state: DisplayFeatureState.postureHalfOpened,
+// The iPhone Duo's inner display half open as a book (glass-lab
+// spec/fold.md).
+final _crease = GlassTestWindows.duoInnerHalfOpen.displayFeatures.single;
+
+// The same, without the safe area, for the paddings a column takes from the
+// crease alone.
+final _halfOpenBare = GlassTestWindow(
+  'Duo inner, half open, no safe area',
+  size: GlassTestWindows.duoInnerHalfOpen.size,
+  displayFeatures: [_crease],
 );
 
 // The same display flat: the fold is a line that separates nothing.
@@ -22,20 +26,6 @@ const _flat = DisplayFeature(
   type: DisplayFeatureType.fold,
   state: DisplayFeatureState.postureFlat,
 );
-
-void _window(
-  WidgetTester tester,
-  Size size, {
-  List<DisplayFeature> features = const [_crease],
-  FakeViewPadding padding = FakeViewPadding.zero,
-}) {
-  tester.view
-    ..physicalSize = size
-    ..devicePixelRatio = 1
-    ..padding = padding
-    ..displayFeatures = features;
-  addTearDown(tester.view.reset);
-}
 
 Widget _app(Widget home, {TextDirection direction = TextDirection.ltr}) =>
     WidgetsApp(
@@ -95,11 +85,7 @@ void main() {
       testWidgets('half open, puts its columns side by side on the crease, '
           'each keeping out of its half of the band, and flat, its own '
           'widths again, ${direction.name}', (tester) async {
-        _window(tester, const Size(951, 669));
-        tester.view.display
-          ..devicePixelRatio = 1
-          ..size = const Size(951, 669);
-        addTearDown(tester.view.display.reset);
+        _halfOpenBare.apply(tester);
         await tester.pumpWidget(_app(_split(), direction: direction));
         await tester.pump();
         final ltr = direction == TextDirection.ltr;
@@ -158,7 +144,12 @@ void main() {
         type: DisplayFeatureType.hinge,
         state: DisplayFeatureState.postureFlat,
       );
-      _window(tester, const Size(1210, 834), features: const [hinge]);
+      const GlassTestWindow(
+        '1210 x 834 over a hinge',
+        size: Size(1210, 834),
+        devicePixelRatio: 1,
+        displayFeatures: [hinge],
+      ).apply(tester);
       for (final inset in [280.0, 72.0]) {
         await tester.pumpWidget(_app(_split(leadingInset: inset)));
         await tester.pump();
@@ -185,17 +176,18 @@ void main() {
           const Rect.fromLTWH(600, 0, 10, 834),
         ),
       ]) {
-        _window(
-          tester,
-          const Size(1210, 834),
-          features: [
+        GlassTestWindow(
+          '1210 x 834 over a hinge at $bounds',
+          size: const Size(1210, 834),
+          devicePixelRatio: 1,
+          displayFeatures: [
             DisplayFeature(
               bounds: bounds,
               type: DisplayFeatureType.hinge,
               state: DisplayFeatureState.postureFlat,
             ),
           ],
-        );
+        ).apply(tester);
         await tester.pumpWidget(_app(_split(leadingInset: 280)));
         await tester.pump();
         expect(_column(tester, 'Primary').width, primary);
@@ -217,7 +209,12 @@ void main() {
         type: DisplayFeatureType.fold,
         state: DisplayFeatureState.postureHalfOpened,
       );
-      _window(tester, const Size(1210, 834), features: const [across]);
+      const GlassTestWindow(
+        '1210 x 834 folded across',
+        size: Size(1210, 834),
+        devicePixelRatio: 1,
+        displayFeatures: [across],
+      ).apply(tester);
       await tester.pumpWidget(_app(_split()));
       await tester.pump();
       expect(_column(tester, 'Primary').width, 320);
@@ -234,15 +231,16 @@ void main() {
     testWidgets('gives each column the bottom insets, the keyboard '
         'included, half open as flat', (tester) async {
       for (final features in [
-        const [_crease],
+        [_crease],
         const [_flat],
       ]) {
-        _window(
-          tester,
-          const Size(951, 669),
-          features: features,
-          padding: const FakeViewPadding(bottom: 34),
-        );
+        GlassTestWindow(
+          'Duo inner, ${features.single.state.name}, home indicator only',
+          size: const Size(951, 669),
+          devicePixelRatio: 1,
+          padding: const EdgeInsets.only(bottom: 34),
+          displayFeatures: features,
+        ).apply(tester);
         tester.view.viewInsets = const FakeViewPadding(bottom: 300);
         await tester.pumpWidget(_app(_split(pages: false)));
         await tester.pump();
@@ -256,7 +254,7 @@ void main() {
 
     testWidgets('with its primary column hidden, leaves the crease to the '
         'secondary', (tester) async {
-      _window(tester, const Size(951, 669));
+      GlassTestWindows.duoInnerHalfOpen.apply(tester);
       final controller = GlassSplitViewController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(_app(_split(controller: controller)));
@@ -344,7 +342,7 @@ void main() {
     for (final direction in TextDirection.values) {
       testWidgets('half open, stands in the left part up to the crease, '
           'its content out of the band, ${direction.name}', (tester) async {
-        _window(tester, const Size(951, 669));
+        GlassTestWindows.duoInnerHalfOpen.apply(tester);
         await present(
           tester,
           detents: const [GlassSheetDetent.medium],
@@ -363,7 +361,7 @@ void main() {
     testWidgets('docked half open, fills the left part up to the crease', (
       tester,
     ) async {
-      _window(tester, const Size(951, 669));
+      GlassTestWindows.duoInnerHalfOpen.apply(tester);
       await present(tester, detents: const [GlassSheetDetent.large]);
       final docked = _column(tester, 'content');
       expect(docked.left, moreOrLessEquals(0, epsilon: 0.5));
@@ -385,7 +383,12 @@ void main() {
           ],
         ),
       ]) {
-        _window(tester, size, features: features);
+        GlassTestWindow(
+          '$size, ${features.single.state.name}',
+          size: size,
+          devicePixelRatio: 1,
+          displayFeatures: features,
+        ).apply(tester);
         await present(tester, detents: const [GlassSheetDetent.medium]);
         final floating = _column(tester, 'content');
         expect(floating.left, moreOrLessEquals(8, epsilon: 0.5));
@@ -434,7 +437,7 @@ void main() {
     for (final direction in TextDirection.values) {
       testWidgets('a menu stays on its column side of the band, '
           '${direction.name}', (tester) async {
-        _window(tester, const Size(951, 669));
+        GlassTestWindows.duoInnerHalfOpen.apply(tester);
         final controller = GlassMenuController();
         await tester.pumpWidget(
           split(
@@ -473,7 +476,7 @@ void main() {
 
       testWidgets('a popover stays on its column side of the band, '
           '${direction.name}', (tester) async {
-        _window(tester, const Size(951, 669));
+        GlassTestWindows.duoInnerHalfOpen.apply(tester);
         await tester.pumpWidget(
           split(
             column(
@@ -504,7 +507,7 @@ void main() {
 
       testWidgets('a tooltip stays on its column side of the band, '
           '${direction.name}', (tester) async {
-        _window(tester, const Size(951, 669));
+        GlassTestWindows.duoInnerHalfOpen.apply(tester);
         await tester.pumpWidget(
           split(
             column(
