@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -129,6 +130,28 @@ Future<void> _settle(WidgetTester tester) async {
 
 Rect _field(WidgetTester tester) =>
     tester.getRect(find.byType(GlassSearchField));
+
+// The app's keys: Tab and Shift-Tab move the focus.
+Widget _keys(Widget child) => Shortcuts(
+  shortcuts: WidgetsApp.defaultShortcuts,
+  child: Actions(actions: WidgetsApp.defaultActions, child: child),
+);
+
+// Whether the focus is in the tab bar.
+bool _inBar() =>
+    FocusManager.instance.primaryFocus?.context
+        ?.findAncestorWidgetOfExactType<GlassTabBar>() !=
+    null;
+
+// The node of the field's text, its own or the app's.
+FocusNode _fieldFocus(WidgetTester tester) => tester
+    .widget<EditableText>(
+      find.descendant(
+        of: find.byType(GlassSearchField),
+        matching: find.byType(EditableText),
+      ),
+    )
+    .focusNode;
 
 void main() {
   setUp(MotionClock.debugReset);
@@ -335,6 +358,26 @@ void main() {
       const Rect.fromLTRB(88, 874 - 28 - 48, 374, 874 - 28),
     );
     expect(search.isOpen, isTrue);
+  });
+
+  testWidgets('Tab from the field leaves the bar for the search page: the '
+      "close button, which the field's blur would take back from, takes no "
+      'focus', (tester) async {
+    await _phone(tester);
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    await tester.pumpWidget(_keys(_app(search)));
+    await tester.tap(find.bySemanticsLabel('Search'));
+    await _settle(tester);
+    final field = _fieldFocus(tester);
+    expect(field.hasPrimaryFocus, isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await _settle(tester);
+    expect(field.hasFocus, isFalse);
+    expect(_inBar(), isFalse);
+    expect(search.isOpen, isTrue);
+    expect(find.text('Results'), findsOneWidget);
   });
 
   testWidgets('the field rises to 8 points above where the keyboard comes '

@@ -19,6 +19,8 @@ abstract mixin class SearchLaw() {
   bool get followsKeyboard => true;
 
   /// Whether the field's losing the focus ends the search, as in a tab bar.
+  /// The close button then takes no focus: Tab from the field leaves the
+  /// search, and a tap on the button or Escape ends it.
   ///
   /// Elsewhere only the close button and Escape end it, and a tap elsewhere
   /// leaves the search active, as in UIKit.
@@ -270,8 +272,11 @@ class _SearchHostState() extends State<SearchHost> {
       ),
       close: IgnorePointer(
         ignoring: !active,
+        // Where the field's losing the focus ends the search, the close
+        // button takes none: the search would end under it and hand the
+        // focus back to the field, which would start it again.
         child: ExcludeFocus(
-          excluding: !active,
+          excluding: !active || widget.law.blurEnds,
           child: GlassButton(
             onPressed: _end,
             semanticLabel:
