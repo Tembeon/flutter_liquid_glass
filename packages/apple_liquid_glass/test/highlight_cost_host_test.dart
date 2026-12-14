@@ -8,7 +8,6 @@ library;
 // wash are plain painting over it, so the frame issues the same offscreen
 // targets and reads as with neither.
 
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -16,31 +15,10 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/capturing_view.dart';
+
 const _viewSize = Size(402, 400);
 const _dpr = 3.0;
-
-class _CapturingView(WidgetTester tester) extends TestFlutterView {
-  this
-    : super(
-        view: tester.view,
-        platformDispatcher: tester.platformDispatcher,
-        display: tester.view.display,
-      ) {
-    physicalSize = _viewSize * _dpr;
-    devicePixelRatio = _dpr;
-  }
-
-  ui.Image? last;
-
-  @override
-  void render(ui.Scene scene, {Size? size}) {
-    last?.dispose();
-    last = scene.toImageSync(
-      (_viewSize.width * _dpr).toInt(),
-      (_viewSize.height * _dpr).toInt(),
-    );
-  }
-}
 
 Widget _scene(WidgetStatesController states, {required bool grouped}) {
   Widget body(int i) => SizedBox(
@@ -86,18 +64,11 @@ Widget _scene(WidgetStatesController states, {required bool grouped}) {
   );
 }
 
-Future<void> _frame(WidgetTester tester) async {
-  await tester.pump(glassPumpStep);
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 30)),
-  );
-}
-
 /// What the scene built fresh with [states] costs: the targets, reads,
 /// filters and pictures of its first frame, and its pixels.
-Future<((int, int, int, int), Uint8List)> _cost(
+Future<((int, int, int, int), RgbaPixels)> _cost(
   WidgetTester tester,
-  _CapturingView view,
+  CapturingView view,
   Set<WidgetState> states, {
   required bool grouped,
 }) async {
@@ -116,20 +87,15 @@ Future<((int, int, int, int), Uint8List)> _cost(
       ),
       wrapWithView: false,
     );
-    await tester.runAsync(
-      () => Future<void>.delayed(const Duration(milliseconds: 200)),
-    );
+    await loadGlass(tester);
     for (var i = 0; i < 4; i++) {
-      await _frame(tester);
+      await pacedFrame(tester, glassPumpStep);
     }
   } finally {
     LiquidGlassFrameReports.removeListener(listener);
   }
-  final data = (await tester.runAsync(view.last!.toByteData))!;
-  await tester.pumpWidget(
-    View(view: view, child: const SizedBox()),
-    wrapWithView: false,
-  );
+  final pixels = await view.pixels();
+  await view.empty();
   controller.dispose();
   final report = last!;
   return (
@@ -139,16 +105,14 @@ Future<((int, int, int, int), Uint8List)> _cost(
       report.filtersBuilt,
       report.picturesRecorded,
     ),
-    data.buffer.asUint8List(),
+    pixels,
   );
 }
 
 /// Whether the pixel at the logical point [at] of the view is bluish.
-bool _blue(Uint8List pixels, Offset at) {
-  final x = (at.dx * _dpr).round();
-  final y = (at.dy * _dpr).round();
-  final i = (y * (_viewSize.width * _dpr).round() + x) * 4;
-  return pixels[i + 2] - pixels[i] > 40;
+bool _blue(RgbaPixels pixels, Offset at) {
+  final pixel = pixels.at(at);
+  return pixel.b - pixel.r > 40;
 }
 
 void main() {
@@ -158,8 +122,11 @@ void main() {
   for (final grouped in [false, true]) {
     testWidgets('a focused or hovered body issues the targets of a plain '
         'one${grouped ? ' in a group' : ''}', (tester) async {
-      if (!ui.ImageFilter.isShaderFilterSupported) return;
-      final view = _CapturingView(tester);
+      final view = CapturingView(
+        tester,
+        logicalSize: _viewSize,
+        pixelRatio: _dpr,
+      );
       final (plain, pixels) = await _cost(tester, view, {}, grouped: grouped);
       expect(plain.$3, greaterThan(0));
       expect(_blue(pixels, ring), isFalse);
@@ -178,6 +145,6 @@ void main() {
         grouped: grouped,
       );
       expect(hovered, plain);
-    });
+    }, skip: !ui.ImageFilter.isShaderFilterSupported);
   }
 }

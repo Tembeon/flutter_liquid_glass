@@ -1,6 +1,12 @@
 @Tags(['macos_pixels'])
 library;
 
+// Run with `flutter test --enable-impeller --enable-flutter-gpu`: without
+// Impeller there is no glass to read.
+//
+// A read keeps what did not change in the rows it reads between frames, and
+// shows what a fresh mount at the same place shows.
+
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -8,39 +14,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
-// Run with `flutter test --enable-impeller --enable-flutter-gpu`: without
-// Impeller there is no glass to read.
-//
-// A read keeps what did not change in the rows it reads between frames, and
-// shows what a fresh mount at the same place shows.
-
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
+
+import 'support/capturing_view.dart';
 
 const _viewSize = Size(300, 600);
 const _dpr = 2.0;
-
-class _CapturingView(WidgetTester tester) extends TestFlutterView {
-  this
-    : super(
-        view: tester.view,
-        platformDispatcher: tester.platformDispatcher,
-        display: tester.view.display,
-      ) {
-    physicalSize = _viewSize * _dpr;
-    devicePixelRatio = _dpr;
-  }
-
-  ui.Image? last;
-
-  @override
-  void render(ui.Scene scene, {Size? size}) {
-    last?.dispose();
-    last = scene.toImageSync(
-      (_viewSize.width * _dpr).toInt(),
-      (_viewSize.height * _dpr).toInt(),
-    );
-  }
-}
 
 Widget _card(Color color) => SizedBox(
   height: 60,
@@ -75,7 +54,7 @@ Widget _row(int index, ValueListenable<Color> first) => RepaintBoundary(
 );
 
 Widget _page(
-  _CapturingView view,
+  CapturingView view,
   ScrollController controller,
   ValueListenable<Color> first,
 ) => View(
@@ -113,48 +92,27 @@ Widget _page(
   ),
 );
 
-Future<void> _loaded(WidgetTester tester) => tester.runAsync(
-  () => Future<void>.delayed(const Duration(milliseconds: 200)),
-);
-
-// Flutter_tester's software Vulkan crashes under frames drawn back to back.
-Future<void> _frame(WidgetTester tester) async {
-  await tester.pump();
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 30)),
-  );
-}
-
-Future<Uint8List> _pixels(WidgetTester tester, _CapturingView view) async {
-  final data = (await tester.runAsync(view.last!.toByteData))!;
-  return data.buffer.asUint8List();
-}
-
 Future<void> _expectSameAsFresh(
   WidgetTester tester,
-  _CapturingView view,
-  Uint8List moved,
+  CapturingView view,
+  RgbaPixels moved,
   double offset,
   ValueListenable<Color> first,
 ) async {
-  // A view keeps what it holds by a global key: only an empty view between
-  // the two pages makes the second one new.
-  await tester.pumpWidget(
-    View(view: view, child: const SizedBox()),
-    wrapWithView: false,
-  );
+  await view.empty();
   final fresh = ScrollController(initialScrollOffset: offset);
   addTearDown(fresh.dispose);
   await tester.pumpWidget(_page(view, fresh, first), wrapWithView: false);
-  await _loaded(tester);
-  await _frame(tester);
-  await _frame(tester);
-  final direct = await _pixels(tester, view);
+  await loadGlass(tester);
+  await pacedFrame(tester);
+  await pacedFrame(tester);
+  final direct = await view.pixels();
   var off = 0;
-  for (var i = 0; i < moved.length; i += 4) {
-    if ((moved[i] - direct[i]).abs() > 3 ||
-        (moved[i + 1] - direct[i + 1]).abs() > 3 ||
-        (moved[i + 2] - direct[i + 2]).abs() > 3) {
+  final (was, now) = (moved.bytes, direct.bytes);
+  for (var i = 0; i < was.length; i += 4) {
+    if ((was[i] - now[i]).abs() > 3 ||
+        (was[i + 1] - now[i + 1]).abs() > 3 ||
+        (was[i + 2] - now[i + 2]).abs() > 3) {
       off++;
     }
   }
@@ -172,8 +130,11 @@ void main() {
   testWidgets('a scrolled read adds fewer layers once they hold', (
     tester,
   ) async {
-    if (!ui.ImageFilter.isShaderFilterSupported) return;
-    final view = _CapturingView(tester);
+    final view = CapturingView(
+      tester,
+      logicalSize: _viewSize,
+      pixelRatio: _dpr,
+    );
     final controller = ScrollController();
     addTearDown(controller.dispose);
     final first = ValueNotifier(const Color(0xFF00C000));
@@ -182,8 +143,8 @@ void main() {
       _page(view, controller, first),
       wrapWithView: false,
     );
-    await _loaded(tester);
-    await _frame(tester);
+    await loadGlass(tester);
+    await pacedFrame(tester);
 
     LiquidGlassFrameReport? last;
     void listener(LiquidGlassFrameReport report) => last = report;
@@ -194,7 +155,7 @@ void main() {
     for (var i = 0; i < 12; i++) {
       offset += 5;
       controller.jumpTo(offset);
-      await _frame(tester);
+      await pacedFrame(tester);
       replayed.add(last!.layersReplayed);
     }
     expect(
@@ -206,13 +167,16 @@ void main() {
     // free.
     expect(replayed.first, greaterThanOrEqualTo(8));
     expect(replayed.last, lessThanOrEqualTo(replayed.first ~/ 2));
-    final moved = await _pixels(tester, view);
+    final moved = await view.pixels();
     await _expectSameAsFresh(tester, view, moved, offset, first);
-  });
+  }, skip: !ui.ImageFilter.isShaderFilterSupported);
 
   testWidgets('a held row shows what changed in it', (tester) async {
-    if (!ui.ImageFilter.isShaderFilterSupported) return;
-    final view = _CapturingView(tester);
+    final view = CapturingView(
+      tester,
+      logicalSize: _viewSize,
+      pixelRatio: _dpr,
+    );
     final controller = ScrollController();
     addTearDown(controller.dispose);
     final first = ValueNotifier(const Color(0xFF00C000));
@@ -221,27 +185,30 @@ void main() {
       _page(view, controller, first),
       wrapWithView: false,
     );
-    await _loaded(tester);
-    await _frame(tester);
+    await loadGlass(tester);
+    await pacedFrame(tester);
     var offset = 0.0;
     for (var i = 0; i < 6; i++) {
       offset += 5;
       controller.jumpTo(offset);
-      await _frame(tester);
+      await pacedFrame(tester);
     }
     first.value = const Color(0xFFC0C000);
     offset += 5;
     controller.jumpTo(offset);
-    await _frame(tester);
-    final moved = await _pixels(tester, view);
+    await pacedFrame(tester);
+    final moved = await view.pixels();
     await _expectSameAsFresh(tester, view, moved, offset, first);
-  });
+  }, skip: !ui.ImageFilter.isShaderFilterSupported);
 
   testWidgets('a held row brings what the viewport cut when it was kept', (
     tester,
   ) async {
-    if (!ui.ImageFilter.isShaderFilterSupported) return;
-    final view = _CapturingView(tester);
+    final view = CapturingView(
+      tester,
+      logicalSize: _viewSize,
+      pixelRatio: _dpr,
+    );
     final controller = ScrollController(initialScrollOffset: 110);
     addTearDown(controller.dispose);
     final first = ValueNotifier(const Color(0xFF00C000));
@@ -250,16 +217,16 @@ void main() {
       _page(view, controller, first),
       wrapWithView: false,
     );
-    await _loaded(tester);
-    await _frame(tester);
+    await loadGlass(tester);
+    await pacedFrame(tester);
     // The first row's first card lies above the screen, then comes back.
     var offset = 110.0;
     for (var i = 0; i < 20; i++) {
       offset -= 5;
       controller.jumpTo(offset);
-      await _frame(tester);
+      await pacedFrame(tester);
     }
-    final moved = await _pixels(tester, view);
+    final moved = await view.pixels();
     await _expectSameAsFresh(tester, view, moved, offset, first);
-  });
+  }, skip: !ui.ImageFilter.isShaderFilterSupported);
 }

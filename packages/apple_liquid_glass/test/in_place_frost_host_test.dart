@@ -7,7 +7,6 @@ library;
 // Every read of a frame frosts its copy through one shader: each has to keep
 // the uniforms of its own copy.
 
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -16,36 +15,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
+import 'support/capturing_view.dart';
+
 const _viewSize = Size(300, 600);
 const _dpr = 3.0;
-
-class _CapturingView(WidgetTester tester) extends TestFlutterView {
-  this
-    : super(
-        view: tester.view,
-        platformDispatcher: tester.platformDispatcher,
-        display: tester.view.display,
-      ) {
-    physicalSize = _viewSize * _dpr;
-    devicePixelRatio = _dpr;
-  }
-
-  ui.Image? last;
-
-  void release() {
-    last?.dispose();
-    last = null;
-  }
-
-  @override
-  void render(ui.Scene scene, {Size? size}) {
-    last?.dispose();
-    last = scene.toImageSync(
-      (_viewSize.width * _dpr).toInt(),
-      (_viewSize.height * _dpr).toInt(),
-    );
-  }
-}
 
 const _wide = Rect.fromLTWH(20, 60, 260, 60);
 
@@ -64,23 +37,13 @@ Widget _glass(Rect rect) => Positioned.fromRect(
   ),
 );
 
-// An app's engine keeps its frames at most two ahead of the raster thread;
-// pumped frames run ahead without limit, and with several glass layers under
-// load that crashes flutter_tester's SwiftShader in Flutter 3.50.
-Future<void> _rastered(WidgetTester tester, _CapturingView view) async {
-  await tester.runAsync(view.last!.toByteData);
-}
-
-Future<Uint8List> _draw(
+Future<RgbaPixels> _draw(
   WidgetTester tester,
-  _CapturingView view,
+  CapturingView view,
   List<Rect> rects,
 ) async {
-  await tester.pumpWidget(
-    View(view: view, child: const SizedBox()),
-    wrapWithView: false,
-  );
-  await _rastered(tester, view);
+  await view.empty();
+  await view.rastered();
   await tester.pumpWidget(
     View(
       view: view,
@@ -104,20 +67,15 @@ Future<Uint8List> _draw(
     ),
     wrapWithView: false,
   );
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 200)),
-  );
+  await loadGlass(tester);
   for (var i = 0; i < 2; i++) {
-    await _rastered(tester, view);
+    await view.rastered();
     await tester.pump(glassPumpStep);
   }
-  final data = (await tester.runAsync(view.last!.toByteData))!;
-  await tester.pumpWidget(
-    View(view: view, child: const SizedBox()),
-    wrapWithView: false,
-  );
+  final pixels = await view.pixels();
+  await view.empty();
   view.release();
-  return data.buffer.asUint8List();
+  return pixels;
 }
 
 void main() {
@@ -125,18 +83,19 @@ void main() {
   testWidgets('glass reads its own copy with other glass in the frame', (
     tester,
   ) async {
-    if (!ui.ImageFilter.isShaderFilterSupported) return;
-    final view = _CapturingView(tester);
-    addTearDown(view.release);
+    final view = CapturingView(
+      tester,
+      logicalSize: _viewSize,
+      pixelRatio: _dpr,
+    );
     final pixels = await _draw(tester, view, const [
       _wide,
       Rect.fromLTWH(30, 200, 100, 300),
       Rect.fromLTWH(200, 520, 60, 60),
     ]);
-    final width = (_viewSize.width * _dpr).toInt();
     (int, int) greenBlue(double x, double y) {
-      final at = ((y * _dpr).toInt() * width + (x * _dpr).toInt()) * 4;
-      return (pixels[at + 1], pixels[at + 2]);
+      final pixel = pixels.at(Offset(x, y));
+      return (pixel.g, pixel.b);
     }
 
     // The copy under the wide glass is green on the left, blue on the right.
@@ -147,5 +106,5 @@ void main() {
     );
     expect(leftGreen, greaterThan(leftBlue + 40));
     expect(rightBlue, greaterThan(rightGreen + 40));
-  });
+  }, skip: !ui.ImageFilter.isShaderFilterSupported);
 }

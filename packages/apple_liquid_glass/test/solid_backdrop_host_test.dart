@@ -6,7 +6,6 @@ library;
 //
 // Glass on a section's card reads the card's color, not the screen.
 
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -15,31 +14,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 
+import 'support/capturing_view.dart';
+
 const _viewSize = Size(402, 400);
 const _dpr = 3.0;
-
-class _CapturingView(WidgetTester tester) extends TestFlutterView {
-  this
-    : super(
-        view: tester.view,
-        platformDispatcher: tester.platformDispatcher,
-        display: tester.view.display,
-      ) {
-    physicalSize = _viewSize * _dpr;
-    devicePixelRatio = _dpr;
-  }
-
-  ui.Image? last;
-
-  @override
-  void render(ui.Scene scene, {Size? size}) {
-    last?.dispose();
-    last = scene.toImageSync(
-      (_viewSize.width * _dpr).toInt(),
-      (_viewSize.height * _dpr).toInt(),
-    );
-  }
-}
 
 Widget _button() => GlassButton(
   onPressed: () {},
@@ -70,7 +48,7 @@ Widget _highlightingRow() => GlassListRow(
   child: const SizedBox(),
 );
 
-Widget _page(_CapturingView view, Widget content) {
+Widget _page(CapturingView view, Widget content) {
   return View(
     view: view,
     child: Directionality(
@@ -102,35 +80,21 @@ Widget _page(_CapturingView view, Widget content) {
   );
 }
 
-Future<(Uint8List, LiquidGlassFrameReport)> _draw(
+Future<(RgbaPixels, LiquidGlassFrameReport)> _draw(
   WidgetTester tester,
-  _CapturingView view,
+  CapturingView view,
   Widget content,
 ) async {
   LiquidGlassFrameReport? last;
   void listener(LiquidGlassFrameReport report) => last = report;
   LiquidGlassFrameReports.addListener(listener);
   addTearDown(() => LiquidGlassFrameReports.removeListener(listener));
-  // A view keeps what it holds by a global key: only an empty view before
-  // a page makes it new.
-  await tester.pumpWidget(
-    View(view: view, child: const SizedBox()),
-    wrapWithView: false,
-  );
+  await view.empty();
   await tester.pumpWidget(_page(view, content), wrapWithView: false);
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 200)),
-  );
-  await tester.pump(glassPumpStep);
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 30)),
-  );
-  await tester.pump(glassPumpStep);
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 30)),
-  );
-  final data = (await tester.runAsync(view.last!.toByteData))!;
-  return (data.buffer.asUint8List(), last!);
+  await loadGlass(tester);
+  await pacedFrame(tester, glassPumpStep);
+  await pacedFrame(tester, glassPumpStep);
+  return (await view.pixels(), last!);
 }
 
 const _photoColor = Color(0xFF20D040);
@@ -140,9 +104,12 @@ void main() {
   testWidgets('a control on a row reads nothing and looks the same', (
     tester,
   ) async {
-    if (!ui.ImageFilter.isShaderFilterSupported) return;
     await tester.runAsync(precacheGlass);
-    final view = _CapturingView(tester);
+    final view = CapturingView(
+      tester,
+      logicalSize: _viewSize,
+      pixelRatio: _dpr,
+    );
     final (read, readReport) = await _draw(tester, view, _row(reads: true));
     final (solid, solidReport) = await _draw(tester, view, _row(reads: false));
     expect(readReport.reads, isNotEmpty);
@@ -151,12 +118,11 @@ void main() {
     var sum = 0;
     var max = 0;
     var inside = 0;
-    final width = (_viewSize.width * _dpr).toInt();
     for (var y = 60 * 3; y < 240 * 3; y++) {
       for (var x = 40 * 3; x < 362 * 3; x++) {
-        final at = (y * width + x) * 4;
+        final at = (y * read.width + x) * 4;
         for (var c = 0; c < 3; c++) {
-          final d = (read[at + c] - solid[at + c]).abs();
+          final d = (read.bytes[at + c] - solid.bytes[at + c]).abs();
           sum += d;
           if (d > max) max = d;
         }
@@ -165,27 +131,32 @@ void main() {
     }
     expect(max, lessThan(40));
     expect(sum / (inside * 3), lessThan(2));
-  });
+  }, skip: !ui.ImageFilter.isShaderFilterSupported);
 
   testWidgets('glass over a picture on a card reads the picture', (
     tester,
   ) async {
-    if (!ui.ImageFilter.isShaderFilterSupported) return;
     await tester.runAsync(precacheGlass);
-    final view = _CapturingView(tester);
+    final view = CapturingView(
+      tester,
+      logicalSize: _viewSize,
+      pixelRatio: _dpr,
+    );
     final (pixels, report) = await _draw(tester, view, _photo());
     expect(report.reads, isNotEmpty);
 
-    final width = (_viewSize.width * _dpr).toInt();
-    final at = (((60 + 50) * _dpr).toInt() * width + width ~/ 2) * 4;
-    expect(pixels[at + 1], greaterThan(pixels[at] + 40));
-  });
+    final pixel = pixels.at(Offset(_viewSize.width / 2, 60 + 50));
+    expect(pixel.g, greaterThan(pixel.r + 40));
+  }, skip: !ui.ImageFilter.isShaderFilterSupported);
 
   testWidgets('a control on a row that highlights reads', (tester) async {
-    if (!ui.ImageFilter.isShaderFilterSupported) return;
     await tester.runAsync(precacheGlass);
-    final view = _CapturingView(tester);
+    final view = CapturingView(
+      tester,
+      logicalSize: _viewSize,
+      pixelRatio: _dpr,
+    );
     final (_, report) = await _draw(tester, view, _highlightingRow());
     expect(report.reads, isNotEmpty);
-  });
+  }, skip: !ui.ImageFilter.isShaderFilterSupported);
 }

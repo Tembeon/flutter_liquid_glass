@@ -1,7 +1,6 @@
 @Tags(['macos_pixels'])
 library;
 
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -14,33 +13,13 @@ import 'package:liquid_glass_renderer/rendering.dart';
 import 'package:liquid_glass_renderer/src/composer/filter_plan_site.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 
+import 'support/capturing_view.dart';
+
 const _viewSize = Size(300, 400);
-
-class _CapturingView(WidgetTester tester) extends TestFlutterView {
-  this
-    : super(
-        view: tester.view,
-        platformDispatcher: tester.platformDispatcher,
-        display: tester.view.display,
-      ) {
-    physicalSize = _viewSize * 2;
-    devicePixelRatio = 2;
-  }
-
-  ui.Image? last;
-
-  @override
-  void render(ui.Scene scene, {Size? size}) {
-    last?.dispose();
-    last = scene.toImageSync(
-      _viewSize.width.toInt() * 2,
-      _viewSize.height.toInt() * 2,
-    );
-  }
-}
+const _dpr = 2.0;
 
 Widget _page(
-  _CapturingView view,
+  CapturingView view,
   ScrollController controller, {
   required bool hard,
   bool tints = false,
@@ -118,9 +97,9 @@ Widget _page(
 // The glass over the edge, and its rim.
 const _glass = Rect.fromLTRB(236, 6, 288, 58);
 
-Future<(Uint8List, bool)> _draw(
+Future<(RgbaPixels, bool)> _draw(
   WidgetTester tester,
-  _CapturingView view, {
+  CapturingView view, {
   required bool hard,
   required bool groups,
   bool held = false,
@@ -131,10 +110,7 @@ Future<(Uint8List, bool)> _draw(
       : const PlanPolicy(maxShapes: 0);
   final controller = ScrollController();
   addTearDown(controller.dispose);
-  await tester.pumpWidget(
-    View(view: view, child: const SizedBox()),
-    wrapWithView: false,
-  );
+  await view.empty();
   await tester.pumpWidget(
     _page(view, controller, hard: hard, tints: tints),
     wrapWithView: false,
@@ -157,8 +133,7 @@ Future<(Uint8List, bool)> _draw(
     expect(band.debugImageCopy, isNotNull);
   }
   final merged = band.drawsGroup;
-  final data = (await tester.runAsync(view.last!.toByteData))!;
-  return (data.buffer.asUint8List(), merged);
+  return (await view.pixels(), merged);
 }
 
 void main() {
@@ -177,8 +152,11 @@ void main() {
     testWidgets('a ${hard ? 'hard' : 'soft'} edge joins the glass over it', (
       tester,
     ) async {
-      if (!ui.ImageFilter.isShaderFilterSupported) return;
-      final view = _CapturingView(tester);
+      final view = CapturingView(
+        tester,
+        logicalSize: _viewSize,
+        pixelRatio: _dpr,
+      );
       final (alone, mergedAlone) = await _draw(
         tester,
         view,
@@ -196,11 +174,15 @@ void main() {
       var sum = 0;
       var count = 0;
       var most = 0;
-      for (var i = 0; i < alone.length; i++) {
+      for (var i = 0; i < alone.bytes.length; i++) {
         if (i % 4 == 3) continue;
-        final at = Offset((i ~/ 4) % 600 / 2, (i ~/ 4) ~/ 600 / 2);
+        final pixel = i ~/ 4;
+        final at = Offset(
+          (pixel % alone.width) / _dpr,
+          (pixel ~/ alone.width) / _dpr,
+        );
         if (_glass.contains(at)) continue;
-        final delta = (alone[i] - merged[i]).abs();
+        final delta = (alone.bytes[i] - merged.bytes[i]).abs();
         sum += delta;
         count++;
         if (delta > most) most = delta;
@@ -208,7 +190,7 @@ void main() {
       final mean = sum / count;
       expect(mean, lessThan(hard ? 0.1 : 0.3), reason: 'most $most');
       expect(most, lessThanOrEqualTo(3));
-    });
+    }, skip: !ui.ImageFilter.isShaderFilterSupported);
   }
 
   // The glass draws the band's frost and fade for all the band covers, not
@@ -216,8 +198,11 @@ void main() {
   testWidgets('an edge and the glass over it cover the band over an image', (
     tester,
   ) async {
-    if (!ui.ImageFilter.isShaderFilterSupported) return;
-    final view = _CapturingView(tester);
+    final view = CapturingView(
+      tester,
+      logicalSize: _viewSize,
+      pixelRatio: _dpr,
+    );
     final (alone, _) = await _draw(tester, view, hard: false, groups: false);
     final (merged, mergedOn) = await _draw(
       tester,
@@ -228,20 +213,24 @@ void main() {
     );
     expect(mergedOn, isTrue);
     var sum = 0;
-    for (var i = 0; i < alone.length; i++) {
-      if (i % 4 != 3) sum += (alone[i] - merged[i]).abs();
+    final (was, now) = (alone.bytes, merged.bytes);
+    for (var i = 0; i < was.length; i++) {
+      if (i % 4 != 3) sum += (was[i] - now[i]).abs();
     }
-    final mean = sum / (alone.length * 3 / 4);
+    final mean = sum / (was.length * 3 / 4);
     expect(mean, lessThan(2));
-  });
+  }, skip: !ui.ImageFilter.isShaderFilterSupported);
 
   // Glass tinted shape by shape draws with a variant that has no band, so it
   // stays apart from the edge.
   testWidgets('glass tinted per shape over an edge draws as alone', (
     tester,
   ) async {
-    if (!ui.ImageFilter.isShaderFilterSupported) return;
-    final view = _CapturingView(tester);
+    final view = CapturingView(
+      tester,
+      logicalSize: _viewSize,
+      pixelRatio: _dpr,
+    );
     final (alone, _) = await _draw(
       tester,
       view,
@@ -258,9 +247,10 @@ void main() {
     );
     expect(mergedOn, isFalse);
     var sum = 0;
-    for (var i = 0; i < alone.length; i++) {
-      if (i % 4 != 3) sum += (alone[i] - merged[i]).abs();
+    final (was, now) = (alone.bytes, merged.bytes);
+    for (var i = 0; i < was.length; i++) {
+      if (i % 4 != 3) sum += (was[i] - now[i]).abs();
     }
-    expect(sum / (alone.length * 3 / 4), lessThan(0.5));
-  });
+    expect(sum / (was.length * 3 / 4), lessThan(0.5));
+  }, skip: !ui.ImageFilter.isShaderFilterSupported);
 }
