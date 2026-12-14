@@ -6,25 +6,14 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _app(Widget child, {TextDirection direction = TextDirection.ltr}) =>
-    WidgetsApp(
-      color: const Color(0xFF000000),
-      builder: (context, _) => Directionality(
-        textDirection: direction,
-        child: GlassTestScope(
-          child: Center(child: SizedBox(width: 360, child: child)),
-        ),
-      ),
+    GlassTestApp(
+      textDirection: direction,
+      home: Center(child: SizedBox(width: 360, child: child)),
     );
 
 // One instance for every segment: debug builds give each const widget
 // expression its own instance, as they track where widgets are made.
 const _glyph = Icon(IconData(0xe000));
-
-Future<void> _phone(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
-}
 
 void main() {
   setUp(MotionClock.debugReset);
@@ -67,7 +56,7 @@ void main() {
     testWidgets('selectGlassSegment tells apart two segments of one icon by '
         'value, beside a disabled one and another control, '
         '${direction.name}', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       var view = 'list';
       await tester.pumpWidget(
         _app(
@@ -115,7 +104,7 @@ void main() {
   testWidgets('selectGlassSegment calls a momentary segment by its value', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final calls = <String>[];
     await tester.pumpWidget(
       _app(
@@ -141,7 +130,7 @@ void main() {
   ]) {
     testWidgets('selectGlassSelectorItem taps a raw selector item by index, '
         '$name', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       var selected = 0;
       await tester.pumpWidget(
         _app(
@@ -211,34 +200,28 @@ void main() {
     });
   }
 
-  Widget refreshing(GlassRefreshCallback onRefresh) => MediaQuery(
-    data: const MediaQueryData(
-      size: Size(402, 874),
-      padding: EdgeInsets.only(top: 62, bottom: 34),
-    ),
-    child: _app(
-      SizedBox(
-        height: 874,
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(
-            parent: BouncingScrollPhysics(),
-          ),
-          slivers: [
-            GlassSliverRefreshControl(onRefresh: onRefresh),
-            SliverList.builder(
-              itemCount: 30,
-              itemBuilder: (context, i) =>
-                  SizedBox(height: 44, child: Text('Row $i')),
-            ),
-          ],
+  Widget refreshing(GlassRefreshCallback onRefresh) => _app(
+    SizedBox(
+      height: 874,
+      child: CustomScrollView(
+        physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics(),
         ),
+        slivers: [
+          GlassSliverRefreshControl(onRefresh: onRefresh),
+          SliverList.builder(
+            itemCount: 30,
+            itemBuilder: (context, i) =>
+                SizedBox(height: 44, child: Text('Row $i')),
+          ),
+        ],
       ),
     ),
   );
 
   testWidgets('pullGlassRefresh pulls the content until it refreshes and '
       'waits for the content to go back', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     var refreshes = 0;
     await tester.pumpWidget(refreshing(() async => refreshes++));
     final top = tester.getTopLeft(find.text('Row 0')).dy;
@@ -250,7 +233,7 @@ void main() {
 
   testWidgets('pullGlassRefresh waits while the refresh runs on the fake '
       'clock', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final done = Completer<void>();
     var finished = false;
     await tester.pumpWidget(

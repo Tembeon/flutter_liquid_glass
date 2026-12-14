@@ -10,12 +10,7 @@ void main() {
 
   testWidgets('raiseGlassKeyboard, dragGlassKeyboard and lowerGlassKeyboard '
       'move a keyboard bar as iOS moves the keyboard', (tester) async {
-    tester.view
-      ..physicalSize = const Size(402, 874) * 3
-      ..devicePixelRatio = 3
-      ..viewPadding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3)
-      ..padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     final keyboard = GlassTestKeyboard();
     late GlassKeyboardPhase phase;
     await tester.pumpWidget(

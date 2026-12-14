@@ -17,15 +17,7 @@ Widget _app(Widget home) => GlassTestApp(
   home: home,
 );
 
-void _window(WidgetTester tester, Size size) {
-  tester.view.physicalSize = size * 3;
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
-}
-
-const _phone = Size(402, 874);
-
-const _iPad = Size(1024, 1366);
+const _iPad = GlassTestWindow('1024 x 1366', size: Size(1024, 1366));
 
 final class _Fade({super.clock}) extends PresentedProgress {
   this : super(openAnimation: const Spring(duration: 0.3));
@@ -38,7 +30,7 @@ void main() {
       'text of the same title, and waits for the alert to go', (
     tester,
   ) async {
-    _window(tester, _phone);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     GlassAlertAction? result;
     await tester.pumpWidget(_app(const Center(child: Text('Delete'))));
@@ -65,7 +57,7 @@ void main() {
 
   testWidgets('pickGlassAlertAction and dismissGlassPresentation choose in an '
       'action sheet', (tester) async {
-    _window(tester, _phone);
+    GlassTestWindows.iPhone.apply(tester);
     const cancel = GlassAlertAction.cancel(child: Text('Cancel'));
     final results = <GlassAlertAction?>[];
     await tester.pumpWidget(_app(const SizedBox.expand()));
@@ -95,7 +87,7 @@ void main() {
 
   testWidgets('dismissGlassPresentation chooses the cancel action of an '
       'action sheet shown as a popover, which draws none', (tester) async {
-    _window(tester, _iPad);
+    _iPad.apply(tester);
     const cancel = GlassAlertAction.cancel(child: Text('Cancel'));
     GlassAlertAction? result;
     final source = GlobalKey();
@@ -122,7 +114,7 @@ void main() {
 
   testWidgets('dismissGlassPresentation closes a popover as a tap outside '
       'does', (tester) async {
-    _window(tester, _iPad);
+    _iPad.apply(tester);
     final source = GlobalKey();
     var closed = false;
     await tester.pumpWidget(
@@ -144,7 +136,7 @@ void main() {
 
   testWidgets("dismissGlassPresentation closes an app's own presentation "
       'through the barrier label it gives', (tester) async {
-    _window(tester, _phone);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(_app(const SizedBox.expand()));
     unawaited(
       showPresentation(
@@ -167,7 +159,7 @@ void main() {
   testWidgets('dismissGlassPresentation closes a sheet over dimming', (
     tester,
   ) async {
-    _window(tester, _phone);
+    GlassTestWindows.iPhone.apply(tester);
     var closed = false;
     await tester.pumpWidget(_app(const SizedBox.expand()));
     unawaited(
@@ -185,7 +177,7 @@ void main() {
 
   testWidgets('a compact date picker opens its calendar, selectGlassDate picks '
       'a day there and dismissGlassPresentation closes it', (tester) async {
-    _window(tester, _phone);
+    GlassTestWindows.iPhone.apply(tester);
     var day = DateTime(2026, 10, 14);
     await tester.pumpWidget(
       _app(
@@ -215,7 +207,7 @@ void main() {
 
   testWidgets('dismissGlassPresentation closes the menu over a sheet, and '
       'the sheet stays', (tester) async {
-    _window(tester, _phone);
+    GlassTestWindows.iPhone.apply(tester);
     var room = 'Kitchen';
     await tester.pumpWidget(_app(const SizedBox.expand()));
     unawaited(
@@ -250,7 +242,7 @@ void main() {
 
   testWidgets('pickGlassAlertAction taps the alert over a sheet, not the '
       "sheet's button of the same title", (tester) async {
-    _window(tester, _phone);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     await tester.pumpWidget(_app(const SizedBox.expand()));
     unawaited(
@@ -288,7 +280,7 @@ void main() {
 
   testWidgets('dismissGlassToast swipes a toast away, and settleMotion does '
       'not wait out its time', (tester) async {
-    _window(tester, _phone);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(_app(const SizedBox.expand()));
     final toast = showGlassToast(
       context: _context,
@@ -307,7 +299,7 @@ void main() {
       'region at a point of a child that names several, after its own wait', (
     tester,
   ) async {
-    _window(tester, _phone);
+    GlassTestWindows.iPhone.apply(tester);
     const bar = Key('bar');
     await tester.pumpWidget(
       _app(
@@ -366,7 +358,7 @@ void main() {
 
   testWidgets('pickGlassContextMenuItem holds a context menu open and picks '
       'an entry, inside a submenu too', (tester) async {
-    _window(tester, _phone);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     await tester.pumpWidget(
       _app(
@@ -408,7 +400,7 @@ void main() {
 
   testWidgets('pickGlassContextMenuItem holds a list row under a list '
       'context menu', (tester) async {
-    _window(tester, _phone);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     await tester.pumpWidget(
       _app(
@@ -437,7 +429,7 @@ void main() {
 
   testWidgets('pickGlassMenuItem opens a menu anchor and picks an entry of a '
       'submenu', (tester) async {
-    _window(tester, _phone);
+    GlassTestWindows.iPhone.apply(tester);
     var order = 'Date';
     await tester.pumpWidget(
       _app(
@@ -473,7 +465,7 @@ void main() {
     'find.semantics.glassMenuItem finds the entry, not the pop-up button '
     'showing the same title',
     (tester) async {
-      _window(tester, _phone);
+      GlassTestWindows.iPhone.apply(tester);
       await tester.pumpWidget(
         _app(
           Center(
@@ -501,7 +493,7 @@ void main() {
   testWidgets('dragGlassSheet carries a sheet toward the detent it is '
       'dragged to; flingGlassSheet throws it on; dragGlassSheetAway sends it '
       'away', (tester) async {
-    _window(tester, _phone);
+    GlassTestWindows.iPhone.apply(tester);
     const content = Key('filters');
     String? result = 'open';
     await tester.pumpWidget(_app(const SizedBox.expand()));
@@ -542,7 +534,7 @@ void main() {
   testWidgets('dragGlassSheet moves a sheet by what it is given, the slop '
       'aside: let go 6 points short of halfway down it stays, 6 past it '
       'goes', (tester) async {
-    _window(tester, _phone);
+    GlassTestWindows.iPhone.apply(tester);
     const content = Key('note');
     await tester.pumpWidget(_app(const SizedBox.expand()));
     Future<void> show() async {
@@ -565,7 +557,7 @@ void main() {
 
   testWidgets('dragGlassSheetAway fails on a sheet that is not dismissible, '
       'which springs back', (tester) async {
-    _window(tester, _phone);
+    GlassTestWindows.iPhone.apply(tester);
     var attempts = 0;
     await tester.pumpWidget(_app(const SizedBox.expand()));
     unawaited(
@@ -587,7 +579,7 @@ void main() {
 
   testWidgets('holdAndSlideGlassMenu holds a menu open, rests on a submenu '
       'row until its card opens and lifts on the entry', (tester) async {
-    _window(tester, _phone);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     await tester.pumpWidget(
       _app(
@@ -631,7 +623,7 @@ void main() {
 
   testWidgets('closeGlassFullScreen closes a full screen with Back, which a '
       'PopScope may veto, and fails where nothing takes Back', (tester) async {
-    _window(tester, _phone);
+    GlassTestWindows.iPhone.apply(tester);
     var attempts = 0;
     var canPop = true;
     late StateSetter setPop;
@@ -669,7 +661,7 @@ void main() {
   testWidgets('dragGlassZoomClosed drags a zoomed page back into its '
       'source; a page pushed with no source, or one a PopScope holds, '
       'fails', (tester) async {
-    _window(tester, _phone);
+    GlassTestWindows.iPhone.apply(tester);
     final link = MotionSource();
     await tester.pumpWidget(
       _app(
@@ -726,7 +718,7 @@ void main() {
   testWidgets('dragGlassZoomClosed and dragGlassSheetAway drag a sheet shown '
       'out of a source back into it, a short one too; a sheet shown with '
       'no source fails', (tester) async {
-    _window(tester, _phone);
+    GlassTestWindows.iPhone.apply(tester);
     final link = MotionSource();
     await tester.pumpWidget(
       _app(
@@ -781,7 +773,7 @@ void main() {
       'source back into it; one that may not be dismissed fails', (
     tester,
   ) async {
-    _window(tester, _phone);
+    GlassTestWindows.iPhone.apply(tester);
     final link = MotionSource();
     await tester.pumpWidget(
       _app(
@@ -826,7 +818,7 @@ void main() {
 
   testWidgets('selectGlassDate picks on the calendar it is given, not on '
       'another on screen', (tester) async {
-    _window(tester, _iPad);
+    _iPad.apply(tester);
     var first = DateTime(2026, 10, 14);
     var second = DateTime(2026, 10, 14);
     await tester.pumpWidget(
@@ -929,7 +921,7 @@ void main() {
       'grabber', (
     tester,
   ) async {
-    _window(tester, _phone);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       _app(
         Center(

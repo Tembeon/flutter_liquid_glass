@@ -5,16 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/glass_failure.dart';
 
-Widget _app(Widget child) => WidgetsApp(
-  color: const Color(0xFF000000),
-  builder: (context, _) => Directionality(
-    textDirection: TextDirection.ltr,
-    child: GlassTestScope(
-      child: Align(
-        alignment: Alignment.topCenter,
-        child: SizedBox(width: 402, height: 874, child: child),
-      ),
-    ),
+Widget _app(Widget child) => GlassTestApp(
+  home: Align(
+    alignment: Alignment.topCenter,
+    child: SizedBox(width: 402, height: 874, child: child),
   ),
 );
 
