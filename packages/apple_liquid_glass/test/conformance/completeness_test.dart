@@ -6,6 +6,7 @@ import '../kinesis_api.dart';
 import 'checks.dart';
 import 'harness.dart';
 import 'known.dart';
+import 'reduce_motion_laws.dart';
 import 'registry.dart';
 
 const _widgetBases = {
@@ -115,6 +116,32 @@ void main() {
           'add an Entry to test/conformance/registry.dart, or a line with '
           'the reason to nonInteractive',
     );
+  });
+
+  test('every entry says what it does under Reduce Motion', () {
+    final ids = {
+      for (final entry in registry)
+        if (!entry.id.startsWith('reference.')) entry.id,
+    };
+    final laws = reduceMotionLaws.keys.toSet();
+    expect(
+      ids.difference(laws),
+      isEmpty,
+      reason:
+          'add its law to test/conformance/reduce_motion_laws.dart: the '
+          'test that holds it, or why it moves the same',
+    );
+    expect(laws.difference(ids), isEmpty);
+    for (final MapEntry(key: id, value: law) in reduceMotionLaws.entries) {
+      switch (law) {
+        case HeldBy(:final file, :final test):
+          final source = File(file);
+          expect(source.existsSync(), isTrue, reason: '$id: $file');
+          expect(source.readAsStringSync(), contains(test), reason: id);
+        case Unchanged(:final because):
+          expect(because.trim(), isNotEmpty, reason: id);
+      }
+    }
   });
 
   test('the registry names only public names', () {
