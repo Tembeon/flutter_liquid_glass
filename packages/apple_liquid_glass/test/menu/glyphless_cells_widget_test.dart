@@ -46,7 +46,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('button')));
     for (var i = 0; i < 60; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
 
     expect(find.byKey(const Key('glyph')), findsNothing);
@@ -106,7 +106,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('button')));
     for (var i = 0; i < 60; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     final copy = tester.renderObject<RenderParagraph>(find.text('Copy'));
     expect(copy.text.style!.fontSize, 12);

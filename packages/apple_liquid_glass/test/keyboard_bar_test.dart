@@ -5,7 +5,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _bar = Key('bar');
-const _frame = Duration(milliseconds: 16);
 
 final class _Content() {
   EdgeInsets padding = EdgeInsets.zero;
@@ -64,7 +63,7 @@ Widget _keyboardBar(_Content content) => GlassKeyboardBar(
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 60; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -126,7 +125,7 @@ void main() {
     expect(_barRect(tester).bottom, 874 - 34, reason: 'not yet moved');
     final bottoms = <double>[];
     for (var i = 0; i < 6; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       bottoms.add(_barRect(tester).bottom);
       expect(
         content.padding.bottom,
@@ -170,7 +169,7 @@ void main() {
     var moved = 0;
     for (var i = 0; i < 8; i++) {
       final before = content.builds;
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final bottom = _barRect(tester).bottom;
       final moves = bottom != last;
       expect(content.builds - before, moves ? 1 : 0, reason: 'frame $i');
@@ -220,7 +219,7 @@ void main() {
       const GlassKeyboardReading(height: 200, interactive: true),
     ]);
     await tester.pump();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(_barRect(tester).bottom, 874 - 208);
     expect(content.padding.bottom, 208 + 50);
 

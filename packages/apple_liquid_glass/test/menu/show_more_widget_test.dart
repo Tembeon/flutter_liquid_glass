@@ -3,7 +3,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 void main() {
   testWidgets('a "Show more" row that keeps the menu open grows the open '
@@ -63,19 +62,19 @@ void main() {
 
     await tester.tap(find.byKey(const Key('source')));
     for (var i = 0; i < 90; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final closed = card();
     await tester.tap(find.text('Show more'));
     var waited = 0;
     while (find.text('Rename').evaluate().isEmpty && waited < 60) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       waited++;
     }
     expect(waited, lessThan(10), reason: 'the action runs after its flash');
     final heights = <double>[];
     for (var i = 0; i < 90; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       heights.add(card());
     }
     expect(find.text('Copy'), findsOneWidget);

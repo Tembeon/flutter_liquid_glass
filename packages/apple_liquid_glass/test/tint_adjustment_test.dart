@@ -7,7 +7,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 const _source = Key('source');
 const _blue = Color(0xFF0088FF);
 
@@ -50,7 +49,7 @@ void _tablet(WidgetTester tester) {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 60; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 

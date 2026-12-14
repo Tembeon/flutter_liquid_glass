@@ -12,7 +12,6 @@ import 'package:flutter_test/flutter_test.dart';
 // in portrait.
 const _landscape = Size(1210, 834);
 const _portrait = Size(1032, 1376);
-const _frame = Duration(milliseconds: 16);
 
 final _padding = <String, EdgeInsets>{};
 final _builds = <String, int>{};
@@ -154,7 +153,7 @@ Future<void> _pump(
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 60; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -345,7 +344,7 @@ void main() {
         moreOrLessEquals(((width - 72) / (200 - 72)).clamp(0.0, 1.0)),
       );
       if (opacity > 0.1 && opacity < 0.9) between++;
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(between, greaterThan(1), reason: 'a fade, not a cut');
     expect(tester.getSize(_sidebar).width, moreOrLessEquals(72));
@@ -363,7 +362,7 @@ void main() {
     await _move(tester, hand, 51);
     expect(controller.sidebarRail, isFalse);
     await _move(tester, hand, 10);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(_edge(tester), lessThan(200), reason: 'still on the spring');
     await _settle(tester);
     expect(_edge(tester), 290);

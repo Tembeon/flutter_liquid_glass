@@ -5,7 +5,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 const _contentKey = Key('content');
 const _slow = Spring.response(0.9);
 
@@ -19,7 +18,7 @@ void _phone(WidgetTester tester) {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 240; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -83,7 +82,7 @@ Future<List<double>> _open(
 Future<List<double>> _track(WidgetTester tester) async {
   final tops = <double>[];
   for (var i = 0; i < 40; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     tops.add(_sheet(tester).top);
   }
   return tops;

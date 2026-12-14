@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -14,7 +15,6 @@ import 'package:liquid_glass_renderer/src/rendering/liquid_glass.dart'
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_blend_group.dart'
     show RenderLiquidGlassBlendGroup;
 
-const _frame = Duration(milliseconds: 16);
 
 // Before Flutter 3.48 a proxy box whose child has no baseline asserts as it
 // works out its dry baseline (flutter/flutter#189723), Flutter's own
@@ -191,7 +191,7 @@ RenderLiquidGlass _shapeIn(WidgetTester tester, Finder finder) {
 
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -224,7 +224,7 @@ void main() {
     expect(_frameOf(tester, 'cdef').opacity, lessThan(0.05));
     var widest = 0.0;
     for (var i = 0; i < 60; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final rect = _frameOf(tester, 'cdef').rect;
       if (rect != null && rect.width > widest) widest = rect.width;
     }
@@ -408,7 +408,7 @@ void main() {
       await tester.pump();
       var seen = false;
       for (var i = 0; i < 40 && !seen; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
         final frame = _frameOf(tester, 'cdef');
         final p = frame.opacity;
         if (p <= 0.05 || p >= 0.95) continue;
@@ -437,7 +437,7 @@ void main() {
     await tester.pump();
     var seen = false;
     for (var i = 0; i < 40 && !seen; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final ghosts = _ghosts(tester);
       if (ghosts.isEmpty) break;
       final p = ghosts.single.opacity;
@@ -568,7 +568,7 @@ void main() {
     expect(gathering, hasLength(1));
     expect(gathering.single.gatheredShapes, isNot(contains(kept)));
     for (var i = 0; i < 8; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(layers(), 1);
       expect(gathering.single.gatheredShapes, contains(ghost));
       expect(gathering.single.gatheredShapes, isNot(contains(kept)));
@@ -611,7 +611,7 @@ void main() {
     await tester.pumpWidget(bar(const ['reduced', 'full']));
     var blurred = false;
     for (var frame = 0; frame < 20; frame++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(_frameOf(tester, 'reduced').blur, 0, reason: 'frame $frame');
       if (_frameOf(tester, 'full').blur > 0) blurred = true;
     }
@@ -678,7 +678,7 @@ void main() {
     await tester.pumpWidget(row(['ab', 'b']));
     await tester.pump();
     expect(_ghosts(tester), isNotEmpty);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(tester.takeException(), isNull);
     await tester.pumpAndSettle();
   }, skip: _proxiesAssertOnDryBaseline);
@@ -708,7 +708,7 @@ void main() {
     await tester.pump();
     expect(_frameOf(tester, 'cdef').apart, isTrue);
     expect(_frameOf(tester, 'cdef').opacity, 0);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(layers(), 1);
     final kept = content();
     var frames = 0;
@@ -719,7 +719,7 @@ void main() {
         _gathering(tester, 'cdef').intersection(_gathering(tester, 'ab')),
         isEmpty,
       );
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(++frames, lessThan(60));
     }
     // It joins in the frame it is fully there, and stays joined through
@@ -733,7 +733,7 @@ void main() {
     bar.change(['ab']);
     await tester.pump();
     expect(_ghost(tester).apart, isTrue);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(layers(), 1);
     await tester.pumpAndSettle();
     expect(_ghosts(tester), isEmpty);
@@ -750,11 +750,11 @@ void main() {
     for (var i = 0; i < 40; i++) {
       expect(_frameOf(tester, 'cdef').apart, isFalse);
       expect(layers(), 1);
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     matched.change(['ab']);
     for (var i = 0; i < 40; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(layers(), 1);
     }
   });
@@ -842,7 +842,7 @@ void main() {
       final bar = tester.state<_BarState>(find.byType(_Bar));
       bar.change(['ab', 'cdef']);
       await tester.pump();
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       var frames = 0;
       while (_frameOf(tester, 'cdef').opacity < 1) {
         expect(_frameOf(tester, 'cdef').apart, isTrue, reason: reason);
@@ -850,7 +850,7 @@ void main() {
         expect(layers(), 1, reason: reason);
         expectApart(shapeOf('cdef'), reason);
         expect(fusedWith(shapeOf('ab')), contains(shapeOf('ab')));
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
         expect(++frames, lessThan(60), reason: reason);
       }
       await tester.pumpAndSettle();
@@ -861,7 +861,7 @@ void main() {
       bar.change(['ab']);
       await tester.pump();
       expect(_ghost(tester).apart, isTrue, reason: reason);
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(layers(), 1, reason: reason);
       final leaving = [
         for (final MapEntry(key: shape, value: blends) in groups().entries)
@@ -921,13 +921,13 @@ void main() {
       bar.change(['ab', 'cdef']);
       await tester.pump();
       expect(_frameOf(tester, 'cdef').blur, 10, reason: reason);
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(
         _frameOf(tester, 'cdef').blur,
         moreOrLessEquals(10 * (1 - _frameOf(tester, 'cdef').opacity)),
         reason: reason,
       );
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       var frames = 0;
       while (_frameOf(tester, 'cdef').opacity < 1) {
         final frame = _frameOf(tester, 'cdef');
@@ -937,7 +937,7 @@ void main() {
           reason: reason,
         );
         expect(contentBlurred(), isTrue, reason: reason);
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
         expect(++frames, lessThan(60));
       }
       expect(_frameOf(tester, 'cdef').blur, 0, reason: reason);
@@ -946,7 +946,7 @@ void main() {
 
       bar.change(['ab']);
       await tester.pump();
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       for (var i = 0; i < 8; i++) {
         final ghost = _ghost(tester);
         expect(
@@ -954,7 +954,7 @@ void main() {
           moreOrLessEquals(10 * (1 - ghost.opacity)),
           reason: reason,
         );
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       expect(tester.layers.whereType<ImageFilterLayer>(), isNotEmpty);
       await tester.pumpAndSettle();
@@ -979,7 +979,7 @@ void main() {
         final frame = _frameOf(tester, 'cdef');
         expect(frame.blur, 0);
         expect(frame.scaleX, 1);
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       expect(tester.layers.whereType<ImageFilterLayer>(), isEmpty);
     }
@@ -995,7 +995,7 @@ void main() {
       final blurs = <double>[];
       for (var i = 0; i < 45; i++) {
         blurs.add(_frameOf(tester, 'ab').contentBlur);
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       return blurs;
     }
@@ -1036,7 +1036,7 @@ void main() {
 
     void expectPulse(List<double> blurs, String reason) {
       final peak = blurs.reduce(math.max);
-      final at = blurs.indexOf(peak) * _frame.inMicroseconds / 1e6;
+      final at = blurs.indexOf(peak) * glassPumpStep.inMicroseconds / 1e6;
       expect(peak, inInclusiveRange(7, 8), reason: reason);
       expect(at, inInclusiveRange(0.17, 0.26), reason: reason);
       expect(blurs[1], greaterThan(0), reason: reason);
@@ -1074,7 +1074,7 @@ void main() {
             expect(find.byType(LiquidGlassLayer), findsOneWidget);
           }
         }
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       expectPulse(blurs, reason);
       await tester.pumpAndSettle();
@@ -1107,7 +1107,7 @@ void main() {
     final reduced = MotionValue<double>(0)
       ..retarget(0, 1, spring: const Spring.response(0.5));
     for (var i = 0; i < 20; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final frame = _frameOf(tester, 'cdef');
       expect(frame.blur, 0);
       expect(
@@ -1120,7 +1120,7 @@ void main() {
     await tester.pump(const Duration(seconds: 2));
     tester.state<_BarState>(find.byType(_Bar)).change(['ab']);
     for (var i = 0; i < 20; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final leaving = [
         for (final slot in _slots(tester)) slot.frame!.value.opacity,
       ].reduce(math.max);
@@ -1179,7 +1179,7 @@ void main() {
     expect(start.opacity, 1);
     var furthest = 0.0;
     for (var i = 0; i < 60; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final rect = _frameOf(tester, 'cdef').rect;
       if (rect != null) {
         final left = rect.shift(box.topLeft).left;
@@ -1238,7 +1238,7 @@ void main() {
     expect(_ghosts(tester), hasLength(1));
     var faded = false;
     for (var i = 0; i < 120; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final shown = _ghosts(tester);
       if (shown.isEmpty) {
         faded = true;

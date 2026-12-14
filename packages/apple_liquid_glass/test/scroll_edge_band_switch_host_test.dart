@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -111,7 +112,7 @@ Future<Uint8List> _fresh(
   await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(_page(controller, hard: hard));
   for (var i = 0; i < 3; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
   return _capture(tester, copies: copies);
 }
@@ -139,7 +140,7 @@ void main() {
       await tester.pumpWidget(_page(controller, hard: hard));
       controller.jumpTo(200);
       for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       final frames = <(double, bool, Uint8List)>[];
       for (var f = 0; f < 6; f++) {
@@ -147,7 +148,7 @@ void main() {
         final offset = 200.0 + 7 * (f + 1);
         debugLiquidGlassReadsCopies = copies;
         controller.jumpTo(offset);
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
         frames.add((offset, copies, await _capture(tester, copies: copies)));
       }
       for (final (offset, copies, drawn) in frames) {

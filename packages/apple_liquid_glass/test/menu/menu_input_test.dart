@@ -61,7 +61,7 @@ void _phone(WidgetTester tester) {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -74,7 +74,7 @@ bool _focused(WidgetTester tester, String label) =>
 Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
   await tester.sendKeyEvent(key);
   await tester.pump();
-  await tester.pump(const Duration(milliseconds: 16));
+  await tester.pump(glassPumpStep);
 }
 
 Future<void> _openByKeys(WidgetTester tester) async {
@@ -364,12 +364,12 @@ void main() {
       tester.getCenter(find.byKey(const Key('source'))),
     );
     for (var i = 0; i < 30; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(find.text('Copy'), findsOneWidget);
     for (final title in ['Copy', 'Pin', 'Copy']) {
       await gesture.moveTo(tester.getCenter(find.text(title)));
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     await gesture.up();
     await _settle(tester);
@@ -469,7 +469,7 @@ void main() {
     // Advance past dismissDelay (~0.14s) so the menu enters closing, but
     // before it settles to idle.
     for (var i = 0; i < 12; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(log, ['Pin']);
 
@@ -509,7 +509,7 @@ void main() {
     await _settle(tester);
     await tester.tap(find.text('Date'));
     for (var i = 0; i < 12; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(log, ['Date']);
 
@@ -557,7 +557,7 @@ void main() {
       tester.getCenter(find.text('Copy')),
     );
     for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(heard, [true]);
     await gesture.up();

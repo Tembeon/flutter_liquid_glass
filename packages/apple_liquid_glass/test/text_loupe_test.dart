@@ -123,7 +123,7 @@ void main() {
       final gesture = await tester.startGesture(end);
       for (var i = 0; i < 6; i++) {
         await gesture.moveBy(const Offset(10, 0));
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       await tester.pump(const Duration(seconds: 1));
       final body = _loupe(tester).rect!;

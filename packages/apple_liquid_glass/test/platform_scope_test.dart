@@ -408,7 +408,7 @@ void main() {
       final keyboard = reader.keyboard.reads;
       for (var i = 1; i <= 10; i++) {
         tester.view.viewInsets = FakeViewPadding(bottom: i * 90.0);
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       expect(reader.window.reads, window);
       expect(reader.settings.reads, settings);

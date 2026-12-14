@@ -39,7 +39,7 @@ void main() {
     await tester.tap(find.byKey(const Key('button')));
     var frames = 0;
     for (var i = 0; i < 60; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       if (find.byKey(row).evaluate().isEmpty) continue;
       frames++;
       if (frames == 1) continue;

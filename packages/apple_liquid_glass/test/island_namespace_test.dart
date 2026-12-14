@@ -3,7 +3,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 const _from = Rect.fromLTWH(40, 500, 120, 60);
 const _to = Rect.fromLTWH(300, 40, 44, 44);
 
@@ -187,13 +186,13 @@ void main() {
           ),
         ),
       );
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       withGlassContainerAnimation(
         tester.state<_TwoState>(find.byType(_Two)).move,
       );
       await tester.pump();
       expect(_bodies(tester, 'page'), isEmpty, reason: 'no ghost stays');
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final start = _bodies(tester, 'bar');
       expect(start, hasLength(1), reason: 'the bar draws the island at once');
       expect(
@@ -203,12 +202,12 @@ void main() {
       );
       expect(_bodies(tester, 'page'), isEmpty, reason: 'no ghost stays');
       for (var i = 0; i < 6; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       final mid = _bodies(tester, 'bar').single;
       expect(mid.center.dy, inExclusiveRange(_to.center.dy, _from.center.dy));
       for (var i = 0; i < 120; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       final rest = _bodies(tester, 'bar').single;
       expect(rest.center.dx, moreOrLessEquals(_to.center.dx, epsilon: 0.01));
@@ -232,7 +231,7 @@ void main() {
           ),
         ),
       );
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(
         _bodies(tester, 'page').single,
         rectMoreOrLessEquals(_from.expandToInclude(_beside)),
@@ -243,7 +242,7 @@ void main() {
         expect(_bodies(tester, 'page').single, rectMoreOrLessEquals(_beside));
       }
       for (var i = 0; i < 90; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       expect(_bodies(tester, 'bar').single, rectMoreOrLessEquals(_to));
       expect(_bodies(tester, 'page').single, rectMoreOrLessEquals(_beside));

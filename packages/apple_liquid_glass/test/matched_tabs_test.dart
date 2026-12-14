@@ -127,7 +127,7 @@ void main() {
       await pushed(tester);
       navigator.currentState!.pop();
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       flyingHome(tester);
       await tester.pumpAndSettle();
       expect(matched(tester, home).debugPresented, isNull);
@@ -140,10 +140,10 @@ void main() {
       final gesture = await tester.createGesture();
       await gesture.down(const Offset(10, 400));
       for (var i = 0; i < 10; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
         await gesture.moveBy(const Offset(15, 0));
       }
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       expect(
         matched(tester, home),
         paintsNothing,
@@ -151,7 +151,7 @@ void main() {
       );
       await gesture.up();
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       flyingHome(tester);
       await tester.pumpAndSettle();
       expect(find.byKey(next), findsNothing);

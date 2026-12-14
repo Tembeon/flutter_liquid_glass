@@ -157,7 +157,7 @@ Future<void> _pump(
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -735,7 +735,7 @@ void main() {
       await tester.pump();
       for (var i = 0; i < 60; i++) {
         expect(fieldRect(tester), rest, reason: '$i');
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       expect(search.isOpen, isTrue);
       expect(close().hitTestable(), findsNothing);
@@ -1097,7 +1097,7 @@ void main() {
     await tester.pump();
     var tallest = 0.0;
     for (var i = 0; i < 90; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       tallest = math.max(tallest, _glass(tester).height);
     }
     expect(tallest, bar.height);

@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 // The room an iPhone 16 Pro gives its bar: 402 points less 21 at each side.
 const double _phoneRoom = 360;
@@ -87,7 +86,7 @@ class _Probe() {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 120; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -157,7 +156,7 @@ Future<void> _scrollDown(
   WidgetTester tester, {
   required Offset from,
   double distance = 200,
-  Duration step = _frame,
+  Duration step = glassPumpStep,
   int each = 1,
   void Function()? after,
 }) async {
@@ -528,11 +527,11 @@ void main() {
     );
     final resting = tester.getRect(find.text('Tab 3')).width;
     final gesture = await tester.startGesture(_at(tester, 0));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     final built = probe.builds;
     for (var i = 0; i < 30; i++) {
       await gesture.moveBy(const Offset(6, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(probe.lens.lift, greaterThan(0.9));
     expect(probe.details!.body.value.glow, isNotNull);
@@ -550,10 +549,10 @@ void main() {
   ) async {
     await tester.pumpWidget(_app(_Controlled(onSelected: (_) {})));
     final gesture = await tester.startGesture(_at(tester, 0));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     for (var i = 0; i < 30; i++) {
       await gesture.moveBy(const Offset(6, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final bar = find.byWidgetPredicate(
       (w) =>

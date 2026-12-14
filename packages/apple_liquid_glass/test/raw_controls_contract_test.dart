@@ -3,7 +3,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 Widget _app(Widget child) => MediaQuery(
   data: const MediaQueryData(),
@@ -172,12 +171,12 @@ void main() {
     );
     final gesture = await tester.startGesture(_thumbStart(tester));
     await gesture.moveBy(const Offset(20, 0));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     final runs = look.runs;
     final moved = values.length;
     for (var i = 0; i < 20; i++) {
       await gesture.moveBy(const Offset(4, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(values.length - moved, greaterThanOrEqualTo(15));
     expect(look.runs, runs);

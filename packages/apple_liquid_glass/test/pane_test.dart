@@ -10,7 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/poses.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 const _within = Size(1000, 700);
 
@@ -317,7 +316,7 @@ void main() {
     );
     await tester.tap(find.text('present'));
     for (var i = 0; i < 90; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
 
     final pane = _at(tester, 'pane');

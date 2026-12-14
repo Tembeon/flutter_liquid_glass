@@ -6,7 +6,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 const _spring = Spring.response(0.4);
 
 class const _Notes({
@@ -97,7 +96,7 @@ double _left(WidgetTester tester, String note) =>
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 120; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -110,10 +109,10 @@ void main() {
     final pitch = b - _top(tester, 'a');
 
     withSpring(_spring, () => list.change(['a', 'x', 'b', 'c']));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(_top(tester, 'b'), closeTo(b, 1));
     for (var i = 0; i < 6; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(_top(tester, 'b'), greaterThan(b + 1));
     expect(_top(tester, 'b'), lessThan(b + pitch - 1));
@@ -128,10 +127,10 @@ void main() {
     final b = _top(tester, 'b');
     final pitch = b - _top(tester, 'a');
     withSpring(_spring, () => list.change(['a', 'x', 'b', 'c']));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     final start = tester.binding.clock.now();
     for (var i = 0; i < 6; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final t = tester.binding.clock.now().difference(start).inMicroseconds / 1e6;
     const omega = 2 * math.pi / 0.3;
@@ -146,8 +145,8 @@ void main() {
     final a = _top(tester, 'a');
     final b = _top(tester, 'b');
     withSpring(_spring, () => list.change(['a', 'x', 'b']));
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
+    await tester.pump(glassPumpStep);
     expect(_top(tester, 'x'), lessThan(b - 1));
     expect(_top(tester, 'x'), greaterThan(a - 1));
     await _settle(tester);
@@ -163,8 +162,8 @@ void main() {
     final b = _top(tester, 'b');
     final pitch = b - a;
     withSpring(_spring, () => list.change(['a', 'x', 'b']));
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
+    await tester.pump(glassPumpStep);
     expect(_top(tester, 'x'), lessThan(b - 1));
     expect(_top(tester, 'x'), greaterThan(a - 1));
     expect(_top(tester, 'b'), lessThan(b + pitch - 1));
@@ -190,7 +189,7 @@ void main() {
     final b = _top(tester, 'b');
     withSpring(_spring, () => list.change(['a', 'c']));
     for (var i = 0; i < 4; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(_top(tester, 'b'), closeTo(b, 0.5));
     RenderObject? box = tester.renderObject(find.byKey(const ValueKey('b')));
@@ -214,11 +213,11 @@ void main() {
     final c = _top(tester, 'c');
 
     withSpring(_spring, () => list.change(['a', 'c']));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(find.text('b'), findsOneWidget);
     expect(_top(tester, 'c'), closeTo(c, 1));
     for (var i = 0; i < 4; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(_top(tester, 'b'), closeTo(b, 0.5));
     expect(_top(tester, 'c'), lessThan(c - 1));
@@ -239,7 +238,7 @@ void main() {
     );
     for (var i = 0; i < 10; i++) {
       await gesture.moveBy(const Offset(-12, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(_left(tester, 'a'), lessThan(left - 80));
     await gesture.up();
@@ -369,8 +368,8 @@ void main() {
     await tester.pumpWidget(const _Notes(notes: ['a', 'b']));
     final list = tester.state<_NotesState>(find.byType(_Notes));
     withSpring(_spring, () => list.change(['a', 'x', 'b']));
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
+    await tester.pump(glassPumpStep);
     expect(paintIndex(tester, 'x'), lessThan(paintIndex(tester, 'a')));
     await _settle(tester);
     expect(paintIndex(tester, 'x'), greaterThan(paintIndex(tester, 'a')));
@@ -383,7 +382,7 @@ void main() {
     final list = tester.state<_NotesState>(find.byType(_Notes));
     withSpring(_spring, () => list.change(['a', 'b']));
     for (var i = 0; i < 4; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(alphaOf(tester, 'c'), lessThan(255));
     await _settle(tester);

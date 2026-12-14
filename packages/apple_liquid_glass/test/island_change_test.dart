@@ -5,7 +5,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 /// Islands in a row, each [_width] points per letter of its id and 44 tall,
 /// [gap] apart, in a container of [variant] with a spacing of 12; in a
@@ -121,7 +120,7 @@ double _progress(Spring spring, double t) =>
 
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -200,7 +199,7 @@ Future<void> _delays(
   await _add(tester, withGlassContainerAnimation, row: row, next: next);
   for (var i = 0; i < 8; i++) {
     undelayed.add(read());
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
   await _add(
     tester,
@@ -217,7 +216,7 @@ Future<void> _delays(
   await tester.pump(const Duration(milliseconds: 18));
   for (var i = 0; i < 8; i++) {
     expectNear(read(), undelayed[i], 'frame $i');
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -248,7 +247,7 @@ Future<void> _slideIn(
   expect(_frameOf(tester, 'gh').rect!.width, lessThan(_width));
   var swell = 1.0;
   for (var i = 1; i <= 40; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     if (i == 3) expect(_frameOf(tester, 'gh').opacity, lessThan(0.01));
     final frame = _frameOf(tester, 'ab');
     if (frame.scaleX > swell) swell = frame.scaleX;
@@ -322,7 +321,7 @@ void main() {
         shape: LiquidRoundedSuperellipse.capsule,
       )..react(0, box: _boxOf(tester, 'ab').size, anchor: Offset.zero);
       for (var i = 1; i <= 12; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
         final t = i * 0.016;
         final p = _progress(toolbar.spring, t);
         expect(
@@ -392,7 +391,7 @@ void main() {
     expect(coming.scaleX, greaterThan(1));
     var swell = 1.0;
     for (var i = 0; i < 30; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final frame = _frameOf(tester, 'ab');
       if (frame.scaleX > swell) swell = frame.scaleX;
     }
@@ -559,7 +558,7 @@ void main() {
       change();
     }, row: row);
     for (var i = 1; i <= 34; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final p = math.min<double>(1, i * 0.016 / 0.5);
       final frame = _frameOf(tester, 'cdef');
       expect(frame.opacity, moreOrLessEquals(p, epsilon: 1e-6), reason: '$i');
@@ -573,7 +572,7 @@ void main() {
     final start = _frameOf(tester, 'cdef').rect!;
     final box = _boxOf(tester, 'cdef');
     for (var i = 1; i <= 34; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final p = math.min<double>(1, i * 0.016 / 0.5);
       expect(
         _frameOf(tester, 'cdef').rect?.width ?? box.width,
@@ -657,7 +656,7 @@ void main() {
     expect(start.size, box.size);
     expect(start.left, lessThan(0));
     for (var i = 1; i <= 12; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final p = _progress(const Spring.response(0.5), i * 0.016);
       final frame = _frameOf(tester, 'cdef');
       expect(frame.opacity, 1);

@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 Widget _app(
   Widget child, {
@@ -25,7 +24,7 @@ Widget _app(
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 120; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -126,7 +125,7 @@ void main() {
     final gesture = await tester.startGesture(start);
     for (var i = 1; i <= 10; i++) {
       await gesture.moveTo(start + Offset(4.0 * i, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(
       haptics.played,
@@ -135,7 +134,7 @@ void main() {
     );
     for (var i = 11; i <= 14; i++) {
       await gesture.moveTo(start + Offset(4.0 * i, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(haptics.played, [MotionHaptic.lightImpact]);
     await gesture.up();
@@ -175,7 +174,7 @@ void main() {
       final gesture = await tester.startGesture(start);
       for (var i = 1; i <= 20; i++) {
         await gesture.moveTo(start - Offset(100.0 * i, 0));
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       final stretched = track!.value.rect!.width - 300;
       await gesture.up();

@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 Widget _app(Widget page) => MediaQuery(
   data: const MediaQueryData(
@@ -43,7 +42,7 @@ Future<void> _phone(WidgetTester tester) async {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -136,10 +135,10 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(const Key('share'))),
     );
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(states.value, {WidgetState.pressed});
     await gesture.up();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(states.value, isEmpty);
     await tester.pumpWidget(bar(selected: true));
     expect(states.value, {WidgetState.selected});
@@ -149,7 +148,7 @@ void main() {
     await _settle(tester);
     expect(() => states.addListener(() {}), returnsNormally);
     states.value = {WidgetState.hovered};
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(states.value, {WidgetState.hovered});
   });
 
@@ -185,7 +184,7 @@ void main() {
     expect(states.value, isEmpty);
     final gesture = await tester.startGesture(tester.getCenter(row));
     for (var i = 0; i < 10; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(states.value, {WidgetState.pressed});
     await gesture.up();
@@ -273,7 +272,7 @@ void main() {
     );
     expect(heard['Sort'], {WidgetState.selected});
     final gesture = await tester.startGesture(tester.getCenter(share));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(heard['Share'], {WidgetState.pressed});
     await gesture.up();
     await _settle(tester);

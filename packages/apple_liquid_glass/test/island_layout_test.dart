@@ -8,7 +8,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 const double _width = 20;
 
 /// Islands in a row, [_width] points per letter of their id and 44 tall, 8
@@ -141,7 +140,7 @@ double _progress(Spring spring, double t) =>
 
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -186,13 +185,13 @@ void main() {
       expect(after.left, moreOrLessEquals(before.left + 2 * _width + 8));
       if (spring == null) {
         expect(_drawnOf(tester, 'cdef'), after);
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
         expect(_frameOf(tester, 'cdef').rect, isNull);
         continue;
       }
       expect(_drawnOf(tester, 'cdef'), before, reason: '$slides, $spring');
       for (var i = 1; i <= 12; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
         final p = _progress(spring, i * 0.016);
         final drawn = _drawnOf(tester, 'cdef');
         expect(
@@ -303,7 +302,7 @@ void main() {
     for (var i = 1; i <= 10; i++) {
       scroll.jumpTo(i * 12.0);
       left.value = i * 6.0;
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(_frameOf(tester, 'b').rect, isNull, reason: 'frame $i');
       final moving = _drawnOf(tester, 'moving');
       expect(
@@ -368,7 +367,7 @@ void main() {
       final carried = _bodies(tester).single.rect!;
       expect(carried.left, moreOrLessEquals(before.left + 10));
       expect(carried.width, moreOrLessEquals(before.width));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await _frames(tester, 120);
     expect(_bodies(tester).single.rect!.left, moreOrLessEquals(140));
@@ -400,7 +399,7 @@ void main() {
       within(distance: 1e-6, from: Offset.zero),
     );
     count.value = 1;
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(find.text('cdef 1'), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('cdef')), findsNothing);
@@ -436,7 +435,7 @@ void main() {
     await tester.pump();
     var swell = 1.0;
     for (var i = 0; i < 40; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final scale = _frameOf(tester, 'ab').scaleX;
       if (scale > swell) swell = scale;
     }
@@ -463,7 +462,7 @@ void main() {
     while (find.byKey(const ValueKey('cdef')).evaluate().isNotEmpty) {
       expect(_boxOf(tester, 'cdef'), box, reason: 'frame $frames');
       last = _frameOf(tester, 'cdef').opacity;
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       frames++;
       expect(frames, lessThan(300));
     }
@@ -505,7 +504,7 @@ void main() {
       await tester.pump();
       var pushed = 0.0;
       for (var i = 0; i < 20; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
         final frame = _frameOf(tester, 'ab');
         final drawn = _drawnOf(tester, 'ab');
         final left = drawn.center.dx - drawn.width * frame.scaleX / 2;
@@ -562,7 +561,7 @@ void main() {
       if (i == 4) {
         withSpring(Spring.smooth, () => ids.value = ['cdef', 'ab']);
       }
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(_frameOf(tester, 'cdef').rect, isNull, reason: 'frame $i');
       if (i != 4) continue;
       final partner = _boxOf(tester, 'cdef');
@@ -612,7 +611,7 @@ void main() {
       });
       final frames = <(Rect?, Rect)>[];
       for (var i = 0; i < 16; i++) {
-        await tester.pump(i == 0 ? Duration.zero : _frame);
+        await tester.pump(i == 0 ? Duration.zero : glassPumpStep);
         final partner = _boxOf(tester, 'cdef');
         final box = _boxOf(tester, 'ab');
         final drawn = _frameOf(tester, 'ab').rect ?? Offset.zero & box.size;
@@ -715,7 +714,7 @@ void main() {
     expect(body(), stood);
     expect(_boxOf(tester, 'z'), z);
     for (var i = 0; i < 20; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(_frameOf(tester, 'z').rect, isNull, reason: 'frame $i');
       final now = body();
       expect(

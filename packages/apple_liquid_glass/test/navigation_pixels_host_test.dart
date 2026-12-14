@@ -4,6 +4,7 @@ library;
 import 'dart:typed_data';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,7 +23,7 @@ void _phone(WidgetTester tester) {
 
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -99,7 +100,7 @@ void main() {
     final gesture = await tester.startGesture(const Offset(200, 400));
     for (var i = 0; i < 20; i++) {
       await gesture.moveBy(const Offset(0, 12));
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     await _frames(tester, 30);
     final page = tester.getRect(find.byKey(_page));

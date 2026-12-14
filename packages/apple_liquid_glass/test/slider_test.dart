@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/kinesis/testing.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -10,7 +10,6 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 import 'glass_shown.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 Widget _app(
   Widget child, {
@@ -91,7 +90,7 @@ Widget _keyApp(Widget child, {TextDirection direction = TextDirection.ltr}) =>
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 120; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -141,7 +140,7 @@ void main() {
     );
     for (var i = 0; i < 10; i++) {
       await finger.moveBy(const Offset(15, 0));
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     await finger.up();
     await tester.pumpAndSettle();
@@ -175,16 +174,16 @@ void main() {
     );
     final finger = await tester.startGesture(thumb);
     await finger.moveBy(const Offset(15, 0));
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     await finger.moveBy(const Offset(15, 0));
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(value, inInclusiveRange(48.0, 56.0));
     await finger.moveBy(const Offset(200, 0));
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(value, moreOrLessEquals(60));
     await finger.up();
     for (var i = 0; i < 60; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(value, lessThanOrEqualTo(60));
   });
@@ -199,12 +198,12 @@ void main() {
     final gesture = await tester.startGesture(_thumbStart(tester));
     for (var i = 1; i <= 4; i++) {
       await gesture.moveBy(const Offset(6, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final built = probe.builds;
     for (var i = 5; i <= 20; i++) {
       await gesture.moveBy(const Offset(6, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(values, isNotEmpty);
     expect(values.last, greaterThan(0.2));
@@ -424,7 +423,7 @@ void main() {
     );
     var tallest = 0.0;
     for (var i = 0; i < 30; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       tallest = math.max(tallest, seen!.track.value.rect!.height);
     }
     expect(tallest, greaterThan(16.8));
@@ -434,7 +433,7 @@ void main() {
     );
     for (var i = 1; i <= 10; i++) {
       await gesture.moveTo(Offset(box.left + 75 + i * 9, box.center.dy));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(value, greaterThan(0.5));
     expect(value, lessThan(0.5 + 90 / 300 + 1e-6));
@@ -510,7 +509,7 @@ void main() {
     final gesture = await tester.startGesture(start);
     for (var i = 1; i <= 15; i++) {
       await gesture.moveBy(const Offset(-6, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await gesture.up();
     await _settle(tester);
@@ -530,7 +529,7 @@ void main() {
     final gesture = await tester.startGesture(_thumbStart(tester));
     for (var i = 1; i <= 20; i++) {
       await gesture.moveBy(const Offset(6, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await gesture.up();
     await _settle(tester);
@@ -552,7 +551,7 @@ void main() {
     final gesture = await tester.startGesture(_thumbStart(tester));
     for (var i = 1; i <= 10; i++) {
       await gesture.moveBy(const Offset(8, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await gesture.up();
     await _settle(tester);
@@ -570,7 +569,7 @@ void main() {
     final gesture = await tester.startGesture(_thumbStart(tester));
     for (var i = 1; i <= 5; i++) {
       await gesture.moveBy(const Offset(8, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final held = probe.fill!.value.rect!.width;
     await tester.pumpWidget(slider(1));
@@ -610,7 +609,7 @@ void main() {
     expect(findShown(LiquidGlassLayer), findsNothing);
     final gesture = await tester.startGesture(_thumbStart(tester));
     for (var i = 0; i < 6; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(findShown(LiquidGlassLayer), findsOneWidget);
     await gesture.up();
@@ -668,14 +667,14 @@ void main() {
       ),
     );
     await tester.pumpWidget(slider(0.2));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     final at = probe.thumb!.value.rect!.center.dx;
     await tester.pumpWidget(slider(0.8));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(probe.thumb!.value.rect!.center.dx, greaterThan(at + 100));
     final full = probe.thumb!.value.rect!.center.dx;
     await tester.pumpWidget(slider(0.8, max: 2));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(probe.thumb!.value.rect!.center.dx, lessThan(full - 100));
   });
 
@@ -695,7 +694,7 @@ void main() {
     final gesture = await tester.startGesture(_thumbStart(tester));
     for (var i = 1; i <= 6; i++) {
       await gesture.moveBy(const Offset(6, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(seen, containsAll([WidgetState.pressed, WidgetState.dragged]));
     await gesture.up();
@@ -907,7 +906,7 @@ void main() {
     );
     for (var i = 1; i <= 10; i++) {
       await gesture.moveBy(const Offset(8, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await gesture.up();
     await _settle(tester);
@@ -936,7 +935,7 @@ void main() {
       final gesture = await tester.startGesture(_thumbStart(tester));
       for (var i = 1; i <= 20; i++) {
         await gesture.moveBy(const Offset(20, 0));
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       await gesture.up();
       await _settle(tester);
@@ -968,7 +967,7 @@ void main() {
     );
     final gesture = await tester.startGesture(_thumbStart(tester));
     for (var i = 0; i < 10; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(probe.thumb!.value.lift, 0);
     await gesture.up();
@@ -997,7 +996,7 @@ void main() {
     final gesture = await tester.startGesture(_thumbStart(tester));
     for (var i = 1; i <= 10; i++) {
       await gesture.moveBy(const Offset(8, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await gesture.up();
     await _settle(tester);
@@ -1076,7 +1075,7 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(value, 0);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(value, closeTo(0.3, 1e-9));
     await _settle(tester);
     expect(motion.reportedValue, closeTo(0.3, 1e-9));

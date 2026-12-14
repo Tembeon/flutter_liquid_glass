@@ -8,11 +8,10 @@ import 'package:flutter_test/flutter_test.dart';
 // A controller follows the newest widget that takes it, a widget lets it go
 // only while it holds it, and its listeners move with it.
 
-const _frame = Duration(milliseconds: 16);
 
 Future<void> _run(WidgetTester tester, double seconds) async {
   for (var t = 0.0; t < seconds - 1e-9; t += 0.016) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -124,8 +123,8 @@ void main() {
     expect(controller.detent, GlassSheetDetent.medium);
     final first = tester.element(find.text('sheet 1'));
     Navigator.of(first).pop();
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
+    await tester.pump(glassPumpStep);
     expect(find.text('sheet 1'), findsOneWidget);
     _show(
       tester.element(find.text('present')),
@@ -133,7 +132,7 @@ void main() {
       'sheet 2',
       initialDetent: GlassSheetDetent.large,
     ).ignore();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(tester.takeException(), isNull);
     expect(controller.detent, GlassSheetDetent.large);
     await _run(tester, 1.5);
@@ -257,7 +256,7 @@ void main() {
     final gesture = await tester.startGesture(const Offset(100, 300));
     for (var moved = 0.0; moved < 500; moved += 20) {
       await gesture.moveBy(const Offset(0, 20));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await gesture.up();
     await _run(tester, 1);

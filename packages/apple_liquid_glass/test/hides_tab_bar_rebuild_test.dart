@@ -37,7 +37,7 @@ class const _Reader(final String name, final Map<String, List<double>> seen)
 
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
 }
 

@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 const _detail = Key('detail');
 
 void _phone(WidgetTester tester) {
@@ -17,7 +16,7 @@ void _phone(WidgetTester tester) {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -81,8 +80,8 @@ void main() {
     );
     pages.value = [_root, detail];
     await tester.pump();
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
+    await tester.pump(glassPumpStep);
     final moving = tester.getRect(find.byKey(_detail));
     expect(moving.left, greaterThan(0));
     expect(moving.left, lessThan(402));
@@ -122,7 +121,7 @@ void main() {
       ),
     ];
     await tester.pump();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     final early = tester.getRect(find.byKey(_detail));
     expect(early.width, lessThan(402));
     expect(early.width, greaterThan(card.width - 1));
@@ -180,7 +179,7 @@ void main() {
     await tester.pumpWidget(_app(pages));
     pages.value = [root, detail('First', const Color(0x4000FF00))];
     for (var i = 0; i < 10; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     const dim = Color(0x40FF0000);
     pages.value = [root, detail('Second', dim)];

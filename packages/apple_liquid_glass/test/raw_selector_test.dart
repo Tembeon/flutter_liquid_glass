@@ -1,9 +1,9 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 Widget _app(
   Widget child, {
@@ -25,7 +25,7 @@ Widget _app(
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -361,14 +361,14 @@ void main() {
     );
     for (var i = 0; i < 30; i++) {
       await gesture.moveBy(const Offset(1, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(details.lens.value.lift, greaterThan(GlassFrame.restingLift));
     final content = details.lensContent!.value;
     expect(content, isNotNull);
     details.lensContent!.value = shown;
     tester.renderObject(find.byType(RawGlassSelector)).markNeedsPaint();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(shown.painted, greaterThan(0));
     details.lensContent!.value = content;
     await gesture.up();
@@ -521,7 +521,7 @@ void main() {
       tester.getCenter(find.byKey(const ValueKey('item 2')).first),
     );
     for (var i = 0; i < 10; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(_boundaries(tester), 0);
     await gesture.up();
@@ -557,7 +557,7 @@ void main() {
       );
       for (var i = 0; i < 30; i++) {
         await gesture.moveBy(const Offset(1, 0));
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       expect(_boundaries(tester), lifted, reason: '$renderer');
       await gesture.up();
@@ -645,8 +645,8 @@ void main() {
     await _settle(tester);
     painted.clear();
     await tester.tap(find.byKey(const ValueKey('item 2')).first);
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
+    await tester.pump(glassPumpStep);
     expect(painted, contains('2 true'), reason: 'a momentary flash');
   });
 

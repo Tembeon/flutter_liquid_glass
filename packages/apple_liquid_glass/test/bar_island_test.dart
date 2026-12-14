@@ -6,7 +6,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 const _card = Key('card');
 const _container = Key('container');
 const _island = Rect.fromLTWH(40, 300, 120, 60);
@@ -162,7 +161,7 @@ void main() {
       ),
     );
     for (var i = 0; i < 30; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     return tester.state<_PageState>(find.byType(_Page));
   }
@@ -174,7 +173,7 @@ void main() {
     expect(_barGlass(tester).where((rect) => rect.overlaps(_island)), isEmpty);
     page.move(true);
     await tester.pump();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     final start = _barGlass(tester);
     expect(
       start.any((rect) => (rect.center - _island.center).distance < 20),
@@ -182,7 +181,7 @@ void main() {
       reason: 'the capsule starts where the island was: $start',
     );
     for (var i = 0; i < 6; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final mid = _barGlass(tester);
     expect(
@@ -194,7 +193,7 @@ void main() {
       reason: 'on its way up: $mid',
     );
     for (var i = 0; i < 90; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final rest = _barGlass(tester);
     expect(rest.every((rect) => rect.center.dy < 60), isTrue, reason: '$rest');
@@ -205,7 +204,7 @@ void main() {
     final page = await pump(tester, title: true);
     page.move(true);
     await tester.pump();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     final start = _barGlass(tester);
     expect(
       start.any((rect) => (rect.center - _island.center).distance < 20),
@@ -213,7 +212,7 @@ void main() {
       reason: 'the capsule starts where the island was: $start',
     );
     for (var i = 0; i < 90; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final rest = _barGlass(tester);
     expect(rest, hasLength(1), reason: '$rest');
@@ -221,7 +220,7 @@ void main() {
     expect(rest.single.width, greaterThan(300), reason: 'the room: $rest');
     page.move(false);
     await tester.pump();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(_barGlass(tester), isEmpty, reason: 'the glass flew out');
   });
 
@@ -235,7 +234,7 @@ void main() {
     await tester.pump();
     final path = <double>[];
     for (var i = 0; i < 90; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final glass = _barGlass(tester);
       expect(glass, hasLength(1), reason: 'frame $i: $glass');
       path.add(glass.single.center.dy);
@@ -259,11 +258,11 @@ void main() {
     final page = await pump(tester);
     page.move(true);
     for (var i = 0; i < 90; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     page.move(false);
     await tester.pump();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     final island = tester.renderObject<RenderMatched>(
       find.descendant(of: find.byKey(_card), matching: find.byType(Matched)),
     );
@@ -274,7 +273,7 @@ void main() {
         isEmpty,
         reason: 'frame $i: the glass flew out; the bar draws none of it',
       );
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final body = tester
         .widget<GlassSurface>(
@@ -294,7 +293,7 @@ void main() {
     );
     expect(_barGlass(tester), isEmpty);
     for (var i = 0; i < 120; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(tester.binding.hasScheduledFrame, isFalse, reason: 'it lands');
     expect(_barGlass(tester), isEmpty);
@@ -308,7 +307,7 @@ void main() {
       expect(_ghosts(tester), isEmpty);
       page.move(true);
       await tester.pump();
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final start = _barGlass(tester);
       expect(
         start.any((rect) => (rect.center - _island.center).distance < 20),
@@ -321,10 +320,10 @@ void main() {
           isEmpty,
           reason: 'frame $i: the capsule took the identity',
         );
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       for (var i = 0; i < 90; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       expect(_ghosts(tester), isEmpty);
     },
@@ -337,11 +336,11 @@ void main() {
       final page = await pump(tester, contained: true, deep: true);
       page.show(island: false, item: true);
       for (var i = 0; i < 90; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       page.show(island: true, item: true);
       for (var i = 0; i < 90; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       expect(
         _barGlass(tester).where((rect) => rect.center.dy < 60),
@@ -356,10 +355,10 @@ void main() {
           isEmpty,
           reason: 'frame $i: the capsule took the identity back',
         );
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       for (var i = 0; i < 120; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       expect(tester.binding.hasScheduledFrame, isFalse, reason: 'it lands');
     },

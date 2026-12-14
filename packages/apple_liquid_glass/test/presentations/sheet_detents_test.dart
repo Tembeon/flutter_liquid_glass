@@ -5,7 +5,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 const _contentKey = Key('content');
 
 void _phone(WidgetTester tester) {
@@ -29,7 +28,7 @@ void _tablet(WidgetTester tester, Size size) {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -128,9 +127,9 @@ void main() {
       selected: quarter,
       largestUndimmedDetent: controller.largestUndimmedDetent,
     );
-    await tester.pump(_frame);
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
+    await tester.pump(glassPumpStep);
+    await tester.pump(glassPumpStep);
     final moving = _sheet(tester).top;
     expect(moving, greaterThan(large.top + 1));
     await _settle(tester);
@@ -165,7 +164,7 @@ void main() {
     final gesture = await tester.startGesture(Offset(201, rest + 120));
     for (var i = 0; i < 10; i++) {
       await gesture.moveBy(const Offset(0, 12));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(_sheet(tester).top, greaterThan(rest + 60));
     await gesture.up();
@@ -321,7 +320,7 @@ void main() {
     final before = _sheet(tester);
     active = false;
     controller.invalidateDetents();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(tester.takeException(), isFlutterError);
     await _settle(tester);
     expect(_sheet(tester), before);

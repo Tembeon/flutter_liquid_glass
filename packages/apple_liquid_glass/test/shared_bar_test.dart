@@ -10,7 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'conformance/harness.dart' show globalRect;
 
-const _frame = Duration(milliseconds: 16);
 
 Widget _app(
   GlobalKey<NavigatorState> navigator,
@@ -56,7 +55,7 @@ Future<void> _phone(WidgetTester tester) async {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 120; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -311,7 +310,7 @@ void main() {
     );
     await tester.pump();
     for (var i = 0; i < 4; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(_navigationBar, findsOneWidget);
     expect(
@@ -370,7 +369,7 @@ void main() {
     Rect? plus;
     var frames = 0;
     for (; frames < 150 && next.evaluate().isNotEmpty; frames++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       if (next.evaluate().isEmpty) break;
       final left = tester.getRect(next).left;
       if (left.abs() < nearest) {
@@ -412,7 +411,7 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(tester.takeException(), isNull);
     await _settle(tester);
     expect(find.text('First'), findsNothing);
@@ -455,7 +454,7 @@ void main() {
     );
     await tester.pump();
     for (var i = 0; i < 4; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     // The page's progress is 1 - (x - 201) / 402; the bar stands that many
     // widths to the left.
@@ -473,7 +472,7 @@ void main() {
     );
     await tester.pump();
     for (var i = 0; i < 4; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(page('Next'), inExclusiveRange(201, 603));
     expect(x('share'), closeTo(364 + page('Next') - 201, 0.5));
@@ -486,7 +485,7 @@ void main() {
     navigator.currentState!.pop();
     await tester.pump();
     for (var i = 0; i < 4; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(page('Bare'), inExclusiveRange(201, 603));
     expect(x('plus'), closeTo(364 - (603 - page('Bare')), 0.5));
@@ -754,7 +753,7 @@ void main() {
     expect(find.text('Edit'), findsOneWidget);
     await tester.tap(find.text('Edit'));
     await tester.pump();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(find.text('Done'), findsOneWidget);
     expect(find.text('Edit'), findsOneWidget, reason: 'it is leaving');
     await _settle(tester);
@@ -786,7 +785,7 @@ void main() {
     );
     await tester.pump();
     for (var i = 0; i < 6; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(find.byIcon(share), findsOneWidget, reason: 'frame $i');
       expect(tester.getCenter(find.byIcon(share)), shareAt);
     }
@@ -824,7 +823,7 @@ void main() {
       );
       await tester.pump();
       for (var i = 0; i < 4; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       final shown = _barBodies(tester).where((opacity) => opacity > 0).length;
       await _settle(tester);
@@ -856,7 +855,7 @@ void main() {
       );
       await tester.pump();
       for (var i = 0; i < 4; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       final found = finder.evaluate().length;
       await _settle(tester);
@@ -963,10 +962,10 @@ void main() {
     final gesture = await tester.createGesture();
     await gesture.down(const Offset(10, 400));
     for (var i = 0; i < 10; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       await gesture.moveBy(const Offset(15, 0));
     }
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(
       tester.getCenter(find.byKey(const Key('a'))).dx,
       isNot(rest.dx),
@@ -1035,7 +1034,7 @@ void main() {
     addTearDown(() => debugOnRebuildDirtyWidget = null);
     for (var i = 0; i < 12; i++) {
       await gesture.moveBy(const Offset(15, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(rebuilt, isEmpty, reason: 'frame $i');
       expect(
         capsule().center.dx - items(),
@@ -1051,12 +1050,12 @@ void main() {
     // the page stays, and the glass slides home from where it leaned.
     for (var i = 0; i < 4; i++) {
       await gesture.moveBy(const Offset(-2, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final leaned = capsule();
     expect(leaned.center.dx, isNot(moreOrLessEquals(rest.center.dx)));
     await gesture.up();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(fromLean(leaned), lessThan(2), reason: 'the glass slides home');
     await _settle(tester);
     expect(find.text('Next'), findsOneWidget);
@@ -1066,11 +1065,11 @@ void main() {
     await fling.down(const Offset(10, 400));
     for (var i = 0; i < 12; i++) {
       await fling.moveBy(const Offset(15, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final flung = capsule();
     await fling.up();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(fromLean(flung), lessThan(2), reason: 'the pop starts at the lean');
     await _settle(tester);
     expect(find.text('Next'), findsNothing);
@@ -1116,13 +1115,13 @@ void main() {
     final gesture = await tester.startGesture(const Offset(200, 400));
     for (var i = 0; i < 8; i++) {
       await gesture.moveBy(const Offset(0, 8));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await tester.pump(const Duration(milliseconds: 300));
     final leaned = capsule();
     expect((leaned.center - rest.center).distance, greaterThan(0.5));
     await gesture.up();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(
       (capsule().center - leaned.center).distance,
       lessThan(0.2),
@@ -1161,7 +1160,7 @@ void main() {
       tester.getCenter(find.byKey(const Key('a'))),
     );
     for (var i = 0; i < 5; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final lifted = union();
     expect(lifted.width, greaterThan(rest.width + 1));
@@ -1206,7 +1205,7 @@ void main() {
     await tester.tap(find.byKey(const Key('more')));
     var frames = 0;
     while (true) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final shows = find.text('First').evaluate().isNotEmpty;
       expect(
         drawn(),
@@ -1290,7 +1289,7 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(glyph('b'), blue);
     await _settle(tester);
     expect(glyph('b'), blue);
@@ -1385,7 +1384,7 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(
       find.byKey(const Key('a')).evaluate().isNotEmpty ||
           find.byKey(const Key('b')).evaluate().isNotEmpty,
@@ -1455,7 +1454,7 @@ void main() {
     final gesture = await tester.createGesture();
     await gesture.down(const Offset(10, 400));
     for (var i = 0; i < 10; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       await gesture.moveBy(const Offset(25, 0));
     }
     await gesture.up();
@@ -1592,7 +1591,7 @@ void main() {
     );
     await tester.pump();
     for (var i = 0; i < 8; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final leaving = capsules();
     expect(leaving, hasLength(resting.length));
@@ -1608,7 +1607,7 @@ void main() {
 
     navigator.currentState!.pop();
     await tester.pump();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     final back = capsules();
     expect([for (final frame in back) frame.rect], resting);
     for (final frame in back) {

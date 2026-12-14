@@ -3,7 +3,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 Widget _app(
   TextEditingController search,
@@ -57,7 +56,7 @@ Future<void> _phone(WidgetTester tester) async {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -229,7 +228,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.byKey(const Key('field')));
     for (var i = 0; i < 6; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     final close = find.bySemanticsLabel('Close');
     expect(tester.getCenter(close).dx, closeTo(386 - 22, 1));
@@ -289,7 +288,7 @@ void main() {
     await tester.tap(find.byKey(const Key('field')));
     await tester.pump();
     for (var i = 0; i < 6; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(_lift(tester), greaterThan(10));
     expect(tester.getRect(item), rest);

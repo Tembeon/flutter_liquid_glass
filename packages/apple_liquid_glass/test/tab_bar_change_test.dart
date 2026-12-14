@@ -4,7 +4,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 class const _Tabs() extends StatefulWidget {
   @override
@@ -95,7 +94,7 @@ double _exp(double x) {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 120; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -117,7 +116,7 @@ void main() {
     await tester.pump();
     final xStart = _drawn(tester, 'x');
     for (var i = 0; i < 6; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final b1 = _drawn(tester, 'b');
     await _settle(tester);
@@ -130,7 +129,7 @@ void main() {
     withSpring(const Spring.response(0.8), () => tabs.change(['a', 'b', 'c']));
     await tester.pump();
     for (var i = 0; i < 6; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(_opacity(tester, 'x'), closeTo(1 - _critical(0.2, 0.096), 0.12));
   });

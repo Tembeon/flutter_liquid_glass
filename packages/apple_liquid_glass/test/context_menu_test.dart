@@ -67,7 +67,7 @@ void _phone(WidgetTester tester) {
 
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -229,7 +229,7 @@ void main() {
     final slides = <double>[];
     final opacities = <double>[];
     for (var i = 0; i < 120; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       final frame = _menuGlass(tester);
       if (frame == null) break;
       final rect = frame.rect!;
@@ -383,7 +383,7 @@ void main() {
     final rest = tester.getRect(find.byKey(_held));
     final gesture = await tester.startGesture(rest.center);
     for (var i = 0; i < 60; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       if (_menuGlass(tester) case final frame?) {
         expect(frame.opacity, 1);
       }
@@ -394,7 +394,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     final closing = <double>[];
     for (var i = 0; i < 120; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       final frame = _menuGlass(tester);
       if (frame == null) break;
       closing.add(frame.opacity);

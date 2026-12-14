@@ -663,7 +663,7 @@ void main() {
       await tester.pumpWidget(themed(to));
       seen.clear();
       for (var i = 0; i < 60; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       final reds = [for (final data in seen) data.primaryColor!.r];
       for (var i = 1; i < reds.length; i++) {
@@ -731,7 +731,7 @@ void main() {
       await tester.pumpWidget(app(data(const Color(0xFF000000))));
       await tester.pumpWidget(app(data(const Color(0xFFFFFFFF))));
       for (var i = 0; i < 6; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       expect(switches, greaterThan(3));
       final retarget = data(const Color(0xFF00FF00));
@@ -1042,7 +1042,7 @@ void main() {
       await tester.pumpWidget(themed(data(const Color(0xFFFFFFFF))));
       reds.clear();
       for (var i = 0; i < 60; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       expect(reds.where((red) => red > 0.1 && red < 0.9), isNotEmpty);
       for (var i = 1; i < reds.length; i++) {
@@ -1113,7 +1113,7 @@ void main() {
           ),
         ),
       );
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       expect(tester.takeException(), isNull);
       expect(find.text('Prominent'), findsOneWidget);
     });

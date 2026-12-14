@@ -4,12 +4,12 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/liquid/scroll_edge.dart';
 import 'package:apple_liquid_glass/src/surfaces/scroll_edge.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 Widget _app(
   Widget child, {
@@ -95,7 +95,7 @@ Widget _rows(ScrollController controller) => GlassContentScroll(
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 60; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -306,7 +306,7 @@ void main() {
     );
     await finger.moveBy(const Offset(0, -40));
     await finger.moveBy(const Offset(0, -60));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(top.presence.value, 1);
     await finger.up();
   });

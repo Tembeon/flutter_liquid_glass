@@ -7,6 +7,7 @@ library;
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -100,7 +101,7 @@ Future<(double, double)> _centers(
     _page(dpr, glass: glass, tint: 0.35, textAt: textAt),
   );
   for (var i = 0; i < 6; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
   final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(_key));
   final image = (await tester.runAsync(

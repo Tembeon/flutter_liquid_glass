@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -198,16 +199,16 @@ void main() {
     final center = tester.getCenter(find.byType(RawGlassWheel));
     await tester.flingFrom(center, const Offset(0, -80), 1500);
     for (var i = 0; i < 6; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(rows, isNotEmpty);
     expect(reports, isEmpty);
     final caught = await tester.startGesture(center);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     await caught.moveBy(const Offset(0, -20));
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     await caught.moveBy(const Offset(0, -60));
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(reports, isEmpty);
     await caught.up();
     await tester.pumpAndSettle();
@@ -221,7 +222,7 @@ void main() {
     final center = tester.getCenter(find.byType(RawGlassWheel));
     await tester.flingFrom(center, const Offset(0, -80), 1500);
     for (var i = 0; i < 6; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     final held = await tester.startGesture(center);
     await tester.pump(const Duration(seconds: 2));

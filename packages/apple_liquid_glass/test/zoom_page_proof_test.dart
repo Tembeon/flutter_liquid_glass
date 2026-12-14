@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
     show zoomSourceOf;
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -13,7 +14,6 @@ import 'package:liquid_glass_renderer/composer.dart';
 const _card = Key('card');
 const _home = Key('home');
 const _page = Key('page');
-const _frame = Duration(milliseconds: 16);
 
 Widget _app(
   GlobalKey<NavigatorState> navigator,
@@ -56,7 +56,7 @@ void _phone(WidgetTester tester) {
 
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -151,7 +151,7 @@ Future<_Worst> _cost(
   await tester.pumpWidget(
     _app(navigator, link, renderer: const LiquidGlassRenderer()),
   );
-  await tester.pump(_frame);
+  await tester.pump(glassPumpStep);
   final worst = _Worst()..listen();
   try {
     navigator.currentState!.push(route(zoom ? link : null));
@@ -230,7 +230,7 @@ void main() {
     final (dragBuilt, dragLaid) = await _work(tester, () async {
       for (var i = 0; i < 8; i++) {
         await gesture.moveBy(const Offset(0, 8));
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
     });
     expect(tester.getRect(find.byKey(_page)).width, lessThan(402));
@@ -261,7 +261,7 @@ void main() {
     await tester.pump();
     var lead = 0.0;
     for (var i = 0; i < 24; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final page = tester.getRect(find.byKey(_page));
       final container = _container(tester)!.outerRect;
       expect(page.topLeft, offsetMoreOrLessEquals(container.topLeft));
@@ -284,7 +284,7 @@ void main() {
     await tester.pump();
     var receded = false;
     for (var i = 0; i < 30; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final source = tester.getRect(find.byKey(_card).first);
       final look = tester.getRect(find.byKey(_card).last);
       final page = tester.getRect(find.byKey(_page));
@@ -309,7 +309,7 @@ void main() {
     navigator.currentState!.push(_plain(link));
     await tester.pump();
     for (var i = 0; i < 12; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(_labelled(tester, 'Detail'), 1, reason: 'frame $i');
       expect(_labelled(tester, 'Card'), 0, reason: 'frame $i');
     }
@@ -352,7 +352,7 @@ void main() {
     navigator.currentState!.push(_plain(link));
     await _frames(tester, 120);
     tester.view.physicalSize = const Size(874, 402) * 3;
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(
       tester.getRect(find.byKey(_page)),
       const Rect.fromLTWH(0, 0, 874, 402),
@@ -363,7 +363,7 @@ void main() {
     var last = Rect.zero;
     for (var i = 0; i < 90 && find.byKey(_page).evaluate().isNotEmpty; i++) {
       last = tester.getRect(find.byKey(_page));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(find.byKey(_page), findsNothing);
     final card = tester.getRect(find.byKey(_card));

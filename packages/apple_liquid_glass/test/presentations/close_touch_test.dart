@@ -5,12 +5,11 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 const _size = Size(402, 874);
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 150; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -39,7 +38,7 @@ final _cases = [
       tester.getCenter(find.byKey(const Key('held'))),
     );
     for (var i = 0; i < 60; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await finger.up();
   }, _tapOutside),
@@ -161,7 +160,7 @@ void main() {
         expect(find.text('Content'), findsOneWidget);
         await kase.close(tester, page);
         for (var e = 0; e < ms; e += 16) {
-          await tester.pump(_frame);
+          await tester.pump(glassPumpStep);
         }
         await tester.tapAt(tester.getCenter(find.byKey(const Key('below'))));
         await _settle(tester);

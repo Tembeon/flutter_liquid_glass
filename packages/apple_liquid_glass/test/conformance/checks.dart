@@ -1662,8 +1662,8 @@ Future<void> _inertClosing(WidgetTester tester, Entry entry) async {
 
 Future<void> _startClosing(WidgetTester tester) async {
   await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-  await tester.pump(const Duration(milliseconds: 16));
-  await tester.pump(const Duration(milliseconds: 16));
+  await tester.pump(glassPumpStep);
+  await tester.pump(glassPumpStep);
 }
 
 Future<void> _motionClock(WidgetTester tester, Entry entry) async {

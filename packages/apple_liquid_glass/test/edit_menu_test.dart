@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 /// Android's toolbar as the package drives it: what it shows, where, and
 /// whether it is up.
@@ -65,7 +64,7 @@ _FakeAndroidMenu _fakeAndroidMenu() {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 30; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 

@@ -157,7 +157,7 @@ void main() {
 
 Future<void> _rest(WidgetTester tester) async {
   for (var i = 0; i < 120; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
 }
 

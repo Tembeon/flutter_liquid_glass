@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'conformance/harness.dart' show globalRect;
 
-const _frame = Duration(milliseconds: 16);
 const _red = Color(0xFFFF3B30);
 
 Widget _app(Widget page) => MediaQuery(
@@ -100,7 +99,7 @@ Future<ValueNotifier<_Look>> _show(WidgetTester tester, _Look first) async {
   addTearDown(look.dispose);
   await tester.pumpWidget(_app(_Page(look)));
   for (var i = 0; i < 60; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
   return look;
 }
@@ -114,7 +113,7 @@ void main() {
       badge: const SizedBox.square(key: Key('badge'), dimension: 18),
       onPressed: look.value.onPressed,
     );
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(find.byKey(const Key('badge')), findsOneWidget);
   });
 
@@ -124,14 +123,14 @@ void main() {
     final look = await _show(tester, _Look(onPressed: () {}));
     expect(_capsule, findsNothing);
     look.value = _Look(selected: true, tint: _red, onPressed: () {});
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     final capsule = tester.widget<DecoratedBox>(_capsule);
     expect(
       (capsule.decoration as ShapeDecoration).color?.toARGB32(),
       _red.toARGB32(),
     );
     look.value = _Look(tint: _red, onPressed: () {});
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(_capsule, findsNothing);
     final glyph = IconTheme.of(tester.element(find.byKey(const Key('item'))));
     expect(glyph.color?.toARGB32(), _red.toARGB32());
@@ -143,10 +142,10 @@ void main() {
     final log = <String>[];
     final look = await _show(tester, _Look(onPressed: () => log.add('old')));
     look.value = _Look(onPressed: () => log.add('new'));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await tester.tap(find.byKey(const Key('item')));
     for (var i = 0; i < 30; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(log, ['new']);
   });
@@ -156,7 +155,7 @@ void main() {
     final look = await _show(tester, const _Look(custom: Color(0xFF34C759)));
     final before = tester.getRect(find.byKey(const Key('custom')));
     look.value = const _Look(custom: _red);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     final box = find.descendant(
       of: find.byKey(const Key('custom')),
       matching: find.byType(ColoredBox),
@@ -180,7 +179,7 @@ void main() {
           ),
         ),
       );
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       unawaited(
         tester
             .state<NavigatorState>(find.byType(Navigator))
@@ -192,7 +191,7 @@ void main() {
       );
       final rects = <Rect>[];
       for (var i = 0; i < 40; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
         rects.add(tester.getRect(find.text('Second').first));
       }
       await tester.pumpWidget(const SizedBox());
@@ -222,7 +221,7 @@ void main() {
     look.value = const _Look(custom: green, added: true);
     final flown = <double>[];
     for (var i = 0; i < 20; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final painted = tester.getRect(find.byKey(const Key('custom'))).center;
       final read = globalRect(
         tester,

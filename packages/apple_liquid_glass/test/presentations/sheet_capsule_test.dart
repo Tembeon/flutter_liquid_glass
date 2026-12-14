@@ -5,7 +5,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 const _contentKey = Key('content');
 const _capsule = GlassSheetDetent.height(70);
 
@@ -20,7 +19,7 @@ void _phone(WidgetTester tester, {double bottom = 34, double gestures = 0}) {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -179,7 +178,7 @@ void main() {
     GlassSheet.of(page).animateTo(_capsule);
     var moved = 0;
     for (var i = 0; i < 60; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final shift = _barShift(tester);
       if (shift != 0) moved++;
       expect(heard ?? 0, moreOrLessEquals(shift, epsilon: 1e-9), reason: '$i');

@@ -10,7 +10,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 final _barMenuOpens = Duration(
   microseconds:
@@ -20,7 +19,7 @@ final _barMenuOpens = Duration(
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -295,7 +294,7 @@ void main() {
     await tester.tapAt(tester.getCenter(find.byKey(const Key('menu'))));
     await tester.pump();
     await tester.pump(_barMenuOpens);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     final copy = find.byKey(const Key('plain')).evaluate().where(_inMenu);
     expect(copy, hasLength(1));
     final near = (copy.single.renderObject! as RenderBox).localToGlobal(
@@ -343,7 +342,7 @@ void main() {
     Rect? menu;
     var opacity = 0.0;
     for (var i = 0; i < 40; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final panels = [
         for (final element in find.byType(GlassSurface).evaluate())
           if (_inMenu(element) &&
@@ -379,7 +378,7 @@ void main() {
     await tester.pump();
     await tester.pump(_barMenuOpens);
     for (var i = 0; i < 4; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final copy = find.byKey(const Key('plain')).evaluate().where(_inMenu);
     final box = copy.single.renderObject! as RenderBox;
@@ -517,7 +516,7 @@ void main() {
       await _settle(tester);
       await tester.tapAt(const Offset(40, 500));
       for (var i = 0; i < 20; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       expect(find.text('Other'), findsOneWidget);
     }
@@ -545,7 +544,7 @@ void main() {
     ) async {
       await closing(tester);
       for (var i = 0; i < 25; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       expect(find.text('Other'), findsNothing);
       expect(_capsules(tester), [1]);

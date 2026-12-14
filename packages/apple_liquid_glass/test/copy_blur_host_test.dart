@@ -7,6 +7,7 @@
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -112,7 +113,7 @@ Future<Uint8List> _scrolled(WidgetTester tester, {bool turned = false}) async {
   // the band's mask is whole.
   controller.jumpTo(316);
   for (var i = 0; i < 60; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
   final transition = tester.getRect(find.byKey(_transition));
   expect(transition.top, greaterThan(12));

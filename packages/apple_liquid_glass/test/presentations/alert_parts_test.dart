@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support.dart' show focusedLabel;
 
-const _frame = Duration(milliseconds: 16);
 
 Widget _app(
   GlobalKey<NavigatorState> navigator, {
@@ -37,7 +36,7 @@ Future<void> _phone(WidgetTester tester) async {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 60; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -218,9 +217,9 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.text('One')),
     );
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await gesture.moveTo(tester.getCenter(find.text('Two')));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await gesture.up();
     await _settle(tester);
     expect(chosen, ['Two']);
@@ -431,7 +430,7 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.text('OK')),
     );
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(
       capsule,
       paints..rrect(color: const Color(0xFF0000AA).withValues(alpha: 0.4)),

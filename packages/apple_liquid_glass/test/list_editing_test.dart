@@ -6,7 +6,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 Widget _app(Widget child) => MediaQuery(
   data: const MediaQueryData(devicePixelRatio: 3),
@@ -23,7 +22,7 @@ Widget _app(Widget child) => MediaQuery(
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 60; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -308,7 +307,7 @@ void main() {
     await tester.pumpWidget(list(editing: true));
     final start = tester.binding.clock.now();
     for (var i = 0; i < 6; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final t = tester.binding.clock.now().difference(start).inMicroseconds / 1e6;
     const omega = 2 * math.pi / 0.3;
@@ -321,7 +320,7 @@ void main() {
     expect(_markBox(tester, 0).left - row.left, moreOrLessEquals(19.17));
     await tester.pumpWidget(list(editing: false));
     for (var i = 0; i < 6; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(text(), greaterThan(21));
     expect(text(), lessThan(59));

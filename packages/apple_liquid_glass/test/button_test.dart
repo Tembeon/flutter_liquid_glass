@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -6,7 +7,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 Widget _app(
   GlassRenderer renderer,
@@ -124,13 +124,13 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.byType(RawGlassButton)),
       );
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(probe.states, contains(WidgetState.pressed));
       final pressed = probe.builds;
       expect(pressed, 2);
       final scales = <double>[];
       for (var i = 0; i < 12; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
         scales.add(probe.body!.value.scaleX);
       }
       expect(scales.last, greaterThan(1.01));
@@ -138,11 +138,11 @@ void main() {
       expect(probe.builds, pressed);
 
       await gesture.up();
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(presses, 1);
       expect(probe.builds, pressed + 1);
       for (var i = 0; i < 90; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       expect(probe.body!.value, const GlassFrame());
       expect(probe.builds, pressed + 1);
@@ -156,7 +156,7 @@ void main() {
         tester.getCenter(find.byType(RawGlassButton)),
       );
       for (var i = 0; i < 12; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       await again.up();
       await tester.pumpAndSettle();
@@ -183,7 +183,7 @@ void main() {
       tester.getCenter(find.byType(RawGlassButton)),
     );
     for (var i = 0; i < 8; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final builds = probe.builds;
     final before = probe.body!.value.scaleX;
@@ -192,7 +192,7 @@ void main() {
     await tester.pumpWidget(button(const LiquidGlassRenderer()));
     expect(probe.builds, builds);
     expect(find.byType(LiquidGlass), findsOneWidget);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(probe.body!.value.scaleX, greaterThanOrEqualTo(before));
     expect(
       tester.widget<LiquidGlass>(find.byType(LiquidGlass)).frame!.value.glow,
@@ -200,7 +200,7 @@ void main() {
     );
 
     await gesture.up();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(presses, 1);
     expect(labels.toSet(), {0});
     await tester.pumpAndSettle();
@@ -230,20 +230,20 @@ void main() {
     final center = tester.getCenter(find.byType(GlassButton));
     final away = center + const Offset(0, 200);
     final finger = await tester.startGesture(center);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await finger.moveTo(away);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await finger.moveTo(center);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await finger.moveTo(away);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await finger.up();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(presses, 0);
     final cancelled = await tester.startGesture(center);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await cancelled.cancel();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(presses, 0);
     expect(pressed.where((p) => p).length, 3);
     expect(pressed.last, isFalse);
@@ -270,7 +270,7 @@ void main() {
     final finger = await tester.startGesture(
       tester.getCenter(find.byType(GlassButton)),
     );
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await finger.up();
     await tester.pumpAndSettle();
     expect(
@@ -336,19 +336,19 @@ void main() {
     );
     final center = tester.getCenter(find.byType(RawGlassButton));
     final gesture = await tester.startGesture(center);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await gesture.moveTo(center + const Offset(0, 50));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await gesture.up();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(presses, 1);
 
     final far = await tester.startGesture(center);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await far.moveTo(center + const Offset(0, 22 + 71));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await far.up();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(presses, 1);
     await tester.pumpAndSettle();
   });
@@ -381,7 +381,7 @@ void main() {
     final center = tester.getCenter(find.byType(RawGlassButton));
     final tap = await tester.startGesture(center);
     for (var i = 0; i < 5; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(probe.body!.value.scaleX, greaterThan(1.01));
     await tap.up();
@@ -390,12 +390,12 @@ void main() {
 
     final swipe = await tester.startGesture(center);
     for (var i = 0; i < 5; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(probe.body!.value.scaleX, greaterThan(1.01));
     for (var i = 1; i <= 6; i++) {
       await swipe.moveTo(center - Offset(0, 12.0 * i));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await swipe.up();
     await tester.pumpAndSettle();
@@ -535,7 +535,7 @@ void main() {
     );
     expect(probe.states, {WidgetState.disabled});
     await tester.tap(find.byType(RawGlassButton));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(probe.body!.value, const GlassFrame());
     expect(probe.builds, 1);
   });
@@ -576,7 +576,7 @@ void main() {
         tester.getCenter(find.byType(RawGlassButton)),
       );
       for (var i = 0; i < 12; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       expect(probe.body!.value.scaleX, 1);
       expect(probe.body!.value.glow, isNotNull);
@@ -698,7 +698,7 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.byType(GlassButton)),
       );
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(labelColor(tester), isSameColorAs(const Color(0xFFFF0000)));
       await gesture.up();
       await tester.pumpAndSettle();
@@ -737,7 +737,7 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byType(GlassButton)),
     );
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await tester.pumpWidget(button(null));
     expect(tester.takeException(), isNull);
     await gesture.up();

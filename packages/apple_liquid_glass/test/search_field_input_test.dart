@@ -11,7 +11,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'conformance/harness.dart' show globalRect;
 import 'presentations/support.dart' show focusedLabel, perform;
 
-const _frame = Duration(milliseconds: 16);
 
 Widget _app(Widget child) => GlassTestScope(
   child: WidgetsApp(
@@ -26,7 +25,7 @@ Widget _app(Widget child) => GlassTestScope(
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 30; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 

@@ -5,7 +5,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 const _home = Key('home');
 const _page = Key('page');
 
@@ -55,7 +54,7 @@ extension on RenderMatched {
 
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -81,7 +80,7 @@ void main() {
     navigator.currentState!.push(_route());
     await tester.pump();
     for (var i = 0; i < 20; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(_matched(tester, _page).debugPresented, isNull);
       expect(_matched(tester, _page).opacity, 1, reason: 'push $i');
       expect(_matched(tester, _home).opacity, 1, reason: 'push $i');
@@ -92,7 +91,7 @@ void main() {
     navigator.currentState!.pop();
     await tester.pump();
     for (var i = 0; i < 20; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       if (find.byKey(_page, skipOffstage: false).evaluate().isEmpty) break;
       expect(_matched(tester, _home).debugPresented, isNull);
       expect(_matched(tester, _home).opacity, 1, reason: 'pop $i');

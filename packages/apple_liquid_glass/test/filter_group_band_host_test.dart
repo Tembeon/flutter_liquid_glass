@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
@@ -144,14 +145,14 @@ Future<(Uint8List, bool)> _draw(
   await tester.pump();
   controller.jumpTo(200);
   for (var i = 0; i < 60; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
   final band = tester.layers.whereType<LiquidGlassBackdropFilterLayer>().single;
   if (held) {
     // A read that stood still long enough reads an image.
     for (var i = 0; i < 600 && band.debugImageCopy == null; i++) {
       tester.binding.scheduleFrame();
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(band.debugImageCopy, isNotNull);
   }

@@ -53,7 +53,7 @@ Future<void> _rest(WidgetTester tester) async {
 
 Future<void> _wait(WidgetTester tester, int milliseconds) async {
   for (var t = 0; t < milliseconds; t += 16) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
 }
 

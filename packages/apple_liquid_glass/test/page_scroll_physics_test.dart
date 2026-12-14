@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -24,7 +25,7 @@ Widget _pages(PageController controller) => Directionality(
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 60; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -34,7 +35,7 @@ Future<void> _heldDrag(WidgetTester tester, double dx) async {
   const steps = 20;
   for (var i = 0; i < steps; i++) {
     await gesture.moveBy(Offset(dx / steps, 0));
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
   await tester.pump(const Duration(milliseconds: 200));
   await gesture.up();
@@ -108,7 +109,7 @@ void main() {
     final gesture = await tester.startGesture(const Offset(201, 437));
     for (var i = 0; i < 15; i++) {
       await gesture.moveBy(const Offset(10, 0));
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(controller.position.pixels, inExclusiveRange(-100, -30));
     await gesture.up();

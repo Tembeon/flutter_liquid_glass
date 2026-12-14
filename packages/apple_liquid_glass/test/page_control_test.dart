@@ -1,5 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/kinesis/testing.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
@@ -224,7 +224,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     for (var i = 0; i < 4; i++) {
       await finger.moveBy(const Offset(-5, 0));
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     await finger.up();
     await tester.pump();
@@ -878,12 +878,12 @@ void main() {
     final box = tester.getRect(find.byType(RawGlassPageControl));
     await tester.tapAt(box.centerRight - const Offset(6, 0));
     for (var i = 0; i < 60; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(pose!.page, 2);
     set(() => page = 3);
     for (var i = 0; i < 60; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(pose!.page, 3);
   });
@@ -932,7 +932,7 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(page, 2);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(page, 3);
     expect(motion.page, 3);
   });

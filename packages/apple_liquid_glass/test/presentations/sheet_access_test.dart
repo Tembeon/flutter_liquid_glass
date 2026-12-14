@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' show SemanticsAction, SemanticsRole;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -116,10 +117,10 @@ void main() {
     final sheet = await open(tester);
     final pull = await tester.startGesture(tester.getCenter(grabber()));
     for (var i = 0; i < 3; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       await pull.moveBy(const Offset(0, 5));
     }
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     await pull.up();
     await settle(tester);
     expect(sheet.changes, isEmpty, reason: 'a 15 point pull, past 12');

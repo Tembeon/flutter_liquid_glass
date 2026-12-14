@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -59,7 +60,7 @@ void _phone(WidgetTester tester) {
 
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -146,7 +147,7 @@ void _cases() {
     final gesture = await tester.startGesture(const Offset(200, 400));
     for (var i = 0; i < 8; i++) {
       await gesture.moveBy(const Offset(0, 8));
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(_drawn(tester).width, lessThan(402));
     await tester.pump(const Duration(milliseconds: 300));
@@ -191,7 +192,7 @@ void _cases() {
     final gesture = await tester.startGesture(const Offset(200, 400));
     for (var i = 0; i < 8; i++) {
       await gesture.moveBy(const Offset(0, 8));
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(_drawn(tester), _screen);
     await gesture.up();
@@ -302,7 +303,7 @@ void _cases() {
     final gesture = await tester.startGesture(const Offset(200, 400));
     for (var i = 0; i < 12; i++) {
       await gesture.moveBy(const Offset(0, 10));
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(_drawn(tester).width, lessThan(395));
     await gesture.up();

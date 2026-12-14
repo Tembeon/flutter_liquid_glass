@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 Widget _app(Widget child, {BorderRadius? corners}) => MediaQuery(
   data: MediaQueryData(
@@ -71,7 +70,7 @@ RenderGlassScrollIndicator _indicator(WidgetTester tester) =>
 
 Future<void> _wait(WidgetTester tester, double seconds) async {
   for (var left = seconds; left > 1e-9; left -= 0.016) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -79,7 +78,7 @@ Future<TestGesture> _scroll(WidgetTester tester, double by) async {
   final gesture = await tester.startGesture(const Offset(200, 500));
   for (var i = 0; i < 10; i++) {
     await gesture.moveBy(Offset(0, -by / 10));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
   return gesture;
 }
@@ -105,7 +104,7 @@ void main() {
     expect(indicator.motion.opacity, greaterThan(0));
     await _wait(tester, 0.5);
     await gesture.up();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(indicator.motion.opacity, 1);
     expect(indicator, paints..rrect());
 
@@ -135,7 +134,7 @@ void main() {
     expect(indicator.motion.isExpanded, isFalse);
     for (var i = 0; i < 6; i++) {
       await pan.moveBy(const Offset(0, -10), timeStamp: now());
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(controller.offset, inInclusiveRange(30, 60));
     expect(indicator.motion.isExpanded, isFalse);
@@ -157,7 +156,7 @@ void main() {
 
     for (var i = 0; i < 5; i++) {
       await grab.moveBy(const Offset(0, 10), timeStamp: now());
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(indicator.thumb!.top - thumb.top, closeTo(50, 0.01));
     expect(controller.offset - from, closeTo(50 * indicator.scrubRatio, 0.01));
@@ -242,7 +241,7 @@ void main() {
     final before = indicator.thumb!.top;
     for (var i = 0; i < 5; i++) {
       await gesture.moveBy(const Offset(0, -10));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     debugOnRebuildDirtyWidget = null;
     expect(indicator.thumb!.top, greaterThan(before));
@@ -323,7 +322,7 @@ void main() {
     });
 
     await tester.drag(find.byKey(const Key('left')), const Offset(0, -200));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(indicators.first.motion.opacity, greaterThan(0));
     expect(indicators.last.motion.opacity, 0);
     expect(indicators.first.thumb!.top, greaterThan(65));
@@ -422,7 +421,7 @@ void main() {
     expect(presence().value, 0);
     for (var i = 0; i < 10; i++) {
       await gesture.moveBy(const Offset(0, -20));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await _wait(tester, 0.5);
     expect(presence().value, 1);

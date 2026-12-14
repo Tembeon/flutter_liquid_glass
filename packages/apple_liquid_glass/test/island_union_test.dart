@@ -15,7 +15,6 @@ import 'package:liquid_glass_renderer/src/rendering/liquid_glass.dart'
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_blend_group.dart'
     show RenderLiquidGlassBlendGroup;
 
-const _frame = Duration(milliseconds: 16);
 const double _item = 44;
 const double _height = 48;
 
@@ -218,7 +217,7 @@ Offset _origin(WidgetTester tester) =>
 
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -369,7 +368,7 @@ void main() {
     expect(gathering, hasLength(1));
     expect(gathering.single.gatheredShapes, isNot(contains(kept)));
     for (var i = 0; i < 8; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(layers(), 1);
       expect(gathering.single.gatheredShapes, contains(shape));
       expect(gathering.single.gatheredShapes, isNot(contains(kept)));
@@ -400,7 +399,7 @@ void main() {
     for (var frame = 0; frame < 12; frame++) {
       expect(_unions(tester), hasLength(2), reason: 'frame $frame');
       expect(_unions(tester).last.blur, 0, reason: 'frame $frame');
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await tester.pumpAndSettle();
     _bar(tester).show(const [
@@ -411,7 +410,7 @@ void main() {
       for (final union in _unions(tester)) {
         expect(union.blur, 0, reason: 'frame $frame');
       }
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
   });
 
@@ -481,7 +480,7 @@ void main() {
     for (final id in ['y', 'z']) {
       expect(_own(tester, id)?.opacity ?? 0, lessThan(0.01), reason: id);
     }
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     final y = _content(tester, 'y');
     expect(y.width, moreOrLessEquals(_item / 5));
     expect(y.height, moreOrLessEquals(_height / 5));
@@ -504,7 +503,7 @@ void main() {
     var shownAt = double.nan;
     var blurred = 0.0;
     for (var i = 2; i < 50; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final [a, b] = _unions(tester);
       if (a.scaleX > widest) widest = a.scaleX;
       final left = a.rect!.center.dx - a.rect!.width * a.scaleX / 2;
@@ -558,7 +557,7 @@ void main() {
         ]),
       );
       await tester.pump();
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final born = _unions(tester).last;
       if (index > 0) {
         expect(born.opacity, 1, reason: '$index');
@@ -605,7 +604,7 @@ void main() {
     expect(GlassIsland.debugSnapshots, snapshots + 2);
     var widest = 1.0;
     for (var i = 0; i < 12; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(_ghosts(tester), isEmpty);
       final unions = _unions(tester);
       expect(unions, hasLength(2));
@@ -648,7 +647,7 @@ void main() {
       await tester.pump();
       final opacities = <double>[];
       for (var i = 0; i < 12; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
         opacities.addAll(_memberContents(tester));
       }
       return opacities;
@@ -753,7 +752,7 @@ void main() {
         ]),
       );
       await tester.pump();
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final bodies = _unions(tester);
       expect(bodies, hasLength(3), reason: 'slides: $slides');
       final born = bodies.firstWhere(
@@ -768,7 +767,7 @@ void main() {
       var neighbour = 1.0;
       var shown = false;
       for (var i = 0; i < 30; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
         final frames = _unions(tester);
         if (frames.first.scaleX > neighbour) neighbour = frames.first.scaleX;
         final last = frames.where((body) => body.opacity > 0.9).lastOrNull;
@@ -817,7 +816,7 @@ void main() {
         ),
       );
       await tester.pump();
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final z = _content(tester, 'z');
       final (opacity, blur) = _drawnContent(tester, 'z');
       if (cuts) {
@@ -953,7 +952,7 @@ void main() {
     expect(_unions(tester).single.tint, _blue);
     final spring = GlassContainerVariant.standard.spring;
     for (var i = 1; i <= 12; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final p = _progress(spring, i * 0.016).clamp(0.0, 1.0);
       final expected = Color.lerp(_blue, _red, p)!;
       final tint = _unions(tester).single.tint!;

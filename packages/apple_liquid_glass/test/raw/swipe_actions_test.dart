@@ -1,11 +1,10 @@
-import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 const _width = 400.0;
 const _actionWidth = 80.0;
 
@@ -51,7 +50,7 @@ Widget _app(
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 120; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -145,12 +144,12 @@ void main() {
     );
     for (final step in const [-60.0, -60.0, -60.0, -60.0, -60.0, -60.0]) {
       await finger.moveBy(Offset(step, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(haptics.played, [MotionHaptic.lightImpact]);
     for (var i = 0; i < 3; i++) {
       await finger.moveBy(const Offset(60, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(haptics.played, [
       MotionHaptic.lightImpact,

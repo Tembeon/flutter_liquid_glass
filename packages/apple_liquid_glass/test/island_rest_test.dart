@@ -14,7 +14,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 Widget _app(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
@@ -186,7 +185,7 @@ void main() {
     addTearDown(scroll.dispose);
     await tester.pumpWidget(_toolbar(scroll));
     await tester.pumpAndSettle();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     for (final scrolls in [false, true]) {
       debugIslandRecords = 0;
       debugIslandPlaceReads = 0;
@@ -196,7 +195,7 @@ void main() {
         } else {
           tester.binding.scheduleFrame();
         }
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       expect(debugIslandRecords, 0, reason: 'scrolls: $scrolls');
       expect(debugIslandPlaceReads, 4 * 5, reason: 'scrolls: $scrolls');
@@ -229,10 +228,10 @@ void main() {
       ),
     );
     layout.value = (left: 40, width: 200, ids: const []);
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
+    await tester.pump(glassPumpStep);
     layout.value = (left: 40, width: 200, ids: const ['a']);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     final drawn = GlassContainer.debugDrawn(
       tester.element(find.byType(GlassContainer)),
     );
@@ -258,7 +257,7 @@ void main() {
           final after = _boxOf(tester, 'a');
           expect(after.left, before.left + 48);
           expect(_drawnOf(tester, 'a'), before);
-          await tester.pump(_frame);
+          await tester.pump(glassPumpStep);
           expect(_drawnOf(tester, 'a').left, greaterThan(before.left));
           expect(_drawnOf(tester, 'a').left, lessThan(after.left));
         },
@@ -293,7 +292,7 @@ void main() {
           final drawn = <Rect>[];
           for (var i = 0; i < 6; i++) {
             drawn.add(_drawnOf(tester, 'y'));
-            await tester.pump(_frame);
+            await tester.pump(glassPumpStep);
           }
           return drawn;
         }
@@ -335,15 +334,15 @@ void main() {
           await tester.pump();
           if (jumps) {
             scroll.jumpTo(100);
-            await tester.pump(_frame);
-            await tester.pump(_frame);
+            await tester.pump(glassPumpStep);
+            await tester.pump(glassPumpStep);
           }
           withGlassContainerAnimation(() => below.value = true);
           await tester.pump();
           final drawn = <Rect>[];
           for (var i = 0; i < 6; i++) {
             drawn.add(_drawnOf(tester, 'y'));
-            await tester.pump(_frame);
+            await tester.pump(glassPumpStep);
           }
           return drawn;
         }
@@ -384,8 +383,8 @@ void main() {
           withoutAnimation(
             () => state.value = (ids: ['-x', 'a', 'b'], below: false),
           );
-          await tester.pump(_frame);
-          await tester.pump(_frame);
+          await tester.pump(glassPumpStep);
+          await tester.pump(glassPumpStep);
           expect(_boxOf(tester, 'a').left, 48);
           expect(_frameOf(tester, 'a').rect, isNull);
           withGlassContainerAnimation(
@@ -395,7 +394,7 @@ void main() {
           final drawn = <Rect>[];
           for (var i = 0; i < 6; i++) {
             drawn.add(_drawnOf(tester, 'y'));
-            await tester.pump(_frame);
+            await tester.pump(glassPumpStep);
           }
           return drawn;
         }
@@ -450,7 +449,7 @@ void main() {
             for (var i = 1; i <= 6; i++) {
               if (i.isOdd) shift.value = i * 10.0;
               tester.binding.scheduleFrame();
-              await tester.pump(_frame);
+              await tester.pump(glassPumpStep);
               expect(
                 _boxOf(tester, 'b').left,
                 52 + (i.isOdd ? i : i - 1) * 10.0,
@@ -511,7 +510,7 @@ void main() {
         await tester.pump();
         for (var i = 1; i <= 3; i++) {
           moved.value = i * 20.0;
-          await tester.pump(_frame);
+          await tester.pump(glassPumpStep);
         }
         // The capsule's body as it draws now, swell included, globally.
         Rect body() {
@@ -544,7 +543,7 @@ void main() {
         await tester.pump();
         expect(body(), rectMoreOrLessEquals(stood, epsilon: 1e-6));
         for (var i = 0; i < 10; i++) {
-          await tester.pump(_frame);
+          await tester.pump(glassPumpStep);
           final now = body();
           expect(
             now.right,

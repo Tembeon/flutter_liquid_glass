@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,7 +50,7 @@ class _StoriesState() extends State<_Stories> {
 
 Future<void> _run(WidgetTester tester, double seconds) async {
   for (var t = 0.0; t < seconds - 1e-9; t += 0.016) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
 }
 

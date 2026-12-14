@@ -10,7 +10,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 // The centers of the pushed page's capsules, left to right, on the 402 pt
 // screen.
@@ -196,7 +195,7 @@ void main() {
     var born = _compose;
     var faded = 0.0;
     for (var i = 1; i <= 24; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final reason = 'frame $i';
       final fused = _fused(tester)
         ..sort((a, b) => a.rect!.center.dx.compareTo(b.rect!.center.dx));
@@ -233,7 +232,7 @@ void main() {
     expect(_glyphs(tester), isEmpty);
 
     for (var i = 1; i <= 20; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final reason = 'frame $i';
       expect(_fused(tester), isEmpty, reason: reason);
       final apart = _apart(tester);

@@ -111,7 +111,7 @@ Rect? _mask(WidgetTester tester, String id) {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -133,7 +133,7 @@ void main() {
     expect(_drawn(tester, 'Tools').top, moreOrLessEquals(tools));
     final start = tester.binding.clock.now();
     for (var i = 0; i < 6; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     final t = tester.binding.clock.now().difference(start).inMicroseconds / 1e6;
     final early = _drawn(tester, 'Tools').top;

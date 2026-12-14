@@ -5,7 +5,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 final class const _Island(
   final String id,
@@ -163,7 +162,7 @@ Future<Offset> _speed(WidgetTester tester, Offset Function() center) async {
 
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -221,7 +220,7 @@ void main() {
       var widest = 0.0;
       var pushed = Offset.zero;
       for (var i = 0; i < 20; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
         final drawn = _drawn(tester, 'a');
         if (drawn.width > widest) widest = drawn.width;
         final shift = drawn.center - a.rect.center;
@@ -257,7 +256,7 @@ void main() {
     await tester.pump();
     var widest = 0.0;
     for (var i = 0; i < 20; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final drawn = _drawn(tester, 'a');
       expect(drawn.left, moreOrLessEquals(a.rect.left));
       if (drawn.width > widest) widest = drawn.width;
@@ -286,7 +285,7 @@ void main() {
         }
         await tester.pump();
         for (var i = 0; i < 20; i++) {
-          await tester.pump(_frame);
+          await tester.pump(glassPumpStep);
           expect(_drawn(tester, 'a'), a.rect, reason: '$how $reduceMotion');
         }
         await tester.pumpAndSettle();
@@ -381,7 +380,7 @@ void main() {
     var pushed = 0.0;
     final widths = <double>[];
     for (var i = 0; i < 20; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final body = _unions(tester).single.$1;
       widths.add(body.rect!.width);
       if (body.scaleY > tallest) tallest = body.scaleY;
@@ -404,7 +403,7 @@ void main() {
     expect(ghost.opacity, 1);
     var grew = 0.0;
     for (var i = 0; i < 12; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final width = _unions(tester).single.$1.rect!.width;
       if (width > grew) grew = width;
       expect(width, lessThan(171));
@@ -440,7 +439,7 @@ void main() {
       var tallest = 0.0;
       final widths = <double>[];
       for (var i = 0; i < 20; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
         expect(_ghosts(tester), isEmpty);
         final body = _unions(tester).single.$1;
         widths.add(body.rect!.width);
@@ -475,7 +474,7 @@ void main() {
           _drawn(tester, 'b'),
           _frameOf(tester, 'b').opacity,
         ]);
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       await tester.pumpAndSettle();
       _scene(tester).change(const [a]);
@@ -485,7 +484,7 @@ void main() {
           _drawn(tester, 'a'),
           for (final ghost in _ghosts(tester)) ...[ghost.rect, ghost.opacity],
         ]);
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       await tester.pumpAndSettle();
       return seen;
@@ -561,7 +560,7 @@ void main() {
     final turned = _ghosts(tester).single;
     expect(turned.opacity, lessThan(0.6));
     expect(turned.rect!.center.dx, greaterThanOrEqualTo(moving));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(
       _ghosts(tester).single.rect!.center.dx,
       greaterThan(turned.rect!.center.dx),
@@ -610,7 +609,7 @@ void main() {
     var faintest = 1.0;
     var pushed = 0.0;
     for (var i = 0; i < 20; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final opacity = _frameOf(tester, 'b').opacity;
       if (opacity < faintest) faintest = opacity;
       final shift = _drawn(tester, 'a').center.dx - a.rect.center.dx;
@@ -663,7 +662,7 @@ void main() {
       var widest = 1.0;
       var pushed = 0.0;
       for (var i = 0; i < 20; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
         final body = _unions(tester).single.$1;
         if (body.scaleX > widest) widest = body.scaleX;
         final left = body.rect!.center.dx - body.rect!.width * body.scaleX / 2;
@@ -715,7 +714,7 @@ void main() {
     await tester.pump();
     await _frames(tester, 11);
     final before = _drawn(tester, 'b').center;
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     final twoFrames = (_drawn(tester, 'b').center - before) / 0.016;
     final flight = _flightOf(tester, 'b').center;
     final apart = (twoFrames - flight).distance;

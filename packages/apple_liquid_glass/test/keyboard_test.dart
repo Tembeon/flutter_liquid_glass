@@ -273,10 +273,10 @@ void main() {
     );
     await tester.pump();
     expect(guide.target, 336);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(guide.value, inExclusiveRange(0, 336));
     for (var i = 0; i < 60; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(guide.value, 336);
 
@@ -316,7 +316,7 @@ void main() {
     await tester.pump();
     expect(guide.target, 236);
     for (var i = 0; i < 60; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(guide.value, 236);
   });
@@ -334,7 +334,7 @@ void main() {
     await tester.pump();
     expect(seen.height, 160);
     _engineInset(tester, 250);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(seen.height, 250);
     expect(seen.keyboard.phase, GlassKeyboardPhase.shown);
   });
@@ -365,12 +365,12 @@ void main() {
     await tester.pump();
     expect(seen.keyboard.phase, GlassKeyboardPhase.interactive);
     expect(seen.height, closeTo(280, 1e-9));
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(seen.height, closeTo(220, 1e-9));
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(seen.height, 260);
     final reads = reader.reads.length;
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(
       reader.reads.length,
       reads,
@@ -406,7 +406,7 @@ void main() {
       const GlassKeyboardReading(height: 20, interactive: true),
     ]);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(media.viewInsets.bottom, 20);
     expect(media.padding.bottom, 14);
     expect(media.viewPadding.bottom, 34);
@@ -427,7 +427,7 @@ void main() {
       const GlassKeyboardReading(height: 26, interactive: true),
     ]);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(seen.height, 26);
     expect(seen.keyboard.phase, GlassKeyboardPhase.interactive);
 
@@ -444,17 +444,17 @@ void main() {
     );
     for (final inset in [250.0, 94.0, 12.0]) {
       _engineInset(tester, inset);
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       expect(seen.height, 0, reason: 'the inset at $inset');
     }
     _engineInset(tester, 0);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(seen.height, 0);
     expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
 
     reader.keyboard = _open;
     _engineInset(tester, 200);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(seen.height, 200, reason: 'the next show is the inset again');
   });
 
@@ -473,7 +473,7 @@ void main() {
       const GlassKeyboardReading(height: 200, interactive: true),
     ]);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(seen.height, 200);
 
     reader.move([
@@ -483,8 +483,8 @@ void main() {
     ]);
     await tester.pump();
     expect(seen.height, 336, reason: 'never past the open height');
-    await tester.pump(const Duration(milliseconds: 16));
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
+    await tester.pump(glassPumpStep);
     expect(seen.height, 336);
     expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
 
@@ -492,7 +492,7 @@ void main() {
       const GlassKeyboardReading(height: 336, velocity: -9000, moving: true),
     ]);
     _engineInset(tester, 180);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(seen.height, 180, reason: 'a hide UIKit announces is the inset');
   });
 
@@ -521,7 +521,7 @@ void main() {
       const GlassKeyboardReading(height: 280, interactive: true),
     ]);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(seen.height, 280);
     expect(seen.builds, greaterThan(builds));
     expect(outer, 1, reason: 'the scope does not rebuild for the height');
@@ -552,7 +552,7 @@ void main() {
       const GlassKeyboardReading(height: 200, interactive: true),
     ]);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(seen.height, 0);
   });
 

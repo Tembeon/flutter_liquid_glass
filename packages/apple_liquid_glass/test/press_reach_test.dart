@@ -3,7 +3,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 const _wide = 300.0;
 const _narrow = 100.0;
@@ -29,9 +28,9 @@ Future<void> _pressShrinkRelease(
 ) async {
   final wide = tester.getRect(found);
   final gesture = await tester.startGesture(wide.center);
-  await tester.pump(_frame);
+  await tester.pump(glassPumpStep);
   width.value = _narrow;
-  await tester.pump(_frame);
+  await tester.pump(glassPumpStep);
   final narrow = tester.getRect(found);
   expect(narrow.center.dx, moreOrLessEquals(wide.center.dx, epsilon: 0.5));
   expect(narrow.width, lessThan(wide.width - 2 * (80 - 60)));
@@ -42,7 +41,7 @@ Future<void> _pressShrinkRelease(
     reason: 'the body as it was at the touch would hold every release',
   );
   await gesture.moveTo(release);
-  await tester.pump(_frame);
+  await tester.pump(glassPumpStep);
   await gesture.up();
   await tester.pumpAndSettle();
 }

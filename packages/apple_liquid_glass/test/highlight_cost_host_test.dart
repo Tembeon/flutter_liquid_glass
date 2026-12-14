@@ -12,6 +12,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -86,7 +87,7 @@ Widget _scene(WidgetStatesController states, {required bool grouped}) {
 }
 
 Future<void> _frame(WidgetTester tester) async {
-  await tester.pump(const Duration(milliseconds: 16));
+  await tester.pump(glassPumpStep);
   await tester.runAsync(
     () => Future<void>.delayed(const Duration(milliseconds: 30)),
   );

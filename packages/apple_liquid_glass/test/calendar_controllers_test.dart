@@ -150,7 +150,7 @@ void main() {
       expect(_focused(tester), contains('October 31, 2026'));
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       for (var i = 0; i < 30; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
         expect(states.value, {WidgetState.focused}, reason: 'frame $i');
       }
       await _settle(tester);

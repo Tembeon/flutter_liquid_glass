@@ -32,7 +32,7 @@ Widget _app(MotionHapticPlayer haptics, {bool on = true}) => WidgetsApp(
 
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -44,7 +44,7 @@ Future<void> _slide(
 ) async {
   for (var i = 1; i <= 10; i++) {
     await gesture.moveTo(Offset.lerp(from, to, i / 10)!);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -92,7 +92,7 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.text('Copy')),
       );
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       await _slide(
         tester,
         gesture,

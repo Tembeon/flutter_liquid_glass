@@ -1,8 +1,8 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 Widget _app(
   Widget child, {
@@ -34,10 +34,10 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.byType(GlassButton)),
       );
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       var last = body().scaleX;
       for (var i = 0; i < 6; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
         final scale = body().scaleX;
         expect(scale, greaterThan(last), reason: 'frame $i');
         last = scale;
@@ -78,10 +78,10 @@ void main() {
         tester.getCenter(find.text('Go')),
       );
       for (var i = 0; i < 6; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       await gesture.up();
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(presses, before + 1);
       expect(tester.binding.hasScheduledFrame, isFalse);
     });
@@ -103,7 +103,7 @@ void main() {
         tester.getCenter(find.byType(GlassButton)),
       );
       for (var i = 0; i < 12; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       final frame = body();
       await gesture.up();

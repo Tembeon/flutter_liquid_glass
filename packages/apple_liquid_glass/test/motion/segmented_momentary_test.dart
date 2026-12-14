@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 const _ms = Duration(milliseconds: 1);
 
 /// A momentary control of three segments 100 points wide, whose look keeps
@@ -114,7 +113,7 @@ void main() {
       expect(control.picked, ['b']);
       await tester.pump(const Duration(milliseconds: 500));
       await touch.up();
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(control.picked, ['b']);
     });
 
@@ -143,7 +142,7 @@ void main() {
       await tester.pump(_ms * 900);
       expect(control.lens.opacity, 0);
       await touch.up();
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(control.picked, ['b']);
       expect(control.lens.opacity, 0);
     });
@@ -183,7 +182,7 @@ void main() {
       await tester.pumpWidget(_app(control.control()));
       final touch = await tester.startGesture(tester.getCenter(find.text('C')));
       for (var i = 0; i < 40; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       expect(_dimmed(tester), isEmpty);
       await touch.up();
@@ -215,10 +214,10 @@ void main() {
       final swipe = await tester.startGesture(b);
       for (var i = 1; i <= 6; i++) {
         await swipe.moveTo(b + Offset(0, 5.0 * i));
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       await swipe.up();
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(control.picked, isEmpty);
       expect(scroll.offset, lessThan(100));
 
@@ -239,7 +238,7 @@ void main() {
       }
       for (var i = 1; i <= 6; i++) {
         await hold.moveTo(b + Offset(0, 5.0 * i));
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       expect(scroll.offset, offset);
       await hold.up();
@@ -267,7 +266,7 @@ void main() {
       expect(control.picked, ['b']);
       for (var i = 1; i <= 6; i++) {
         await touch.moveTo(b + Offset(0, 10.0 * i));
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       expect(pulled, greaterThan(0));
       await tester.pump(_ms * 200);
@@ -283,7 +282,7 @@ void main() {
       await tester.pumpWidget(_app(control.control()));
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(control.picked, isEmpty);
       expect(control.lens.opacity, 0);
       await tester.sendKeyEvent(LogicalKeyboardKey.space);

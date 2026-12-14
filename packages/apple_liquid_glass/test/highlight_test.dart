@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/surfaces/highlight.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -7,7 +8,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 const _body = Size(120, 44);
 const _screen = ValueKey('screen');
 
@@ -141,7 +141,7 @@ bool _hovers(WidgetTester tester, Finder finder) =>
 
 Future<void> _settle(WidgetTester tester, [int frames = 60]) async {
   for (var i = 0; i < frames; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -358,14 +358,14 @@ void main() {
         await tester.pumpWidget(_app(renderer, _surface(states)));
         final highlight = _box(tester).highlight;
         states.update(WidgetState.hovered, true);
-        await tester.pump(_frame);
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
+        await tester.pump(glassPumpStep);
         expect(highlight.hovered, inExclusiveRange(0, 0.9));
         await _settle(tester);
         expect(highlight.hovered, closeTo(1, 1e-3));
         states.update(WidgetState.hovered, false);
-        await tester.pump(_frame);
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
+        await tester.pump(glassPumpStep);
         expect(highlight.hovered, inExclusiveRange(0.1, 1));
         await _settle(tester);
         expect(highlight.hovered, 0);
@@ -380,10 +380,10 @@ void main() {
           _app(renderer, _surface(states), reduceMotion: true),
         );
         states.update(WidgetState.hovered, true);
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
         expect(_box(tester).highlight.hovered, 1);
         states.update(WidgetState.hovered, false);
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
         expect(_box(tester).highlight.hovered, 0);
       });
     });

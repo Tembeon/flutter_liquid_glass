@@ -4,7 +4,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _titles = ['Copy', 'Share', 'Rename', 'Delete'];
-const _frame = Duration(milliseconds: 16);
 final _button = find.byKey(const Key('button'));
 
 Widget _app(List<String> log) => WidgetsApp(
@@ -42,7 +41,7 @@ Widget _app(List<String> log) => WidgetsApp(
 
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -82,7 +81,7 @@ void main() {
     final centres = await rows(tester);
     log.clear();
     await tester.tap(_button);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(find.text('Rename'), findsNothing);
     final finger = await tester.startGesture(centres['Rename']!);
     await _frames(tester, 30);
@@ -100,7 +99,7 @@ void main() {
     final log = <String>[];
     await tester.pumpWidget(_app(log));
     await tester.tap(_button);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await tester.tapAt(const Offset(380, 860));
     await _frames(tester, 150);
     expect(log, ['page']);
@@ -118,14 +117,14 @@ void main() {
     log.clear();
     haptics.clear();
     await tester.tap(_button);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     final from = centres['Copy']!;
     final to = centres['Delete']!;
     final finger = await tester.startGesture(from);
     await _frames(tester, 30);
     for (var i = 1; i <= 10; i++) {
       await finger.moveTo(Offset.lerp(from, to, i / 10)!);
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await finger.up();
     await _frames(tester, 120);

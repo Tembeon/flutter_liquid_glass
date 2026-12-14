@@ -1,6 +1,7 @@
 import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -63,7 +64,7 @@ void _phone(WidgetTester tester) {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 120; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -115,11 +116,11 @@ void main() {
     await tester.pumpWidget(_app(_button(log, count: 5)));
     final gesture = await tester.startGesture(tester.getCenter(_source));
     for (var i = 0; i < 30; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(find.text('Rename'), findsOneWidget);
     await gesture.moveTo(tester.getCenter(find.text('Rename')));
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     await gesture.up();
     await tester.pump(const Duration(milliseconds: 20));
     expect(log, ['Rename']);
@@ -178,7 +179,7 @@ void main() {
     expect(find.text('Copy'), findsNothing);
     final gesture = await tester.startGesture(tester.getCenter(_source));
     for (var i = 0; i < 30; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(find.text('Copy'), findsOneWidget);
     await gesture.up();
@@ -275,7 +276,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 120));
     final fields = <LiquidGlassField?>[];
     for (var i = 0; i < 12; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       final layers = tester.widgetList<LiquidGlassLayer>(
         find.byType(LiquidGlassLayer),
       );
@@ -357,7 +358,7 @@ void main() {
     await tester.tap(_source);
     final opening = <double>[];
     for (var i = 0; i < 30; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       if (_menuGlass(tester) case final frame?) {
         expect(frame.tint, isNotNull);
         opening.add(frame.tintAmount);
@@ -369,7 +370,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     double? last;
     for (var i = 0; i < 120; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       final frame = _menuGlass(tester);
       if (frame == null) break;
       last = frame.tintAmount;

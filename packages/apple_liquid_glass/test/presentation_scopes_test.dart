@@ -351,7 +351,7 @@ void main() {
     await mouse.addPointer(location: Offset.zero);
     await mouse.moveTo(tester.getCenter(find.byKey(const Key('named'))));
     for (var t = 0; t < 700; t += 16) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     final tip = DefaultTextStyle.of(tester.element(find.text('New letter')));
     expect(tip.style.fontWeight, isNot(FontWeight.w700));

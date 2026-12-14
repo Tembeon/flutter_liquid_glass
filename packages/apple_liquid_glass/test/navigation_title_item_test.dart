@@ -5,7 +5,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 Widget _app(
   GlobalKey<NavigatorState> navigator,
@@ -65,7 +64,7 @@ Future<void> _phone(WidgetTester tester, {double width = 402}) async {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 120; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -193,7 +192,7 @@ void main() {
       tester.getCenter(find.byKey(label)),
     );
     for (var i = 0; i < 20; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(
       _capsuleAt(tester, find.byKey(label)).width,

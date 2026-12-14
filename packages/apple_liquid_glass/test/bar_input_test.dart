@@ -10,11 +10,10 @@ import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
 import 'conformance/harness.dart' show globalRect;
 import 'presentations/support.dart' show focusedLabel, perform;
 
-const _frame = Duration(milliseconds: 16);
 
 Future<void> _settle(WidgetTester tester, [int frames = 90]) async {
   for (var i = 0; i < frames; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -182,7 +181,7 @@ void main() {
     expect(focusedLabel(tester), 'Look');
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.pump();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     final copy = glyph.evaluate().where((e) => !identical(e, original));
     expect(copy, hasLength(1));
     final near = (copy.single.renderObject! as RenderBox).localToGlobal(
@@ -254,7 +253,7 @@ void main() {
     final at = tester.getCenter(find.byKey(const Key('Old')));
     set(() => old = false);
     await tester.pump();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(find.byKey(const Key('Old')), findsOneWidget, reason: 'it fades');
     expect(find.bySemanticsLabel('Old'), findsNothing);
     await tester.tapAt(at);

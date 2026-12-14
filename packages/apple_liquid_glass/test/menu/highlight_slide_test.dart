@@ -62,19 +62,19 @@ void main() {
       tester.getCenter(find.byKey(const Key('button'))),
     );
     for (var i = 0; i < 30; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     await gesture.moveTo(tester.getCenter(find.text('Copy')));
     for (var i = 0; i < 30; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     final copy = _highlight(tester)!;
     await gesture.moveTo(tester.getCenter(find.text('Share')));
-    await tester.pump(const Duration(milliseconds: 16));
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
+    await tester.pump(glassPumpStep);
     final between = _highlight(tester)!;
     for (var i = 0; i < 30; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     final share = _highlight(tester)!;
     expect(share.top, greaterThan(copy.top));
@@ -120,16 +120,16 @@ void main() {
         tester.getCenter(find.byKey(const Key('button'))),
       );
       for (var i = 0; i < 30; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       await gesture.moveTo(tester.getCenter(find.text('Copy')));
       for (var i = 0; i < 30; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       await gesture.moveTo(tester.getCenter(find.text('Share')));
       if (paintsEarly) _highlight(tester);
-      await tester.pump(const Duration(milliseconds: 16));
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
+      await tester.pump(glassPumpStep);
       final rect = _highlight(tester)!;
       await gesture.up();
       await tester.pumpAndSettle();

@@ -10,6 +10,7 @@ library;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
@@ -108,7 +109,7 @@ Future<Uint8List> _draw(
   );
   for (var i = 0; i < 2; i++) {
     await _rastered(tester, view);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
   final data = (await tester.runAsync(view.last!.toByteData))!;
   await tester.pumpWidget(

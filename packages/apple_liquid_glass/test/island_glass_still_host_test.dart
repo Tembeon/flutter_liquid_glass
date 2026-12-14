@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -108,7 +109,7 @@ Widget _scene(_CapturingView view, int islands) => View(
 );
 
 Future<Uint8List> _frame(WidgetTester tester, _CapturingView view) async {
-  await tester.pump(const Duration(milliseconds: 16));
+  await tester.pump(glassPumpStep);
   final data = (await tester.runAsync(view.last!.toByteData))!;
   return data.buffer.asUint8List();
 }

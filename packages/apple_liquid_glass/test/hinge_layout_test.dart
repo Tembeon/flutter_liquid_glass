@@ -6,7 +6,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 // The iPhone Duo's inner display half open as a book: a band 40 wide
 // centered on the crease at 475.5 (glass-lab spec/fold.md).
@@ -87,7 +86,7 @@ final _divider = find.byWidgetPredicate(
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 

@@ -4,7 +4,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 const _spring = Spring.response(0.4);
 
 class _Probe() {
@@ -91,7 +90,7 @@ double _laidOutCenter(WidgetTester tester, Object key) =>
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 120; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -116,7 +115,7 @@ void main() {
     expect(probe.lens.rect!.center.dx, closeTo(250, 1));
 
     withSpring(_spring, () => segments.change(['a', 'x', 'b', 'c']));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(_laidOutCenter(tester, b), closeTo(left + 187.5, 1));
     expect(_drawn(tester, b).center.dx, closeTo(left + 150, 0.5));
     final start = _drawn(tester, x);
@@ -126,7 +125,7 @@ void main() {
     expect(probe.lens.rect!.center.dx, closeTo(250, 0.5));
 
     for (var i = 0; i < 8; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     const eased = 0.5207;
     expect(_drawn(tester, b).center.dx - left, closeTo(150 + 37.5 * eased, 1));
@@ -136,7 +135,7 @@ void main() {
     expect(probe.lens.scaleY, closeTo(1, 0.01));
 
     for (var i = 0; i < 8; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(_drawn(tester, b).center.dx - left, closeTo(187.5, 0.5));
     expect(_opacity(tester, x), 1);
@@ -156,10 +155,10 @@ void main() {
     final left = tester.getTopLeft(find.byType(_Segments)).dx;
 
     withSpring(_spring, () => segments.change(['a', 'b']));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(_drawn(tester, c).center.dx - left, closeTo(250, 0.5));
     for (var i = 0; i < 8; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     const eased = 0.5207;
     expect(_drawn(tester, c).center.dx - left, closeTo(250 + 50 * eased, 1));
@@ -182,9 +181,9 @@ void main() {
     final left = tester.getTopLeft(find.byType(_Segments)).dx;
 
     withSpring(_spring, () => segments.change(['b', 'c']));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     for (var i = 0; i < 15; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(_drawn(tester, a).center.dx - left, closeTo(5, 0.5));
     await _settle(tester);
@@ -206,16 +205,16 @@ void main() {
     final left = tester.getTopLeft(find.byType(_Segments)).dx;
 
     withSpring(_spring, () => segments.change(['a', 'x', 'b', 'c']));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     final start = _drawn(tester, x);
     expect(start.right - left, closeTo(200, 0.5));
     expect(start.width, closeTo(75, 0.5));
     await _settle(tester);
 
     withSpring(_spring, () => segments.change(['x', 'b', 'c']));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     for (var i = 0; i < 15; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(_drawn(tester, a).center.dx - left, closeTo(295, 0.5));
   });
@@ -229,10 +228,10 @@ void main() {
     final left = tester.getTopLeft(find.byType(_Segments)).dx;
 
     segments.change(['a', 'c']);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(_drawn(tester, c).center.dx - left, closeTo(225, 0.5));
     expect(probe.lens.rect!.center.dx, closeTo(225, 0.5));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(find.text('b'), findsNothing);
   });
 
@@ -271,8 +270,8 @@ void main() {
       _spring,
       () => setTabs(() => tabs = ['one', 'four', 'two', 'three']),
     );
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
+    await tester.pump(glassPumpStep);
     final after = tester.getSize(find.byType(GlassTabBar)).width;
     expect(after, greaterThan(before));
     final body = probe.body.rect!;

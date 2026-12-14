@@ -37,7 +37,7 @@ List<GlassMenuEntry> get _rows => [
 
 Future<void> _frames(WidgetTester tester, [int count = 90]) async {
   for (var i = 0; i < count; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
 }
 

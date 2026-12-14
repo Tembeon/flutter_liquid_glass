@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 Widget _app(GlobalKey<NavigatorState> navigator) => WidgetsApp(
   navigatorKey: navigator,
@@ -30,7 +29,7 @@ Future<void> _phone(WidgetTester tester) async {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 60; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -439,9 +438,9 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.text('One')),
     );
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await gesture.moveTo(tester.getCenter(find.text('Three')));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await gesture.up();
     await _settle(tester);
     expect((result?.child as Text?)?.data, 'Three');
@@ -471,10 +470,10 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.text('One')),
     );
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(haptics.played, isEmpty);
     await gesture.moveTo(tester.getCenter(find.text('Two')));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(haptics.played, [MotionHaptic.selection]);
     await gesture.up();
     await _settle(tester);
@@ -501,9 +500,9 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.text('One')),
     );
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await gesture.moveTo(tester.getCenter(find.text('Pick')));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await gesture.up();
     await _settle(tester);
     expect(done, isFalse);
@@ -536,10 +535,10 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.text(path.first)),
       );
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       for (final title in path.skip(1)) {
         await gesture.moveTo(tester.getCenter(find.text(title)));
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       await gesture.up();
       await _settle(tester);
@@ -575,15 +574,15 @@ void main() {
     await _settle(tester);
     final start = tester.getCenter(find.text('Pick'));
     final gesture = await tester.startGesture(start);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     for (var i = 1; i <= 10; i++) {
       await gesture.moveTo(start + Offset(0, -12.0 * i));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
     expect(scroll.position.pixels, greaterThan(0));
     await gesture.moveTo(tester.getCenter(find.text('One')));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await gesture.up();
     await _settle(tester);
     expect(done, isFalse);

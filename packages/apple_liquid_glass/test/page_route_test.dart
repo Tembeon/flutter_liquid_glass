@@ -9,7 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fixtures.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 Widget _app(
   GlobalKey<NavigatorState> navigator, {
@@ -50,7 +49,7 @@ Future<void> _phone(WidgetTester tester) async {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -78,7 +77,7 @@ Future<void> _swipe(
   final gesture = await tester.createGesture();
   await gesture.down(from, timeStamp: now());
   for (var i = 0; i < steps; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await gesture.moveBy(by / steps.toDouble(), timeStamp: now());
   }
   await gesture.up(timeStamp: now());
@@ -190,8 +189,8 @@ void main() {
           .then((_) => pushed = true),
     );
     await tester.pump();
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
+    await tester.pump(glassPumpStep);
     expect(_x(tester, 'Next'), greaterThan(201));
     expect(_x(tester, 'Home'), lessThan(201));
     await _settle(tester);
@@ -250,8 +249,8 @@ void main() {
     await _settle(tester);
     navigator.currentState!.pop('done');
     await tester.pump();
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
+    await tester.pump(glassPumpStep);
     expect(_x(tester, 'Next'), greaterThan(201));
     expect(find.text('Home'), findsOneWidget);
     await _settle(tester);
@@ -277,10 +276,10 @@ void main() {
       final gesture = await tester.createGesture();
       await gesture.down(const Offset(10, 400), timeStamp: now());
       for (var i = 0; i < 5; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
         await gesture.moveBy(const Offset(20, 0), timeStamp: now());
       }
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       return gesture;
     }
 
@@ -289,7 +288,7 @@ void main() {
     expect(_x(tester, 'Next'), greaterThan(201 + 60));
     // A finger held still on glass still reports where it is.
     for (var i = 0; i < 25; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       await held.moveBy(Offset.zero, timeStamp: now());
     }
     await held.up(timeStamp: now());
@@ -331,14 +330,14 @@ void main() {
       final gesture = await tester.createGesture();
       await gesture.down(Offset(x, 400), timeStamp: now());
       for (var i = 0; i < wait; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
         await gesture.moveBy(Offset.zero, timeStamp: now());
       }
       for (var i = 0; i < 5; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
         await gesture.moveBy(const Offset(5, 0), timeStamp: now());
       }
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final moved = _x(tester, 'Next') > rest + 1;
       await gesture.up(timeStamp: now());
       await _settle(tester);
@@ -369,14 +368,14 @@ void main() {
         final gesture = await tester.createGesture();
         await gesture.down(const Offset(10, 400), timeStamp: now());
         for (var i = 0; i < wait; i++) {
-          await tester.pump(_frame);
+          await tester.pump(glassPumpStep);
           await gesture.moveBy(Offset.zero, timeStamp: now());
         }
         for (var i = 0; i < moves; i++) {
-          await tester.pump(_frame);
+          await tester.pump(glassPumpStep);
           await gesture.moveBy(step, timeStamp: now());
         }
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
         final moved = _x(tester, 'Next') > rest + 1;
         await gesture.up(timeStamp: now());
         await _settle(tester);
@@ -477,12 +476,12 @@ void main() {
     final gesture = await tester.createGesture();
     await gesture.down(const Offset(10, 400), timeStamp: now());
     for (var i = 0; i < 4; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       await gesture.moveBy(const Offset(10, 0), timeStamp: now());
     }
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     navigator.currentState!.pop();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(find.text('Next'), findsOneWidget);
     await gesture.up(timeStamp: now());
     await _settle(tester);
@@ -497,12 +496,12 @@ void main() {
     final again = await tester.createGesture();
     await again.down(const Offset(10, 400), timeStamp: now());
     for (var i = 0; i < 10; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       await again.moveBy(const Offset(3, 0), timeStamp: now());
     }
     await again.up(timeStamp: now());
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
+    await tester.pump(glassPumpStep);
     expect(_x(tester, 'Again'), greaterThan(201));
     navigator.currentState!.pop();
     await _settle(tester);
@@ -656,8 +655,8 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
+    await tester.pump(glassPumpStep);
     expect(_x(tester, 'Next'), lessThan(201));
     expect(_x(tester, 'Home'), greaterThan(201));
     await _settle(tester);
@@ -680,14 +679,14 @@ void main() {
     final held = await tester.createGesture();
     await held.down(const Offset(392, 400), timeStamp: now());
     for (var i = 0; i < 5; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       await held.moveBy(const Offset(-20, 0), timeStamp: now());
     }
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(find.text('Home'), findsOneWidget);
     expect(_x(tester, 'Next'), lessThan(201 - 60));
     for (var i = 0; i < 25; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       await held.moveBy(Offset.zero, timeStamp: now());
     }
     await held.up(timeStamp: now());
@@ -772,10 +771,10 @@ void main() {
       final thumb = tester.getCenter(find.byKey(key));
       final gesture = await tester.createGesture();
       await gesture.down(thumb, timeStamp: now());
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       await gesture.moveBy(const Offset(40, 0), timeStamp: now());
       for (var i = 0; i < 8; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
         await gesture.moveBy(const Offset(20, 0), timeStamp: now());
       }
       await gesture.up(timeStamp: now());

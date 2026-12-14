@@ -6,7 +6,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 void _phone(WidgetTester tester) {
   tester.view.physicalSize = const Size(402, 874) * 3;
@@ -18,7 +17,7 @@ void _phone(WidgetTester tester) {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -384,7 +383,7 @@ void main() {
             tester.element(find.byType(_Reader)),
           ).animateTo(GlassSheetDetent.large);
           for (var i = 0; i < 90; i++) {
-            await tester.pump(_frame);
+            await tester.pump(glassPumpStep);
             _sameFrame();
           }
         },
@@ -397,12 +396,12 @@ void main() {
           );
           for (var i = 0; i < 40; i++) {
             await finger.moveBy(const Offset(0, -10));
-            await tester.pump(_frame);
+            await tester.pump(glassPumpStep);
             _sameFrame();
           }
           await finger.up();
           for (var i = 0; i < 90; i++) {
-            await tester.pump(_frame);
+            await tester.pump(glassPumpStep);
             _sameFrame();
           }
         },
@@ -492,7 +491,7 @@ void main() {
       expect(fills(), findsOneWidget);
       for (var i = 0; i < 6; i++) {
         await finger.moveBy(const Offset(0, 10));
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       expect(tester.getRect(row).top, moreOrLessEquals(top + 60, epsilon: 4));
       await finger.up();

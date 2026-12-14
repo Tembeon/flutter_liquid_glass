@@ -50,14 +50,14 @@ void main() {
       tester.getCenter(find.byKey(const Key('button'))),
     );
     for (var i = 0; i < 30; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(find.text('Rename'), findsOneWidget);
     final from = tester.getCenter(find.byKey(const Key('button')));
     final to = tester.getCenter(find.text('Rename'));
     for (var i = 1; i <= 10; i++) {
       await gesture.moveTo(Offset.lerp(from, to, i / 10)!);
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(scroll.offset, 100);
     await gesture.up();
@@ -113,14 +113,14 @@ void main() {
       tester.getCenter(find.byKey(const Key('button'))),
     );
     for (var i = 0; i < 90; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(find.text('Rename'), findsOneWidget);
     final from = tester.getCenter(find.byKey(const Key('button')));
     final to = tester.getCenter(find.text('Rename'));
     for (var i = 1; i <= 10; i++) {
       await gesture.moveTo(Offset.lerp(from, to, i / 10)!);
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(scroll.offset, 100);
     await gesture.up();

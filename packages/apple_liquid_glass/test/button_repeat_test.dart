@@ -36,11 +36,11 @@ void main() {
       tester.getCenter(find.text('More')),
     );
     for (var i = 0; i < 160; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     await finger.up();
     for (var i = 0; i < 200; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     final seconds = [
       for (final t in times) (t - down).inMicroseconds / 1e6,
@@ -60,11 +60,11 @@ void main() {
       tester.getCenter(find.text('More')),
     );
     for (var i = 0; i < 100; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(presses, 0);
     await finger.up();
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(presses, 1);
   });
 

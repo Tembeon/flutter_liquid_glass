@@ -215,7 +215,7 @@ FinderBase<SemanticsNode> _splitSidebar(String label) =>
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -774,7 +774,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     controller.push('mail', page);
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(tester.takeException(), isNull);
     expect(find.text('Again 1'), findsOneWidget);
     expect(find.text('Again 0'), findsOneWidget);
@@ -924,7 +924,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       pages.value = const [page];
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       expect(tester.takeException(), isNull);
       await _settle(tester);
       expect(find.text('Cached 0'), findsOneWidget);

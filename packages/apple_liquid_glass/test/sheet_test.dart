@@ -10,7 +10,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/rendering.dart';
 
-const _frame = Duration(milliseconds: 16);
 const _contentKey = Key('content');
 
 Widget _app({
@@ -89,7 +88,7 @@ void _tablet(WidgetTester tester, Size size) {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -273,7 +272,7 @@ void main() {
     );
     var narrowest = 402.0;
     for (var i = 0; i < 40; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       final receding = _sheet(tester);
       expect(receding.top, moreOrLessEquals(62, epsilon: 0.05), reason: '$i');
       expect(receding.width, lessThanOrEqualTo(narrowest + 0.01));
@@ -332,10 +331,10 @@ void main() {
     );
     for (var i = 0; i < 30; i++) {
       await gesture.moveBy(const Offset(0, 10));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     for (var i = 0; i < 10; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final held = depth();
     expect(held, inInclusiveRange(0.55, 0.75));
@@ -353,7 +352,7 @@ void main() {
     final left = _sheet(tester).width;
     await gesture.up();
     for (var i = 0; i < 40; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final d = depth();
       final chord = left + (width(1) - left) * (d - held) / (1 - held);
       expect(
@@ -456,7 +455,7 @@ void main() {
       ),
     );
     for (var i = 0; i < 4; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(
       sheet(find.byKey(_contentKey)),
@@ -601,7 +600,7 @@ void main() {
     await tester.tap(find.text('present'));
     await _settle(tester);
     Navigator.of(tester.element(find.byKey(_contentKey))).pop();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(completed, isTrue);
     expect(dismissed, 0);
     await _settle(tester);
@@ -821,8 +820,8 @@ void main() {
     );
     await tester.tap(find.text('present'));
     await tester.pump();
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
+    await tester.pump(glassPumpStep);
     expect(_sheet(tester).top, greaterThan(275 + 100));
     expect(_sheet(tester).left, 127);
     await _settle(tester);
@@ -1117,7 +1116,7 @@ void main() {
       kind: PointerDeviceKind.mouse,
       buttons: kSecondaryMouseButton,
     );
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(
       tester.binding.hasScheduledFrame,
       isFalse,
@@ -1206,12 +1205,12 @@ void main() {
     final along = await tester.startGesture(thumb);
     for (var i = 0; i < 15; i++) {
       await along.moveBy(const Offset(1, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final pressed = _sheet(tester).top;
     for (var i = 0; i < 80; i++) {
       await along.moveBy(const Offset(0, 1));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(_sheet(tester).top, moreOrLessEquals(pressed, epsilon: 0.5));
     expect(values, isNotEmpty);
@@ -1224,7 +1223,7 @@ void main() {
     );
     for (var i = 0; i < 40; i++) {
       await across.moveBy(const Offset(0, 1));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(_sheet(tester).top, greaterThan(rested + 10));
     expect(values, hasLength(dragged));
@@ -1292,7 +1291,7 @@ void main() {
     );
     for (var i = 0; i < 15; i++) {
       await gesture.moveBy(const Offset(0, -20));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(_sheet(tester).top, lessThan(before - 100));
     await gesture.up();
@@ -1312,16 +1311,16 @@ void main() {
     );
     for (var i = 0; i < 20; i++) {
       await gesture.moveBy(const Offset(0, 10));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     // The finger slows to a stop: a hold keeps the speed of the last moves,
     // which would fling the sheet away on the lift.
     for (var i = 0; i < 2; i++) {
       await gesture.moveBy(const Offset(0, 0.1));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     for (var i = 0; i < 120; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final held = _sheet(tester);
     final ratio = (held.height / medium.height) / (held.width / medium.width);
@@ -1367,7 +1366,7 @@ void main() {
     // narrow it.
     for (var i = 0; i < 10; i++) {
       await gesture.moveBy(const Offset(0, 10));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(_sheet(tester).width, moreOrLessEquals(rest.width, epsilon: 1e-6));
     await gesture.up();
@@ -1744,7 +1743,7 @@ void main() {
     final finger = await tester.startGesture(Offset(200, top - 200));
     for (var y = top - 180; y <= top + 200; y += 20) {
       await finger.moveTo(Offset(200, y));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(
       _sheet(tester).top,
@@ -1991,7 +1990,7 @@ void main() {
     );
     for (var i = 0; i < 60; i++) {
       await gesture.moveBy(const Offset(0, -3));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(_sheet(tester).top, top);
     }
     await gesture.up();
@@ -2019,7 +2018,7 @@ void main() {
     );
     for (var i = 0; i < 40; i++) {
       await gesture.moveBy(const Offset(0, -3));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await gesture.up();
     await _settle(tester);
@@ -2070,10 +2069,10 @@ void main() {
     await _settle(tester);
     expect(dim(), moreOrLessEquals(0.2, epsilon: 1e-6));
     await tester.pumpWidget(app(Brightness.dark));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(dim(), moreOrLessEquals(0.48, epsilon: 1e-6));
     await tester.pumpWidget(app(Brightness.light));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(dim(), moreOrLessEquals(0.2, epsilon: 1e-6));
   });
 
@@ -2101,13 +2100,13 @@ void main() {
     );
     for (var i = 0; i < 10; i++) {
       await gesture.moveBy(const Offset(0, -10));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await _settle(tester);
     expect(_docked(tester, const Color(0xFFFFFFFF)), isFalse);
     for (var i = 0; i < 20; i++) {
       await gesture.moveBy(const Offset(0, -10));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await _settle(tester);
     expect(_docked(tester, const Color(0xFFFFFFFF)), isTrue);
@@ -2152,7 +2151,7 @@ void main() {
     Future<double> pressed(Offset at) async {
       final touch = await tester.startGesture(at);
       for (var i = 0; i < 90; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       final width = _sheet(tester).width;
       await touch.up();
@@ -2191,7 +2190,7 @@ void main() {
     );
     for (var i = 0; i < 12; i++) {
       await finger.moveBy(const Offset(0, -15));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final clip = tester.layers
         .whereType<ClipRSuperellipseLayer>()
@@ -2224,7 +2223,7 @@ void main() {
     _of(tester).animateTo(GlassSheetDetent.medium);
     var checked = 0;
     for (var i = 0; i < 60; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final drawn = _sheet(tester);
       final scale = drawn.width / 402;
       final h = drawn.height / scale;
@@ -2466,7 +2465,7 @@ void main() {
     );
     tester.view.viewInsets = const FakeViewPadding(bottom: 40 * 3);
     await tester.pump();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     final first = _sheet(tester).top;
     expect(first, lessThan(rest - 1), reason: 'it heads up from the start');
     expect(first, greaterThan(raised + 1), reason: 'on a spring, not a jump');
@@ -2627,7 +2626,7 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     final first = _sheet(tester).top;
     expect(first, lessThan(rest - 1), reason: 'it heads up from the start');
     expect(first, greaterThan(raised + 1), reason: 'on a spring, not a jump');
@@ -2848,7 +2847,7 @@ void main() {
     );
     final short = _sheet(tester).height;
     grow(() => tall = true);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(tester.takeException(), isNull);
     expect(tester.getSize(find.byKey(_contentKey)).height, 500);
     await _settle(tester);

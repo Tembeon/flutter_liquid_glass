@@ -8,7 +8,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 const _item = Size(44, 48);
 const _origin = Offset(20, 30);
 
@@ -79,7 +78,7 @@ bool _lifted(GlassFrame frame) => frame.scaleX > 1 || frame.scaleY > 1;
 
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -116,7 +115,7 @@ void main() {
     expect(_lifted(_unionBody(tester)), isTrue, reason: 'the second lifted');
 
     await first.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(glassPumpStep);
     expect(_lifted(_unionBody(tester)), isFalse);
   });
 
@@ -159,7 +158,7 @@ void main() {
       await _frames(tester, 20);
       expect(_lifted(body()), isTrue, reason: 'member: $member');
       await finger.up();
-      await tester.pumpAndSettle(_frame);
+      await tester.pumpAndSettle(glassPumpStep);
       expect(_lifted(body()), isFalse, reason: 'member: $member');
     }
   });
@@ -188,7 +187,7 @@ void main() {
     final pressed = controller.bodyRect()!;
     expect(pressed.width, greaterThan(box.width));
     await finger.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(glassPumpStep);
 
     final memberController = GlassIslandController();
     await tester.pumpWidget(const SizedBox());
@@ -233,7 +232,7 @@ void main() {
       tester.getCenter(find.byKey(const ValueKey('b'))),
     );
     for (var i = 0; i < 12; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       for (final (controller, id) in [(a, 'a'), (b, 'b')]) {
         expect(
           lifted(controller, id),
@@ -249,7 +248,7 @@ void main() {
     final content = tester.getRect(find.byKey(const ValueKey('content-a')));
     expect(content.width, greaterThan(_item.width), reason: 'lifted');
     await finger.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(glassPumpStep);
     expect(a.lift.value, isNull);
     expect(b.lift.value, isNull);
 
@@ -268,7 +267,7 @@ void main() {
       ),
     );
     await second.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(glassPumpStep);
 
     final lone = GlassIslandController();
     await tester.pumpWidget(
@@ -289,7 +288,7 @@ void main() {
     expect(lone.bodyRect()!.width, greaterThan(_item.width));
     expect(lone.lift.value, isNull, reason: 'its content rides its own body');
     await third.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(glassPumpStep);
   });
 
   testWidgets('a press fed from a region beside the island measures its '
@@ -333,6 +332,6 @@ void main() {
     expect(moved.width, greaterThanOrEqualTo(held.width - 0.01));
     expect(moved.center.dx, greaterThanOrEqualTo(held.center.dx - 0.01));
     await finger.up();
-    await tester.pumpAndSettle(_frame);
+    await tester.pumpAndSettle(glassPumpStep);
   });
 }

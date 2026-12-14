@@ -6,7 +6,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 class const _List({
   final bool editing = true,
@@ -102,7 +101,7 @@ Finder _grip(String id) =>
 
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -165,12 +164,12 @@ void main() {
     await tester.pump();
     expect(_shadowOf('One'), _lifted);
     await finger.moveBy(const Offset(0, 20));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(tester.getRect(_row('One')).top, one.top + 20);
     await _frames(tester, 3);
     expect(tester.getRect(_row('Two')).top, two.top);
     await finger.moveBy(const Offset(0, 8));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(tester.getRect(_row('One')).top, one.top + 28);
     final start = tester.binding.clock.now();
     await _frames(tester, 6);
@@ -205,7 +204,7 @@ void main() {
     await tester.pump();
     expect(_shadowOf('One'), _lifted);
     await finger.moveBy(const Offset(0, 28));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(tester.getRect(_row('One')).top, one.top + 28);
     await _frames(tester, 40);
     expect(tester.getRect(_row('Two')).top, one.top);
@@ -226,7 +225,7 @@ void main() {
     final finger = await tester.startGesture(tester.getCenter(_grip('One')));
     await tester.pump();
     await finger.moveBy(const Offset(0, 20));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await finger.up();
     await tester.pump();
     final start = tester.binding.clock.now();
@@ -278,7 +277,7 @@ void main() {
     final finger = await tester.startGesture(tester.getCenter(_grip('One')));
     for (var i = 0; i < 10; i++) {
       await finger.moveBy(const Offset(0, -12));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(scroll.position.pixels, 0);
     await finger.up();
@@ -366,7 +365,7 @@ void main() {
     await tester.pump();
     for (var i = 0; i < 12; i++) {
       await finger.moveBy(const Offset(0, 12));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await finger.up();
     await _frames(tester, 40);
@@ -381,7 +380,7 @@ void main() {
     await tester.pump();
     for (var i = 0; i < 8; i++) {
       await finger.moveBy(const Offset(-6, 8));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await finger.up();
     await _frames(tester, 40);

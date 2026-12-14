@@ -60,7 +60,7 @@ double _top(WidgetTester tester) =>
 
 Future<void> _settle(WidgetTester tester, [int frames = 90]) async {
   for (var i = 0; i < frames; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -68,7 +68,7 @@ Future<TestGesture> _pull(WidgetTester tester, double by) async {
   final gesture = await tester.startGesture(const Offset(201, 300));
   for (var moved = 0.0; moved < by; moved += 20) {
     await gesture.moveBy(const Offset(0, 20));
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
   return gesture;
 }
@@ -118,7 +118,7 @@ void main() {
       for (var step = 0; step < 600 && refreshes == 0; step++) {
         pulled = _top(tester) - 62;
         await gesture.moveBy(const Offset(0, 2));
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       expect(refreshes, 1);
       expect(pulled, lessThan(trigger + 0.05));
@@ -185,7 +185,7 @@ void main() {
     final held = _top(tester);
     done.complete();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(_top(tester), moreOrLessEquals(held, epsilon: 0.5));
     await gesture.up();
     await _settle(tester);
@@ -279,7 +279,7 @@ void main() {
     final gesture = await _pull(tester, 700);
     done.complete();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(titleOpacity(tester), greaterThan(0));
     await gesture.up();
     var shown = _top(tester) - 62;
@@ -358,7 +358,7 @@ void main() {
     await gesture.moveBy(const Offset(0, 580));
     for (var i = 0; i < 4; i++) {
       await gesture.moveBy(const Offset(0, 20));
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(played, ['HapticFeedbackType.lightImpact']);
     await gesture.up();

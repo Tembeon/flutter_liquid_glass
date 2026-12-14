@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/matched.dart'
     show RenderMatched;
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
@@ -73,7 +74,7 @@ Widget _app(Widget Function(Widget glass) wrap, {bool grouped = false}) {
 }
 
 Future<void> _frame(WidgetTester tester) async {
-  await tester.pump(const Duration(milliseconds: 16));
+  await tester.pump(glassPumpStep);
   await tester.runAsync(
     () => Future<void>.delayed(const Duration(milliseconds: 30)),
   );

@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 class const _Bar(final List<int> picks) extends StatefulWidget {
   @override
@@ -141,7 +140,7 @@ double _critical(double response, double t) {
 
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -177,12 +176,12 @@ void main() {
     await tester.tap(find.byType(RawGlassButton));
     await tester.pump();
     for (var i = 0; i < 8; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(picks, [2]);
     expect(_lens(tester), inExclusiveRange(0.2, 0.8));
     for (var i = 0; i < 30; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(_lens(tester), 0);
     final glyph = find.descendant(
@@ -196,7 +195,7 @@ void main() {
 
     await tester.tap(find.text('Four').first);
     for (var i = 0; i < 30; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(picks, [2, 3]);
     expect(_lens(tester), 1);
@@ -321,7 +320,7 @@ void main() {
     );
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     for (var i = 0; i < 30; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(picks, [1, 2]);
 
@@ -332,7 +331,7 @@ void main() {
     expect(on<RawGlassSelector>(), isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     for (var i = 0; i < 30; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(picks, [1, 2, 1], reason: 'the tab focused last, not the first');
   });
@@ -558,7 +557,7 @@ void main() {
     final scroll = await tester.startGesture(const Offset(201, 400));
     for (var i = 0; i < 20; i++) {
       await scroll.moveBy(const Offset(0, -7));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await tester.pump(const Duration(milliseconds: 200));
     await scroll.up();
@@ -658,7 +657,7 @@ void main() {
     final scroll = await tester.startGesture(const Offset(201, 400));
     for (var i = 0; i < 20; i++) {
       await scroll.moveBy(const Offset(0, -7));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await tester.pump(const Duration(milliseconds: 200));
     await scroll.up();
@@ -754,7 +753,7 @@ void main() {
     final scroll = await tester.startGesture(const Offset(201, 400));
     for (var i = 0; i < 20; i++) {
       await scroll.moveBy(const Offset(0, -7));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await tester.pump(const Duration(milliseconds: 200));
     await scroll.up();

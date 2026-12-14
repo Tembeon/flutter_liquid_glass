@@ -9,7 +9,6 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 import 'glass_shown.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 Widget _app(
   Widget child, {
@@ -72,7 +71,7 @@ Widget _keyApp(Widget child, {Map<ShortcutActivator, Intent>? shortcuts}) =>
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 120; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -173,10 +172,10 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byType(GlassSwitch)),
     );
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(changes, isEmpty);
     await gesture.up();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(changes, [true]);
     await _settle(tester);
     final track = tester
@@ -219,7 +218,7 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byType(RawGlassSwitch)),
     );
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await tester.pumpWidget(toggle(true));
     await _settle(tester);
     expect(probe.progress!.value, 0);
@@ -238,10 +237,10 @@ void main() {
     final gesture = await tester.startGesture(start);
     for (var i = 1; i <= 10; i++) {
       await gesture.moveTo(start + Offset(4.0 * i, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await gesture.up();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(changes, [true]);
     await _settle(tester);
   });
@@ -323,7 +322,7 @@ void main() {
     );
     final lifts = <double>[];
     for (var i = 0; i < 10; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       lifts.add(probe.thumb!.value.lift);
     }
     final pressed = probe.builds;
@@ -331,7 +330,7 @@ void main() {
     await gesture.up();
     final xs = <double>[];
     for (var i = 0; i < 40; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       xs.add(probe.thumb!.value.rect!.center.dx);
     }
     expect(xs.last, greaterThan(xs.first));
@@ -348,7 +347,7 @@ void main() {
         direction: TextDirection.rtl,
       ),
     );
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(probe.thumb!.value.rect!.center.dx, lessThan(31.5));
   });
 
@@ -362,7 +361,7 @@ void main() {
       tester.getCenter(find.byType(GlassSwitch)),
     );
     for (var i = 0; i < 6; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(findShown(LiquidGlassLayer), findsOneWidget);
     await gesture.up();
@@ -383,7 +382,7 @@ void main() {
       tester.getCenter(find.byType(RawGlassSwitch)),
     );
     for (var i = 0; i < 10; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(probe.thumb!.value.lift, 0);
     await gesture.up();
@@ -420,7 +419,7 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byType(GlassSwitch)),
     );
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await tester.pumpWidget(sw(null));
     expect(tester.takeException(), isNull);
     await gesture.up();
@@ -436,7 +435,7 @@ void main() {
       tester.getCenter(find.byType(GlassSwitch)),
     );
     for (var i = 0; i < 6; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final flat = find.byElementPredicate(
       (element) =>
@@ -461,14 +460,14 @@ void main() {
       tester.getCenter(find.byType(GlassSwitch)),
     );
     for (var i = 0; i < 4; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     var layerBuilds = 0;
     debugOnRebuildDirtyWidget = (element, builtOnce) {
       if (element.widget is LiquidGlassLayer) layerBuilds++;
     };
     for (var i = 0; i < 30; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     debugOnRebuildDirtyWidget = null;
     expect(layerBuilds, 0);
@@ -669,7 +668,7 @@ void main() {
       tester.getCenter(find.byType(RawGlassSwitch)),
     );
     for (var i = 0; i < 10; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(probe.thumb!.value.lift, 0);
     await gesture.up();
@@ -748,7 +747,7 @@ void main() {
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(value, isFalse);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(value, isTrue);
     await _settle(tester);
     expect(probe.progress!.value, 1);
@@ -764,9 +763,9 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byType(GlassSwitch)),
     );
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await gesture.up();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await _settle(tester);
     expect(track(), same(before));
   });

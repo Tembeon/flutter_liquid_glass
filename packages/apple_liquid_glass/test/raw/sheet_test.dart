@@ -6,7 +6,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 const _listKey = Key('list');
 const _backgroundKey = Key('background');
 
@@ -30,7 +29,7 @@ void _phone(WidgetTester tester) {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -146,7 +145,7 @@ Future<void> _drag(WidgetTester tester, Finder from, double dy) async {
   final drag = await tester.startGesture(tester.getCenter(from));
   for (var i = 0; i < 10; i++) {
     await drag.moveBy(Offset(0, dy / 10));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
   await drag.up();
   await _settle(tester);
@@ -170,12 +169,12 @@ void main() {
     final drag = await tester.startGesture(tester.getCenter(find.text('M')));
     for (var i = 0; i < 12; i++) {
       await drag.moveBy(const Offset(0, -4));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(_top(tester), lessThan(medium - 20));
     for (var i = 0; i < 12; i++) {
       await drag.moveBy(const Offset(0, 4));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await tester.pump(const Duration(milliseconds: 200));
     await drag.up();
@@ -263,7 +262,7 @@ void main() {
     final drag = await tester.startGesture(tester.getCenter(find.text('M')));
     for (var i = 0; i < 10; i++) {
       await drag.moveBy(const Offset(0, -30));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(_top(tester), moreOrLessEquals(medium, epsilon: 0.5));
     await drag.up();

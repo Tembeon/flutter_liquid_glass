@@ -3,7 +3,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 Widget _app(Widget child, {GlassThemeData theme = const GlassThemeData()}) =>
     MediaQuery(
@@ -30,7 +29,7 @@ Future<void> _phone(WidgetTester tester) async {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 180; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -201,7 +200,7 @@ void main() {
         tester.getCenter(find.text('Tab 1')),
       );
       for (var i = 0; i < 30; i++) {
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       final height = details!.lens.value.rect!.height;
       await gesture.cancel();

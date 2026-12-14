@@ -35,7 +35,7 @@ void _phone(WidgetTester tester) {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 120; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -279,7 +279,7 @@ void main() {
     await tester.tap(find.text(long));
     final title = find.text('Sort by $long');
     for (var i = 0; i < 4 && title.evaluate().isEmpty; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(title, findsOneWidget);
     Rect? last;
@@ -287,7 +287,7 @@ void main() {
     for (; frames < 120; frames++) {
       if (_drawn(tester, _controlLayer(tester)) != null) break;
       last = _drawn(tester, _layerAround(tester, title)) ?? last;
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(frames, lessThan(120), reason: 'the control shows again');
     expect(find.text('Name'), findsNothing);
@@ -356,7 +356,7 @@ void main() {
       var controlShown = false;
       var labelRode = false;
       for (var i = 0; i < 40; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
         opening.add(_menuGlass(tester)!);
         final drawn = _drawn(tester, control);
         if (drawn != null) {
@@ -372,7 +372,7 @@ void main() {
       controller.close();
       final closing = <double>[];
       for (var i = 0; i < 120; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
         final glass = _menuGlass(tester);
         if (glass == null) break;
         closing.add(glass);
@@ -423,7 +423,7 @@ void main() {
       await tester.pump();
       var rode = false;
       for (var i = 0; i < 12; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
         final drawn = _drawn(tester, rides);
         if (drawn != null && _moved(drawn, restOfRides)) rode = true;
       }
@@ -614,7 +614,7 @@ void main() {
       tester.getCenter(find.byKey(const Key('button'))),
     );
     for (var i = 0; i < 30; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(find.text('Copy'), findsOneWidget);
     await gesture.up();
@@ -892,7 +892,7 @@ void main() {
     expect(held.isHidden, isFalse);
     controller.open();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     final source = [
       for (final element in find.byType(GlassSurface).evaluate())
         if ((element.widget as GlassSurface).role == GlassRole.panel)
@@ -944,7 +944,7 @@ void main() {
     final sources = <GlassFrame>[];
     Future<void> record(int frames) async {
       for (var i = 0; i < frames; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
         final panels = _panels(tester);
         if (panels.isEmpty) return;
         expect(panels, hasLength(2));

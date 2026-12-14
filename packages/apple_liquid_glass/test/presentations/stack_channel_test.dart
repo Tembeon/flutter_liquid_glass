@@ -6,7 +6,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 const _contentKey = Key('content');
 
 Widget _app({
@@ -46,7 +45,7 @@ void _phone(WidgetTester tester) {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -253,7 +252,7 @@ void main() {
     expect(_box(tester, find.byKey(_contentKey)), paintsNothing);
 
     Navigator.of(lower).pop();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(_box(tester, find.byKey(_contentKey)), isNot(paintsNothing));
   });
 
@@ -268,7 +267,7 @@ void main() {
       ),
     );
     for (var i = 0; i < 90; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final sheet = _sheet(tester);
       expect(sheet.width, moreOrLessEquals(402, epsilon: 1e-6), reason: '$i');
       expect(sheet.top, moreOrLessEquals(62, epsilon: 1e-6), reason: '$i');

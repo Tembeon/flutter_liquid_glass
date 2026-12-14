@@ -116,7 +116,7 @@ Future<void> _phone(WidgetTester tester) async {
 
 Future<void> _frames(WidgetTester tester) async {
   for (var i = 0; i < 60; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -919,7 +919,7 @@ void main() {
     );
     focus.requestFocus();
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(focus.hasFocus, isTrue);
     expect(states.value, contains(WidgetState.focused));
     expect(

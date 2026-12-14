@@ -7,11 +7,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -217,7 +216,7 @@ void main() {
     final item = tester.getRect(find.byKey(const Key('open')));
     await tester.tapAt(item.center);
     for (var i = 0; i < 20; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(tester.getRect(find.text('Library')), title);
       expect(tester.getRect(find.byKey(const Key('open'))), item);
     }
@@ -226,7 +225,7 @@ void main() {
     final edge = await tester.startGesture(const Offset(2, 400));
     for (var x = 10.0; x <= 300; x += 10) {
       await edge.moveTo(Offset(x, 400));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await edge.up();
     await _frames(tester, 60);
@@ -234,7 +233,7 @@ void main() {
     Navigator.of(tester.element(find.text('cover'))).pop();
     await _frames(tester, 2);
     for (var i = 0; i < 20; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(tester.getRect(find.text('Library')), title);
     }
     await _frames(tester, 60);
@@ -304,7 +303,7 @@ void main() {
     );
     final before = painter.paints;
     repaint.value++;
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(painter.paints, before + 1);
     await tester.tapAt(tester.getCenter(find.byKey(const Key('below'))));
     await _frames(tester, 2);
@@ -348,7 +347,7 @@ void main() {
     final rest = tester.getTopLeft(find.text('cover'));
     const omega = 2 * math.pi / 0.8;
     for (var i = 0; i < 12; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       final t =
           tester.binding.clock.now().difference(start).inMicroseconds / 1e6;
       final motion = motions.last;

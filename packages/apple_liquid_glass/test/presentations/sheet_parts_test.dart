@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support.dart' show perform;
 
-const _frame = Duration(milliseconds: 16);
 const _contentKey = Key('content');
 const _drawnKey = Key('drawn');
 const _white = Color(0xFFFFFFFF);
@@ -75,7 +74,7 @@ void _landscape(WidgetTester tester) {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -221,12 +220,12 @@ void main() {
     );
     for (var i = 0; i < 12; i++) {
       await drag.moveBy(const Offset(0, -4));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(_sheet(tester).top, lessThan(medium - 20));
     for (var i = 0; i < 12; i++) {
       await drag.moveBy(const Offset(0, 4));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await tester.pump(const Duration(milliseconds: 200));
     await drag.up();
@@ -240,7 +239,7 @@ void main() {
       for (var i = 9; i >= 0; i--) 30.0 * i,
     ]) {
       tester.view.viewInsets = FakeViewPadding(bottom: bottom * 3);
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       insets.add(
         MediaQuery.viewInsetsOf(tester.element(find.byKey(_contentKey))).bottom,
       );
@@ -253,7 +252,7 @@ void main() {
     final up = await tester.startGesture(tester.getCenter(find.text('sheet')));
     for (var i = 0; i < 10; i++) {
       await up.moveBy(const Offset(0, -30));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await up.up();
     await _settle(tester);

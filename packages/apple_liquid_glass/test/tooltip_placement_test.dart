@@ -39,7 +39,7 @@ Future<Rect> _panel(WidgetTester tester, {required Offset at}) async {
   addTearDown(mouse.removePointer);
   await mouse.moveTo(at);
   for (var t = 0; t < 600; t += 16) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
   return tester.getRect(
     find.ancestor(

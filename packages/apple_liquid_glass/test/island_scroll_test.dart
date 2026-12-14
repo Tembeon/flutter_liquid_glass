@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 /// A page that scrolls a container of islands in a row, the islands named
 /// in [union] in one union, all of them in a MotionLayout when [layout], the
@@ -138,13 +137,13 @@ Future<List<List<(Rect, double)>>> _record(
       boundary: boundary,
     ),
   );
-  await tester.pump(_frame);
+  await tester.pump(glassPumpStep);
   TestGesture? finger;
   if (drags && early) {
     finger = await tester.startGesture(const Offset(300, 480));
     for (var i = 0; i < 4; i++) {
       await finger.moveBy(const Offset(0, -9));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await finger.moveBy(const Offset(0, -9));
   }
@@ -169,7 +168,7 @@ Future<List<List<(Rect, double)>>> _record(
     }
     if (finger != null && i < 24) await finger.moveBy(const Offset(0, -9));
     if (finger != null && i == 24) await finger.up();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     frames.add(_bodies(tester, scroll));
   }
   if (drags) expect(scroll.offset - scrolledBefore, greaterThan(100));

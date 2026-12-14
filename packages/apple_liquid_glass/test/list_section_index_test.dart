@@ -378,7 +378,7 @@ void main() {
         ),
       );
       for (var i = 0; i < 60; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       expect(seen.right, 0);
     });
@@ -464,7 +464,7 @@ void main() {
       addTearDown(mouse.removePointer);
       await mouse.addPointer(location: _strip(tester).center);
       for (var i = 0; i < 30; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       fills = 0;
       expect(

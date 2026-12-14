@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'conformance/harness.dart' show globalRect;
 
-const _frame = Duration(milliseconds: 16);
 
 Widget _app(Widget child, {TextDirection direction = TextDirection.ltr}) =>
     MediaQuery(
@@ -55,7 +54,7 @@ Future<void> _phone(WidgetTester tester) async {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -166,7 +165,7 @@ void main() {
       ),
     );
     for (var i = 0; i < 90; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final order = [
       for (final node in tester.semantics.simulatedAccessibilityTraversal())
@@ -267,7 +266,7 @@ void main() {
       ),
     );
     for (var i = 0; i < 90; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final order = [
       for (final node in tester.semantics.simulatedAccessibilityTraversal())
@@ -585,7 +584,7 @@ void main() {
       ).center,
     );
     for (var i = 0; i < 5; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(widest(), greaterThan(1.05));
     await gesture.up();
@@ -634,16 +633,16 @@ void main() {
     expect(controller.offset, 20);
     expect(_titleOpacity(tester), 0);
     controller.jumpTo(60);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(_titleOpacity(tester), 1);
     controller.jumpTo(0);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await tester.timedDrag(
       find.byType(ListView),
       const Offset(0, -120),
       const Duration(milliseconds: 600),
     );
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(_titleOpacity(tester), inExclusiveRange(0, 1));
     await _settle(tester);
     expect(_titleOpacity(tester), 1);
@@ -665,7 +664,7 @@ void main() {
       const Offset(0, -120),
       const Duration(milliseconds: 600),
     );
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(_titleLook(tester), MotionPose.identity);
   });
 
@@ -774,8 +773,8 @@ void main() {
     chrome.active.addListener(() => followed.add(chrome.active.value));
 
     rebuild(() {});
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
+    await tester.pump(glassPumpStep);
 
     expect(followed, isEmpty);
     expect(chrome.active.value, same(scroll));

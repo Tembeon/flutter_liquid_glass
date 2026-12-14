@@ -97,7 +97,7 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(find.bySemanticsLabel('More'), findsOneWidget);
     final more = tester.getRect(find.bySemanticsLabel('More'));
     expect(more.right, lessThanOrEqualTo(402 - 28 + 0.5));
@@ -221,7 +221,7 @@ void main() {
       _app(_page(), keyboard: 40, keyboardReader: reader),
     );
     for (var i = 0; i < 20; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       expect(item(), 874 - 28 - 24);
     }
     reader.announce(
@@ -406,7 +406,7 @@ void main() {
     expect(shared, hasLength(1));
     await tester.pumpWidget(page(shares: false));
     for (var i = 0; i < 60; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     final split = capsules();
     expect(split, hasLength(2));
@@ -729,7 +729,7 @@ void main() {
 
     Future<void> settle(WidgetTester tester) async {
       for (var i = 0; i < 60; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
     }
 
@@ -840,7 +840,7 @@ void main() {
         search(controller, focus: focus, keyboard: 40, keyboardReader: reader),
       );
       for (var i = 0; i < 30; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
         straight();
       }
       await settle(tester);
@@ -857,7 +857,7 @@ void main() {
         search(controller, focus: focus, keyboardReader: reader),
       );
       for (var i = 0; i < 30; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
         straight();
       }
       await settle(tester);
@@ -991,7 +991,7 @@ void main() {
       final close = find.bySemanticsLabel('Close');
       var seen = 0;
       for (var i = 0; i < 40; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
         onItsGlass(tester);
         // The other items swell and fade where they stand.
         final p = (88 - field(tester).left) / 80;
@@ -1021,7 +1021,7 @@ void main() {
       final first = find.byKey(const Key('first'));
       seen = 0;
       for (var i = 0; i < 40; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
         onItsGlass(tester);
         // The close button fades where it stood; the items come with
         // their glass.
@@ -1090,7 +1090,7 @@ void main() {
       await tester.pump();
       await tester.pumpWidget(reduced(keyboard: 336));
       for (var i = 0; i < 40; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
         onItsGlass(tester);
         onGlass(close);
       }
@@ -1101,7 +1101,7 @@ void main() {
       await tester.pumpWidget(reduced());
       seen = 0;
       for (var i = 0; i < 40; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
         onItsGlass(tester);
         onGlass(first);
       }
@@ -1126,7 +1126,7 @@ void main() {
             search(controller, focus: focus, keyboard: k),
           );
           onItsGlass(tester);
-          await tester.pump(const Duration(milliseconds: 16));
+          await tester.pump(glassPumpStep);
           onItsGlass(tester);
         }
         await settle(tester);
@@ -1158,7 +1158,7 @@ void main() {
         for (var i = 1; i <= 15; i++) {
           final k = from + (to - from) * i / 15;
           tester.view.viewInsets = FakeViewPadding(bottom: k * 3);
-          await tester.pump(const Duration(milliseconds: 16));
+          await tester.pump(glassPumpStep);
           onItsGlass(tester);
         }
         await settle(tester);
@@ -1257,7 +1257,7 @@ void main() {
       );
       await tester.pump();
       for (var i = 0; i < 6; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       // Mid-push the field and the next page's item are items of one bar.
       expect(toolbars, findsOneWidget);
@@ -1307,7 +1307,7 @@ void main() {
         expect(find.byKey(const Key('first')), findsNothing, reason: '$i');
         expect(find.byKey(const Key('last')), findsNothing, reason: '$i');
         expect(title(), moreOrLessEquals(risen, epsilon: 0.5), reason: '$i');
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       expect(controller.isOpen, isTrue);
       expect(controller.text, 'milk');
@@ -1408,7 +1408,7 @@ void main() {
       for (var i = 0; i <= 60; i++) {
         expect(find.bySemanticsLabel('Close'), findsNothing, reason: '$i');
         expect(find.byKey(const Key('first')), findsOneWidget, reason: '$i');
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       expect(field(tester), rest);
       expect(tester.getRect(find.text('Mail').last).top, title);
@@ -1739,7 +1739,7 @@ void main() {
         await tester.pumpWidget(
           search(controller, focus: focus, keyboard: 336 * i / 15),
         );
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       await settle(tester);
       expect(field(tester).bottom, 874 - 336 - 10);
@@ -1749,7 +1749,7 @@ void main() {
           search(controller, focus: focus, keyboard: 336 * i / 15),
         );
         onItsGlass(tester);
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
         onItsGlass(tester);
       }
       await settle(tester);

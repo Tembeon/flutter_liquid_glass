@@ -489,7 +489,7 @@ void main() {
       );
       for (var i = 0; i < 10; i++) {
         await drag.moveBy(const Offset(-4, 0));
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       await drag.up();
       await settle(tester);
@@ -849,12 +849,12 @@ void main() {
       final scrub = await tester.startGesture(const Offset(201, 520));
       for (var i = 0; i < 12; i++) {
         await scrub.moveBy(const Offset(0, 8));
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       _measured['scene.zoom sheet scrubbed'] = worst.take();
       for (var i = 0; i < 8; i++) {
         await scrub.moveBy(Offset.zero);
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       await scrub.up();
       await settle(tester);
@@ -919,17 +919,17 @@ void main() {
       _measured['scene.zoom sheet liquid shown'] = worst.take();
       expect(link.isHidden, isTrue);
       tester.binding.renderViews.first.child!.markNeedsPaint();
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       _measured['scene.zoom sheet liquid repainted'] = worst.take();
       final scrub = await tester.startGesture(const Offset(201, 520));
       for (var i = 0; i < 12; i++) {
         await scrub.moveBy(const Offset(0, 8));
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       _measured['scene.zoom sheet liquid scrubbed'] = worst.take();
       for (var i = 0; i < 8; i++) {
         await scrub.moveBy(Offset.zero);
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       await scrub.up();
       await settle(tester);
@@ -994,12 +994,12 @@ void main() {
       final drag = await tester.startGesture(const Offset(201, 400));
       for (var i = 0; i < 12; i++) {
         await drag.moveBy(const Offset(0, 8));
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       _measured['scene.zoom full screen dragged'] = worst.take();
       for (var i = 0; i < 8; i++) {
         await drag.moveBy(Offset.zero);
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       await drag.up();
       await settle(tester);
@@ -1063,7 +1063,7 @@ void main() {
       final pull = await tester.startGesture(const Offset(201, 300));
       for (var i = 0; i < 50; i++) {
         await pull.moveBy(const Offset(0, 20));
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       await pull.up();
       await settle(tester, 6);
@@ -1078,7 +1078,7 @@ void main() {
       final drag = await tester.startGesture(const Offset(201, 700));
       for (var i = 0; i < 30; i++) {
         await drag.moveBy(const Offset(0, -12));
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       _measured['scene.indicator scrolling'] = worst.take();
       expect(find.byType(GlassScrollIndicator), findsOneWidget);
@@ -1181,7 +1181,7 @@ void main() {
       );
       for (var i = 0; i < 16; i++) {
         inset(336.0 * (i + 1) / 16);
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       _measured['scene.keyboard bar ride'] = worst.take();
       keyboard.announce(

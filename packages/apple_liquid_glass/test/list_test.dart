@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 const _infoOut = (25.67 - 44) / 2;
 
@@ -46,7 +45,7 @@ Future<void> _tab(WidgetTester tester) async {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 60; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -759,7 +758,7 @@ void main() {
     );
     final row = find.byType(GlassListRow);
     final gesture = await tester.startGesture(tester.getCenter(row));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(row, paints..path(color: _highlight));
     await gesture.up();
     expect(pressed, 1);
@@ -879,7 +878,7 @@ void main() {
 
     final version = find.widgetWithText(GlassListRow, 'Version');
     gesture = await tester.startGesture(tester.getCenter(version));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await tester.pump(const Duration(milliseconds: 300));
     expect(version, isNot(paints..path(color: _highlight)));
     await tester.pump(const Duration(milliseconds: 300));
@@ -930,7 +929,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(row, isNot(paints..path(color: _highlight)));
     await gesture.moveBy(const Offset(0, -40));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await gesture.moveBy(const Offset(0, -40));
     await tester.pump(const Duration(milliseconds: 200));
     expect(row, isNot(paints..path(color: _highlight)));

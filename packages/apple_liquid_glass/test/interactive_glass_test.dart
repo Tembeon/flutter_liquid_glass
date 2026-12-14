@@ -1,11 +1,11 @@
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 const _size = Size(120, 44);
 
 /// Draws flat glass and keeps the frames of every surface it builds.
@@ -35,7 +35,7 @@ Widget _app(
 
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -78,13 +78,13 @@ Future<(List<double>, int)> _buttonPress(
   );
   final scales = <double>[];
   for (var i = 0; i < 12; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     scales.add(body!.value.scaleX);
   }
   await gesture.up();
-  await tester.pump(_frame);
+  await tester.pump(glassPumpStep);
   final pressed = presses;
-  await tester.pumpAndSettle(_frame);
+  await tester.pumpAndSettle(glassPumpStep);
   return (scales, pressed);
 }
 
@@ -122,7 +122,7 @@ void main() {
       expect(lifted.scaleY, greaterThan(1));
       expect(lifted.glow, isNotNull);
       await gesture.up();
-      await tester.pumpAndSettle(_frame);
+      await tester.pumpAndSettle(glassPumpStep);
       expect(drawn(), const GlassFrame());
     });
 
@@ -159,7 +159,7 @@ void main() {
       await _frames(tester, 5);
       for (var i = 1; i <= 10; i++) {
         await gesture.moveTo(center + Offset(15.0 * i, 0));
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       await _frames(tester, 30);
       final rect = drawn().rect!;
@@ -168,7 +168,7 @@ void main() {
       expect(rect.center.dy, moreOrLessEquals(_size.height / 2));
       expect(drawn().scaleX, greaterThan(drawn().scaleY));
       await gesture.up();
-      await tester.pumpAndSettle(_frame);
+      await tester.pumpAndSettle(glassPumpStep);
       expect(drawn(), const GlassFrame());
     });
 
@@ -196,7 +196,7 @@ void main() {
       await gesture.up();
       await tester.pump();
       expect(taps, 1);
-      await tester.pumpAndSettle(_frame);
+      await tester.pumpAndSettle(glassPumpStep);
       expect(drawn(), const GlassFrame());
     });
 
@@ -254,7 +254,7 @@ void main() {
       expect(frame.rect, isNull);
       expect(frame.glow, isNotNull);
       await gesture.up();
-      await tester.pumpAndSettle(_frame);
+      await tester.pumpAndSettle(glassPumpStep);
     });
 
     testWidgets('a scroll that takes the touch lets it settle while the '
@@ -282,12 +282,12 @@ void main() {
       expect(drawn().scaleX, greaterThan(1));
       for (var i = 1; i <= 8; i++) {
         await gesture.moveTo(start - Offset(0, 6.0 * i));
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
       }
       await _frames(tester, 90);
       expect(drawn(), const GlassFrame());
       await gesture.up();
-      await tester.pumpAndSettle(_frame);
+      await tester.pumpAndSettle(glassPumpStep);
     });
   });
 
@@ -318,7 +318,7 @@ void main() {
           expect(frame.scaleX > 1, interactive);
           expect(frame.glow != null, interactive);
           await gesture.up();
-          await tester.pumpAndSettle(_frame);
+          await tester.pumpAndSettle(glassPumpStep);
           expect(_islandFrame(tester), const GlassFrame());
         },
       );

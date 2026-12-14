@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -121,7 +122,7 @@ void main() {
       await tester.pumpWidget(_page(renderer, [_item('a'), _item('b')]));
       final drawn = <List<Offset>>[];
       for (var i = 0; i < 40; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
         final bytes = await _capture(tester);
         final icons = _icons(bytes);
         drawn.add(icons);

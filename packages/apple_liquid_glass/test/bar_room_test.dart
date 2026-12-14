@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/poses.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 // The Duo's status cluster as UIKit reports it: in its column, and in the
 // top row without the column (duo report, glass-lab spec/fold.md).
@@ -121,7 +120,7 @@ Widget _page({String? title = 'Page', Widget? body, String name = ''}) =>
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 60; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 

@@ -1,11 +1,11 @@
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 final class _Row() {
   int pressed = 0;
@@ -59,7 +59,7 @@ Future<void> _tab(WidgetTester tester) async {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 60; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -74,7 +74,7 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.text('Wi-Fi')),
     );
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(log.highlight!.value, 1);
     expect(log.states, contains(WidgetState.pressed));
     await gesture.up();
@@ -102,7 +102,7 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.text('Wi-Fi')),
     );
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(log.highlight!.value, 1);
     await tester.pumpWidget(_app(_row(log, enabled: false)));
     expect(log.highlight!.value, 0);
@@ -166,8 +166,8 @@ void main() {
     final log = _Row();
     await tester.pumpWidget(_app(_row(log, info: true)));
     final finger = await tester.startGesture(tester.getCenter(_info));
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
+    await tester.pump(glassPumpStep);
     expect(log.infoStates, contains(WidgetState.pressed));
     expect(log.highlight!.value, 0);
     expect(log.states, isNot(contains(WidgetState.pressed)));
@@ -177,10 +177,10 @@ void main() {
 
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: tester.getCenter(find.text('Wi-Fi')));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(log.states, contains(WidgetState.hovered));
     await mouse.moveTo(tester.getCenter(_info));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(log.infoStates, contains(WidgetState.hovered));
     expect(log.states, isNot(contains(WidgetState.hovered)));
     await mouse.removePointer();

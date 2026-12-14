@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -58,7 +59,7 @@ void _phone(WidgetTester tester) {
 
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -211,7 +212,7 @@ void _cases() {
     expect(_motion(tester).dimming, moreOrLessEquals(shade, epsilon: 0.01));
     expect(link.isHidden, isTrue);
     await gesture.up(timeStamp: time);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     final released = _drawn(tester);
     expect((released.top - held.top).abs(), lessThan(10));
     expect((released.width - held.width).abs(), lessThan(10));
@@ -386,18 +387,18 @@ void _cases() {
     expect(flying.width, lessThan(resting.width - 60));
     final gesture = await tester.createGesture();
     await gesture.down(flying.center);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     final before = _drawn(tester);
     var time = const Duration(milliseconds: 16);
     await gesture.moveBy(const Offset(0, 24), timeStamp: time);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     final caught = _drawn(tester);
     expect((caught.width - before.width).abs(), lessThan(40));
     expect(caught.width, lessThan(resting.width - 15));
     for (final move in _hold) {
       time += const Duration(milliseconds: 16);
       await gesture.moveBy(move, timeStamp: time);
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     await gesture.up(timeStamp: time);
     await _frames(tester, 90);
@@ -417,7 +418,7 @@ void _cases() {
     );
     await tester.tap(find.byKey(_card));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     expect(_drawn(tester).width, resting.width);
     expect(link.isHidden, isFalse);
     expect(tester.renderObject(_look), paintsNothing);
@@ -454,7 +455,7 @@ void _cases() {
       rectMoreOrLessEquals(_cardRect, epsilon: 0.5),
     );
     for (var i = 0; i < 40; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       final rect = _drawn(tester);
       final look = tester.getRect(_look);
       expect(look.width, lessThanOrEqualTo(rect.width + 0.5));
@@ -481,7 +482,7 @@ void _cases() {
     await tester.pump();
     var last = _drawn(tester);
     for (var i = 0; i < 90; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       final rect = _drawn(tester);
       if (i >= 20) {
         expect((rect.top - last.top).abs(), lessThan(1.5), reason: 'frame $i');

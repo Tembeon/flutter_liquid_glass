@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,7 +47,7 @@ void _phone(WidgetTester tester) {
 
 Future<void> _frames(WidgetTester tester, int count) async {
   for (var i = 0; i < count; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -83,7 +84,7 @@ void _cases() {
     final card = tester.getRect(find.byKey(_card));
     navigator.currentState!.push(_route(link));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     final early = tester.getRect(find.byKey(_page));
     expect(early.width, lessThan(402));
     expect(early.width, greaterThan(card.width - 1));
@@ -134,7 +135,7 @@ void _cases() {
     var widest = 0.0;
     var frames = 0;
     for (; frames < 200 && find.byKey(_page).evaluate().isNotEmpty; frames++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       if (find.byKey(_page).evaluate().isEmpty) break;
       final page = tester.getRect(find.byKey(_page));
       if (page.width > widest) widest = page.width;
@@ -160,7 +161,7 @@ void _cases() {
     final gesture = await tester.startGesture(const Offset(200, 400));
     for (var i = 0; i < 8; i++) {
       await gesture.moveBy(const Offset(0, 8));
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(tester.getRect(find.byKey(_page)).width, lessThan(402));
     await tester.pump(const Duration(milliseconds: 300));
@@ -190,7 +191,7 @@ void _cases() {
       final gesture = await tester.startGesture(const Offset(5, 400));
       for (var i = 0; i < moves; i++) {
         await gesture.moveBy(const Offset(4, 0));
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       expect(tester.getRect(find.byKey(_page)).width, lessThan(402));
       await gesture.up();
@@ -238,7 +239,7 @@ void _cases() {
       for (var i = 0; i < steps; i++) {
         await fingers[0].moveBy(Offset(inward, drop / steps));
         await fingers[1].moveBy(Offset(-inward, drop / steps));
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       // The page follows the fingers on the drag's tracking spring, so it
       // comes to the frame they hold a few frames after they stop.
@@ -298,7 +299,7 @@ void _cases() {
       await tester.startGesture(const Offset(250, 400), pointer: 2),
     ];
     await fingers[0].moveBy(const Offset(60, 0));
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     for (final finger in fingers) {
       await finger.up();
     }
@@ -359,7 +360,7 @@ void _cases() {
     // page shows it again, receded in full.
     final gesture = await tester.startGesture(const Offset(200, 400));
     await gesture.moveBy(const Offset(0, 12));
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     const scale = (402 - 104 / 3) / 402;
     const center = Offset(201, 437);
     // The zoom draws a copy of the card in the page; the source comes first.
@@ -449,7 +450,7 @@ void _cases() {
     final button = tester.getRect(find.byKey(const Key('new')));
     navigator.currentState!.push(_route(link));
     await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
     final early = tester.getRect(find.byKey(_page));
     expect(early.width, lessThan(200));
     expect((early.center - button.center).distance, lessThan(60));
@@ -504,7 +505,7 @@ void _cases() {
     final gesture = await tester.startGesture(const Offset(200, 400));
     for (var moved = 0.0; moved < travel; moved += step) {
       await gesture.moveBy(Offset(0, step));
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     return gesture;
   }
@@ -626,7 +627,7 @@ void _cases() {
     );
     for (var i = 0; i < 6; i++) {
       await mouse.moveBy(const Offset(0, 10));
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(tester.getRect(find.byKey(_page)).width, lessThan(395));
     expect(listOf(tester).pixels, 0);
@@ -645,7 +646,7 @@ void _cases() {
         const Offset(200, 400),
         pan: Offset(0, 10.0 * i),
       );
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
     }
     expect(listOf(tester).pixels, lessThan(-5), reason: 'the list bounces');
     expect(

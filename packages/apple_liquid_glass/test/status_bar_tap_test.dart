@@ -104,7 +104,7 @@ class _OwnBarState() extends State<_OwnBar> {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 150; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
 }
 

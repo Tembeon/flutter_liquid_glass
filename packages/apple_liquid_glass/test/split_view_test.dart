@@ -9,7 +9,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 // The test window is a tablet's, regular across: its bar items stand 10
 // points in from each column's sides, as an iPad's (iOS 27.2 simulator,
@@ -90,7 +89,7 @@ void _window(WidgetTester tester, {double width = 867, double height = 500}) {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -485,7 +484,7 @@ void main() {
     await tester.tap(_sidebarIcon);
     expect(controller.isShowing(GlassSplitViewColumn.primary), isFalse);
     await tester.pump();
-    await tester.pump(_frame * 4);
+    await tester.pump(glassPumpStep * 4);
     final sliding = _column(tester, 'Secondary').left;
     expect(sliding, inExclusiveRange(0, 320));
     await _settle(tester);
@@ -826,13 +825,13 @@ void main() {
     final drag = await tester.startGesture(const Offset(320, 250));
     for (var i = 0; i < 6; i++) {
       await drag.moveBy(const Offset(10, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(_column(tester, 'Primary').width, 379);
     expect(_column(tester, 'Secondary').left, 379);
     expect(controller.primaryWidth, isNull);
     await drag.moveBy(const Offset(400, 0));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(_column(tester, 'Primary').width, 400);
     await drag.up();
     await _settle(tester);
@@ -841,9 +840,9 @@ void main() {
 
     final back = await tester.startGesture(const Offset(400, 250));
     await back.moveBy(const Offset(-200, 0));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await back.moveBy(const Offset(-40, 0));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(_column(tester, 'Primary').width, 200);
     await back.up();
     await _settle(tester);
@@ -882,7 +881,7 @@ void main() {
     await tester.pump();
     builds = 0;
     for (var i = 0; i < 20; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(builds, 0);
     controller.show(GlassSplitViewColumn.primary);
@@ -891,11 +890,11 @@ void main() {
       tester.getCenter(find.byType(GlassColumnDivider)),
     );
     await drag.moveBy(const Offset(20, 0));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     builds = 0;
     for (var i = 0; i < 10; i++) {
       await drag.moveBy(const Offset(-4, 0));
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(builds, 0);
     await drag.up();
@@ -922,24 +921,24 @@ void main() {
       kind: PointerDeviceKind.mouse,
     );
     await drag.moveBy(const Offset(-120, 0));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await drag.moveBy(const Offset(-45, 0));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(_column(tester, 'Primary').width, 200);
     expect(controller.isShowing(GlassSplitViewColumn.primary), isTrue);
     await drag.moveBy(const Offset(-10, 0));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(controller.isShowing(GlassSplitViewColumn.primary), isFalse);
     await _settle(tester);
     expect(_column(tester, 'Secondary').left, 0);
 
     await drag.moveBy(const Offset(50, 0));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(controller.isShowing(GlassSplitViewColumn.primary), isTrue);
     await _settle(tester);
     expect(_column(tester, 'Primary').width, 320);
     await drag.moveBy(const Offset(30, 0));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(_column(tester, 'Primary').width, 350);
     await drag.moveBy(const Offset(-30, 0));
     await drag.up();
@@ -948,7 +947,7 @@ void main() {
 
     final away = await tester.startGesture(const Offset(320, 250));
     await away.moveBy(const Offset(-300, 0));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await away.up();
     await _settle(tester);
     expect(controller.isShowing(GlassSplitViewColumn.primary), isFalse);
@@ -975,7 +974,7 @@ void main() {
     );
     final drag = await tester.startGesture(const Offset(400, 250));
     await drag.moveBy(const Offset(-390, 0));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     await drag.up();
     await _settle(tester);
     expect(controller.isShowing(GlassSplitViewColumn.primary), isTrue);
@@ -999,7 +998,7 @@ void main() {
     controller.resetPrimaryWidth();
     expect(controller.primaryWidth, isNull);
     await tester.pump();
-    await tester.pump(_frame * 4);
+    await tester.pump(glassPumpStep * 4);
     expect(_column(tester, 'Primary').width, inExclusiveRange(320, 400));
     await _settle(tester);
     expect(_column(tester, 'Primary').width, 320);
@@ -1129,7 +1128,7 @@ void main() {
       ),
     );
     await tester.pump();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(_column(tester, 'Detail').left, lessThanOrEqualTo(867));
     expect(_column(tester, 'Detail').left, greaterThan(320));
     await _settle(tester);
@@ -1148,7 +1147,7 @@ void main() {
       ),
     );
     for (var i = 0; i < 90; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(tester.getRect(_sidebarIcon).left, _side + _glyphInset);
     }
     expect(_backChevron, findsOneWidget);
@@ -1412,7 +1411,7 @@ void main() {
         _column(tester, 'Secondary'),
         const Rect.fromLTWH(280, 0, 448, 834),
       );
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await _settle(tester);
     expect(find.bySemanticsLabel('Hide Sidebar'), findsOneWidget);
@@ -1492,7 +1491,7 @@ void main() {
     _window(tester, width: 728, height: 834);
     withSpring(Spring.smooth, () => ids.value = ids.value.reversed.toList());
     await tester.pump();
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(top(), greaterThan(from - 40 + 4), reason: 'it did not jump');
     await tester.pump(const Duration(milliseconds: 100));
     expect(top(), lessThan(from - 4), reason: 'it moves');
@@ -1543,7 +1542,7 @@ void main() {
       change();
       ids.value = ids.value.reversed.toList();
       await tester.pump();
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(top(ids.value.first), to, reason: 'it jumped');
       await _settle(tester);
     }

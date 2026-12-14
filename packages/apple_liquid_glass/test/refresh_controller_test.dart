@@ -52,7 +52,7 @@ RenderSliver _sliver(WidgetTester tester) =>
 
 Future<void> _settle(WidgetTester tester, [int frames = 90]) async {
   for (var i = 0; i < frames; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -60,7 +60,7 @@ Future<TestGesture> _pull(WidgetTester tester, double by) async {
   final gesture = await tester.startGesture(const Offset(201, 300));
   for (var moved = 0.0; moved < by; moved += 20) {
     await gesture.moveBy(const Offset(0, 20));
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(glassPumpStep);
   }
   return gesture;
 }

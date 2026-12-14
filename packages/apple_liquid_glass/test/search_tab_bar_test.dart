@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 class const _Shell(
   final GlassSearchController search, {
@@ -112,7 +111,7 @@ Future<void> _dragUp(WidgetTester tester) async {
   final gesture = await tester.startGesture(const Offset(201, 400));
   for (var i = 0; i < 20; i++) {
     await gesture.moveBy(const Offset(0, -10));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
   await tester.pump(const Duration(milliseconds: 200));
   await gesture.up();
@@ -127,7 +126,7 @@ Future<void> _phone(WidgetTester tester) async {
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 
@@ -242,7 +241,7 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel('Search'));
     for (var i = 0; i < 30; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
       expect(_body(tester), tab, reason: 'frame $i');
     }
     await _settle(tester);
@@ -264,7 +263,7 @@ void main() {
       tester.getCenter(find.bySemanticsLabel('Search')),
     );
     for (var i = 0; i < 5; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final lifted = tester
         .widgetList<GlassSurface>(
@@ -334,7 +333,7 @@ void main() {
     expect(find.text('Results'), findsOneWidget);
     expect(find.text('Page 0'), findsNothing);
     for (var i = 0; i < 12; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final focus = _fieldFocus(tester);
     expect(focus.hasFocus, isTrue);
@@ -404,11 +403,11 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Search'));
     await tester.pump();
     for (var i = 0; i < 9; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     expect(node.hasFocus, isFalse);
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
+    await tester.pump(glassPumpStep);
     expect(node.hasPrimaryFocus, isTrue);
     expect(_fieldFocus(tester), same(node));
     await _settle(tester);
@@ -439,7 +438,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Search'));
     await tester.pump();
     for (var i = 0; i < 12; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     reader.announce(
       const GlassKeyboard(
@@ -463,7 +462,7 @@ void main() {
     await tester.pump();
     await tester.pumpWidget(_app(search, keyboard: 336));
     for (var i = 0; i < 20; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     final body = tester.getRect(
       find.byWidgetPredicate(
@@ -490,7 +489,7 @@ void main() {
     await tester.tapAt(const Offset(28 + 24, 874 - 28 - 24));
     await tester.pump();
     expect(search.isOpen, isFalse);
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(search.text, isEmpty);
     await _settle(tester);
     expect(find.byType(GlassSearchField), findsNothing);
@@ -537,17 +536,17 @@ void main() {
 
     final gesture = await tester.startGesture(circleCenter);
     for (var i = 0; i < 10; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     // Circle lifts under finger just like minimized-with-accessory.
     expect(_body(tester).width, greaterThan(restWidth + 2));
 
     // Drag right past 4 pt hysteresis across to the second tab ("Library").
     await gesture.moveTo(const Offset(180, 874 - 28 - 24));
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(search.isOpen, isFalse);
     for (var i = 0; i < 6; i++) {
-      await tester.pump(_frame);
+      await tester.pump(glassPumpStep);
     }
     await gesture.up();
     await _settle(tester);

@@ -318,7 +318,7 @@ void main() {
       final day = find.text('15');
       expect(day, findsOneWidget);
       final before = tester.widget(day);
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       expect(identical(tester.widget(day), before), isTrue);
       await tester.pumpAndSettle(
         const Duration(milliseconds: 100),
@@ -355,7 +355,7 @@ void main() {
         tester.getCenter(find.text('Oct 3, 2026')),
       );
       for (var i = 0; i < 15; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       expect(alpha(), lessThan(0.9));
       expect(fades(), 0);
@@ -394,7 +394,7 @@ void main() {
         tester.getCenter(find.text('Oct 3, 2026')),
       );
       for (var i = 0; i < 15; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       expect(alpha(), lessThan(0.9));
       await press.cancel();
@@ -413,17 +413,17 @@ void main() {
       final press = await tester.startGesture(
         tester.getCenter(find.text('Oct 3, 2026')),
       );
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       // The overlay and every day of the month mounted on one frame lay
       // out about 400 render objects there.
       final open = await _layoutsOf(() async {
         await press.up();
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       });
       expect(find.text('October 2026'), findsOneWidget);
       expect(find.text('15'), findsNothing);
       final days = await _layoutsOf(
-        () => tester.pump(const Duration(milliseconds: 16)),
+        () => tester.pump(glassPumpStep),
       );
       expect(find.text('15'), findsOneWidget);
       expect(open, lessThanOrEqualTo(120));
@@ -454,7 +454,7 @@ void main() {
       await tester.tap(find.text('Oct 3, 2026'));
       await tester.pump();
       for (var i = 0; i < 12; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       final (drawn, opacity) = _platter(tester);
       expect(opacity, greaterThan(0.2));
@@ -473,11 +473,11 @@ void main() {
       await tester.tap(find.text('Oct 3, 2026'));
       await tester.pump();
       for (var i = 0; i < 12; i++) {
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       final before = _platter(tester).$1;
       final layouts = await _layoutsOf(
-        () => tester.pump(const Duration(milliseconds: 16)),
+        () => tester.pump(glassPumpStep),
       );
       expect(_platter(tester).$1, isNot(before));
       expect(layouts, 0);
@@ -532,7 +532,7 @@ void main() {
       expect(_platter(tester).$1.top - platter.top, closeTo(37.25, 0.01));
       shown.value = false;
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
       expect(tester.getRect(find.text('October 2026')), moved);
     });
 
@@ -617,7 +617,7 @@ void main() {
       var finger = await tester.startGesture(start);
       for (var i = 0; i < 10; i++) {
         await finger.moveBy(const Offset(-10, 0));
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       expect(
         tester.getTopLeft(find.text('14').first).dx,
@@ -626,12 +626,12 @@ void main() {
       expect(find.text('October 2026'), findsOneWidget);
       for (var i = 0; i < 8; i++) {
         await finger.moveBy(const Offset(-10, 0));
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       expect(find.text('November 2026'), findsOneWidget);
       for (var i = 0; i < 8; i++) {
         await finger.moveBy(const Offset(10, 0));
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       expect(find.text('October 2026'), findsOneWidget);
       await tester.pump(const Duration(milliseconds: 300));
@@ -643,7 +643,7 @@ void main() {
       finger = await tester.startGesture(start);
       for (var i = 0; i < 20; i++) {
         await finger.moveBy(const Offset(-9, 0));
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(glassPumpStep);
       }
       await tester.pump(const Duration(milliseconds: 300));
       await finger.up();
@@ -693,8 +693,8 @@ void main() {
         isNotNull,
       );
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pump(const Duration(milliseconds: 16));
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(glassPumpStep);
+      await tester.pump(glassPumpStep);
       expect(find.text('October 2026'), findsOneWidget);
       void listener() {}
       expect(() {

@@ -3,7 +3,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 const _theme = Color(0xFF123456);
 
 Widget _app(Widget child, {GlassThemeData theme = const GlassThemeData()}) =>
@@ -39,7 +38,7 @@ Color? _revealed(WidgetTester tester) => tester
 
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 120; i++) {
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
   }
 }
 

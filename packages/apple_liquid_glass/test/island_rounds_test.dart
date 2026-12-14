@@ -10,7 +10,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
 
 Widget _app(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
@@ -206,7 +205,7 @@ void main() {
 
       trigger.notifyListeners();
       for (var i = 0; i < 4; i++) {
-        await tester.pump(i == 0 ? Duration.zero : _frame);
+        await tester.pump(i == 0 ? Duration.zero : glassPumpStep);
         expect(find.byKey(const ValueKey('a')), findsNothing);
         final drawn = _drawn(tester);
         expect(drawn.leaving, isEmpty, reason: 'union: $union, frame $i');
@@ -255,7 +254,7 @@ void main() {
             reason: reason,
           );
           if (cut) continue;
-          await tester.pump(_frame);
+          await tester.pump(glassPumpStep);
           expect(
             _drawn(tester).unions.single.rect!.right,
             allOf(greaterThan(box.right), lessThan(now.right)),
@@ -269,7 +268,7 @@ void main() {
           continue;
         }
         expect(own, const Offset(-40, 0) & box.size, reason: reason);
-        await tester.pump(_frame);
+        await tester.pump(glassPumpStep);
         expect(
           _own(tester, 'b').rect!.left,
           allOf(greaterThan(-40), lessThan(0)),
@@ -303,7 +302,7 @@ void main() {
     final box = _inContainer(tester, 'b');
     trigger.notifyListeners();
     for (var i = 0; i < 4; i++) {
-      await tester.pump(i == 0 ? Duration.zero : _frame);
+      await tester.pump(i == 0 ? Duration.zero : glassPumpStep);
       expect(_inContainer(tester, 'b'), box.shift(const Offset(40, 0)));
       expect(_own(tester, 'b').rect, isNull, reason: 'frame $i');
     }
