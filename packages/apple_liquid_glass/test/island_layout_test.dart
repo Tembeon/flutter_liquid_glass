@@ -11,7 +11,6 @@ import 'motion/support/onset.dart' show springProgress;
 import 'scenarios/scenario_support.dart';
 import 'support/islands.dart';
 
-// Prefer Cross-Fade stays off whatever the Mac running the test sets.
 Widget _app(Widget child) => scenarioApp(child, prefersCrossFade: false);
 
 /// Islands in a row as [IslandRow] lays them out, in a container with a spacing

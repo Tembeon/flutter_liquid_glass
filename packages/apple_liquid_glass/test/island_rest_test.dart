@@ -16,7 +16,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'scenarios/scenario_support.dart';
 
-// Prefer Cross-Fade stays off whatever the Mac running the test sets.
 Widget _app(Widget child) => scenarioApp(child, prefersCrossFade: false);
 
 Widget _island(String id, {double width = 80}) => GlassIsland(
