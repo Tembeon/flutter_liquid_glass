@@ -56,25 +56,51 @@ Widget _page(int boundaries, ValueNotifier<double> at) => Directionality(
 );
 
 // The fewest microseconds the view's planner takes a frame over a page of
-// [boundaries], the filter moving each frame, after frames that warm it up:
-// every frame plans the same work, and the fastest is the one no other
-// process on the machine slowed down.
-Future<int> _planMicroseconds(WidgetTester tester, int boundaries) async {
+// [boundaries], the filter moving each frame, after frames that warm it up,
+// and the fewest a bare walk of the same layers takes: every frame plans the
+// same work, and the fastest is the one no other process on the machine
+// slowed down.
+Future<({int plan, int walk})> _planMicroseconds(
+  WidgetTester tester,
+  int boundaries,
+) async {
   final at = ValueNotifier<double>(0);
   addTearDown(at.dispose);
   await tester.pumpWidget(_page(boundaries, at));
   final census = GlassFrames.debugAllUnder(
     tester.binding.rootPipelineOwner,
   ).single.census;
-  final micros = <int>[];
+  final plans = <int>[];
   for (var frame = 0; frame < 50; frame++) {
     final before = census.planMicroseconds;
     at.value = (frame % 7) * 0.5;
     await tester.pump();
-    if (frame >= 10) micros.add(census.planMicroseconds - before);
+    if (frame >= 10) plans.add(census.planMicroseconds - before);
   }
+  final root = tester.binding.renderViews.single.debugLayer!;
+  final walks = [for (var i = 0; i < 40; i++) _walkMicroseconds(root)];
   await tester.pumpWidget(const SizedBox());
-  return micros.reduce(min);
+  return (plan: plans.reduce(min), walk: walks.reduce(min));
+}
+
+// The microseconds a walk that visits every layer under [root] takes.
+int _walkMicroseconds(Layer root) {
+  final watch = Stopwatch()..start();
+  var visited = 0;
+  void visit(Layer layer) {
+    visited++;
+    if (layer is ContainerLayer) {
+      for (var child = layer.firstChild; child != null;) {
+        visit(child);
+        child = child.nextSibling;
+      }
+    }
+  }
+
+  visit(root);
+  watch.stop();
+  assert(visited > 0, 'The walk visited nothing.');
+  return watch.elapsedMicroseconds;
 }
 
 // Counts the times a planner reads the page's layers.
@@ -121,9 +147,18 @@ void main() {
     expect(_CountingLayer.planned, 0);
   });
 
-  testWidgets('the composer plans a frame of 6000 layers in under a quarter '
-      'of a microsecond a layer', (tester) async {
+  // The budget is a multiple of the walk, not a number of microseconds, as a
+  // shared CI runner slows both alike: an M-series Mac plans this frame in
+  // about seven walks (251 to 267 us against 38 to 41, 2026-12-14), where a
+  // fixed quarter of a microsecond a layer failed once in a runner's 1870 us.
+  testWidgets('the composer plans a frame of 6000 layers in under 24 bare '
+      'walks of them', (tester) async {
     await _planMicroseconds(tester, 3000);
-    expect(await _planMicroseconds(tester, 3000), lessThan(6012 ~/ 4));
+    final (:plan, :walk) = await _planMicroseconds(tester, 3000);
+    expect(
+      plan,
+      lessThan(24 * max(walk, 1)),
+      reason: 'planned in $plan us, walked in $walk us',
+    );
   }, tags: 'composer');
 }
