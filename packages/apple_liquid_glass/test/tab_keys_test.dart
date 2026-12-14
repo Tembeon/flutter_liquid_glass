@@ -104,11 +104,18 @@ Future<void> _press(
   WidgetTester tester,
   LogicalKeyboardKey key, {
   bool control = false,
+}) => _chord(tester, key, meta: true, control: control);
+
+Future<void> _chord(
+  WidgetTester tester,
+  LogicalKeyboardKey key, {
+  bool meta = false,
+  bool control = false,
 }) async {
   if (control) await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
-  await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+  if (meta) await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
   await tester.sendKeyEvent(key);
-  await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+  if (meta) await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
   if (control) await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
   await _settle(tester);
 }
@@ -237,7 +244,7 @@ void main() {
       disabledThird: true,
       shortcuts: {
         ...GlassToggleSidebarIntent.defaultShortcuts,
-        ...GlassSelectTabIntent.numberShortcuts,
+        ...GlassSelectTabIntent.numberShortcutsFor(TargetPlatform.macOS),
       },
     );
     await _press(tester, LogicalKeyboardKey.digit2);
@@ -248,6 +255,41 @@ void main() {
     expect(controller.selectedTab, 'two');
     await _press(tester, LogicalKeyboardKey.digit1);
     expect(controller.selectedTab, 'one');
+  });
+
+  testWidgets('the number keys follow the platform: control-digit on Windows '
+      'and Linux, as browsers bind their tabs, command-digit on macOS and '
+      'iOS', (tester) async {
+    for (final (platform, command) in [
+      (TargetPlatform.windows, false),
+      (TargetPlatform.linux, false),
+      (TargetPlatform.macOS, true),
+      (TargetPlatform.iOS, true),
+    ]) {
+      final controller = GlassTabController();
+      addTearDown(controller.dispose);
+      await _pump(
+        tester,
+        controller,
+        _landscape,
+        shortcuts: GlassSelectTabIntent.numberShortcutsFor(platform),
+      );
+      await _chord(
+        tester,
+        LogicalKeyboardKey.digit2,
+        meta: !command,
+        control: command,
+      );
+      expect(controller.selectedTab, isNot('two'), reason: '$platform');
+      await _chord(
+        tester,
+        LogicalKeyboardKey.digit2,
+        meta: command,
+        control: !command,
+      );
+      expect(controller.selectedTab, 'two', reason: '$platform');
+      await tester.pumpWidget(const SizedBox());
+    }
   });
 
   testWidgets('a shortcut selects a tab by its id wherever the tab stands, '

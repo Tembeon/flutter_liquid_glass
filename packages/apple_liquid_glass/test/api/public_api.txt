@@ -4404,7 +4404,9 @@ class GlassSegmentedStyle extends GlassStyle<GlassSegmentedStyle>
 class GlassSelectTabIntent extends Intent
   const GlassSelectTabIntent.at(int position)
   const GlassSelectTabIntent(String tab)
-  static const Map<ShortcutActivator, Intent> numberShortcuts
+  static Map<ShortcutActivator, Intent> numberShortcutsFor(
+    TargetPlatform platform,
+  )
   final int? position
   final String? tab
 class GlassSelectorBody extends StatelessWidget

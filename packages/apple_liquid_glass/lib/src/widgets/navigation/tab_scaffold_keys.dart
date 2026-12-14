@@ -70,26 +70,36 @@ class const GlassSelectTabIntent._({
   /// scaffold's tabs, as the number keys do.
   const GlassSelectTabIntent.at(int position) : this._(position: position);
 
-  /// Command-1 to command-9 to the first nine tabs, as a desktop app binds
-  /// them, for [GlassTabScaffold.shortcuts].
-  static const Map<ShortcutActivator, Intent> numberShortcuts = {
-    SingleActivator(LogicalKeyboardKey.digit1, meta: true):
-        GlassSelectTabIntent.at(0),
-    SingleActivator(LogicalKeyboardKey.digit2, meta: true):
-        GlassSelectTabIntent.at(1),
-    SingleActivator(LogicalKeyboardKey.digit3, meta: true):
-        GlassSelectTabIntent.at(2),
-    SingleActivator(LogicalKeyboardKey.digit4, meta: true):
-        GlassSelectTabIntent.at(3),
-    SingleActivator(LogicalKeyboardKey.digit5, meta: true):
-        GlassSelectTabIntent.at(4),
-    SingleActivator(LogicalKeyboardKey.digit6, meta: true):
-        GlassSelectTabIntent.at(5),
-    SingleActivator(LogicalKeyboardKey.digit7, meta: true):
-        GlassSelectTabIntent.at(6),
-    SingleActivator(LogicalKeyboardKey.digit8, meta: true):
-        GlassSelectTabIntent.at(7),
-    SingleActivator(LogicalKeyboardKey.digit9, meta: true):
-        GlassSelectTabIntent.at(8),
+  /// The number keys to the first nine tabs as an app on [platform] binds
+  /// them, for [GlassTabScaffold.shortcuts]: command-1 to command-9 on iOS
+  /// and macOS, control-1 to control-9 elsewhere, as browsers bind their
+  /// tabs on Windows and Linux.
+  ///
+  /// Flutter: as `DefaultTextEditingShortcuts` binds its keys by
+  /// [defaultTargetPlatform].
+  static Map<ShortcutActivator, Intent> numberShortcutsFor(
+    TargetPlatform platform,
+  ) => switch (platform) {
+    TargetPlatform.iOS || TargetPlatform.macOS => _commandNumbers,
+    _ => _controlNumbers,
+  };
+
+  static final _commandNumbers = _numbers(command: true);
+  static final _controlNumbers = _numbers(command: false);
+
+  static Map<ShortcutActivator, Intent> _numbers({required bool command}) => {
+    for (final (i, key) in const [
+      LogicalKeyboardKey.digit1,
+      LogicalKeyboardKey.digit2,
+      LogicalKeyboardKey.digit3,
+      LogicalKeyboardKey.digit4,
+      LogicalKeyboardKey.digit5,
+      LogicalKeyboardKey.digit6,
+      LogicalKeyboardKey.digit7,
+      LogicalKeyboardKey.digit8,
+      LogicalKeyboardKey.digit9,
+    ].indexed)
+      SingleActivator(key, meta: command, control: !command):
+          GlassSelectTabIntent.at(i),
   };
 }

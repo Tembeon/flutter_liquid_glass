@@ -323,7 +323,7 @@ class const GlassTabScaffold({
   /// The keys the scaffold binds while the focus is in it: by default
   /// control-command-S to [GlassToggleSidebarIntent].
   ///
-  /// A desktop app adds [GlassSelectTabIntent.numberShortcuts]; an empty map
+  /// A desktop app adds [GlassSelectTabIntent.numberShortcutsFor]; an empty map
   /// binds none.
   final Map<ShortcutActivator, Intent> shortcuts =
       GlassToggleSidebarIntent.defaultShortcuts,
