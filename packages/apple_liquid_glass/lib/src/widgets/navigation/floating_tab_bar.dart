@@ -1,4 +1,4 @@
-import 'dart:ui' show lerpDouble;
+import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
@@ -42,8 +42,10 @@ import 'package:flutter/widgets.dart';
 /// bar at its bottom edge: the scroll edge under the bar and the bar's
 /// minimizing follow the onstage content scroll. It draws nothing of its
 /// own. The bar fades away in place while a page under it with
-/// [GlassPageScaffold.hidesTabBar] shows, taking no touches, and the
-/// padding of [child] gives its room back on the same curve.
+/// [GlassPageScaffold.hidesTabBar] shows, taking no touches. That page is
+/// laid out without the bar's room from its first frame, and the pages
+/// under it keep it, as UIKit lays out a view controller that
+/// `hidesBottomBarWhenPushed`.
 ///
 /// [GlassFloatingTabBar.custom] floats an app's own bar the same way: it
 /// stands where a tab bar would, the content clears its height, and it fades
@@ -169,22 +171,13 @@ class _GlassFloatingTabBarState() extends State<GlassFloatingTabBar> {
         ),
       ),
       tabBar: _hiding,
+      tabBarClearance: math.max(0, bottom - media.padding.bottom),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          ListenableBuilder(
-            listenable: _hiding.shown,
-            builder: (context, child) => MediaQuery(
-              data: media.copyWith(
-                padding: media.padding.copyWith(
-                  bottom: lerpDouble(
-                    media.padding.bottom,
-                    bottom,
-                    _hiding.shown.value.clamp(0.0, 1.0),
-                  ),
-                ),
-              ),
-              child: child!,
+          MediaQuery(
+            data: media.copyWith(
+              padding: media.padding.copyWith(bottom: bottom),
             ),
             child: widget.child,
           ),

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/raw/sheet.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
@@ -149,8 +150,14 @@ class const GlassPageScaffold({
   /// bar back. The bar draws over the page's own [toolbar], as UIKit's tab
   /// bar draws over a navigation controller's toolbar, so a page that
   /// selects its content and acts on it with a toolbar hides the bar, as
-  /// Photos does. The page's bottom padding gives the bar's room back as
-  /// the bar fades, as UIKit's safe area does.
+  /// Photos does.
+  ///
+  /// A page that hides the bar from its first frame, such as one pushed
+  /// with it, is laid out without the bar's room, and the pages under it
+  /// keep theirs, as UIKit lays out a view controller that
+  /// `hidesBottomBarWhenPushed`. A page that starts hiding it while it
+  /// shows gives the room back as the bar fades, as
+  /// `setTabBarHidden(_:animated:)` moves the safe area.
   final bool hidesTabBar = false,
   super.key,
 }) extends StatefulWidget {
@@ -166,6 +173,18 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
   final _lift = ValueNotifier<double>(0);
   final _searching = ValueNotifier<double>(0);
   GlassTabBarHiding? _tabBar;
+  // How much of the tab bar's room the page keeps, 1 to 0: it moves only when
+  // the flag changes on a page already built.
+  late final _barRoom = MotionValue<double>(
+    widget.hidesTabBar ? 0 : 1,
+    clock: MotionClockScope.of(context),
+  )..addListener(_barRoomMoved);
+  double _clearance = 0;
+
+  void _barRoomMoved() {
+    if (_clearance > 0) setState(() {});
+  }
+
   // What a sheet becoming a capsule moves, kept while its capsule and the
   // toolbar's stand hold: the page rebuilds on every keyboard frame.
   _CapsuleShifts? _shifts;
@@ -206,7 +225,10 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
   @override
   void didUpdateWidget(GlassPageScaffold oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.hidesTabBar != oldWidget.hidesTabBar) _askTabBar();
+    if (widget.hidesTabBar != oldWidget.hidesTabBar) {
+      _askTabBar();
+      TabBarHidingMotion.hide(_barRoom, hidden: widget.hidesTabBar);
+    }
   }
 
   void _askTabBar() {
@@ -227,6 +249,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
   @override
   void dispose() {
     _tabBar?.ask(this, hidden: false);
+    _barRoom.removeListener(_barRoomMoved);
     _lift.dispose();
     _searching.dispose();
     super.dispose();
@@ -245,7 +268,17 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
 
   @override
   Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
+    final outer = GlassChrome.maybeOf(context);
+    final given = MediaQuery.of(context);
+    _clearance = outer?.nearestTabBarClearance ?? 0;
+    final givenBack = _clearance * (1 - _barRoom.value.clamp(0.0, 1.0));
+    final media = givenBack <= 0
+        ? given
+        : given.copyWith(
+            padding: given.padding.copyWith(
+              bottom: math.max(0, given.padding.bottom - givenBack),
+            ),
+          );
     final navigationBar = widget.navigationBar;
     final toolbar = widget.toolbar;
     final rowTop = BarRoom.rowTopOf(context);
@@ -275,7 +308,6 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
           GlassColors.systemBackground,
       context,
     );
-    final outer = GlassChrome.maybeOf(context);
     // In a sheet that becomes a capsule a floating toolbar takes the
     // capsule, as Maps' search field is its collapsed card: the page's
     // navigation bar slides up and its content down out of it, and the

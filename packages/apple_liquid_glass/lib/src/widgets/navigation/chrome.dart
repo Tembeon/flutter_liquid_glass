@@ -298,6 +298,10 @@ class const ChromeHost({
   /// The floating tab bar of this chrome, or null for none.
   final GlassTabBarHiding? tabBar,
 
+  /// The room [tabBar] takes at the bottom over the padding around the
+  /// chrome, which a page that hides it gives back.
+  final double tabBarClearance = 0,
+
   /// The box a touch on the status bar hits while the chrome's page is in
   /// front, or null for a chrome that is no page.
   final GlobalKey? band,
@@ -374,6 +378,7 @@ class _ChromeHostState() extends State<ChromeHost> {
     band: widget.band,
     outer: _outer,
     tabBar: widget.tabBar,
+    tabBarClearance: widget.tabBarClearance,
     child: widget.child,
   );
 }
@@ -401,18 +406,27 @@ class const GlassChrome({
 
   /// The floating tab bar this chrome is under, or null for none.
   final GlassTabBarHiding? tabBar,
+
+  /// The room [tabBar] takes at the bottom over the padding around the
+  /// chrome, which a page that hides it gives back.
+  final double tabBarClearance = 0,
   super.key,
 }) extends InheritedWidget {
   /// Creates the chrome scope.
   this;
 
-  /// The floating tab bar of this chrome or of one around it.
-  GlassTabBarHiding? get nearestTabBar {
+  GlassChrome? get _tabBarChrome {
     for (GlassChrome? at = this; at != null; at = at.outer) {
-      if (at.tabBar case final tabBar?) return tabBar;
+      if (at.tabBar != null) return at;
     }
     return null;
   }
+
+  /// The floating tab bar of this chrome or of one around it.
+  GlassTabBarHiding? get nearestTabBar => _tabBarChrome?.tabBar;
+
+  /// The room [nearestTabBar] takes at the bottom, or 0 for none.
+  double get nearestTabBarClearance => _tabBarChrome?.tabBarClearance ?? 0;
 
   /// This chrome with [edges] in place of its own, over [child].
   GlassChrome withEdges(ChromeEdges edges, {required Widget child}) =>
@@ -423,6 +437,7 @@ class const GlassChrome({
         band: band,
         outer: outer,
         tabBar: tabBar,
+        tabBarClearance: tabBarClearance,
         child: child,
       );
 
@@ -436,5 +451,6 @@ class const GlassChrome({
       active != oldWidget.active ||
       taps != oldWidget.taps ||
       outer != oldWidget.outer ||
-      tabBar != oldWidget.tabBar;
+      tabBar != oldWidget.tabBar ||
+      tabBarClearance != oldWidget.tabBarClearance;
 }

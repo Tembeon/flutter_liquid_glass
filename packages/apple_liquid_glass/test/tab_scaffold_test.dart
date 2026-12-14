@@ -485,9 +485,9 @@ void main() {
     expect(bar.hitTestable(), findsOneWidget);
   });
 
-  testWidgets('a page that hides the tab bar fades it in place on a 0.3 s '
-      'spring and takes its room back on the same curve (UIKit, iOS 27.2 '
-      'simulator)', (tester) async {
+  testWidgets('a shown page that starts hiding the tab bar fades it in '
+      'place on a 0.3 s spring and takes its room back on the same curve '
+      '(UIKit, iOS 27.2 simulator)', (tester) async {
     await _phone(tester);
     var hides = false;
     late StateSetter rebuild;
