@@ -7,37 +7,11 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fixtures.dart';
+import 'support/onset.dart';
+import 'support/trace.dart';
 
 const _dir = 'test/fixtures/ios27/date_picker';
 const double _frame = 1 / 60;
-
-List<Map<String, Object?>> _rows(String file) => [
-  for (final line in Fixtures.lines('$_dir/$file'))
-    if (line.trim().isNotEmpty)
-      (jsonDecode(line) as Map).cast<String, Object?>(),
-];
-
-double _d(Map<String, Object?> r, String k) => (r[k]! as num).toDouble();
-
-double _rms(List<double> e) =>
-    math.sqrt(e.fold<double>(0, (a, b) => a + b * b) / math.max(1, e.length));
-
-(double, double) _fit(
-  double from,
-  double window,
-  List<double> Function(double) errors,
-) {
-  var best = from;
-  var bestErr = double.infinity;
-  for (var lag = 0.0; lag <= window; lag += 0.001) {
-    final e = _rms(errors(from + lag));
-    if (e < bestErr) {
-      bestErr = e;
-      best = from + lag;
-    }
-  }
-  return (best, bestErr);
-}
 
 Rect _box(List<Object?> v) {
   final n = v.cast<num>();
@@ -59,42 +33,42 @@ extension<M extends Motion> on M {
 void main() {
   group('compact date picker replays the simulator', () {
     test('the overlay opens and closes about its anchor', () {
-      final rows = _rows('date-open.jsonl');
+      final rows = Trace.load('$_dir/date-open.jsonl').rows;
       final touches = [
         for (final r in rows)
           if (r['k'] == 'touch') r,
       ];
-      final openUp = _d(touches[1], 't');
-      final closeUp = _d(touches[3], 't');
+      final openUp = touches[1].d('t');
+      final closeUp = touches[3].d('t');
       // The first frame of the close reads the platter's hidden state for
       // one frame (a presentation-layer artifact); it is skipped.
       final platter = [
         for (final r in rows)
           if (r['cls'] == 'datePickerPlatter' &&
-              !(_d(r, 't') > closeUp &&
-                  _d(r, 't') < closeUp + 0.03 &&
-                  _d(r, 'a') == 0))
+              !(r.d('t') > closeUp &&
+                  r.d('t') < closeUp + 0.03 &&
+                  r.d('a') == 0))
             r,
       ];
       List<double> errors(DatePickerMotion m, double from, double to) => [
         for (final r in platter)
-          if (_d(r, 't') >= from && _d(r, 't') < to)
+          if (r.d('t') >= from && r.d('t') < to)
             ...() {
-              final t = _d(r, 't') + _frame;
+              final t = r.d('t') + _frame;
               return [
-                m.seenAt(t).scale - _d(r, 'sx'),
-                m.seenAt(t).opacity - _d(r, 'a').clamp(0.0, 1.0),
-                (m.seenAt(t).height(332) - _d(r, 'bh')) / 332,
+                m.seenAt(t).scale - r.d('sx'),
+                m.seenAt(t).opacity - r.d('a').clamp(0.0, 1.0),
+                (m.seenAt(t).height(332) - r.d('bh')) / 332,
               ];
             }(),
       ];
-      final (open, openRms) = _fit(openUp, 0.25, (start) {
+      final (open, openRms) = bestStart(openUp, 0.25, (start) {
         final m = DatePickerMotion();
         m.open(start);
         return errors(m, openUp, closeUp);
       });
       expect(openRms, lessThan(0.006));
-      final (_, closeRms) = _fit(closeUp, 0.1, (start) {
+      final (_, closeRms) = bestStart(closeUp, 0.1, (start) {
         final m = DatePickerMotion();
         m.open(open);
         m.close(start);
@@ -111,24 +85,24 @@ void main() {
       m.open(open);
       final anchorErrors = [
         for (final r in platter)
-          if (_d(r, 't') >= openUp && _d(r, 't') < closeUp)
+          if (r.d('t') >= openUp && r.d('t') < closeUp)
             ...() {
-              final t = _d(r, 't') + _frame;
+              final t = r.d('t') + _frame;
               final s = m.seenAt(t).scale;
               final a = placement.anchor;
               final left = a.dx + s * (placement.rect.left - a.dx);
               final top = a.dy + s * (placement.rect.top - a.dy);
               return [
-                left - (_d(r, 'x') - _d(r, 'w') / 2),
-                top - (_d(r, 'y') - _d(r, 'h') / 2),
+                left - (r.d('x') - r.d('w') / 2),
+                top - (r.d('y') - r.d('h') / 2),
               ];
             }(),
       ];
-      expect(_rms(anchorErrors), lessThan(1.5));
+      expect(rms(anchorErrors), lessThan(1.5));
     });
 
     test('above its label the overlay is anchored at its bottom', () {
-      final rows = _rows('date-low.jsonl');
+      final rows = Trace.load('$_dir/date-low.jsonl').rows;
       final first = rows.firstWhere(
         (r) => r['cls'] == 'datePickerPlatter',
       );
@@ -140,7 +114,7 @@ void main() {
       );
       expect(placement.below, isFalse);
       expect(
-        _d(first, 'y') + _d(first, 'h') / 2,
+        first.d('y') + first.d('h') / 2,
         closeTo(placement.anchor.dy, 0.5),
       );
     });
@@ -179,52 +153,52 @@ void main() {
     });
 
     test('a month turns on a sine ease over 0.3 s', () {
-      final rows = _rows('date-page.jsonl');
+      final rows = Trace.load('$_dir/date-page.jsonl').rows;
       final touches = [
         for (final r in rows)
           if (r['k'] == 'touch') r,
       ];
-      final up = _d(touches.last, 't');
+      final up = touches.last.d('t');
       final first = rows.firstWhere(
-        (r) => r['text'] == '15' && _d(r, 't') > up,
+        (r) => r['text'] == '15' && r.d('t') > up,
       );
       final day = [
         for (final r in rows)
-          if (r['text'] == '15' && r['id'] == first['id'] && _d(r, 't') > up) r,
+          if (r['text'] == '15' && r['id'] == first['id'] && r.d('t') > up) r,
       ];
-      final (_, rms) = _fit(up - 0.03, 0.08, (start) {
+      final (_, rms) = bestStart(up - 0.03, 0.08, (start) {
         final m = DatePickerCalendarMotion();
         m.turnPage(start, 1);
         return [
           for (final r in day)
-            (222.33 - 320 * m.seenAt(_d(r, 't') + _frame).page) - _d(r, 'x'),
+            (222.33 - 320 * m.seenAt(r.d('t') + _frame).page) - r.d('x'),
         ];
       });
       expect(rms, lessThan(2.5));
     });
 
     test('the label dims under the finger', () {
-      final rows = _rows('date-open.jsonl');
+      final rows = Trace.load('$_dir/date-open.jsonl').rows;
       final touches = [
         for (final r in rows)
           if (r['k'] == 'touch') r,
       ];
-      final down = _d(touches[0], 't');
-      final up = _d(touches[1], 't');
+      final down = touches[0].d('t');
+      final up = touches[1].d('t');
       final label = [
         for (final r in rows)
           if (r['cls'] == 'datePickerLabel' &&
-              _d(r, 't') < down + 0.7 &&
-              _d(r, 't') >= down)
+              r.d('t') < down + 0.7 &&
+              r.d('t') >= down)
             r,
       ];
-      final (_, rms) = _fit(down - 0.02, 0.04, (at) {
+      final (_, rms) = bestStart(down - 0.02, 0.04, (at) {
         final m = DatePickerLabelMotion();
         m.press(at);
         m.release(at + up - down);
         return [
           for (final r in label)
-            m.seenAt(_d(r, 't') + _frame).highlight - _d(r, 'a'),
+            m.seenAt(r.d('t') + _frame).highlight - r.d('a'),
         ];
       });
       expect(rms, lessThan(0.03));
@@ -233,14 +207,10 @@ void main() {
 
   group('compact date picker replays an iPhone 16 Pro', () {
     const device = 'test/fixtures/ios27-device/date_picker';
-    List<Map<String, Object?>> load(String file) => [
-      for (final line in Fixtures.lines('$device/$file'))
-        if (line.trim().isNotEmpty)
-          (jsonDecode(line) as Map).cast<String, Object?>(),
-    ];
-    List<double> ups(List<Map<String, Object?>> rows) => [
+    List<TraceRow> load(String file) => Trace.load('$device/$file').rows;
+    List<double> ups(List<TraceRow> rows) => [
       for (final r in rows)
-        if (r['k'] == 'touch' && r['phase'] == 3) _d(r, 't'),
+        if (r['k'] == 'touch' && r['phase'] == 3) r.d('t'),
     ];
 
     test(
@@ -257,25 +227,25 @@ void main() {
         final openUp = lifts.first;
         final closeUp = [
           for (final r in rows)
-            if (r['k'] == 'touch' && r['phase'] == 3 && _d(r, 'y') > 700)
-              _d(r, 't'),
+            if (r['k'] == 'touch' && r['phase'] == 3 && r.d('y') > 700)
+              r.d('t'),
         ].first;
         final m = DatePickerMotion();
         m.open(openUp);
         final open = <double>[];
         final close = <double>[];
         for (final r in platter) {
-          final t = _d(r, 't');
+          final t = r.d('t');
           if (t >= closeUp && m.isOpen) m.close(closeUp);
           // Before the animation's first frame the view reads its final
           // layout, and the close's first frame its hidden one (one row
           // each); the springs are compared from their start on.
           if (t < openUp + DatePickerTuning.openDelay ||
               t > closeUp + 0.8 ||
-              (t > closeUp && _d(r, 'a') == 0)) {
+              (t > closeUp && r.d('a') == 0)) {
             continue;
           }
-          final e = m.seenAt(t).scale - _d(r, 'sx');
+          final e = m.seenAt(t).scale - r.d('sx');
           if (t < closeUp) {
             open.add(e);
           } else {
@@ -286,8 +256,8 @@ void main() {
         expect(close.length, greaterThan(30));
         // Without the delays the same springs miss by 0.27 (open) and 0.16
         // (close); 0.03 s either way already costs 0.07.
-        expect(_rms(open), lessThan(0.015));
-        expect(_rms(close), lessThan(0.015));
+        expect(rms(open), lessThan(0.015));
+        expect(rms(close), lessThan(0.015));
       },
     );
 
@@ -303,21 +273,21 @@ void main() {
           final out = <double>[];
           for (final r in rows) {
             if (r['k'] != 'V') continue;
-            final t = _d(r, 't');
+            final t = r.d('t');
             if (t >= lifts.last && m.isOpen) m.close(lifts.last);
             // One row per capture reads the platter's hidden state
             // mid-flight (a presentation-layer artifact).
             if (t < lifts.first + 0.1 ||
-                (_d(r, 'sx') == 0.2 && t > lifts.first + 0.16)) {
+                (r.d('sx') == 0.2 && t > lifts.first + 0.16)) {
               continue;
             }
-            out.add(m.seenAt(t).scale - _d(r, 'sx'));
-            out.add(m.seenAt(t).opacity - _d(r, 'a').clamp(0.0, 1.0));
+            out.add(m.seenAt(t).scale - r.d('sx'));
+            out.add(m.seenAt(t).opacity - r.d('a').clamp(0.0, 1.0));
           }
           return out;
         }
 
-        final (openAt, rms) = _fit(lifts.first + 0.1, 0.07, errors);
+        final (openAt, rms) = bestStart(lifts.first + 0.1, 0.07, errors);
         expect(errors(openAt).length, greaterThan(60));
         expect(openAt - lifts.first, closeTo(0.14, 0.012));
         expect(rms, lessThan(0.015));
@@ -341,22 +311,22 @@ void main() {
         final opening = <double>[];
         for (final r in rows) {
           if (r['k'] != 'V') continue;
-          final t = _d(r, 't');
+          final t = r.d('t');
           if (t < closeUp + DatePickerTuning.closeDelay || t > reopenUp + 1) {
             continue;
           }
           if (r['id'] == ids.first) {
-            if (t > closeUp + 0.04 && _d(r, 'sx') == 0.2) continue;
-            closing.add(old.seenAt(t).scale - _d(r, 'sx'));
+            if (t > closeUp + 0.04 && r.d('sx') == 0.2) continue;
+            closing.add(old.seenAt(t).scale - r.d('sx'));
           } else {
-            opening.add(fresh.seenAt(t).scale - _d(r, 'sx'));
-            opening.add(fresh.seenAt(t).opacity - _d(r, 'a').clamp(0.0, 1.0));
+            opening.add(fresh.seenAt(t).scale - r.d('sx'));
+            opening.add(fresh.seenAt(t).opacity - r.d('a').clamp(0.0, 1.0));
           }
         }
         expect(closing.length, greaterThan(20));
         expect(opening.length, greaterThan(60));
-        expect(_rms(closing), lessThan(0.02));
-        expect(_rms(opening), lessThan(0.02));
+        expect(rms(closing), lessThan(0.02));
+        expect(rms(opening), lessThan(0.02));
       });
     }
 
@@ -377,38 +347,34 @@ void main() {
       final size = <double>[];
       final fade = <double>[];
       for (final r in rows) {
-        final t = _d(r, 't');
+        final t = r.d('t');
         if (t < up || t > up + 0.6) continue;
         if (r['cls'] == 'datePickerPlatter') {
-          size.add(_d(r, 'w') - (from.width + (to.width - from.width) * p(t)));
+          size.add(r.d('w') - (from.width + (to.width - from.width) * p(t)));
           size.add(
-            _d(r, 'h') - (from.height + (to.height - from.height) * p(t)),
+            r.d('h') - (from.height + (to.height - from.height) * p(t)),
           );
         } else if (r['cls'] == 'datePickerCalendar') {
-          fade.add(_d(r, 'ea') - (1 - p(t)));
+          fade.add(r.d('ea') - (1 - p(t)));
         }
       }
       expect(size.length, greaterThan(40));
-      expect(_rms(size), lessThan(0.6));
-      expect(_rms(fade), lessThan(0.02));
+      expect(rms(size), lessThan(0.6));
+      expect(rms(fade), lessThan(0.02));
     });
   });
 
   group('month and year wheels replay an iPhone 16 Pro', () {
     const device = 'test/fixtures/ios27-device/date_picker';
-    List<Map<String, Object?>> load(String file) => [
-      for (final line in Fixtures.lines('$device/$file'))
-        if (line.trim().isNotEmpty)
-          (jsonDecode(line) as Map).cast<String, Object?>(),
-    ];
+    List<TraceRow> load(String file) => Trace.load('$device/$file').rows;
 
     // The title's chevron image is 10.33 x 14; its frame is the bounding
     // box of the turned image, so the turn is read back from the box.
-    double turn(Map<String, Object?> r) {
+    double turn(TraceRow r) {
       const a = 10.33;
       const b = 14.0;
-      final w = _d(r, 'w');
-      final h = _d(r, 'h');
+      final w = r.d('w');
+      final h = r.d('h');
       const det = a * a - b * b;
       final c = (a * w - b * h) / det;
       final s = (a * h - b * w) / det;
@@ -429,17 +395,17 @@ void main() {
           for (final r in rows)
             if (r['k'] == 'touch' &&
                 r['phase'] == 3 &&
-                _d(r, 'x') < 200 &&
-                (_d(r, 'y') - 341).abs() < 12)
-              _d(r, 't'),
+                r.d('x') < 200 &&
+                (r.d('y') - 341).abs() < 12)
+              r.d('t'),
         ];
         final closeTap = [
           for (final r in rows)
             if (r['k'] == 'touch' &&
                 r['phase'] == 3 &&
-                _d(r, 'y') > 700 &&
-                _d(r, 't') > titleTaps.first)
-              _d(r, 't'),
+                r.d('y') > 700 &&
+                r.d('t') > titleTaps.first)
+              r.d('t'),
         ].first;
         final m = DatePickerCalendarMotion();
         var show = true;
@@ -448,7 +414,7 @@ void main() {
         final chevron = <double>[];
         for (final r in rows) {
           if (r['k'] != 'V') continue;
-          final t = _d(r, 't');
+          final t = r.d('t');
           while (next < titleTaps.length && titleTaps[next] <= t) {
             m.showYearPicker(titleTaps[next], show: show);
             show = !show;
@@ -456,7 +422,7 @@ void main() {
           }
           if (t <= titleTaps.first || t >= closeTap) continue;
           if (r['cls'] == 'calendarWeekdays') {
-            fade.add(m.seenAt(t).yearPicker - (1 - _d(r, 'a')));
+            fade.add(m.seenAt(t).yearPicker - (1 - r.d('a')));
           } else if (r['cls'] == 'chevron') {
             chevron.add(m.seenAt(t).yearPickerTurn - turn(r));
           }
@@ -466,8 +432,8 @@ void main() {
         // UIKit's start varies by a frame or so from tap to tap (0.061 -
         // 0.077 s for the wheels, 0.018 - 0.022 s back); the mean delays
         // keep every capture within these.
-        expect(_rms(fade), lessThan(0.035));
-        expect(_rms(chevron), lessThan(0.035));
+        expect(rms(fade), lessThan(0.035));
+        expect(rms(chevron), lessThan(0.035));
         expect(fade.map((e) => e.abs()).reduce(math.max), lessThan(0.09));
       });
     }
@@ -485,7 +451,7 @@ void main() {
         for (final r in rows)
           if (r['k'] == 'evt')
             DateTime.fromMillisecondsSinceEpoch(
-              (_d(r, 'v') * 1000).round(),
+              (r.d('v') * 1000).round(),
               isUtc: true,
             ),
       ];
@@ -494,7 +460,7 @@ void main() {
         for (final r in load('my31.jsonl'))
           if (r['k'] == 'evt')
             DateTime.fromMillisecondsSinceEpoch(
-              (_d(r, 'v') * 1000).round(),
+              (r.d('v') * 1000).round(),
               isUtc: true,
             ),
       ];

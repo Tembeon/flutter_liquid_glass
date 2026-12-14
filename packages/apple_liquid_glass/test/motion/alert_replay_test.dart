@@ -1,47 +1,9 @@
-import 'dart:convert';
-import 'dart:math' as math;
-
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/alert_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/fixtures.dart';
-
-List<Map<String, Object?>> _rows(String dir, String file) => [
-  for (final line in Fixtures.lines('$dir/$file'))
-    if (line.trim().isNotEmpty)
-      (jsonDecode(line) as Map).cast<String, Object?>(),
-];
-
-double _d(Map<String, Object?> r, String k) => (r[k]! as num).toDouble();
-
-double _event(List<Map<String, Object?>> rows, String name) => _d(
-  rows.firstWhere((r) => r['k'] == 'evt' && (r['e'] == name || r['a'] == name)),
-  't',
-);
-
-double _rms(List<double> e) =>
-    math.sqrt(e.fold<double>(0, (a, b) => a + b * b) / math.max(1, e.length));
-
-/// Aligns the start of an animation to the recording: UIKit starts it a
-/// frame or more after its call. Returns the best start within [maxLag]
-/// of [call] and the rms error there.
-(double, double) _align(
-  double call,
-  double maxLag,
-  List<double> Function(double start) errors,
-) {
-  var best = call;
-  var bestErr = double.infinity;
-  for (var lag = 0.0; lag <= maxLag; lag += 0.001) {
-    final e = _rms(errors(call + lag));
-    if (e < bestErr) {
-      bestErr = e;
-      best = call + lag;
-    }
-  }
-  return (best, bestErr);
-}
+import 'support/onset.dart';
+import 'support/trace.dart';
 
 AlertMotion _at(AlertMotion motion, double t) {
   motion.advance(t);
@@ -54,16 +16,16 @@ void main() {
     ('an iPhone 16 Pro', 'test/fixtures/ios27-device/alert', 1 / 120),
   ]) {
     group('alert motion replays $source', () {
-      final rows = _rows(dir, 'alert-present-dismiss.jsonl');
-      final present = _event(rows, 'present');
-      final dismiss = _event(rows, 'dismiss');
+      final rows = Trace.load('$dir/alert-present-dismiss.jsonl').rows;
+      final present = rows.event('present');
+      final dismiss = rows.event('dismiss');
       final alert = [
         for (final r in rows)
-          if (r['cls'] == 'alert' && _d(r, 't') > present) r,
+          if (r['cls'] == 'alert' && r.d('t') > present) r,
       ];
       final dim = [
         for (final r in rows)
-          if (r['cls'] == 'UIView' && _d(r, 't') > present) r,
+          if (r['cls'] == 'UIView' && r.d('t') > present) r,
       ];
 
       test('present: the scale and the dimming on one spring', () {
@@ -72,22 +34,21 @@ void main() {
           motion.open(start);
           return [
             for (final r in alert)
-              if (_d(r, 't') < dismiss)
-                _at(motion, _d(r, 't') + frame).pose.scale -
-                    _d(r, 'w') / _d(r, 'bw'),
+              if (r.d('t') < dismiss)
+                _at(motion, r.d('t') + frame).pose.scale - r.d('w') / r.d('bw'),
           ];
         }
 
-        final (start, scaleRms) = _align(present, 0.15, scaleErrors);
+        final (start, scaleRms) = bestStart(present, 0.15, scaleErrors);
         final motion = AlertMotion();
         motion.open(start);
         final dimErr = [
           for (final r in dim)
-            if (_d(r, 't') < dismiss)
-              _at(motion, _d(r, 't') + frame).dimming - _d(r, 'a'),
+            if (r.d('t') < dismiss)
+              _at(motion, r.d('t') + frame).dimming - r.d('a'),
         ];
         expect(scaleRms, lessThan(0.0015));
-        expect(_rms(dimErr), lessThan(0.012));
+        expect(rms(dimErr), lessThan(0.012));
       });
 
       test(
@@ -99,12 +60,12 @@ void main() {
             motion.leave(start);
             return [
               for (final r in dim)
-                if (_d(r, 't') > dismiss)
-                  _at(motion, _d(r, 't') + frame).dimming - _d(r, 'a'),
+                if (r.d('t') > dismiss)
+                  _at(motion, r.d('t') + frame).dimming - r.d('a'),
             ];
           }
 
-          final (start, rms) = _align(dismiss, 0.15, errors);
+          final (start, rms) = bestStart(dismiss, 0.15, errors);
           expect(rms, lessThan(0.012));
           final motion = AlertMotion();
           motion.open(present);

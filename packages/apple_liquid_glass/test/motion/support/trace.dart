@@ -18,6 +18,29 @@ class const TraceTouch(
 ) {
   /// Creates a touch sample.
   this;
+
+  /// The [phase] of a touch's first sample.
+  static const int began = 0;
+
+  /// The [phase] of a touch's last sample, as the finger lifts.
+  static const int ended = 3;
+}
+
+/// One decoded row of a probe recording, of any kind: a map, with the
+/// readers of its fields.
+extension type const TraceRow(Map<String, Object?> raw)
+    implements Map<String, Object?> {
+  /// The row's kind: `touch`, `frame`, `L`, `V`, `evt`, `state`, `start`.
+  String? get kind => raw['k'] as String?;
+
+  /// Seconds on the device's media clock.
+  double get t => d('t');
+
+  /// Reads a numeric field.
+  double d(String key) => (raw[key]! as num).toDouble();
+
+  /// Reads an optional numeric field.
+  double? opt(String key) => (raw[key] as num?)?.toDouble();
 }
 
 /// One presentation-layer sample of a tracked UIKit view.
@@ -94,6 +117,9 @@ class Trace(
 
   /// Every control state row (`on`, `v`, ...), logged when it changed.
   final List<Map<String, Object?>> states = const [],
+
+  /// Every row of the recording, of every kind, in recording order.
+  final List<TraceRow> rows = const [],
 }) {
   /// Creates a trace from decoded parts.
   this;
@@ -105,10 +131,12 @@ class Trace(
     final layers = <TraceFrame>[];
     final events = <Map<String, Object?>>[];
     final states = <Map<String, Object?>>[];
+    final rows = <TraceRow>[];
     for (final line in Fixtures.lines(path)) {
       if (line.trim().isEmpty) continue;
-      final row = (jsonDecode(line) as Map).cast<String, Object?>();
-      switch (row['k']) {
+      final row = TraceRow((jsonDecode(line) as Map).cast<String, Object?>());
+      rows.add(row);
+      switch (row.kind) {
         case 'touch':
           touches.add(
             TraceTouch(
@@ -134,8 +162,13 @@ class Trace(
       layers: layers,
       events: events,
       states: states,
+      rows: rows,
     );
   }
+
+  /// A cursor over [touches]: a touch arrives [lag] after its stamp.
+  StampCursor<TraceTouch> cursor({double lag = 0}) =>
+      StampCursor(touches, (touch) => touch.t, lag: lag);
 
   /// Layer samples of the layer at [path].
   List<TraceFrame> layer(String path) => [
@@ -150,4 +183,30 @@ class Trace(
           (yRange == null || (f.y >= yRange.$1 && f.y <= yRange.$2)))
         f,
   ];
+}
+
+/// The readers of a recording's rows.
+extension TraceRows on List<TraceRow> {
+  /// The time of the first `evt` row whose event (`e`) or scripted action
+  /// (`a`) is [name].
+  double event(String name) => firstWhere(
+    (r) => r.kind == 'evt' && (r['e'] == name || r['a'] == name),
+  ).t;
+}
+
+/// Hands out the items of a time-ordered list once each, up to a time: an
+/// item arrives [lag] after its [stamp].
+class StampCursor<T>(
+  final List<T> items,
+  final double Function(T item) stamp, {
+  final double lag = 0,
+}) {
+  int _next = 0;
+
+  /// Calls [feed] with each item not handed out yet that arrives by [t].
+  void until(double t, void Function(T item) feed) {
+    while (_next < items.length && stamp(items[_next]) + lag <= t) {
+      feed(items[_next++]);
+    }
+  }
 }

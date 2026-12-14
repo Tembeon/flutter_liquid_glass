@@ -1,20 +1,11 @@
-import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/src/motions/page_control_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/fixtures.dart';
+import 'support/trace.dart';
 
 const _pages = 'test/fixtures/ios27/page_control';
-
-List<Map<String, Object?>> _rows(String path) => [
-  for (final line in Fixtures.lines(path))
-    if (line.trim().isNotEmpty)
-      (jsonDecode(line) as Map).cast<String, Object?>(),
-];
-
-double _d(Map<String, Object?> r, String k) => (r[k]! as num).toDouble();
 
 void main() {
   group('PageControlMotion', () {
@@ -36,9 +27,9 @@ void main() {
     });
 
     test('replays the simulator: a timer page advance', () {
-      final rows = _rows('$_pages/pc-timer.jsonl');
-      final indicators = <int, List<Map<String, Object?>>>{};
-      final fill = <Map<String, Object?>>[];
+      final rows = Trace.load('$_pages/pc-timer.jsonl').rows;
+      final indicators = <int, List<TraceRow>>{};
+      final fill = <TraceRow>[];
       for (final r in rows) {
         if (r['k'] != 'V') continue;
         if (r['cls'] == 'pageIndicator') {
@@ -49,7 +40,7 @@ void main() {
       }
       final ids = indicators.keys.toList()..sort();
       final first = indicators[ids[0]]!;
-      final leave = first.firstWhere((r) => _d(r, 'w') < 27.2);
+      final leave = first.firstWhere((r) => r.d('w') < 27.2);
       double rms(List<double> e) =>
           math.sqrt(e.fold<double>(0, (a, b) => a + b * b) / e.length);
       ({double widths, double fade}) score(double start) {
@@ -68,26 +59,26 @@ void main() {
           final i = ids.indexOf(id);
           final m = started();
           for (final r in indicators[id]!) {
-            final t = _d(r, 't') + 1 / 60;
+            final t = r.d('t') + 1 / 60;
             if (t < start - 0.1) continue;
             m.advance(t);
-            e.add(m.width(i) - _d(r, 'w'));
+            e.add(m.width(i) - r.d('w'));
           }
         }
         final f = started();
         final fade = <double>[];
         for (final r in fill) {
-          final t = _d(r, 't') + 1 / 60;
+          final t = r.d('t') + 1 / 60;
           if (t < start - 0.1) continue;
           f.advance(t);
-          fade.add(f.fillOpacity(0) - _d(r, 'a'));
+          fade.add(f.fillOpacity(0) - r.d('a'));
         }
         return (widths: rms(e), fade: rms(fade));
       }
 
       ({double widths, double fade})? best;
       for (var lag = -0.08; lag <= 0.02; lag += 0.002) {
-        final s = score(_d(leave, 't') + lag);
+        final s = score(leave.d('t') + lag);
         if (best == null || s.widths < best.widths) best = s;
       }
       expect(best!.widths, lessThan(0.25));
@@ -116,7 +107,7 @@ void main() {
       ({List<int> model, List<int> recorded, double platter}) replay(
         String name,
       ) {
-        final rows = _rows('$dir/$name.jsonl');
+        final rows = Trace.load('$dir/$name.jsonl').rows;
         final model = <int>[];
         final motion = PageControlMotion(
           count: 5,
@@ -138,9 +129,9 @@ void main() {
         ];
         final errors = <double>[];
         for (final r in events) {
-          final t = _d(r, 't');
+          final t = r.d('t');
           if (r['k'] == 'touch') {
-            final x = _d(r, 'x') - firstDot + 9.67 / 2;
+            final x = r.d('x') - firstDot + 9.67 / 2;
             switch (r['phase']) {
               case 0:
                 motion.pointerDown(t, x);
@@ -149,10 +140,10 @@ void main() {
               default:
                 motion.pointerMove(t, x);
             }
-          } else if (t > _d(events.first, 't') + 1) {
+          } else if (t > events.first.d('t') + 1) {
             final shown = t + shift;
             motion.advance(shown);
-            errors.add(motion.platter - _d(r, 'a'));
+            errors.add(motion.platter - r.d('a'));
           }
         }
         return (

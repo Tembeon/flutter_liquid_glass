@@ -1,7 +1,6 @@
 // The capsules of BarItemMotion replayed against the device: the frame the
 // bar's items appear in, travel through and leave into. The glass the bar
 // draws is its GlassContainer's, held by bar_glass_record_test.
-import 'dart:convert';
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/src/motions/bar_frames.dart';
@@ -10,15 +9,7 @@ import 'package:apple_liquid_glass/src/motions/bar_transition.dart';
 import 'package:apple_liquid_glass/src/motions/navigation_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/fixtures.dart';
-
-List<Map<String, Object?>> _rows(String path) => [
-  for (final line in Fixtures.lines(path))
-    if (line.trim().isNotEmpty)
-      (jsonDecode(line) as Map).cast<String, Object?>(),
-];
-
-double _d(Map<String, Object?> r, String k) => (r[k]! as num).toDouble();
+import 'support/trace.dart';
 
 const _leading = 'leading';
 const _trailing = 'trailing';
@@ -166,7 +157,7 @@ typedef _Change = (double, List<GlassBarCapsuleLayout>);
 /// capsule at rest; and that a group the model shows in place is one
 /// UIKit hosts in its second SDF layer.
 ({int births, int deaths, int inPlace}) _replay(
-  List<Map<String, Object?>> rows,
+  List<TraceRow> rows,
   List<_Change> changes,
   List<GlassBarCapsuleLayout> initial, {
   required BarTransition spec,
@@ -188,11 +179,11 @@ typedef _Change = (double, List<GlassBarCapsuleLayout>);
     if (skip.contains(k)) continue;
     final window = [
       for (final r in elements)
-        if (_d(r, 't') > t0 - 0.05 && _d(r, 't') < t0 + 0.75) r,
+        if (r.d('t') > t0 - 0.05 && r.d('t') < t0 + 0.75) r,
     ];
     final tiny = [
       for (final r in window)
-        if (_d(r, 'h') < 0.21 * 48 + 0.5) r,
+        if (r.d('h') < 0.21 * 48 + 0.5) r,
     ];
     final host1 = window.any((r) => r['host'] == 1);
     final born = [
@@ -209,11 +200,11 @@ typedef _Change = (double, List<GlassBarCapsuleLayout>);
       final first = tiny.first;
       expect(
         c.rect.center.dx,
-        moreOrLessEquals(_d(first, 'x'), epsilon: 0.6),
+        moreOrLessEquals(first.d('x'), epsilon: 0.6),
         reason: 'change $k birth',
       );
-      expect(c.rect.width, moreOrLessEquals(_d(first, 'w'), epsilon: 0.6));
-      expect(c.rect.height, moreOrLessEquals(_d(first, 'h'), epsilon: 0.6));
+      expect(c.rect.width, moreOrLessEquals(first.d('w'), epsilon: 0.6));
+      expect(c.rect.height, moreOrLessEquals(first.d('h'), epsilon: 0.6));
       births++;
     }
     final dying = [
@@ -234,11 +225,11 @@ typedef _Change = (double, List<GlassBarCapsuleLayout>);
     for (final r in rest.values) {
       expect(
         r.center.dx,
-        moreOrLessEquals(_d(last, 'x'), epsilon: 0.6),
+        moreOrLessEquals(last.d('x'), epsilon: 0.6),
         reason: 'change $k death',
       );
-      expect(r.width, moreOrLessEquals(_d(last, 'w'), epsilon: 0.6));
-      expect(r.height, moreOrLessEquals(_d(last, 'h'), epsilon: 0.6));
+      expect(r.width, moreOrLessEquals(last.d('w'), epsilon: 0.6));
+      expect(r.height, moreOrLessEquals(last.d('h'), epsilon: 0.6));
       deaths++;
     }
   }
@@ -248,15 +239,15 @@ typedef _Change = (double, List<GlassBarCapsuleLayout>);
 void main() {
   group('births and deaths within a side (iPhone 16 Pro, iOS 27.0.1)', () {
     test('navigation bar push / pop, navseg set b', () {
-      final rows = _rows(
+      final rows = Trace.load(
         'test/fixtures/ios27-device/bars/navsegb-push-pop.jsonl',
-      );
+      ).rows;
       final events = [
         for (final r in rows)
           if (r['k'] == 'evt' && (r['e'] == 'push' || r['e'] == 'pop')) r,
       ];
       final changes = [
-        for (final r in events) (_d(r, 't'), _navB(r['to']! as int)),
+        for (final r in events) (r.d('t'), _navB(r['to']! as int)),
       ];
       final result = _replay(
         rows,
@@ -278,11 +269,12 @@ void main() {
       var deaths = 0;
       var inPlace = 0;
       for (final name in ['navsegb-toolbar', 'navsegb-toolbar2']) {
-        final rows = _rows('test/fixtures/ios27-device/bars/$name.jsonl');
+        final rows = Trace.load('test/fixtures/ios27-device/bars/$name.jsonl')
+            .rows;
         final changes = [
           for (final r in rows)
             if (r['k'] == 'evt' && r['e'] == 'setToolbarItems')
-              (_d(r, 't'), _toolbarB(r['set']! as String)),
+              (r.d('t'), _toolbarB(r['set']! as String)),
         ];
         final result = _replay(
           rows,
@@ -301,11 +293,12 @@ void main() {
     });
 
     test('the nav scene: list to detail and back', () {
-      final rows = _rows('test/fixtures/ios27-device/bars/push-pop.jsonl');
+      final rows = Trace.load('test/fixtures/ios27-device/bars/push-pop.jsonl')
+          .rows;
       final changes = [
         for (final r in rows)
           if (r['k'] == 'evt' && (r['e'] == 'push' || r['e'] == 'pop'))
-            (_d(r, 't'), _listDetail(r['e'] == 'push' ? 'detail' : 'list')),
+            (r.d('t'), _listDetail(r['e'] == 'push' ? 'detail' : 'list')),
       ];
       final result = _replay(
         rows,
@@ -318,11 +311,13 @@ void main() {
     });
 
     test('the nav scene: toolbar item replacement', () {
-      final rows = _rows('test/fixtures/ios27-device/bars/toolbar-swap.jsonl');
+      final rows = Trace.load(
+        'test/fixtures/ios27-device/bars/toolbar-swap.jsonl',
+      ).rows;
       final changes = [
         for (final r in rows)
           if (r['k'] == 'evt' && r['e'] == 'setToolbarItems')
-            (_d(r, 't'), _toolbarSwap(r['set']! as String)),
+            (r.d('t'), _toolbarSwap(r['set']! as String)),
       ];
       final result = _replay(
         rows,

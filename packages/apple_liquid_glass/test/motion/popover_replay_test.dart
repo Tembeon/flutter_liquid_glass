@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/popover_motion.dart';
@@ -7,42 +6,8 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fixtures.dart';
-
-List<Map<String, Object?>> _rows(String dir, String file) => [
-  for (final line in Fixtures.lines('$dir/$file'))
-    if (line.trim().isNotEmpty)
-      (jsonDecode(line) as Map).cast<String, Object?>(),
-];
-
-double _d(Map<String, Object?> r, String k) => (r[k]! as num).toDouble();
-
-double _event(List<Map<String, Object?>> rows, String name) => _d(
-  rows.firstWhere((r) => r['k'] == 'evt' && (r['e'] == name || r['a'] == name)),
-  't',
-);
-
-double _rms(List<double> e) =>
-    math.sqrt(e.fold<double>(0, (a, b) => a + b * b) / math.max(1, e.length));
-
-/// Aligns the start of an animation to the recording: UIKit starts it a
-/// frame or more after its call. Returns the best start within [maxLag]
-/// of [call] and the rms error there.
-(double, double) _align(
-  double call,
-  double maxLag,
-  List<double> Function(double start) errors,
-) {
-  var best = call;
-  var bestErr = double.infinity;
-  for (var lag = 0.0; lag <= maxLag; lag += 0.001) {
-    final e = _rms(errors(call + lag));
-    if (e < bestErr) {
-      bestErr = e;
-      best = call + lag;
-    }
-  }
-  return (best, bestErr);
-}
+import 'support/onset.dart';
+import 'support/trace.dart';
 
 PopoverMotion _at(PopoverMotion motion, double t) {
   motion.advance(t);
@@ -59,38 +24,42 @@ void main() {
       ('an iPhone 16 Pro', device, 1 / 120, const Size(402, 874)),
     ]) {
       test('present and dismiss about the arrow tip on $source', () {
-        final rows = _rows(dir, 'actionsheet-present-dismiss.jsonl');
-        final dismiss = _event(rows, 'dismiss');
+        final rows = Trace.load('$dir/actionsheet-present-dismiss.jsonl').rows;
+        final dismiss = rows.event('dismiss');
         final popover = [
           for (final r in rows)
             if (r['cls'] == 'popover') r,
         ];
-        final first = popover.firstWhere((r) => _d(r, 'sx') < 1);
-        final firstT = _d(first, 't');
+        final first = popover.firstWhere((r) => r.d('sx') < 1);
+        final firstT = first.d('t');
         List<double> presentErrors(double start) {
           final motion = PopoverMotion();
           motion.open(start);
           return [
             for (final r in popover)
-              if (_d(r, 't') >= firstT && _d(r, 't') < dismiss)
-                _at(motion, _d(r, 't') + frame).pose.scale - _d(r, 'sx'),
+              if (r.d('t') >= firstT && r.d('t') < dismiss)
+                _at(motion, r.d('t') + frame).pose.scale - r.d('sx'),
           ];
         }
 
-        final (start, rms) = _align(firstT - 0.05, 0.1, presentErrors);
-        expect(rms, lessThan(0.007));
+        final (start, presentRms) = bestStart(
+          firstT - 0.05,
+          0.1,
+          presentErrors,
+        );
+        expect(presentRms, lessThan(0.007));
         List<double> dismissErrors(double end) {
           final motion = PopoverMotion();
           motion.open(start);
           motion.leave(end);
           return [
             for (final r in popover)
-              if (_d(r, 't') > dismiss + 0.01)
-                _at(motion, _d(r, 't') + frame).pose.scale - _d(r, 'sx'),
+              if (r.d('t') > dismiss + 0.01)
+                _at(motion, r.d('t') + frame).pose.scale - r.d('sx'),
           ];
         }
 
-        final (end, dismissRms) = _align(dismiss, 0.1, dismissErrors);
+        final (end, dismissRms) = bestStart(dismiss, 0.1, dismissErrors);
         expect(dismissRms, lessThan(0.006));
         final placement = placePopover(
           size: const Size(240, 208.33),
@@ -103,17 +72,15 @@ void main() {
         motion.open(start);
         final yErrors = [
           for (final r in popover)
-            if (_d(r, 't') >= firstT && _d(r, 't') < dismiss)
+            if (r.d('t') >= firstT && r.d('t') < dismiss)
               () {
-                final s = _at(motion, _d(r, 't') + frame).pose.scale;
+                final s = _at(motion, r.d('t') + frame).pose.scale;
                 final full = placement.bounds;
                 final anchor = placement.anchor;
-                return anchor.dy +
-                    s * (full.center.dy - anchor.dy) -
-                    _d(r, 'y');
+                return anchor.dy + s * (full.center.dy - anchor.dy) - r.d('y');
               }(),
         ];
-        expect(_rms(yErrors), lessThan(1.5));
+        expect(rms(yErrors), lessThan(1.5));
         final shown = PopoverMotion();
         shown.open(start);
         final leaving = PopoverMotion();
@@ -121,14 +88,14 @@ void main() {
         leaving.leave(end);
         final aErrors = [
           for (final r in popover)
-            if (_d(r, 't') >= firstT)
+            if (r.d('t') >= firstT)
               _at(
-                    _d(r, 't') + frame < end ? shown : leaving,
-                    _d(r, 't') + frame,
+                    r.d('t') + frame < end ? shown : leaving,
+                    r.d('t') + frame,
                   ).progress -
-                  _d(r, 'a'),
+                  r.d('a'),
         ];
-        expect(_rms(aErrors), lessThan(0.01));
+        expect(rms(aErrors), lessThan(0.01));
       });
     }
 
@@ -137,11 +104,11 @@ void main() {
       ('an iPhone 16 Pro', device, 'ash-tap-out.jsonl', 0.0),
     ]) {
       test('a tap outside dismisses on the dismiss spring on $source', () {
-        final rows = _rows(dir, file);
-        final up = _d(rows.lastWhere((r) => r['k'] == 'touch'), 't');
+        final rows = Trace.load('$dir/$file').rows;
+        final up = rows.lastWhere((r) => r['k'] == 'touch').d('t');
         final popover = [
           for (final r in rows)
-            if (r['cls'] == 'popover' && _d(r, 't') > up) r,
+            if (r['cls'] == 'popover' && r.d('t') > up) r,
         ];
         List<double> errors(double start) {
           final motion = PopoverMotion();
@@ -149,11 +116,11 @@ void main() {
           motion.leave(start);
           return [
             for (final r in popover)
-              _at(motion, _d(r, 't') + frame).pose.scale - _d(r, 'sx'),
+              _at(motion, r.d('t') + frame).pose.scale - r.d('sx'),
           ];
         }
 
-        final (start, rms) = _align(up, 0.08, errors);
+        final (start, rms) = bestStart(up, 0.08, errors);
         expect(rms, lessThan(0.006));
         expect(start - up, lessThan(0.06));
       });

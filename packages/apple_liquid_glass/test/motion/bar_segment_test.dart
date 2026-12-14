@@ -1,7 +1,6 @@
 // The capsules of BarItemMotion replayed against the device: the frame the
 // bar's items appear in, travel through and leave into. The glass the bar
 // draws is its GlassContainer's, held by bar_glass_record_test.
-import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui';
 
@@ -10,18 +9,8 @@ import 'package:apple_liquid_glass/src/motions/bar_motion.dart';
 import 'package:apple_liquid_glass/src/motions/bar_transition.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/fixtures.dart';
-
-List<Map<String, Object?>> _rows(String path) => [
-  for (final line in Fixtures.lines(path))
-    if (line.trim().isNotEmpty)
-      (jsonDecode(line) as Map).cast<String, Object?>(),
-];
-
-double _d(Map<String, Object?> r, String k) => (r[k]! as num).toDouble();
-
-double _rms(List<double> e) =>
-    math.sqrt(e.fold<double>(0, (a, v) => a + v * v) / e.length);
+import 'support/onset.dart';
+import 'support/trace.dart';
 
 const _leading = 'leading';
 const _trailing = 'trailing';
@@ -126,7 +115,7 @@ class _Replay() {
   final _apartCenters = <double>{};
 
   void run(
-    List<Map<String, Object?>> rows,
+    List<TraceRow> rows,
     List<(double, List<GlassBarCapsuleLayout>)> changes,
     List<GlassBarCapsuleLayout> initial,
     String bar, {
@@ -145,21 +134,21 @@ class _Replay() {
       final end = math.min(t1, t0 + 0.8);
       final window = [
         for (final r in samples)
-          if (_d(r, 't') > t0 && _d(r, 't') < end) r,
+          if (r.d('t') > t0 && r.d('t') < end) r,
       ];
       final swelling = {
         for (final r in window)
-          if (r['cls'] == 'group' && _d(r, 'sx') > 1.1) r['lid'],
+          if (r['cls'] == 'group' && r.d('sx') > 1.1) r['lid'],
       };
       final seen = <(Object?, double, double)>{};
       for (final r in window) {
-        motion.advance(_d(r, 't'));
+        motion.advance(r.d('t'));
         if (r['cls'] == 'shape') {
           _element(motion, r);
         } else if (swelling.contains(r['lid'])) {
-          if (!seen.add((r['lid'], _d(r, 'sx'), _d(r, 'a')))) continue;
+          if (!seen.add((r['lid'], r.d('sx'), r.d('a')))) continue;
           final home = [...layout, ..._previous(changes, k, initial)];
-          _group(motion, r, home, _d(r, 't') - t0);
+          _group(motion, r, home, r.d('t') - t0);
         }
       }
     }
@@ -171,7 +160,7 @@ class _Replay() {
   /// may stay in the first). Once such a group has faded out its element
   /// stays behind invisible; rows where only such a faded group stands
   /// are skipped.
-  void _element(BarItemMotion motion, Map<String, Object?> r) {
+  void _element(BarItemMotion motion, TraceRow r) {
     final apart = r['host'] == 1;
     final frames = motion.capsules;
     final same = [
@@ -181,7 +170,7 @@ class _Replay() {
     for (final f in frames) {
       if (f.apart) _apartCenters.add(f.rect.center.dx);
     }
-    final x = _d(r, 'x');
+    final x = r.d('x');
     final faded =
         _apartCenters.any((c) => (c - x).abs() < 1) &&
         !frames.any((f) => (f.rect.center.dx - x).abs() < 20);
@@ -190,8 +179,7 @@ class _Replay() {
     var bestD = double.infinity;
     for (final f in same.isEmpty && !apart ? frames : same) {
       final d =
-          (f.rect.center.dx - _d(r, 'x')).abs() +
-          (f.rect.width - _d(r, 'w')).abs();
+          (f.rect.center.dx - r.d('x')).abs() + (f.rect.width - r.d('w')).abs();
       if (d < bestD) {
         bestD = d;
         best = f;
@@ -201,24 +189,24 @@ class _Replay() {
       expect(apart, isTrue, reason: 'no capsule for $r');
       return;
     }
-    dx.add(best.rect.center.dx - _d(r, 'x'));
-    dw.add(best.rect.width - _d(r, 'w'));
-    dh.add(best.rect.height - _d(r, 'h'));
+    dx.add(best.rect.center.dx - r.d('x'));
+    dw.add(best.rect.width - r.d('w'));
+    dh.add(best.rect.height - r.d('h'));
   }
 
   void _group(
     BarItemMotion motion,
-    Map<String, Object?> r,
+    TraceRow r,
     List<GlassBarCapsuleLayout> homes,
     double since,
   ) {
-    final still = (_d(r, 'sx') - 1).abs() < 0.001 && _d(r, 'a') > 0.999;
+    final still = (r.d('sx') - 1).abs() < 0.001 && r.d('a') > 0.999;
     if (still) return;
     BarCapsuleFrame? best;
     var bestD = double.infinity;
     for (final f in motion.capsules) {
       if (!f.apart) continue;
-      final d = (f.rect.center.dx - _d(r, 'x')).abs();
+      final d = (f.rect.center.dx - r.d('x')).abs();
       if (d < bestD) {
         bestD = d;
         best = f;
@@ -226,16 +214,15 @@ class _Replay() {
     }
     if (best == null || bestD > 20) {
       final settled =
-          (_d(r, 'sx') - 1).abs() < 0.01 && _d(r, 'a') > 0.99 ||
-          _d(r, 'a') < 0.01;
+          (r.d('sx') - 1).abs() < 0.01 && r.d('a') > 0.99 || r.d('a') < 0.01;
       expect(settled, isTrue, reason: 'no apart capsule: $r at $since');
       return;
     }
     final center = best.rect.center.dx;
     final home = homes.firstWhere((c) => (c.rect.center.dx - center).abs() < 1);
-    scale.add(best.rect.width / home.rect.width - _d(r, 'sx'));
-    scale.add(best.rect.height / home.rect.height - _d(r, 'sy'));
-    opacity.add(best.opacity - _d(r, 'a').clamp(0.0, 1.0));
+    scale.add(best.rect.width / home.rect.width - r.d('sx'));
+    scale.add(best.rect.height / home.rect.height - r.d('sy'));
+    opacity.add(best.opacity - r.d('a').clamp(0.0, 1.0));
   }
 
   static List<GlassBarCapsuleLayout> _previous(
@@ -265,11 +252,13 @@ double _crossGap(List<BarCapsuleFrame> capsules) {
 
 void main() {
   group('navigation bar push / pop replay (iPhone 16 Pro, iOS 27.0.1)', () {
-    final rows = _rows('test/fixtures/ios27-device/bars/navseg-push-pop.jsonl');
+    final rows = Trace.load(
+      'test/fixtures/ios27-device/bars/navseg-push-pop.jsonl',
+    ).rows;
     final changes = [
       for (final r in rows)
         if (r['k'] == 'evt' && (r['e'] == 'push' || r['e'] == 'pop'))
-          (_d(r, 't'), _navPage(r['to']! as int)),
+          (r.d('t'), _navPage(r['to']! as int)),
     ];
 
     test('capsules morph within their side, groups come and go in place', () {
@@ -283,11 +272,11 @@ void main() {
       );
       expect(replay.dx.length, greaterThan(1000));
       expect(replay.scale.length, greaterThan(300));
-      expect(_rms(replay.dx), lessThan(0.4), reason: 'center x rms');
-      expect(_rms(replay.dw), lessThan(1.0), reason: 'width rms');
-      expect(_rms(replay.dh), lessThan(0.7), reason: 'height rms');
-      expect(_rms(replay.scale), lessThan(0.01), reason: 'group scale rms');
-      expect(_rms(replay.opacity), lessThan(0.03), reason: 'opacity rms');
+      expect(rms(replay.dx), lessThan(0.4), reason: 'center x rms');
+      expect(rms(replay.dw), lessThan(1.0), reason: 'width rms');
+      expect(rms(replay.dh), lessThan(0.7), reason: 'height rms');
+      expect(rms(replay.scale), lessThan(0.01), reason: 'group scale rms');
+      expect(rms(replay.opacity), lessThan(0.03), reason: 'opacity rms');
     });
 
     test('the leading group never fuses with the trailing one', () {
@@ -315,28 +304,28 @@ void main() {
 
   group('toolbar side changes replay (iPhone 16 Pro, iOS 27.0.1)', () {
     test('a side that fills or empties does so in place', () {
-      final rows = _rows(
+      final rows = Trace.load(
         'test/fixtures/ios27-device/bars/navseg-toolbar.jsonl',
-      );
+      ).rows;
       final changes = [
         for (final r in rows)
           if (r['k'] == 'evt' && r['e'] == 'setToolbarItems')
-            (_d(r, 't'), _toolbar(r['set']! as String)),
+            (r.d('t'), _toolbar(r['set']! as String)),
       ];
       final replay = _Replay();
       replay.run(rows, changes, _toolbar('A'), 'tool');
       expect(replay.scale.length, greaterThan(150));
-      expect(_rms(replay.dx), lessThan(0.1), reason: 'center x rms');
-      expect(_rms(replay.dw), lessThan(0.2), reason: 'width rms');
-      expect(_rms(replay.dh), lessThan(0.2), reason: 'height rms');
+      expect(rms(replay.dx), lessThan(0.1), reason: 'center x rms');
+      expect(rms(replay.dw), lessThan(0.2), reason: 'width rms');
+      expect(rms(replay.dh), lessThan(0.2), reason: 'height rms');
       expect(
-        _rms(replay.scale),
+        rms(replay.scale),
         lessThan(0.025),
         reason:
             'group scale rms; the device starts these 0.020 - 0.044 s '
             'after the call, one delay cannot follow the spread',
       );
-      expect(_rms(replay.opacity), lessThan(0.11), reason: 'opacity rms');
+      expect(rms(replay.opacity), lessThan(0.11), reason: 'opacity rms');
     });
   });
 

@@ -57,14 +57,13 @@ double lensLiftStart(List<TraceFrame> rows, double after) {
     }
     previous = lpp;
   }
-  final w = LensTuning.tabBar.liftSpring.omega;
-  double lift(double t) => t <= 0 ? 0 : 1 - (1 + w * t) * math.exp(-w * t);
+  final response = LensTuning.tabBar.liftSpring.response;
   var best = after;
   var bestError = double.infinity;
   for (var start = after; start < after + 0.15; start += 0.0005) {
     var error = 0.0;
     for (final f in rising) {
-      error += math.pow(lift(f.t - start) - f.opt('lpp')!, 2);
+      error += math.pow(criticalStep(response, f.t - start) - f.opt('lpp')!, 2);
     }
     if (error < bestError) {
       bestError = error;
@@ -203,4 +202,33 @@ double rms(Iterable<double> errors) {
     n++;
   }
   return n == 0 ? double.nan : math.sqrt(sum / n);
+}
+
+/// The start within [window] after [from], in steps of [step], whose
+/// [errors] have the least [rms], and that rms: UIKit starts an animation
+/// some time after its call.
+(double, double) bestStart(
+  double from,
+  double window,
+  List<double> Function(double start) errors, {
+  double step = 0.001,
+}) {
+  var best = from;
+  var bestRms = double.infinity;
+  for (var lag = 0.0; lag <= window; lag += step) {
+    final e = rms(errors(from + lag));
+    if (e < bestRms) {
+      bestRms = e;
+      best = from + lag;
+    }
+  }
+  return (best, bestRms);
+}
+
+/// The step response of a critically damped spring of [response] seconds,
+/// [t] seconds after its start: 0 before it, 1 at rest.
+double criticalStep(double response, double t) {
+  if (t <= 0) return 0;
+  final omega = 2 * math.pi / response;
+  return 1 - (1 + omega * t) * math.exp(-omega * t);
 }

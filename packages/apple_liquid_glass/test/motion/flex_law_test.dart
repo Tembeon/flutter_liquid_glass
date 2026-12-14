@@ -1,5 +1,3 @@
-import 'dart:convert';
-import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/kinesis/testing.dart';
@@ -9,6 +7,7 @@ import 'package:apple_liquid_glass/src/motions/slider_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fixtures.dart';
+import 'support/onset.dart';
 import 'support/slider_feed.dart';
 import 'support/trace.dart';
 
@@ -20,30 +19,21 @@ import 'support/trace.dart';
 
 const _device = 'test/fixtures/ios27-device';
 
-double _rms(List<double> e) =>
-    math.sqrt(e.fold<double>(0, (a, b) => a + b * b) / e.length);
+Iterable<TraceRow> _frames(String file) => Trace.load(file).rows.where(
+  (r) =>
+      r.kind == 'frame' &&
+      r.opt('vi_ax') != null &&
+      r.opt('vi_vx') != null &&
+      (r.opt('f_scaleX') ?? 0) != 0,
+);
 
-double _d(Map<String, Object?> r, String key) => (r[key]! as num).toDouble();
-
-Iterable<Map<String, Object?>> _frames(String file) sync* {
-  for (final line in Fixtures.lines(file)) {
-    final row = jsonDecode(line) as Map<String, Object?>;
-    if (row['k'] != 'frame') continue;
-    if (!row.containsKey('vi_ax') || !row.containsKey('vi_vx')) continue;
-    final sx = row['f_scaleX'] as num?;
-    if (sx == null || sx == 0) continue;
-    yield row;
-  }
-}
-
-FlexValues _law(Size size, Map<String, Object?> r) =>
-    FlexInteraction.withMovement(
-      FlexInteraction.rest,
-      spec: FlexSpec.loupeForSize(size),
-      size: size,
-      acceleration: Offset(_d(r, 'vi_ax'), 0),
-      velocity: Offset(_d(r, 'vi_vx'), 0),
-    );
+FlexValues _law(Size size, TraceRow r) => FlexInteraction.withMovement(
+  FlexInteraction.rest,
+  spec: FlexSpec.loupeForSize(size),
+  size: size,
+  acceleration: Offset(r.d('vi_ax'), 0),
+  velocity: Offset(r.d('vi_vx'), 0),
+);
 
 void main() {
   test('the selection lens targets follow the law at the lens size', () {
@@ -61,17 +51,17 @@ void main() {
         final lifted = r['lifted'] == 1;
         final Size size;
         if (lifted) {
-          final progress = (_d(r, 'bh') - restHeight) / liftHeight;
-          final width = _d(r, 'bw') - progress * liftWidth;
+          final progress = (r.d('bh') - restHeight) / liftHeight;
+          final width = r.d('bw') - progress * liftWidth;
           size = Size(width + liftWidth, restHeight + liftHeight);
         } else {
-          size = Size(_d(r, 'bw'), restHeight);
+          size = Size(r.d('bw'), restHeight);
         }
         final v = _law(size, r);
         final key = '${tab ? 'tab bar' : 'segmented'} lifted $lifted';
         final (sx, dx) = errors.putIfAbsent(key, () => (<double>[], []));
-        sx.add(v.scaleX - _d(r, 'f_scaleX'));
-        dx.add(v.driftX - _d(r, 'f_driftX'));
+        sx.add(v.scaleX - r.d('f_scaleX'));
+        dx.add(v.driftX - r.d('f_driftX'));
       }
     }
     const limits = {
@@ -84,8 +74,8 @@ void main() {
     for (final MapEntry(key: key, value: (sx, dx)) in errors.entries) {
       final (sxLimit, dxLimit) = limits[key]!;
       expect(sx.length, greaterThan(1000), reason: key);
-      expect(_rms(sx), lessThan(sxLimit), reason: '$key scale x');
-      expect(_rms(dx), lessThan(dxLimit), reason: '$key drift');
+      expect(rms(sx), lessThan(sxLimit), reason: '$key scale x');
+      expect(rms(dx), lessThan(dxLimit), reason: '$key drift');
     }
   });
 
@@ -101,17 +91,17 @@ void main() {
       final dx = <double>[];
       for (final r in _frames(file)) {
         if (!r.containsKey('f_scaleY')) continue;
-        final v = _law(Size(_d(r, 'bw'), _d(r, 'bh')), r);
-        sx.add(v.scaleX - _d(r, 'f_scaleX'));
-        sy.add(v.scaleY - _d(r, 'f_scaleY'));
-        dx.add(v.driftX - _d(r, 'f_driftX'));
+        final v = _law(Size(r.d('bw'), r.d('bh')), r);
+        sx.add(v.scaleX - r.d('f_scaleX'));
+        sy.add(v.scaleY - r.d('f_scaleY'));
+        dx.add(v.driftX - r.d('f_driftX'));
       }
       if (sx.length < 50) continue;
       checked++;
       final name = file.split('/').last;
-      expect(_rms(sx), lessThan(0.004), reason: '$name scale x');
-      expect(_rms(sy), lessThan(0.004), reason: '$name scale y');
-      expect(_rms(dx), lessThan(0.35), reason: '$name drift');
+      expect(rms(sx), lessThan(0.004), reason: '$name scale x');
+      expect(rms(sy), lessThan(0.004), reason: '$name scale y');
+      expect(rms(dx), lessThan(0.35), reason: '$name drift');
     }
     expect(checked, greaterThan(30));
   });
@@ -160,8 +150,8 @@ void main() {
       }
     }
     expect(sx.length, greaterThan(800));
-    expect(_rms(sx), lessThan(0.017));
-    expect(_rms(sy), lessThan(0.017));
-    expect(_rms(shift), lessThan(0.5));
+    expect(rms(sx), lessThan(0.017));
+    expect(rms(sy), lessThan(0.017));
+    expect(rms(shift), lessThan(0.5));
   });
 }
