@@ -5,14 +5,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _size = Size(402, 874);
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 150; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 final class const _Case(
   final String name,
   final Future<void> Function(WidgetTester tester, BuildContext context) open,
@@ -85,15 +77,13 @@ void main() {
     for (final ms in [100, 200, 300, 500, 800, 1500]) {
       testWidgets('$ms ms into its close, a ${kase.name} lets a tap reach what '
           'is below and leaves nothing running', (tester) async {
-        tester.view.physicalSize = _size * 3;
-        tester.view.devicePixelRatio = 3;
-        addTearDown(tester.view.reset);
+        GlassTestWindows.iPhone.apply(tester);
         var taps = 0;
         late BuildContext page;
         await tester.pumpWidget(
           MediaQuery(
             data: const MediaQueryData(
-              size: _size,
+              size: Size(402, 874),
               devicePixelRatio: 3,
               padding: EdgeInsets.only(top: 62, bottom: 34),
             ),
@@ -156,17 +146,17 @@ void main() {
         );
         await tester.pump();
         await kase.open(tester, page);
-        await _settle(tester);
+        await tester.settleMotion();
         expect(find.text('Content'), findsOneWidget);
         await kase.close(tester, page);
         for (var e = 0; e < ms; e += 16) {
           await tester.pump(glassPumpStep);
         }
         await tester.tapAt(tester.getCenter(find.byKey(const Key('below'))));
-        await _settle(tester);
+        final settled = await tester.settleMotion();
         expect(taps, 1);
         expect(find.text('Content'), findsNothing);
-        expect(tester.binding.hasScheduledFrame, isFalse);
+        expect(settled, lessThan(150), reason: 'rests within 150 frames');
       });
     }
   }

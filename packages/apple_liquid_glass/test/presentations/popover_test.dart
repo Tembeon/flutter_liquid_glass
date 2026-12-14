@@ -5,6 +5,9 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support.dart' show screenWindow;
+
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 const _source = Key('source');
@@ -37,12 +40,9 @@ Widget _app({
   ),
 );
 
-void _screen(WidgetTester tester, Size size) {
-  tester.view.physicalSize = size * 3;
-  tester.view.devicePixelRatio = 3;
-  tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  addTearDown(tester.view.reset);
-}
+// Holds a finger down for 60 frames: a held finger keeps the motion from
+// resting, so the wait is counted.
+Future<void> _hold(WidgetTester tester) => tester.pumpMotionFrames(60);
 
 // The content's box: the second child of the popover core's render object,
 // which clips it to the popover's body.
@@ -56,16 +56,10 @@ Rect _card(WidgetTester tester) {
   );
 }
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 void main() {
   testWidgets('a popover that is not modal leaves the page live: a tap '
       'outside reaches the page and the popover stays', (tester) async {
-    _screen(tester, const Size(1024, 768));
+    screenWindow(const Size(1024, 768)).apply(tester);
     var presses = 0;
     await tester.pumpWidget(
       _app(
@@ -88,21 +82,21 @@ void main() {
       ),
     );
     await tester.tap(find.byKey(_source));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('pop'), findsOneWidget);
     await tester.tap(find.byKey(_source));
     await tester.tapAt(const Offset(40, 400));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(presses, 2);
     expect(find.text('pop'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('pop'), findsNothing);
   });
 
   testWidgets("a style's margin keeps the popover further in from the "
       'sides', (tester) async {
-    _screen(tester, const Size(1024, 768));
+    screenWindow(const Size(1024, 768)).apply(tester);
     await tester.pumpWidget(
       _app(
         at: Alignment.bottomLeft,
@@ -121,7 +115,7 @@ void main() {
       ),
     );
     await tester.tap(find.byKey(_source));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       tester.getTopLeft(find.byKey(const Key('card'))).dx,
       greaterThanOrEqualTo(10 + 40 - 0.01),
@@ -130,7 +124,7 @@ void main() {
 
   testWidgets('content with no size of its own takes 320 across and 480 '
       'down; content of its own size keeps it, at most 1024', (tester) async {
-    _screen(tester, const Size(1366, 1024));
+    screenWindow(const Size(1366, 1024)).apply(tester);
     Future<Size> shown(Widget content) async {
       await tester.pumpWidget(
         _app(
@@ -148,10 +142,10 @@ void main() {
         ),
       );
       await tester.tap(find.byKey(_source));
-      await _settle(tester);
+      await tester.settleMotion();
       final size = tester.getSize(find.byKey(const Key('card')));
       await tester.tapAt(const Offset(4, 1000));
-      await _settle(tester);
+      await tester.settleMotion();
       return size;
     }
 
@@ -178,7 +172,7 @@ void main() {
 
   testWidgets('content larger than the screen takes the screen less 10 a '
       'side, not the default', (tester) async {
-    _screen(tester, const Size(402, 874));
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       _app(
         at: Alignment.topCenter,
@@ -197,7 +191,7 @@ void main() {
       ),
     );
     await tester.tap(find.byKey(_source));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(tester.getSize(find.byKey(const Key('card'))), const Size(382, 100));
   });
 
@@ -206,7 +200,7 @@ void main() {
       'when it may overlap it (popover passport, runtime check)', (
     tester,
   ) async {
-    _screen(tester, const Size(402, 874));
+    GlassTestWindows.iPhone.apply(tester);
     Future<Rect> shown({required bool overlap}) async {
       await tester.pumpWidget(
         _app(
@@ -226,10 +220,10 @@ void main() {
         ),
       );
       await tester.tap(find.byKey(_source));
-      await _settle(tester);
+      await tester.settleMotion();
       final rect = tester.getRect(find.byKey(const Key('card')));
       await tester.tapAt(const Offset(4, 860));
-      await _settle(tester);
+      await tester.settleMotion();
       return rect;
     }
 
@@ -246,7 +240,7 @@ void main() {
   group('an action sheet from a source', () {
     testWidgets("onDismissed runs after the chosen action's onPressed, once "
         'it has gone, and after a tap outside chooses none', (tester) async {
-      _screen(tester, const Size(402, 874));
+      GlassTestWindows.iPhone.apply(tester);
       final log = <String>[];
       await tester.pumpWidget(
         _app(
@@ -268,23 +262,23 @@ void main() {
         ),
       );
       await tester.tap(find.byKey(_source));
-      await _settle(tester);
+      await tester.settleMotion();
       await tester.tap(find.text('Copy'));
       await tester.pump();
       expect(log, isEmpty);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(log, ['Copy', 'dismissed']);
       await tester.tap(find.byKey(_source));
-      await _settle(tester);
+      await tester.settleMotion();
       await tester.tapAt(const Offset(200, 800));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('Copy'), findsNothing);
       expect(log, ['Copy', 'dismissed', 'dismissed']);
     });
 
     testWidgets('is a popover 240 wide above its source without the cancel '
         'action, which a tap outside chooses', (tester) async {
-      _screen(tester, const Size(402, 874));
+      GlassTestWindows.iPhone.apply(tester);
       GlassAlertAction? result;
       const cancel = GlassAlertAction.cancel(child: Text('Cancel'));
       await tester.pumpWidget(
@@ -304,7 +298,7 @@ void main() {
         ),
       );
       await tester.tap(find.byKey(_source));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('Cancel'), findsNothing);
       final source = tester.getRect(find.byKey(_source));
       final copy = tester.getRect(find.text('Copy'));
@@ -316,14 +310,14 @@ void main() {
       expect(card.center.dx, closeTo(source.center.dx, 0.5));
       expect(source.top - card.bottom, closeTo(13, 0.5));
       await tester.tapAt(const Offset(20, 100));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(result, same(cancel));
       expect(find.text('Copy'), findsNothing);
     });
 
     testWidgets('a tap chooses an action; the popover does not lift under '
         'the finger', (tester) async {
-      _screen(tester, const Size(402, 874));
+      GlassTestWindows.iPhone.apply(tester);
       GlassAlertAction? result;
       await tester.pumpWidget(
         _app(
@@ -340,19 +334,19 @@ void main() {
         ),
       );
       await tester.tap(find.byKey(_source));
-      await _settle(tester);
+      await tester.settleMotion();
       final rest = tester.getRect(find.text('Copy'));
       final gesture = await tester.startGesture(rest.center);
-      await _settle(tester);
+      await _hold(tester);
       expect(tester.getRect(find.text('Copy')), rest);
       expect(tester.binding.hasScheduledFrame, isFalse);
       await gesture.up();
-      await _settle(tester);
+      await tester.settleMotion();
       expect((result?.child as Text?)?.data, 'Copy');
     });
 
     testWidgets('an anchor that is gone is refused', (tester) async {
-      _screen(tester, const Size(402, 874));
+      GlassTestWindows.iPhone.apply(tester);
       final navigator = GlobalKey<NavigatorState>();
       late BuildContext stale;
       Widget app({required bool shown}) => WidgetsApp(
@@ -385,7 +379,7 @@ void main() {
   group('showGlassPopover', () {
     testWidgets('on a wide screen points its content at the source and '
         'closes on a tap outside and on Escape', (tester) async {
-      _screen(tester, const Size(1024, 1366));
+      screenWindow(const Size(1024, 1366)).apply(tester);
       Object? result = 'pending';
       await tester.pumpWidget(
         _app(
@@ -404,28 +398,28 @@ void main() {
         ),
       );
       await tester.tap(find.byKey(_source));
-      await _settle(tester);
+      await tester.settleMotion();
       final source = tester.getRect(find.byKey(_source));
       final content = _card(tester);
       expect(content.size, const Size(300, 200));
       expect(content.top - source.bottom, closeTo(13, 0.5));
       expect(content.center.dx, closeTo(source.center.dx, 0.5));
       await tester.tapAt(const Offset(40, 1200));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('Details'), findsNothing);
       expect(result, isNull);
 
       await tester.tap(find.byKey(_source));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('Details'), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('Details'), findsNothing);
     });
 
     testWidgets('in a navigator away from the corner of the screen it points '
         'at the source in its first frame', (tester) async {
-      _screen(tester, const Size(1024, 1366));
+      screenWindow(const Size(1024, 1366)).apply(tester);
       await tester.pumpWidget(
         WidgetsApp(
           color: const Color(0xFF000000),
@@ -470,7 +464,7 @@ void main() {
       final source = tester.getRect(find.byKey(_source));
       Rect content() => _card(tester);
       final first = content();
-      await _settle(tester);
+      await tester.settleMotion();
       final settled = content();
       expect(settled.top - source.bottom, closeTo(13, 0.5));
       expect(settled.center.dx, closeTo(source.center.dx, 0.5));
@@ -482,7 +476,7 @@ void main() {
     testWidgets('on a phone presents a sheet unless it is told not to', (
       tester,
     ) async {
-      _screen(tester, const Size(402, 874));
+      GlassTestWindows.iPhone.apply(tester);
       var adapts = true;
       await tester.pumpWidget(
         _app(
@@ -501,13 +495,13 @@ void main() {
         ),
       );
       await tester.tap(find.byKey(_source));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(GlassSheet.maybeOf(tester.element(find.text('Hi'))), isNotNull);
       Navigator.of(tester.element(find.text('Hi'))).pop();
-      await _settle(tester);
+      await tester.settleMotion();
       adapts = false;
       await tester.tap(find.byKey(_source));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(GlassSheet.maybeOf(tester.element(find.text('Hi'))), isNull);
       expect(tester.getSize(find.text('Hi')).width, 200);
     });
@@ -520,7 +514,7 @@ void main() {
         required Size screen,
         GlassSizeClass? across,
       }) async {
-        _screen(tester, screen);
+        screenWindow(screen).apply(tester);
         await tester.pumpWidget(const SizedBox());
         await tester.pumpWidget(
           GlassEnvironmentOverride(
@@ -542,7 +536,7 @@ void main() {
           ),
         );
         await tester.tap(find.byKey(_source));
-        await _settle(tester);
+        await tester.settleMotion();
         return GlassSheet.maybeOf(tester.element(find.text('Hi'))) != null;
       }
 
@@ -562,7 +556,7 @@ void main() {
     testWidgets('with isDismissible false a tap outside leaves it up and '
         'calls onDismissAttempt, Escape leaves it up; Back closes it and '
         'onDismissed runs once it has gone', (tester) async {
-      _screen(tester, const Size(1024, 1366));
+      screenWindow(const Size(1024, 1366)).apply(tester);
       var attempts = 0;
       var dismissed = 0;
       Object? result = 'pending';
@@ -583,13 +577,13 @@ void main() {
         ),
       );
       await tester.tap(find.byKey(_source));
-      await _settle(tester);
+      await tester.settleMotion();
       await tester.tapAt(const Offset(40, 1200));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('Kept'), findsOneWidget);
       expect(attempts, 1);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('Kept'), findsOneWidget);
       expect(attempts, 1);
       expect(dismissed, 0);
@@ -598,7 +592,7 @@ void main() {
       await tester.pump();
       expect(result, isNull);
       expect(dismissed, 0);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('Kept'), findsNothing);
       expect(dismissed, 1);
       expect(attempts, 1);
@@ -607,7 +601,7 @@ void main() {
     testWidgets('a scroll of what it was shown from closes a popover that '
         'is not modal, unless it may not be dismissed, which hears no attempt '
         'for it', (tester) async {
-      _screen(tester, const Size(1024, 1366));
+      screenWindow(const Size(1024, 1366)).apply(tester);
       for (final dismissible in [true, false]) {
         var attempts = 0;
         await tester.pumpWidget(const SizedBox());
@@ -649,10 +643,10 @@ void main() {
           ),
         );
         await tester.tap(find.byKey(_source));
-        await _settle(tester);
+        await tester.settleMotion();
         expect(find.text('Hi'), findsOneWidget);
         await tester.dragFrom(const Offset(512, 1000), const Offset(0, -200));
-        await _settle(tester);
+        await tester.settleMotion();
         expect(find.text('Hi'), dismissible ? findsNothing : findsOneWidget);
         expect(attempts, 0);
       }
@@ -661,7 +655,7 @@ void main() {
     testWidgets('adapted to a sheet it takes the same dismissal options', (
       tester,
     ) async {
-      _screen(tester, const Size(402, 874));
+      GlassTestWindows.iPhone.apply(tester);
       var attempts = 0;
       var dismissed = 0;
       await tester.pumpWidget(
@@ -680,20 +674,20 @@ void main() {
         ),
       );
       await tester.tap(find.byKey(_source));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(GlassSheet.maybeOf(tester.element(find.text('Kept'))), isNotNull);
       await tester.tapAt(const Offset(200, 20));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('Kept'), findsOneWidget);
       expect(attempts, 1);
       Navigator.of(tester.element(find.text('Kept'))).pop();
-      await _settle(tester);
+      await tester.settleMotion();
       expect(dismissed, 1);
     });
 
     testWidgets('on the liquid renderer the glass is shaded from the '
         "popover's outline, arrow included", (tester) async {
-      _screen(tester, const Size(1024, 1366));
+      screenWindow(const Size(1024, 1366)).apply(tester);
       await tester.pumpWidget(
         _app(
           at: Alignment.topCenter,
@@ -708,7 +702,7 @@ void main() {
         ),
       );
       await tester.tap(find.byKey(_source));
-      await _settle(tester);
+      await tester.settleMotion();
       final layer = tester
           .widgetList<LiquidGlassLayer>(find.byType(LiquidGlassLayer))
           .last

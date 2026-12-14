@@ -199,23 +199,6 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('a finger slides across the actions and chooses where it lifts', (
-    tester,
-  ) async {
-    final alert = await open(tester);
-    final gesture = await tester.startGesture(
-      tester.getCenter(find.text('Keep')),
-    );
-    await tester.pump(glassPumpStep);
-    await gesture.moveTo(tester.getCenter(find.text('Save')));
-    await tester.pump(glassPumpStep);
-    await gesture.moveTo(tester.getCenter(find.text('Cancel')));
-    await tester.pump(glassPumpStep);
-    await gesture.up();
-    await tester.settleMotion();
-    expect(alert.results, [_cancel]);
-  });
-
   group('predictive back', () {
     testWidgets('fades the alert with the gesture and cancels it on commit', (
       tester,

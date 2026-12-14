@@ -8,6 +8,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support.dart' show screenWindow;
+
 const _source = Key('source');
 
 Widget _app({
@@ -39,12 +41,7 @@ Widget _app({
       child: anchor,
     );
   }
-  return WidgetsApp(
-    color: const Color(0xFF000000),
-    pageRouteBuilder: <T>(settings, builder) =>
-        GlassPageRoute<T>(builder: builder, settings: settings),
-    builder: (context, child) =>
-        GlassTestScope(child: child!),
+  return GlassTestApp(
     home: ColoredBox(
       color: const Color(0xFFF2F2F7),
       child: Center(child: anchor),
@@ -55,19 +52,6 @@ Widget _app({
 bool _near(Rect a, Rect b) =>
     (a.topLeft - b.topLeft).distance < 1e-6 &&
     (a.bottomRight - b.bottomRight).distance < 1e-6;
-
-void _screen(WidgetTester tester, Size size) {
-  tester.view.physicalSize = size * 3;
-  tester.view.devicePixelRatio = 3;
-  tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  addTearDown(tester.view.reset);
-}
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
 
 void _popover(BuildContext context, {WidgetBuilder? builder}) => unawaited(
   showGlassPopover<void>(
@@ -109,7 +93,7 @@ void main() {
 
     testWidgets('a context anchor is its box in global coordinates, or a rect '
         'in it, and nowhere once its widget has gone', (tester) async {
-      _screen(tester, const Size(1024, 768));
+      screenWindow(const Size(1024, 768)).apply(tester);
       late BuildContext anchor;
       await tester.pumpWidget(_app(onPresent: (context) => anchor = context));
       await tester.tap(find.byKey(_source));
@@ -132,12 +116,12 @@ void main() {
         'layout of its own, and keeps its shape while it only moves', (
       tester,
     ) async {
-      _screen(tester, const Size(1024, 768));
+      screenWindow(const Size(1024, 768)).apply(tester);
       final shift = ValueNotifier(Offset.zero);
       addTearDown(shift.dispose);
       await tester.pumpWidget(_app(shift: shift, onPresent: _popover));
       await tester.tap(find.byKey(_source));
-      await _settle(tester);
+      await tester.settleMotion();
       final before = tester.getRect(find.text('In'));
       final shape = _shapeOf(tester);
       final outline = shape.outline;
@@ -157,12 +141,12 @@ void main() {
     testWidgets('stays where it pointed when its anchor leaves', (
       tester,
     ) async {
-      _screen(tester, const Size(1024, 768));
+      screenWindow(const Size(1024, 768)).apply(tester);
       final shown = ValueNotifier(true);
       addTearDown(shown.dispose);
       await tester.pumpWidget(_app(shown: shown, onPresent: _popover));
       await tester.tap(find.byKey(_source));
-      await _settle(tester);
+      await tester.settleMotion();
       final before = tester.getRect(find.text('In'));
 
       shown.value = false;
@@ -170,7 +154,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byKey(_source), findsNothing);
       expect(tester.getRect(find.text('In')), before);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(tester.getRect(find.text('In')), before);
     });
 
@@ -189,10 +173,10 @@ void main() {
     ]) {
       testWidgets('$name stands on the core and clips its content to the '
           "popover's body, arrow included", (tester) async {
-        _screen(tester, const Size(1024, 768));
+        screenWindow(const Size(1024, 768)).apply(tester);
         await tester.pumpWidget(_app(onPresent: present));
         await tester.tap(find.byKey(_source));
-        await _settle(tester);
+        await tester.settleMotion();
         expect(find.byType(RawGlassPopover), findsOneWidget);
         final shape = _shapeOf(tester);
         final body = shape.path.getBounds().shift(-shape.content.topLeft);
@@ -208,7 +192,7 @@ void main() {
   group('showGlassPopover', () {
     testWidgets('gives its content no safe area and no keyboard: the popover '
         'keeps clear of both', (tester) async {
-      _screen(tester, const Size(1024, 768));
+      screenWindow(const Size(1024, 768)).apply(tester);
       tester.view.viewInsets = const FakeViewPadding(bottom: 300 * 3);
       late EdgeInsets padding;
       late EdgeInsets insets;
@@ -225,13 +209,13 @@ void main() {
         ),
       );
       await tester.tap(find.byKey(_source));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(padding, EdgeInsets.zero);
       expect(insets, EdgeInsets.zero);
     });
 
     testWidgets('throws where its anchor is not laid out', (tester) async {
-      _screen(tester, const Size(1024, 768));
+      screenWindow(const Size(1024, 768)).apply(tester);
       await tester.pumpWidget(
         _app(
           onPresent: (context) => unawaited(
@@ -250,7 +234,7 @@ void main() {
     testWidgets('where the window is compact in height presents a sheet when '
         'told to, and the popover by default', (tester) async {
       // A phone regular across in landscape, as the Pro Max is.
-      _screen(tester, const Size(956, 440));
+      screenWindow(const Size(956, 440)).apply(tester);
       var adaptation = const GlassPopoverAdaptation();
       await tester.pumpWidget(
         _app(
@@ -266,15 +250,15 @@ void main() {
         ),
       );
       await tester.tap(find.byKey(_source));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(GlassSheet.maybeOf(tester.element(find.text('In'))), isNull);
       Navigator.of(tester.element(find.text('In'))).pop();
-      await _settle(tester);
+      await tester.settleMotion();
       adaptation = const GlassPopoverAdaptation(
         compactHeight: GlassPopoverAdaptsTo.sheet,
       );
       await tester.tap(find.byKey(_source));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(GlassSheet.maybeOf(tester.element(find.text('In'))), isNotNull);
     });
   });

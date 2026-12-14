@@ -7,38 +7,20 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
-Widget _app(GlobalKey<NavigatorState> navigator) => WidgetsApp(
+Widget _app(GlobalKey<NavigatorState> navigator) => GlassTestApp(
   navigatorKey: navigator,
-  color: const Color(0xFF000000),
-  pageRouteBuilder: <T>(settings, builder) =>
-      GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, child) =>
-      GlassTestScope(child: child!),
   home: const ColoredBox(
     color: Color(0xFFFFFFFF),
     child: Center(child: Text('Home')),
   ),
 );
 
-Future<void> _phone(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
-}
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 BuildContext _context(GlobalKey<NavigatorState> navigator) =>
     navigator.currentContext!;
 
 void main() {
   testWidgets('at AX3 the text grows as UIKit grows it', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     tester.platformDispatcher.textScaleFactorTestValue = 40 / 17;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     final navigator = GlobalKey<NavigatorState>();
@@ -50,7 +32,7 @@ void main() {
         actions: const [GlassAlertAction(child: Text('OK'))],
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     double drawn(String text) {
       final paragraph = tester.renderObject<RenderParagraph>(find.text(text));
       return paragraph.textScaler.scale(paragraph.text.style!.fontSize!);
@@ -62,7 +44,7 @@ void main() {
 
   testWidgets("onDismissed runs once the alert has gone, after the chosen "
       "action's onPressed, and after a Navigator.pop too", (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     final log = <String>[];
@@ -80,26 +62,26 @@ void main() {
           ],
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
     }
 
     await show();
     await tester.tap(find.text('OK'));
     await tester.pump();
     expect(log, isEmpty);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['OK', 'dismissed']);
     await show();
     navigator.currentState!.pop();
     await tester.pump();
     expect(log, ['OK', 'dismissed']);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['OK', 'dismissed', 'dismissed']);
   });
 
   testWidgets('a message that changes while the alert shows changes in '
       'place, as a widget that listens', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final left = ValueNotifier(3);
     addTearDown(left.dispose);
@@ -115,7 +97,7 @@ void main() {
         actions: const [GlassAlertAction(child: Text('Hide'))],
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('3 photos left'), findsOneWidget);
     left.value = 1;
     await tester.pump();
@@ -125,7 +107,7 @@ void main() {
 
   testWidgets('the message under a title is secondaryLabel, 0.8 under '
       'Increase Contrast', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     unawaited(
@@ -136,7 +118,7 @@ void main() {
         actions: const [GlassAlertAction(child: Text('OK'))],
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     Color? message() => tester
         .renderObject<RenderParagraph>(find.text('Message'))
         .text
@@ -154,7 +136,7 @@ void main() {
     'a touch on the alert around its text field keeps the field focused, '
     'where a desktop drops the focus of a touch outside a field',
     (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final navigator = GlobalKey<NavigatorState>();
       await tester.pumpWidget(_app(navigator));
       final name = TextEditingController();
@@ -182,13 +164,13 @@ void main() {
           ],
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       final field = tester.state<EditableTextState>(find.byType(EditableText));
       expect(field.widget.focusNode.hasFocus, isTrue);
       await tester.tap(find.text('Save'));
-      await _settle(tester);
+      await tester.settleMotion();
       await tester.tap(find.text('Rename'));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(field.widget.focusNode.hasFocus, isTrue);
       expect(find.text('Save'), findsOneWidget);
     },
@@ -199,7 +181,7 @@ void main() {
       'a row with no gap, the first focused, the buttons 20 under the last', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     final name = TextEditingController();
@@ -231,7 +213,7 @@ void main() {
         ],
       ).then((value) => result = value),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final fields = find.byType(RawGlassTextField);
     expect(fields, findsNWidgets(2));
     final first = tester.getRect(fields.at(0));
@@ -254,20 +236,20 @@ void main() {
     );
 
     await tester.tap(find.text('OK'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(result, isNull, reason: 'OK waits for a name');
     await tester.enterText(find.byType(EditableText).first, 'Ann');
     await tester.pump();
     expect(ready.value, isTrue);
     await tester.tap(find.text('OK'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(result?.isDefaultAction, isTrue);
     expect(name.text, 'Ann');
   });
 
   testWidgets('a tap chooses an action, whose handler runs once the alert '
       'has gone', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     final ran = <String>[];
@@ -290,7 +272,7 @@ void main() {
         ],
       ).then((value) => result = value),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Delete draft?'), findsOneWidget);
     final cancel = tester.getCenter(find.text('Cancel'));
     final delete = tester.getCenter(find.text('Delete'));
@@ -299,7 +281,7 @@ void main() {
     await tester.tap(find.text('Delete'));
     await tester.pump();
     expect(ran, isEmpty);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(ran, ['delete']);
     expect(result?.isDestructive, isTrue);
     expect(find.text('Delete draft?'), findsNothing);
@@ -307,7 +289,7 @@ void main() {
 
   testWidgets('three actions stand in a column with cancel last; Escape '
       'cancels and Return chooses the default action', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     GlassAlertAction? result;
@@ -323,14 +305,14 @@ void main() {
         actions: actions,
       ).then((value) => result = value),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final keep = tester.getCenter(find.text('Keep')).dy;
     final save = tester.getCenter(find.text('Save')).dy;
     final cancel = tester.getCenter(find.text('Cancel')).dy;
     expect(keep, lessThan(save));
     expect(save, lessThan(cancel));
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(result, same(actions[0]));
 
     unawaited(
@@ -340,15 +322,15 @@ void main() {
         actions: actions,
       ).then((value) => result = value),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(result, same(actions[2]));
   });
 
   testWidgets('a cancel action that is enabled later answers Escape then, and '
       'one that is disabled later stops answering it', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     final enabled = ValueNotifier(false);
@@ -368,30 +350,30 @@ void main() {
         ],
       ).then((value) => result = value),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Wait'), findsOneWidget, reason: 'cancel is disabled');
 
     enabled.value = true;
-    await _settle(tester);
+    await tester.settleMotion();
     enabled.value = false;
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Wait'), findsOneWidget, reason: 'disabled again');
 
     enabled.value = true;
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Wait'), findsNothing);
     expect(result, same(cancel));
   });
 
   testWidgets('a disabled cancel action that the alert closes without runs '
       'no handler', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     var ran = 0;
@@ -409,47 +391,49 @@ void main() {
         ],
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     navigator.currentState!.pop();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Wait'), findsNothing);
     expect(ran, 0);
   });
 
-  testWidgets('a finger that slides to another button chooses it', (
-    tester,
-  ) async {
-    await _phone(tester);
+  testWidgets('a finger that slides across the actions, over the default '
+      'one, chooses only the one it lifts on', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
-    GlassAlertAction? result;
+    const cancel = GlassAlertAction.cancel(child: Text('Cancel'));
+    final results = <GlassAlertAction?>[];
     unawaited(
       showGlassAlert(
         _context(navigator),
-        title: const Text('Pick'),
+        title: const Text('Save changes?'),
         actions: const [
-          GlassAlertAction(child: Text('One')),
-          GlassAlertAction(child: Text('Two')),
-          GlassAlertAction(child: Text('Three')),
+          GlassAlertAction(child: Text('Keep')),
+          GlassAlertAction(isDefaultAction: true, child: Text('Save')),
+          cancel,
         ],
-      ).then((value) => result = value),
+      ).then(results.add),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final gesture = await tester.startGesture(
-      tester.getCenter(find.text('One')),
+      tester.getCenter(find.text('Keep')),
     );
     await tester.pump(glassPumpStep);
-    await gesture.moveTo(tester.getCenter(find.text('Three')));
+    await gesture.moveTo(tester.getCenter(find.text('Save')));
+    await tester.pump(glassPumpStep);
+    await gesture.moveTo(tester.getCenter(find.text('Cancel')));
     await tester.pump(glassPumpStep);
     await gesture.up();
-    await _settle(tester);
-    expect((result?.child as Text?)?.data, 'Three');
+    await tester.settleMotion();
+    expect(results, [cancel]);
   });
 
   testWidgets('a slide onto another button clicks, the touch-down does not', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final haptics = MotionHapticRecorder();
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
@@ -466,7 +450,7 @@ void main() {
         ],
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final gesture = await tester.startGesture(
       tester.getCenter(find.text('One')),
     );
@@ -476,13 +460,13 @@ void main() {
     await tester.pump(glassPumpStep);
     expect(haptics.played, [MotionHaptic.selection]);
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
   });
 
   testWidgets('a finger lifted over no button chooses nothing', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     var done = false;
@@ -496,7 +480,7 @@ void main() {
         ],
       ).then((_) => done = true),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final gesture = await tester.startGesture(
       tester.getCenter(find.text('One')),
     );
@@ -504,7 +488,7 @@ void main() {
     await gesture.moveTo(tester.getCenter(find.text('Pick')));
     await tester.pump(glassPumpStep);
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(done, isFalse);
     expect(find.text('Pick'), findsOneWidget);
   });
@@ -512,7 +496,7 @@ void main() {
   testWidgets('a finger put down on the title slides onto no button; one '
       'that left a button over the title chooses the button it comes back '
       'onto', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     Future<String?> slide(List<String> path) async {
@@ -531,7 +515,7 @@ void main() {
           done = true;
         }),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       final gesture = await tester.startGesture(
         tester.getCenter(find.text(path.first)),
       );
@@ -541,10 +525,10 @@ void main() {
         await tester.pump(glassPumpStep);
       }
       await gesture.up();
-      await _settle(tester);
+      await tester.settleMotion();
       if (!done) {
         Navigator.of(_context(navigator)).pop();
-        await _settle(tester);
+        await tester.settleMotion();
       }
       return chosen;
     }
@@ -556,7 +540,7 @@ void main() {
   testWidgets('a finger that scrolls a long alert chooses nothing', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     var done = false;
@@ -571,7 +555,7 @@ void main() {
         ],
       ).then((_) => done = true),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final start = tester.getCenter(find.text('Pick'));
     final gesture = await tester.startGesture(start);
     await tester.pump(glassPumpStep);
@@ -584,13 +568,13 @@ void main() {
     await gesture.moveTo(tester.getCenter(find.text('One')));
     await tester.pump(glassPumpStep);
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(done, isFalse);
   });
 
   testWidgets('a tap outside an alert does nothing; outside an action sheet '
       'it cancels', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     unawaited(
@@ -600,12 +584,12 @@ void main() {
         actions: const [GlassAlertAction(child: Text('OK'))],
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tapAt(const Offset(20, 60));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Stay'), findsOneWidget);
     await tester.tap(find.text('OK'));
-    await _settle(tester);
+    await tester.settleMotion();
 
     GlassAlertAction? result;
     const cancel = GlassAlertAction.cancel(child: Text('Cancel'));
@@ -620,13 +604,13 @@ void main() {
         ],
       ).then((value) => result = value),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       tester.getCenter(find.text('Cancel')).dy,
       greaterThan(tester.getCenter(find.text('Mail')).dy),
     );
     await tester.tapAt(const Offset(20, 60));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(result, same(cancel));
     expect(find.text('Share'), findsNothing);
   });
@@ -634,7 +618,7 @@ void main() {
   testWidgets('the alert is 320 points wide and dims the page while shown', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     unawaited(
@@ -644,7 +628,7 @@ void main() {
         actions: const [GlassAlertAction(child: Text('OK'))],
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final glass = tester.widget<GlassSurface>(find.byType(GlassSurface).last);
     final card = tester.getRect(find.byType(GlassSurface).last);
     expect(card.width, 320);
@@ -658,7 +642,7 @@ void main() {
 
   testWidgets('an alert too tall for the screen stops 27 points inside the '
       'safe area at both ends', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
@@ -670,7 +654,7 @@ void main() {
         actions: const [GlassAlertAction(child: Text('OK'))],
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final card = tester.getRect(find.byType(GlassSurface).last);
     expect(card.top, moreOrLessEquals(62 + 27, epsilon: 0.5));
     expect(card.bottom, moreOrLessEquals(874 - 34 - 27, epsilon: 0.5));
@@ -679,7 +663,7 @@ void main() {
   testWidgets('a preferred destructive action keeps its red, in semibold', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     unawaited(
@@ -695,7 +679,7 @@ void main() {
         ],
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final style = tester
         .renderObject<RenderParagraph>(find.text('Delete'))
         .text
@@ -706,7 +690,7 @@ void main() {
 
   testWidgets("the page's tint turns grey under an alert and comes back as "
       'it goes; the alert keeps its own', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       WidgetsApp(
@@ -714,8 +698,7 @@ void main() {
         color: const Color(0xFF000000),
         pageRouteBuilder: <T>(settings, builder) =>
             GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) =>
-            GlassTestScope(child: child!),
+        builder: (context, child) => GlassTestScope(child: child!),
         home: Builder(
           builder: (context) => Center(
             child: Text(
@@ -741,7 +724,7 @@ void main() {
         ],
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final grey = tinted();
     expect(grey.a, moreOrLessEquals(0.8 * blue.a));
     expect(grey.r, moreOrLessEquals(grey.g));
@@ -750,13 +733,13 @@ void main() {
     final ok = tester.renderObject<RenderParagraph>(find.text('OK'));
     expect(ok.text.style!.color!.toARGB32(), 0xFFFFFFFF);
     navigator.currentState!.pop();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(tinted(), blue);
   });
 
   testWidgets('an alert whose content scrolls shades its bottom 2 points '
       'while content is left below, and not at the end', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
@@ -768,7 +751,7 @@ void main() {
         actions: const [GlassAlertAction(child: Text('OK'))],
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final edge = find.byWidgetPredicate(
       (widget) =>
           widget is CustomPaint &&
@@ -785,7 +768,7 @@ void main() {
   testWidgets('the dim is black at 0.2 in light mode and 0.48 in dark', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     double dimAt(Brightness brightness) {
       final dim = tester.widget<MotionTransition>(
         find
@@ -817,17 +800,17 @@ void main() {
           actions: const [GlassAlertAction(child: Text('OK'))],
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       expect(dimAt(brightness), moreOrLessEquals(opacity, epsilon: 1e-3));
       navigator.currentState!.pop();
-      await _settle(tester);
+      await tester.settleMotion();
     }
   });
 
   testWidgets('a style colors the title, the actions and their capsules', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     unawaited(
@@ -845,7 +828,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     Color? color(String text) => DefaultTextStyle.of(
       tester.element(find.text(text)),
     ).style.color;

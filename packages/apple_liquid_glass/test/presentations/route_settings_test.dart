@@ -10,9 +10,7 @@ void main() {
       'with, so an app can tell its sheet from an alert on one navigator', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     late BuildContext page;
     await tester.pumpWidget(

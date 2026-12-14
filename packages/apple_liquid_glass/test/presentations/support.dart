@@ -37,6 +37,14 @@ GlassTestWindow iPadWindow(Size size) => GlassTestWindow(
   devicePixelRatio: 2,
 );
 
+/// A window of [size] at 3x with the safe area of [GlassTestWindows.iPhone],
+/// as the popover tests lay out each screen they present on.
+GlassTestWindow screenWindow(Size size) => GlassTestWindow(
+  '${size.width.round()} x ${size.height.round()}',
+  size: size,
+  padding: GlassTestWindows.iPhone.padding,
+);
+
 /// The key of [sheetContent], by which the sheet helpers find a sheet.
 const sheetContentKey = Key('content');
 
