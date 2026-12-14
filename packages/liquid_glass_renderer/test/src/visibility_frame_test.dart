@@ -126,7 +126,6 @@ void runVisibilityFrameTests(TestWidgetsFlutterBinding testBinding) {
           final renderer = layer.gpuGeometryRenderer;
           final renderCount = renderer.debugRenderCount;
           // Verify retained resource identity, not just submission counts.
-          // ignore: invalid_use_of_protected_member
           final page = layer.debugPageImage;
           progress.value = 0.4;
           final animated = await capture();
@@ -136,7 +135,6 @@ void runVisibilityFrameTests(TestWidgetsFlutterBinding testBinding) {
             mode == 'uniform' ? renderCount : renderCount + 1,
           );
           if (mode == 'uniform') {
-            // ignore: invalid_use_of_protected_member
             expect(layer.debugPageImage, same(page));
           }
 
@@ -146,7 +144,6 @@ void runVisibilityFrameTests(TestWidgetsFlutterBinding testBinding) {
             hidden = await capture();
             expect(layer.debugBackdropFilterLayer, isNull);
             expect(renderer.debugRenderCount, renderCount);
-            // ignore: invalid_use_of_protected_member
             expect(layer.debugPageImage, same(page));
             progress.value = 1;
             final restored = await capture();

@@ -66,17 +66,14 @@ void main() {
         .whereType<RenderLiquidGlassLayer>()
         .toSet()
         .single;
-    // ignore: invalid_use_of_protected_member
     expect(layer.frameShapes.geometries, hasLength(1));
 
     toggle.currentState!.toggle();
     await tester.pump();
-    // ignore: invalid_use_of_protected_member
     expect(layer.frameShapes.geometries, hasLength(2));
 
     toggle.currentState!.toggle();
     await tester.pump();
-    // ignore: invalid_use_of_protected_member
     expect(layer.frameShapes.geometries, hasLength(1));
   }, skip: skipProperGlassTests);
 

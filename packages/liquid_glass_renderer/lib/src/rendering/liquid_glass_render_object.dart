@@ -290,6 +290,15 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   @visibleForTesting
   Offset get debugCompositorTranslation => _effectTranslation;
 
+  /// Where the geometry it last encoded stands in its layer as composited:
+  /// the encoded bounds' top left, moved by [debugCompositorTranslation].
+  @visibleForTesting
+  Offset? get debugPlacedGeometryOrigin =>
+      encodedGeometryBounds?.topLeft.translate(
+        _effectTranslation.dx,
+        _effectTranslation.dy,
+      );
+
   /// Moves all layer-owned painting without recording it again.
   @protected
   bool setCompositorTranslation(Offset value) {

@@ -1,4 +1,3 @@
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/ios27/ios27_looks.dart';
@@ -163,24 +162,12 @@ void main() {
           find.byType(ConsolidatedFakeGlassLayer),
         )
         .toList();
-    double sigmaOf(BackdropFilterLayer layer) {
-      final match = RegExp(
-        r'blur\(([\d.]+),',
-      ).firstMatch(layer.filter.toString());
-      return double.parse(match!.group(1)!);
-    }
-
     // The middle layer: the 140 pt pill fading next to a 40 pt pill.
     final fading = layers[1];
-    expect(fading.debugSeparateBackdropLayers, hasLength(1));
-    expect(
-      sigmaOf(fading.debugSeparateBackdropLayers.single),
-      closeTo(sigmaOf(fading.debugBackdropFilterLayer!), 0.01),
-    );
+    expect(fading.debugSeparateFrosts, hasLength(1));
+    final own = fading.debugSeparateFrosts.single!.sigma;
+    expect(own, closeTo(fading.debugSharedFrost!.sigma, 0.01));
     // And the same blur as the first layer's fully visible pills.
-    expect(
-      sigmaOf(fading.debugSeparateBackdropLayers.single),
-      closeTo(sigmaOf(layers[0].debugBackdropFilterLayer!), 0.01),
-    );
+    expect(own, closeTo(layers[0].debugSharedFrost!.sigma, 0.01));
   });
 }

@@ -117,6 +117,18 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
   Iterable<BackdropFilterLayer> get debugSeparateBackdropLayers =>
       _separateRigs.values.map((rig) => rig.filterLayer).nonNulls;
 
+  /// The frost of the shared filter it last painted, if that filter frosts.
+  @visibleForTesting
+  LiquidGlassFrostFilterEffect? get debugSharedFrost =>
+      _sharedRig.painted?.filter.frost;
+
+  /// The frosts of the per-shape filters it last painted, one per filter.
+  @visibleForTesting
+  Iterable<LiquidGlassFrostFilterEffect?> get debugSeparateFrosts => [
+    for (final rig in _separateRigs.values)
+      if (rig.painted case final painted?) painted.filter.frost,
+  ];
+
   /// The bounds of the clip it last drew its backdrop in.
   @visibleForTesting
   Rect? get debugClipBounds => _cachedClipBounds;

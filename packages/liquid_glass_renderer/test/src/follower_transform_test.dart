@@ -90,10 +90,7 @@ void main() {
       );
       await tester.pump();
       final layer = glassLayerOf(tester);
-      Offset placed() =>
-          // ignore: invalid_use_of_protected_member
-          layer.encodedGeometryBounds!.topLeft +
-          layer.debugCompositorTranslation;
+      Offset placed() => layer.debugPlacedGeometryOrigin!;
       expect(placed(), const Offset(40, 80));
 
       left.value = 90;

@@ -135,7 +135,6 @@ void main() {
       final renders = layer.gpuGeometryRenderer.debugRenderCount;
       for (var frame = 1; frame <= 4; frame++) {
         layer
-          // ignore: invalid_use_of_protected_member
           ..needsGeometryUpdate = true
           ..markNeedsPaint();
         await tester.pump();

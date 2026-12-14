@@ -255,7 +255,6 @@ void runAppearanceOutputSplitTests(TestWidgetsFlutterBinding binding) {
             final looks = await lookBytes();
             // Force the exact same inputs through a full encode.
             layer
-              // ignore: invalid_use_of_protected_member
               ..needsGeometryUpdate = true
               ..markNeedsPaint();
             final reference = await capture();
@@ -431,7 +430,6 @@ void runAppearanceOutputSplitTests(TestWidgetsFlutterBinding binding) {
                 ];
                 update.value++;
                 layer
-                  // ignore: invalid_use_of_protected_member
                   ..needsGeometryUpdate = true
                   ..markNeedsPaint();
                 await capture();
@@ -483,7 +481,6 @@ void runAppearanceOutputSplitTests(TestWidgetsFlutterBinding binding) {
                 if (retained) expect(layer.debugPaintCount, paints);
 
                 layer
-                  // ignore: invalid_use_of_protected_member
                   ..needsGeometryUpdate = true
                   ..markNeedsPaint();
                 final reference = await capture();
