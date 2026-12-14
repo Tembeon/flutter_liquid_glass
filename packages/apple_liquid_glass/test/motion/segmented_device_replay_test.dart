@@ -539,31 +539,4 @@ void main() {
     }
     expect(count, 4);
   });
-
-  test(
-    'the simulator drags follow the finger like the device ones',
-    () {
-      // Tolerances: as for the device drags (lens_scrub_test.dart scrubs).
-      final drags = [
-        for (final file in _drags)
-          for (final g in _sim5(file))
-            if (g.pressedSelected) g,
-      ];
-      expect(drags.length, 4);
-      for (final g in drags) {
-        expect(
-          rms(g.scrub.map((s) => s.travel)),
-          lessThan(1.35),
-          reason: '${g.label} travel',
-        );
-        expect(g.liftRms, lessThan(0.6), reason: '${g.label} lift');
-      }
-    },
-    skip:
-        'simulator travel rms 2.71 / 2.03 / 3.02 / 0.26 vs 1.35, lift rms '
-        '2.93 / 1.16 / 1.49 / 0.59 (max 10.8) vs 0.6: the simulator first '
-        'lifts 53 - 174 ms after its touch stamp (the device 44 - 90), its '
-        'XCUITest stamps do not follow the device clock reference; the same '
-        'drags pass on the device',
-  );
 }

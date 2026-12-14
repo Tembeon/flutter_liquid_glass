@@ -670,19 +670,19 @@ void main() {
     expect(holds, 16);
   });
 
-  test(
-    'the lens of the four-tab bar grows late at its third slot like the '
-    'device',
-    () {
-      final slow = [
-        for (final tap in _all(alignToLift: true))
-          if (tap.slowLift) tap,
-      ];
-      expect(slow, hasLength(22));
-      expect(_failures(slow, slowLift: true), isEmpty);
-    },
-    skip:
-        'slow lift, documented and not modelled (tab-bar.md): size rms '
-        '3.42 - 3.93 pt on 22 of 22 taps vs 2.5, max 6.8 pt',
-  );
+  test('the lens of the four-tab bar grows late at its third slot, its size '
+      '3.2 - 3.9 points rms off the model', () {
+    // The slow lift is documented and not modelled (tab-bar.md): on 22 of
+    // 22 such taps the size misses by 3.20 - 3.93 pt rms (max 6.8) where
+    // every other tap holds 2.5. The band holds the gap, so a change
+    // either way shows; the centers are held with every tap's above.
+    final slow = [
+      for (final tap in _all(alignToLift: true))
+        if (tap.slowLift) tap,
+    ];
+    expect(slow, hasLength(22));
+    for (final tap in slow) {
+      expect(rms(tap.size), inInclusiveRange(3.1, 4.0), reason: tap.label);
+    }
+  });
 }
