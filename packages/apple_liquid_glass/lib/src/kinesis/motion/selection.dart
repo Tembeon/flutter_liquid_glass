@@ -145,6 +145,7 @@ final class MotionSelection<T> implements ValueListenable<T>, RenderListenable {
     _dirty = true;
     _toRender.clear();
     _toWidgets.clear();
+    clock.forget(_derived);
   }
 
   @override

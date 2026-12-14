@@ -241,11 +241,13 @@ sealed class MotionClock() {
   VoidCallback schedulePublish(VoidCallback callback) {
     final publish = _PublishCallback(callback);
     markDirty(publish);
-    return () {
-      _dirty.remove(publish);
-      _owedDerived.remove(publish);
-      _idleCheck();
-    };
+    return () => _forget(publish);
+  }
+
+  void _forget(MotionDerived derived) {
+    _dirty.remove(derived);
+    _owedDerived.remove(derived);
+    _idleCheck();
   }
 
   void _startStepping(MotionStepped value) {
@@ -458,6 +460,10 @@ extension MotionClockInternal on MotionClock {
 
   /// Recomputes [derived] in the coming publish phase, or in the current one.
   void markDirty(MotionDerived derived) => _markDirty(derived);
+
+  /// Takes [derived] out of the coming publish phase: no one is left to
+  /// hear it.
+  void forget(MotionDerived derived) => _forget(derived);
 
   /// Runs [callback] now, or in the coming publish phase when the framework is
   /// building, laying out or painting.

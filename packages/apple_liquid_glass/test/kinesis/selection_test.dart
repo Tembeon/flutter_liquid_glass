@@ -57,6 +57,18 @@ void main() {
     expect(heard, [true]);
   });
 
+  test('a selection whose last listener leaves after a change owes its clock '
+      'no publish: the clock goes idle', () {
+    final flag = _Flag(clock: clock);
+    final on = flag.select((flag) => flag.on);
+    void listener() {}
+    on.addListener(listener);
+    flag.flip();
+    expect(clock.isIdle, isFalse);
+    on.removeListener(listener);
+    expect(clock.isIdle, isTrue);
+  });
+
   test('a computed of computeds recomputes in the same frame', () {
     final x = MotionValue<double>(1, clock: clock);
     final doubled = MotionSelection(() => x.value * 2, clock: clock);
@@ -87,5 +99,14 @@ final class _Signals(MotionSignal<double> signal, MotionClock clock)
     extends Motion {
   this : super(clock: clock) {
     own(signal);
+  }
+}
+
+final class _Flag({super.clock}) extends Motion {
+  bool on = false;
+
+  void flip() {
+    on = !on;
+    changed();
   }
 }
