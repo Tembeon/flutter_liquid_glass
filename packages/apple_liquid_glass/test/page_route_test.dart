@@ -273,13 +273,13 @@ void main() {
       await held.moveBy(Offset.zero, timeStamp: now());
     }
     await held.up(timeStamp: now());
-    await tester.pumpMotionFrames(90);
+    await tester.settleMotion();
     expect(_x(tester, 'Next'), 201);
     expect(find.text('Home'), findsNothing);
 
     final flung = await flick();
     await flung.up(timeStamp: now());
-    await tester.pumpMotionFrames(90);
+    await tester.settleMotion();
     expect(find.text('Next'), findsNothing);
     expect(_x(tester, 'Home'), 201);
   });
@@ -300,7 +300,7 @@ void main() {
           GlassPageRoute<void>(builder: (_) => _page('Next')),
         ),
       );
-      await tester.pumpMotionFrames(90);
+      await tester.settleMotion();
     }
 
     // A finger that touches at [x] and moves 25 points along after [wait]

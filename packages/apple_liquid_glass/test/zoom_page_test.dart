@@ -72,13 +72,17 @@ void _cases() {
     final early = tester.getRect(find.byKey(_page));
     expect(early.width, lessThan(402));
     expect(early.width, greaterThan(card.width - 1));
-    await tester.settleMotion();
+    expect(
+      await tester.settleMotion(),
+      lessThan(90 + 25),
+      reason:
+          "rests within its old 90 frames, past settleMotion's quiet 400 ms",
+    );
     expect(
       tester.getRect(find.byKey(_page)),
       const Rect.fromLTWH(0, 0, 402, 874),
     );
     expect(link.isHidden, isTrue);
-    expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
   testWidgets('a pop zooms back into the card, which shows again', (
