@@ -28,15 +28,10 @@ void runOpacityTests(SubmittedSceneCapture binding) {
     ..captureWidth = 240
     ..captureHeight = 160;
 
-  for (final kind in [
-    'native',
-    'nativeMaterial',
-    'nativeSibling',
-    'fake',
-    'real',
-  ]) {
+  for (final faded in _Faded.values) {
     testWidgets(
-      '$kind opacity approaches opaque output',
+      '${faded.label} under an Opacity fades continuously to the backdrop '
+      'and back',
       (
         tester,
       ) async {
@@ -71,11 +66,11 @@ void runOpacityTests(SubmittedSceneCapture binding) {
           ),
         );
         final Widget glass;
-        if (kind.startsWith('native')) {
+        if (!faded.isGlass) {
           final backdrop = ClipRRect(
             borderRadius: BorderRadius.circular(20),
             child: BackdropFilter(
-              filter: kind == 'native'
+              filter: faded == _Faded.blurFilter
                   ? ui.ImageFilter.blur(sigmaX: 8, sigmaY: 8)
                   : resolveFilterEffect(
                       fakeGlassBackdropFilter(
@@ -91,7 +86,7 @@ void runOpacityTests(SubmittedSceneCapture binding) {
                         ).wornByNone,
                       )!,
                     )!.filter,
-              child: kind == 'nativeMaterial'
+              child: faded == _Faded.fakeGlassFilter
                   ? const SizedBox(
                       width: 160,
                       height: 100,
@@ -105,23 +100,10 @@ void runOpacityTests(SubmittedSceneCapture binding) {
                   : const SizedBox(width: 160, height: 100),
             ),
           );
-          glass = fade(
-            kind == 'nativeSibling'
-                ? Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      backdrop,
-                      const SizedBox.square(
-                        dimension: 10,
-                        child: ColoredBox(color: Colors.red),
-                      ),
-                    ],
-                  )
-                : backdrop,
-          );
+          glass = fade(backdrop);
         } else {
           final layer = RawGlassLayer(
-            fake: kind == 'fake',
+            fake: faded == _Faded.fakeGlass,
             settings: const GlassOptics(
               blur: 8,
             ),
@@ -150,41 +132,17 @@ void runOpacityTests(SubmittedSceneCapture binding) {
 
         Future<Uint8List> capture(double value) async {
           opacity.value = value;
-          binding
-            ..captured = null
-            ..captureNextScene = true
-            ..scheduleFrame();
-          await tester.pump();
-          expect(
-            binding.captureNextScene,
-            isFalse,
-            reason: 'This pump must submit the requested scene.',
-          );
-          expect(
-            binding.captured,
-            isNotNull,
-            reason: 'Never reuse a previous frame or test capture.',
-          );
-          final image = (await tester.runAsync(() => binding.captured!))!;
-          final bytes = (await tester.runAsync(image.toByteData))!;
-          final copy = Uint8List.fromList(bytes.buffer.asUint8List());
-          image.dispose();
-          return copy;
+          return (await binding.nextFramePixels(tester)).bytes;
         }
 
         final full = await capture(1);
-        final renderer = kind == 'real' ? glassLayerOf(tester) : null;
+        final renderer = faded.keepsAtlas ? glassLayerOf(tester) : null;
         final geometryCount = renderer?.gpuGeometryRenderer.debugRenderCount;
         final almost = await capture(254 / 255);
         final half = await capture(0.5);
         final zero = await capture(0);
         final restored = await capture(1);
-        var restorationError = 0;
-        for (var i = 0; i < full.length; i++) {
-          final error = (restored[i] - full[i]).abs();
-          if (error > restorationError) restorationError = error;
-        }
-        expect(restorationError, lessThanOrEqualTo(3));
+        expect(largestDifference(restored, full), lessThanOrEqualTo(3));
         if (renderer != null) {
           expect(
             renderer.gpuGeometryRenderer.debugRenderCount,
@@ -195,7 +153,6 @@ void runOpacityTests(SubmittedSceneCapture binding) {
         final background = await capture(0);
         var visibleDifference = 0;
         var maxJump = 0;
-        var jumpsOverThree = 0;
         var halfError = 0;
         var zeroError = 0;
         for (var i = 0; i < full.length; i += 4) {
@@ -209,7 +166,6 @@ void runOpacityTests(SubmittedSceneCapture binding) {
             }
             final jump = (full[index] - almost[index]).abs();
             if (jump > maxJump) maxJump = jump;
-            if (jump > 3) jumpsOverThree++;
             final error =
                 (half[index] - (full[index] * 128 + zero[index] * 127) / 255)
                     .abs()
@@ -229,11 +185,6 @@ void runOpacityTests(SubmittedSceneCapture binding) {
           reason: 'Discontinuity at opaque; half-opacity error=$halfError',
         );
         expect(
-          jumpsOverThree,
-          lessThanOrEqualTo(0),
-          reason: 'Only a few outline pixels may jump at opaque',
-        );
-        expect(
           zeroError,
           0,
           reason: 'Zero opacity must leave only the backdrop.',
@@ -242,14 +193,27 @@ void runOpacityTests(SubmittedSceneCapture binding) {
         expect(halfError, lessThanOrEqualTo(3));
       },
       skip:
-          (kind == 'real' && skipProperGlassTests) ||
+          (faded == _Faded.realGlass && skipProperGlassTests) ||
           // flutter_tester mis-renders the glass fades; Metal and Vulkan
           // render them continuously.
-          ((kind == 'real' || kind == 'fake') && binding.isFlutterTester) ||
-          // Control case without package widgets: in Flutter 3.47.1 an
-          // Opacity over a BackdropFilter with a sibling jumps at 254/255,
-          // on Metal as well as in flutter_tester.
-          kind == 'nativeSibling',
+          (faded.isGlass && binding.isFlutterTester),
     );
   }
+}
+
+/// What fades under the Opacity: two backdrop filters without glass
+/// widgets, as controls, and the two kinds of glass.
+enum _Faded {
+  blurFilter('a blur backdrop filter'),
+  fakeGlassFilter("fake glass's backdrop filter around a child"),
+  fakeGlass('fake glass'),
+  realGlass('real glass, which keeps its atlas,');
+
+  const _Faded(this.label);
+
+  final String label;
+
+  bool get isGlass => this == fakeGlass || this == realGlass;
+
+  bool get keepsAtlas => this == realGlass;
 }
