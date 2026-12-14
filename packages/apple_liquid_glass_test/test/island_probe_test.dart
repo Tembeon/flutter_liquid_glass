@@ -45,8 +45,6 @@ Rect _unionOf(WidgetTester tester) => tester
     .expandToInclude(tester.getRect(find.byKey(const ValueKey('c'))));
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a container draws an island, a union and a leaving island', (
     tester,
   ) async {

@@ -17,8 +17,6 @@ Future<String?> _failureOf(Future<void> wait) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('pumpMotionFrames pumps the frames it is given and returns '
       'while the motion still moves', (tester) async {
     late StateSetter set;

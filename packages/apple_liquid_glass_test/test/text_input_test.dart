@@ -8,8 +8,6 @@ Widget _app(Widget child) => GlassTestApp(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('submitGlassText enters the text and sends the keyboard '
       "action, a text field's and a search field's", (tester) async {
     final submitted = <String>[];
@@ -58,14 +56,7 @@ void main() {
     final controller = TextEditingController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
-      GlassTestApp(
-        home: Center(
-          child: SizedBox(
-            width: 360,
-            child: GlassTextField(controller: controller, placeholder: 'Name'),
-          ),
-        ),
-      ),
+      _app(GlassTextField(controller: controller, placeholder: 'Name')),
     );
     await tester.enterGlassText(find.byType(GlassTextField), 'Moss');
     expect(controller.text, 'Moss');

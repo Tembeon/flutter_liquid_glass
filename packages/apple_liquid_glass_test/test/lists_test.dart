@@ -8,7 +8,7 @@ import 'support/glass_failure.dart';
 Widget _app(Widget child) => GlassTestApp(
   home: Align(
     alignment: Alignment.topCenter,
-    child: SizedBox(width: 402, height: 874, child: child),
+    child: SizedBox(width: 402, child: child),
   ),
 );
 
@@ -20,8 +20,6 @@ Widget _editing(List<Widget> rows, {bool editing = true}) => _app(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('deleteGlassRow taps the minus, then the Delete action it '
       'opens, found by the row or by its title', (tester) async {
     final log = <String>[];
@@ -278,7 +276,7 @@ void main() {
     expect(find.text('Delete').hitTestable(), findsNothing);
     await expectLater(
       tester.closeGlassSwipeActions(find.glassListRow('One')),
-      throwsA(isA<FlutterError>()),
+      throwsGlassFailure('The row is not open on its swipe actions'),
     );
   });
   testWidgets('pickGlassIndexTitle touches the title on the strip and waits '
@@ -330,7 +328,7 @@ void main() {
     expect(tester.getTopLeft(find.text('Section B')).dy, 0);
     await expectLater(
       tester.pickGlassIndexTitle(find.byType(GlassSectionIndex), 'Z'),
-      throwsA(isA<FlutterError>()),
+      throwsGlassFailure('The index has no title "Z"'),
     );
     expect(picked, [3, 1]);
   });
@@ -340,24 +338,19 @@ void main() {
   ) async {
     final actions = <String>[];
     await tester.pumpWidget(
-      GlassTestApp(
-        home: Center(
-          child: SizedBox(
-            width: 360,
-            child: GlassListSection(
-              children: [
-                GlassSwipeActions(
-                  trailing: [
-                    GlassSwipeAction(
-                      title: 'Flag',
-                      onPressed: () => actions.add('flag'),
-                    ),
-                  ],
-                  child: const GlassListRow(title: Text('Fern')),
+      _app(
+        GlassListSection(
+          children: [
+            GlassSwipeActions(
+              trailing: [
+                GlassSwipeAction(
+                  title: 'Flag',
+                  onPressed: () => actions.add('flag'),
                 ),
               ],
+              child: const GlassListRow(title: Text('Fern')),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -369,22 +362,17 @@ void main() {
       'action', (tester) async {
     final actions = <int>[];
     await tester.pumpWidget(
-      GlassTestApp(
-        home: Center(
-          child: SizedBox(
-            width: 360,
-            child: RawGlassSwipeActions(
-              trailing: [
-                GlassSwipeAction(title: 'Pin', onPressed: () => actions.add(0)),
-              ],
-              actionBuilder: (context, details) =>
-                  const SizedBox(width: 80, child: Text('Pin')),
-              child: const SizedBox(
-                width: double.infinity,
-                height: 44,
-                child: Text('Fern'),
-              ),
-            ),
+      _app(
+        RawGlassSwipeActions(
+          trailing: [
+            GlassSwipeAction(title: 'Pin', onPressed: () => actions.add(0)),
+          ],
+          actionBuilder: (context, details) =>
+              const SizedBox(width: 80, child: Text('Pin')),
+          child: const SizedBox(
+            width: double.infinity,
+            height: 44,
+            child: Text('Fern'),
           ),
         ),
       ),

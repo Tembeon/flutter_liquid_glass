@@ -62,8 +62,6 @@ final _sidebarOver = GlassTabLayoutPolicy.custom(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('find.glassTab finds a tab bar tab by its title or id, not '
       'its title elsewhere, and selectGlassTab taps it', (tester) async {
     var tab = 0;
@@ -583,24 +581,19 @@ void main() {
     var shared = 0;
     await tester.pumpWidget(
       GlassTestApp(
-        home: Center(
-          child: SizedBox(
-            width: 360,
-            child: GlassPageScaffold(
-              navigationBar: GlassNavigationBar(
-                title: const Text('Notes'),
-                trailing: [
-                  GlassBarItem(
-                    key: const ValueKey('share'),
-                    icon: const SizedBox.square(dimension: 20),
-                    semanticLabel: 'Share',
-                    onPressed: () => shared++,
-                  ),
-                ],
+        home: GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            title: const Text('Notes'),
+            trailing: [
+              GlassBarItem(
+                key: const ValueKey('share'),
+                icon: const SizedBox.square(dimension: 20),
+                semanticLabel: 'Share',
+                onPressed: () => shared++,
               ),
-              child: const SizedBox.expand(),
-            ),
+            ],
           ),
+          child: const SizedBox.expand(),
         ),
       ),
     );

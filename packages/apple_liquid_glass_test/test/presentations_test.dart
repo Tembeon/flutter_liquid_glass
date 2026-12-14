@@ -24,8 +24,6 @@ final class _Fade({super.clock}) extends PresentedProgress {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('pickGlassAlertAction taps the alert action, not the page '
       'text of the same title, and waits for the alert to go', (
     tester,
@@ -571,7 +569,7 @@ void main() {
     await tester.settleMotion();
     await expectLater(
       tester.dragGlassSheetAway(find.text('Draft')),
-      throwsA(isA<FlutterError>()),
+      throwsGlassFailure('The sheet did not go'),
     );
     expect(find.text('Draft'), findsOneWidget);
     expect(attempts, 1);
@@ -631,7 +629,7 @@ void main() {
     await tester.pumpWidget(_app(const SizedBox.expand()));
     await expectLater(
       tester.closeGlassFullScreen(),
-      throwsA(isA<FlutterError>()),
+      throwsGlassFailure('The app took no Back'),
     );
     unawaited(
       showGlassFullScreen<String>(
@@ -863,25 +861,22 @@ void main() {
     await tester.pumpWidget(
       _app(
         Center(
-          child: SizedBox(
-            width: 360,
-            child: StatefulBuilder(
-              builder: (context, set) => Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  GlassDatePicker(
-                    value: first,
-                    today: DateTime(2026, 10, 14),
-                    onChanged: (value) => set(() => first = value),
-                  ),
-                  GlassDatePicker(
-                    key: const Key('second'),
-                    value: second,
-                    today: DateTime(2026, 10, 14),
-                    onChanged: (value) => set(() => second = value),
-                  ),
-                ],
-              ),
+          child: StatefulBuilder(
+            builder: (context, set) => Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GlassDatePicker(
+                  value: first,
+                  today: DateTime(2026, 10, 14),
+                  onChanged: (value) => set(() => first = value),
+                ),
+                GlassDatePicker(
+                  key: const Key('second'),
+                  value: second,
+                  today: DateTime(2026, 10, 14),
+                  onChanged: (value) => set(() => second = value),
+                ),
+              ],
             ),
           ),
         ),
@@ -902,18 +897,15 @@ void main() {
     await tester.pumpWidget(
       _app(
         Center(
-          child: SizedBox(
-            width: 360,
-            child: StatefulBuilder(
-              builder: (context, set) => Center(
-                child: GlassPopUpButton<String>(
-                  value: room,
-                  menuChildren: const [
-                    GlassPopUpItem(value: 'Kitchen', title: 'Kitchen'),
-                    GlassPopUpItem(value: 'Balcony', title: 'Balcony'),
-                  ],
-                  onChanged: (value) => set(() => room = value),
-                ),
+          child: StatefulBuilder(
+            builder: (context, set) => Center(
+              child: GlassPopUpButton<String>(
+                value: room,
+                menuChildren: const [
+                  GlassPopUpItem(value: 'Kitchen', title: 'Kitchen'),
+                  GlassPopUpItem(value: 'Balcony', title: 'Balcony'),
+                ],
+                onChanged: (value) => set(() => room = value),
               ),
             ),
           ),
@@ -931,14 +923,11 @@ void main() {
     await tester.pumpWidget(
       _app(
         Center(
-          child: SizedBox(
-            width: 360,
-            child: StatefulBuilder(
-              builder: (context, set) => GlassDatePicker(
-                value: day,
-                today: DateTime(2026, 10, 14),
-                onChanged: (value) => set(() => day = value),
-              ),
+          child: StatefulBuilder(
+            builder: (context, set) => GlassDatePicker(
+              value: day,
+              today: DateTime(2026, 10, 14),
+              onChanged: (value) => set(() => day = value),
             ),
           ),
         ),
@@ -964,20 +953,17 @@ void main() {
     await tester.pumpWidget(
       _app(
         Center(
-          child: SizedBox(
-            width: 360,
-            child: Builder(
-              builder: (context) => GestureDetector(
-                onTap: () => showGlassSheet<void>(
-                  context,
-                  detents: const [
-                    GlassSheetDetent.medium,
-                    GlassSheetDetent.large,
-                  ],
-                  builder: (context) => const Text('Filters'),
-                ),
-                child: const Text('Open'),
+          child: Builder(
+            builder: (context) => GestureDetector(
+              onTap: () => showGlassSheet<void>(
+                context,
+                detents: const [
+                  GlassSheetDetent.medium,
+                  GlassSheetDetent.large,
+                ],
+                builder: (context) => const Text('Filters'),
               ),
+              child: const Text('Open'),
             ),
           ),
         ),

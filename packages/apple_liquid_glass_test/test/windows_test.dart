@@ -1,22 +1,10 @@
+import 'dart:ui';
+
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Future<MediaQueryData> _media(WidgetTester tester) async {
-  late MediaQueryData media;
-  await tester.pumpWidget(
-    MediaQuery.fromView(
-      view: tester.view,
-      child: Builder(
-        builder: (context) {
-          media = MediaQuery.of(context);
-          return const SizedBox();
-        },
-      ),
-    ),
-  );
-  return media;
-}
+import 'support/media.dart';
 
 void main() {
   late Size defaultSize;
@@ -27,7 +15,7 @@ void main() {
     defaultSize = tester.view.physicalSize;
     defaultDisplay = tester.view.display.size;
     GlassTestWindows.duoInnerHalfOpen.apply(tester);
-    final media = await _media(tester);
+    final media = await mediaOf(tester);
     expect(media.size, const Size(951, 669));
     expect(media.devicePixelRatio, 3);
     expect(media.padding, const EdgeInsets.only(right: 84, bottom: 34));
@@ -51,17 +39,48 @@ void main() {
   testWidgets('an iPad window lies on a larger display, at a pixel ratio of '
       '2', (tester) async {
     GlassTestWindows.iPadWindowSmallest.apply(tester);
-    final media = await _media(tester);
+    final media = await mediaOf(tester);
     expect(media.size, const Size(375, 486));
     expect(media.devicePixelRatio, 2);
     expect(tester.view.display.size, const Size(1032, 1376) * 2);
   });
 
-  test('a window equals another of the same fields', () {
-    const window = GlassTestWindow('402 x 874', size: Size(402, 874));
-    expect(window, const GlassTestWindow('402 x 874', size: Size(402, 874)));
-    expect(window.display, window.size);
-    expect(window, isNot(GlassTestWindows.iPhone));
+  test('a window equals one built from its fields at run time, hash code '
+      'included, and no window that differs in one field', () {
+    const window = GlassTestWindows.duoInnerHalfOpen;
+    GlassTestWindow copy({
+      String? name,
+      Size? size,
+      EdgeInsets? padding,
+      Size? display,
+      double? devicePixelRatio,
+      List<DisplayFeature>? displayFeatures,
+    }) => GlassTestWindow(
+      name ?? window.name,
+      size: size ?? window.size,
+      padding: padding ?? window.padding,
+      display: display ?? window.display,
+      devicePixelRatio: devicePixelRatio ?? window.devicePixelRatio,
+      displayFeatures: displayFeatures ?? [...window.displayFeatures],
+    );
+
+    final built = copy();
+    expect(built, isNot(same(window)));
+    expect(built, window);
+    expect(built.hashCode, window.hashCode);
+    for (final other in [
+      copy(name: 'other'),
+      copy(size: const Size(951, 670)),
+      copy(padding: EdgeInsets.zero),
+      copy(display: window.display * 2),
+      copy(devicePixelRatio: 2),
+      copy(displayFeatures: []),
+    ]) {
+      expect(other, isNot(window));
+    }
+    const sized = GlassTestWindow('402 x 874', size: Size(402, 874));
+    expect(sized.display, sized.size);
+    expect(sized, isNot(GlassTestWindows.iPhone));
     expect(
       GlassTestWindows.all.toSet(),
       hasLength(GlassTestWindows.all.length),

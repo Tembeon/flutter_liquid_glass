@@ -16,8 +16,6 @@ Widget _app(Widget child, {TextDirection direction = TextDirection.ltr}) =>
 const _glyph = Icon(IconData(0xe000));
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('selectGlassSegment taps a segment by its value, an icon '
       'segment too', (tester) async {
     var unit = 'km';
@@ -201,8 +199,7 @@ void main() {
   }
 
   Widget refreshing(GlassRefreshCallback onRefresh) => _app(
-    SizedBox(
-      height: 874,
+    SizedBox.expand(
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(
           parent: BouncingScrollPhysics(),

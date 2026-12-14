@@ -76,8 +76,6 @@ Future<_Read> _pumpUnder(
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   test('every trait GlassTraitsOverrideData carries has a row of traits '
       'that sets it', () {
     final names = [

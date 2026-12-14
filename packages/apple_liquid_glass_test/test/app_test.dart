@@ -6,8 +6,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('GlassTestApp shows its home as a glass page under a test '
       'scope of its traits and keyboard, in its direction', (tester) async {
     final keyboard = GlassTestKeyboard();
