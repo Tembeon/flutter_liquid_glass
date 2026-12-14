@@ -108,7 +108,9 @@ const _card = Rect.fromLTWH(121.33, 250, 160, 100);
 /// A slow drag down a zoomed page on the iOS 27.2 simulator (iPhone 18 Pro
 /// Max, 440 x 956), held where it stops: the finger's touches as the app
 /// received them, in seconds from the touch, and the page's frame at each
-/// display frame, on the same clock.
+/// display frame, on the same clock. Its numbers are the capture's; it was
+/// kept as a table, so the rows' shape (the start row, the touch phases, the
+/// frame rows' class and id) is the probe's, written for it.
 const _simDrag = 'test/fixtures/ios27/push_zoom/slow-drag.jsonl';
 const _simPage = Rect.fromLTWH(0, 0, 440, 956);
 
