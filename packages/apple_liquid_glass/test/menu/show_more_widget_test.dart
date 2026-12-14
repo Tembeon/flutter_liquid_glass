@@ -6,9 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   testWidgets('a "Show more" row that keeps the menu open grows the open '
       'menu after its delay, on its spring, to the new rows', (tester) async {
-    tester.view.physicalSize = const Size(402, 874) * 3;
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     var more = false;
     late StateSetter setMenu;
     await tester.pumpWidget(
@@ -59,9 +57,7 @@ void main() {
         .height;
 
     await tester.tap(find.byKey(const Key('source')));
-    for (var i = 0; i < 90; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.settleMotion();
     final closed = card();
     await tester.tap(find.text('Show more'));
     var waited = 0;

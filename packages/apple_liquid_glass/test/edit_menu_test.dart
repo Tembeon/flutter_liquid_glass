@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 /// Android's toolbar as the package drives it: what it shows, where, and
 /// whether it is up.
 final class _FakeAndroidMenu() implements SystemEditMenu {
@@ -62,12 +61,6 @@ _FakeAndroidMenu _fakeAndroidMenu() {
   return menu;
 }
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 30; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Widget _app(
   TextEditingController controller, {
   List<String>? defined,
@@ -117,7 +110,7 @@ Future<void> _doubleTap(WidgetTester tester) async {
   await tester.tapAt(word);
   await tester.pump(const Duration(milliseconds: 50));
   await tester.tapAt(word);
-  await _settle(tester);
+  await tester.settleMotion();
 }
 
 void main() {
@@ -224,7 +217,7 @@ void main() {
     tester
         .state<EditableTextState>(find.byType(EditableText))
         .selectAll(SelectionChangedCause.toolbar);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(menu.shown.single, same(session));
     expect(session.closed, isFalse);
     expect(
@@ -244,7 +237,7 @@ void main() {
     await _doubleTap(tester);
     final before = menu.shown.last.rect;
     await tester.pumpWidget(_app(controller, top: 120));
-    await _settle(tester);
+    await tester.settleMotion();
     final open = [
       for (final session in menu.shown)
         if (!session.closed) session,
@@ -265,15 +258,15 @@ void main() {
     final first = menu.shown.single;
     final state = tester.state<EditableTextState>(find.byType(EditableText));
     state.hideToolbar();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(first.closed, isTrue);
 
     state.showToolbar();
-    await _settle(tester);
+    await tester.settleMotion();
     final second = menu.shown.last;
     expect(second, isNot(same(first)));
     second.onClosed();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(second.closed, isTrue);
     expect(menu.shown, hasLength(2));
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));

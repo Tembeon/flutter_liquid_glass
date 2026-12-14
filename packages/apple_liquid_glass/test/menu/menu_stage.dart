@@ -80,13 +80,7 @@ class MenuStage(final WidgetTester tester) {
     Size size = const Size(402, 874),
     EdgeInsets padding = const EdgeInsets.only(top: 62, bottom: 34),
   }) async {
-    tester.view.physicalSize = size * 3;
-    tester.view.devicePixelRatio = 3;
-    tester.view.padding = FakeViewPadding(
-      top: padding.top * 3,
-      bottom: padding.bottom * 3,
-    );
-    addTearDown(tester.view.reset);
+    GlassTestWindow('$size', size: size, padding: padding).apply(tester);
     await tester.pumpWidget(
       WidgetsApp(
         key: ObjectKey(this),

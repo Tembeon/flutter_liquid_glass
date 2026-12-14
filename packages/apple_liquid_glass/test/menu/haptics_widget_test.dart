@@ -30,12 +30,6 @@ Widget _app(MotionHapticPlayer haptics, {bool on = true}) => WidgetsApp(
   ),
 );
 
-Future<void> _frames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Future<void> _slide(
   WidgetTester tester,
   TestGesture gesture,
@@ -54,9 +48,7 @@ void main() {
   setUp(haptics.clear);
 
   void phone(WidgetTester tester) {
-    tester.view.physicalSize = const Size(402, 874) * 3;
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
   }
 
   testWidgets('the finger that held the button open clicks once for every '
@@ -65,7 +57,7 @@ void main() {
     await tester.pumpWidget(_app(haptics));
     final button = find.byKey(const Key('button'));
     final gesture = await tester.startGesture(tester.getCenter(button));
-    await _frames(tester, 30);
+    await tester.pumpMotionFrames(30);
     expect(find.text('Rename'), findsOneWidget);
     await _slide(
       tester,
@@ -77,7 +69,7 @@ void main() {
     expect(clicks, greaterThanOrEqualTo(2));
     expect(haptics.played.toSet(), {MotionHaptic.selection});
     await gesture.up();
-    await _frames(tester, 30);
+    await tester.pumpMotionFrames(30);
   });
 
   testWidgets('a new finger on the open menu clicks for every row it slides '
@@ -87,7 +79,7 @@ void main() {
       haptics.clear();
       await tester.pumpWidget(_app(haptics, on: on));
       await tester.tap(find.byKey(const Key('button')));
-      await _frames(tester, 60);
+      await tester.settleMotion();
       expect(find.text('Copy'), findsOneWidget);
       final gesture = await tester.startGesture(
         tester.getCenter(find.text('Copy')),
@@ -100,7 +92,7 @@ void main() {
         tester.getCenter(find.text('Delete')),
       );
       await gesture.up();
-      await _frames(tester, 60);
+      await tester.settleMotion();
       if (on) {
         expect(haptics.played, hasLength(greaterThanOrEqualTo(3)));
         expect(haptics.played.toSet(), {MotionHaptic.selection});
@@ -108,7 +100,7 @@ void main() {
         expect(haptics.played, isEmpty);
       }
       await tester.pumpWidget(const SizedBox());
-      await _frames(tester, 10);
+      await tester.pumpMotionFrames(10);
     }
   });
 }

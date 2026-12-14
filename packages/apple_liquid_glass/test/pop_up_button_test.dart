@@ -3,13 +3,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Widget _app(Widget page) => MediaQuery(
   data: const MediaQueryData(
     size: Size(402, 874),
@@ -31,16 +24,10 @@ Widget _app(Widget page) => MediaQuery(
   ),
 );
 
-Future<void> _phone(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
-}
-
 void main() {
   testWidgets('a pop-up button shows the chosen title and its chevrons 4 '
       'after it, and a row chosen from its menu is reported', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final chosen = <String>[];
     await tester.pumpWidget(
       _app(
@@ -70,10 +57,10 @@ void main() {
     expect(chevrons.height, moreOrLessEquals(14.67, epsilon: 0.01));
     expect(chevrons.left - title.right, moreOrLessEquals(4, epsilon: 0.01));
     await tester.tap(find.text('One'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Two'), findsOneWidget);
     await tester.tap(find.text('Two'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(chosen, ['two']);
   });
 
@@ -81,7 +68,7 @@ void main() {
       'centered as one block, and a tap on the title opens the menu', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       _app(
         const GlassPageScaffold(
@@ -99,13 +86,13 @@ void main() {
     expect(block.width, moreOrLessEquals(title.width + 6 + 20, epsilon: 0.01));
     expect(block.center.dx, moreOrLessEquals(201, epsilon: 0.5));
     await tester.tap(find.text('Inbox'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Rename'), findsOneWidget);
   });
 
   testWidgets('a title menu opens on a page of a glass navigator, whose '
       'bar the navigator shares', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       MediaQuery(
         data: const MediaQueryData(
@@ -117,8 +104,7 @@ void main() {
           color: const Color(0xFFFFFFFF),
           pageRouteBuilder: <T>(settings, builder) =>
               GlassPageRoute<T>(builder: builder, settings: settings),
-          builder: (context, child) =>
-              GlassTestScope(child: child!),
+          builder: (context, child) => GlassTestScope(child: child!),
           home: GlassPageScaffold(
             navigationBar: GlassNavigationBar(
               title: const Text('Inbox'),
@@ -141,15 +127,15 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tap(find.text('Inbox'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Rename'), findsOneWidget);
   });
 
   testWidgets('under a large title at rest the hidden inline title opens no '
       'menu; once the large title scrolls away it does', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final scroll = ScrollController();
     addTearDown(scroll.dispose);
     await tester.pumpWidget(
@@ -171,14 +157,14 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tapAt(const Offset(201, 62 + 22));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Rename'), findsNothing);
     scroll.jumpTo(300);
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tapAt(const Offset(201, 62 + 22));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Rename'), findsOneWidget);
   });
 }

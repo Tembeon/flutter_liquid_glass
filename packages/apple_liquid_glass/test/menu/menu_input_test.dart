@@ -55,18 +55,6 @@ Widget _menu(List<String> log) => GlassMenuAnchor(
   child: const SizedBox(width: 120, height: 44, child: Text('More')),
 );
 
-void _phone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
-}
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 SemanticsData _row(WidgetTester tester, String label) =>
     tester.getSemantics(find.bySemanticsLabel(label)).getSemanticsData();
 
@@ -74,13 +62,13 @@ Future<void> _openByKeys(WidgetTester tester) async {
   await tester.sendKeyEvent(LogicalKeyboardKey.tab);
   await tester.pump();
   await tester.sendKeyEvent(LogicalKeyboardKey.space);
-  await _settle(tester);
+  await tester.settleMotion();
 }
 
 void main() {
   testWidgets('the keys reopening a leaving menu bring the focus back to '
       'the row it left', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(_app(_menu([])));
     await _openByKeys(tester);
@@ -90,7 +78,7 @@ void main() {
     await pressKey(tester, LogicalKeyboardKey.escape);
     expect(FocusManager.instance.primaryFocus, isNot(opener));
     await pressKey(tester, LogicalKeyboardKey.space);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Copy'), findsOneWidget);
     expect(isFocusedLabel(tester, 'Pin'), isTrue);
     handle.dispose();
@@ -98,7 +86,7 @@ void main() {
 
   testWidgets('the keys open the menu on its first row, move, open a '
       'submenu, choose in it and give the focus back', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final handle = tester.ensureSemantics();
     final log = <String>[];
     await tester.pumpWidget(_app(_menu(log)));
@@ -120,11 +108,11 @@ void main() {
     );
     await pressKey(tester, LogicalKeyboardKey.end);
     await pressKey(tester, LogicalKeyboardKey.arrowRight);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Name'), findsOneWidget);
     expect(isFocusedLabel(tester, 'Name'), isTrue);
     await pressKey(tester, LogicalKeyboardKey.arrowLeft);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Name'), findsNothing);
     expect(
       isFocusedLabel(tester, 'Sort By'),
@@ -132,12 +120,12 @@ void main() {
       reason: 'back on its row',
     );
     await pressKey(tester, LogicalKeyboardKey.enter);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(isFocusedLabel(tester, 'Name'), isTrue);
     await pressKey(tester, LogicalKeyboardKey.arrowDown);
     expect(isFocusedLabel(tester, 'Date'), isTrue);
     await pressKey(tester, LogicalKeyboardKey.space);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['Date']);
     expect(find.text('Copy'), findsNothing);
     expect(
@@ -160,21 +148,21 @@ void main() {
   testWidgets('Escape goes back from a submenu, then closes the menu', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final handle = tester.ensureSemantics();
     final log = <String>[];
     await tester.pumpWidget(_app(_menu(log)));
     await _openByKeys(tester);
     await pressKey(tester, LogicalKeyboardKey.end);
     await pressKey(tester, LogicalKeyboardKey.arrowRight);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Name'), findsOneWidget);
     await pressKey(tester, LogicalKeyboardKey.escape);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Name'), findsNothing);
     expect(find.text('Copy'), findsOneWidget);
     await pressKey(tester, LogicalKeyboardKey.escape);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Copy'), findsNothing);
     expect(log, isEmpty);
     handle.dispose();
@@ -182,7 +170,7 @@ void main() {
 
   testWidgets('a menu opened again under a mouse that rests where a submenu '
       'row was opens on its root list', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     await tester.pumpWidget(_app(_menu(log)));
     await _openByKeys(tester);
@@ -190,14 +178,14 @@ void main() {
     await mouse.addPointer(location: Offset.zero);
     addTearDown(mouse.removePointer);
     await mouse.moveTo(tester.getCenter(find.text('Sort By')));
-    await _settle(tester);
+    await tester.settleMotion();
     await pressKey(tester, LogicalKeyboardKey.escape);
-    await _settle(tester);
+    await tester.settleMotion();
     await pressKey(tester, LogicalKeyboardKey.escape);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Copy'), findsNothing, reason: 'the menu closed');
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Copy'), findsOneWidget, reason: 'the menu is open');
     expect(find.text('Name'), findsNothing, reason: 'on its root list');
     expect(log, isEmpty);
@@ -206,7 +194,7 @@ void main() {
   testWidgets('right to left mirrors the arrows into and out of a submenu', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final handle = tester.ensureSemantics();
     final log = <String>[];
     await tester.pumpWidget(
@@ -215,13 +203,13 @@ void main() {
     await _openByKeys(tester);
     await pressKey(tester, LogicalKeyboardKey.end);
     await pressKey(tester, LogicalKeyboardKey.arrowRight);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Name'), findsNothing, reason: 'right leads out');
     await pressKey(tester, LogicalKeyboardKey.arrowLeft);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Name'), findsOneWidget);
     await pressKey(tester, LogicalKeyboardKey.arrowRight);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Name'), findsNothing);
     handle.dispose();
   });
@@ -229,7 +217,7 @@ void main() {
   testWidgets('keys an app maps to the intents drive the menu', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final handle = tester.ensureSemantics();
     final log = <String>[];
     await tester.pumpWidget(
@@ -251,21 +239,21 @@ void main() {
     expect(isFocusedLabel(tester, 'Pin'), isTrue);
     await pressKey(tester, LogicalKeyboardKey.keyJ);
     await pressKey(tester, LogicalKeyboardKey.keyL);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(isFocusedLabel(tester, 'Name'), isTrue);
     await pressKey(tester, LogicalKeyboardKey.keyO);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['Name']);
     handle.dispose();
   });
 
   testWidgets('the rows are menu items with their roles and states, read '
       'after the source', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(_app(_menu(<String>[])));
     await tester.tap(find.byKey(const Key('source')));
-    await _settle(tester);
+    await tester.settleMotion();
     final copy = _row(tester, 'Copy');
     expect(copy.role, SemanticsRole.menuItem);
     expect(copy.flagsCollection.isButton, isTrue);
@@ -285,7 +273,7 @@ void main() {
       tester.getSemantics(find.bySemanticsLabel('Sort By')).id,
       SemanticsAction.tap,
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final header = _row(tester, 'Sort By');
     expect(header.flagsCollection.isExpanded, Tristate.isTrue);
     expect(find.bySemanticsLabel('Name'), findsOneWidget);
@@ -295,12 +283,12 @@ void main() {
   testWidgets('the mouse highlights the row it rests on, opens a submenu '
       'with a click and not by resting on it, and closes it when it leaves '
       'the card', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final handle = tester.ensureSemantics();
     final log = <String>[];
     await tester.pumpWidget(_app(_menu(log)));
     await tester.tap(find.byKey(const Key('source')));
-    await _settle(tester);
+    await tester.settleMotion();
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
     addTearDown(mouse.removePointer);
@@ -311,31 +299,31 @@ void main() {
     await tester.pump();
     expect(isFocusedLabel(tester, 'Copy'), isTrue);
     await mouse.moveTo(tester.getCenter(find.text('Sort By')));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(isFocusedLabel(tester, 'Sort By'), isTrue);
     expect(find.text('Name'), findsNothing, reason: 'resting opens nothing');
     await mouse.down(tester.getCenter(find.text('Sort By')));
     await mouse.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Name'), findsOneWidget, reason: 'the click opened it');
     await mouse.moveTo(tester.getCenter(find.text('Name')));
     await tester.pump();
     final card = tester.getRect(find.text('Name'));
     await mouse.moveTo(Offset(card.center.dx, card.top - 120));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Name'), findsNothing, reason: 'it left for the menu');
     expect(find.text('Copy'), findsOneWidget);
     await mouse.moveTo(tester.getCenter(find.text('Copy')));
     await tester.pump();
     await mouse.down(tester.getCenter(find.text('Copy')));
     await mouse.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['Copy']);
     handle.dispose();
   });
 
   testWidgets('a moving highlight rebuilds no menu layer', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     await tester.pumpWidget(_app(_menu(log)));
     await _openByKeys(tester);
@@ -351,35 +339,33 @@ void main() {
       LogicalKeyboardKey.home,
     ]) {
       await pressKey(tester, key);
-      await _settle(tester);
+      await tester.settleMotion();
     }
     expect(builds, 0);
   });
 
   testWidgets('a finger sliding from the hold highlights the rows it '
       'crosses and chooses where it lifts', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     await tester.pumpWidget(_app(_menu(log)));
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(const Key('source'))),
     );
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(30);
     expect(find.text('Copy'), findsOneWidget);
     for (final title in ['Copy', 'Pin', 'Copy']) {
       await gesture.moveTo(tester.getCenter(find.text(title)));
       await tester.pump(glassPumpStep);
     }
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['Copy']);
   });
 
   testWidgets('a secondary click opens a context menu, whose rows the mouse '
       'then chooses', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     await tester.pumpWidget(
       _app(
@@ -402,7 +388,7 @@ void main() {
     await mouse.down(tester.getCenter(find.byKey(const Key('held'))));
     await mouse.up();
     await mouse.removePointer();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Copy'), findsOneWidget);
     final click = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await click.addPointer(location: tester.getCenter(find.text('Copy')));
@@ -410,19 +396,19 @@ void main() {
     await tester.pump();
     await click.down(tester.getCenter(find.text('Copy')));
     await click.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['Copy']);
     expect(find.text('Copy'), findsNothing);
   });
 
   testWidgets('leaving a menu with the mouse clears the row hover highlight '
       'while keeping Escape working', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final handle = tester.ensureSemantics();
     final log = <String>[];
     await tester.pumpWidget(_app(_menu(log)));
     await tester.tap(find.byKey(const Key('source')));
-    await _settle(tester);
+    await tester.settleMotion();
 
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
@@ -439,14 +425,14 @@ void main() {
 
     // Escape still closes the menu because focus returned to the menu node.
     await pressKey(tester, LogicalKeyboardKey.escape);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Pin'), findsNothing);
     handle.dispose();
   });
 
   testWidgets('reopening a menu while it is closing after an item selection '
       'clears the previous selection highlight', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     final controller = GlassMenuController();
     await tester.pumpWidget(
@@ -463,20 +449,18 @@ void main() {
       ),
     );
     await tester.tap(find.byKey(const Key('source')));
-    await _settle(tester);
+    await tester.settleMotion();
 
     // Select an item: highlight sticks while closing begins.
     await tester.tap(find.text('Pin'));
     // Advance past dismissDelay (~0.14s) so the menu enters closing, but
     // before it settles to idle.
-    for (var i = 0; i < 12; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(12);
     expect(log, ['Pin']);
 
     // Reopen mid-close: the previous chosen row must not remain highlighted.
     controller.open();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Pin'), findsOneWidget);
     final motion = tester
         .widgetList<MotionScope>(find.byType(MotionScope))
@@ -488,7 +472,7 @@ void main() {
 
   testWidgets('reopening a menu while it closes after a choice in a submenu '
       'clears the highlight of the row chosen there', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     final controller = GlassMenuController();
     await tester.pumpWidget(
@@ -505,17 +489,15 @@ void main() {
       ),
     );
     await tester.tap(find.byKey(const Key('source')));
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tap(find.text('Sort By'));
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tap(find.text('Date'));
-    for (var i = 0; i < 12; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(12);
     expect(log, ['Date']);
 
     controller.open();
-    await _settle(tester);
+    await tester.settleMotion();
     final motion = tester
         .widgetList<MotionScope>(find.byType(MotionScope))
         .map((scope) => scope.motion)
@@ -530,7 +512,7 @@ void main() {
       'it, after a release that chooses it or a key that closes the menu', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final heard = <bool>[];
     await tester.pumpWidget(
       _app(
@@ -553,16 +535,14 @@ void main() {
       ),
     );
     await tester.tap(find.text('More'));
-    await _settle(tester);
+    await tester.settleMotion();
     final gesture = await tester.startGesture(
       tester.getCenter(find.text('Copy')),
     );
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(10);
     expect(heard, [true]);
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Copy'), findsNothing);
     // The chosen row flashes highlighted again as the menu closes.
     expect(heard.last, isFalse, reason: '$heard');
@@ -571,7 +551,7 @@ void main() {
     await _openByKeys(tester);
     expect(heard, [true]);
     await pressKey(tester, LogicalKeyboardKey.escape);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Copy'), findsNothing);
     expect(heard.last, isFalse, reason: '$heard');
   });

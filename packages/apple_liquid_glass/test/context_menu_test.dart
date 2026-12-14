@@ -60,23 +60,10 @@ Widget _app({
   ),
 );
 
-void _phone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  addTearDown(tester.view.reset);
-}
-
-Future<void> _frames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 void main() {
   testWidgets('a list row under the menu carries its actions and the long '
       'press that opens it on the node a screen reader reads', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final semantics = tester.ensureSemantics();
     final log = <String>[];
     await tester.pumpWidget(
@@ -119,7 +106,7 @@ void main() {
       'custom actions that run them without opening the menu', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final semantics = tester.ensureSemantics();
     final log = <String>[];
     await tester.pumpWidget(_app(log: log));
@@ -138,32 +125,32 @@ void main() {
 
   testWidgets('a hold grows the view, then opens the menu beside its lifted '
       'preview; let go there, the menu stays open', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     await tester.pumpWidget(_app(log: log));
     final rest = tester.getRect(find.byKey(_held));
     final gesture = await tester.startGesture(rest.center);
-    await _frames(tester, 20);
+    await tester.pumpMotionFrames(20);
     expect(tester.getRect(find.byKey(_held)).width, greaterThan(rest.width));
     expect(find.text('Copy'), findsNothing);
-    await _frames(tester, 40);
+    await tester.pumpMotionFrames(40);
     expect(find.text('Copy'), findsOneWidget);
     await gesture.up();
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(find.text('Copy'), findsOneWidget);
     final preview = tester.getRect(find.byKey(_held).last);
     expect(preview.width, closeTo(120 * 1.15, 0.5));
     final copy = tester.getRect(find.text('Copy'));
     expect(copy.top, greaterThan(preview.bottom));
     await tester.tapAt(tester.getCenter(find.text('Share')));
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(log, ['Share']);
     expect(find.text('Copy'), findsNothing);
   });
 
   testWidgets('a menu above its preview keeps its rows in order; a '
       'priority order puts the first next to the preview', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     for (final (order, reversed) in [
       (GlassMenuOrder.automatic, false),
       (GlassMenuOrder.priority, true),
@@ -174,22 +161,22 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.byKey(_held)),
       );
-      await _frames(tester, 60);
+      await tester.pumpMotionFrames(60);
       await gesture.up();
-      await _frames(tester, 60);
+      await tester.settleMotion();
       final preview = tester.getRect(find.byKey(_held).last);
       final copy = tester.getRect(find.text('Copy'));
       final share = tester.getRect(find.text('Share'));
       expect(copy.bottom, lessThan(preview.top));
       expect(copy.top > share.top, reversed, reason: order.name);
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await _frames(tester, 60);
+      await tester.settleMotion();
     }
   });
 
   testWidgets('under Reduce Motion the held view keeps its size until the '
       'menu opens', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       MotionTraitsOverride(
         reduceMotion: true,
@@ -198,19 +185,19 @@ void main() {
     );
     final rest = tester.getRect(find.byKey(_held));
     final gesture = await tester.startGesture(rest.center);
-    await _frames(tester, 40);
+    await tester.pumpMotionFrames(40);
     expect(find.text('Copy'), findsNothing);
     expect(tester.getRect(find.byKey(_held)), rest);
-    await _frames(tester, 20);
+    await tester.pumpMotionFrames(20);
     expect(find.text('Copy'), findsOneWidget);
     await gesture.up();
-    await _frames(tester, 60);
+    await tester.settleMotion();
   });
 
   testWidgets('under Reduce Motion the held view stays in place under the '
       'open menu, which closes at its size, fading and sliding toward the '
       'preview', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       MotionTraitsOverride(
         reduceMotion: true,
@@ -220,9 +207,9 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(_held)),
     );
-    await _frames(tester, 60);
+    await tester.pumpMotionFrames(60);
     await gesture.up();
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(_heldHidden(tester), isFalse);
     final rest = menuPanels(tester).firstOrNull!.rect!;
     final preview = tester.getRect(find.byKey(_held).last);
@@ -252,7 +239,7 @@ void main() {
 
   testWidgets('onOpen and onClose bracket the menu, and a menu that goes '
       'with its anchor reports it closed', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final calls = <String>[];
     Widget app() => _app(
       log: [],
@@ -263,19 +250,19 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(_held)),
     );
-    await _frames(tester, 60);
+    await tester.pumpMotionFrames(60);
     await gesture.up();
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(calls, ['open']);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(calls, ['open', 'close']);
     final again = await tester.startGesture(
       tester.getCenter(find.byKey(_held)),
     );
-    await _frames(tester, 60);
+    await tester.pumpMotionFrames(60);
     await again.up();
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(calls, ['open', 'close', 'open']);
     await tester.pumpWidget(const SizedBox());
     expect(calls, ['open', 'close', 'open', 'close']);
@@ -284,36 +271,36 @@ void main() {
   testWidgets('a held finger slides onto a row and chooses it on release', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     await tester.pumpWidget(_app(log: log));
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(_held)),
     );
-    await _frames(tester, 60);
+    await tester.pumpMotionFrames(60);
     await gesture.moveTo(tester.getCenter(find.text('Delete')));
-    await _frames(tester, 2);
+    await tester.pumpMotionFrames(2);
     await gesture.up();
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(log, ['Delete']);
   });
 
   testWidgets('a tap reaches the view; a finger that moves before the commit '
       'drops the hold', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     var taps = 0;
     await tester.pumpWidget(_app(log: log, onTap: () => taps++));
     await tester.tap(find.byKey(_held));
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(taps, 1);
     expect(find.text('Copy'), findsNothing);
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(_held)),
     );
-    await _frames(tester, 10);
+    await tester.pumpMotionFrames(10);
     await gesture.moveBy(const Offset(0, 40));
-    await _frames(tester, 60);
+    await tester.pumpMotionFrames(60);
     expect(find.text('Copy'), findsNothing);
     await gesture.up();
   });
@@ -321,19 +308,19 @@ void main() {
   testWidgets('the hold drops past the touch slop and holds within it', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     Future<bool> opensAfterMoving(double distance) async {
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(_app(log: []));
       final gesture = await tester.startGesture(
         tester.getCenter(find.byKey(_held)),
       );
-      await _frames(tester, 10);
+      await tester.pumpMotionFrames(10);
       await gesture.moveBy(Offset(0, distance));
-      await _frames(tester, 60);
+      await tester.pumpMotionFrames(60);
       final opened = find.text('Copy').evaluate().isNotEmpty;
       await gesture.up();
-      await _frames(tester, 60);
+      await tester.settleMotion();
       return opened;
     }
 
@@ -347,22 +334,21 @@ void main() {
   testWidgets('Escape closes the menu and the preview lands home', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(_app(log: <String>[]));
     final rest = tester.getRect(find.byKey(_held));
     final gesture = await tester.startGesture(rest.center);
-    await _frames(tester, 60);
+    await tester.pumpMotionFrames(60);
     await gesture.up();
-    await _frames(tester, 60);
+    await tester.settleMotion();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await _frames(tester, 90);
+    expect(await tester.settleMotion(), lessThan(90));
     expect(find.text('Copy'), findsNothing);
     expect(tester.getRect(find.byKey(_held)), rest);
-    expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
   testWidgets('a preview builder draws the open preview', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       _app(
         log: <String>[],
@@ -372,15 +358,15 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(_held)),
     );
-    await _frames(tester, 60);
+    await tester.pumpMotionFrames(60);
     await gesture.up();
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(find.text('Preview'), findsOneWidget);
   });
 
   testWidgets('a closing menu fades its glass with the dim, gone before the '
       'layer leaves; an open keeps it whole', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(_app(log: <String>[]));
     final rest = tester.getRect(find.byKey(_held));
     final gesture = await tester.startGesture(rest.center);
@@ -391,7 +377,7 @@ void main() {
       }
     }
     await gesture.up();
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(menuPanels(tester).firstOrNull!.opacity, 1);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     final closing = <double>[];
@@ -424,12 +410,12 @@ void main() {
   ]) {
     testWidgets('$name on the focused view opens the menu beside its lifted '
         'preview', (tester) async {
-      _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       await tester.pumpWidget(_app(log: <String>[]));
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       await press(tester);
-      await _frames(tester, 90);
+      await tester.settleMotion();
       expect(find.text('Copy'), findsOneWidget);
       final held = tester.getRect(find.byKey(_held).first);
       expect(tester.getRect(find.text('Copy')).top, greaterThan(held.top));
@@ -439,7 +425,7 @@ void main() {
   testWidgets("an app's states controller keeps the states it sets through a "
       "hover and a hold, and an app's focus node is the Tab stop where the "
       'context menu key opens the menu', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final states = WidgetStatesController({WidgetState.selected});
     final focus = FocusNode(debugLabel: 'app');
     addTearDown(states.dispose);
@@ -463,11 +449,11 @@ void main() {
     expect(states.value, {WidgetState.selected});
 
     final finger = await tester.startGesture(center);
-    await _frames(tester, 20);
+    await tester.pumpMotionFrames(20);
     expect(states.value, contains(WidgetState.selected));
     expect(shown(), contains(WidgetState.selected));
     await finger.cancel();
-    await _frames(tester, 30);
+    await tester.pumpMotionFrames(30);
     expect(states.value, {WidgetState.selected});
 
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
@@ -475,14 +461,14 @@ void main() {
     expect(FocusManager.instance.primaryFocus, same(focus));
     expect(states.value, {WidgetState.selected, WidgetState.focused});
     await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.text('Copy'), findsOneWidget);
   });
 
   testWidgets('a view with no Tab stop inside is the one stop', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(_app(log: <String>[]));
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
@@ -497,7 +483,7 @@ void main() {
       'the menu key opens the menu, and only the row shows the focus', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     await tester.pumpWidget(
       _app(
@@ -547,12 +533,12 @@ void main() {
     expect(FocusManager.instance.primaryFocus, same(first));
 
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await _frames(tester, 30);
+    await tester.pumpMotionFrames(30);
     expect(log, ['row']);
     expect(find.text('Copy'), findsNothing);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.text('Copy'), findsOneWidget);
   });
 
@@ -560,7 +546,7 @@ void main() {
       'once: the view stays in place, with no preview and no dim', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     await tester.pumpWidget(_app(log: log));
     final rest = tester.getRect(find.byKey(_held));
@@ -568,7 +554,7 @@ void main() {
     await _secondaryClick(tester, click);
     await tester.pump();
     expect(_heldHidden(tester), isFalse);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.text('Copy'), findsOneWidget);
     expect(find.byKey(_held), findsOneWidget);
     expect(tester.getRect(find.byKey(_held)), rest);
@@ -579,7 +565,7 @@ void main() {
     expect(menu.center.dx, closeTo(click.dx, 0.5));
 
     await tester.tap(find.text('Share'));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(log, ['Share']);
     expect(find.text('Copy'), findsNothing);
   });
@@ -588,19 +574,19 @@ void main() {
       'preview again, and a click after a hold at the pointer', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(_app(log: <String>[]));
     final rest = tester.getRect(find.byKey(_held));
     await _secondaryClick(tester, rest.center);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.text('Copy'), findsNothing);
 
     final gesture = await tester.startGesture(rest.center);
-    await _frames(tester, 60);
+    await tester.pumpMotionFrames(60);
     await gesture.up();
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(find.text('Copy'), findsOneWidget);
     expect(
       tester.getRect(find.byKey(_held).last).width,
@@ -608,11 +594,11 @@ void main() {
     );
     expect(pageDim(tester), closeTo(0.2, 1e-6));
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await _frames(tester, 90);
+    await tester.settleMotion();
 
     final click = rest.bottomRight - const Offset(10, 10);
     await _secondaryClick(tester, click);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.byKey(_held), findsOneWidget);
     expect(pageDim(tester), 0);
     expect(

@@ -251,9 +251,7 @@ void main() {
   testWidgets('on the app clock a change under the open menu asks for the '
       'frame that answers it', (tester) async {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    tester.view.physicalSize = const Size(402, 874) * 3;
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = GlassMenuController();
     await tester.pumpWidget(
       WidgetsApp(

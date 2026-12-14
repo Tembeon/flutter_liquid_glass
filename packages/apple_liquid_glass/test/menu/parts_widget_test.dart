@@ -106,18 +106,6 @@ Widget _menu(List<String> log) => GlassMenuAnchor(
   ),
 );
 
-void _phone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
-}
-
-Future<void> _frames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Finder get _defaultHighlight => find.byWidgetPredicate(
   (widget) =>
       widget is CustomPaint &&
@@ -132,14 +120,14 @@ void main() {
 
   testWidgets('each builder replaces its part inside the row, which keeps '
       'its semantics, its keys and its touch target', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final handle = tester.ensureSemantics();
     final log = <String>[];
     await tester.pumpWidget(_app(_menu(log)));
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await _frames(tester, 90);
+    await tester.settleMotion();
 
     for (final title in ['Copy', 'Share', 'Locked', 'Paste', 'Sort By']) {
       expect(find.text('drawn $title'), findsOneWidget, reason: title);
@@ -173,17 +161,17 @@ void main() {
     expect(_seen.lit, ['Copy', 'Share']);
     await pressKey(tester, LogicalKeyboardKey.end);
     await pressKey(tester, LogicalKeyboardKey.arrowRight);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.text('drawn Name'), findsOneWidget);
     expect(isFocusedLabel(tester, 'Name'), isTrue);
     await pressKey(tester, LogicalKeyboardKey.enter);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(log, ['Name']);
 
     await tester.tap(find.byKey(const Key('button')));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     await tester.tap(find.text('drawn Paste'));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(
       log,
       ['Name', 'Paste'],
@@ -194,17 +182,17 @@ void main() {
 
   testWidgets('the builders run when the menu builds its rows, never as it '
       'morphs open, slides its highlight or pushes a card', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(_app(_menu([])));
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(const Key('button'))),
     );
     for (var i = 0; i < 60 && _seen.rows == 0; i++) {
-      await _frames(tester, 1);
+      await tester.pumpMotionFrames(1);
     }
     final opened = (_seen.rows, _seen.headers, _seen.highlights);
     expect(opened, (5, 1, 1), reason: 'each row, header and card once');
-    await _frames(tester, 30);
+    await tester.pumpMotionFrames(30);
     expect(
       (_seen.rows, _seen.headers, _seen.highlights),
       opened,
@@ -212,9 +200,9 @@ void main() {
     );
 
     await gesture.moveTo(tester.getCenter(find.text('drawn Share')));
-    await _frames(tester, 20);
+    await tester.pumpMotionFrames(20);
     await gesture.moveTo(tester.getCenter(find.text('drawn Paste')));
-    await _frames(tester, 20);
+    await tester.pumpMotionFrames(20);
     expect(_seen.lit, containsAllInOrder(['Share', 'Paste']));
     expect(_seen.highlightRects.last, isNotNull);
     expect(
@@ -224,10 +212,10 @@ void main() {
     );
 
     await gesture.moveTo(tester.getCenter(find.text('drawn Sort By')));
-    await _frames(tester, 2);
+    await tester.pumpMotionFrames(2);
     await gesture.up();
     for (var i = 0; i < 60 && _seen.rows == opened.$1; i++) {
-      await _frames(tester, 1);
+      await tester.pumpMotionFrames(1);
     }
     final pushed = (_seen.rows, _seen.headers, _seen.highlights);
     expect(
@@ -235,7 +223,7 @@ void main() {
       opened.$2,
       reason: "the card's header is no builder's",
     );
-    await _frames(tester, 40);
+    await tester.pumpMotionFrames(40);
     expect(find.text('drawn Name'), findsOneWidget);
     expect(
       (_seen.rows, _seen.headers, _seen.highlights),
@@ -248,13 +236,13 @@ void main() {
       "card's header keeps its title, its chevron and its separator", (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(_app(_menu([])));
     await tester.tap(find.byKey(const Key('button')));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.text('drawn header Edit'), findsOneWidget);
     await tester.tap(find.text('drawn Sort By'));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.text('drawn Name'), findsOneWidget);
     final card = find.byWidgetPredicate(
       (widget) => widget.runtimeType.toString() == 'MenuCardHeader',
@@ -287,7 +275,7 @@ void main() {
 
   testWidgets("a theme's builder that keeps a part draws it in the menu's own "
       'colors', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     const title = Color(0xFF1040C0);
     const destructive = Color(0xFFC01040);
     const pill = Color(0x6620C040);
@@ -337,7 +325,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     Color? colorOf(String text) =>
         tester.widget<Text>(find.text(text)).style?.color;
     expect(colorOf('Copy'), title);

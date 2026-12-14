@@ -19,18 +19,6 @@ Widget _app(Widget home) => WidgetsApp(
   home: Align(alignment: const Alignment(0, -0.8), child: home),
 );
 
-void _phone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
-}
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 SemanticsNode _node(WidgetTester tester, String label) =>
     tester.getSemantics(find.bySemanticsLabel(label));
 
@@ -177,7 +165,13 @@ final _pairs = <(String, List<GlassMenuEntry>, _Reading)>[
   ),
 ];
 
-Future<void> _open(WidgetTester tester, List<GlassMenuEntry> entries) async {
+// Opens a menu of [entries]; one whose loading row spins never rests, so
+// [spins] waits a counted 1.5 s for the open instead.
+Future<void> _open(
+  WidgetTester tester,
+  List<GlassMenuEntry> entries, {
+  bool spins = false,
+}) async {
   final controller = GlassMenuController();
   await tester.pumpWidget(
     _app(
@@ -190,7 +184,11 @@ Future<void> _open(WidgetTester tester, List<GlassMenuEntry> entries) async {
     ),
   );
   controller.open();
-  await _settle(tester);
+  if (spins) {
+    await tester.pumpMotionFrames(90);
+  } else {
+    await tester.settleMotion();
+  }
 }
 
 void main() {
@@ -198,7 +196,7 @@ void main() {
       'enabled or not', () {
     for (final (kind, entries, reading) in _pairs) {
       testWidgets(kind, (tester) async {
-        _phone(tester);
+        GlassTestWindows.iPhone.apply(tester);
         final semantics = tester.ensureSemantics();
         await _open(tester, entries);
         final on = _node(tester, _enabled).getSemanticsData();
@@ -214,7 +212,7 @@ void main() {
     }
 
     testWidgets("the back row of a submenu's card", (tester) async {
-      _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final semantics = tester.ensureSemantics();
       await _open(tester, [
         GlassSubmenu(
@@ -225,7 +223,7 @@ void main() {
       ]);
       final row = _node(tester, _enabled);
       row.owner!.performAction(row.id, SemanticsAction.tap);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.bySemanticsLabel('Inner'), findsOneWidget);
       final back = _node(tester, _enabled).getSemanticsData();
       expect(_read(back), _row(expanded: Tristate.isTrue));
@@ -234,7 +232,7 @@ void main() {
     });
 
     testWidgets("a section's header", (tester) async {
-      _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final semantics = tester.ensureSemantics();
       await _open(tester, [
         GlassMenuSection(title: 'Header', children: [_item('Row', true)]),
@@ -255,12 +253,12 @@ void main() {
     });
 
     testWidgets('a loading row', (tester) async {
-      _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final semantics = tester.ensureSemantics();
       final never = Completer<List<GlassMenuEntry>>();
       await _open(tester, [
         GlassMenuDeferred(() => never.future, loadingTitle: 'Loading'),
-      ]);
+      ], spins: true);
       final loading = _node(tester, 'Loading').getSemanticsData();
       expect(_read(loading), (
         role: SemanticsRole.none,
@@ -279,7 +277,7 @@ void main() {
   testWidgets("a context menu on a list row offers its submenus' items, "
       'labeled with the submenu first, and nothing of a deferred group or of '
       'an option with no selection', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final semantics = tester.ensureSemantics();
     final log = <String>[];
     var loads = 0;
@@ -386,7 +384,7 @@ void main() {
 
   testWidgets('a tooltip around a menu anchor names the anchor, not a node '
       'above it', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(
       _app(

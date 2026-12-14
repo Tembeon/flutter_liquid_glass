@@ -13,9 +13,7 @@ void main() {
     GlassMenuStyle? themeStyle,
     bool highContrast = false,
   }) async {
-    tester.view.physicalSize = const Size(402, 874) * 3;
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     await tester.pumpWidget(
       WidgetsApp(
@@ -57,12 +55,6 @@ void main() {
     return log;
   }
 
-  Future<void> settle(WidgetTester tester) async {
-    for (var i = 0; i < 90; i++) {
-      await tester.pump(glassPumpStep);
-    }
-  }
-
   testWidgets(
     'a raw button whose action opens the menu opens it on a tap and '
     'chooses a row',
@@ -71,10 +63,10 @@ void main() {
     ) async {
       final log = await pumpMenu(tester);
       await tester.tap(find.byKey(const Key('source')));
-      await settle(tester);
+      await tester.settleMotion();
       expect(find.text('Copy'), findsOneWidget);
       await tester.tap(find.text('Copy'));
-      await settle(tester);
+      await tester.settleMotion();
       expect(log, ['Copy']);
       expect(find.text('Copy'), findsNothing);
     },
@@ -86,7 +78,7 @@ void main() {
     var pressed = 0;
     await pumpMenu(tester, onPressed: () => pressed++);
     await tester.tap(find.byKey(const Key('source')));
-    await settle(tester);
+    await tester.settleMotion();
     expect(pressed, 1);
     expect(find.text('Copy'), findsNothing);
   });
@@ -108,7 +100,7 @@ void main() {
       style: const GlassMenuStyle(destructiveColor: Color(0xFF0000AA)),
     );
     await tester.tap(find.byKey(const Key('source')));
-    await settle(tester);
+    await tester.settleMotion();
     expect(color('Copy'), const Color(0xFF00AA00));
     expect(color('Delete'), const Color(0xFF0000AA));
   });
@@ -128,7 +120,7 @@ void main() {
       ),
     );
     await tester.tap(find.byKey(const Key('source')));
-    await settle(tester);
+    await tester.settleMotion();
     expect(color('Copy'), const Color(0xFF00AA00));
     expect(color('Delete')?.toARGB32(), 0xFFFF383C);
   });
@@ -164,7 +156,7 @@ void main() {
       'red', (tester) async {
     await pumpMenu(tester, highContrast: true);
     await tester.tap(find.byKey(const Key('source')));
-    await settle(tester);
+    await tester.settleMotion();
     expect(
       tester
           .renderObject<RenderParagraph>(find.text('Delete'))

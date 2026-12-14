@@ -33,9 +33,7 @@ class _Recorder() implements Canvas {
 void main() {
   testWidgets('the highlight slides from row to row on a 0.12 s spring '
       '(menu button passport)', (tester) async {
-    tester.view.physicalSize = const Size(402, 874) * 3;
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       WidgetsApp(
         color: const Color(0xFF000000),
@@ -60,21 +58,15 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(const Key('button'))),
     );
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(30);
     await gesture.moveTo(tester.getCenter(find.text('Copy')));
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(30);
     final copy = _highlight(tester)!;
     await gesture.moveTo(tester.getCenter(find.text('Share')));
     await tester.pump(glassPumpStep);
     await tester.pump(glassPumpStep);
     final between = _highlight(tester)!;
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(30);
     final share = _highlight(tester)!;
     expect(share.top, greaterThan(copy.top));
     expect(between.top, greaterThan(copy.top));
@@ -87,9 +79,7 @@ void main() {
   testWidgets('painting the highlight starts no slide: the same frames give '
       'the same rect whether or not a paint came between the touch and the '
       'frame', (tester) async {
-    tester.view.physicalSize = const Size(402, 874) * 3;
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     Future<Rect> slide({required bool paintsEarly}) async {
       MotionClock.debugReset();
       await tester.pumpWidget(const SizedBox());
@@ -117,13 +107,9 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.byKey(const Key('button'))),
       );
-      for (var i = 0; i < 30; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.pumpMotionFrames(30);
       await gesture.moveTo(tester.getCenter(find.text('Copy')));
-      for (var i = 0; i < 30; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.pumpMotionFrames(30);
       await gesture.moveTo(tester.getCenter(find.text('Share')));
       if (paintsEarly) _highlight(tester);
       await tester.pump(glassPumpStep);

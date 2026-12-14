@@ -8,9 +8,7 @@ void main() {
       'into the rows and chooses one, and the list never scrolls', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(402, 874) * 3;
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     final scroll = ScrollController(initialScrollOffset: 100);
     addTearDown(scroll.dispose);
@@ -48,9 +46,7 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(const Key('button'))),
     );
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(30);
     expect(find.text('Rename'), findsOneWidget);
     final from = tester.getCenter(find.byKey(const Key('button')));
     final to = tester.getCenter(find.text('Rename'));
@@ -69,9 +65,7 @@ void main() {
       'into the rows and chooses one, and the list never scrolls', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(402, 874) * 3;
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     final scroll = ScrollController(initialScrollOffset: 100);
     addTearDown(scroll.dispose);
@@ -110,9 +104,7 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(const Key('button'))),
     );
-    for (var i = 0; i < 90; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(90);
     expect(find.text('Rename'), findsOneWidget);
     final from = tester.getCenter(find.byKey(const Key('button')));
     final to = tester.getCenter(find.text('Rename'));

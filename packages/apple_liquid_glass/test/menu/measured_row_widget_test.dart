@@ -7,9 +7,7 @@ void main() {
   testWidgets('a free-form row takes the height it lays out at: from the '
       'frame after it is first measured, the rows after it never overlap '
       'it', (tester) async {
-    tester.view.physicalSize = const Size(402, 874) * 3;
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     const row = Key('row');
     await tester.pumpWidget(
       WidgetsApp(

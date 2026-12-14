@@ -7,13 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
-Future<void> _frames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Widget _app({
   required ValueChanged<Object?> onResult,
   VoidCallback? onDismissed,
@@ -79,9 +72,7 @@ void main() {
   testWidgets('the page slides up on the critically damped spring of '
       'response 0.344, the page below stops showing once covered, and a pop '
       'slides it down with the result', (tester) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     Object? result = 'none';
     var dismissed = 0;
     await tester.pumpWidget(
@@ -100,21 +91,21 @@ void main() {
         )
         .dy;
     final start = tester.binding.clock.now();
-    await _frames(tester, 7);
+    await tester.pumpMotionFrames(7);
     final t = tester.binding.clock.now().difference(start).inMicroseconds / 1e6;
     const omega = 2 * math.pi / 0.344;
     final expected = 874 * (1 + omega * t) * math.exp(-omega * t);
     expect(top(), moreOrLessEquals(expected, epsilon: 0.5));
     expect(find.text('below'), findsOneWidget);
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(top(), moreOrLessEquals(0, epsilon: 0.1));
     expect(find.text('below'), findsNothing);
     expect(find.bySemanticsLabel('Player'), findsOneWidget);
     Navigator.of(tester.element(find.text('cover'))).pop('done');
-    await _frames(tester, 2);
+    await tester.pumpMotionFrames(2);
     expect(find.text('below'), findsOneWidget);
     expect(top(), greaterThan(0));
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(find.text('cover'), findsNothing);
     expect(result, 'done');
     expect(dismissed, 1);
@@ -123,9 +114,7 @@ void main() {
   testWidgets('with isDismissible false Escape leaves the page up; a '
       'PopScope that vetoes Back calls onDismissAttempt, and onDismissed runs '
       'once the page has gone', (tester) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     var attempts = 0;
     var dismissed = 0;
     late BuildContext page;
@@ -154,20 +143,20 @@ void main() {
             const PopScope(canPop: false, child: Center(child: Text('cover'))),
       ),
     );
-    await _frames(tester, 60);
+    await tester.settleMotion();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(find.text('cover'), findsOneWidget);
     expect(attempts, 0);
     unawaited(Navigator.maybePop(tester.element(find.text('cover'))));
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(find.text('cover'), findsOneWidget);
     expect(attempts, 1);
     expect(dismissed, 0);
     Navigator.pop(tester.element(find.text('cover')));
     await tester.pump();
     expect(dismissed, 0);
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(find.text('cover'), findsNothing);
     expect(dismissed, 1);
   });
@@ -175,9 +164,7 @@ void main() {
   testWidgets('over a glass page its bar stays put and shown while the '
       'page slides up and down, and a swipe from the edge does not close '
       'it', (tester) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       WidgetsApp(
         color: const Color(0xFF000000),
@@ -211,7 +198,7 @@ void main() {
         ),
       ),
     );
-    await _frames(tester, 2);
+    await tester.pumpMotionFrames(2);
     final title = tester.getRect(find.text('Library'));
     final item = tester.getRect(find.byKey(const Key('open')));
     await tester.tapAt(item.center);
@@ -220,7 +207,7 @@ void main() {
       expect(tester.getRect(find.text('Library')), title);
       expect(tester.getRect(find.byKey(const Key('open'))), item);
     }
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(find.text('cover'), findsOneWidget);
     final edge = await tester.startGesture(const Offset(2, 400));
     for (var x = 10.0; x <= 300; x += 10) {
@@ -228,15 +215,15 @@ void main() {
       await tester.pump(glassPumpStep);
     }
     await edge.up();
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(find.text('cover'), findsOneWidget);
     Navigator.of(tester.element(find.text('cover'))).pop();
-    await _frames(tester, 2);
+    await tester.pumpMotionFrames(2);
     for (var i = 0; i < 20; i++) {
       await tester.pump(glassPumpStep);
       expect(tester.getRect(find.text('Library')), title);
     }
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(find.text('cover'), findsNothing);
   });
 
@@ -244,9 +231,7 @@ void main() {
       'that draws no background, and takes no input while it shows', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     final repaint = ValueNotifier(0);
     addTearDown(repaint.dispose);
     final painter = _Counted(repaint: repaint);
@@ -295,7 +280,7 @@ void main() {
         ),
       ),
     );
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(find.text('cover'), findsOneWidget);
     expect(
       find.ancestor(of: find.text('cover'), matching: find.byType(ColoredBox)),
@@ -306,7 +291,7 @@ void main() {
     await tester.pump(glassPumpStep);
     expect(painter.paints, before + 1);
     await tester.tapAt(tester.getCenter(find.byKey(const Key('below'))));
-    await _frames(tester, 2);
+    await tester.pumpMotionFrames(2);
     expect(taps, 0);
     expect(attempts, 0);
     expect(find.text('cover'), findsOneWidget);
@@ -314,9 +299,7 @@ void main() {
 
   testWidgets("a transition of the app's own draws the page at the motion's "
       'progress, which runs on its animation', (tester) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     final motions = <FullScreenMotion>[];
     final fade = _Fade(motions.add);
     late BuildContext page;
@@ -377,10 +360,10 @@ void main() {
     }
     expect(motions.toSet(), hasLength(1));
     Navigator.of(tester.element(find.text('cover'))).pop();
-    await _frames(tester, 2);
+    await tester.pumpMotionFrames(2);
     expect(motions.last.progress, lessThan(1));
     expect(tester.getTopLeft(find.text('cover')), rest);
-    await _frames(tester, 120);
+    await tester.settleMotion();
     expect(find.text('cover'), findsNothing);
   });
 }

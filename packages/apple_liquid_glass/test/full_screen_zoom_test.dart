@@ -51,19 +51,6 @@ Widget _app(
   ),
 );
 
-void _phone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  addTearDown(tester.view.reset);
-}
-
-Future<void> _frames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Future<String?> _show(
   BuildContext context,
   MotionSource? link, {
@@ -106,7 +93,7 @@ void _cases() {
       'source, which shows again, and completes with the result', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final link = MotionSource();
     Object? result = 'none';
     await tester.pumpWidget(
@@ -114,18 +101,17 @@ void _cases() {
     );
     await tester.tap(find.byKey(_card));
     await tester.pump();
-    await _frames(tester, 2);
+    await tester.pumpMotionFrames(2);
     final early = _drawn(tester);
     expect(early.width, lessThan(402));
     expect(early.width, greaterThan(_cardRect.width - 1));
     expect(link.isHidden, isTrue);
-    await _frames(tester, 90);
+    expect(await tester.settleMotion(), lessThan(90));
     expect(_drawn(tester), _screen);
-    expect(tester.binding.hasScheduledFrame, isFalse);
     Navigator.of(tester.element(find.byKey(_page))).pop('done');
-    await _frames(tester, 10);
+    await tester.pumpMotionFrames(10);
     expect(_drawn(tester).width, lessThan(402));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.byKey(_page), findsNothing);
     expect(link.isHidden, isFalse);
     expect(tester.getRect(find.byKey(_card)), _cardRect);
@@ -136,14 +122,14 @@ void _cases() {
       'returns, flung past it zooms into the source and onDismissed runs', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final link = MotionSource();
     var dismissed = 0;
     await tester.pumpWidget(
       _app(link, (c) => _show(c, link, onDismissed: () => dismissed++)),
     );
     await tester.tap(find.byKey(_card));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     final gesture = await tester.startGesture(const Offset(200, 400));
     for (var i = 0; i < 8; i++) {
       await gesture.moveBy(const Offset(0, 8));
@@ -152,43 +138,43 @@ void _cases() {
     expect(_drawn(tester).width, lessThan(402));
     await tester.pump(const Duration(milliseconds: 300));
     await gesture.up();
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(_drawn(tester), _screen, reason: 'a short drag returns');
     expect(dismissed, 0);
     await tester.flingFrom(const Offset(200, 300), const Offset(0, 300), 1500);
-    await _frames(tester, 10);
+    await tester.pumpMotionFrames(10);
     expect(_drawn(tester).width, lessThan(402));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.byKey(_page), findsNothing);
     expect(link.isHidden, isFalse);
     expect(dismissed, 1);
   });
 
   testWidgets('Escape zooms it back into the source', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final link = MotionSource();
     await tester.pumpWidget(_app(link, (c) => _show(c, link)));
     await tester.tap(find.byKey(_card));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await _frames(tester, 10);
+    await tester.pumpMotionFrames(10);
     final shrinking = _drawn(tester);
     expect(shrinking.width, lessThan(402));
     expect(shrinking.width, greaterThan(_cardRect.width));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.byKey(_page), findsNothing);
     expect(link.isHidden, isFalse);
   });
 
   testWidgets('with isDismissible false no drag or pinch shrinks it and '
       'Escape leaves it up; Back still zooms it back', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final link = MotionSource();
     await tester.pumpWidget(
       _app(link, (c) => _show(c, link, isDismissible: false)),
     );
     await tester.tap(find.byKey(_card));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     final gesture = await tester.startGesture(const Offset(200, 400));
     for (var i = 0; i < 8; i++) {
       await gesture.moveBy(const Offset(0, 8));
@@ -197,22 +183,22 @@ void _cases() {
     expect(_drawn(tester), _screen);
     await gesture.up();
     await tester.flingFrom(const Offset(200, 300), const Offset(0, 300), 1500);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(_drawn(tester), _screen);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(_drawn(tester), _screen);
     await tester.binding.handlePopRoute();
-    await _frames(tester, 10);
+    await tester.pumpMotionFrames(10);
     expect(_drawn(tester).width, lessThan(402));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.byKey(_page), findsNothing);
     expect(link.isHidden, isFalse);
   });
 
   testWidgets('a gate that refuses keeps it under a drag, and a dimming '
       'color of its own dims the screen below', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final link = MotionSource();
     const dim = Color(0x40FF0000);
     await tester.pumpWidget(
@@ -228,7 +214,7 @@ void _cases() {
     );
     await tester.tap(find.byKey(_card));
     await tester.pump();
-    await _frames(tester, 20);
+    await tester.pumpMotionFrames(20);
     expect(
       _zoom(tester),
       paints..something((method, arguments) {
@@ -240,29 +226,29 @@ void _cases() {
       }),
       reason: 'the dimming color of its own, near full strength',
     );
-    await _frames(tester, 90);
+    await tester.settleMotion();
     await tester.flingFrom(const Offset(200, 300), const Offset(0, 300), 1500);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(_drawn(tester), _screen);
   });
 
   testWidgets('under Reduce Motion it fades in and out in place, the source '
       'left showing', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final link = MotionSource();
     await tester.pumpWidget(
       _app(link, (c) => _show(c, link), reduceMotion: true),
     );
     await tester.tap(find.byKey(_card));
     await tester.pump();
-    await _frames(tester, 3);
+    await tester.pumpMotionFrames(3);
     expect(_drawn(tester), _screen);
     expect(link.isHidden, isFalse);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     Navigator.of(tester.element(find.byKey(_page))).pop();
-    await _frames(tester, 3);
+    await tester.pumpMotionFrames(3);
     expect(_drawn(tester), _screen);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.byKey(_page), findsNothing);
     expect(link.isHidden, isFalse);
   });
@@ -270,7 +256,7 @@ void _cases() {
   testWidgets('over a list at its top a swipe down shrinks it and a fling '
       'lets it go; one that may not be dismissed leaves the swipe to the '
       'list', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final link = MotionSource();
     var dismissible = false;
     await tester.pumpWidget(
@@ -291,15 +277,15 @@ void _cases() {
       ),
     );
     await tester.tap(find.byKey(_card));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     await tester.flingFrom(const Offset(200, 300), const Offset(0, 300), 1500);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(_drawn(tester), _screen);
     await tester.binding.handlePopRoute();
-    await _frames(tester, 90);
+    await tester.settleMotion();
     dismissible = true;
     await tester.tap(find.byKey(_card));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     final gesture = await tester.startGesture(const Offset(200, 400));
     for (var i = 0; i < 12; i++) {
       await gesture.moveBy(const Offset(0, 10));
@@ -307,28 +293,28 @@ void _cases() {
     }
     expect(_drawn(tester).width, lessThan(395));
     await gesture.up();
-    await _frames(tester, 90);
+    await tester.settleMotion();
     await tester.flingFrom(const Offset(200, 300), const Offset(0, 300), 1500);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.byKey(_page), findsNothing);
     expect(link.isHidden, isFalse);
   });
 
   testWidgets('a source that shows nowhere leaves it to its transition: it '
       'slides up, and no drag shrinks it', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final link = MotionSource();
     await tester.pumpWidget(_app(link, (c) => _show(c, MotionSource())));
     await tester.tap(find.byKey(_card));
     await tester.pump();
-    await _frames(tester, 3);
+    await tester.pumpMotionFrames(3);
     final early = _drawn(tester);
     expect(early.width, 402);
     expect(early.top, greaterThan(0));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(_drawn(tester), _screen);
     await tester.flingFrom(const Offset(200, 300), const Offset(0, 300), 1500);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(_drawn(tester), _screen);
   });
 }

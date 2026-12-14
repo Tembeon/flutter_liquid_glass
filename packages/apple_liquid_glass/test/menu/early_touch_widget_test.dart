@@ -38,34 +38,25 @@ Widget _app(List<String> log) => WidgetsApp(
   ),
 );
 
-Future<void> _frames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 void main() {
   final haptics = MotionHapticRecorder();
 
   setUp(haptics.clear);
 
   void phone(WidgetTester tester) {
-    tester.view.physicalSize = const Size(402, 874) * 3;
-    tester.view.devicePixelRatio = 3;
-    tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
   }
 
   // Opens the menu once by a tap and returns the centres of its rows, then
   // closes it.
   Future<Map<String, Offset>> rows(WidgetTester tester) async {
     await tester.tap(_button);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     final centres = {
       for (final title in _titles) title: tester.getCenter(find.text(title)),
     };
     await tester.tapAt(const Offset(380, 860));
-    await _frames(tester, 120);
+    await tester.settleMotion();
     expect(find.text('Copy'), findsNothing);
     return centres;
   }
@@ -83,10 +74,10 @@ void main() {
     await tester.pump(glassPumpStep);
     expect(find.text('Rename'), findsNothing);
     final finger = await tester.startGesture(centres['Rename']!);
-    await _frames(tester, 30);
+    await tester.pumpMotionFrames(30);
     expect(find.text('Rename'), findsOneWidget);
     await finger.up();
-    await _frames(tester, 120);
+    await tester.settleMotion();
     // No barrier shows yet, so the page under the finger hears it too.
     expect(log, ['page', 'Rename']);
     expect(find.text('Rename'), findsNothing);
@@ -100,7 +91,7 @@ void main() {
     await tester.tap(_button);
     await tester.pump(glassPumpStep);
     await tester.tapAt(const Offset(380, 860));
-    await _frames(tester, 150);
+    await tester.settleMotion();
     expect(log, ['page']);
     expect(find.text('Copy'), findsNothing);
   });
@@ -120,13 +111,13 @@ void main() {
     final from = centres['Copy']!;
     final to = centres['Delete']!;
     final finger = await tester.startGesture(from);
-    await _frames(tester, 30);
+    await tester.pumpMotionFrames(30);
     for (var i = 1; i <= 10; i++) {
       await finger.moveTo(Offset.lerp(from, to, i / 10)!);
       await tester.pump(glassPumpStep);
     }
     await finger.up();
-    await _frames(tester, 120);
+    await tester.settleMotion();
     expect(haptics.played, hasLength(greaterThanOrEqualTo(2)));
     expect(haptics.played.toSet(), {MotionHaptic.selection});
     expect(log, ['Delete']);

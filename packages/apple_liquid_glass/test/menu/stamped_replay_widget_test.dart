@@ -45,10 +45,7 @@ Future<ManualMotionClock> _pumpAnchor(
   WidgetTester tester,
   List<GlassMenuEntry> entries,
 ) async {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  addTearDown(tester.view.reset);
+  GlassTestWindows.iPhone.apply(tester);
   final clock = ManualMotionClock();
   await tester.pumpWidget(
     MotionClockScope(

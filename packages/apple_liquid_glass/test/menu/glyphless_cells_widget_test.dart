@@ -7,9 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   testWidgets('with hidden glyphs a small cell shows its 17 point title in '
       '38 points and a medium cell centers its title', (tester) async {
-    tester.view.physicalSize = const Size(402, 874) * 3;
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     GlassMenuItem item(String title) => GlassMenuItem(
       title: title,
       icon: const Icon(IconData(0x41), key: Key('glyph')),
@@ -44,9 +42,7 @@ void main() {
       ),
     );
     await tester.tap(find.byKey(const Key('button')));
-    for (var i = 0; i < 60; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.settleMotion();
 
     expect(find.byKey(const Key('glyph')), findsNothing);
     final share = tester.renderObject<RenderParagraph>(find.text('Share'));
@@ -71,9 +67,7 @@ void main() {
 
   testWidgets("a medium cell's title is 12 point medium on up to two lines, "
       '74 points wide', (tester) async {
-    tester.view.physicalSize = const Size(402, 874) * 3;
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     GlassMenuItem item(String title) => GlassMenuItem(
       title: title,
       icon: const Icon(IconData(0x41)),
@@ -103,9 +97,7 @@ void main() {
       ),
     );
     await tester.tap(find.byKey(const Key('button')));
-    for (var i = 0; i < 60; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.settleMotion();
     final copy = tester.renderObject<RenderParagraph>(find.text('Copy'));
     expect(copy.text.style!.fontSize, 12);
     expect(copy.text.style!.fontWeight, FontWeight.w500);

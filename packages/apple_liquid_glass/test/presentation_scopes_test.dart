@@ -6,6 +6,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'presentations/support.dart';
+
 typedef _Seen = ({Color? accent, bool reduceTransparency, bool reduceMotion});
 
 _Seen _seen(BuildContext context) => (
@@ -24,8 +26,7 @@ void main() {
         color: const Color(0xFF000000),
         pageRouteBuilder: <T>(settings, builder) =>
             GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, page) =>
-            GlassTestScope(child: page!),
+        builder: (context, page) => GlassTestScope(child: page!),
         home: GlassTheme(
           data: const GlassThemeData(primaryColor: _accent),
           child: GlassTraitsOverride(
@@ -188,8 +189,7 @@ void main() {
         color: const Color(0xFF000000),
         pageRouteBuilder: <T>(settings, builder) =>
             GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, page) =>
-            GlassTestScope(child: page!),
+        builder: (context, page) => GlassTestScope(child: page!),
         home:
             home ??
             Builder(
@@ -325,9 +325,7 @@ void main() {
 
   testWidgets("a tooltip's text does not take the style around the control "
       'it names', (tester) async {
-    tester.view.physicalSize = const Size(800, 600) * 2;
-    tester.view.devicePixelRatio = 2;
-    addTearDown(tester.view.reset);
+    macWindow.apply(tester);
     await plain(
       tester,
       home: Center(

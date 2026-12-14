@@ -15,12 +15,6 @@ Widget _app(Widget home) => WidgetsApp(
   home: Align(alignment: const Alignment(0, -0.6), child: home),
 );
 
-void _phone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
-}
-
 // The titles of the menu rows read as checked.
 Future<Set<String>> _checked(WidgetTester tester) async {
   final semantics = tester.ensureSemantics();
@@ -140,7 +134,7 @@ void main() {
   testWidgets('a pop-up whose menu holds a section, a submenu and a deferred '
       'list checks and reports the value chosen from each, and a reopened '
       'menu checks the current value', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final chosen = <String>[];
     await tester.pumpWidget(_app(_Room(chosen: chosen)));
     await _open(tester);
@@ -171,7 +165,7 @@ void main() {
       'a section, in a submenu, and in a deferred list once loaded', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final chosen = <String>[];
     await tester.pumpWidget(
       _app(_Room(key: const Key('garden'), chosen: chosen, initial: 'garden')),
@@ -194,7 +188,7 @@ void main() {
   testWidgets("a pop-up's onOpen and onClose run as its menu shows and goes", (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     await tester.pumpWidget(
       _app(
@@ -218,7 +212,7 @@ void main() {
 
   testWidgets("the pop-up's states controller and focus node reach its "
       'button, the default one and a built one', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final states = WidgetStatesController();
     final focus = FocusNode();
     addTearDown(states.dispose);
@@ -280,7 +274,7 @@ void main() {
 
   testWidgets('a context menu given an option and no selection asserts as it '
       'opens', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = GlassMenuController();
     await tester.pumpWidget(
       _app(
@@ -320,7 +314,7 @@ void main() {
     expect(here.sublist(at + 1, at + 1 + body.length), body);
     expect(here[at + 1 + body.length], ');');
 
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(_app(const _Sample()));
     expect(find.text('Name'), findsOneWidget);
     await tester.pickGlassMenuItem(
