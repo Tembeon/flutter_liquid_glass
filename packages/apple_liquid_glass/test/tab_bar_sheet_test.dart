@@ -31,11 +31,7 @@ Widget _tabs(BuildContext context) => GlassTabScaffold(
 
 Future<void> _present(WidgetTester tester) async {
   await tester.pumpWidget(
-    WidgetsApp(
-      color: const Color(0xFF000000),
-      pageRouteBuilder: <T>(settings, builder) =>
-          GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, child) => GlassTestScope(child: child!),
+    GlassTestApp(
       home: Builder(
         builder: (context) => GestureDetector(
           onTap: () => unawaited(

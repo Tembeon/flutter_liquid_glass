@@ -137,14 +137,8 @@ void main() {
     final semantics = tester.ensureSemantics();
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
-      WidgetsApp(
+      GlassTestApp(
         navigatorKey: navigator,
-        color: const Color(0xFF000000),
-        pageRouteBuilder: <T>(settings, builder) =>
-            GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) => GlassTestScope(
-          child: child!,
-        ),
         home: _page(title: const Text('Library')),
       ),
     );
@@ -219,14 +213,8 @@ void main() {
     final semantics = tester.ensureSemantics();
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
-      WidgetsApp(
+      GlassTestApp(
         navigatorKey: navigator,
-        color: const Color(0xFF000000),
-        pageRouteBuilder: <T>(settings, builder) =>
-            GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) => GlassTestScope(
-          child: child!,
-        ),
         home: _page(title: const Text('Library')),
       ),
     );

@@ -348,12 +348,8 @@ void main() {
       'bars come back with their tab', (tester) async {
     await _phone(tester);
     await tester.pumpWidget(
-      WidgetsApp(
-        color: const Color(0xFF000000),
-        pageRouteBuilder: <T>(settings, builder) =>
-            GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) => GlassTestScope(child: child!),
-        home: const _Bare(),
+      const GlassTestApp(
+        home: _Bare(),
       ),
     );
     await tester.settleMotion();
@@ -416,11 +412,7 @@ void main() {
     var hides = true;
     late StateSetter rebuild;
     await tester.pumpWidget(
-      WidgetsApp(
-        color: const Color(0xFF000000),
-        pageRouteBuilder: <T>(settings, builder) =>
-            GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) => GlassTestScope(child: child!),
+      GlassTestApp(
         home: StatefulBuilder(
           builder: (context, setState) {
             rebuild = setState;
@@ -490,11 +482,7 @@ void main() {
     late StateSetter rebuild;
     var padding = -1.0;
     await tester.pumpWidget(
-      WidgetsApp(
-        color: const Color(0xFF000000),
-        pageRouteBuilder: <T>(settings, builder) =>
-            GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) => GlassTestScope(child: child!),
+      GlassTestApp(
         home: StatefulBuilder(
           builder: (context, setState) {
             rebuild = setState;
@@ -559,11 +547,7 @@ void main() {
         }
         final semantics = tester.ensureSemantics();
         await tester.pumpWidget(
-          WidgetsApp(
-            color: const Color(0xFF000000),
-            pageRouteBuilder: <T>(settings, builder) =>
-                GlassPageRoute<T>(builder: builder, settings: settings),
-            builder: (context, child) => GlassTestScope(child: child!),
+          GlassTestApp(
             home: Builder(
               builder: (context) => GlassPageScaffold(
                 navigationBar: const GlassNavigationBar(title: Text('Outer')),

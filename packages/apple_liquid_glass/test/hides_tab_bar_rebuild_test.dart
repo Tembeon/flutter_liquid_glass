@@ -36,13 +36,7 @@ void main() {
     final seen = <String, List<double>>{};
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
-      WidgetsApp(
-        color: const Color(0xFFFFFFFF),
-        pageRouteBuilder: <T>(settings, builder) =>
-            GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) => GlassTestScope(
-          child: child!,
-        ),
+      GlassTestApp(
         home: GlassFloatingTabBar(
           tabBar: _tabBar(),
           child: Navigator(
