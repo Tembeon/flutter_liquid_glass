@@ -92,4 +92,45 @@ void main() {
     expect(seen['A'] ?? const <double>[], isEmpty);
     expect((seen['B'] ?? const <double>[]).toSet(), anyOf(isEmpty, {34}));
   });
+
+  testWidgets('a page that hides the tab bar inside another that hides it '
+      'gives back nothing more: its content keeps the home indicator inset, '
+      'and a page in a page that keeps the bar gives it back once', (
+    tester,
+  ) async {
+    _phone(tester);
+    final seen = <String, List<double>>{};
+    Widget page({required bool hides, required Widget child}) =>
+        GlassPageScaffold(hidesTabBar: hides, child: child);
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFFFFFFFF),
+        builder: (context, child) => GlassScope(
+          renderer: const FlatGlassRenderer(),
+          child: GlassFloatingTabBar(
+            tabBar: _tabBar(),
+            child: Row(
+              children: [
+                Expanded(
+                  child: page(
+                    hides: true,
+                    child: page(hides: true, child: _Reader('both', seen)),
+                  ),
+                ),
+                Expanded(
+                  child: page(
+                    hides: false,
+                    child: page(hides: true, child: _Reader('inner', seen)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await _frames(tester, 30);
+    expect(seen['both']!.last, 34);
+    expect(seen['inner']!.last, 34);
+  });
 }

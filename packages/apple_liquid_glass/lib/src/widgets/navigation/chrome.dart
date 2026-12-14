@@ -298,9 +298,11 @@ class const ChromeHost({
   /// The floating tab bar of this chrome, or null for none.
   final GlassTabBarHiding? tabBar,
 
-  /// The room [tabBar] takes at the bottom over the padding around the
-  /// chrome, which a page that hides it gives back.
-  final double tabBarClearance = 0,
+  /// The room a floating tab bar takes at the bottom of the padding below
+  /// the chrome: what the bar adds over the padding around it, or what a page
+  /// leaves of it after it gives it back; null to keep the chrome around
+  /// this one's.
+  final double? tabBarClearance,
 
   /// The box a touch on the status bar hits while the chrome's page is in
   /// front, or null for a chrome that is no page.
@@ -407,9 +409,9 @@ class const GlassChrome({
   /// The floating tab bar this chrome is under, or null for none.
   final GlassTabBarHiding? tabBar,
 
-  /// The room [tabBar] takes at the bottom over the padding around the
-  /// chrome, which a page that hides it gives back.
-  final double tabBarClearance = 0,
+  /// The room a floating tab bar takes at the bottom of the padding below
+  /// the chrome, or null to keep the chrome around this one's.
+  final double? tabBarClearance,
   super.key,
 }) extends InheritedWidget {
   /// Creates the chrome scope.
@@ -425,8 +427,15 @@ class const GlassChrome({
   /// The floating tab bar of this chrome or of one around it.
   GlassTabBarHiding? get nearestTabBar => _tabBarChrome?.tabBar;
 
-  /// The room [nearestTabBar] takes at the bottom, or 0 for none.
-  double get nearestTabBarClearance => _tabBarChrome?.tabBarClearance ?? 0;
+  /// The room a floating tab bar takes at the bottom of the padding below
+  /// this chrome, or 0 for none: a page that hid the bar leaves the pages in
+  /// it none to give back.
+  double get nearestTabBarClearance {
+    for (GlassChrome? at = this; at != null; at = at.outer) {
+      if (at.tabBarClearance case final clearance?) return clearance;
+    }
+    return 0;
+  }
 
   /// This chrome with [edges] in place of its own, over [child].
   GlassChrome withEdges(ChromeEdges edges, {required Widget child}) =>

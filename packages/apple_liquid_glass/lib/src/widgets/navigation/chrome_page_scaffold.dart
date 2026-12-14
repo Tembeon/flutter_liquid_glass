@@ -342,6 +342,9 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
     return ChromeHost(
       edges: edges,
       band: _statusBar,
+      // The flag's end, not the moving share: a page in this one that hides
+      // the bar gives back only what this one keeps.
+      tabBarClearance: widget.hidesTabBar ? 0 : _clearance,
       child: GlassVibrantFill(
         color: background,
         child: Stack(
