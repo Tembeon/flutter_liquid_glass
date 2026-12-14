@@ -9,6 +9,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'presentations/support.dart' show motionOnTestClock, toastWindow;
+
 const _page = Key('page');
 const _metrics = GlassToastMetrics();
 
@@ -31,16 +33,6 @@ Widget _app({Widget? home, List<String>? log, int? maxShown}) => WidgetsApp(
       ),
 );
 
-void _screen(WidgetTester tester) {
-  MotionClock.debugEngineNow = () =>
-      Duration(microseconds: tester.binding.clock.now().microsecondsSinceEpoch);
-  addTearDown(() => MotionClock.debugEngineNow = null);
-  tester.view.physicalSize = const Size(400, 800);
-  tester.view.devicePixelRatio = 1;
-  tester.view.padding = const FakeViewPadding(top: 50);
-  addTearDown(tester.view.reset);
-}
-
 GlassToastEntry _toast(
   BuildContext context,
   String title, {
@@ -59,35 +51,36 @@ Rect _rect(WidgetTester tester, String title) => tester.getRect(
   find.ancestor(of: find.text(title), matching: find.byType(GlassToast)),
 );
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
+// Pumps 90 frames, 1.44 s: the toasts' springs rest while their stays run
+// on. A stay is a timer, which a settle would not wait out, so the tests'
+// times count from these frames.
+Future<void> _pumpRest(WidgetTester tester) => tester.pumpMotionFrames(90);
 
 void main() {
   testWidgets('a toast stands at the top center under the safe area and '
       'leaves after its duration', (tester) async {
-    _screen(tester);
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
     await tester.pumpWidget(_app());
     final toast = _toast(_context(tester), 'Copied');
-    await _settle(tester);
+    await _pumpRest(tester);
     final rect = _rect(tester, 'Copied');
     expect(rect.top, 50 + _metrics.margin);
     expect(rect.center.dx, 200);
     expect(rect.height, _metrics.radius * 2);
     await tester.pump(GlassToaster.duration);
     expect(toast.isShown, isFalse);
-    await _settle(tester);
+    await _pumpRest(tester);
     expect(find.text('Copied'), findsNothing);
   });
 
   testWidgets('a toast with no duration stays until it is dismissed, and '
       'a second dismissal does nothing', (tester) async {
-    _screen(tester);
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
     await tester.pumpWidget(_app());
     final toast = _toast(_context(tester), 'Offline', duration: null);
-    await _settle(tester);
+    await _pumpRest(tester);
     await tester.pump(const Duration(seconds: 30));
     expect(toast.isShown, isTrue);
     expect(find.text('Offline'), findsOneWidget);
@@ -95,19 +88,20 @@ void main() {
       ..dismiss()
       ..dismiss();
     expect(toast.isShown, isFalse);
-    await _settle(tester);
+    await _pumpRest(tester);
     expect(find.text('Offline'), findsNothing);
   });
 
   testWidgets('a toast dismissed from a dispose or a dependency change '
       'leaves after the frame instead of throwing', (tester) async {
-    _screen(tester);
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
     await tester.pumpWidget(_app());
     final toasts = [
       _toast(_context(tester), 'One', duration: null),
       _toast(_context(tester), 'Two', duration: null),
     ];
-    await _settle(tester);
+    await _pumpRest(tester);
     await tester.pumpWidget(
       _app(
         home: _Dismisser(
@@ -120,20 +114,21 @@ void main() {
     await tester.pumpWidget(_app());
     expect(tester.takeException(), isNull);
     expect(toasts.every((toast) => !toast.isShown), isTrue);
-    await _settle(tester);
+    await _pumpRest(tester);
     expect(find.text('One'), findsNothing);
     expect(find.text('Two'), findsNothing);
   });
 
   testWidgets('toasts stack down from the top, newest first, and a fourth '
       'dismisses the oldest', (tester) async {
-    _screen(tester);
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
     await tester.pumpWidget(_app());
     final context = _context(tester);
     final first = _toast(context, 'One');
     final second = _toast(context, 'Two');
     final third = _toast(context, 'Three');
-    await _settle(tester);
+    await _pumpRest(tester);
     expect(_rect(tester, 'Three').top, 50 + _metrics.margin);
     expect(
       _rect(tester, 'Two').top,
@@ -146,7 +141,7 @@ void main() {
     _toast(context, 'Four');
     expect(first.isShown, isFalse);
     expect([second.isShown, third.isShown], [isTrue, isTrue]);
-    await _settle(tester);
+    await _pumpRest(tester);
     expect(find.text('One'), findsNothing);
     expect(_rect(tester, 'Four').top, 50 + _metrics.margin);
     expect(
@@ -157,13 +152,14 @@ void main() {
 
   testWidgets('a toast shown from a build shows after the frame, and a '
       'fourth shown there dismisses the oldest', (tester) async {
-    _screen(tester);
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
     await tester.pumpWidget(_app());
     final context = _context(tester);
     final first = _toast(context, 'One');
     _toast(context, 'Two');
     _toast(context, 'Three');
-    await _settle(tester);
+    await _pumpRest(tester);
     GlassToastEntry? shown;
     await tester.pumpWidget(
       _app(
@@ -176,7 +172,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(shown?.isShown, isTrue);
     expect(first.isShown, isFalse);
-    await _settle(tester);
+    await _pumpRest(tester);
     expect(find.text('Four'), findsOneWidget);
     expect(find.text('One'), findsNothing);
     expect(_rect(tester, 'Four').top, 50 + _metrics.margin);
@@ -184,7 +180,8 @@ void main() {
 
   testWidgets("a toast shown from the app's first build, outside a frame, "
       'shows', (tester) async {
-    _screen(tester);
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
     GlassToastEntry? shown;
     final binding = tester.binding;
     binding.attachRootWidget(
@@ -201,20 +198,21 @@ void main() {
     binding.buildOwner!.buildScope(binding.rootElement!);
     expect(tester.takeException(), isNull);
     expect(shown?.isShown, isTrue);
-    await _settle(tester);
+    await _pumpRest(tester);
     expect(_rect(tester, 'Welcome').top, 50 + _metrics.margin);
   });
 
   testWidgets('a toaster of two shows two, and a third dismisses the '
       'oldest', (tester) async {
-    _screen(tester);
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
     await tester.pumpWidget(_app(maxShown: 2));
     final context = _context(tester);
     final first = _toast(context, 'One');
     final second = _toast(context, 'Two');
     _toast(context, 'Three');
     expect([first.isShown, second.isShown], [isFalse, isTrue]);
-    await _settle(tester);
+    await _pumpRest(tester);
     expect(find.text('One'), findsNothing);
     expect(find.text('Two'), findsOneWidget);
     expect(find.text('Three'), findsOneWidget);
@@ -222,7 +220,8 @@ void main() {
 
   testWidgets('a newer toast dismisses the oldest timed one before one '
       'that stays', (tester) async {
-    _screen(tester);
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
     await tester.pumpWidget(_app());
     final context = _context(tester);
     final retry = _toast(context, 'Retry', duration: null);
@@ -235,7 +234,8 @@ void main() {
   });
 
   testWidgets('an action runs and dismisses its toast', (tester) async {
-    _screen(tester);
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
     final log = <String>[];
     await tester.pumpWidget(_app());
     final toast = _toast(
@@ -249,7 +249,7 @@ void main() {
         child: const Text('Undo'),
       ),
     );
-    await _settle(tester);
+    await _pumpRest(tester);
     expect(_rect(tester, 'Moved to Archive').height, _metrics.radius * 2);
     await tester.tap(find.text('Undo'));
     await tester.pump();
@@ -259,7 +259,8 @@ void main() {
 
   testWidgets('a toast shown from a page outlives the page, and the '
       "navigator's context shows one too", (tester) async {
-    _screen(tester);
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       WidgetsApp(
@@ -280,23 +281,24 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await _pumpRest(tester);
     _toast(_context(tester), 'Sent');
     navigator.currentState!.pop();
-    await _settle(tester);
+    await _pumpRest(tester);
     expect(find.byKey(_page), findsNothing);
     expect(find.text('Sent'), findsOneWidget);
     _toast(navigator.currentContext!, 'Saved');
-    await _settle(tester);
+    await _pumpRest(tester);
     expect(find.text('Saved'), findsOneWidget);
   });
 
   testWidgets('a mouse on a toast holds it, and it leaves its duration '
       'after the mouse does', (tester) async {
-    _screen(tester);
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
     await tester.pumpWidget(_app());
     final toast = _toast(_context(tester), 'Copied');
-    await _settle(tester);
+    await _pumpRest(tester);
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: const Offset(200, 600));
     addTearDown(mouse.removePointer);
@@ -312,12 +314,13 @@ void main() {
 
   testWidgets('touches beside a toast reach the app, and the toast takes '
       'no focus', (tester) async {
-    _screen(tester);
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
     final log = <String>[];
     await tester.pumpWidget(_app(log: log));
     final focused = FocusManager.instance.primaryFocus;
     _toast(_context(tester), 'Copied');
-    await _settle(tester);
+    await _pumpRest(tester);
     expect(FocusManager.instance.primaryFocus, focused);
     await tester.tapAt(const Offset(20, 400));
     await tester.tapAt(Offset(10, _rect(tester, 'Copied').center.dy));
@@ -326,7 +329,8 @@ void main() {
 
   testWidgets("Tab moves between the page's controls and a toast's "
       'action', (tester) async {
-    _screen(tester);
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
     await tester.pumpWidget(
       _app(
         home: Center(
@@ -344,7 +348,7 @@ void main() {
       action: (toast) =>
           GlassButton.plain(onPressed: () {}, child: const Text('Undo')),
     );
-    await _settle(tester);
+    await _pumpRest(tester);
     bool focused(String label) =>
         Focus.of(tester.element(find.text(label))).hasPrimaryFocus;
     expect(focused('Page'), isTrue);
@@ -363,17 +367,18 @@ void main() {
 
   testWidgets('a swipe up dismisses a toast, and a short drag puts it '
       'back', (tester) async {
-    _screen(tester);
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
     await tester.pumpWidget(_app());
     final toast = _toast(_context(tester), 'Copied');
-    await _settle(tester);
+    await _pumpRest(tester);
     final rest = _rect(tester, 'Copied');
     await tester.timedDragFrom(
       rest.center,
       const Offset(0, -20),
       const Duration(seconds: 1),
     );
-    await _settle(tester);
+    await _pumpRest(tester);
     expect(toast.isShown, isTrue);
     expect(_rect(tester, 'Copied'), rest);
     await tester.flingFrom(rest.center, const Offset(0, -60), 800);
@@ -383,7 +388,8 @@ void main() {
 
   testWidgets('a toast with an action stays while a screen reader '
       'navigates; one without leaves', (tester) async {
-    _screen(tester);
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(accessibleNavigation: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
@@ -396,7 +402,7 @@ void main() {
           GlassButton.plain(onPressed: () {}, child: const Text('Undo')),
     );
     final notice = _toast(context, 'Copied');
-    await _settle(tester);
+    await _pumpRest(tester);
     await tester.pump(GlassToaster.duration * 2);
     expect(undo.isShown, isTrue);
     expect(notice.isShown, isFalse);
@@ -404,7 +410,8 @@ void main() {
 
   testWidgets("an app's own toast body with a marked action stays while a "
       'screen reader navigates; one without leaves', (tester) async {
-    _screen(tester);
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(accessibleNavigation: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
@@ -432,7 +439,7 @@ void main() {
       context: context,
       builder: (context, toast) => body('Copied', null),
     );
-    await _settle(tester);
+    await _pumpRest(tester);
     expect([undo.hasAction, notice.hasAction], [isTrue, isFalse]);
     await tester.pump(GlassToaster.duration * 2);
     expect(undo.isShown, isTrue);
@@ -441,7 +448,8 @@ void main() {
 
   testWidgets('a toast whose action goes before it times out leaves under a '
       'screen reader', (tester) async {
-    _screen(tester);
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(accessibleNavigation: true);
     addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
@@ -463,7 +471,7 @@ void main() {
             : const Text('Moved'),
       ),
     );
-    await _settle(tester);
+    await _pumpRest(tester);
     undoable.value = false;
     await tester.pump();
     await tester.pump(GlassToaster.duration * 2);
@@ -473,11 +481,12 @@ void main() {
   testWidgets('screen readers hear a toast as it shows and can dismiss it', (
     tester,
   ) async {
-    _screen(tester);
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(_app());
     final toast = _toast(_context(tester), 'Copied');
-    await _settle(tester);
+    await _pumpRest(tester);
     final node = find.semantics.byPredicate(
       (node) =>
           node.label == 'Copied' &&

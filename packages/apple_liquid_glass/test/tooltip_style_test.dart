@@ -4,6 +4,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'presentations/support.dart' show macWindow;
+
 const _button = Key('button');
 const _panel = Key('panel');
 
@@ -38,12 +40,6 @@ Widget _app({GlassTooltipStyle? theme, GlassTooltipStyle? style}) => WidgetsApp(
   ),
 );
 
-void _screen(WidgetTester tester) {
-  tester.view.physicalSize = const Size(800, 600) * 2;
-  tester.view.devicePixelRatio = 2;
-  addTearDown(tester.view.reset);
-}
-
 Future<void> _rest(WidgetTester tester) async {
   final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
   await mouse.addPointer(location: Offset.zero);
@@ -51,31 +47,25 @@ Future<void> _rest(WidgetTester tester) async {
   await mouse.moveTo(tester.getCenter(find.byKey(_button)));
 }
 
-Future<void> _wait(WidgetTester tester, int milliseconds) async {
-  for (var t = 0; t < milliseconds; t += 16) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Finder get _tip => find.text('New letter');
 
 void main() {
   testWidgets("the theme's wait delays the hint", (tester) async {
-    _screen(tester);
+    macWindow.apply(tester);
     await tester.pumpWidget(
       _app(theme: const GlassTooltipStyle(waitDuration: Duration(seconds: 1))),
     );
     await _rest(tester);
-    await _wait(tester, 900);
+    await tester.pump(const Duration(milliseconds: 900));
     expect(_tip, findsNothing);
-    await _wait(tester, 200);
+    await tester.pump(const Duration(milliseconds: 200));
     expect(_tip, findsOneWidget);
   });
 
   testWidgets("the tooltip's own style wins over the theme's", (
     tester,
   ) async {
-    _screen(tester);
+    macWindow.apply(tester);
     await tester.pumpWidget(
       _app(
         theme: const GlassTooltipStyle(waitDuration: Duration(seconds: 1)),
@@ -85,15 +75,15 @@ void main() {
       ),
     );
     await _rest(tester);
-    await _wait(tester, 100);
+    await tester.pump(const Duration(milliseconds: 100));
     expect(_tip, findsNothing);
-    await _wait(tester, 200);
+    await tester.pump(const Duration(milliseconds: 200));
     expect(_tip, findsOneWidget);
   });
 
   testWidgets("an app's panel shows inside the presentation boundary, placed "
       'by the metrics', (tester) async {
-    _screen(tester);
+    macWindow.apply(tester);
     GlassTooltipDetails? given;
     DefaultTextStyle? text;
     await tester.pumpWidget(
@@ -113,8 +103,7 @@ void main() {
         ),
       ),
     );
-    await _rest(tester);
-    await _wait(tester, 600);
+    await tester.showGlassTooltip(find.byKey(_button));
     final panel = find.byKey(_panel);
     expect(panel, findsOneWidget);
     expect(_tip, findsOneWidget);
@@ -139,7 +128,7 @@ void main() {
   testWidgets("the style's text and shortcut color draw the default panel", (
     tester,
   ) async {
-    _screen(tester);
+    macWindow.apply(tester);
     const red = Color(0xFFFF0000);
     await tester.pumpWidget(
       _app(
@@ -150,8 +139,7 @@ void main() {
         ),
       ),
     );
-    await _rest(tester);
-    await _wait(tester, 600);
+    await tester.showGlassTooltip(find.byKey(_button));
     expect(
       DefaultTextStyle.of(tester.element(_tip)).style.fontWeight,
       FontWeight.w600,

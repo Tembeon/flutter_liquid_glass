@@ -1,14 +1,14 @@
 // Glass beside a tooltip keeps reading a copy of what lies under it, with
 // the tooltip closed and open. Run with `flutter test --enable-impeller
 // --enable-flutter-gpu`: without Impeller there is no glass to read.
-import 'dart:ui' as ui;
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
+
+import 'support/glass_reads.dart';
 
 Widget _page() => WidgetsApp(
   color: const Color(0xFF000000),
@@ -59,13 +59,6 @@ Widget _page() => WidgetsApp(
   ),
 );
 
-Future<void> _frame(WidgetTester tester) async {
-  await tester.pump(glassPumpStep);
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 30)),
-  );
-}
-
 void main() {
   setUp(() {
     MotionClock.debugReset();
@@ -74,40 +67,24 @@ void main() {
   testWidgets('glass beside a closed and an open tooltip reads a copy', (
     tester,
   ) async {
-    if (!ui.ImageFilter.isShaderFilterSupported) return;
     await tester.runAsync(precacheGlass);
-    tester.view.physicalSize = const Size(402, 600) * 2;
-    tester.view.devicePixelRatio = 2;
-    addTearDown(tester.view.reset);
-    LiquidGlassFrameReport? last;
-    void listener(LiquidGlassFrameReport report) => last = report;
-    LiquidGlassFrameReports.addListener(listener);
-    addTearDown(() => LiquidGlassFrameReports.removeListener(listener));
+    const GlassTestWindow(
+      '402 x 600 at 2x',
+      size: Size(402, 600),
+      devicePixelRatio: 2,
+    ).apply(tester);
+    final reads = GlassReadsProbe();
 
     await tester.pumpWidget(_page());
-    for (var i = 0; i < 3; i++) {
-      await _frame(tester);
-    }
-    final closed = last!;
-    expect(closed.reads, isNotEmpty);
-    expect(
-      closed.reads.map((read) => read.source),
-      everyElement(isNot(LiquidGlassReadSource.backdrop)),
-    );
+    await reads.pumpFrames(tester, 3);
+    reads.expectReadsCopies();
 
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
     addTearDown(mouse.removePointer);
     await mouse.moveTo(tester.getCenter(find.byKey(const Key('button'))));
-    for (var i = 0; i < 40; i++) {
-      await _frame(tester);
-    }
+    await reads.pumpFrames(tester, 40);
     expect(find.text('New letter'), findsOneWidget);
-    final open = last!;
-    expect(open.reads, isNotEmpty);
-    expect(
-      open.reads.map((read) => read.source),
-      everyElement(isNot(LiquidGlassReadSource.backdrop)),
-    );
-  });
+    reads.expectReadsCopies();
+  }, skip: skipWithoutCopies);
 }

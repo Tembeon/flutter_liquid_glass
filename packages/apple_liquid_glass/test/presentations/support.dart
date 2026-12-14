@@ -37,6 +37,30 @@ GlassTestWindow iPadWindow(Size size) => GlassTestWindow(
   devicePixelRatio: 2,
 );
 
+/// A Mac window of 800 by 600 points at 2x, where a mouse shows tooltips.
+const macWindow = GlassTestWindow(
+  'Mac window 800 x 600',
+  size: Size(800, 600),
+  devicePixelRatio: 2,
+);
+
+/// The window the toast tests lay out: 400 by 800 points at 1x under a 50
+/// point status bar.
+const toastWindow = GlassTestWindow(
+  '400 x 800 at 1x',
+  size: Size(400, 800),
+  padding: EdgeInsets.only(top: 50),
+  devicePixelRatio: 1,
+);
+
+/// Reads [MotionClock]'s engine time from [tester]'s clock until the test
+/// ends, so motion that starts between frames starts at the test's time.
+void motionOnTestClock(WidgetTester tester) {
+  MotionClock.debugEngineNow = () =>
+      Duration(microseconds: tester.binding.clock.now().microsecondsSinceEpoch);
+  addTearDown(() => MotionClock.debugEngineNow = null);
+}
+
 /// A window of [size] at 3x with the safe area of [GlassTestWindows.iPhone],
 /// as the popover tests lay out each screen they present on.
 GlassTestWindow screenWindow(Size size) => GlassTestWindow(

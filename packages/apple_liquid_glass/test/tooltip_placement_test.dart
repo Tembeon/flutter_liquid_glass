@@ -4,6 +4,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'presentations/support.dart' show macWindow;
+
 const _child = Key('child');
 
 Widget _app({required Alignment at, required Size size}) => WidgetsApp(
@@ -30,17 +32,8 @@ Widget _app({required Alignment at, required Size size}) => WidgetsApp(
   ),
 );
 
-Future<Rect> _panel(WidgetTester tester, {required Offset at}) async {
-  tester.view.physicalSize = const Size(800, 600) * 2;
-  tester.view.devicePixelRatio = 2;
-  addTearDown(tester.view.reset);
-  final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-  await mouse.addPointer(location: Offset.zero);
-  addTearDown(mouse.removePointer);
-  await mouse.moveTo(at);
-  for (var t = 0; t < 600; t += 16) {
-    await tester.pump(glassPumpStep);
-  }
+Future<Rect> _panel(WidgetTester tester) async {
+  await tester.showGlassTooltip(find.byKey(_child));
   return tester.getRect(
     find.ancestor(
       of: find.text('New letter'),
@@ -52,22 +45,24 @@ Future<Rect> _panel(WidgetTester tester, {required Offset at}) async {
 void main() {
   testWidgets('a child with no room above or below for the hint gets it '
       'below, lifted into the margin of the screen', (tester) async {
+    macWindow.apply(tester);
     await tester.pumpWidget(
       _app(at: Alignment.center, size: const Size(44, 560)),
     );
     final child = tester.getRect(find.byKey(_child));
-    final panel = await _panel(tester, at: child.center);
+    final panel = await _panel(tester);
     expect(panel.bottom, 600 - 8);
     expect(panel.top, greaterThan(child.top));
   });
 
   testWidgets('a child at the edge of the screen gets its hint clamped to '
       'the margin, not centered on it', (tester) async {
+    macWindow.apply(tester);
     await tester.pumpWidget(
       _app(at: const Alignment(-1, -0.5), size: const Size(44, 44)),
     );
     final child = tester.getRect(find.byKey(_child));
-    final panel = await _panel(tester, at: child.center);
+    final panel = await _panel(tester);
     expect(panel.left, 8);
     expect(panel.top, child.bottom + 6);
   });

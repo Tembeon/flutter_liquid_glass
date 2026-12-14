@@ -4,6 +4,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'presentations/support.dart' show motionOnTestClock, toastWindow;
+
 const _page = Key('page');
 const _wide = Key('wide');
 
@@ -15,16 +17,6 @@ Widget _app([GlassToastStyle? style]) => WidgetsApp(
   ),
 );
 
-void _screen(WidgetTester tester) {
-  MotionClock.debugEngineNow = () =>
-      Duration(microseconds: tester.binding.clock.now().microsecondsSinceEpoch);
-  addTearDown(() => MotionClock.debugEngineNow = null);
-  tester.view.physicalSize = const Size(400, 800);
-  tester.view.devicePixelRatio = 1;
-  tester.view.padding = const FakeViewPadding(top: 50);
-  addTearDown(tester.view.reset);
-}
-
 void _show(WidgetTester tester, Widget title, {GlassToastStyle? style}) =>
     showGlassToast(
       context: tester.element(find.byKey(_page)),
@@ -32,16 +24,11 @@ void _show(WidgetTester tester, Widget title, {GlassToastStyle? style}) =>
       builder: (context, toast) => GlassToast(title: title, style: style),
     );
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 void main() {
   testWidgets("the theme's toast metrics round the body, bound its width and "
       'place the stack', (tester) async {
-    _screen(tester);
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
     await tester.pumpWidget(
       _app(
         const GlassToastStyle(
@@ -50,7 +37,7 @@ void main() {
       ),
     );
     _show(tester, const SizedBox(key: _wide, width: double.infinity));
-    await _settle(tester);
+    await tester.settleMotion();
     final toast = find.byType(GlassToast);
     final rect = tester.getRect(toast);
     expect(rect.top, 50 + 20);
@@ -66,7 +53,8 @@ void main() {
 
   testWidgets("a toast's own style tints and rounds its body and leaves the "
       "stack to the theme's metrics", (tester) async {
-    _screen(tester);
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
     await tester.pumpWidget(_app());
     _show(
       tester,
@@ -76,7 +64,7 @@ void main() {
         metrics: GlassToastMetrics(radius: 12, margin: 40),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final toast = find.byType(GlassToast);
     expect(tester.getRect(toast).top, 50 + const GlassToastMetrics().margin);
     final surface = find.descendant(
@@ -98,7 +86,8 @@ void main() {
 
   testWidgets("the theme's title style merges before the role resolves: a "
       'bold title draws on the weight axis', (tester) async {
-    _screen(tester);
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
     await tester.pumpWidget(
       _app(
         const GlassToastStyle(
@@ -107,7 +96,7 @@ void main() {
       ),
     );
     _show(tester, const Text('Copied'));
-    await _settle(tester);
+    await tester.settleMotion();
     final style = tester
         .renderObject<RenderParagraph>(find.text('Copied'))
         .text
