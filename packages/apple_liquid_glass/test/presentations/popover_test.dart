@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
+import '../motion/support/trace.dart';
 import 'support.dart' show screenWindow;
 
 const _source = Key('source');
@@ -39,10 +40,6 @@ Widget _app({
     ),
   ),
 );
-
-// Holds a finger down for 60 frames: a held finger keeps the motion from
-// resting, so the wait is counted.
-Future<void> _hold(WidgetTester tester) => tester.pumpMotionFrames(60);
 
 // The content's box: the second child of the popover core's render object,
 // which clips it to the popover's body.
@@ -315,8 +312,34 @@ void main() {
       expect(find.text('Copy'), findsNothing);
     });
 
-    testWidgets('a tap chooses an action; the popover does not lift under '
-        'the finger', (tester) async {
+    testWidgets("a finger held on an action and slid onto the next, as the "
+        "device's ash-press recording moves it, neither lifts nor leans the "
+        'popover; the lift chooses the action under it', (tester) async {
+      final trace = Trace.load(
+        'test/fixtures/ios27-device/alert/ash-press.jsonl',
+      );
+      final down = trace.touches.first;
+      final up = trace.touches.last;
+      expect((down.phase, up.phase), (TraceTouch.began, TraceTouch.ended));
+      // The device's popover, logged as it changes, holds its rest box from
+      // the touch-down to the release.
+      final popover = [
+        for (final r in trace.rows)
+          if (r.kind == 'V' && r['cls'] == 'popover') r,
+      ];
+      final atRest = popover.lastWhere((r) => r.t < down.t);
+      final held = [
+        for (final r in popover)
+          if (r.t >= down.t && r.t <= up.t) r,
+      ];
+      expect(held, isNotEmpty);
+      for (final r in held) {
+        expect(
+          [r.d('x'), r.d('y'), r.d('w'), r.d('h')],
+          [atRest.d('x'), atRest.d('y'), atRest.d('bw'), atRest.d('bh')],
+        );
+      }
+
       GlassTestWindows.iPhone.apply(tester);
       GlassAlertAction? result;
       await tester.pumpWidget(
@@ -335,14 +358,35 @@ void main() {
       );
       await tester.tap(find.byKey(_source));
       await tester.settleMotion();
-      final rest = tester.getRect(find.text('Copy'));
-      final gesture = await tester.startGesture(rest.center);
-      await _hold(tester);
-      expect(tester.getRect(find.text('Copy')), rest);
-      expect(tester.binding.hasScheduledFrame, isFalse);
+      Rect copy() => tester.getRect(find.text('Copy'));
+      Rect mail() => tester.getRect(find.text('Mail'));
+      final (copyAtRest, mailAtRest) = (copy(), mail());
+      Offset at(TraceTouch touch) =>
+          copyAtRest.center + Offset(touch.x - down.x, touch.y - down.y);
+      final gesture = await tester.startGesture(at(down));
+      var now = down.t;
+      var still = true;
+      for (final touch in trace.touches.skip(1)) {
+        while (now + glassPumpStep.inMicroseconds / 1e6 <= touch.t) {
+          await tester.pump(glassPumpStep);
+          now += glassPumpStep.inMicroseconds / 1e6;
+          expect(copy(), copyAtRest, reason: '${now - down.t} s in');
+          expect(mail(), mailAtRest, reason: '${now - down.t} s in');
+        }
+        if (touch.phase == TraceTouch.ended) break;
+        if (still && (touch.x, touch.y) != (down.x, down.y)) {
+          still = false;
+          expect(
+            tester.binding.hasScheduledFrame,
+            isFalse,
+            reason: 'nothing moves under the held finger',
+          );
+        }
+        await gesture.moveTo(at(touch));
+      }
       await gesture.up();
       await tester.settleMotion();
-      expect((result?.child as Text?)?.data, 'Copy');
+      expect((result?.child as Text?)?.data, 'Mail');
     });
 
     testWidgets('an anchor that is gone is refused', (tester) async {
