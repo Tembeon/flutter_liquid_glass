@@ -134,13 +134,10 @@ List<LiquidGlassBackdropFilterLayer> _layers(WidgetTester tester) =>
     tester.layers.whereType<LiquidGlassBackdropFilterLayer>().toList();
 
 // [plain] seen through the matrix, channel by channel.
-int _through(Uint8List plain, int at, int channel) {
-  var value = _matrix[channel * 5 + 4];
-  for (var input = 0; input < 4; input++) {
-    value += _matrix[channel * 5 + input] * plain[at + input];
-  }
-  return value.round().clamp(0, 255);
-}
+int _through(Uint8List plain, int at, int channel) => throughColorMatrix(
+  _matrix,
+  plain.buffer.asUint8List(plain.offsetInBytes + at, 4),
+)[channel].round().clamp(0, 255);
 
 void main() {
   final binding = SubmittedSceneBinding();

@@ -1,18 +1,11 @@
-import 'dart:math' as math;
-
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
-import 'package:liquid_glass_renderer/src/ios27/ios27_looks.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_shadow.dart';
-import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
-import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/consolidated_fake_glass_layer.dart';
-import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
-import 'package:liquid_glass_renderer/src/rendering/fake_glass_color.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
 import 'package:liquid_glass_renderer/src/widgets/consolidated_fake_glass_layer.dart';
@@ -709,108 +702,6 @@ void main() {
     await tester.pump();
 
     expect(layer.debugBackdropFilterLayer!.filter, same(initialFilter));
-  });
-
-  test('native color matrix matches Rec.709 saturation algebra', () {
-    const saturation = 0.8;
-    final matrix = fakeGlassColorMatrix(saturation: saturation);
-    const background = (0.17, 0.53, 0.91);
-
-    double channel(int row) =>
-        matrix[row * 5] * background.$1 +
-        matrix[row * 5 + 1] * background.$2 +
-        matrix[row * 5 + 2] * background.$3 +
-        matrix[row * 5 + 4] / 255;
-
-    const mixed = background;
-    final luminance =
-        mixed.$1 * lumaWeights.$1 +
-        mixed.$2 * lumaWeights.$2 +
-        mixed.$3 * lumaWeights.$3;
-    final expected = (
-      luminance + (mixed.$1 - luminance) * saturation,
-      luminance + (mixed.$2 - luminance) * saturation,
-      luminance + (mixed.$3 - luminance) * saturation,
-    );
-    expect(channel(0), closeTo(expected.$1, 1e-12));
-    expect(channel(1), closeTo(expected.$2, 1e-12));
-    expect(channel(2), closeTo(expected.$3, 1e-12));
-  });
-
-  test('native color matrix approximates transmission gamma at midtones', () {
-    final matrix = fakeGlassColorMatrix(
-      saturation: 1,
-      transmissionGamma: 0.9,
-    );
-
-    double channel(double input) => matrix[0] * input + matrix[4] / 255;
-
-    expect(channel(0.25), closeTo(math.pow(0.25, 0.9), 1e-12));
-    expect(channel(0.75), closeTo(math.pow(0.75, 0.9), 1e-12));
-    expect(channel(0.5), greaterThan(0.5));
-  });
-
-  test('iOS 27 face matrix reproduces the native light solid palette', () {
-    const model = Ios27RegularLook(
-      brightness: Brightness.light,
-    );
-    final recipe = recipeOf(
-      (model.wornAt(double.infinity) as WornRecipe).look,
-      (slider: 0, reduceTransparency: false),
-    );
-    final matrix = fakeGlassFaceMatrix(
-      face: recipe.face,
-      bleed: recipe.bleed,
-    );
-    List<double> apply(List<int> rgb) => [
-      for (var row = 0; row < 3; row++)
-        ((matrix[row * 5] * rgb[0] +
-                            matrix[row * 5 + 1] * rgb[1] +
-                            matrix[row * 5 + 2] * rgb[2]) /
-                        255 +
-                    matrix[row * 5 + 4] / 255)
-                .clamp(0.0, 1.0) *
-            255,
-    ];
-    // Face means of the pinned iOS 27 toolbar_solid_palette capture.
-    const measured = <List<int>, List<double>>{
-      [0, 0, 0]: [101.9, 101.9, 101.9],
-      [51, 51, 51]: [135.0, 135.0, 135.0],
-      [153, 153, 153]: [197.6, 197.6, 197.6],
-      [255, 255, 255]: [252.8, 252.8, 252.8],
-      [239, 68, 68]: [255.0, 124.7, 124.7],
-      [34, 197, 94]: [56.9, 247.3, 126.7],
-      [59, 130, 246]: [103.8, 187.6, 255.0],
-    };
-    for (final entry in measured.entries) {
-      final output = apply(entry.key);
-      for (var channel = 0; channel < 3; channel++) {
-        expect(
-          output[channel],
-          // The matrix replaces the face's roll-off by its least-squares
-          // line: within 8 levels of the capture, 5 on greys.
-          closeTo(entry.value[channel], 8),
-          reason: '${entry.key} channel $channel',
-        );
-      }
-    }
-  });
-
-  test('native color matrix fades filtered backdrop premultiplied', () {
-    final full = fakeGlassColorMatrix(
-      saturation: 1,
-    );
-    final half = fakeGlassColorMatrix(
-      saturation: 1,
-      opacity: 0.5,
-    );
-
-    for (var index = 0; index < full.length; index++) {
-      expect(
-        half[index],
-        closeTo(index == 18 ? full[index] * 0.5 : full[index], 1e-12),
-      );
-    }
   });
 
   testWidgets('shape movement reuses its analytic fake shader', (

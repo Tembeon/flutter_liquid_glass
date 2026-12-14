@@ -4,7 +4,6 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/ios27/ios27_looks.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
-import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/consolidated_fake_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/fake_glass_color.dart';
@@ -128,16 +127,15 @@ void main() {
 
   test('the FakeGlass filter takes its color from the appearance alone', () {
     const settings = GlassOptics.ios27Regular();
-    String colorOf(double worn, double shortSide) {
-      final filter = resolveFilterEffect(
-        fakeGlassBackdropFilter(
-          FakeGlassLook.of(settings),
-          _Pills._appearance.wear(Size.square(worn)),
-          devicePixelRatio: _dpr,
-          shapeShortSide: shortSide,
-        )!,
-      )!.filter.toString();
-      return filter.substring(filter.indexOf('ColorFilter'));
+    List<double>? colorOf(double worn, double shortSide) {
+      final effect = fakeGlassBackdropFilter(
+        FakeGlassLook.of(settings),
+        _Pills._appearance.wear(Size.square(worn)),
+        devicePixelRatio: _dpr,
+        shapeShortSide: shortSide,
+      );
+      expect(effect, isA<LiquidGlassFrostFilterEffect>());
+      return (effect! as LiquidGlassFrostFilterEffect).colorMatrix;
     }
 
     // The blur follows the layer's size; the color follows the size the

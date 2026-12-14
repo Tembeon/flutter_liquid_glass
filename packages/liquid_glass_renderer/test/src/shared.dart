@@ -172,6 +172,17 @@ Widget glassButton(
   ),
 );
 
+/// [rgba], channels 0 to 255, through the 5 x 4 [matrix] of
+/// `ColorFilter.matrix`, whose fifth column adds 0 to 255; unclamped.
+List<double> throughColorMatrix(List<double> matrix, List<num> rgba) => [
+  for (var row = 0; row < 4; row++)
+    matrix[row * 5] * rgba[0] +
+        matrix[row * 5 + 1] * rgba[1] +
+        matrix[row * 5 + 2] * rgba[2] +
+        matrix[row * 5 + 3] * rgba[3] +
+        matrix[row * 5 + 4],
+];
+
 /// The largest channel difference between two frames.
 int largestDifference(List<int> a, List<int> b) {
   var largest = 0;
