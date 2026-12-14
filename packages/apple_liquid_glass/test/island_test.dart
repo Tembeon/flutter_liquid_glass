@@ -620,6 +620,33 @@ void main() {
     expect(blurred, isTrue);
   });
 
+  testWidgets('a container taken down with its islands starts no motion: '
+      'nothing asks for a frame once the tree is gone', (tester) async {
+    for (final union in [null, #pair]) {
+      await tester.pumpWidget(
+        _app(
+          GlassContainer(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final id in ['a', 'b', 'c'])
+                  GlassIsland(
+                    id: id,
+                    union: id == 'c' ? null : union,
+                    child: const SizedBox(width: 40, height: 44),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.binding.transientCallbackCount, 0);
+      await tester.pumpWidget(const SizedBox());
+      expect(tester.binding.transientCallbackCount, 0, reason: '$union');
+    }
+  });
+
   testWidgets('a container lays out in a baseline row under an intrinsic '
       'height, with a union and while an island leaves', (tester) async {
     Widget row(List<String> ids) => _app(

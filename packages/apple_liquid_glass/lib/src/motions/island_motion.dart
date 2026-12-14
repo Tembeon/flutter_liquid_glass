@@ -652,7 +652,9 @@ final class GlassIslandMotion({
   super.clock,
 }) extends Motion {
   /// Creates the motion of an island of [shape], fully present.
-  this;
+  this {
+    own(_presence);
+  }
 
   /// The outline of the glass.
   LiquidShape get shape => _shape;
@@ -687,8 +689,11 @@ final class GlassIslandMotion({
     return _grown.valueAt(t);
   }
 
-  late final MotionValue<double> _presence = own(
-    MotionValue<double>(1, converter: MotionConverter.opacity),
+  // Owned as the motion is made: a read (a leave asking for its momentum as
+  // the tree comes down) never adds a part.
+  final MotionValue<double> _presence = MotionValue<double>(
+    1,
+    converter: MotionConverter.opacity,
   );
 
   // How a materializing body grows, or null for a body that only fades.

@@ -109,16 +109,17 @@ class const LayoutItemScope({
     );
     if (scope == null) return () {};
     final element = context as Element;
+    // The holder may be deactivated by the time it lets go, when it may no
+    // longer look up its ancestors; deactivating let go of its hold already.
+    final scopeElement = context
+        .getElementForInheritedWidgetOfExactType<LayoutItemScope>()!;
     final hold = Object();
     _holds[element] = hold;
     return () {
       if (!identical(_holds[element], hold)) return;
       _holds[element] = null;
-      if (!element.mounted) return;
-      final scope = element
-          .getElementForInheritedWidgetOfExactType<LayoutItemScope>()
-          ?.widget;
-      if (scope is LayoutItemScope) {
+      if (!scopeElement.mounted) return;
+      if (scopeElement.widget case final LayoutItemScope scope) {
         scope.entry.holdLeave(element, holds: false);
       }
     };
