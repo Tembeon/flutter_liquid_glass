@@ -110,7 +110,6 @@ void main() {
     }, skip: skipProperGlassTests);
 
     testWidgets('draws the glass inside it, over the backdrop', (tester) async {
-      if (!ui.ImageFilter.isShaderFilterSupported) return;
       await tester.runAsync(precacheLiquidGlass);
       await _screen(tester, _page(foreign: _glass()));
       final report = await expectGlassBudget(tester, backdropReads: 1);
