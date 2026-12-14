@@ -28,6 +28,28 @@ void main() {
     expect(m.rect.target, to);
   });
 
+  test("a tracking retarget moves every axis on its spring's tracking "
+      'spring, as a tracking MotionValue<Rect> does', () {
+    const follow = Spring.response(
+      0.2,
+      tracking: Spring.response(0.08, dampingRatio: 0.85),
+    );
+    final m = _Frame(const RectAnimation.all(follow));
+    final twin = MotionValue<Rect>(Rect.zero, spring: follow);
+    const to = Rect.fromLTWH(20, 40, 100, 60);
+    m.rect.retarget(0, to, tracking: true);
+    twin.retarget(0, to, tracking: true);
+    final a = m.rect.valueAt(0.05);
+    final b = twin.valueAt(0.05);
+    expect(a.left, moreOrLessEquals(b.left, epsilon: 1e-9));
+    expect(a.top, moreOrLessEquals(b.top, epsilon: 1e-9));
+    expect(a.width, moreOrLessEquals(b.width, epsilon: 1e-9));
+    expect(a.height, moreOrLessEquals(b.height, epsilon: 1e-9));
+    final plain = _Frame(const RectAnimation.all(follow));
+    plain.rect.retarget(0, to);
+    expect(plain.rect.valueAt(0.05).width, lessThan(a.width - 1));
+  });
+
   test("under its motion's Reduce Motion every axis moves on its "
       "spring's reduced form", () {
     const reduced = Spring.response(0.15);

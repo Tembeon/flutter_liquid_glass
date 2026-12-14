@@ -152,12 +152,15 @@ final class MotionRect(
   /// animation of its own asserts that [animation] is given.
   ///
   /// A [TimingCurve] moves it as a UIView animation of a duration moves a
-  /// layer's frame, stacking on the curves it already runs.
+  /// layer's frame, stacking on the curves it already runs. With [tracking],
+  /// an axis on a [Spring] moves on its [Spring.trackingSpring], as
+  /// [MotionValue.retarget] moves a value that follows a finger.
   void retarget(
     double t,
     Rect to, {
     RectAnimation? animation,
     double delay = 0,
+    bool tracking = false,
   }) {
     assert(
       animation != null || this.animation != null,
@@ -165,25 +168,25 @@ final class MotionRect(
       'own: pass one, or give the rect one when it is made.',
     );
     final a = (animation ?? this.animation)!;
-    _center.animate(
-      t,
-      to.center,
-      animation: _stacked(a.center),
-      delay: delay,
-    );
-    _width.animate(
-      t,
-      to.width,
-      animation: _stacked(a.width),
-      delay: delay,
-    );
-    _height.animate(
-      t,
-      to.height,
-      animation: _stacked(a.height),
-      delay: delay,
-    );
+    _move(_center, t, to.center, a.center, delay, tracking: tracking);
+    _move(_width, t, to.width, a.width, delay, tracking: tracking);
+    _move(_height, t, to.height, a.height, delay, tracking: tracking);
     changed();
+  }
+
+  static void _move<T extends Object>(
+    MotionValue<T> value,
+    double t,
+    T to,
+    MotionAnimation animation,
+    double delay, {
+    required bool tracking,
+  }) {
+    if (tracking && animation is Spring) {
+      value.retarget(t, to, spring: animation, tracking: true, delay: delay);
+    } else {
+      value.animate(t, to, animation: _stacked(animation), delay: delay);
+    }
   }
 
   static MotionAnimation _stacked(MotionAnimation animation) =>
