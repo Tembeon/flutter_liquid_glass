@@ -283,7 +283,7 @@ void main() {
     final open = seen[0]!;
     expect(open.open, 1);
     const sidebar = GlassTabLayout.defaultSidebarWidth;
-    expect(open.openWidth, sidebar.minimum - sidebar.preferred + 244);
+    expect(open.openWidth, sidebar.minimum - sidebar.preferred! + 244);
 
     Rect rect(int? index) => tester.getRect(find.byKey(ValueKey('row $index')));
     const rowsTop = _top + 63 + 40;

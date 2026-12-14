@@ -181,7 +181,8 @@ export 'src/widgets/navigation/split_view.dart'
         GlassSplitViewColumn,
         GlassSplitViewController,
         GlassSplitViewState,
-        GlassToggleSidebarIntent;
+        GlassToggleSidebarIntent,
+        GlassWidthRange;
 export 'src/widgets/navigation/tab_bar.dart'
     show
         GlassTabAccessoryPlacement,
@@ -200,8 +201,7 @@ export 'src/widgets/navigation/tab_layout.dart'
         GlassTabLayoutState,
         GlassTabListMode,
         GlassTabPlacement,
-        GlassTabSidebarPanel,
-        GlassWidthRange;
+        GlassTabSidebarPanel;
 export 'src/widgets/navigation/tab_scaffold.dart'
     show
         GlassSelectTabIntent,

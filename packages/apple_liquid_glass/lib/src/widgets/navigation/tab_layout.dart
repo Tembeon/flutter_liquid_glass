@@ -4,46 +4,6 @@ import 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-/// A width a hand drags between [minimum] and [maximum], [preferred] until
-/// it does.
-///
-/// See also:
-///
-///  * [GlassTabLayout.sidebarWidth] and [GlassTabLayout.listWidth], the widths
-///    given as ranges.
-@immutable
-final class const GlassWidthRange({
-  /// The narrowest a hand makes it.
-  required final double minimum,
-
-  /// The width until a hand gives it another.
-  required final double preferred,
-
-  /// The widest a hand makes it.
-  required final double maximum,
-}) {
-  /// Creates a range from [minimum] to [maximum] that starts at
-  /// [preferred].
-  this
-    : assert(
-        minimum <= preferred && preferred <= maximum,
-        'a preferred width within the range',
-      );
-
-  @override
-  bool operator ==(Object other) =>
-      other is GlassWidthRange &&
-      other.minimum == minimum &&
-      other.preferred == preferred &&
-      other.maximum == maximum;
-
-  @override
-  int get hashCode => Object.hash(minimum, preferred, maximum);
-
-  @override
-  String toString() => 'GlassWidthRange($minimum, $preferred, $maximum)';
-}
-
 /// Where a [GlassTabScaffold] puts its tabs.
 enum GlassTabPlacement() {
   /// A tab bar floating over the bottom of the content, each tab one stack
@@ -427,7 +387,7 @@ final class const _DesktopTabLayoutPolicy({
     }
     final listFrom =
         listBesideFrom ??
-        sidebarWidth.preferred +
+        sidebarWidth.preferredIn(size.width) +
             listWidth.minimum +
             GlassSplitView.defaultMinimumSecondaryWidth;
     return GlassTabLayout.sidebar(

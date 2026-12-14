@@ -28,6 +28,27 @@ const _hidden = GlassTabListMode.hidden;
 const _beside = GlassTabListMode.beside;
 
 void main() {
+  test('a fraction range starts at its share of the width, within its '
+      'limits', () {
+    const range = GlassWidthRange.fraction(0.5, minimum: 220, maximum: 400);
+    expect(range.preferredIn(1180), 400);
+    expect(range.preferredIn(600), 300);
+    expect(range.preferredIn(300), 220);
+    expect(range.preferred, isNull);
+    expect(
+      range,
+      isNot(const GlassWidthRange(minimum: 220, preferred: 400, maximum: 400)),
+    );
+    expect(
+      const GlassWidthRange(
+        minimum: 200,
+        preferred: 280,
+        maximum: 400,
+      ).preferredIn(1180),
+      280,
+    );
+  });
+
   test('automatic follows the table of devices and windows', () {
     const policy = GlassTabLayoutPolicy.automatic();
     final cases = <(String, GlassEnvironment, Size, _Row)>[

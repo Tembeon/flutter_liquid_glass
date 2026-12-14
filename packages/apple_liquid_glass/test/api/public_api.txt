@@ -6907,14 +6907,21 @@ final class GlassWheelSelectionDetails
   })
   final ValueListenable<Set<WidgetState>> statesListenable
 final class GlassWidthRange
+  const GlassWidthRange.fraction(
+    double fraction, {
+    required double minimum,
+    required double maximum,
+  })
   const GlassWidthRange({
     required double minimum,
     required double preferred,
     required double maximum,
   })
+  final double? fraction
   final double maximum
   final double minimum
-  final double preferred
+  final double? preferred
+  double preferredIn(double width)
   overrides: ==, hashCode, toString
 final class GlassWindowControls
   const GlassWindowControls({double? left, double? right, double? lineCenter})

@@ -1010,10 +1010,11 @@ class _GlassTabScaffoldState()
                 2 * margin,
           );
     final minWidth = math.min(range.minimum, maxWidth);
-    final width = (controller.sidebarWidth ?? range.preferred).clamp(
-      minWidth,
-      maxWidth,
-    );
+    final width = (controller.sidebarWidth ?? range.preferredIn(size.width))
+        .clamp(
+          minWidth,
+          maxWidth,
+        );
     final content = tabs(
       layout: layout,
       inset: !shown
