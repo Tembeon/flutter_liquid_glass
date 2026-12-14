@@ -822,13 +822,20 @@ void galleryTests({bool onDevice = false}) {
         for (final entry in tester.hitTestOnBinding(at).path.take(6))
           entry.target.runtimeType,
       ].join(', ');
+      final held = Stopwatch()..start();
       final finger = await tester.startGesture(at);
-      await _frames(tester, 20);
+      final widths = <String>[];
+      for (var i = 0; i < 20; i++) {
+        await _frames(tester, 1);
+        widths.add(controller.bodyRect()!.width.toStringAsFixed(1));
+      }
       final body = controller.bodyRect()!;
       final why =
           'the pad at $at did not lift the island; its scroll view '
           '${scrolling ? 'still moved' : 'rested'} at ${scroll.pixels} when '
-          'the finger came down on $under';
+          'the finger came down on $under, and over the '
+          '${held.elapsedMilliseconds} ms of 20 frames its body was '
+          '${widths.join(', ')} wide';
       expect(body.width, greaterThan(box.width), reason: why);
       expect(body.height, greaterThan(box.height), reason: why);
       await finger.up();
