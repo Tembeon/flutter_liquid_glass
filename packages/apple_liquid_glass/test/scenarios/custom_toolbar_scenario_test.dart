@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../motion/support/onset.dart' show pumpedSeconds;
 import 'scenario_support.dart';
 
 /// A capsule of the toolbar: its name is its union, its items its islands.
@@ -149,7 +150,11 @@ void main() {
       if (shown == 0 && paintsContent(tester, 'edit')) shown = i + 1;
     }
     expect(swell, greaterThan(1.01));
-    expect(shown * 0.016, greaterThan(0.1), reason: 'the stagger holds it');
+    expect(
+      pumpedSeconds(shown),
+      greaterThan(0.1),
+      reason: 'the stagger holds it',
+    );
     await tester.pumpAndSettle();
     expect(_trailing(tester).$1.width, moreOrLessEquals(3 * _itemWidth));
     expect(contentOf(tester, 'edit').left, moreOrLessEquals(before.right));

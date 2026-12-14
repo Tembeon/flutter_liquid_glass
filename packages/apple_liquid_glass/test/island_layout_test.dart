@@ -7,7 +7,7 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'motion/support/onset.dart' show springProgress;
+import 'motion/support/onset.dart' show pumpedSeconds, springProgress;
 import 'scenarios/scenario_support.dart';
 import 'support/islands.dart';
 
@@ -104,7 +104,7 @@ void main() {
       expect(_drawnOf(tester, 'cdef'), before, reason: '$slides, $spring');
       for (var i = 1; i <= 12; i++) {
         await tester.pump(glassPumpStep);
-        final p = springProgress(spring, i * 0.016);
+        final p = springProgress(spring, pumpedSeconds(i));
         final drawn = _drawnOf(tester, 'cdef');
         expect(
           drawn.left,
@@ -146,7 +146,7 @@ void main() {
     await tester.pump();
     final after = _boxOf(tester, 'cdef');
     await tester.pumpMotionFrames(6);
-    final p = springProgress(toolbar.spring, 6 * 0.016);
+    final p = springProgress(toolbar.spring, pumpedSeconds(6));
     expect(
       _drawnOf(tester, 'cdef').left,
       moreOrLessEquals(
@@ -378,7 +378,7 @@ void main() {
       frames++;
       expect(frames, lessThan(300));
     }
-    expect(frames * 0.016, greaterThan(0.8));
+    expect(pumpedSeconds(frames), greaterThan(0.8));
     expect(last, lessThan(0.02));
   });
 

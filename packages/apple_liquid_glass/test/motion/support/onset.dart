@@ -1,8 +1,8 @@
 /// The fits the replays read recordings with: when a recorded response
 /// starts after its call or touch ([lensLiftStart], [pressOnsets],
 /// [releaseOnset], [bestStart]), the step responses they fit
-/// ([criticalStep], [springProgress]) and the error measures ([median],
-/// [rms]).
+/// ([criticalStep], [springProgress]), the time pumped frames span
+/// ([pumpedSeconds]) and the error measures ([median], [rms]).
 ///
 /// A touch row's `t` is the touch's own time stamp (UITouch.timestamp,
 /// CLOCK_UPTIME_RAW) and a frame row's `t` is the display link's time
@@ -22,6 +22,8 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/lens_motion.dart';
 import 'package:apple_liquid_glass/src/motions/lens_tuning.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart'
+    show glassPumpStep;
 import 'package:flutter/physics.dart';
 
 import 'trace.dart';
@@ -240,6 +242,10 @@ double criticalStep(double response, double t) {
 /// start.
 double springProgress(Spring spring, double t) =>
     (MotionValue<double>(0)..retarget(0, 1, spring: spring)).valueAt(t);
+
+/// The seconds [frames] pumps of the kit's [glassPumpStep] span.
+double pumpedSeconds(num frames) =>
+    frames * glassPumpStep.inMicroseconds / Duration.microsecondsPerSecond;
 
 /// Seconds the segmented lens's travel step response needs to reach
 /// [progress].

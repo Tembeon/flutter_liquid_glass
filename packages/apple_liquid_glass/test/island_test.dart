@@ -15,6 +15,7 @@ import 'package:liquid_glass_renderer/src/rendering/liquid_glass.dart'
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_blend_group.dart'
     show RenderLiquidGlassBlendGroup;
 
+import 'motion/support/onset.dart' show pumpedSeconds;
 import 'scenarios/scenario_support.dart';
 
 // Before Flutter 3.48 a proxy box whose child has no baseline asserts as it
@@ -349,7 +350,7 @@ void main() {
       if (spring == null) {
         expect(hold, greaterThan(0.1));
         expect(_frameOf(tester, 'cdef').opacity, lessThan(0.01));
-        await tester.pumpMotionFrames((hold / 0.016).ceil() - 6 + 8);
+        await tester.pumpMotionFrames((hold / pumpedSeconds(1)).ceil() - 6 + 8);
         expect(_frameOf(tester, 'cdef').opacity, greaterThan(0.05));
       } else {
         expect(_frameOf(tester, 'cdef').opacity, greaterThan(0.05));
@@ -1081,7 +1082,7 @@ void main() {
       expect(frame.blur, 0);
       expect(
         frame.opacity,
-        moreOrLessEquals(reduced.valueAt(i * 0.016), epsilon: 1e-3),
+        moreOrLessEquals(reduced.valueAt(pumpedSeconds(i)), epsilon: 1e-3),
         reason: 'frame $i',
       );
     }
@@ -1095,7 +1096,7 @@ void main() {
       ].reduce(math.max);
       expect(
         leaving,
-        moreOrLessEquals(1 - reduced.valueAt(i * 0.016), epsilon: 1e-3),
+        moreOrLessEquals(1 - reduced.valueAt(pumpedSeconds(i)), epsilon: 1e-3),
         reason: 'leaving, frame $i',
       );
     }

@@ -15,7 +15,7 @@ import 'package:liquid_glass_renderer/src/rendering/liquid_glass.dart'
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_blend_group.dart'
     show RenderLiquidGlassBlendGroup;
 
-import 'motion/support/onset.dart' show springProgress;
+import 'motion/support/onset.dart' show pumpedSeconds, springProgress;
 import 'scenarios/scenario_support.dart';
 
 const double _item = 44;
@@ -468,7 +468,7 @@ void main() {
       final left = a.rect!.center.dx - a.rect!.width * a.scaleX / 2;
       if (left > pushed) pushed = left;
       if (shownAt.isNaN && b.opacity > 0.01) {
-        shownAt = i * 0.016;
+        shownAt = pumpedSeconds(i);
         blurred = _drawnContent(tester, 'y').$2;
       }
     }
@@ -912,7 +912,7 @@ void main() {
     final spring = GlassContainerVariant.standard.spring;
     for (var i = 1; i <= 12; i++) {
       await tester.pump(glassPumpStep);
-      final p = springProgress(spring, i * 0.016).clamp(0.0, 1.0);
+      final p = springProgress(spring, pumpedSeconds(i)).clamp(0.0, 1.0);
       final expected = Color.lerp(_blue, _red, p)!;
       final tint = _unions(tester).single.tint!;
       expect(tint.r, moreOrLessEquals(expected.r, epsilon: 1e-6), reason: '$i');

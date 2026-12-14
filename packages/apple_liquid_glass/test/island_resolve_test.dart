@@ -5,6 +5,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'motion/support/onset.dart' show pumpedSeconds;
+
 final class const _Island(
   final String id,
   final Rect rect, {
@@ -689,7 +691,7 @@ void main() {
     await tester.pumpMotionFrames(11);
     final before = _drawn(tester, 'b').center;
     await tester.pump(glassPumpStep);
-    final twoFrames = (_drawn(tester, 'b').center - before) / 0.016;
+    final twoFrames = (_drawn(tester, 'b').center - before) / pumpedSeconds(1);
     final flight = _flightOf(tester, 'b').center;
     final apart = (twoFrames - flight).distance;
     expect(apart, greaterThan(5), reason: 'the case tells the two apart');
