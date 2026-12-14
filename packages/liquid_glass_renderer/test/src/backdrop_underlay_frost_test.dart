@@ -26,7 +26,7 @@ void main() {
     (tester) async {
       debugGlassPolicy = const PlanPolicy(shaderBlurs: false);
       final difference = await underlayParity(tester, frost: 8);
-      final copy = underlayGlass(tester).debugImageCopy!.image;
+      final copy = glassLayerOf(tester).debugImageCopy!.image;
       // The whole 260 x 200 view, at half size.
       expect((copy.width, copy.height), (130, 100));
       expect(difference, lessThanOrEqualTo(4));
@@ -52,7 +52,7 @@ void main() {
       (tester) async {
         copyIntoImages();
         final difference = await underlayParity(tester, frost: frost);
-        final held = underlayGlass(tester).debugImageCopy!;
+        final held = glassLayerOf(tester).debugImageCopy!;
         expect(held.place.share, share);
         expect(held.place.levels, isNotNull);
         expect(difference, lessThanOrEqualTo(near));

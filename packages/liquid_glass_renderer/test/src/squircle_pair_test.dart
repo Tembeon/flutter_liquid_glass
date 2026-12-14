@@ -212,10 +212,7 @@ void main() {
       ),
     );
     await tester.pump();
-    final layer = tester.allRenderObjects
-        .whereType<RenderLiquidGlassLayer>()
-        .toSet()
-        .single;
+    final layer = glassLayerOf(tester);
     final image = layer.debugPageImage!;
     final atlas = (await tester.runAsync(
       () => AtlasTexels.read(image, layer.debugAtlasPlace),

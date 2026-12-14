@@ -8,7 +8,6 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
-import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -120,9 +119,7 @@ void runVisibilityFrameTests(TestWidgetsFlutterBinding testBinding) {
           await tester.pumpWidget(buildScene(fresh: false));
           await tester.pumpAndSettle();
           final before = await capture();
-          final layer = tester.allRenderObjects
-              .whereType<RenderLiquidGlassLayer>()
-              .last;
+          final layer = glassLayerOf(tester);
           final renderer = layer.gpuGeometryRenderer;
           final renderCount = renderer.debugRenderCount;
           // Verify retained resource identity, not just submission counts.
@@ -223,9 +220,7 @@ void runVisibilityFrameTests(TestWidgetsFlutterBinding testBinding) {
         await tester.pump();
         await tester.pump();
 
-        final layer = tester.allRenderObjects
-            .whereType<RenderLiquidGlassLayer>()
-            .last;
+        final layer = glassLayerOf(tester);
         if (!initiallyHidden) {
           visibility.value = 0;
           await tester.pump();

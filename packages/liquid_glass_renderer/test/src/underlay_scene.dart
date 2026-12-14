@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
-import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,28 +18,7 @@ Widget underlayScene({double shift = 0, double frost = 0, double scale = 1}) =>
         key: _key,
         child: Stack(
           children: [
-            Positioned.fill(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: const [
-                      Color(0xFF1E3A8A),
-                      Color(0xFFF59E0B),
-                      Color(0xFF10B981),
-                    ],
-                    begin: Alignment(-1 + shift, -1),
-                    end: Alignment.bottomRight,
-                    tileMode: TileMode.mirror,
-                  ),
-                ),
-                child: const Center(
-                  child: Text(
-                    'Page under the glass',
-                    style: TextStyle(color: Color(0xFFFFFFFF), fontSize: 22),
-                  ),
-                ),
-              ),
-            ),
+            Positioned.fill(child: underlayPage(shift: shift)),
             Positioned.fromRect(
               rect: const Rect.fromLTWH(30, 40, 200, 110),
               child: Transform.scale(
@@ -65,10 +43,7 @@ Widget underlayScene({double shift = 0, double frost = 0, double scale = 1}) =>
     );
 
 /// The one glass layer of the scene.
-RenderLiquidGlassLayer underlayGlass(WidgetTester tester) =>
-    tester.allRenderObjects.whereType<RenderLiquidGlassLayer>().toSet().single;
 
-/// The scene's pixels.
 /// Renders the scene reading its backdrop, then over a copy, and returns
 /// the largest channel difference.
 Future<int> underlayParity(
@@ -76,9 +51,7 @@ Future<int> underlayParity(
   required double frost,
   double scale = 1,
 }) async {
-  tester.view.physicalSize = const Size(260, 200);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
+  useView(tester, const Size(260, 200));
   // flutter_tester renders only a process's first backdrop filter reliably,
   // so the reference reads the backdrop first.
   debugLiquidGlassReadsCopies = false;
@@ -87,7 +60,7 @@ Future<int> underlayParity(
   debugLiquidGlassReadsCopies = true;
   await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(underlayScene(frost: frost, scale: scale));
-  expect(underlayGlass(tester).debugDrewOverCopy, isTrue);
+  expect(glassLayerOf(tester).debugDrewOverCopy, isTrue);
   return largestDifference(
     reading,
     await boundaryPixels(tester, find.byKey(_key)),

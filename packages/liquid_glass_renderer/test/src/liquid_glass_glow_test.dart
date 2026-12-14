@@ -6,7 +6,6 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass.dart';
-import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -231,10 +230,7 @@ void main() {
     );
     await tester.pump();
     final before = await boundaryPixels(tester, find.byKey(_key));
-    final layer = tester.allRenderObjects
-        .whereType<RenderLiquidGlassLayer>()
-        .toSet()
-        .single;
+    final layer = glassLayerOf(tester);
     final shape = tester.allRenderObjects.whereType<RenderLiquidGlass>().single;
     expect(layer.link.lit, [shape]);
 
@@ -295,10 +291,7 @@ void main() {
       (left, ValueNotifier(_frame(_glow))),
       (right, ValueNotifier(_frame(null, visibility: 0.5))),
     ]);
-    final layer = tester.allRenderObjects
-        .whereType<RenderLiquidGlassLayer>()
-        .toSet()
-        .single;
+    final layer = glassLayerOf(tester);
     expect(layer.debugUsesShapeAppearances, isTrue);
 
     final spot = left.topLeft + _glow.center;

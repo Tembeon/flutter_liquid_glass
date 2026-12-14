@@ -6,7 +6,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/composer/glass_plan_site.dart';
-import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 
 import 'shared.dart';
 
@@ -91,9 +90,6 @@ Widget _scene(int shapes, ValueNotifier<int> frame) => Directionality(
   ),
 );
 
-RenderLiquidGlassLayer _glass(WidgetTester tester) =>
-    tester.allRenderObjects.whereType<RenderLiquidGlassLayer>().toSet().single;
-
 void main() {
   testWidgets('glass over a held image paints the same rect as its shapes '
       'come and go', (tester) async {
@@ -113,18 +109,18 @@ void main() {
     for (var i = 0; i < 30; i++) {
       await next();
     }
-    final held = _glass(tester).debugImageCopy;
-    final rect = _glass(tester).debugImageRect;
+    final held = glassLayerOf(tester).debugImageCopy;
+    final rect = glassLayerOf(tester).debugImageRect;
     expect(held, isNotNull);
     expect(rect, isNotNull);
     await tester.pumpWidget(_scene(3, frame));
     var compared = 0;
     for (var i = 0; i < 10; i++) {
       await next();
-      if (!identical(_glass(tester).debugImageCopy?.image, held!.image)) {
+      if (!identical(glassLayerOf(tester).debugImageCopy?.image, held!.image)) {
         continue;
       }
-      expect(_glass(tester).debugImageRect, rect);
+      expect(glassLayerOf(tester).debugImageRect, rect);
       compared++;
     }
     expect(compared, greaterThan(0));

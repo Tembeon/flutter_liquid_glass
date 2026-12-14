@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
-import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,9 +29,6 @@ const _glass = RawGlass(
   shape: LiquidRoundedSuperellipse(radius: 20),
   child: SizedBox(width: 100, height: 60),
 );
-
-RenderLiquidGlassLayer _glassOf(WidgetTester tester) =>
-    tester.allRenderObjects.whereType<RenderLiquidGlassLayer>().toSet().single;
 
 void main() {
   testWidgets('glass over a solid backdrop paints a shape scaling under its '
@@ -65,7 +61,7 @@ void main() {
       ),
     );
     await tester.pump();
-    final glass = _glassOf(tester);
+    final glass = glassLayerOf(tester);
     for (var i = 1; i <= 8; i++) {
       GlassWork.lateMarks = 0;
       final painted = glass.debugPaintCount;
@@ -110,7 +106,7 @@ void main() {
       ),
     );
     await tester.pump();
-    final glass = _glassOf(tester);
+    final glass = glassLayerOf(tester);
     final painted = glass.debugPaintCount;
     GlassWork.marks = 0;
     color.value = const Color(0xFF406080);

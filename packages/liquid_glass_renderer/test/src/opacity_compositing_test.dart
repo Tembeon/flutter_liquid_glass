@@ -10,7 +10,6 @@ import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/fake_glass_color.dart';
-import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
 import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
@@ -174,9 +173,7 @@ void runOpacityTests(SubmittedSceneCapture binding) {
         }
 
         final full = await capture(1);
-        final renderer = kind == 'real'
-            ? tester.allRenderObjects.whereType<RenderLiquidGlassLayer>().last
-            : null;
+        final renderer = kind == 'real' ? glassLayerOf(tester) : null;
         final geometryCount = renderer?.gpuGeometryRenderer.debugRenderCount;
         final almost = await capture(254 / 255);
         final half = await capture(0.5);
