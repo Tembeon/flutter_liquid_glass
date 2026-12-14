@@ -3,6 +3,7 @@ import 'package:apple_liquid_glass/kinesis/input.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/foundation/edit_menu.dart';
 import 'package:apple_liquid_glass/src/raw/selection_handles.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
 import 'package:flutter/foundation.dart';
@@ -380,8 +381,8 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
       contextMenuBuilder: !overlay
           ? null
           : contextMenuBuilder ??
-                (SystemContextMenu.isSupported(context)
-                    ? (context, state) => SystemContextMenu.editableText(
+                (PlatformEditMenu.isSupported(context)
+                    ? (context, state) => PlatformEditMenu.editableText(
                         editableTextState: state,
                       )
                     : null),

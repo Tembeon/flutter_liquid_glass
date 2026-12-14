@@ -29,6 +29,8 @@ dependencies:
   flutter:
     sdk: flutter
   hooks: ^2.2.0
+  jni: ^1.2.1
+  jni_flutter: ^1.1.0
   liquid_glass_renderer: ^1.0.0-dev.3
   meta: ^1.16.0
   objective_c: ^9.6.4
@@ -44,6 +46,7 @@ dev_dependencies:
     sdk: flutter
   glass_style_generator:
     path: ../../tool/glass_style_generator
+  jnigen: ^1.1.1
   layer_rules:
     path: ../../tool/layer_rules
   leak_tracker_flutter_testing: ^3.0.10

@@ -31,6 +31,8 @@ const _beyondFlutter = [
   'package:ffi/',
   'package:code_assets/',
   'package:hooks/',
+  'package:jni/',
+  'package:jni_flutter/',
 ];
 
 const _kinesis = {
@@ -113,6 +115,8 @@ final _rules = LayerRules(
     'liquid_glass_renderer',
     'objective_c',
     'ffi',
+    'jni',
+    'jni_flutter',
   },
   forbidden: const {
     everyLibrary: [_material, _cupertino],

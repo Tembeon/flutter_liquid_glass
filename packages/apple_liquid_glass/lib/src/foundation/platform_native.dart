@@ -2,6 +2,8 @@ import 'dart:ffi';
 import 'dart:io';
 
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
+import 'package:apple_liquid_glass/src/foundation/edit_menu.dart';
+import 'package:apple_liquid_glass/src/foundation/edit_menu_android.dart';
 import 'package:apple_liquid_glass/src/foundation/environment.dart';
 import 'package:apple_liquid_glass/src/foundation/keyboard.dart';
 import 'package:apple_liquid_glass/src/foundation/platform.dart';
@@ -99,6 +101,16 @@ GlassPlatformReader createGlassPlatformReader() {
     return const GlassPlatformReader(settings: GlassWindowsSettingsReader());
   }
   return GlassPlatformReader.none;
+}
+
+/// The edit menu of the platform the app runs on where Flutter shows none of
+/// the platform's own: Android's floating text toolbar.
+SystemEditMenu createSystemEditMenu() {
+  if (Platform.environment.containsKey('FLUTTER_TEST')) {
+    return SystemEditMenu.none;
+  }
+  if (Platform.isAndroid) return AndroidEditMenu();
+  return SystemEditMenu.none;
 }
 
 // Flutter runs Dart on the main thread, which UIKit and AppKit require; an

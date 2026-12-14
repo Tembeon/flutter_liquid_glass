@@ -14,7 +14,9 @@ This is a Flutter monorepo for implementing liquid glass/frosted glass effects i
   renderer draws fake glass where full glass is unavailable. Its `GlassPlatformScope` reads
   UIKit, AppKit and Win32 through FFI (ffigen bindings from `tool/ffigen.dart`, Objective-C in
   `src/` compiled by `hook/build.dart`, Windows' system libraries loaded by name): the window on
-  iOS, and the accessibility settings Flutter does not report on iOS, macOS and Windows.
+  iOS, and the accessibility settings Flutter does not report on iOS, macOS and Windows. Its edit
+  menu is the system's: UIKit's through Flutter's `SystemContextMenu`, Android's floating toolbar
+  through jni (jnigen bindings from `tool/jnigen.dart`, `foundation/edit_menu_android.dart`).
   kinesis, the motion and input engine the widgets build on (springs, one clock, input
   regions, presentations), is its bottom namespace:
   `package:apple_liquid_glass/kinesis.dart` and `kinesis/{motion,input,widgets,presentation,testing}.dart`,
