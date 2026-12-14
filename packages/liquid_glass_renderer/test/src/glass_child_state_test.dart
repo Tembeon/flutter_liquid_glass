@@ -1,12 +1,6 @@
-// Regression tests modeled on a collapsing bottom-bar pill (from ClickUp).
-// Each group guards one behavior:
-//
-//  A. A glass child keeps its state while visibility crosses 1 during a
-//     bouncy animation.
-//  B. A real `LiquidGlassLayer` keeps its child mounted when async Flutter
-//     GPU initialization finishes.
-//  C. The combined collapse scene: child state survives while the pill
-//     overshoots visibility 1.
+// A glass child keeps its State whatever the glass around it does: its
+// visibility going past 1 and to 0, full glass finishing loading, a pill
+// sliding back into a bar with an overshooting visibility.
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
@@ -14,6 +8,8 @@ import 'package:liquid_glass_renderer/src/ios27/ios27_looks.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_shadow.dart';
+import 'package:liquid_glass_renderer/src/rendering/consolidated_fake_glass_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,12 +28,14 @@ void main() {
     child: Center(child: child),
   );
 
-  /// Builds one A-config glass shape with visibility driven either through a
-  /// [LiquidGlassVisibility] above it or an unclamped per-shape appearance.
-  Widget aScene(
-    _AConfig config,
+  /// One glass shape with visibility [v], set through a
+  /// [LiquidGlassVisibility] above it or, [viaAppearance], unclamped in its
+  /// appearance.
+  Widget visibilityScene(
     double v, {
-    bool viaAppearance = false,
+    required bool fake,
+    required bool grouped,
+    required bool viaAppearance,
   }) {
     final appearance = viaAppearance
         ? const GlassAppearance(
@@ -54,15 +52,14 @@ void main() {
     if (!viaAppearance) {
       glass = LiquidGlassVisibility(visibility: v, child: glass);
     }
-    if (config.grouped) {
+    if (grouped) {
       glass = LiquidGlassBlendGroup(child: glass);
     }
-    return framed(RawGlassLayer(fake: config.fake, child: glass));
+    return framed(RawGlassLayer(fake: fake, child: glass));
   }
 
-  /// Mounts [scene] at visibility 1, waits for real layers if needed, then
-  /// steps through [visibilitySteps] and requires that no new probe State is
-  /// created after the baseline.
+  /// Mounts [scene] at visibility 1, then steps through [visibilitySteps]
+  /// and requires that no new probe State is created after the baseline.
   Future<void> driveVisibilitySequence(
     WidgetTester tester,
     Widget Function(double v) scene,
@@ -87,110 +84,97 @@ void main() {
     );
   }
 
-  group('A. state survives visibility changes', () {
-    testWidgets('A1 real layer + blend group + grouped', (tester) async {
-      await driveVisibilitySequence(tester, (v) => aScene(_AConfig.a1, v));
-    }, skip: skipProperGlassTests);
-
-    testWidgets('A1 appearance-driven (unclamped)', (tester) async {
-      await driveVisibilitySequence(
-        tester,
-        (v) => aScene(_AConfig.a1, v, viaAppearance: true),
-      );
-    }, skip: skipProperGlassTests);
-
-    testWidgets('A2 real layer + ungrouped glass', (tester) async {
-      await driveVisibilitySequence(tester, (v) => aScene(_AConfig.a2, v));
-    }, skip: skipProperGlassTests);
-
-    testWidgets('A3 fake layer + blend group + grouped', (tester) async {
-      await driveVisibilitySequence(tester, (v) => aScene(_AConfig.a3, v));
-    });
-
-    testWidgets('A3 appearance-driven (unclamped)', (tester) async {
-      await driveVisibilitySequence(
-        tester,
-        (v) => aScene(_AConfig.a3, v, viaAppearance: true),
-      );
-    });
-
-    testWidgets('A4 fake layer + ungrouped glass', (tester) async {
-      await driveVisibilitySequence(tester, (v) => aScene(_AConfig.a4, v));
-    });
-  });
-
-  group('B. layer GPU-init remount', () {
-    testWidgets(
-      'real layer remounts glass child once GPU is ready',
-      (
-        tester,
-      ) async {
-        await tester.pumpWidget(
-          framed(
-            const RawGlassLayer(
-              child: RawGlass(
-                shape: LiquidRoundedSuperellipse(radius: 20),
-                child: SizedBox(width: 120, height: 44, child: _Probe()),
-              ),
-            ),
-          ),
-        );
-        await tester.pump();
-        await tester.pump();
-        expect(
-          _Probe.created,
-          hasLength(1),
-          reason:
-              'fake->real layer swap must not remount the subtree; '
-              '${_Probe.created.length} probe States created',
-        );
-      },
-      skip: skipProperGlassTests,
-    );
-
-    testWidgets(
-      'real layer remounts a plain child once GPU is ready',
-      (
-        tester,
-      ) async {
-        await tester.pumpWidget(
-          framed(const RawGlassLayer(child: _Probe())),
-        );
-        await tester.pump();
-        await tester.pump();
-        expect(
-          _Probe.created,
-          hasLength(1),
-          reason:
-              'fake->real layer swap must not remount the subtree; '
-              '${_Probe.created.length} probe States created',
-        );
-      },
-      skip: skipProperGlassTests,
-    );
-  });
-
-  group('C. clickup-like collapse scene', () {
-    for (final fake in [false, true]) {
+  for (final fake in [false, true]) {
+    for (final (grouped, viaAppearance) in [
+      (false, false),
+      (true, false),
+      (true, true),
+    ]) {
+      final glass =
+          '${fake ? 'fake' : 'real'} glass'
+          '${grouped ? ' in a blend group' : ''}';
+      final visibility = viaAppearance
+          ? 'the visibility of its appearance'
+          : 'its visibility';
       testWidgets(
-        'C ${fake ? 'fake' : 'real'}: pill collapse keeps state',
+        "$glass keeps its child's state while $visibility goes past 1 and "
+        'to 0',
         (tester) async {
-          await tester.pumpWidget(_CollapseScene(fake: fake, open: false));
-          await tester.pumpAndSettle();
-          await tester.pumpWidget(_CollapseScene(fake: fake, open: true));
-          await tester.pumpAndSettle();
-          _Probe.created.clear();
-          await tester.pumpWidget(_CollapseScene(fake: fake, open: false));
-          for (var frame = 0; frame < 50; frame++) {
-            await tester.pump(const Duration(milliseconds: 16));
-          }
-          expect(_Probe.created, hasLength(1));
+          await driveVisibilitySequence(
+            tester,
+            (v) => visibilityScene(
+              v,
+              fake: fake,
+              grouped: grouped,
+              viaAppearance: viaAppearance,
+            ),
+          );
         },
         skip: !fake && skipProperGlassTests,
       );
     }
-  });
+  }
+
+  for (final (name, child) in [
+    (
+      'a glass child',
+      const RawGlass(
+        shape: LiquidRoundedSuperellipse(radius: 20),
+        child: SizedBox(width: 120, height: 44, child: _Probe()),
+      ),
+    ),
+    ('a plain child', const _Probe()),
+  ]) {
+    testWidgets(
+      'a glass layer keeps the state of $name when full glass finishes '
+      'loading',
+      (tester) async {
+        debugOverrideLiquidGlassSupport(const LiquidGlassSupport.pending());
+        addTearDown(() => debugOverrideLiquidGlassSupport(null));
+        await tester.pumpWidget(framed(RawGlassLayer(child: child)));
+        expect(_drawsFake(tester), isTrue);
+        expect(_drawsReal(tester), isFalse);
+        for (var frame = 0; frame < 4 && !_drawsReal(tester); frame++) {
+          await tester.pump();
+        }
+        expect(_drawsReal(tester), isTrue, reason: 'full glass loaded');
+        expect(
+          _Probe.created,
+          hasLength(1),
+          reason: 'the swap from fake to real glass remounted the child',
+        );
+      },
+      skip: skipProperGlassTests,
+    );
+  }
+
+  for (final fake in [false, true]) {
+    testWidgets(
+      '${fake ? 'fake' : 'real'} glass: a pill sliding back into a bar with '
+      'an overshooting visibility mounts its child once',
+      (tester) async {
+        await tester.pumpWidget(_CollapseScene(fake: fake, open: false));
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(_CollapseScene(fake: fake, open: true));
+        await tester.pumpAndSettle();
+        _Probe.created.clear();
+        await tester.pumpWidget(_CollapseScene(fake: fake, open: false));
+        for (var frame = 0; frame < 50; frame++) {
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+        expect(_Probe.created, hasLength(1));
+      },
+      skip: !fake && skipProperGlassTests,
+    );
+  }
 }
+
+bool _drawsFake(WidgetTester tester) => tester.allRenderObjects
+    .whereType<RenderConsolidatedFakeGlassLayer>()
+    .isNotEmpty;
+
+bool _drawsReal(WidgetTester tester) =>
+    tester.allRenderObjects.whereType<RenderLiquidGlassLayer>().isNotEmpty;
 
 /// Records every [State] created so tests can detect subtree remounts.
 class _Probe extends StatefulWidget {
@@ -213,18 +197,6 @@ class _ProbeState extends State<_Probe> {
   Widget build(BuildContext context) => const Text('probe');
 }
 
-enum _AConfig {
-  a1(grouped: true, fake: false),
-  a2(grouped: false, fake: false),
-  a3(grouped: true, fake: true),
-  a4(grouped: false, fake: true);
-
-  const _AConfig({required this.grouped, required this.fake});
-
-  final bool grouped;
-  final bool fake;
-}
-
 const _toolbarAppearance = GlassAppearance(
   colorModel: Ios27RegularLook(
     brightness: Brightness.light,
@@ -235,8 +207,8 @@ const _pillShadows = [
   ShapeShadow(color: Color(0x1A000000), blurRadius: 30),
 ];
 
-/// Approximation of the ClickUp bottom bar: an expanding grouped container
-/// and a "brain pill" that slides in/out through an [AnimatedSwitcher] while
+/// A bottom bar: an expanding grouped container and a pill that slides in
+/// and out through an [AnimatedSwitcher] while
 /// its glass visibility follows the (overshooting) switch animation.
 class _CollapseScene extends StatefulWidget {
   const _CollapseScene({required this.fake, required this.open});
