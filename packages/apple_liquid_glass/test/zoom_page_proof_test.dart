@@ -2,11 +2,12 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
     show zoomSourceOf;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
+
+import 'kinesis/fixtures/work_meter.dart';
 
 // The page zoom's proof: what a frame of it costs against a slide's, what it
 // leaves at rest, and what it draws of its source.
@@ -47,19 +48,6 @@ Widget _app(
   ),
 );
 
-void _phone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  addTearDown(tester.view.reset);
-}
-
-Future<void> _frames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 // A page with no glass of its own.
 Route<void> _plain(MotionSource? link) => GlassPageRoute<void>(
   source: link,
@@ -83,34 +71,6 @@ Route<void> _barred(MotionSource? link) => GlassPageRoute<void>(
     child: SizedBox.expand(),
   ),
 );
-
-// The widgets built and the render objects laid out in [frames].
-Future<(List<String>, List<String>)> _work(
-  WidgetTester tester,
-  Future<void> Function() frames,
-) async {
-  final built = <String>[];
-  final laid = <String>[];
-  debugOnRebuildDirtyWidget = (element, builtOnce) {
-    if (builtOnce) built.add('${element.widget.runtimeType}');
-  };
-  debugProfileLayoutsEnabled = true;
-  FlutterTimeline.debugCollectionEnabled = true;
-  FlutterTimeline.debugReset();
-  try {
-    await frames();
-    laid.addAll(
-      FlutterTimeline.debugCollect().timedBlocks
-          .map((block) => block.name)
-          .where((name) => name.contains('Render')),
-    );
-  } finally {
-    FlutterTimeline.debugCollectionEnabled = false;
-    debugProfileLayoutsEnabled = false;
-    debugOnRebuildDirtyWidget = null;
-  }
-  return (built, laid);
-}
 
 // The worst frame of each count the composer reports while it listens.
 final class _Worst() {
@@ -144,7 +104,7 @@ Future<_Worst> _cost(
   Route<void> Function(MotionSource? link) route, {
   required bool zoom,
 }) async {
-  _phone(tester);
+  GlassTestWindows.iPhone.apply(tester);
   debugLiquidGlassReadsCopies = true;
   final navigator = GlobalKey<NavigatorState>();
   final link = MotionSource();
@@ -155,9 +115,9 @@ Future<_Worst> _cost(
   final worst = _Worst()..listen();
   try {
     navigator.currentState!.push(route(zoom ? link : null));
-    await _frames(tester, 100);
+    await tester.pumpMotionFrames(100);
     navigator.currentState!.pop();
-    await _frames(tester, 100);
+    await tester.pumpMotionFrames(100);
   } finally {
     worst.stop();
   }
@@ -207,52 +167,49 @@ int _labelled(WidgetTester tester, String label) {
 void main() {
   testWidgets('a frame of the zoom builds no widget and lays nothing out: '
       'its push, a finger dragging it and its pop', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     await tester.pumpWidget(_app(navigator, link));
     navigator.currentState!.push(_plain(link));
     await tester.pump();
-    await _frames(tester, 2);
+    await tester.pumpMotionFrames(2);
     final before = tester.getRect(find.byKey(_page));
-    final (pushBuilt, pushLaid) = await _work(
-      tester,
-      () => _frames(tester, 16),
-    );
+    final push = await WorkMeter.watch(() => tester.pumpMotionFrames(16));
     expect(tester.getRect(find.byKey(_page)), isNot(before));
-    expect(pushBuilt, isEmpty, reason: 'the push builds nothing');
-    expect(pushLaid, isEmpty, reason: 'the push lays nothing out');
-    await _frames(tester, 90);
+    expect(push.rebuilt, isEmpty, reason: 'the push builds nothing');
+    expect(push.laidOut, isEmpty, reason: 'the push lays nothing out');
+    await tester.settleMotion();
 
     final gesture = await tester.startGesture(const Offset(200, 400));
     await gesture.moveBy(const Offset(0, 12));
-    await _frames(tester, 2);
-    final (dragBuilt, dragLaid) = await _work(tester, () async {
+    await tester.pumpMotionFrames(2);
+    final drag = await WorkMeter.watch(() async {
       for (var i = 0; i < 8; i++) {
         await gesture.moveBy(const Offset(0, 8));
         await tester.pump(glassPumpStep);
       }
     });
     expect(tester.getRect(find.byKey(_page)).width, lessThan(402));
-    expect(dragBuilt, isEmpty, reason: 'the drag builds nothing');
-    expect(dragLaid, isEmpty, reason: 'the drag lays nothing out');
+    expect(drag.rebuilt, isEmpty, reason: 'the drag builds nothing');
+    expect(drag.laidOut, isEmpty, reason: 'the drag lays nothing out');
     await tester.pump(const Duration(milliseconds: 300));
     await gesture.up();
-    await _frames(tester, 90);
+    await tester.settleMotion();
 
     navigator.currentState!.pop();
-    await _frames(tester, 2);
-    final (popBuilt, popLaid) = await _work(tester, () => _frames(tester, 10));
-    expect(popBuilt, isEmpty, reason: 'the pop builds nothing');
-    expect(popLaid, isEmpty, reason: 'the pop lays nothing out');
-    await _frames(tester, 90);
+    await tester.pumpMotionFrames(2);
+    final pop = await WorkMeter.watch(() => tester.pumpMotionFrames(10));
+    expect(pop.rebuilt, isEmpty, reason: 'the pop builds nothing');
+    expect(pop.laidOut, isEmpty, reason: 'the pop lays nothing out');
+    await tester.settleMotion();
     expect(find.byKey(_page), findsNothing);
   });
 
   testWidgets('the page grows on the page tuning: drawn in the container '
       'from its top at its width, the width ahead of the height, which '
       'rides a spring of its own', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     await tester.pumpWidget(_app(navigator, link));
@@ -271,12 +228,12 @@ void main() {
       if (width - height > lead) lead = width - height;
     }
     expect(lead, greaterThan(0.05));
-    await _frames(tester, 90);
+    await tester.settleMotion();
   });
 
   testWidgets("the source's look spans the container in every frame, while "
       'the source recedes with the page underneath', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     await tester.pumpWidget(_app(navigator, link));
@@ -293,7 +250,7 @@ void main() {
       expect(look.topLeft, offsetMoreOrLessEquals(page.topLeft));
     }
     expect(receded, isTrue, reason: 'the source shrank with the page under');
-    await _frames(tester, 90);
+    await tester.settleMotion();
   });
 
   testWidgets('a screen reader finds no copy of the source in the zooming '
@@ -301,7 +258,7 @@ void main() {
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     await tester.pumpWidget(_app(navigator, link));
@@ -313,7 +270,7 @@ void main() {
       expect(_labelled(tester, 'Detail'), 1, reason: 'frame $i');
       expect(_labelled(tester, 'Card'), 0, reason: 'frame $i');
     }
-    await _frames(tester, 90);
+    await tester.settleMotion();
     semantics.dispose();
   });
 
@@ -321,19 +278,19 @@ void main() {
       'no layer above it, and the page underneath stops painting', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     await tester.pumpWidget(_app(navigator, link));
     navigator.currentState!.push(_plain(null));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     final slid = _layersAbove(tester);
     expect(find.byKey(_home), findsNothing);
     navigator.currentState!.pop();
-    await _frames(tester, 90);
+    await tester.settleMotion();
 
     navigator.currentState!.push(_plain(link));
-    await _frames(tester, 120);
+    await tester.settleMotion();
     expect(
       tester.getRect(find.byKey(_page)),
       const Rect.fromLTWH(0, 0, 402, 874),
@@ -345,12 +302,12 @@ void main() {
 
   testWidgets('a resting zoomed page takes a new screen size at once, as a '
       'slid page does', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     await tester.pumpWidget(_app(navigator, link));
     navigator.currentState!.push(_plain(link));
-    await _frames(tester, 120);
+    await tester.settleMotion();
     tester.view.physicalSize = const Size(874, 402) * 3;
     await tester.pump(glassPumpStep);
     expect(
@@ -372,22 +329,16 @@ void main() {
     expect(last.width, moreOrLessEquals(card.width, epsilon: 1));
   });
 
-  testWidgets('no glass on a push: the zoom reads no backdrop of its own, and '
-      'a page without glass zooms without any', (tester) async {
+  testWidgets('no glass on a push: a page without glass zooms without a '
+      'read or a pass', (tester) async {
     final plain = await _cost(tester, _plain, zoom: true);
     expect(plain.reads, 0);
     expect(plain.passes, 0);
-    await tester.pumpWidget(const SizedBox());
-    MotionClock.debugReset();
-    final zoom = await _cost(tester, _barred, zoom: true);
-    await tester.pumpWidget(const SizedBox());
-    MotionClock.debugReset();
-    final slide = await _cost(tester, _barred, zoom: false);
-    expect(zoom.reads, slide.reads, reason: "the bar's read alone");
   });
 
-  testWidgets("a zoom's worst frame costs a slide's, but one pass where the "
-      "page crossfades under the bar's glass", (tester) async {
+  testWidgets("a zoom's worst frame costs a slide's, reading no backdrop of "
+      "its own beside the bar's, but one pass where the page crossfades "
+      "under the bar's glass", (tester) async {
     final zoom = await _cost(tester, _barred, zoom: true);
     await tester.pumpWidget(const SizedBox());
     MotionClock.debugReset();
