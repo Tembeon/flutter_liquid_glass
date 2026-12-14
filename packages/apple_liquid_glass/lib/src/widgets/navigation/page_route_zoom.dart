@@ -62,11 +62,14 @@ class _ZoomState() extends State<_Zoom> {
     super.dispose();
   }
 
-  // Whether a scroll view the user may scroll lies under [position], in
+  // Whether a scroll view that [kind] may drag lies under [position], in
   // the region's coordinates, along each axis: there the scroll view takes
   // a swipe along its axis first, and hands a vertical one that begins at
   // its top on to the page ([_handoff]).
-  ({bool vertical, bool horizontal}) _scrollsAt(Offset position) {
+  ({bool vertical, bool horizontal}) _scrollsAt(
+    Offset position,
+    PointerDeviceKind kind,
+  ) {
     final box = context.findRenderObject();
     var vertical = false;
     var horizontal = false;
@@ -83,6 +86,12 @@ class _ZoomState() extends State<_Zoom> {
           !offset.hasContentDimensions ||
           !offset.physics.shouldAcceptUserOffset(offset)) {
         continue;
+      }
+      if (offset.context case final ScrollableState scrollable) {
+        final behavior =
+            scrollable.widget.scrollBehavior ??
+            ScrollConfiguration.of(scrollable.context);
+        if (!behavior.dragDevices.contains(kind)) continue;
       }
       switch (axisDirectionToAxis(offset.axisDirection)) {
         case Axis.vertical:
@@ -563,7 +572,7 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
         _start = input.position;
         _last = input.position;
         _downTime = input.time;
-        _scrolls = _zoom._scrollsAt(input.position);
+        _scrolls = _zoom._scrollsAt(input.position, input.kind);
         final x = input.readingMirror.map(input).position.dx;
         _fromEdge =
             x <=
@@ -703,6 +712,11 @@ final class _ZoomFinger() extends Interaction {
   this : super(role: InteractionRole.observer);
 
   int? _pointer;
+
+  /// Whether a finger is down: a drag of a scroll view without one, as a
+  /// trackpad's pan, is no touch the page could follow.
+  bool get tracks => _pointer != null;
+
   Offset at = Offset.zero;
   double time = 0;
   Offset before = Offset.zero;
@@ -746,6 +760,7 @@ final class _ZoomHandoff(final _ZoomState _zoom) implements ScrollHandoff {
   @override
   bool takes(ScrollPosition position, double delta, {required bool begins}) {
     if (!begins ||
+        !_zoom._finger.tracks ||
         !_zoom._canPop ||
         _zoom._pinch.pinching ||
         !_zoom.host.dismissShouldBegin()) {

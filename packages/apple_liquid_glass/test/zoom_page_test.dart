@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -567,6 +568,63 @@ void _cases() {
       await gesture.up();
       await _frames(tester, 90);
     }
+    expect(find.byKey(_page), findsOneWidget);
+  });
+
+  testWidgets('over a list a mouse, which no list drags, shrinks the page; '
+      "a trackpad's pan at the list's top is the list's", (tester) async {
+    _phone(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    await tester.pumpWidget(_app(navigator, link));
+    navigator.currentState!.push(
+      GlassPageRoute<void>(
+        source: link,
+        builder: (context) => ListView(
+          key: _page,
+          physics: const BouncingScrollPhysics(),
+          children: [
+            for (var i = 0; i < 40; i++)
+              SizedBox(height: 44, child: Text('Row $i')),
+          ],
+        ),
+      ),
+    );
+    await _frames(tester, 90);
+    final mouse = await tester.startGesture(
+      const Offset(200, 400),
+      kind: PointerDeviceKind.mouse,
+    );
+    for (var i = 0; i < 6; i++) {
+      await mouse.moveBy(const Offset(0, 10));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(tester.getRect(find.byKey(_page)).width, lessThan(395));
+    expect(listOf(tester).pixels, 0);
+    await mouse.up();
+    await _frames(tester, 90);
+    expect(
+      tester.getRect(find.byKey(_page)),
+      const Rect.fromLTWH(0, 0, 402, 874),
+    );
+    final trackpad = await tester.createGesture(
+      kind: PointerDeviceKind.trackpad,
+    );
+    await trackpad.panZoomStart(const Offset(200, 400));
+    for (var i = 1; i <= 12; i++) {
+      await trackpad.panZoomUpdate(
+        const Offset(200, 400),
+        pan: Offset(0, 10.0 * i),
+      );
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(listOf(tester).pixels, lessThan(-5), reason: 'the list bounces');
+    expect(
+      tester.getRect(find.byKey(_page)),
+      const Rect.fromLTWH(0, 0, 402, 874),
+    );
+    await trackpad.panZoomEnd();
+    await _frames(tester, 90);
     expect(find.byKey(_page), findsOneWidget);
   });
 
