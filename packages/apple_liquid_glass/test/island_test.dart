@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart'
@@ -14,6 +15,18 @@ import 'package:liquid_glass_renderer/src/rendering/liquid_glass_blend_group.dar
     show RenderLiquidGlassBlendGroup;
 
 const _frame = Duration(milliseconds: 16);
+
+// Before Flutter 3.48 a proxy box whose child has no baseline asserts as it
+// works out its dry baseline (flutter/flutter#189723), Flutter's own
+// IgnorePointer over a SizedBox among them.
+final bool _proxiesAssertOnDryBaseline = () {
+  final [major, minor, ...] = (FlutterVersion.version ?? '4.0')
+      .split('.')
+      .take(2)
+      .map(int.parse)
+      .toList();
+  return major == 3 && minor < 48;
+}();
 
 Widget _app(
   Widget child, {
@@ -643,7 +656,7 @@ void main() {
     await tester.pump(_frame);
     expect(tester.takeException(), isNull);
     await tester.pumpAndSettle();
-  });
+  }, skip: _proxiesAssertOnDryBaseline);
 
   testWidgets('a materializing island draws as a group of its own on its '
       "neighbours' layer until it is fully there, then fuses with them; one "

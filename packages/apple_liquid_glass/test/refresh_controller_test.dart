@@ -255,9 +255,9 @@ void main() {
     var spun = 0;
     void spin() => spun++;
     details.spin.addListener(spin);
-    addTearDown(() => details.spin.removeListener(spin));
     final turns = details.spin.value.turns;
     await _settle(tester, 30);
+    details.spin.removeListener(spin);
     expect(spun, greaterThan(4));
     expect(details.spin.value.turns, greaterThan(turns));
     expect(builds, 2);
