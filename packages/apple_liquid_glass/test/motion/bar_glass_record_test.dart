@@ -184,8 +184,7 @@ Widget _app(_Stage stage, {required bool crossFades}) => MotionTraitsOverride(
     color: const Color(0xFF000000),
     pageRouteBuilder: <T>(settings, builder) =>
         GlassPageRoute<T>(builder: builder, settings: settings),
-    builder: (context, child) =>
-        GlassTestScope(child: child!),
+    builder: (context, child) => GlassTestScope(child: child!),
     home: _componentPage(),
   ),
 );
