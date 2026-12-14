@@ -262,7 +262,7 @@ flutter drive --driver=test_driver/backdrop_seed_driver.dart \
 
 ## CI/CD Workflows
 
-- **main.yaml** (tier 2, every push and PR): analysis on the pinned Flutter and on 3.47, dart fix data, the tests, generated code and web builds, for the packages a change touches and their dependents (`tool/ci/changed_packages.sh`, through **changes.yaml**). Its header holds the table of tiers
+- **main.yaml** (tier 2, every push and PR): analysis on the pinned Flutter and on 3.47, formatting, dart fix data, the tests, generated code and web builds, for the packages a change touches and their dependents (`tool/ci/changed_packages.sh`, through **changes.yaml**). Its header holds the table of tiers
 - **full.yaml** (tier 3; nightly, weekly, by hand, `full-ci` label): every package's tests on 3.47 and latest stable, coverage, the renderer without the composer, the OpenGL ES gallery tour, the renderer's macOS device tests
 - **goldens.yaml** (tier 4; push to main, `goldens` label): goldens and `macos_pixels` tests on the `xcode-27` runner
 - **version.yaml**: Automated versioning with melos
