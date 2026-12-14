@@ -81,61 +81,57 @@ void main() {
         var taps = 0;
         late BuildContext page;
         await tester.pumpWidget(
-          MediaQuery(
-            data: MediaQueryData.fromView(tester.view),
-            child: GlassTestScope(
-              child: WidgetsApp(
-                color: const Color(0xFFFFFFFF),
-                textStyle: const TextStyle(fontSize: 17),
-                pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
-                  settings: settings,
-                  pageBuilder: (context, _, _) => builder(context),
-                ),
-                home: Builder(
-                  builder: (context) {
-                    page = context;
-                    return Stack(
-                      children: [
-                        Positioned(
-                          left: 16,
-                          top: 100,
-                          child: GestureDetector(
-                            behavior: HitTestBehavior.opaque,
-                            onTap: () => taps++,
-                            child: const SizedBox(
-                              key: Key('below'),
-                              width: 100,
-                              height: 60,
-                            ),
+          GlassTestScope(
+            child: WidgetsApp(
+              color: const Color(0xFFFFFFFF),
+              textStyle: const TextStyle(fontSize: 17),
+              pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+                settings: settings,
+                pageBuilder: (context, _, _) => builder(context),
+              ),
+              home: Builder(
+                builder: (context) {
+                  page = context;
+                  return Stack(
+                    children: [
+                      Positioned(
+                        left: 16,
+                        top: 100,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => taps++,
+                          child: const SizedBox(
+                            key: Key('below'),
+                            width: 100,
+                            height: 60,
                           ),
                         ),
-                        const Align(
-                          alignment: Alignment(0, 0.5),
-                          child: GlassContextMenu(
-                            menuChildren: [GlassMenuItem(title: 'Content')],
-                            child: SizedBox(
-                              key: Key('held'),
-                              width: 120,
-                              height: 44,
-                            ),
+                      ),
+                      const Align(
+                        alignment: Alignment(0, 0.5),
+                        child: GlassContextMenu(
+                          menuChildren: [GlassMenuItem(title: 'Content')],
+                          child: SizedBox(
+                            key: Key('held'),
+                            width: 120,
+                            height: 44,
                           ),
                         ),
-                        Center(
-                          child: GlassMenuAnchor(
-                            menuChildren: const [
-                              GlassMenuItem(title: 'Content'),
-                            ],
-                            builder: (context, controller, child) =>
-                                GlassButton(
-                                  onPressed: controller.open,
-                                  child: const Text('Menu'),
-                                ),
+                      ),
+                      Center(
+                        child: GlassMenuAnchor(
+                          menuChildren: const [
+                            GlassMenuItem(title: 'Content'),
+                          ],
+                          builder: (context, controller, child) => GlassButton(
+                            onPressed: controller.open,
+                            child: const Text('Menu'),
                           ),
                         ),
-                      ],
-                    );
-                  },
-                ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ),
