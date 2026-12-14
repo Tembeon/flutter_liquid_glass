@@ -6,21 +6,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
-void _phone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  tester.view.viewPadding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  addTearDown(tester.view.reset);
-}
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Future<void> _present(
   WidgetTester tester,
   WidgetBuilder builder, {
@@ -57,7 +42,7 @@ Future<void> _present(
     ),
   );
   await tester.tap(find.text('present'));
-  await _settle(tester);
+  await tester.settleMotion();
 }
 
 Widget _sheetList(BuildContext context, List<Widget> children) => ListView(
@@ -311,7 +296,7 @@ void main() {
     testWidgets('a card that says it is opaque keeps a stock card plain', (
       tester,
     ) async {
-      _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       await _present(
         tester,
         (context) => _sheetList(context, [
@@ -330,7 +315,7 @@ void main() {
 
     testWidgets('its grabber sits on its glass as its content does; its '
         'background, the glass itself, does not', (tester) async {
-      _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       bool? grabber;
       bool? background;
       await _present(
@@ -356,7 +341,7 @@ void main() {
         'fill, rebuilding as it turns rather than with every frame', (
       tester,
     ) async {
-      _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       await _present(
         tester,
         (context) => _sheetList(context, const [_Reader()]),
@@ -365,7 +350,7 @@ void main() {
       GlassSheet.of(
         tester.element(find.byType(_Reader)),
       ).animateTo(GlassSheetDetent.large);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(_seen.first, isTrue);
       expect(_seen.last, isFalse);
       expect(
@@ -410,7 +395,7 @@ void main() {
       testWidgets('its content turns in the frame the sheet docks $how', (
         tester,
       ) async {
-        _phone(tester);
+        GlassTestWindows.iPhone.apply(tester);
         await _present(
           tester,
           (context) => _sheetList(context, const [_Reader()]),
@@ -422,7 +407,7 @@ void main() {
     }
     testWidgets('a row on a card of its own colour presses plain: its card '
         'is no glass', (tester) async {
-      _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       await _present(
         tester,
         (context) => _sheetList(context, [
@@ -441,7 +426,7 @@ void main() {
     });
 
     testWidgets('a row outside a section presses plain', (tester) async {
-      _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       await _present(
         tester,
         (context) => _sheetList(context, [
@@ -454,7 +439,7 @@ void main() {
 
     testWidgets('a lifted card is plain while it is held, and its row '
         'follows the finger to where it drops', (tester) async {
-      _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final ids = ['One', 'Two'];
       final moves = <(int, int)>[];
       await _present(
@@ -495,14 +480,14 @@ void main() {
       }
       expect(tester.getRect(row).top, moreOrLessEquals(top + 60, epsilon: 4));
       await finger.up();
-      await _settle(tester);
+      await tester.settleMotion();
       expect(moves, [(0, 1)]);
       expect(fills(), findsNWidgets(2));
     });
 
     testWidgets('in dark a card is the glass under it 0.06 lighter and a '
         "pressed row's further shift 0.05", (tester) async {
-      _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       await _present(
         tester,
         brightness: Brightness.dark,

@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 Widget _app(
   Widget child, {
   GlassThemeData theme = const GlassThemeData(),
@@ -21,12 +20,6 @@ Widget _app(
     ),
   ),
 );
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 120; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
 
 const _bigSwitch = GlassSwitchMetrics(
   trackSize: Size(126, 56),
@@ -138,7 +131,7 @@ void main() {
     }
     expect(haptics.played, [MotionHaptic.lightImpact]);
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(knob!.value.rect, const Rect.fromLTWH(48, 4, 74, 48));
   });
 
@@ -178,7 +171,7 @@ void main() {
       }
       final stretched = track!.value.rect!.width - 300;
       await gesture.up();
-      await _settle(tester);
+      await tester.settleMotion();
       return stretched;
     }
 
@@ -225,7 +218,7 @@ void main() {
     );
     expect(lens!.value.rect, const Rect.fromLTWH(104, 4, 92, 36));
     await tester.tap(find.text('C'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(selected, 2);
     expect(lens!.value.rect, const Rect.fromLTWH(204, 4, 92, 36));
   });

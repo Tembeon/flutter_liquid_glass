@@ -8,27 +8,17 @@ import 'package:flutter_test/flutter_test.dart';
 // A controller follows the newest widget that takes it, a widget lets it go
 // only while it holds it, and its listeners move with it.
 
-
 Future<void> _run(WidgetTester tester, double seconds) async {
   for (var t = 0.0; t < seconds - 1e-9; t += 0.016) {
     await tester.pump(glassPumpStep);
   }
 }
 
-void _phone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  tester.view.viewPadding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  addTearDown(tester.view.reset);
-}
-
 Widget _sheetApp(void Function(BuildContext context) onPresent) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) =>
       GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, child) =>
-      GlassTestScope(child: child!),
+  builder: (context, child) => GlassTestScope(child: child!),
   home: Builder(
     builder: (context) => Align(
       alignment: Alignment.topCenter,
@@ -97,7 +87,7 @@ Widget _dots(
 void main() {
   testWidgets("a sheet shown with a closing sheet's controller takes it, and "
       "the closing sheet's dispose leaves it with the new one", (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = GlassSheetController();
     addTearDown(controller.dispose);
     var heard = 0;
@@ -151,7 +141,7 @@ void main() {
 
   testWidgets("a sheet stacked with its parent's controller takes the "
       "listeners: the parent's detent no longer tells them", (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = GlassSheetController();
     addTearDown(controller.dispose);
     var heard = 0;
@@ -198,7 +188,7 @@ void main() {
 
   testWidgets('a refresh control swapped for another inside one scroll view '
       'hands its controller to the new one', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = GlassRefreshController();
     addTearDown(controller.dispose);
     Widget control(String key) => GlassSliverRefreshControl(
@@ -225,7 +215,7 @@ void main() {
     addTearDown(controller.dispose);
     var heard = 0;
     controller.addListener(() => heard++);
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final refreshes = Completer<void>();
     addTearDown(refreshes.complete);
     var refreshed = false;

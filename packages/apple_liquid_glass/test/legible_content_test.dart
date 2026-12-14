@@ -45,12 +45,6 @@ Widget _app(
   home: Align(alignment: Alignment.topLeft, child: child),
 );
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Color? _textColor(WidgetTester tester, String text) => tester
     .renderObject<RenderParagraph>(find.text(text).last)
     .text
@@ -134,7 +128,7 @@ void main() {
       await tester.pumpWidget(
         _app(_sidebar(), theme: const GlassThemeData(primaryColor: _pale)),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       expect(_textColor(tester, 'Library'), _black);
       expect(_iconColor(tester, const Key('library')), _black);
       expect(_iconColor(tester, const Key('home')), _pale);
@@ -146,7 +140,7 @@ void main() {
           highContrast: true,
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       expect(_textColor(tester, 'Library'), _black);
     });
 
@@ -158,7 +152,7 @@ void main() {
         GlassThemeData theme = const GlassThemeData(),
       }) async {
         await tester.pumpWidget(_app(button, theme: theme));
-        await _settle(tester);
+        await tester.settleMotion();
         return _textColor(tester, 'Go');
       }
 
@@ -281,7 +275,7 @@ void main() {
       );
 
       await tester.pumpWidget(_app(page(enabled: true)));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(_textColor(tester, 'Done'), _white);
 
       await tester.pumpWidget(
@@ -290,7 +284,7 @@ void main() {
           theme: const GlassThemeData(primaryColor: _pale),
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       expect(_textColor(tester, 'Done'), _black);
 
       await tester.pumpWidget(
@@ -299,7 +293,7 @@ void main() {
           theme: const GlassThemeData(primaryColor: _pale),
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       expect(
         _textColor(tester, 'Done'),
         isSameColorAs(const Color(0x55000000)),
@@ -400,7 +394,7 @@ void main() {
         const Offset(-300, 0),
         touchSlopX: 0,
       );
-      await _settle(tester);
+      await tester.settleMotion();
       expect(_textColor(tester, 'Delete'), _white);
       expect(_textColor(tester, 'Pin'), _black);
     });
@@ -424,14 +418,14 @@ void main() {
 
     testWidgets('takes the accent in light and dark', (tester) async {
       await tester.pumpWidget(_app(_sidebar(), theme: theme));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(argb(_textColor(tester, 'Library')), paper.toARGB32());
       expect(argb(_iconColor(tester, const Key('library'))), paper.toARGB32());
 
       await tester.pumpWidget(
         _app(_sidebar(), theme: theme, brightness: Brightness.dark),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       expect(argb(_textColor(tester, 'Library')), ink.toARGB32());
     });
 
@@ -442,7 +436,7 @@ void main() {
           theme: theme,
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       expect(argb(_textColor(tester, 'Go')), paper.toARGB32());
 
       await tester.pumpWidget(
@@ -465,7 +459,7 @@ void main() {
           theme: theme,
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       expect(argb(_textColor(tester, 'Done')), paper.toARGB32());
 
       expect(
@@ -502,7 +496,7 @@ void main() {
           theme: theme,
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       expect(_textColor(tester, 'Go'), _white);
 
       await tester.pumpWidget(
@@ -563,10 +557,10 @@ Future<Color?> _defaultAction(
       ],
     ),
   );
-  await _settle(tester);
+  await tester.settleMotion();
   final color = _textColor(tester, 'Save');
   _navigator.currentState!.pop();
-  await _settle(tester);
+  await tester.settleMotion();
   return color;
 }
 
@@ -592,6 +586,6 @@ Future<Color?> _chosenDay(
       brightness: brightness,
     ),
   );
-  await _settle(tester);
+  await tester.settleMotion();
   return _textColor(tester, '${value.day}');
 }

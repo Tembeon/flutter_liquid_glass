@@ -82,12 +82,6 @@ Route<Object?> _fullScreen(BuildContext context, Object? arguments) =>
       builder: (context) => const Center(child: Text('Note cover')),
     );
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 void main() {
   testWidgets("a text field restores its own text and selection, as a "
       "TextField's", (tester) async {
@@ -249,16 +243,16 @@ void main() {
       ),
     );
     await tester.tap(find.text('Open'));
-    await _settle(tester);
+    await tester.settleMotion();
     final medium = tester.getTopLeft(find.byKey(_sheetText)).dy;
     GlassSheet.of(
       tester.element(find.byKey(_sheetText)),
     ).animateTo(GlassSheetDetent.large);
-    await _settle(tester);
+    await tester.settleMotion();
     final large = tester.getTopLeft(find.byKey(_sheetText)).dy;
     expect(large, lessThan(medium - 100));
     await tester.restartAndRestore();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.byKey(_sheetText), findsOneWidget);
     expect(tester.getTopLeft(find.byKey(_sheetText)).dy, large);
     expect(
@@ -286,20 +280,20 @@ void main() {
       ),
     );
     await tester.tap(find.text('Open'));
-    await _settle(tester);
+    await tester.settleMotion();
     GlassSheet sheet() => GlassSheet.of(tester.element(find.byKey(_sheetText)));
     const quarter = GlassSheetDetent.fraction(0.25);
     sheet().animateTo(GlassSheetDetent.medium);
-    await _settle(tester);
+    await tester.settleMotion();
     sheet().setDetents(const [
       quarter,
       GlassSheetDetent.medium,
       GlassSheetDetent.large,
     ]);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(sheet().detent, GlassSheetDetent.medium);
     await tester.restartAndRestore();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(sheet().detents, const [
       GlassSheetDetent.medium,
       GlassSheetDetent.large,
@@ -308,10 +302,10 @@ void main() {
 
     sheet().setDetents(const [quarter, GlassSheetDetent.large]);
     sheet().animateTo(quarter);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(sheet().detent, quarter);
     await tester.restartAndRestore();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(sheet().detent, GlassSheetDetent.large);
   });
 
@@ -344,11 +338,11 @@ void main() {
         ),
       );
       await tester.tap(find.text('Open'));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text(text), findsOneWidget);
       final shown = tester.getRect(find.text(text));
       await tester.restartAndRestore();
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text(text), findsOneWidget, reason: text);
       expect(tester.getRect(find.text(text)), shown, reason: text);
       if (arguments != null) {
@@ -380,15 +374,15 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('October 2026'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Next month'));
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tap(find.bySemanticsLabel('Next month'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('December 2026'), findsOneWidget);
     await tester.restartAndRestore();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('December 2026'), findsOneWidget);
     semantics.dispose();
   });

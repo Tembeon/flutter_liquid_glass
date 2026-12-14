@@ -14,18 +14,8 @@ import 'package:flutter_test/flutter_test.dart';
 const _boundary = ValueKey('screen');
 const _page = Color(0xFF6E9DFA);
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Future<void> _present(WidgetTester tester, Brightness brightness) async {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  tester.view.viewPadding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  addTearDown(tester.view.reset);
+  GlassTestWindows.iPhone.apply(tester);
   await tester.pumpWidget(
     WidgetsApp(
       color: const Color(0xFF000000),
@@ -71,7 +61,7 @@ Future<void> _present(WidgetTester tester, Brightness brightness) async {
     ),
   );
   await tester.tap(find.text('present'));
-  await _settle(tester);
+  await tester.settleMotion();
 }
 
 Future<List<int> Function(Offset)> _capture(WidgetTester tester) async {
@@ -121,15 +111,15 @@ void main() {
       var at = await _capture(tester);
       expect(_less(at(inCard), at(beside)), _shift(card));
       var finger = await tester.startGesture(press);
-      await _settle(tester);
+      await tester.pumpMotionFrames(90);
       at = await _capture(tester);
       expect(_less(at(inCard), at(beside)), _shift(pressed));
       await finger.up();
-      await _settle(tester);
+      await tester.settleMotion();
 
       final context = tester.element(find.byType(GlassListRow));
       GlassSheet.of(context).animateTo(GlassSheetDetent.large);
-      await _settle(tester);
+      await tester.settleMotion();
       Color resolve(Color color) => GlassDynamicColor.resolve(color, context);
       List<int> rgb(Color color) => [
         for (final c in [color.r, color.g, color.b]) (c * 255).round(),
@@ -146,11 +136,11 @@ void main() {
       finger = await tester.startGesture(
         tester.getCenter(find.byType(GlassListRow)).translate(-120, 0),
       );
-      await _settle(tester);
+      await tester.pumpMotionFrames(90);
       at = await _capture(tester);
       expect(at(docked), rgb(resolve(GlassColors.systemGray4)));
       await finger.up();
-      await _settle(tester);
+      await tester.settleMotion();
     }, skip: !ui.ImageFilter.isShaderFilterSupported);
   }
 }

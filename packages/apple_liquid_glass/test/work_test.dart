@@ -12,6 +12,7 @@ import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/motions/menu_fusion.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -40,30 +41,13 @@ Widget _app(Widget home) => WidgetsApp(
   home: home,
 );
 
-void _phone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  tester.view.viewPadding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  addTearDown(tester.view.reset);
-}
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 600 && tester.binding.hasScheduledFrame; i++) {
-    await tester.pump(WorkMeter.frame);
-  }
-}
-
 void main() {
-  setUp(() {
-    MotionClock.debugReset();
-    MenuFusion.debugPrefetch = false;
-  });
+  setUp(() => MenuFusion.debugPrefetch = false);
   tearDown(() => MenuFusion.debugPrefetch = null);
 
   testWidgets('a menu of five rows opened from its button, the fusion on '
       'the UI thread', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = GlassMenuController();
     await tester.pumpWidget(
       _app(
@@ -83,7 +67,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final meter = _meter()..start();
     try {
       await meter.pump(tester);
@@ -101,7 +85,7 @@ void main() {
   testWidgets('a sheet of thirty rows dragged up from medium and let go', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(_app(const SizedBox.expand()));
     unawaited(
       showGlassSheet<void>(
@@ -115,7 +99,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final grabber = tester.getRect(find.bySemanticsLabel('Sheet grabber'));
     final meter = _meter()..start();
     try {
@@ -141,7 +125,7 @@ void main() {
   testWidgets('a sheet of thirty rows zoomed out of a card and back', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final link = MotionSource();
     await tester.pumpWidget(
       _app(
@@ -158,7 +142,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final meter = _meter()..start();
     try {
       unawaited(
@@ -205,7 +189,7 @@ void main() {
 
   testWidgets("a sheet of thirty rows grown out of a glass button's glass "
       'and back into it', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final link = MotionSource();
     await tester.pumpWidget(
       _app(
@@ -224,7 +208,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final meter = _meter()..start();
     try {
       unawaited(
@@ -253,7 +237,7 @@ void main() {
 
   testWidgets('a full-screen list of thirty rows zoomed out of a card, '
       'shrunk under a finger and back', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final link = MotionSource();
     await tester.pumpWidget(
       _app(
@@ -270,7 +254,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final meter = _meter()..start();
     try {
       unawaited(

@@ -15,8 +15,7 @@ Widget _app({required void Function(BuildContext context) onPresent}) =>
       color: const Color(0xFF000000),
       pageRouteBuilder: <T>(settings, builder) =>
           GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, child) =>
-          GlassTestScope(child: child!),
+      builder: (context, child) => GlassTestScope(child: child!),
       home: Column(
         children: [
           const _Tinted('page'),
@@ -45,12 +44,6 @@ void _tablet(WidgetTester tester) {
   tester.view.physicalSize = const Size(1024, 768) * 3;
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-}
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
 }
 
 void main() {
@@ -83,12 +76,12 @@ void main() {
     );
     expect(_tintOf(tester, 'page'), isSameColorAs(_blue));
     await tester.tap(find.byKey(_source));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_tintOf(tester, 'popover'), isSameColorAs(_blue));
     expect(_tintOf(tester, 'page'), isNot(isSameColorAs(_blue)));
 
     await tester.tap(find.text('popover'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_tintOf(tester, 'sheet'), isSameColorAs(_blue));
   });
 
@@ -100,8 +93,7 @@ void main() {
         color: const Color(0xFF000000),
         pageRouteBuilder: <T>(settings, builder) =>
             GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) =>
-            GlassTestScope(child: child!),
+        builder: (context, child) => GlassTestScope(child: child!),
         home: GlassTintAdjustment(
           mode: GlassTintAdjustmentMode.dimmed,
           child: Column(
@@ -130,7 +122,7 @@ void main() {
       isSameColorAs(GlassTintAdjustment.dim(_blue)),
     );
     await tester.tap(find.byKey(_source));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_tintOf(tester, 'sheet'), isSameColorAs(_blue));
   });
 
