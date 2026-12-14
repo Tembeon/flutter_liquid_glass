@@ -82,4 +82,22 @@ void main() {
     expect(media.viewInsets.bottom, 0);
     expect(media.padding.bottom, 34);
   });
+
+  final heights = ValueVariant({20.0, 336.0});
+  testWidgets(
+    'setGlassKeyboardInset resets the inset at the end of each run '
+    'of a variant, which reuses one tester',
+    variant: heights,
+    (
+      tester,
+    ) async {
+      addTearDown(() => expect(tester.view.viewInsets.bottom, 0));
+      final height = heights.currentValue!;
+      tester.setGlassKeyboardInset(height);
+      expect(
+        tester.view.viewInsets.bottom,
+        height * tester.view.devicePixelRatio,
+      );
+    },
+  );
 }

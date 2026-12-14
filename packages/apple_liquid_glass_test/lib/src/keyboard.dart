@@ -199,12 +199,17 @@ extension GlassKeyboardTester on WidgetTester {
       );
     if (_insetResets[this] == null) {
       _insetResets[this] = true;
-      addTearDown(view.resetViewInsets);
-      addTearDown(view.resetPadding);
+      addTearDown(() {
+        view
+          ..resetViewInsets()
+          ..resetPadding();
+        _insetResets[this] = null;
+      });
     }
   }
 }
 
-// Whether a test's tester has registered the resets of the keyboard inset,
-// which the frames of a keyboard's curve would otherwise add once each.
+// Whether the running test has registered the resets of the keyboard inset,
+// which the frames of a keyboard's curve would otherwise add once each. The
+// reset clears it: every run of a test variant reuses one tester.
 final _insetResets = Expando<bool>();
