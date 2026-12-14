@@ -90,10 +90,6 @@ void journeysTests({required bool onDevice}) {
       expect(find.byType(ComponentsPage), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
-    // kit: closeGlassSearch leaves a search tab by a tap at the centre of
-    // the selected tab's label; for "Components" that point lies on the
-    // search field, so the search stays open.
-    skip: true,
   );
 
   testWidgets('switching tabs shows the other tab, and switching back finds '
