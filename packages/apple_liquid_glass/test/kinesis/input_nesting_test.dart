@@ -45,8 +45,6 @@ class _NestedState() extends State<_Nested> {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   group('nested activation', () {
     late FocusNode outer;
     late FocusNode inner;

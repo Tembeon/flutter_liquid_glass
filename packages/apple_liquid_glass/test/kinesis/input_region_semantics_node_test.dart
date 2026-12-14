@@ -4,8 +4,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   for (final enabled in [true, false]) {
     testWidgets('a region that acts is a semantics node of its own beside '
         'plain content${enabled ? '' : ', disabled too'}', (tester) async {

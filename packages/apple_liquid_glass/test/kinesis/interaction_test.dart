@@ -4,54 +4,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'scrub_interaction.dart';
-
-const _size = Size(100, 40);
-
-PointerDownInput _down(double time, {Set<Axis> scroll = const {}}) =>
-    PointerDownInput(
-      time: time,
-      pointer: 1,
-      position: const Offset(50, 20),
-      regionSize: _size,
-      scrollAxes: scroll,
-    );
-
-PointerDownInput _downAt(
-  double time,
-  Offset position, {
-  TextDirection textDirection = .ltr,
-}) => PointerDownInput(
-  time: time,
-  pointer: 1,
-  position: position,
-  regionSize: _size,
-  textDirection: textDirection,
-);
-
-PointerMoveInput _move(
-  double time,
-  Offset position, {
-  Rect box = const Rect.fromLTWH(0, 0, 100, 40),
-}) => PointerMoveInput(
-  time: time,
-  pointer: 1,
-  position: position,
-  regionBox: box,
-);
-
-PointerUpInput _up(
-  double time,
-  Offset position, {
-  Offset velocity = .zero,
-  Rect box = const Rect.fromLTWH(0, 0, 100, 40),
-}) => PointerUpInput(
-  time: time,
-  pointer: 1,
-  position: position,
-  regionBox: box,
-  velocity: velocity,
-);
+import 'fixtures/inputs.dart';
+import 'fixtures/scrub_interaction.dart';
 
 final class _Value() extends Interaction {
   final List<(ValueCommand, InputSource)> heard = [];
@@ -88,7 +42,7 @@ void main() {
       time: 0,
       pointer: 1,
       position: Offset(30, 10),
-      regionSize: _size,
+      regionSize: regionSize,
       globalPosition: global,
       textDirection: .rtl,
     );
@@ -114,7 +68,10 @@ void main() {
         globalVelocity: Offset(200, 5),
       ),
     );
-    expect(_downAt(0, const Offset(30, 10)).readingMirror, ReadingMirror.none);
+    expect(
+      pointerDown(0, const Offset(30, 10)).readingMirror,
+      ReadingMirror.none,
+    );
     expect(down.position, const Offset(70, 10));
     expect(down.globalPosition, global);
     expect(move.position, const Offset(60, 10));
@@ -157,7 +114,7 @@ void main() {
     test('takes what it has a callback for and no touch', () {
       final activates = CommandInteraction(onActivate: (_) {});
       expect(activates.takes, {InputKind.activation});
-      expect(activates.accepts(_down(0)), isFalse);
+      expect(activates.accepts(pointerDown(0, regionCenter)), isFalse);
       expect(CommandInteraction(onAdjust: (_) {}).takes, {
         InputKind.adjustment,
       });
@@ -202,17 +159,17 @@ void main() {
           time: 1,
           pointer: 1,
           position: Offset(10, 5),
-          regionSize: _size,
+          regionSize: regionSize,
           kind: PointerDeviceKind.mouse,
           buttons: kSecondaryMouseButton,
         ),
       );
       expect(output.disposition, GestureDisposition.accepted);
       expect(press.pressed, isFalse);
-      session.handle(_up(1.1, const Offset(10, 5)));
+      session.handle(pointerUp(1.1, const Offset(10, 5)));
       expect(clicks, [(1.0, const Offset(10, 5))]);
-      session.handle(_down(2));
-      session.handle(_up(2.1, const Offset(50, 20)));
+      session.handle(pointerDown(2, regionCenter));
+      session.handle(pointerUp(2.1, const Offset(50, 20)));
       expect(clicks, hasLength(1));
       expect(taps, 1);
     });
@@ -269,8 +226,8 @@ void main() {
       final fired = <double>[];
       final dwell = DwellInteraction(duration: 0.525, onDwell: fired.add);
       final session = InteractionSession([dwell]);
-      session.handle(_down(0));
-      session.handle(_up(0.5, const Offset(50, 20)));
+      session.handle(pointerDown(0, regionCenter));
+      session.handle(pointerUp(0.5, const Offset(50, 20)));
       session.advance(1);
       expect(fired, isEmpty);
       session.handle(
@@ -279,7 +236,7 @@ void main() {
           contactTime: 1,
           pointer: 1,
           position: Offset(50, 20),
-          regionSize: _size,
+          regionSize: regionSize,
         ),
       );
       expect(session.nextDue, 1.525);
@@ -292,11 +249,11 @@ void main() {
         'back starts it again', () {
       final fired = <double>[];
       final dwell = DwellInteraction(duration: 0.5, onDwell: fired.add);
-      dwell.handle(_down(0));
-      dwell.handle(_move(0.3, const Offset(150, 20)));
+      dwell.handle(pointerDown(0, regionCenter));
+      dwell.handle(pointerMove(0.3, const Offset(150, 20)));
       expect(dwell.nextDue, isNull);
-      dwell.handle(_move(0.4, const Offset(60, 20)));
-      dwell.handle(_move(0.6, const Offset(70, 20)));
+      dwell.handle(pointerMove(0.4, const Offset(60, 20)));
+      dwell.handle(pointerMove(0.6, const Offset(70, 20)));
       dwell.advance(0.85);
       expect(fired, isEmpty);
       dwell.advance(0.9);
@@ -318,10 +275,10 @@ void main() {
       final fired = <double>[];
       final dwell = DwellInteraction(duration: 0.3, onDwell: fired.add);
       dwell.handle(hover(2));
-      dwell.handle(_down(2.2));
+      dwell.handle(pointerDown(2.2, regionCenter));
       dwell.advance(2.4);
       expect(fired, [2.3]);
-      dwell.handle(_up(2.5, const Offset(50, 20)));
+      dwell.handle(pointerUp(2.5, const Offset(50, 20)));
       dwell.advance(3);
       expect(fired, [2.3]);
     });
@@ -342,14 +299,14 @@ void main() {
         time: 0,
         pointer: 1,
         position: Offset(50, 20),
-        regionSize: _size,
+        regionSize: regionSize,
         reach: PressReach(holdMargin: 20),
       );
       expect(session.handle(down).disposition, GestureDisposition.accepted);
-      session.handle(_move(0.1, const Offset(110, 20)));
-      session.handle(_move(0.2, const Offset(130, 20)));
-      session.handle(_move(0.3, const Offset(90, 20)));
-      final release = session.handle(_up(0.4, const Offset(90, 20)));
+      session.handle(pointerMove(0.1, const Offset(110, 20)));
+      session.handle(pointerMove(0.2, const Offset(130, 20)));
+      session.handle(pointerMove(0.3, const Offset(90, 20)));
+      final release = session.handle(pointerUp(0.4, const Offset(90, 20)));
       expect(highlights, [true, false, true, false]);
       expect(taps, 1);
       expect(release.events.single, isA<ActivationEvent>());
@@ -364,18 +321,18 @@ void main() {
         time: 0,
         pointer: 1,
         position: Offset(50, 20),
-        regionSize: _size,
+        regionSize: regionSize,
         reach: PressReach(minimumHit: Size(44, 44), holdMargin: 10),
       );
       const shrunk = Rect.fromLTWH(30, 10, 40, 20);
       session.handle(down());
-      session.handle(_up(0.1, const Offset(85, 20), box: shrunk));
+      session.handle(pointerUp(0.1, const Offset(85, 20), box: shrunk));
       expect(taps, 0, reason: '15 past the shrunk box, within the old one');
       session.handle(down());
-      session.handle(_up(0.2, const Offset(50, -1), box: shrunk));
+      session.handle(pointerUp(0.2, const Offset(50, -1), box: shrunk));
       expect(taps, 1, reason: 'the 44 point minimum around the shrunk box');
       session.handle(down());
-      session.handle(_up(0.3, const Offset(79, 20), box: shrunk));
+      session.handle(pointerUp(0.3, const Offset(79, 20), box: shrunk));
       expect(taps, 2, reason: '9 past the shrunk box, within the slop');
     });
 
@@ -384,8 +341,8 @@ void main() {
       final session = InteractionSession([
         PressInteraction(onTap: (t) => taps++),
       ]);
-      session.handle(_down(0));
-      final release = session.handle(_up(0.1, const Offset(200, 20)));
+      session.handle(pointerDown(0, regionCenter));
+      final release = session.handle(pointerUp(0.1, const Offset(200, 20)));
       expect(taps, 0);
       expect(release.events, isEmpty);
       expect(session.isIdle, isTrue);
@@ -399,9 +356,9 @@ void main() {
         LongPressInteraction(onStart: (t) => heard.add('long')),
         PressInteraction(onTap: (t) => heard.add('tap')),
       ]);
-      session.handle(_down(0));
+      session.handle(pointerDown(0, regionCenter));
       session.advance(0.5);
-      session.handle(_up(0.7, const Offset(50, 20)));
+      session.handle(pointerUp(0.7, const Offset(50, 20)));
       expect(heard, ['long']);
     });
 
@@ -413,7 +370,7 @@ void main() {
       ]) {
         final session = InteractionSession([PressInteraction(role: role)]);
         expect(
-          session.handle(_down(0)).disposition,
+          session.handle(pointerDown(0, regionCenter)).disposition,
           disposition,
           reason: '$role',
         );
@@ -424,9 +381,9 @@ void main() {
       final session = InteractionSession([
         DragInteraction(role: InteractionRole.content),
       ]);
-      session.handle(_down(0));
+      session.handle(pointerDown(0, regionCenter));
       expect(
-        session.handle(_move(0.05, const Offset(50, 60))).disposition,
+        session.handle(pointerMove(0.05, const Offset(50, 60))).disposition,
         isNot(GestureDisposition.accepted),
       );
     });
@@ -443,21 +400,23 @@ void main() {
           onStart: (_) => heard.add('drag'),
         ),
       ]);
-      final down = session.handle(_down(0, scroll: {Axis.vertical}));
+      final down = session.handle(
+        pointerDown(0, regionCenter, scroll: {Axis.vertical}),
+      );
       expect(down.disposition, isNot(GestureDisposition.accepted));
-      session.handle(_move(0.05, const Offset(80, 20)));
+      session.handle(pointerMove(0.05, const Offset(80, 20)));
       expect(heard, ['drag']);
     });
 
     test('a second pointer during a touch is rejected', () {
       final session = InteractionSession([PressInteraction()]);
-      session.handle(_down(0));
+      session.handle(pointerDown(0, regionCenter));
       final second = session.handle(
         const PointerDownInput(
           time: 0.1,
           pointer: 2,
           position: Offset(10, 10),
-          regionSize: _size,
+          regionSize: regionSize,
         ),
       );
       expect(second.disposition, GestureDisposition.rejected);
@@ -472,7 +431,9 @@ void main() {
               highlights.add(highlighted),
         ),
       ]);
-      final down = session.handle(_down(0, scroll: {Axis.vertical}));
+      final down = session.handle(
+        pointerDown(0, regionCenter, scroll: {Axis.vertical}),
+      );
       expect(down.disposition, isNot(GestureDisposition.accepted));
       expect(highlights, isEmpty);
       expect(session.nextDue, closeTo(0.15, 1e-12));
@@ -495,14 +456,14 @@ void main() {
           },
         ),
       ]);
-      session.handle(_down(0, scroll: {Axis.vertical}));
+      session.handle(pointerDown(0, regionCenter, scroll: {Axis.vertical}));
       expect(
-        session.handle(_move(0.02, const Offset(59, 24))).disposition,
+        session.handle(pointerMove(0.02, const Offset(59, 24))).disposition,
         isNull,
       );
       expect(highlights, isEmpty);
       expect(
-        session.handle(_move(0.03, const Offset(60, 26))).disposition,
+        session.handle(pointerMove(0.03, const Offset(60, 26))).disposition,
         GestureDisposition.accepted,
       );
       expect(highlights, [0.03]);
@@ -517,9 +478,9 @@ void main() {
         ({Axis.vertical}, PressInteraction(), const Offset(80, 20)),
       ]) {
         final session = InteractionSession([interaction]);
-        session.handle(_down(0, scroll: scroll));
+        session.handle(pointerDown(0, regionCenter, scroll: scroll));
         expect(
-          session.handle(_move(0.05, to)).disposition,
+          session.handle(pointerMove(0.05, to)).disposition,
           isNull,
           reason: '$scroll ${interaction.runtimeType} $to',
         );
@@ -537,8 +498,8 @@ void main() {
           onTap: (t) => heard.add('tap'),
         ),
       ]);
-      session.handle(_down(0, scroll: {Axis.vertical}));
-      session.handle(_up(0.08, const Offset(50, 20)));
+      session.handle(pointerDown(0, regionCenter, scroll: {Axis.vertical}));
+      session.handle(pointerUp(0.08, const Offset(50, 20)));
       expect(heard, ['on', 'off', 'tap']);
       expect(session.isIdle, isTrue);
     });
@@ -552,7 +513,7 @@ void main() {
               heard.add(highlighted),
         ),
       ]);
-      session.handle(_down(0, scroll: {Axis.vertical}));
+      session.handle(pointerDown(0, regionCenter, scroll: {Axis.vertical}));
       session.lost(0.05, 1);
       session.advance(0.3);
       expect(heard, isEmpty);
@@ -565,7 +526,7 @@ void main() {
           time: 0,
           pointer: 1,
           position: Offset.zero,
-          regionSize: _size,
+          regionSize: regionSize,
           buttons: 2,
         ),
       );
@@ -582,12 +543,12 @@ void main() {
         onCommit: (t) => heard.add(('commit', t)),
       );
       final session = InteractionSession([long]);
-      session.handle(_down(0.01));
+      session.handle(pointerDown(0.01, regionCenter));
       expect(session.nextDue, 0.51);
       final due = session.advance(0.523);
       expect(due.disposition, GestureDisposition.accepted);
       expect((due.events.single as LongPressStartEvent).time, 0.51);
-      session.handle(_up(0.7, const Offset(50, 20)));
+      session.handle(pointerUp(0.7, const Offset(50, 20)));
       expect(heard, [('start', 0.51), ('commit', 0.7)]);
     });
 
@@ -596,8 +557,8 @@ void main() {
       final session = InteractionSession([
         LongPressInteraction(onStart: (t) => started = true),
       ]);
-      session.handle(_down(0));
-      final move = session.handle(_move(0.2, const Offset(80, 20)));
+      session.handle(pointerDown(0, regionCenter));
+      final move = session.handle(pointerMove(0.2, const Offset(80, 20)));
       session.advance(0.6);
       expect(started, isFalse);
       expect(move.disposition, GestureDisposition.rejected);
@@ -616,21 +577,21 @@ void main() {
           time: 0,
           pointer: 1,
           position: Offset(50, 20),
-          regionSize: _size,
+          regionSize: regionSize,
           reach: PressReach(holdMargin: 30),
         ),
       );
       expect(
-        session.handle(_move(0.1, const Offset(125, 60))).disposition,
+        session.handle(pointerMove(0.1, const Offset(125, 60))).disposition,
         isNot(GestureDisposition.rejected),
       );
       expect(failed, isEmpty);
       expect(
-        session.handle(_move(0.2, const Offset(131, 20))).disposition,
+        session.handle(pointerMove(0.2, const Offset(131, 20))).disposition,
         GestureDisposition.rejected,
       );
       expect(failed, [0.2]);
-      session.handle(_move(0.3, const Offset(50, 20)));
+      session.handle(pointerMove(0.3, const Offset(50, 20)));
       expect(session.advance(1).events, isEmpty);
     });
 
@@ -646,11 +607,11 @@ void main() {
             time: 0,
             pointer: 1,
             position: const Offset(50, 20),
-            regionSize: _size,
+            regionSize: regionSize,
             gestureSettings: DeviceGestureSettings(touchSlop: touchSlop),
           ),
         );
-        long.handle(_move(0.1, const Offset(74, 20)));
+        long.handle(pointerMove(0.1, const Offset(74, 20)));
         expect(failed.isNotEmpty, fails, reason: 'touch slop $touchSlop');
       }
     });
@@ -668,13 +629,13 @@ void main() {
         onFail: (t) => heard.add(('fail', t)),
       );
       final session = InteractionSession([long]);
-      session.handle(_down(0));
+      session.handle(pointerDown(0, regionCenter));
       expect(session.nextDue, 0.42);
       final armed = session.advance(0.43);
       expect(armed.disposition, GestureDisposition.accepted);
       expect((armed.events.single as LongPressArmEvent).time, 0.42);
       expect(session.nextDue, 0.78);
-      final up = session.handle(_up(0.6, const Offset(55, 20)));
+      final up = session.handle(pointerUp(0.6, const Offset(55, 20)));
       expect((up.events.single as LongPressStartEvent).time, 0.6);
       expect(heard, [('armed', 0.42), ('start', 0.6), ('commit', 0.6)]);
     });
@@ -690,21 +651,21 @@ void main() {
         onFail: (t) => heard.add(('fail', t)),
       );
       final early = InteractionSession([staged()]);
-      early.handle(_down(0));
+      early.handle(pointerDown(0, regionCenter));
       expect(
-        early.handle(_up(0.4, const Offset(50, 20))).disposition,
+        early.handle(pointerUp(0.4, const Offset(50, 20))).disposition,
         GestureDisposition.rejected,
       );
       expect(heard, [('fail', 0.4)]);
       heard.clear();
 
       final dragged = InteractionSession([staged()]);
-      dragged.handle(_down(0));
+      dragged.handle(pointerDown(0, regionCenter));
       dragged.advance(0.5);
-      final move = dragged.handle(_move(0.55, const Offset(50, 39)));
+      final move = dragged.handle(pointerMove(0.55, const Offset(50, 39)));
       expect(move.disposition, isNot(GestureDisposition.rejected));
       dragged.advance(1);
-      dragged.handle(_up(1.1, const Offset(50, 39)));
+      dragged.handle(pointerUp(1.1, const Offset(50, 39)));
       expect(heard, [('fail', 0.55)]);
     });
 
@@ -718,7 +679,7 @@ void main() {
         onStart: (t) => heard.add(('start', t)),
       );
       final late = InteractionSession([staged()]);
-      late.handle(_down(0));
+      late.handle(pointerDown(0, regionCenter));
       final update = late.advance(0.9);
       expect(update.events.map((e) => e.time), [0.42, 0.78]);
       expect(heard, [('armed', 0.42), ('start', 0.78)]);
@@ -731,7 +692,7 @@ void main() {
           contactTime: 0,
           pointer: 1,
           position: Offset(50, 20),
-          regionSize: _size,
+          regionSize: regionSize,
         ),
       );
       expect(update2.recognizes, isTrue);
@@ -765,18 +726,18 @@ void main() {
         onEnd: (details) => end = details,
       );
       final session = InteractionSession([drag]);
-      session.handle(_down(0));
+      session.handle(pointerDown(0, regionCenter));
       expect(
-        session.handle(_move(0.01, const Offset(55, 20))).disposition,
+        session.handle(pointerMove(0.01, const Offset(55, 20))).disposition,
         isNot(GestureDisposition.accepted),
       );
       expect(
-        session.handle(_move(0.02, const Offset(70, 30))).disposition,
+        session.handle(pointerMove(0.02, const Offset(70, 30))).disposition,
         GestureDisposition.accepted,
       );
-      session.handle(_move(0.03, const Offset(90, 20)));
+      session.handle(pointerMove(0.03, const Offset(90, 20)));
       session.handle(
-        _up(0.04, const Offset(90, 20), velocity: const Offset(400, 50)),
+        pointerUp(0.04, const Offset(90, 20), velocity: const Offset(400, 50)),
       );
       expect(updates.map((d) => d.translation.dx), [10, 30]);
       expect(updates.first.translation.dy, 0);
@@ -788,8 +749,8 @@ void main() {
       final session = InteractionSession([
         DragInteraction(axis: Axis.vertical),
       ]);
-      session.handle(_down(0, scroll: {Axis.vertical}));
-      final move = session.handle(_move(0.02, const Offset(50, 60)));
+      session.handle(pointerDown(0, regionCenter, scroll: {Axis.vertical}));
+      final move = session.handle(pointerMove(0.02, const Offset(50, 60)));
       expect(move.disposition, isNot(GestureDisposition.accepted));
     });
 
@@ -811,11 +772,11 @@ void main() {
             time: 0,
             pointer: 1,
             position: const Offset(50, 20),
-            regionSize: _size,
+            regionSize: regionSize,
             kind: kind,
           ),
         );
-        drag.handle(_move(0.02, const Offset(60, 20)));
+        drag.handle(pointerMove(0.02, const Offset(60, 20)));
         expect(started, starts, reason: '$kind');
       }
     });
@@ -833,10 +794,10 @@ void main() {
       );
       final session = InteractionSession([drag]);
       session.handle(
-        _downAt(0, const Offset(96, 20), textDirection: textDirection),
+        pointerDown(0, const Offset(96, 20), textDirection: textDirection),
       );
-      session.handle(_move(0.01, const Offset(80, 20)));
-      session.handle(_move(0.02, const Offset(70, 20)));
+      session.handle(pointerMove(0.01, const Offset(80, 20)));
+      session.handle(pointerMove(0.02, const Offset(70, 20)));
       return travel;
     }
 
@@ -870,12 +831,12 @@ void main() {
             time: 0,
             pointer: 1,
             position: const Offset(50, 20),
-            regionSize: _size,
+            regionSize: regionSize,
             gestureSettings: DeviceGestureSettings(touchSlop: touchSlop),
           ),
         );
-        tap.handle(_move(0.02, const Offset(74, 20)));
-        tap.handle(_up(0.05, const Offset(74, 20)));
+        tap.handle(pointerMove(0.02, const Offset(74, 20)));
+        tap.handle(pointerUp(0.05, const Offset(74, 20)));
         expect(tapped, taps, reason: 'touch slop $touchSlop');
       }
     });
@@ -886,7 +847,7 @@ void main() {
         time: 0,
         pointer: 1,
         position: Offset(50, 20),
-        regionSize: _size,
+        regionSize: regionSize,
         reach: PressReach(holdMargin: 30),
       );
       for (final (slop, to, taps) in [
@@ -898,8 +859,8 @@ void main() {
         var tapped = false;
         final tap = TapInteraction(slop: slop, onTap: (t) => tapped = true);
         tap.handle(down());
-        tap.handle(_move(0.02, to));
-        tap.handle(_up(0.05, to));
+        tap.handle(pointerMove(0.02, to));
+        tap.handle(pointerUp(0.05, to));
         expect(tapped, taps, reason: '$slop to $to');
       }
     });
@@ -909,8 +870,8 @@ void main() {
       final double = TapInteraction(count: 2, onTap: (t) => heard.add('two'));
       final single = TapInteraction(onTap: (t) => heard.add('one'));
       final session = InteractionSession([double.exclusively(single)]);
-      session.handle(_down(0));
-      session.handle(_up(0.05, const Offset(50, 20)));
+      session.handle(pointerDown(0, regionCenter));
+      session.handle(pointerUp(0.05, const Offset(50, 20)));
       expect(heard, isEmpty);
       expect(session.nextDue, closeTo(0.35, 1e-12));
       session.advance(0.35);
@@ -922,11 +883,11 @@ void main() {
       final double = TapInteraction(count: 2, onTap: (t) => heard.add('two'));
       final single = TapInteraction(onTap: (t) => heard.add('one'));
       final session = InteractionSession([double.exclusively(single)]);
-      session.handle(_down(0));
-      session.handle(_up(0.05, const Offset(50, 20)));
+      session.handle(pointerDown(0, regionCenter));
+      session.handle(pointerUp(0.05, const Offset(50, 20)));
       expect(heard, isEmpty);
-      session.handle(_down(0.15));
-      session.handle(_up(0.2, const Offset(50, 20)));
+      session.handle(pointerDown(0.15, regionCenter));
+      session.handle(pointerUp(0.2, const Offset(50, 20)));
       expect(heard, ['two']);
     });
   });
@@ -984,11 +945,11 @@ void main() {
           onStart: (t) => heard.add('hold at $t'),
         ).sequenced(rows),
       ]);
-      session.handle(_down(0));
-      session.handle(_move(0.3, const Offset(52, 22)));
+      session.handle(pointerDown(0, regionCenter));
+      session.handle(pointerMove(0.3, const Offset(52, 22)));
       session.advance(0.55);
-      session.handle(_move(0.6, const Offset(52, 35)));
-      session.handle(_up(0.7, const Offset(52, 35)));
+      session.handle(pointerMove(0.6, const Offset(52, 35)));
+      session.handle(pointerUp(0.7, const Offset(52, 35)));
       expect(heard, [
         'hold at 0.5',
         'over row at 0.6',
@@ -1004,7 +965,7 @@ void main() {
           LongPressInteraction(duration: 0.8, onStart: heard.add),
         ),
       ]);
-      session.handle(_down(0));
+      session.handle(pointerDown(0, regionCenter));
       session.advance(0.5);
       session.advance(0.8);
       expect(heard, [0.8]);
@@ -1017,9 +978,9 @@ void main() {
           FollowInteraction(_Count(() => heard++)),
         ),
       ]);
-      session.handle(_down(0));
-      session.handle(_move(0.1, const Offset(90, 20)));
-      session.handle(_up(0.2, const Offset(90, 20)));
+      session.handle(pointerDown(0, regionCenter));
+      session.handle(pointerMove(0.1, const Offset(90, 20)));
+      session.handle(pointerUp(0.2, const Offset(90, 20)));
       expect(heard, 0);
     });
   });
@@ -1031,11 +992,11 @@ void main() {
       final follow = FollowInteraction(follower);
       final session = InteractionSession([follow]);
       final down = session.handle(
-        _downAt(0, const Offset(50, 20), textDirection: .rtl),
+        pointerDown(0, const Offset(50, 20), textDirection: .rtl),
       );
-      session.handle(_move(0.1, const Offset(30, 20)));
+      session.handle(pointerMove(0.1, const Offset(30, 20)));
       session.handle(
-        _up(0.2, const Offset(30, 20), velocity: const Offset(100, 5)),
+        pointerUp(0.2, const Offset(30, 20), velocity: const Offset(100, 5)),
       );
       expect(down.disposition, isNot(GestureDisposition.accepted));
       expect(follower.log, [

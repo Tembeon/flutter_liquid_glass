@@ -40,8 +40,6 @@ Widget _app(Widget child) => Directionality(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('an observer hears a touch a button below it wins, from down '
       'to up, stamped at each event', (tester) async {
     final observer = _Observer();

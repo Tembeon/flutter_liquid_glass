@@ -45,8 +45,6 @@ Widget _app(Widget child) => WidgetsApp(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a look below its region shows what the control says in its '
       'first build and in the build that changes it, one build each', (
     tester,

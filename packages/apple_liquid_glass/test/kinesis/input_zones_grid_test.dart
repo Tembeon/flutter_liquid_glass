@@ -14,8 +14,6 @@ const Map<String, Rect> _cells = {
 };
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('in a grid an arrow stays in its row or column and asks the '
       'host where no cell lies', (tester) async {
     final zones = InputZonesController<String>();

@@ -62,8 +62,6 @@ Future<PresentationPortalController> _pumpPortal(
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a portal under a clock scope commits, opens and leaves on '
       'that clock', (tester) async {
     final clock = ManualMotionClock(start: 5);

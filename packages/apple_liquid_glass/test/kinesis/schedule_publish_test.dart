@@ -27,9 +27,6 @@ class _Stepped([final void Function(double time)? onStep])
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-  tearDown(MotionClock.debugReset);
-
   test('a publish callback runs once, after the values stepped', () {
     final clock = ManualMotionClock();
     final driver = _Stepped();

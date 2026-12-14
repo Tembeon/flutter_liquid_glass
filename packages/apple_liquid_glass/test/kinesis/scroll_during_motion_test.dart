@@ -5,7 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
+import 'fixtures/frames.dart';
+
 const _spring = Spring.response(0.4);
 const _a = Key('a');
 const _b = Key('b');
@@ -48,13 +49,13 @@ Future<List<List<Rect>>> _record(
       child: page(step, scroll),
     ),
   );
-  await tester.pump(_frame);
+  await tester.pump(frame);
   TestGesture? finger;
   if (drags && early) {
     finger = await tester.startGesture(const Offset(200, 280));
     for (var i = 0; i < 4; i++) {
       await finger.moveBy(const Offset(0, -9));
-      await tester.pump(_frame);
+      await tester.pump(frame);
     }
     await finger.moveBy(const Offset(0, -9));
   }
@@ -76,7 +77,7 @@ Future<List<List<Rect>>> _record(
     }
     if (finger != null && i < 20) await finger.moveBy(const Offset(0, -9));
     if (finger != null && i == 20) await finger.up();
-    await tester.pump(_frame);
+    await tester.pump(frame);
     frames.add(content());
   }
   if (drags) expect(scroll.offset - scrolledBefore, greaterThan(100));
@@ -246,8 +247,6 @@ List<Rect> Function() _rows(WidgetTester tester) =>
     ];
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   for (final early in [false, true]) {
     final when = early
         ? 'a scroll already moving in the change'

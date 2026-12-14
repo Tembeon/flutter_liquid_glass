@@ -9,8 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures/described.dart';
-
-const _frame = Duration(milliseconds: 16);
+import 'fixtures/frames.dart';
 
 Widget _box(Key key, double size, {VoidCallback? onTap}) => GestureDetector(
   key: key,
@@ -70,15 +69,7 @@ class _SwapState() extends State<_Swap> {
       _stage(widget.builder(step), traits: widget.traits);
 }
 
-Future<void> _frames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(_frame);
-  }
-}
-
 void main() {
-  setUp(MotionClock.debugReset);
-
   for (final newFirst in [false, true]) {
     testWidgets('a new owner in the same build flies from where the old one '
         'was presented to where it is laid out, and is hit at its own place '
@@ -112,7 +103,7 @@ void main() {
       await tester.pump();
       final first = _matched(tester, _b).debugPresented!.rect;
       expect(first, const Rect.fromLTWH(10, 20, 40, 40));
-      await _frames(tester, 6);
+      await pumpFrames(tester, 6);
       final mid = _matched(tester, _b).debugPresented!.rect;
       expect(mid.left, inExclusiveRange(10, 200));
       expect(mid.width, inExclusiveRange(40, 80));
@@ -260,14 +251,14 @@ void main() {
     final swap = tester.state<_SwapState>(find.byType(_Swap));
     swap.go(1);
     await tester.pump();
-    await _frames(tester, 5);
+    await pumpFrames(tester, 5);
     final before = _matched(tester, _b).debugPresented!.rect;
     swap.go(2);
     await tester.pump();
     final after = _matched(tester, _c).debugPresented!.rect;
     expect(after.left, moreOrLessEquals(before.left, epsilon: 1e-6));
     expect(after.top, moreOrLessEquals(before.top, epsilon: 1e-6));
-    await tester.pump(_frame);
+    await tester.pump(frame);
     final next = _matched(tester, _c).debugPresented!.rect;
     expect(
       next.left,
@@ -295,7 +286,7 @@ void main() {
     final swap = tester.state<_SwapState>(find.byType(_Swap));
     withSpring(const Spring.response(0.1), () => swap.go(1));
     await tester.pump();
-    await _frames(tester, 6);
+    await pumpFrames(tester, 6);
     final slow = _matched(tester, _b).debugPresented!.rect;
     expect(slow.left, lessThan(100));
     swap.go(2);
@@ -325,7 +316,7 @@ void main() {
     final swap = tester.state<_SwapState>(find.byType(_Swap));
     withSpring(Spring.smooth, () => swap.go(1));
     await tester.pump();
-    await _frames(tester, 4);
+    await pumpFrames(tester, 4);
     expect(tester.getTopLeft(find.byKey(_b)), const Offset(200, 200));
     expect(_matched(tester, _b).debugPresented, isNull);
     final local = draws.heard.last!;
@@ -375,7 +366,7 @@ void main() {
       draws.heard.first!.velocity.center.dx,
       moreOrLessEquals(-500, epsilon: 1e-6),
     );
-    await _frames(tester, 5);
+    await pumpFrames(tester, 5);
     final before = draws.membership!.presented!;
     withSpring(Spring.smooth, () => swap.go(2));
     await tester.pump();
@@ -454,10 +445,10 @@ void main() {
     final swap = tester.state<_SwapState>(find.byType(_Swap));
     withSpring(Spring.smooth, () => swap.go(1));
     await tester.pump();
-    await _frames(tester, 3);
+    await pumpFrames(tester, 3);
     final flying = first.heard.last!;
     swap.go(2);
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(first.departures, isEmpty);
     expect(first.heard.last!.rect.left, greaterThan(flying.rect.left));
     final kept = first.heard.last!;
@@ -563,7 +554,7 @@ void main() {
     await tester.pumpWidget(_Swap(builder: stage, traits: reduced));
     tester.state<_SwapState>(find.byType(_Swap)).go(1);
     await tester.pump();
-    await _frames(tester, 4);
+    await pumpFrames(tester, 4);
     expect(
       _matched(tester, _b).debugPresented!.rect.left,
       inExclusiveRange(0, 200),
@@ -589,7 +580,7 @@ void main() {
     );
     tester.state<_SwapState>(find.byType(_Swap)).go(1);
     await tester.pump();
-    await _frames(tester, 4);
+    await pumpFrames(tester, 4);
     expect(
       _matched(tester, _b).debugPresented!.rect.left,
       inExclusiveRange(0, 200),
@@ -643,7 +634,7 @@ void main() {
     final fading = _matched(tester, _b);
     expect(fading.debugPresented, isNull);
     expect(fading.opacity, 0);
-    await _frames(tester, 6);
+    await pumpFrames(tester, 6);
     expect(fading.opacity, inExclusiveRange(0, 1));
     expect(fading.debugPresented, isNull);
     expect(debugDrawnClocks(fading), [same(MotionClock.instance)]);
@@ -685,7 +676,7 @@ void main() {
     );
     tester.state<_SwapState>(find.byType(_Swap)).go(1);
     await tester.pump();
-    await _frames(tester, 6);
+    await pumpFrames(tester, 6);
     final old = _matched(tester, _a);
     final next = _matched(tester, _b);
     expect(next.opacity, inExclusiveRange(0, 1));
@@ -773,7 +764,7 @@ void main() {
     );
     tester.state<_SwapState>(find.byType(_Swap)).go(1);
     await tester.pump();
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(
       _matched(tester, _b).opacity,
       inExclusiveRange(0, 1),
@@ -846,7 +837,7 @@ void main() {
     tester.state<_SwapState>(find.byType(_Swap)).go(1);
     await tester.pump();
     final (b, l) = (builds, layouts);
-    await _frames(tester, 8);
+    await pumpFrames(tester, 8);
     expect(_matched(tester, _b).debugPresented, isNotNull);
     expect((builds, layouts), (b, l));
   });
@@ -868,12 +859,12 @@ void main() {
     expect(_matched(tester, _a).isRepaintBoundary, isFalse);
     withSpring(Spring.smooth, () => swap.go(1));
     await tester.pump();
-    await tester.pump(_frame);
+    await tester.pump(frame);
     final matched = _matched(tester, _b);
     expect(matched.isRepaintBoundary, isTrue);
     expect(matched.debugLayer, isA<MotionTransitionLayer>());
     paints = 0;
-    await _frames(tester, 5);
+    await pumpFrames(tester, 5);
     expect(paints, 0);
     await tester.pumpAndSettle();
     expect(matched.isRepaintBoundary, isFalse);
@@ -908,10 +899,10 @@ void main() {
     final swap = tester.state<_SwapState>(find.byType(_Swap));
     withSpring(Spring.smooth, () => swap.go(1));
     await tester.pump();
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(_matched(tester, _b).isRepaintBoundary, isTrue);
     swap.go(2);
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(tester.getTopLeft(find.byKey(_b)), const Offset(150, 0));
     withSpring(Spring.smooth, () => swap.go(3));
     await tester.pump();
@@ -945,7 +936,7 @@ void main() {
     await tester.pump();
     final from = _matched(tester, _a).debugPresented!.rect.left;
     expect(from, moreOrLessEquals(200, epsilon: 0.5));
-    await _frames(tester, 5);
+    await pumpFrames(tester, 5);
     expect(_matched(tester, _a).debugPresented!.rect.left, lessThan(from - 1));
     await tester.pumpAndSettle();
     expect(tester.getTopLeft(find.byKey(_a)), Offset.zero);
@@ -1018,9 +1009,9 @@ void main() {
     );
     tester.state<_SwapState>(find.byType(_Swap)).go(1);
     await tester.pump();
-    await _frames(tester, 3);
+    await pumpFrames(tester, 3);
     controller.jumpTo(60);
-    await _frames(tester, 26);
+    await pumpFrames(tester, 26);
     expect(
       _matched(tester, _b).debugPresented?.rect.top ?? 260,
       moreOrLessEquals(200 + 3 * 40 - 60, epsilon: 15),
@@ -1051,13 +1042,13 @@ void main() {
     final swap = tester.state<_SwapState>(find.byType(_Swap));
     swap.go(1);
     await tester.pump();
-    await _frames(tester, 4);
+    await pumpFrames(tester, 4);
     final owner = _matched(tester, _b);
     expect(owner.debugPresented, isNotNull);
 
     swap.go(2);
     await tester.pump();
-    await _frames(tester, 2);
+    await pumpFrames(tester, 2);
     expect(_matched(tester, _b), same(owner));
     expect(owner.debugPresented, isNotNull, reason: 'it keeps flying');
 
@@ -1084,7 +1075,7 @@ void main() {
     );
     final before = RenderMatched.debugResolves;
     spin.retarget(MotionClock.instance.now, 1);
-    await _frames(tester, 10);
+    await pumpFrames(tester, 10);
     expect(RenderMatched.debugResolves, before);
   });
 
@@ -1145,7 +1136,7 @@ void main() {
     );
     tester.state<_SwapState>(find.byType(_Swap)).go(1);
     await tester.pump();
-    await _frames(tester, 4);
+    await pumpFrames(tester, 4);
     final corners = _matched(tester, _b).debugPresented!.borderRadius;
     expect(corners.topLeft.x, inExclusiveRange(0, 10));
     expect(corners.bottomRight.x, inExclusiveRange(0, 20));
@@ -1251,7 +1242,7 @@ void main() {
     final swap = tester.state<_SwapState>(find.byType(_Swap));
     swap.go(1);
     await tester.pump();
-    await _frames(tester, 3);
+    await pumpFrames(tester, 3);
     expect(_matched(tester, _a).debugPresented, isNotNull);
     swap.go(2);
     await tester.pump();
@@ -1286,7 +1277,7 @@ void main() {
     );
     tester.state<_SwapState>(find.byType(_Swap)).go(1);
     await tester.pump();
-    await _frames(tester, 4);
+    await pumpFrames(tester, 4);
     final drawn = _matched(tester, _b).debugPresented!.rect;
     expect(tester.getRect(find.byKey(_b)), rectMoreOrLessEquals(drawn));
   });
@@ -1328,7 +1319,7 @@ void main() {
     tester.state<_SwapState>(find.byType(_Swap)).go(1);
     await tester.pump();
     expect(tester.getRect(find.byKey(_b)), rectMoreOrLessEquals(seen));
-    await _frames(tester, 6);
+    await pumpFrames(tester, 6);
     final mid = tester.getRect(find.byKey(_b));
     expect(mid.left, inExclusiveRange(seen.left, 360));
     await tester.pumpAndSettle();
@@ -1397,7 +1388,7 @@ void main() {
     );
     tester.state<_SwapState>(find.byType(_Swap)).go(1);
     await tester.pump();
-    await _frames(tester, 6);
+    await pumpFrames(tester, 6);
     expect(read('Card'), rectMoreOrLessEquals(tester.getRect(find.byKey(_b))));
     await tester.pumpAndSettle();
     expect(read('Card'), const Rect.fromLTWH(300, 300, 40, 40));
@@ -1471,7 +1462,7 @@ void main() {
     await tester.pumpAndSettle();
     navigator.currentState!.pop();
     await tester.pump();
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(_matched(tester, _a), isNot(paintsNothing));
     expect(_matched(tester, _a).debugPresented, isNotNull);
     await tester.pumpAndSettle();
@@ -1569,7 +1560,7 @@ void main() {
     expect(described(_matched(tester, _a)), isNot(contains('flies')));
     tester.state<_SwapState>(find.byType(_Swap)).go(1);
     await tester.pump();
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(described(_matched(tester, _b)), contains('flies'));
   });
 }

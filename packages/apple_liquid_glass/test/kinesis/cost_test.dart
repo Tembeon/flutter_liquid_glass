@@ -10,22 +10,25 @@ library;
 // and under any load, but they count the framework's own work too, so they
 // run with the cost table, on the pinned Flutter only.
 import 'dart:async';
-import 'dart:io';
 
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'work_meter.dart';
+import 'fixtures/count_table.dart';
+import 'fixtures/frames.dart';
+import 'fixtures/work_meter.dart';
 
-const _snapshot = 'test/kinesis/cost.txt';
-final _update = Platform.environment['UPDATE_COST'] == '1';
-
-final _measured = <String, String>{};
+final _table = CountTable(
+  'test/kinesis/cost.txt',
+  header: [
+    'What each kinesis mechanism costs the UI thread, the worst frame',
+    'of each phase (at rest, the frame of the change, the frames after',
+    'it until rest): builds layouts paints layers frames.',
+  ],
+);
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a driven chain on a spring', (tester) async {
     final padding = MotionValue<double>(0);
     final opacity = MotionValue<double>(1);
@@ -209,19 +212,19 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await untilRest(tester);
     final meter = WorkMeter()..start();
     try {
       await meter.pump(tester);
-      _measured['InputRegion rest'] = meter.take();
+      _table['InputRegion rest'] = meter.take();
       final press = await tester.startGesture(
         tester.getCenter(find.byType(InputRegion)),
       );
       await meter.untilRest(tester);
-      _measured['InputRegion pressed'] = meter.take();
+      _table['InputRegion pressed'] = meter.take();
       await press.up();
       await meter.untilRest(tester);
-      _measured['InputRegion released'] = meter.take();
+      _table['InputRegion released'] = meter.take();
     } finally {
       meter.stop();
     }
@@ -244,11 +247,11 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await untilRest(tester);
     final meter = WorkMeter()..start();
     try {
       await meter.pump(tester);
-      _measured['Presentation rest'] = meter.take();
+      _table['Presentation rest'] = meter.take();
       unawaited(
         showPresentation(
           source,
@@ -263,31 +266,15 @@ void main() {
         ),
       );
       await meter.pump(tester);
-      _measured['Presentation change'] = meter.take();
+      _table['Presentation change'] = meter.take();
       await meter.untilRest(tester);
-      _measured['Presentation moving'] = meter.take();
+      _table['Presentation moving'] = meter.take();
     } finally {
       meter.stop();
     }
   });
 
-  tearDownAll(() {
-    final rows = [
-      for (final MapEntry(:key, :value) in _measured.entries) '$key $value',
-    ]..sort();
-    final text =
-        '# What each kinesis mechanism costs the UI thread, the worst frame\n'
-        '# of each phase (at rest, the frame of the change, the frames after\n'
-        '# it until rest): builds layouts paints layers frames.\n'
-        '# Rewrite with UPDATE_COST=1 when a change in cost is meant.\n'
-        '${rows.join('\n')}\n';
-    final file = File(_snapshot);
-    if (_update) {
-      file.writeAsStringSync(text);
-      return;
-    }
-    expect(text, file.readAsStringSync());
-  });
+  tearDownAll(_table.check);
 }
 
 /// A presentation that fades in on the snappy spring.
@@ -316,23 +303,17 @@ Future<void> _measure(
   required VoidCallback change,
 }) async {
   await tester.pumpWidget(child);
-  await _settle(tester);
+  await untilRest(tester);
   final meter = WorkMeter()..start();
   try {
     await meter.pump(tester);
-    _measured['$name rest'] = meter.take();
+    _table['$name rest'] = meter.take();
     change();
     await meter.pump(tester);
-    _measured['$name change'] = meter.take();
+    _table['$name change'] = meter.take();
     await meter.untilRest(tester);
-    _measured['$name moving'] = meter.take();
+    _table['$name moving'] = meter.take();
   } finally {
     meter.stop();
-  }
-}
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 600 && tester.binding.hasScheduledFrame; i++) {
-    await tester.pump(WorkMeter.frame);
   }
 }

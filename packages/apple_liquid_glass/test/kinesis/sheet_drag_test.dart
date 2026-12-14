@@ -104,8 +104,6 @@ Widget _overList(List<Interaction> interactions, ScrollController scroll) =>
     );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   late ValueNotifier<double> offset;
   setUp(() => offset = ValueNotifier(0));
   tearDown(() => offset.dispose());

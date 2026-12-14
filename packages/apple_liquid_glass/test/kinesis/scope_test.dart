@@ -330,7 +330,6 @@ void main() {
   group('MotionScope', () {
     testWidgets('holds the motion on the clock and resumes exactly after a '
         'muted TickerMode', (tester) async {
-      MotionClock.debugReset();
       final card = _Card();
       final twin = _Card();
       Widget scope({required bool enabled}) => TickerMode(

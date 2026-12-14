@@ -15,8 +15,6 @@ Future<void> _shiftF10(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('the context menu key and Shift+F10 open the context menu of '
       'a focused region at its centre', (tester) async {
     final focus = FocusNode();

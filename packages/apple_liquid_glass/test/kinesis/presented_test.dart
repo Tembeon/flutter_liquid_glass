@@ -7,6 +7,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fixtures/frames.dart';
+import 'fixtures/semantics.dart';
+
 final class _Card() extends Motion with Presented, Sourced {
   late final Presence _show = own(Presence(openAnimation: Spring.snappy));
   int leaves = 0;
@@ -311,45 +314,6 @@ final List<_Shell Function()> _shells = [
   _PortalShell.new,
 ];
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 120; i++) {
-    await tester.pump(const Duration(milliseconds: 16));
-  }
-}
-
-SemanticsNode? _node(WidgetTester tester, String label) {
-  SemanticsNode? found;
-  bool visit(SemanticsNode node) {
-    if (node.label == label) found = node;
-    node.visitChildren(visit);
-    return found == null;
-  }
-
-  visit(
-    tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!,
-  );
-  return found;
-}
-
-/// The labels of the semantics tree in the order a screen reader visits
-/// them.
-List<String> _readingOrder(WidgetTester tester) {
-  final labels = <String>[];
-  void visit(SemanticsNode node) {
-    if (node.label.isNotEmpty) labels.add(node.label);
-    for (final child in node.debugListChildrenInOrder(
-      DebugSemanticsDumpOrder.traversalOrder,
-    )) {
-      visit(child);
-    }
-  }
-
-  visit(
-    tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!,
-  );
-  return labels;
-}
-
 void main() {
   test('policies that allow the same triggers are equal', () {
     expect(
@@ -429,8 +393,6 @@ void main() {
     expect(page.fullscreenDialog, isTrue);
   });
 
-  setUp(MotionClock.debugReset);
-
   for (final make in _shells) {
     final name = make().name;
 
@@ -451,14 +413,14 @@ void main() {
         expect(made, hasLength(1));
         expect(made.single.presence, PresenceStatus.opening);
         expect(find.byKey(_contentKey), findsOneWidget);
-        await _settle(tester);
+        await untilRest(tester);
         expect(made.single.presence, PresenceStatus.shown);
         await tester.tap(find.byKey(_contentKey));
         await tester.pump();
         expect(made.single.leaves, 1);
         expect(find.byKey(_contentKey), findsOneWidget);
         expect(dismissed, isEmpty);
-        await _settle(tester);
+        await untilRest(tester);
         expect(dismissed, ['tapped']);
         expect(find.byKey(_contentKey), findsNothing);
         expect(shell.isPresented, isFalse);
@@ -480,11 +442,11 @@ void main() {
           ),
         );
         await tester.pump();
-        await _settle(tester);
+        await untilRest(tester);
         made.single.leaveOnOwn(MotionClock.instance.now);
         await tester.pump();
         expect(made.single.leaves, 1);
-        await _settle(tester);
+        await untilRest(tester);
         expect(dismissed, [null]);
         expect(find.byKey(_contentKey), findsNothing);
         expect(shell.isPresented, isFalse);
@@ -506,7 +468,7 @@ void main() {
           ),
         );
         await tester.pump();
-        await _settle(tester);
+        await untilRest(tester);
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pump();
         expect(made.single.leaves, 0);
@@ -519,7 +481,7 @@ void main() {
         await tester.pump();
         expect(made.single.leaves, 1);
         expect(handle.canDismiss(DismissTrigger.programmatic), isFalse);
-        await _settle(tester);
+        await untilRest(tester);
         expect(shell.isPresented, isFalse);
       });
 
@@ -535,11 +497,11 @@ void main() {
         await shell.pump(tester, const SizedBox.expand());
         await shell.present(tester, _presentation(made));
         await tester.pump();
-        await _settle(tester);
+        await untilRest(tester);
         await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
         await tester.pump();
         expect(made.single.leaves, 1);
-        await _settle(tester);
+        await untilRest(tester);
 
         var overridden = 0;
         final focus = FocusNode();
@@ -564,7 +526,7 @@ void main() {
         );
         await shell.present(tester, taken);
         await tester.pump();
-        await _settle(tester);
+        await untilRest(tester);
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pump();
         expect(overridden, 1);
@@ -580,7 +542,7 @@ void main() {
         await shell.pump(tester, const SizedBox.expand());
         await shell.present(tester, _presentation(made, predictive: true));
         await tester.pump();
-        await _settle(tester);
+        await untilRest(tester);
         final card = made.single as _BackCard;
         await _backGesture(tester, 'startBackGesture');
         await tester.pump(const Duration(milliseconds: 16));
@@ -623,7 +585,7 @@ void main() {
           expect(card.back.last, 'committed');
           expect(card.velocity, greaterThan(0));
         }
-        await _settle(tester);
+        await untilRest(tester);
         expect(shell.isPresented, isFalse);
         expect(
           tester
@@ -642,7 +604,7 @@ void main() {
         await shell.pump(tester, const SizedBox.expand());
         await shell.present(tester, _presentation(made, predictive: true));
         await tester.pump();
-        await _settle(tester);
+        await untilRest(tester);
         final card = made.single as _BackCard;
         await _backGesture(tester, 'startBackGesture');
         await _backGesture(
@@ -657,7 +619,7 @@ void main() {
         expect(card.back.last, 'cancelled');
         final navigator = tester.state<NavigatorState>(find.byType(Navigator));
         expect(navigator.userGestureInProgress, isTrue);
-        await _settle(tester);
+        await untilRest(tester);
         expect(card.drag.value, 0);
         expect(card.leaves, 0);
         expect(shell.isPresented, isTrue);
@@ -696,7 +658,7 @@ void main() {
               _presentation(made, predictive: true, focus: inside),
             );
             await tester.pump();
-            await _settle(tester);
+            await untilRest(tester);
             inside.requestFocus();
             await tester.pump();
             expect(inside.hasPrimaryFocus, isTrue);
@@ -712,7 +674,7 @@ void main() {
               tester,
               commits ? 'commitBackGesture' : 'cancelBackGesture',
             );
-            await _settle(tester);
+            await untilRest(tester);
             expect(shell.isPresented, !commits);
             if (commits) {
               expect(below.hasPrimaryFocus, isTrue);
@@ -746,7 +708,7 @@ void main() {
             ),
           );
           await tester.pump();
-          await _settle(tester);
+          await untilRest(tester);
           final card = made.single;
           await _backGesture(tester, 'startBackGesture', button: button);
           await _backGesture(
@@ -777,11 +739,10 @@ void main() {
         await shell.pump(tester, const SizedBox.expand());
         await shell.present(tester, _presentation(made));
         await tester.pump();
-        await _settle(tester);
-        final node = _node(tester, 'Panel');
-        expect(node, isNotNull);
+        await untilRest(tester);
+        final node = find.semantics.byLabel('Panel').evaluate().single;
         tester.binding.renderViews.first.owner!.semanticsOwner!.performAction(
-          node!.id,
+          node.id,
           SemanticsAction.dismiss,
         );
         await tester.pump();
@@ -798,24 +759,31 @@ void main() {
           tester,
           Semantics(label: 'Page below', child: const SizedBox.expand()),
         );
-        expect(_readingOrder(tester), contains('Page below'));
+        expect(
+          semanticLabels(tester, traversalOrder: true),
+          contains('Page below'),
+        );
         await shell.present(
           tester,
           _presentation(made, barrierLabel: 'Dismiss panel'),
         );
         await tester.pump();
-        await _settle(tester);
+        await untilRest(tester);
         // A portal's content reads after its anchor, the page below.
-        expect(_readingOrder(tester), [
+        expect(semanticLabels(tester, traversalOrder: true), [
           if (shell is _PortalShell) 'Page below',
           'Panel',
           'Dismiss panel',
         ]);
-        final barrier = _node(tester, 'Dismiss panel')!.getSemanticsData();
+        final barrier = find.semantics
+            .byLabel('Dismiss panel')
+            .evaluate()
+            .single
+            .getSemanticsData();
         expect(barrier.hasAction(SemanticsAction.tap), isTrue);
         expect(barrier.hasAction(SemanticsAction.dismiss), isTrue);
         tester.binding.renderViews.first.owner!.semanticsOwner!.performAction(
-          _node(tester, 'Dismiss panel')!.id,
+          find.semantics.byLabel('Dismiss panel').evaluate().single.id,
           SemanticsAction.tap,
         );
         await tester.pump();
@@ -846,8 +814,8 @@ void main() {
             _presentation(made, barrierLabel: label, dismiss: policy),
           );
           await tester.pump();
-          await _settle(tester);
-          expect(_readingOrder(tester), [
+          await untilRest(tester);
+          expect(semanticLabels(tester, traversalOrder: true), [
             if (shell is _PortalShell) 'Page below',
             'Panel',
           ], reason: '$platform');
@@ -882,11 +850,11 @@ void main() {
           ),
         );
         await tester.pump();
-        await _settle(tester);
+        await untilRest(tester);
         focus.requestFocus();
         await tester.pump();
         expect(focus.hasPrimaryFocus, isTrue);
-        expect(_node(tester, 'Panel'), isNotNull);
+        expect(find.semantics.byLabel('Panel'), findsOne);
         final center = tester.getCenter(find.byKey(_contentKey));
         await tester.tapAt(center);
         expect(onIt, 1);
@@ -904,11 +872,11 @@ void main() {
         expect(find.byKey(_contentKey), findsOneWidget);
         expect(focus.hasFocus, isFalse);
         expect(focus.canRequestFocus, isFalse);
-        expect(_node(tester, 'Panel'), isNull);
+        expect(find.semantics.byLabel('Panel'), findsNothing);
         await tester.tapAt(center);
         expect(onIt, 1);
         expect(below, shell is _PortalShell ? 2 : 1);
-        await _settle(tester);
+        await untilRest(tester);
         focus.dispose();
         semantics.dispose();
       });
@@ -1146,7 +1114,7 @@ void main() {
               ).dismiss(DismissTrigger.programmatic);
           }
           await tester.pump();
-          await _settle(tester);
+          await untilRest(tester);
           expect(shell.isPresented, isFalse, reason: way);
           if (way == 'gone') {
             final focused = FocusManager.instance.primaryFocus;
@@ -1171,7 +1139,7 @@ void main() {
           _presentation([], role: SemanticsRole.dialog),
         );
         await tester.pump();
-        await _settle(tester);
+        await untilRest(tester);
         final root = find.bySemanticsLabel('Panel');
         expect(
           tester.getSemantics(root),
@@ -1196,7 +1164,7 @@ void main() {
           _presentation([], label: null, dismiss: DismissPolicy.allButOutside),
         );
         await tester.pump();
-        await _settle(tester);
+        await untilRest(tester);
         final scopes = <SemanticsData>[];
         bool visit(SemanticsNode node) {
           final data = node.getSemanticsData();
@@ -1286,7 +1254,7 @@ void main() {
         PresentationHandle.of(
           tester.element(find.byKey(_contentKey)),
         ).dismiss(DismissTrigger.programmatic);
-        await _settle(tester);
+        await untilRest(tester);
         expect(source.isHidden, isFalse);
         expect(tester.renderObject(box), isNot(paintsNothing));
       });
@@ -1361,7 +1329,7 @@ void main() {
           );
           present();
           await tester.pump();
-          await _settle(tester);
+          await untilRest(tester);
           await tester.dragFrom(
             const Offset(5, 500),
             const Offset(0, -100),
@@ -1369,7 +1337,7 @@ void main() {
           );
           await tester.pump();
           expect(made.single.leaves, asks ? 1 : 0, reason: 'asks $asks');
-          await _settle(tester);
+          await untilRest(tester);
           await tester.pumpWidget(const SizedBox());
           scroll.dispose();
         }
@@ -1389,16 +1357,16 @@ void main() {
           );
           present();
           await tester.pump();
-          await _settle(tester);
+          await untilRest(tester);
           await tester.tap(find.byKey(_contentKey));
           await tester.pump();
           expect(made.single.tapped, 1, reason: 'a tap inside');
           expect(made.single.leaves, 1, reason: 'a tap inside');
           made.single.leaves = 0;
-          await _settle(tester);
+          await untilRest(tester);
           present();
           await tester.pump();
-          await _settle(tester);
+          await untilRest(tester);
           if (portal) {
             await tester.tap(find.byKey(const ValueKey('anchor')));
             await tester.pump();
@@ -1409,7 +1377,7 @@ void main() {
           await tester.pump();
           expect(below, 1);
           expect(made.last.leaves, asks ? 1 : 0, reason: 'asks $asks');
-          await _settle(tester);
+          await untilRest(tester);
           await tester.pumpWidget(const SizedBox());
           scroll.dispose();
         }
@@ -1469,7 +1437,7 @@ void main() {
       PresentationPortalController controller,
     ) async {
       controller.present();
-      await _settle(tester);
+      await untilRest(tester);
       return tester.getCenter(find.byKey(_contentKey));
     }
 
@@ -1569,7 +1537,7 @@ void main() {
       await shell.pump(tester, const SizedBox.expand());
       await shell.present(tester, _presentation(made, focus: first));
       await tester.pump();
-      await _settle(tester);
+      await untilRest(tester);
       expect(first.hasPrimaryFocus, isTrue);
       shell.controller.dismiss(DismissTrigger.programmatic);
       await tester.pump(const Duration(milliseconds: 16));
@@ -1653,7 +1621,7 @@ void main() {
       await shell.pump(tester, const SizedBox.expand());
       await shell.present(tester, _presentation(made, dismissed: dismissed));
       await tester.pump();
-      await _settle(tester);
+      await untilRest(tester);
       shell.controller.dismiss(DismissTrigger.programmatic);
       await tester.pump(const Duration(milliseconds: 16));
       expect(made.single.presence, PresenceStatus.leaving);
@@ -1661,13 +1629,13 @@ void main() {
       await tester.pump();
       expect(made, hasLength(1));
       expect(made.single.presence, isNot(PresenceStatus.leaving));
-      await _settle(tester);
+      await untilRest(tester);
       expect(made.single.presence, PresenceStatus.shown);
       expect(find.byKey(_contentKey), findsOneWidget);
       expect(dismissed, isEmpty);
       shell.controller.dismiss(DismissTrigger.outsideTap);
       expect(made.single.leaves, 2);
-      await _settle(tester);
+      await untilRest(tester);
       expect(dismissed, [null]);
       expect(shell.isPresented, isFalse);
     });
@@ -1689,14 +1657,14 @@ void main() {
         ),
       );
       await tester.pump();
-      await _settle(tester);
+      await untilRest(tester);
       expect(shell.controller.canDismiss(DismissTrigger.escape), isTrue);
       expect(shell.controller.canDismiss(DismissTrigger.outsideTap), isFalse);
       expect(shell.controller.isDismissing, isFalse);
       shell.controller.dismiss(DismissTrigger.escape, 'kept');
       expect(shell.controller.isDismissing, isTrue);
       expect(shell.controller.canDismiss(DismissTrigger.escape), isFalse);
-      await _settle(tester);
+      await untilRest(tester);
       expect(dismissed, ['kept']);
       expect(shell.controller.isDismissing, isFalse);
     });
@@ -1724,7 +1692,7 @@ void main() {
         ),
       );
       await tester.pump();
-      await _settle(tester);
+      await untilRest(tester);
       await tester.tapAt(const Offset(20, 20));
       await tester.pump();
       expect(below, 0);
@@ -1747,7 +1715,7 @@ void main() {
       await tester.tapAt(const Offset(20, 20));
       await tester.pump();
       expect(below, 1);
-      await _settle(tester);
+      await untilRest(tester);
     });
 
     testWidgets('Tab leaves a presentation that is not modal', (tester) async {
@@ -1804,8 +1772,12 @@ void main() {
         _presentation(made, barrierLabel: 'Dismiss panel'),
       );
       await tester.pump();
-      await _settle(tester);
-      expect(_readingOrder(tester), ['Source', 'Panel', 'Dismiss panel']);
+      await untilRest(tester);
+      expect(semanticLabels(tester, traversalOrder: true), [
+        'Source',
+        'Panel',
+        'Dismiss panel',
+      ]);
       semantics.dispose();
     });
 
@@ -1824,7 +1796,7 @@ void main() {
       await tester.pump();
       expect(field.hasFocus, isFalse);
       shell.controller.dismiss(DismissTrigger.programmatic);
-      await _settle(tester);
+      await untilRest(tester);
       expect(field.hasPrimaryFocus, isTrue);
       field.dispose();
     });
@@ -1896,7 +1868,7 @@ void main() {
       );
       unawaited(nav.currentState!.push(route));
       await tester.pump();
-      await _settle(tester);
+      await untilRest(tester);
       expect(fade.presence, PresenceStatus.shown);
       await _backGesture(tester, 'startBackGesture');
       await _backGesture(tester, 'updateBackGestureProgress', progress: 0.4);
@@ -1910,7 +1882,7 @@ void main() {
       expect(fade.presence, PresenceStatus.leaving);
       expect(nav.currentState!.userGestureInProgress, isFalse);
       await _backGesture(tester, 'cancelBackGesture');
-      await _settle(tester);
+      await untilRest(tester);
       expect(fade.presence, PresenceStatus.hidden);
       expect(dismissed, ['gone']);
       expect(route.isActive, isFalse);

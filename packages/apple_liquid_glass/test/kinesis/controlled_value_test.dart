@@ -45,8 +45,6 @@ class _ControlState() extends State<_Control> with ControlledValue<_Control> {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   final key = GlobalKey<_ControlState>();
 
   testWidgets('keeps the value an app follows', (tester) async {

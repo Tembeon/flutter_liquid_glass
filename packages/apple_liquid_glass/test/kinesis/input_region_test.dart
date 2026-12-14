@@ -36,10 +36,7 @@ Widget _list(Widget item) => _app(
 );
 
 void main() {
-  setUp(() {
-    MotionClock.debugReset();
-    _haptics.clear();
-  });
+  setUp(_haptics.clear);
 
   testWidgets('a press activates on release with its states and haptic', (
     tester,

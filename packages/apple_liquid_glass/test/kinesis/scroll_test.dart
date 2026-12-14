@@ -2,6 +2,8 @@ import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fixtures/frames.dart';
+
 Widget _list(
   MotionScroll scroll, {
   ScrollController? controller,
@@ -20,8 +22,6 @@ Widget _list(
     ),
   ),
 );
-
-const _frame = Duration(milliseconds: 16);
 
 // Settles on the hundred below where a finger lets go, from the speed it
 // lets go at: a release toward the end springs on, turns and comes back.
@@ -63,12 +63,6 @@ List<MotionScrollPhase> _hear(MotionScroll scroll, {List<double?>? targets}) {
   phase.addRenderListener(listener);
   addTearDown(() => phase.removeRenderListener(listener));
   return heard;
-}
-
-Future<void> _frames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(_frame);
-  }
 }
 
 void main() {
@@ -268,7 +262,7 @@ void main() {
         const Offset(0, 300),
         const Duration(milliseconds: 60),
       );
-      await _frames(tester, 120);
+      await pumpFrames(tester, 120);
       expect(heard, [
         MotionScrollPhase.dragging,
         MotionScrollPhase.decelerating,
@@ -301,7 +295,7 @@ void main() {
       const Offset(0, 200),
       const Duration(milliseconds: 50),
     );
-    await _frames(tester, 180);
+    await pumpFrames(tester, 180);
     expect(lowest.reduce((a, b) => a < b ? a : b), lessThan(-10));
     expect(heard, [
       MotionScrollPhase.dragging,
@@ -323,7 +317,7 @@ void main() {
       const Offset(0, -300),
       const Duration(milliseconds: 100),
     );
-    await _frames(tester, 3);
+    await pumpFrames(tester, 3);
     expect(scroll.phase, MotionScrollPhase.decelerating);
     controller.jumpTo(0);
     await tester.pumpAndSettle();
@@ -355,7 +349,7 @@ void main() {
         const Offset(0, -300),
         const Duration(milliseconds: 100),
       );
-      await _frames(tester, 3);
+      await pumpFrames(tester, 3);
       expect(scroll.phase, MotionScrollPhase.decelerating);
       controller
           .animateTo(
@@ -364,7 +358,7 @@ void main() {
             curve: Curves.easeInOut,
           )
           .ignore();
-      await _frames(tester, 60);
+      await pumpFrames(tester, 60);
       expect(heard, [
         MotionScrollPhase.dragging,
         MotionScrollPhase.decelerating,
@@ -395,7 +389,7 @@ void main() {
       const Duration(milliseconds: 60),
     );
     final released = controller.offset;
-    await _frames(tester, 120);
+    await pumpFrames(tester, 120);
     expect(peak, greaterThan(released + 2), reason: 'it springs on first');
     expect(controller.offset, 100);
     expect(heard, [
@@ -424,9 +418,9 @@ void main() {
       var time = Duration.zero;
       await gesture.down(const Offset(400, 200), timeStamp: time);
       for (var i = 0; i < pull; i++) {
-        time += _frame;
+        time += frame;
         await gesture.moveBy(const Offset(0, 10), timeStamp: time);
-        await tester.pump(_frame);
+        await tester.pump(frame);
       }
       for (var i = 0; i < 5; i++) {
         time += const Duration(milliseconds: 8);
@@ -438,7 +432,7 @@ void main() {
         if (controller.offset > peak) peak = controller.offset;
       });
       await gesture.up(timeStamp: time);
-      await _frames(tester, 120);
+      await pumpFrames(tester, 120);
       expect(peak, greaterThan(1), reason: 'it springs into the content');
       expect(controller.offset, 0);
       expect(heard, [

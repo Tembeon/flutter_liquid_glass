@@ -1,10 +1,10 @@
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures/described.dart';
+import 'fixtures/semantics.dart';
 
 class const _Counted(final String name) extends LeafRenderObjectWidget {
   @override
@@ -24,23 +24,7 @@ class _RenderCounted() extends RenderBox {
   void paint(PaintingContext context, Offset offset) => paints++;
 }
 
-List<String> _labels(WidgetTester tester) {
-  final labels = <String>[];
-  bool visit(SemanticsNode node) {
-    if (node.label.isNotEmpty) labels.add(node.label);
-    node.visitChildren(visit);
-    return true;
-  }
-
-  final owner = tester.renderObject(find.byType(Stack)).owner;
-  final root = owner?.semanticsOwner?.rootSemanticsNode;
-  if (root != null) visit(root);
-  return labels;
-}
-
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('switches between two subtrees without building: the hidden '
       'one is not painted, hit or read', (tester) async {
     final semantics = tester.ensureSemantics();
@@ -76,7 +60,7 @@ void main() {
     );
     expect(glassBox.paints, 1);
     expect(opaqueBox.paints, 0);
-    expect(_labels(tester), ['glass']);
+    expect(semanticLabels(tester), ['glass']);
     await tester.tapAt(const Offset(10, 10));
     expect(taps, ['glass']);
 
@@ -86,7 +70,7 @@ void main() {
     docked.snap(docked.clock.now, 1);
     await tester.pump();
     expect(opaqueBox.paints, 1);
-    expect(_labels(tester), ['opaque']);
+    expect(semanticLabels(tester), ['opaque']);
     await tester.tapAt(const Offset(10, 10));
     expect(taps, ['glass', 'opaque']);
     debugOnRebuildDirtyWidget = null;
@@ -137,7 +121,7 @@ void main() {
     expect(box.paints, 1);
     await tester.tapAt(const Offset(10, 10));
     expect(taps, 1);
-    expect(_labels(tester), ['close']);
+    expect(semanticLabels(tester), ['close']);
     expect(
       tester.getSemantics(find.bySemanticsLabel('close')),
       isNot(matchesSemantics(hasTapAction: true)),

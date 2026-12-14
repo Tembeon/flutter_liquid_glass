@@ -8,10 +8,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures/described.dart';
+import 'fixtures/frames.dart';
 
 const _spring = Spring.response(0.4);
-const _frame = Duration(milliseconds: 16);
-
 Widget _row(String id, {VoidCallback? onTap}) => GestureDetector(
   key: ValueKey(id),
   behavior: HitTestBehavior.opaque,
@@ -76,8 +75,6 @@ double _top(WidgetTester tester, String id) =>
     tester.getTopLeft(find.byKey(ValueKey(id))).dy;
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a child wears the whole absent pose, a move by a fraction of '
       'its size included', (tester) async {
     await tester.pumpWidget(
@@ -90,7 +87,7 @@ void main() {
     );
     final rows = tester.state<_RowsState>(find.byType(_Rows));
     withSpring(_spring, () => rows.change(['a', 'b']));
-    await tester.pump(_frame);
+    await tester.pump(frame);
     double left() => tester.getTopLeft(find.byKey(const ValueKey('b'))).dx;
     expect(left(), greaterThan(50));
     await tester.pumpAndSettle();
@@ -106,7 +103,7 @@ void main() {
     expect(_top(tester, 'c'), 40);
 
     withSpring(_spring, () => rows.change(['a', 'c']));
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(_top(tester, 'c'), 40);
     expect(find.byKey(const ValueKey('b')), findsOneWidget);
 
@@ -115,7 +112,7 @@ void main() {
     addTearDown(() => debugOnRebuildDirtyWidget = null);
     final tops = <double>[];
     for (var i = 0; i < 8; i++) {
-      await tester.pump(_frame);
+      await tester.pump(frame);
       tops.add(_top(tester, 'c'));
     }
     debugOnRebuildDirtyWidget = null;
@@ -133,11 +130,11 @@ void main() {
     await tester.pumpWidget(const _Rows(ids: ['a', 'b', 'c']));
     final rows = tester.state<_RowsState>(find.byType(_Rows));
     withSpring(_spring, () => rows.change(['c', 'b', 'a']));
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(frame);
+    await tester.pump(frame);
     expect(_top(tester, 'c'), greaterThan(0));
     withoutAnimation(() => rows.change(['b', 'c', 'a']));
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(_top(tester, 'c'), 20);
     expect(_top(tester, 'b'), 0);
   });
@@ -148,11 +145,11 @@ void main() {
     await tester.pumpWidget(const _Rows(ids: ['a', 'b', 'c']));
     final rows = tester.state<_RowsState>(find.byType(_Rows));
     withAnimation(curve, () => rows.change(['c', 'b', 'a']));
-    await tester.pump(_frame);
+    await tester.pump(frame);
     final start = MotionClock.instance.now;
     expect(_top(tester, 'c'), 40);
     for (var i = 0; i < 40; i++) {
-      await tester.pump(_frame);
+      await tester.pump(frame);
       final p = ((MotionClock.instance.now - start) / 0.5).clamp(0.0, 1.0);
       expect(
         _top(tester, 'c'),
@@ -177,21 +174,21 @@ void main() {
     await tester.pumpWidget(const _Rows(ids: ['a', 'b', 'c']));
     final rows = tester.state<_RowsState>(find.byType(_Rows));
     withAnimation(curve, () => rows.change(['c', 'b', 'a']));
-    await tester.pump(_frame);
+    await tester.pump(frame);
     final start = MotionClock.instance.now;
     for (var i = 0; i < 15; i++) {
-      await tester.pump(_frame);
+      await tester.pump(frame);
     }
     final before = _top(tester, 'c');
     expect(before, inExclusiveRange(1, 39));
     withAnimation(curve, () => rows.change(['a', 'b', 'c']));
-    await tester.pump(_frame);
+    await tester.pump(frame);
     final turn = MotionClock.instance.now;
     double expected(double t) => 40 - 40 * e(t - start) + 40 * e(t - turn);
     expect(_top(tester, 'c'), moreOrLessEquals(expected(turn), epsilon: 1e-6));
     expect((_top(tester, 'c') - before).abs(), lessThan(4));
     for (var i = 0; i < 40; i++) {
-      await tester.pump(_frame);
+      await tester.pump(frame);
       final t = MotionClock.instance.now;
       expect(_top(tester, 'c'), moreOrLessEquals(expected(t), epsilon: 1e-6));
     }
@@ -204,7 +201,7 @@ void main() {
     await tester.pumpWidget(const _Rows(ids: ['a', 'b', 'c']));
     final rows = tester.state<_RowsState>(find.byType(_Rows));
     withSpring(_spring, () => rows.change(['a', 'c']));
-    await tester.pump(_frame);
+    await tester.pump(frame);
     await tester.pump(const Duration(milliseconds: 80));
     withSpring(_spring, () => rows.change(['a', 'b', 'c']));
     await tester.pumpAndSettle();
@@ -247,7 +244,7 @@ void main() {
       ids = ['a', 'b', 'c'];
       builder.markNeedsBuild();
     });
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(find.byKey(const ValueKey('b')), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('b')), findsNothing);
@@ -282,7 +279,7 @@ void main() {
       ids = ['a', 'c'];
       builder.markNeedsBuild();
     });
-    await tester.pump(_frame);
+    await tester.pump(frame);
     await tester.pump(const Duration(milliseconds: 80));
     // The frame builds the rows with b leaving, then again with b back.
     _inResolve = () {
@@ -290,7 +287,7 @@ void main() {
       builder.markNeedsBuild();
     };
     builder.markNeedsBuild();
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(tester.takeException(), isNull);
     expect(find.byKey(const ValueKey('b')), findsOneWidget);
     await tester.pumpAndSettle();
@@ -328,7 +325,7 @@ void main() {
         ),
       ),
     );
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(tester.takeException(), isNull);
     expect(heard.last, 0);
   });
@@ -366,9 +363,9 @@ void main() {
     await tester.pumpWidget(const _Rows(ids: ['c', 'b', 'a']));
     final rows = tester.state<_RowsState>(find.byType(_Rows));
     withSpring(_spring, () => rows.change(['d', 'c', 'b']));
-    await tester.pump(_frame);
+    await tester.pump(frame);
     await tester.pump(const Duration(seconds: 2));
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(find.byKey(const ValueKey('a')), findsNothing);
     expect(find.byKey(const ValueKey('d')), findsOneWidget);
   });
@@ -399,7 +396,7 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(find.byKey(const ValueKey('b')), findsNothing);
     expect(rows.mounted, isFalse);
   });
@@ -423,7 +420,7 @@ void main() {
     await tester.pumpWidget(const _Rows(ids: ['a', 'b', 'c']));
     final rows = tester.state<_RowsState>(find.byType(_Rows));
     rows.change(['a', 'c']);
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(_top(tester, 'c'), 20);
     expect(find.byKey(const ValueKey('b')), findsNothing);
     expect(tester.binding.hasScheduledFrame, isFalse);
@@ -433,8 +430,8 @@ void main() {
     await tester.pumpWidget(const _Rows(ids: ['a', 'b', 'c']));
     final rows = tester.state<_RowsState>(find.byType(_Rows));
     withSpring(_spring, () => rows.change(['c', 'b', 'a']));
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(frame);
+    await tester.pump(frame);
     expect(_top(tester, 'c'), greaterThan(0));
     await tester.tapAt(const Offset(50, 10));
     expect(rows.taps, ['c']);
@@ -595,9 +592,9 @@ void main() {
       ),
     );
     withSpring(_spring, () => ids.value = ['a', 'c', 'd']);
-    await tester.pump(_frame);
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(frame);
+    await tester.pump(frame);
+    await tester.pump(frame);
     expect(_top(tester, 'c'), 20);
     expect(adopted!.value.rect.top, inExclusiveRange(20, 40));
     expect(_top(tester, 'd'), inExclusiveRange(40, 60));
@@ -641,14 +638,14 @@ void main() {
     );
     expect(heard, [false]);
     withSpring(_spring, () => ids.value = ['a']);
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(heard.last, isTrue);
     expect(find.byKey(const ValueKey('b')), findsOneWidget);
     withSpring(_spring, () => ids.value = ['a', 'b']);
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(heard.last, isFalse);
     ids.value = ['a'];
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(find.byKey(const ValueKey('b')), findsNothing);
     expect(heard.last, isFalse);
   });
@@ -701,33 +698,33 @@ void main() {
       ),
     );
     withSpring(_spring, () => ids.value = ['a', 'c']);
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(release, isNotNull);
     await tester.pump(const Duration(seconds: 2));
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(find.byKey(const ValueKey('b')), findsOneWidget);
     expect(_top(tester, 'b'), 20);
     extra.value = 10;
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(frame);
+    await tester.pump(frame);
     expect(_top(tester, 'b'), 20, reason: 'it stays where it left');
     release!();
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(frame);
+    await tester.pump(frame);
     expect(find.byKey(const ValueKey('b')), findsNothing);
 
     release = null;
     withSpring(_spring, () => ids.value = ['a', 'b', 'c']);
     await tester.pumpAndSettle();
     withSpring(_spring, () => ids.value = ['a', 'c']);
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(release, isNotNull);
     ids.value = ['a'];
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(find.byKey(const ValueKey('b')), findsOneWidget);
     withoutAnimation(() => ids.value = []);
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(frame);
+    await tester.pump(frame);
     expect(find.byKey(const ValueKey('b')), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -773,15 +770,15 @@ void main() {
       ),
     );
     withSpring(_spring, () => ids.value = ['a']);
-    await tester.pump(_frame);
+    await tester.pump(frame);
     tick.value++;
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(handles, hasLength(greaterThanOrEqualTo(2)));
     await tester.pump(const Duration(seconds: 2));
-    await tester.pump(_frame);
+    await tester.pump(frame);
     handles.first();
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(frame);
+    await tester.pump(frame);
     expect(
       find.byKey(const ValueKey('b')),
       findsOneWidget,
@@ -789,8 +786,8 @@ void main() {
     );
     handles.last();
     handles.last();
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(frame);
+    await tester.pump(frame);
     expect(find.byKey(const ValueKey('b')), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -854,7 +851,7 @@ void main() {
     await tester.pumpWidget(const _Rows(ids: ['a', 'b']));
     final rows = tester.state<_RowsState>(find.byType(_Rows));
     withSpring(_spring, () => rows.change(['a']));
-    await tester.pump(_frame);
+    await tester.pump(frame);
     RenderObject? probe = tester.renderObject(find.byKey(const ValueKey('b')));
     while (probe is! LayoutProbeBox) {
       probe = probe!.parent;

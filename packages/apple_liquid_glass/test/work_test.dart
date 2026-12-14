@@ -9,19 +9,23 @@ library;
 // they hold on any host, but they count the framework's work too: they run
 // with the cost table, on the pinned Flutter only.
 import 'dart:async';
-import 'dart:io';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/motions/menu_fusion.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'kinesis/work_meter.dart';
+import 'kinesis/fixtures/count_table.dart';
+import 'kinesis/fixtures/work_meter.dart';
 
-const _snapshot = 'test/work.txt';
-final _update = Platform.environment['UPDATE_COST'] == '1';
-
-final _measured = <String, String>{};
+final _table = CountTable(
+  'test/work.txt',
+  header: [
+    "What the widgets' heaviest motions cost the UI thread, the worst",
+    'frame of each phase: builds layouts paints layers fusions frames',
+    '(fusions: menu silhouettes fused on the UI thread, no worker).',
+  ],
+);
 
 WorkMeter _meter() => WorkMeter(counters: [() => MenuFusion.debugFusedHere]);
 
@@ -83,12 +87,12 @@ void main() {
     final meter = _meter()..start();
     try {
       await meter.pump(tester);
-      _measured['GlassMenuAnchor open rest'] = meter.take();
+      _table['GlassMenuAnchor open rest'] = meter.take();
       controller.open();
       await meter.pump(tester);
-      _measured['GlassMenuAnchor open change'] = meter.take();
+      _table['GlassMenuAnchor open change'] = meter.take();
       await meter.untilRest(tester);
-      _measured['GlassMenuAnchor open moving'] = meter.take();
+      _table['GlassMenuAnchor open moving'] = meter.take();
     } finally {
       meter.stop();
     }
@@ -116,7 +120,7 @@ void main() {
     final meter = _meter()..start();
     try {
       await meter.pump(tester);
-      _measured['showGlassSheet drag rest'] = meter.take();
+      _table['showGlassSheet drag rest'] = meter.take();
       var time = Duration.zero;
       final finger = await tester.createGesture();
       await finger.down(grabber.center, timeStamp: time);
@@ -125,10 +129,10 @@ void main() {
         await finger.moveBy(const Offset(0, -8), timeStamp: time);
         await meter.pump(tester);
       }
-      _measured['showGlassSheet drag dragging'] = meter.take();
+      _table['showGlassSheet drag dragging'] = meter.take();
       await finger.up(timeStamp: time);
       await meter.untilRest(tester);
-      _measured['showGlassSheet drag settle'] = meter.take();
+      _table['showGlassSheet drag settle'] = meter.take();
     } finally {
       meter.stop();
     }
@@ -171,7 +175,7 @@ void main() {
         ),
       );
       await meter.untilRest(tester);
-      _measured['showGlassSheet zoom open'] = meter.take();
+      _table['showGlassSheet zoom open'] = meter.take();
       final grabber = tester.getRect(find.bySemanticsLabel('Sheet grabber'));
       var time = Duration.zero;
       final finger = await tester.createGesture();
@@ -181,7 +185,7 @@ void main() {
         await finger.moveBy(const Offset(0, 8), timeStamp: time);
         await meter.pump(tester);
       }
-      _measured['showGlassSheet zoom scrub'] = meter.take();
+      _table['showGlassSheet zoom scrub'] = meter.take();
       for (var i = 0; i < 8; i++) {
         time += WorkMeter.frame;
         await finger.moveBy(Offset.zero, timeStamp: time);
@@ -189,11 +193,11 @@ void main() {
       }
       await finger.up(timeStamp: time);
       await meter.untilRest(tester);
-      _measured['showGlassSheet zoom scrub return'] = meter.take();
+      _table['showGlassSheet zoom scrub return'] = meter.take();
       expect(find.text('Row 0'), findsOneWidget);
       _navigator.currentState!.pop();
       await meter.untilRest(tester);
-      _measured['showGlassSheet zoom close'] = meter.take();
+      _table['showGlassSheet zoom close'] = meter.take();
     } finally {
       meter.stop();
     }
@@ -237,11 +241,11 @@ void main() {
         ),
       );
       await meter.untilRest(tester);
-      _measured['showGlassSheet liquid open'] = meter.take();
+      _table['showGlassSheet liquid open'] = meter.take();
       expect(find.text('Row 0'), findsOneWidget);
       _navigator.currentState!.pop();
       await meter.untilRest(tester);
-      _measured['showGlassSheet liquid close'] = meter.take();
+      _table['showGlassSheet liquid close'] = meter.take();
     } finally {
       meter.stop();
     }
@@ -282,7 +286,7 @@ void main() {
         ),
       );
       await meter.untilRest(tester);
-      _measured['showGlassFullScreen zoom open'] = meter.take();
+      _table['showGlassFullScreen zoom open'] = meter.take();
       var time = Duration.zero;
       final finger = await tester.createGesture();
       await finger.down(const Offset(201, 437), timeStamp: time);
@@ -291,7 +295,7 @@ void main() {
         await finger.moveBy(const Offset(0, 8), timeStamp: time);
         await meter.pump(tester);
       }
-      _measured['showGlassFullScreen zoom drag'] = meter.take();
+      _table['showGlassFullScreen zoom drag'] = meter.take();
       for (var i = 0; i < 8; i++) {
         time += WorkMeter.frame;
         await finger.moveBy(Offset.zero, timeStamp: time);
@@ -299,31 +303,15 @@ void main() {
       }
       await finger.up(timeStamp: time);
       await meter.untilRest(tester);
-      _measured['showGlassFullScreen zoom drag return'] = meter.take();
+      _table['showGlassFullScreen zoom drag return'] = meter.take();
       expect(find.text('Row 0'), findsOneWidget);
       _navigator.currentState!.pop();
       await meter.untilRest(tester);
-      _measured['showGlassFullScreen zoom close'] = meter.take();
+      _table['showGlassFullScreen zoom close'] = meter.take();
     } finally {
       meter.stop();
     }
   });
 
-  tearDownAll(() {
-    final rows = [
-      for (final MapEntry(:key, :value) in _measured.entries) '$key $value',
-    ]..sort();
-    final text =
-        "# What the widgets' heaviest motions cost the UI thread, the worst\n"
-        '# frame of each phase: builds layouts paints layers fusions frames\n'
-        '# (fusions: menu silhouettes fused on the UI thread, no worker).\n'
-        '# Rewrite with UPDATE_COST=1 when a change in cost is meant.\n'
-        '${rows.join('\n')}\n';
-    final file = File(_snapshot);
-    if (_update) {
-      file.writeAsStringSync(text);
-      return;
-    }
-    expect(text, file.readAsStringSync());
-  });
+  tearDownAll(_table.check);
 }

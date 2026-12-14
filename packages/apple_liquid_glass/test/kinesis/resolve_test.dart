@@ -86,10 +86,7 @@ int _children(PipelineOwner owner) {
 }
 
 void main() {
-  setUp(() {
-    MotionClock.debugReset();
-    _log.clear();
-  });
+  setUp(_log.clear);
 
   testWidgets('resolve runs after the whole view is laid out and before '
       'any paint', (tester) async {

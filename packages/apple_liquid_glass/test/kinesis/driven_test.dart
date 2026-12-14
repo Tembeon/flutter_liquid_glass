@@ -12,8 +12,6 @@ Widget _app(Widget child) => Directionality(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('drives a chain of render-object widgets without building', (
     tester,
   ) async {

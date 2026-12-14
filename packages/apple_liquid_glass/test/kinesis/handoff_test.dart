@@ -4,28 +4,8 @@ import 'package:apple_liquid_glass/src/kinesis/input/port.dart'
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'scrub_interaction.dart';
-
-const _size = Size(100, 40);
-
-PointerDownInput _down(double t, Offset p) =>
-    PointerDownInput(time: t, pointer: 1, position: p, regionSize: _size);
-
-PointerMoveInput _move(double t, Offset p) => PointerMoveInput(
-  time: t,
-  pointer: 1,
-  position: p,
-  regionBox: Offset.zero & _size,
-);
-
-PointerUpInput _up(double t, Offset p, {Offset velocity = Offset.zero}) =>
-    PointerUpInput(
-      time: t,
-      pointer: 1,
-      position: p,
-      regionBox: Offset.zero & _size,
-      velocity: velocity,
-    );
+import 'fixtures/inputs.dart';
+import 'fixtures/scrub_interaction.dart';
 
 TouchInput _received(PortEvent event, [Matrix4? toLocal]) {
   final transform = toLocal ?? Matrix4.identity();
@@ -91,11 +71,11 @@ void main() {
       final source = InteractionSession([
         LongPressInteraction().sequenced(port.forward),
       ]);
-      source.handle(_down(0, const Offset(50, 20)));
+      source.handle(pointerDown(0, const Offset(50, 20)));
       source.advance(0.5);
-      source.handle(_move(0.6, const Offset(50, 30)));
+      source.handle(pointerMove(0.6, const Offset(50, 30)));
       source.handle(
-        _up(0.7, const Offset(50, 30), velocity: const Offset(0, 200)),
+        pointerUp(0.7, const Offset(50, 30), velocity: const Offset(0, 200)),
       );
       expect(menu.log, [
         'down 0.5 Offset(40.0, 120.0)',
@@ -118,7 +98,7 @@ void main() {
           armAfter: 0.42,
         ).sequenced(port.forward),
       ]);
-      source.handle(_down(0, const Offset(50, 20)));
+      source.handle(pointerDown(0, const Offset(50, 20)));
       source.advance(1);
       expect(menu.log, ['down 0.78 Offset(50.0, 20.0)']);
     });
@@ -129,16 +109,16 @@ void main() {
       final source = InteractionSession([
         LongPressInteraction().sequenced(port.forward),
       ]);
-      source.handle(_down(0, const Offset(50, 20)));
+      source.handle(pointerDown(0, const Offset(50, 20)));
       source.advance(0.5);
-      source.handle(_up(0.6, const Offset(50, 20)));
+      source.handle(pointerUp(0.6, const Offset(50, 20)));
       final menu = _Log();
       final receiver = InteractionSession([FollowInteraction(menu)]);
       port.attach(
         (event) => receiver.handle(_received(event)),
       );
       expect(menu.log, isEmpty);
-      source.handle(_down(1, const Offset(50, 30)));
+      source.handle(pointerDown(1, const Offset(50, 30)));
       source.advance(1.5);
       expect(menu.log, ['down 1.5 Offset(50.0, 30.0)']);
     });
@@ -148,15 +128,15 @@ void main() {
       final source = InteractionSession([
         LongPressInteraction().sequenced(port.forward),
       ]);
-      source.handle(_down(0, const Offset(50, 20)));
+      source.handle(pointerDown(0, const Offset(50, 20)));
       source.advance(0.5);
-      source.handle(_move(0.52, const Offset(51, 25)));
+      source.handle(pointerMove(0.52, const Offset(51, 25)));
       final menu = _Log();
       final receiver = InteractionSession([FollowInteraction(menu)]);
       port.attach(
         (event) => receiver.handle(_received(event)),
       );
-      source.handle(_move(0.6, const Offset(52, 30)));
+      source.handle(pointerMove(0.6, const Offset(52, 30)));
       expect(menu.log, [
         'down 0.5 Offset(50.0, 20.0)',
         'move 0.52 Offset(51.0, 25.0)',
@@ -167,7 +147,6 @@ void main() {
 
   testWidgets('a region that leaves lets go of its port: the next hand-off '
       'waits for the region that comes', (tester) async {
-    MotionClock.debugReset();
     final port = InputPort();
     Widget region(_Log log) => Directionality(
       textDirection: TextDirection.ltr,
@@ -185,7 +164,7 @@ void main() {
     final source = InteractionSession([
       LongPressInteraction().sequenced(port.forward),
     ]);
-    source.handle(_down(0, const Offset(50, 20)));
+    source.handle(pointerDown(0, const Offset(50, 20)));
     source.advance(0.5);
     await tester.pumpWidget(region(second));
     await tester.pump();
@@ -196,7 +175,6 @@ void main() {
   testWidgets('a touch handed on stays in the coordinates of its hand-off '
       'while the receiver moves, as a landed touch stays in those of its '
       'down', (tester) async {
-    MotionClock.debugReset();
     final port = InputPort();
     final follower = _Frames();
     final interactions = [
@@ -226,10 +204,10 @@ void main() {
     final source = InteractionSession([
       LongPressInteraction().sequenced(port.forward),
     ]);
-    source.handle(_down(0, const Offset(50, 20)));
+    source.handle(pointerDown(0, const Offset(50, 20)));
     source.advance(0.5);
     await tester.pumpWidget(region(30));
-    source.handle(_move(0.6, const Offset(60, 20)));
+    source.handle(pointerMove(0.6, const Offset(60, 20)));
     expect(follower.log, [
       'down Offset(50.0, 20.0)',
       'move Offset(60.0, 20.0) Rect.fromLTRB(30.0, 0.0, 130.0, 40.0)',
@@ -238,7 +216,6 @@ void main() {
 
   testWidgets('a held touch reaches a region in an overlay that appears '
       'above the finger, and the source never loses it', (tester) async {
-    MotionClock.debugReset();
     final port = InputPort();
     final controller = OverlayPortalController();
     final hold = <String>[];

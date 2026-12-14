@@ -6,9 +6,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures/described.dart';
+import 'fixtures/frames.dart';
 
 const _spring = Spring.response(0.4);
-const _frame = Duration(milliseconds: 16);
 
 class const _List({
   required final List<String> ids,
@@ -96,15 +96,7 @@ int _paintIndex(Layer layer) {
   fail('Layer not under its parent.');
 }
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(_frame);
-  }
-}
-
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a delete in view leaves a ghost of no extent where the row '
       'was drawn while the rows after it slide up', (tester) async {
     await tester.pumpWidget(const _List(ids: ['a', 'b', 'c']));
@@ -112,21 +104,21 @@ void main() {
     expect(_top(tester, 'c'), 40);
 
     withSpring(_spring, () => list.change(['a', 'c']));
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(find.byKey(const ValueKey('b')), findsOneWidget);
     expect(_top(tester, 'b'), 20);
     expect(_top(tester, 'c'), 40);
 
     final tops = <double>[];
     for (var i = 0; i < 6; i++) {
-      await tester.pump(_frame);
+      await tester.pump(frame);
       tops.add(_top(tester, 'c'));
     }
     expect(tops.first, lessThan(40));
     expect(tops.last, lessThan(tops.first));
     expect(tops.last, greaterThan(20));
 
-    await _settle(tester);
+    await untilRest(tester);
     expect(_top(tester, 'c'), 20);
     expect(find.byKey(const ValueKey('b')), findsNothing);
   });
@@ -138,14 +130,14 @@ void main() {
     final list = tester.state<_ListState>(find.byType(_List));
 
     withSpring(_spring, () => list.change(['a', 'x', 'b']));
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(_top(tester, 'x'), 20);
     expect(_top(tester, 'b'), 20);
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(frame);
+    await tester.pump(frame);
     expect(_top(tester, 'b'), greaterThan(20));
     expect(_top(tester, 'b'), lessThan(40));
-    await _settle(tester);
+    await untilRest(tester);
     expect(_top(tester, 'b'), 40);
   });
 
@@ -155,7 +147,7 @@ void main() {
     await tester.pumpWidget(const _List(ids: ['a', 'b', 'c']));
     final list = tester.state<_ListState>(find.byType(_List));
     withSpring(_spring, () => list.change(['a', 'c']));
-    await tester.pump(_frame);
+    await tester.pump(frame);
     await tester.tapAt(const Offset(50, 30));
     expect(list.taps, ['c']);
   });
@@ -167,10 +159,10 @@ void main() {
     await tester.pumpWidget(const _List(ids: ['a', 'b', 'c']));
     final list = tester.state<_ListState>(find.byType(_List));
     withSpring(_spring, () => list.change(['a', 'c']));
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(find.byKey(const ValueKey('b')), findsOneWidget);
     expect(find.bySemanticsLabel('b'), findsNothing);
-    await _settle(tester);
+    await untilRest(tester);
     expect(find.bySemanticsLabel('a'), findsOneWidget);
     expect(find.bySemanticsLabel('c'), findsOneWidget);
     semantics.dispose();
@@ -188,18 +180,18 @@ void main() {
     );
     final list = tester.state<_ListState>(find.byType(_List));
     withSpring(_spring, () => list.change([for (var i = 1; i < 40; i++) '$i']));
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(frame);
+    await tester.pump(frame);
     final gap = _top(tester, '2') - _top(tester, '1');
     controller.jumpTo(10);
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(_top(tester, '2') - _top(tester, '1'), closeTo(gap, 2));
-    await _settle(tester);
+    await untilRest(tester);
 
     controller.jumpTo(400);
-    await tester.pump(_frame);
+    await tester.pump(frame);
     controller.jumpTo(0);
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(_top(tester, '1'), 0);
     expect(_top(tester, '2'), 20);
   });
@@ -216,7 +208,7 @@ void main() {
       ),
     );
     controller.jumpTo(400);
-    await tester.pump(_frame);
+    await tester.pump(frame);
     expect(_top(tester, '22'), 40);
     expect(_alpha(tester, '22'), isNull);
   });
@@ -231,8 +223,8 @@ void main() {
           if (i != 30) '$i',
       ]),
     );
-    await tester.pump(_frame);
-    await tester.pump(_frame);
+    await tester.pump(frame);
+    await tester.pump(frame);
     expect(_top(tester, '2'), 40);
     expect(_top(tester, '3'), 60);
   });
@@ -323,7 +315,7 @@ void main() {
     );
     final list = tester.state<_ListState>(find.byType(_List));
     withSpring(_spring, () => list.change(['a', 'c']));
-    await tester.pump(_frame);
+    await tester.pump(frame);
     RenderObject? probe = tester.renderObject(find.byKey(const ValueKey('b')));
     while (probe is! LayoutProbeBox) {
       probe = probe!.parent;

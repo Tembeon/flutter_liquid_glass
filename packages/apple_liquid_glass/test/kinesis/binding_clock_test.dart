@@ -42,9 +42,6 @@ Future<void> _dilated(double dilation, Future<void> Function() body) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-  tearDown(MotionClock.debugReset);
-
   testWidgets('a value at rest asks for no frames', (tester) async {
     await tester.pumpWidget(const SizedBox());
     final value = MotionValue<double>(0);

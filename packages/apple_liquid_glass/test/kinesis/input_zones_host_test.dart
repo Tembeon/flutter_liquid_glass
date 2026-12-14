@@ -120,8 +120,6 @@ Widget _screen(List<Widget> children) => Directionality(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   late InputZonesController<int> zones;
   late ValueNotifier<int> frames;
 

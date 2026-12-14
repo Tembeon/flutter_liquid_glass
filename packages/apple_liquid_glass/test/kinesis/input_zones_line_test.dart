@@ -45,8 +45,6 @@ Widget _zone(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   late ValueNotifier<int> frames;
   setUp(() => frames = ValueNotifier(0));
   tearDown(() => frames.dispose());

@@ -51,8 +51,6 @@ class _HeldButtonState() extends State<_HeldButton> {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   Future<void> holdFor(WidgetTester tester, double seconds) async {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byType(_HeldButton)),

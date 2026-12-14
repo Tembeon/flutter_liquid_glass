@@ -108,8 +108,6 @@ Widget _app(Widget child) => Directionality(
 Offset _row(int row) => Offset(100, 50 + row * 40.0 + 20);
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   late InputZonesController<int> zones;
   late List<int> taps;
 

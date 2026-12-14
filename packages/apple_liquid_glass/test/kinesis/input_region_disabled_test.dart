@@ -11,8 +11,6 @@ Widget _app(Widget child) => WidgetsApp(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   for (final given in [false, true]) {
     testWidgets('a region disabled by an update stops being focusable for '
         'accessibility${given ? ', with a focus node of its own' : ''}', (

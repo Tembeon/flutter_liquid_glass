@@ -101,8 +101,6 @@ int _differing(Uint8List a, Uint8List b) {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('one layer draws a transform, clip, opacity and blur as the '
       'widget chain does, also when retained', (tester) async {
     final offset = MotionValue(const Offset(-20, 15));

@@ -39,8 +39,6 @@ class _Recorder({super.role}) extends Interaction {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   final haptics = MotionHapticRecorder();
 
   setUp(haptics.clear);

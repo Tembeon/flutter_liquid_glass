@@ -53,8 +53,6 @@ PresentationEnvironment _environment(double time) => PresentationEnvironment(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   test('the commit makes and opens the motion, leases the source and reads '
       'the modality', () {
     final log = _Log();

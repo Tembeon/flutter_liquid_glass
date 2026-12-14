@@ -3,6 +3,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fixtures/semantics.dart';
+
 /// A label whose node tells when it is described: only describing a node
 /// reads whether it is checked.
 class const _Counted(String label, final VoidCallback described)
@@ -17,26 +19,11 @@ class const _Counted(String label, final VoidCallback described)
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a moving frame describes the zones that are shown, not the '
       'ones that are absent, and describes a zone again as it appears', (
     tester,
   ) async {
     final handle = tester.ensureSemantics();
-    List<String> labels() {
-      final found = <String>[];
-      bool visit(SemanticsNode node) {
-        found.add(node.label);
-        node.visitChildren(visit);
-        return true;
-      }
-
-      final owner = tester.renderObject(find.byType(SizedBox)).owner!;
-      visit(owner.semanticsOwner!.rootSemanticsNode!);
-      return found;
-    }
-
     final frames = ValueNotifier<double>(0);
     addTearDown(frames.dispose);
     var shown = false;
@@ -79,12 +66,12 @@ void main() {
     frames.value = 6;
     await tester.pump();
     expect(described['b'], greaterThan(0));
-    expect(labels(), contains('b'));
+    expect(semanticLabels(tester), contains('b'));
 
     shown = false;
     frames.value = 7;
     await tester.pump();
-    expect(labels(), isNot(contains('b')));
+    expect(semanticLabels(tester), isNot(contains('b')));
     handle.dispose();
   });
 }
