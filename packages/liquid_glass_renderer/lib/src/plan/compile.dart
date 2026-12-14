@@ -668,15 +668,21 @@ bool _seesBackdropGlass(SiteFacts site, List<GlassRead> reads) => reads.any(
 
 // Whether [below]'s glass lies under [read]'s rather than beside it: glass
 // beside it stays out of what it reads, NEAR: it does not show a neighbour in
-// what it reads at its rim.
+// what it reads at its rim. Glass draws nothing past its clip.
 bool _under(GlassRead below, GlassRead read) {
   for (final held in below.members) {
+    final heldDrawn = _drawnInClip(held);
     for (final member in read.members) {
-      if (meets(held.ask.drawn, member.ask.drawn)) return true;
+      if (meets(heldDrawn, _drawnInClip(member))) return true;
     }
   }
   return false;
 }
+
+Rect _drawnInClip(SiteFacts site) => switch (site.clip) {
+  final clip? => site.ask.drawn.intersect(clip),
+  null => site.ask.drawn,
+};
 
 /// Whether [read]'s copy holds the glass under it at the copy's own pixels,
 /// the glass's shader drawing a fragment for each of them, rather than at

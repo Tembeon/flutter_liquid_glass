@@ -440,6 +440,27 @@ void main() {
       expect(plan.reads[1].nested, [plan.reads[0]]);
     });
 
+    test('glass whose clip keeps it beside the glass over it is not held', () {
+      final low = _site(0, const Rect.fromLTWH(0, 0, 400, 60))
+        .._place(clip: const Rect.fromLTWH(200, 0, 200, 60));
+      final top = _site(2, const Rect.fromLTWH(20, 10, 160, 40));
+      top.takeAsk(
+        top._with(
+          look: const FilterLook(
+            key: 'thick',
+            need: FrostNeed(20, share: 4),
+          ),
+        ),
+      );
+      top.settleFloor(-1);
+      final plan = _plan(_Scene([low, top]));
+      expect(plan.reads, hasLength(2));
+      expect(plan.reads[1].nested, isEmpty);
+      low._place(clip: const Rect.fromLTWH(100, 0, 300, 60));
+      final held = _plan(_Scene([low, top]));
+      expect(held.reads[1].nested, [held.reads[0]]);
+    });
+
     test('chrome at both ends of the screen does not share a whole screen', () {
       final top = _site(0, const Rect.fromLTWH(8, 40, 395, 60));
       final bottom = _site(2, const Rect.fromLTWH(8, 830, 395, 60));
