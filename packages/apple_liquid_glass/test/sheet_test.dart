@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -296,6 +297,116 @@ void main() {
     controller.animateTo(GlassSheetDetent.large);
     await _settle(tester);
     expect(_sheet(tester).width, moreOrLessEquals(402 - 32, epsilon: 0.5));
+  });
+
+  testWidgets('while a finger holds a sheet stacked on a large one, the lower '
+      'one recedes by the perspective law, further than the upper has come '
+      'in, its top rising by the lead; let go, it moves straight in step with '
+      'the upper (iOS 27.2 simulator)', (tester) async {
+    _phone(tester);
+    late BuildContext lower;
+    await _present(
+      tester,
+      (context) {
+        lower = context;
+        return _content(context);
+      },
+      detents: const [GlassSheetDetent.large],
+    );
+    unawaited(
+      showGlassSheet<void>(
+        lower,
+        builder: (context) =>
+            const SizedBox.expand(key: Key('upper'), child: Text('upper')),
+      ),
+    );
+    await _settle(tester);
+    double depth() =>
+        (874 - tester.getRect(find.byKey(const Key('upper'))).top) / 802;
+    double perspective(double depth) =>
+        2 * (1 - math.pow(0.5, depth).toDouble());
+    double width(double recede) => 402 - 32 * recede;
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('upper')),
+    );
+    for (var i = 0; i < 30; i++) {
+      await gesture.moveBy(const Offset(0, 10));
+      await tester.pump(_frame);
+    }
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(_frame);
+    }
+    final held = depth();
+    expect(held, inInclusiveRange(0.55, 0.75));
+    final recede = perspective(held);
+    expect(
+      _sheet(tester).width,
+      moreOrLessEquals(width(recede), epsilon: 0.05),
+    );
+    expect(width(held) - _sheet(tester).width, greaterThan(1));
+    expect(
+      _sheet(tester).top,
+      moreOrLessEquals(62 - 10 * (recede - held), epsilon: 0.05),
+    );
+
+    final left = _sheet(tester).width;
+    await gesture.up();
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(_frame);
+      final d = depth();
+      final chord = left + (width(1) - left) * (d - held) / (1 - held);
+      expect(
+        _sheet(tester).width,
+        moreOrLessEquals(chord, epsilon: 0.05),
+        reason: 'frame $i at depth $d',
+      );
+    }
+    await _settle(tester);
+    expect(depth(), moreOrLessEquals(1, epsilon: 1e-3));
+    expect(_sheet(tester).width, moreOrLessEquals(width(1), epsilon: 0.05));
+    expect(_sheet(tester).top, moreOrLessEquals(62, epsilon: 0.05));
+  });
+
+  testWidgets('a middle sheet rises by the band as a third comes in over it, '
+      'so the band above the third shows the middle one (iOS 27.2 simulator: '
+      'its top at 62)', (tester) async {
+    _phone(tester);
+    late BuildContext lower;
+    late BuildContext middle;
+    await _present(
+      tester,
+      (context) {
+        lower = context;
+        return _content(context);
+      },
+      detents: const [GlassSheetDetent.large],
+    );
+    unawaited(
+      showGlassSheet<void>(
+        lower,
+        builder: (context) {
+          middle = context;
+          return const SizedBox.expand(key: Key('middle'));
+        },
+      ),
+    );
+    await _settle(tester);
+    Rect middleRect() => tester.getRect(find.byKey(const Key('middle')));
+    expect(middleRect().top, moreOrLessEquals(72, epsilon: 0.5));
+    unawaited(
+      showGlassSheet<void>(
+        middle,
+        builder: (context) => const SizedBox.expand(key: Key('top')),
+      ),
+    );
+    await _settle(tester);
+    expect(middleRect().top, moreOrLessEquals(62, epsilon: 0.5));
+    expect(middleRect().width, moreOrLessEquals(402 - 32, epsilon: 0.5));
+    expect(
+      tester.getRect(find.byKey(const Key('top'))).top,
+      moreOrLessEquals(72, epsilon: 0.5),
+    );
   });
 
   testWidgets('a third sheet deepens the cover over the lowest from 0.12 to '

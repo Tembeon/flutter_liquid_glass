@@ -226,6 +226,7 @@ class _SheetViewState()
   EdgeInsets _padding = EdgeInsets.zero;
   bool _insetBothSides = false;
   double _topOffset = SheetLayout.phoneTopOffset;
+  bool _banded = false;
   SheetPlacement _placement = const SheetPlacement.edgeAttached();
   bool get _fullScreen => _placement.mode == SheetMode.fullScreen;
   // Where the sheet stands clear of the window's edges, in the window, or
@@ -361,6 +362,7 @@ class _SheetViewState()
     );
     // Over a docked sheet, a stacked one leaves a band of it showing above.
     final band = (_stackedOn?.dock ?? 0) >= 1 ? _topOffset : 0.0;
+    _banded = band > 0;
     _padding = detached != null
         ? EdgeInsets.only(
             top: detached.top,
@@ -706,9 +708,12 @@ class _SheetViewState()
         if (!motion.traits.reduceMotion) {
           final recede = SheetLayout.recede(
             depth: depth,
+            recede: stacked.recede,
             width: size.width,
             top: drawn.top,
             fullTop: _padding.top,
+            topOffset: _topOffset,
+            banded: _banded,
             insetBothSides: _insetBothSides,
           );
           transform.setFrom(
@@ -1214,6 +1219,9 @@ final class _SheetPresence(final _SheetViewState _sheet)
 
   @override
   double get dock => _motion.dock;
+
+  @override
+  double get recede => _motion.recede;
 
   @override
   double get dimming => _motion.dimming;

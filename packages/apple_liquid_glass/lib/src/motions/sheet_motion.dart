@@ -734,6 +734,9 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
 
   double? _dragFrom;
   double _dragTop = 0;
+  // Where the last drag left the sheet below: this sheet's depth then, how
+  // far it pressed that one back, and the depth it heads to.
+  ({double depth, double recede, double to})? _recedeFrom;
 
   /// The detent heights, ascending.
   List<double> get heights => _heights;
@@ -841,6 +844,49 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     return hidden <= 0
         ? 1.0
         : (1 - _offset.valueAt(now) / hidden).clamp(0.0, 1.0);
+  }
+
+  /// How far the sheet presses a docked sheet below it back, from 0 to 1.
+  ///
+  /// While a drag holds it, [SheetLayout.perspective] of how far it has come
+  /// in docked ([entry] times [dock]); let go, straight in that depth from
+  /// there to where it comes to rest, as UIKit lays the sheet below out at
+  /// both ends and animates between; otherwise that depth itself.
+  ///
+  /// Measured on the iOS 27.2 simulator, a drag and a fling of a sheet
+  /// stacked on a large one (sheets passport, "Spec - sheet on sheet,
+  /// dimming, Reduce Motion").
+  double get recede {
+    final depth = entry * dock;
+    if (_dragFrom != null) return SheetLayout.perspective(depth);
+    final from = _recedeFrom;
+    if (from == null ||
+        (_restingDepth - from.to).abs() > 1e-6 ||
+        (from.to - from.depth).abs() < 1e-6) {
+      return depth;
+    }
+    final end = SheetLayout.perspective(from.to);
+    return from.recede +
+        (end - from.recede) * (depth - from.depth) / (from.to - from.depth);
+  }
+
+  // The depth the sheet's motion comes to rest at.
+  double get _restingDepth {
+    if (!isLaidOut) return 0;
+    final double entry;
+    if (_zoomDraws) {
+      entry = _zoomDim.target.clamp(0.0, 1.0);
+    } else {
+      final hidden = hiddenOffset;
+      entry = hidden <= 0 ? 1.0 : (1 - _offset.target / hidden).clamp(0.0, 1.0);
+    }
+    return entry * _dockFor(_height.target);
+  }
+
+  // A drag let go of the sheet, which pressed the sheet below back by
+  // [held] as it did.
+  void _leaveRecede(double held) {
+    _recedeFrom = (depth: entry * dock, recede: held, to: _restingDepth);
   }
 
   /// The opacity of the opaque fill, 0 to 1: 0 shows the
@@ -1497,12 +1543,14 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   void dragEnd(double t, double velocity) {
     advance(t);
     if (_dragFrom == null) return;
+    final held = recede;
     _letGo(t);
     if (_holdsCard) {
       _releaseCard(t, velocity);
-      return;
+    } else {
+      _settle(t, velocity);
     }
-    _settle(t, velocity);
+    _leaveRecede(held);
   }
 
   void _releaseCard(double t, double velocity) {
@@ -1619,10 +1667,12 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   void dragCancel(double t) {
     advance(t);
     if (_dragFrom == null) return;
+    final held = recede;
     _letGo(t);
     _releaseStretch(t);
     _offset.retarget(t, 0, spring: _spring);
     _transition(t, _index);
+    _leaveRecede(held);
   }
 
   /// The sheet's visible rect in a container [containerHeight]

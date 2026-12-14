@@ -28,6 +28,14 @@ abstract interface class GlassStackedPresence() implements Listenable {
   /// in.
   double get dock;
 
+  /// How far it presses a docked presentation below it back, from 0 to 1:
+  /// [entry] times [dock] for a presentation that only moves on its own.
+  ///
+  /// A sheet a finger holds presses back further than its way in, by
+  /// UIKit's perspective law, and once let go moves the one below straight
+  /// from there to where it comes to rest.
+  double get recede;
+
   /// How strongly it dims what lies under it, from 0 to 1.
   double get dimming;
 

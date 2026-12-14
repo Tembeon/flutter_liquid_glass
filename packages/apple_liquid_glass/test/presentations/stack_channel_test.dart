@@ -119,6 +119,9 @@ final class _AppPresence(final _Lift motion, [final double deep = 0])
   double get dock => 1;
 
   @override
+  double get recede => entry * dock;
+
+  @override
   double get dimming => entry;
 
   @override

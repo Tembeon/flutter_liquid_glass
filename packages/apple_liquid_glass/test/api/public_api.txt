@@ -5061,6 +5061,7 @@ abstract interface class GlassStackedPresence implements Listenable
   abstract double get dock
   abstract double get entry
   abstract PresenceStatus get presence
+  abstract double get recede
   abstract double get stackedDimming
 class GlassStepper extends StatelessWidget
   const GlassStepper.custom({
@@ -10384,13 +10385,17 @@ final class SheetLayout
   final GlassSheetDetent? largestUndimmed
   double get maximum
   final EdgeInsets padding
+  static double perspective(double depth)
   static const double phoneTopOffset
   final SheetPlacement placement
   static ({double scale, Offset shift}) recede({
     required double depth,
+    required double recede,
     required double width,
     required double top,
     required double fullTop,
+    required double topOffset,
+    bool banded = ...,
     bool insetBothSides = ...,
   })
   static double recedeMargin(double width, {bool insetBothSides = ...})
@@ -10493,6 +10498,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced
   double? preferredRadius
   void present(double t)
   void press(double t)
+  double get recede
   void relayout(
     double t,
     List<double> heights,

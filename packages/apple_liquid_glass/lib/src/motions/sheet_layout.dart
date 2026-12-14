@@ -197,29 +197,50 @@ final class const SheetLayout({
   static double recedeMargin(double width, {bool insetBothSides = false}) =>
       width > 402 && !insetBothSides ? 20 : 16;
 
+  /// How far a docked sheet recedes behind a sheet stacked on it that a
+  /// finger holds [depth] of its way in docked, 0 to 1: UIKit's perspective
+  /// law 2 (1 - 0.5^depth), 0.586 half way.
+  ///
+  /// From UIKit's code (a perspective ratio of 0.5); a drag of a sheet
+  /// stacked on a large one on the iOS 27.2 simulator follows it to 0.0001
+  /// of the scale (sheets passport, "Spec - sheet on sheet, dimming, Reduce
+  /// Motion").
+  static double perspective(double depth) =>
+      2 * (1 - math.pow(0.5, depth.clamp(0.0, 1.0)).toDouble());
+
   /// How a docked sheet [width] wide whose top is at [top], [fullTop] at rest,
   /// recedes behind a sheet stacked on it that has come [depth] of its way in,
-  /// 0 to 1: a uniform scale about its horizontal center of 1 - 2 m depth /
-  /// width, m its [recedeMargin], and a shift that keeps its top at [fullTop],
-  /// so the stacked one shows a [topOffset] band of it. [insetBothSides] says
-  /// whether the window has a safe area on both of its sides.
+  /// 0 to 1, and presses it back by [recede]: a uniform scale about its
+  /// horizontal center of 1 - 2 m [recede] / width, m its [recedeMargin], and
+  /// a shift that keeps its top at [fullTop] while [recede] rides [depth], so
+  /// the stacked one shows a [topOffset] band of it.
   ///
-  /// The scale rides the stacked sheet's progress exactly, and the top stays
-  /// where it was.
+  /// Where [recede] runs ahead of [depth], as while a finger holds the
+  /// stacked sheet, the top rises by [topOffset] times the lead. A [banded]
+  /// sheet, one that already rests a [topOffset] band below another docked
+  /// sheet, rises by [topOffset] times [recede] instead, so the band above
+  /// the sheet stacked on it shows this one. [insetBothSides] says whether
+  /// the window has a safe area on both of its sides.
   ///
-  /// Measured (sheets passport, "Spec - sheet on sheet, dimming, Reduce
+  /// From UIKit's code; the scale and the top measured on the iOS 27.2
+  /// simulator (sheets passport, "Spec - sheet on sheet, dimming, Reduce
   /// Motion").
   static ({double scale, Offset shift}) recede({
     required double depth,
+    required double recede,
     required double width,
     required double top,
     required double fullTop,
+    required double topOffset,
+    bool banded = false,
     bool insetBothSides = false,
   }) {
-    final d = depth.clamp(0.0, 1.0);
     final margin = recedeMargin(width, insetBothSides: insetBothSides);
-    final s = width <= 0 ? 1.0 : 1 - 2 * margin * d / width;
-    final newTop = s * top + (1 - s) * fullTop;
+    final s = width <= 0 ? 1.0 : 1 - 2 * margin * recede / width;
+    final rise = banded
+        ? topOffset * recede
+        : topOffset * (recede - depth.clamp(0.0, 1.0));
+    final newTop = s * top + (1 - s) * fullTop - rise;
     return (scale: s, shift: Offset(width / 2 * (1 - s), newTop - s * top));
   }
 
