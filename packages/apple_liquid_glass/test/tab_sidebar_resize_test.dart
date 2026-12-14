@@ -289,25 +289,25 @@ void main() {
     await _move(tester, hand, -1);
     expect(controller.sidebarRail, isTrue);
     expect(controller.sidebarShown, isNot(isFalse));
-    await tester.settleMotion();
+    await tester.pumpMotionFrames(60);
     expect(_edge(tester), 72);
     expect(tester.getSize(_sidebar).width, 72);
 
     await _move(tester, hand, -50);
     expect(controller.sidebarShown, isFalse, reason: 'past the rail: hidden');
-    await tester.settleMotion();
+    await tester.pumpMotionFrames(60);
     expect(scaffoldSidebarButton, findsOneWidget);
     expect(_padding['One']!.left, 0);
 
     await _move(tester, hand, 50);
     expect(controller.sidebarShown, isTrue);
     expect(controller.sidebarRail, isTrue);
-    await tester.settleMotion();
+    await tester.pumpMotionFrames(60);
     expect(_edge(tester), 72);
 
     await _move(tester, hand, 50);
     expect(controller.sidebarRail, isFalse);
-    await tester.settleMotion();
+    await tester.pumpMotionFrames(60);
     expect(_edge(tester), 280, reason: 'the width it had');
     await hand.up();
     await tester.settleMotion();
@@ -357,7 +357,7 @@ void main() {
     await _move(tester, hand, 10);
     await tester.pump(glassPumpStep);
     expect(_edge(tester), lessThan(200), reason: 'still on the spring');
-    await tester.settleMotion();
+    await tester.pumpMotionFrames(60);
     expect(_edge(tester), 290);
     await hand.up();
     await tester.settleMotion();

@@ -64,12 +64,12 @@ void main() {
           ),
         )
         .ignore();
-    await tester.settleMotion();
+    await tester.pumpMotionFrames(60);
     expect(seen['A'] ?? const <double>[], isEmpty);
     expect(seen['B']!.toSet(), {34});
     seen.clear();
     navigator.currentState!.pop();
-    await tester.settleMotion();
+    await tester.pumpMotionFrames(60);
     expect(seen['A'] ?? const <double>[], isEmpty);
     expect((seen['B'] ?? const <double>[]).toSet(), anyOf(isEmpty, {34}));
   });
