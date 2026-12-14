@@ -296,6 +296,7 @@ GlassScope
 GlassScrollEdgeDetails
 GlassScrollEdgeEffect
 GlassScrollEdgeEffects
+GlassScrollEdgeMask
 GlassScrollIndicator
 GlassScrollIndicatorStyle
 GlassSearchController
@@ -709,12 +710,14 @@ RenderListenable
 RenderListening
 RenderMotionFollowMixin
 RenderScrollEdge
+RenderScrollEdgeMasked
 RotateSymbolEffect
 RubberBand
 ScaleSymbolEffect
 ScrollAway
 ScrollDeceleration
 ScrollEdgeBand
+ScrollEdgeMasked
 ScrollIndicatorMotion
 ScrollStep
 ScrollToTopCurve
