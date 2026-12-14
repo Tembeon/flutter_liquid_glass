@@ -2,8 +2,10 @@
 
 - `GlassTester` on `WidgetTester`: `settleMotion`, `toggleGlassSwitch`, `stepGlassStepper`,
   `setGlassSlider`, `selectGlassSegment`, `selectGlassPage`, `selectGlassWheelRow`,
-  `selectGlassDate`, `enterGlassText`, `clearGlassField`, `swipeGlassRow`,
-  `pickGlassSwipeAction`, `tapGlassBarItem`, `popGlassPage`, `swipeGlassPageBack`,
+  `selectGlassDate`, `enterGlassText`, `submitGlassText`, `clearGlassField`, `raiseGlassLoupe`,
+  `swipeGlassRow`, `pickGlassSwipeAction`, `closeGlassSwipeActions`, `deleteGlassRow`,
+  `insertGlassRow`, `selectGlassRow`, `reorderGlassRow`, `toggleGlassOutlineRow`,
+  `tapGlassRowDetail`, `tapGlassBarItem`, `popGlassPage`, `swipeGlassPageBack`,
   `startGlassPageBackSwipe`, `openGlassSearch`, `closeGlassSearch`, `selectGlassTab`,
   `toggleGlassSidebar`, `scrollGlassContent`, `pullGlassRefresh`, `pickGlassMenuItem`,
   `openGlassContextMenu`, `pickGlassContextMenuItem`, `pickGlassAlertAction`,

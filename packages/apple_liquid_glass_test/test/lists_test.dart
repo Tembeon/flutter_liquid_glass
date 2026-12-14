@@ -1,0 +1,288 @@
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Widget _app(Widget child) => WidgetsApp(
+  color: const Color(0xFF000000),
+  builder: (context, _) => Directionality(
+    textDirection: TextDirection.ltr,
+    child: GlassTestScope(
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: SizedBox(width: 402, height: 874, child: child),
+      ),
+    ),
+  ),
+);
+
+Widget _editing(List<Widget> rows, {bool editing = true}) => _app(
+  GlassListEditing(
+    editing: editing,
+    child: GlassListSection(children: rows),
+  ),
+);
+
+void main() {
+  setUp(MotionClock.debugReset);
+
+  testWidgets('deleteGlassRow taps the minus, then the Delete action it '
+      'opens, found by the row or by its title', (tester) async {
+    final log = <String>[];
+    await tester.pumpWidget(
+      _editing([
+        for (final title in ['One', 'Two'])
+          GlassListRow(
+            title: Text(title),
+            onPressed: () => log.add('pressed $title'),
+            accessories: [
+              GlassListAccessory.delete(onPressed: () => log.add(title)),
+            ],
+          ),
+      ]),
+    );
+    await tester.deleteGlassRow(find.glassListRow('One'));
+    expect(log, ['One']);
+    await tester.deleteGlassRow(find.text('Two'));
+    expect(log, ['One', 'Two']);
+  });
+
+  testWidgets('deleteGlassRow fails on a row with no minus showing', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _editing(editing: false, [
+        GlassListRow(
+          title: const Text('One'),
+          accessories: [GlassListAccessory.delete(onPressed: () {})],
+        ),
+      ]),
+    );
+    await expectLater(
+      tester.deleteGlassRow(find.glassListRow('One')),
+      throwsA(isA<FlutterError>()),
+    );
+  });
+
+  testWidgets('insertGlassRow taps the plus', (tester) async {
+    final log = <String>[];
+    await tester.pumpWidget(
+      _editing([
+        GlassListRow(
+          title: const Text('One'),
+          onPressed: () => log.add('pressed'),
+          accessories: [
+            GlassListAccessory.insert(onPressed: () => log.add('inserted')),
+          ],
+        ),
+      ]),
+    );
+    await tester.insertGlassRow(find.text('One'));
+    expect(log, ['inserted']);
+  });
+
+  testWidgets('selectGlassRow selects a row of a selecting list, and fails '
+      'where the list does not select', (tester) async {
+    final selection = GlassListSelectionController<String>();
+    addTearDown(selection.dispose);
+    Widget list({required bool selects}) => _app(
+      GlassListEditing<String>(
+        editing: true,
+        selection: selects ? selection : null,
+        child: const GlassListSection(
+          children: [
+            GlassListRow(title: Text('A'), id: 'a'),
+            GlassListRow(title: Text('B'), id: 'b'),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpWidget(list(selects: true));
+    await tester.selectGlassRow(find.glassListRow('b'));
+    expect(selection.value, {'b'});
+    await tester.selectGlassRow(find.text('A'));
+    expect(selection.value, {'a', 'b'});
+    await tester.pumpWidget(list(selects: false));
+    await expectLater(
+      tester.selectGlassRow(find.glassListRow('a')),
+      throwsA(isA<FlutterError>()),
+    );
+  });
+
+  testWidgets('reorderGlassRow drags a row by its reorder control', (
+    tester,
+  ) async {
+    final ids = ['One', 'Two', 'Three', 'Four'];
+    final moves = <(int, int)>[];
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, setState) => GlassListEditing(
+            editing: true,
+            child: CustomScrollView(
+              slivers: [
+                GlassSliverListSection(
+                  ids: [...ids],
+                  itemCount: ids.length,
+                  onReorderItem: (from, to) {
+                    moves.add((from, to));
+                    setState(() => ids.insert(to, ids.removeAt(from)));
+                  },
+                  itemBuilder: (context, i) => GlassListRow(
+                    title: Text(ids[i]),
+                    accessories: const [GlassListAccessory.reorder()],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final height = tester.getSize(find.glassListRow('One')).height;
+    await tester.reorderGlassRow(find.glassListRow('One'), height * 2);
+    expect(moves, [(0, 2)]);
+    expect(ids, ['Two', 'Three', 'One', 'Four']);
+    await tester.reorderGlassRow(find.text('Four'), -height * 3);
+    expect(ids, ['Four', 'Two', 'Three', 'One']);
+  });
+
+  testWidgets('reorderGlassRow fails where the list does not reorder', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _editing(const [
+        GlassListRow(
+          title: Text('One'),
+          accessories: [GlassListAccessory.reorder()],
+        ),
+      ]),
+    );
+    await expectLater(
+      tester.reorderGlassRow(find.glassListRow('One'), 40),
+      throwsA(isA<FlutterError>()),
+    );
+  });
+
+  testWidgets('toggleGlassOutlineRow expands and collapses an outline row; '
+      'tapGlassRowDetail refuses it', (tester) async {
+    var expanded = false;
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, setState) => GlassListSection(
+            children: [
+              GlassListRow(
+                title: const Text('Folder'),
+                expanded: expanded,
+                accessories: [
+                  GlassListAccessory.outlineDisclosure(
+                    onPressed: () => setState(() => expanded = !expanded),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.toggleGlassOutlineRow(find.glassListRow('Folder'));
+    expect(expanded, isTrue);
+    await tester.toggleGlassOutlineRow(find.text('Folder'));
+    expect(expanded, isFalse);
+    await expectLater(
+      tester.tapGlassRowDetail(find.glassListRow('Folder')),
+      throwsA(isA<FlutterError>()),
+    );
+  });
+
+  testWidgets('tapGlassRowDetail taps the info button, by its own label too, '
+      'not the row', (tester) async {
+    final log = <String>[];
+    await tester.pumpWidget(
+      _app(
+        GlassListSection(
+          children: [
+            GlassListRow(
+              title: const Text('Wi-Fi'),
+              onPressed: () => log.add('row'),
+              accessories: [
+                GlassListAccessory.detail(onPressed: () => log.add('wifi')),
+              ],
+            ),
+            GlassListRow(
+              title: const Text('Home'),
+              accessories: [
+                GlassListAccessory.detail(
+                  onPressed: () => log.add('home'),
+                  semanticLabel: 'About Home',
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.tapGlassRowDetail(find.glassListRow('Wi-Fi'));
+    await tester.tapGlassRowDetail(find.text('Home'));
+    expect(log, ['wifi', 'home']);
+  });
+
+  testWidgets('closeGlassSwipeActions closes an open row, either side, '
+      'without pressing it', (tester) async {
+    final log = <String>[];
+    final controller = GlassSwipeActionsController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlassListSection(
+          children: [
+            GlassSwipeActions(
+              controller: controller,
+              leading: [GlassSwipeAction(title: 'Pin', onPressed: () {})],
+              trailing: [
+                GlassSwipeAction(title: 'Flag', onPressed: () {}),
+                GlassSwipeAction(title: 'Mute', onPressed: () {}),
+                GlassSwipeAction(title: 'Move', onPressed: () {}),
+              ],
+              child: GlassListRow(
+                title: const Text('Fern'),
+                onPressed: () => log.add('pressed'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    for (final leading in [false, true]) {
+      await tester.swipeGlassRow(find.text('Fern'), leading: leading);
+      expect(controller.openSide, isNotNull);
+      await tester.closeGlassSwipeActions(find.text('Fern'));
+      expect(controller.openSide, isNull);
+    }
+    expect(log, isEmpty);
+  });
+
+  testWidgets('closeGlassSwipeActions closes the Delete action a minus '
+      'opened, and fails on a closed row', (tester) async {
+    await tester.pumpWidget(
+      _editing([
+        GlassListRow(
+          title: const Text('One'),
+          accessories: [GlassListAccessory.delete(onPressed: () {})],
+        ),
+      ]),
+    );
+    final semantics = tester.ensureSemantics();
+    await tester.tap(find.bySemanticsLabel('Delete'));
+    semantics.dispose();
+    await tester.settleMotion();
+    expect(find.text('Delete').hitTestable(), findsOneWidget);
+    await tester.closeGlassSwipeActions(find.glassListRow('One'));
+    expect(find.text('Delete').hitTestable(), findsNothing);
+    await expectLater(
+      tester.closeGlassSwipeActions(find.glassListRow('One')),
+      throwsA(isA<FlutterError>()),
+    );
+  });
+}

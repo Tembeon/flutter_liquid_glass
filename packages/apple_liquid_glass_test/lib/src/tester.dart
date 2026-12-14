@@ -356,6 +356,193 @@ extension GlassTester on WidgetTester {
     await settleMotion();
   }
 
+  /// Closes the open row [row] finds, inside a `GlassSwipeActions`, a raw
+  /// one or a `GlassListRow` whose delete control opened it, with a tap on
+  /// its content away from its actions, and waits for it to rest closed.
+  ///
+  /// The open row takes that tap from its content, so the row's own
+  /// `onPressed` does not hear it.
+  Future<void> closeGlassSwipeActions(Finder row) async {
+    final candidates = [
+      ...find
+          .ancestor(of: row, matching: find.byType(RawGlassSwipeActions))
+          .evaluate(),
+      ...find
+          .descendant(
+            of: row,
+            matching: find.byType(RawGlassSwipeActions),
+            matchRoot: true,
+          )
+          .evaluate(),
+    ];
+    for (final element in candidates) {
+      final actions = _the(element);
+      final content = find
+          .descendant(
+            of: actions,
+            matching: find.byWidget(
+              widget<RawGlassSwipeActions>(actions).child,
+            ),
+          )
+          .first;
+      final bounds = getRect(actions);
+      final shown = getRect(content).intersect(bounds);
+      if (shown.width >= bounds.width - 0.5) continue;
+      await tapAt(shown.center);
+      await settleMotion();
+      return;
+    }
+    throw FlutterError('The row is not open on its swipe actions.');
+  }
+
+  /// Deletes the row [row] finds, a `GlassListRow` in a list that edits
+  /// with a `GlassListAccessory.delete`, as a finger does: taps its minus,
+  /// which opens the row on its Delete action, taps that action and waits.
+  ///
+  /// The minus is found by what a screen reader reads for it, Delete in the
+  /// app's `GlassLocalizations`. Where the accessory has a `confirm`, the
+  /// Delete action asks it before it deletes.
+  Future<void> deleteGlassRow(Finder row) async {
+    final listRow = _rowOf(row);
+    final label = GlassLocalizations.of(element(listRow)).deleteLabel;
+    await _tapLabeled(
+      listRow,
+      label,
+      'The row shows no delete control: its list does not edit, or the row '
+      'lists no GlassListAccessory.delete.',
+    );
+    await settleMotion();
+    final action = find.descendant(
+      of: find.descendant(
+        of: listRow,
+        matching: find.byType(RawGlassSwipeActions),
+      ),
+      matching: find.text(label),
+    );
+    if (action.evaluate().isEmpty) {
+      throw FlutterError('The delete control opened no Delete action.');
+    }
+    await tapAt(getCenter(action.first));
+    await settleMotion();
+  }
+
+  /// Taps the plus of the row [row] finds, a `GlassListRow` in a list that
+  /// edits with a `GlassListAccessory.insert`, and waits.
+  ///
+  /// The plus is found by what a screen reader reads for it, Insert in the
+  /// app's `GlassLocalizations`.
+  Future<void> insertGlassRow(Finder row) async {
+    final listRow = _rowOf(row);
+    await _tapLabeled(
+      listRow,
+      GlassLocalizations.of(element(listRow)).insertLabel,
+      'The row shows no insert control: its list does not edit, or the row '
+      'lists no GlassListAccessory.insert.',
+    );
+    await settleMotion();
+  }
+
+  /// Taps the row [row] finds, a `GlassListRow` in a list that edits and
+  /// selects (`GlassListEditing.selection`), and waits: the tap selects the
+  /// row, or deselects it when it is selected.
+  ///
+  /// It fails where the row's list does not edit and select, as there the
+  /// tap would press the row instead.
+  Future<void> selectGlassRow(Finder row) async {
+    final listRow = _rowOf(row);
+    final editing = GlassListEditing.maybeOf(element(listRow));
+    if (editing == null || !editing.editing || !editing.selects) {
+      throw FlutterError(
+        "The row's list does not edit and select: it needs a "
+        'GlassListEditing that is editing, with a selection.',
+      );
+    }
+    await tapAt(getCenter(listRow));
+    await settleMotion();
+  }
+
+  /// Drags the row [row] finds by its reorder control [by] points down its
+  /// list, or up for a negative [by], drops it and waits for the rows to
+  /// rest.
+  ///
+  /// The finger moves in small steps a frame apart and holds still before
+  /// it lifts, so the row lands where the finger left it: one row further
+  /// for each row height of [by], about. The row's list must reorder
+  /// (`GlassSliverListSection.onReorderItem`) and edit, where a
+  /// `GlassListRow` shows its reorder control.
+  Future<void> reorderGlassRow(Finder row, double by) async {
+    Iterable<Element> handlesIn(Finder outer) => find
+        .descendant(
+          of: outer,
+          matching: find.byType(RawGlassReorderHandle),
+          matchRoot: true,
+        )
+        .evaluate();
+    var handles = handlesIn(row);
+    if (handles.isEmpty) handles = handlesIn(_rowOf(row));
+    final handle = handles.where(
+      (handle) => switch (handle.widget) {
+        RawGlassReorderHandle(enabled: true) => RawGlassList.reordersOf(handle),
+        _ => false,
+      },
+    );
+    if (handle.isEmpty) {
+      throw FlutterError(
+        'The row shows no reorder control that drags: its list does not '
+        'reorder, or it does not edit.',
+      );
+    }
+    final from = getCenter(_the(handle.first));
+    final gesture = await startGesture(from);
+    await pump(glassPumpStep);
+    await _slide(gesture, from, Offset(0, by));
+    await gesture.up();
+    await settleMotion();
+  }
+
+  /// Taps the outline chevron of the row [row] finds, a `GlassListRow` with
+  /// a `GlassListAccessory.outlineDisclosure`, and waits: the chevron's
+  /// `onPressed` usually expands or collapses the row.
+  Future<void> toggleGlassOutlineRow(Finder row) async {
+    final chevron = _outlineChevron(_rowOf(row));
+    if (chevron.evaluate().isEmpty) {
+      throw FlutterError(
+        'The row shows no outline chevron: it lists no '
+        'GlassListAccessory.outlineDisclosure, or its list edits.',
+      );
+    }
+    await tapAt(getCenter(chevron.first));
+    await settleMotion();
+  }
+
+  /// Taps the info button of the row [row] finds, a `GlassListRow` with a
+  /// `GlassListAccessory.detail`, and waits.
+  ///
+  /// The button is found by what a screen reader reads for it: the
+  /// accessory's `semanticLabel`, or More info in the app's
+  /// `GlassLocalizations`. An outline row's chevron, which stands in the
+  /// same place, is toggled by [toggleGlassOutlineRow].
+  Future<void> tapGlassRowDetail(Finder row) async {
+    final listRow = _rowOf(row);
+    if (_outlineChevron(listRow).evaluate().isNotEmpty) {
+      throw FlutterError(
+        'The row shows an outline chevron, not an info button: '
+        'toggleGlassOutlineRow taps it.',
+      );
+    }
+    final raw = find
+        .descendant(of: listRow, matching: find.byType(RawGlassListRow))
+        .first;
+    await _tapLabeled(
+      listRow,
+      widget<RawGlassListRow>(raw).infoSemanticLabel ??
+          GlassLocalizations.of(element(listRow)).moreInfoLabel,
+      'The row shows no info button: it lists no GlassListAccessory.detail, '
+      'or its list edits.',
+    );
+    await settleMotion();
+  }
+
   /// Taps the plus half of the stepper [stepper] finds, or the minus half
   /// when [up] is false; in right to left the halves trade sides, as the
   /// stepper's do.
@@ -641,6 +828,27 @@ extension GlassTester on WidgetTester {
     await settleMotion();
   }
 
+  /// Enters [text] in the field [field] finds as [enterGlassText] does,
+  /// then sends the action of the keyboard's action key, as a finger on it
+  /// does, and waits.
+  ///
+  /// The action is the field's `textInputAction`, or the one the field's
+  /// keyboard shows without it: done, or a new line for a field of several
+  /// lines, which submits nothing.
+  Future<void> submitGlassText(Finder field, String text) async {
+    await enterGlassText(field, text);
+    final editable = widget<EditableText>(
+      find.descendant(of: field, matching: find.byType(EditableText)).first,
+    );
+    await testTextInput.receiveAction(
+      editable.textInputAction ??
+          (editable.keyboardType == TextInputType.multiline
+              ? TextInputAction.newline
+              : TextInputAction.done),
+    );
+    await settleMotion();
+  }
+
   /// Taps the clear button of the field [field] finds, a search field or a
   /// text field that shows one, and waits.
   ///
@@ -672,6 +880,39 @@ extension GlassTester on WidgetTester {
     } finally {
       semantics.dispose();
     }
+  }
+
+  /// Raises the loupe of the field [field] finds, a text or search field, as
+  /// a finger does, and returns that finger, still down: a tap on the middle
+  /// of the field's text, which focuses it, then a long press there, held
+  /// until the loupe rests over the caret.
+  ///
+  /// Move the finger to move the caret under the loupe, and lift it
+  /// (`TestGesture.up`), then [settleMotion], to take the loupe away.
+  ///
+  /// The loupe rises where the test runs as iOS or Android, as Flutter's
+  /// magnifier does: under a `TargetPlatformVariant` of them, or flutter_test's
+  /// default Android. The field needs an `Overlay` above it, such as the
+  /// `Navigator` of a `WidgetsApp` with a home page, to show the loupe in.
+  Future<TestGesture> raiseGlassLoupe(Finder field) async {
+    final editable = find
+        .descendant(of: field, matching: find.byType(EditableText))
+        .first;
+    Offset middle() {
+      final state = this.state<EditableTextState>(editable);
+      final text = state.renderEditable;
+      final caret = text.getLocalRectForCaret(
+        TextPosition(offset: state.textEditingValue.text.length ~/ 2),
+      );
+      return text.localToGlobal(caret.center);
+    }
+
+    await tapAt(middle());
+    await settleMotion();
+    final gesture = await startGesture(middle());
+    await pump(kLongPressTimeout);
+    await settleMotion();
+    return gesture;
   }
 
   /// Opens a search as a finger does and waits: taps its field, or the
@@ -913,6 +1154,47 @@ extension on WidgetTester {
   Future<void> _tapAtCenter(Element element) => tapAt(
     getCenter(find.byElementPredicate((candidate) => candidate == element)),
   );
+
+  // The list row [row] finds, or the one around what it finds, such as the
+  // row's title.
+  Finder _rowOf(Finder row) {
+    final inside = find.descendant(
+      of: row,
+      matching: find.byType(GlassListRow),
+      matchRoot: true,
+    );
+    if (inside.evaluate().isNotEmpty) return inside.first;
+    final around = find.ancestor(of: row, matching: find.byType(GlassListRow));
+    if (around.evaluate().isEmpty) {
+      throw FlutterError(
+        'The finder finds no GlassListRow and none around it.',
+      );
+    }
+    return around.first;
+  }
+
+  // The outline chevron of [listRow]: of the row's marks, only it turns.
+  Finder _outlineChevron(Finder listRow) => find.descendant(
+    of: listRow,
+    matching: find.byWidgetPredicate(
+      (widget) => widget is GlassListRowMark && widget.turn != null,
+    ),
+  );
+
+  // Taps the control inside [outer] a screen reader reads as [label], or
+  // fails with [missing].
+  Future<void> _tapLabeled(Finder outer, String label, String missing) async {
+    final semantics = ensureSemantics();
+    try {
+      final control = find
+          .descendant(of: outer, matching: find.bySemanticsLabel(label))
+          .hitTestable();
+      if (control.evaluate().isEmpty) throw FlutterError(missing);
+      await tapAt(getCenter(control.first));
+    } finally {
+      semantics.dispose();
+    }
+  }
 
   Future<void> _pickInMenu(String title, List<String> submenus) async {
     final semantics = ensureSemantics();

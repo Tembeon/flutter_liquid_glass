@@ -15,6 +15,7 @@ What it gives a test, by group (the API docs list every member):
 
 - `GlassTester`, actions on the package's widgets as a user takes them:
   controls (`toggleGlassSwitch`, `setGlassSlider`, `selectGlassSegment`, `enterGlassText`, ...),
+  list rows (`swipeGlassRow`, `deleteGlassRow`, `reorderGlassRow`, `toggleGlassOutlineRow`, ...),
   bars and pages (`tapGlassBarItem`, `selectGlassTab`, `popGlassPage`, `swipeGlassPageBack`,
   `openGlassSearch`, `closeGlassSearch`, `scrollGlassContent`, ...) and
   presentations (`pickGlassMenuItem`, `pickGlassAlertAction`, `dismissGlassPresentation`, ...).
