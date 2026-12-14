@@ -3,7 +3,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 Widget _app(Widget child) => MediaQuery(
   data: const MediaQueryData(devicePixelRatio: 3),
   child: Directionality(
@@ -16,12 +15,6 @@ Widget _app(Widget child) => MediaQuery(
     ),
   ),
 );
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
 
 Iterable<Rect> _paints(WidgetTester tester, int row) => tester
     .widgetList<CustomPaint>(
@@ -89,7 +82,7 @@ void main() {
     expect(card.right - chevron.right, closeTo(20, 1e-9));
     expect(chevron.left - info.right, closeTo(8, 1e-9));
     await tester.tapAt(info.center);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['info']);
   });
 
@@ -148,7 +141,7 @@ void main() {
     expect(find.text('Editing'), findsNothing);
     expect(find.text('Always'), findsOneWidget);
     await tester.pumpWidget(list(editing: true));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Editing'), findsOneWidget);
     expect(find.text('Always'), findsOneWidget);
   });
@@ -179,7 +172,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final card = tester.getRect(find.byType(GlassListRow).first);
     expect(card.right - _paints(tester, 0).last.right, closeTo(20, 1e-9));
     expect(find.text('Value'), findsNothing);
@@ -224,9 +217,9 @@ void main() {
           )
           .center,
     );
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tap(find.text('Delete'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['asked']);
     expect(find.text('One'), findsOneWidget);
   });

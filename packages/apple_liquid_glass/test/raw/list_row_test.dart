@@ -56,12 +56,6 @@ Future<void> _tab(WidgetTester tester) async {
   await tester.pump();
 }
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Finder get _info => find.bySemanticsLabel('More info');
 
 void main() {
@@ -77,7 +71,7 @@ void main() {
     expect(log.highlight!.value, 1);
     expect(log.states, contains(WidgetState.pressed));
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log.pressed, 1);
     expect(log.highlight!.value, 0);
     expect(log.states, isNot(contains(WidgetState.pressed)));
@@ -100,7 +94,7 @@ void main() {
     await tester.tap(find.text('Wi-Fi'), warnIfMissed: false);
     await _tab(tester);
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log.pressed, 0);
     expect(log.states, isNot(contains(WidgetState.focused)));
   });
@@ -132,13 +126,13 @@ void main() {
     final center = tester.getCenter(_info);
     expect(center, Offset(row.right - 31, row.center.dy));
     await tester.tap(_info);
-    await _settle(tester);
+    await tester.settleMotion();
     expect((log.pressed, log.info), (0, 1));
     await tester.tapAt(center + const Offset(0, 20));
-    await _settle(tester);
+    await tester.settleMotion();
     expect((log.pressed, log.info), (0, 2));
     await tester.tapAt(row.topLeft + const Offset(40, 26));
-    await _settle(tester);
+    await tester.settleMotion();
     expect((log.pressed, log.info), (1, 2));
 
     await _tab(tester);
@@ -146,7 +140,7 @@ void main() {
     expect(log.infoStates, contains(WidgetState.focused));
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     expect((log.pressed, log.info), (1, 3));
-    await _settle(tester);
+    await tester.settleMotion();
   });
 
   testWidgets('a finger or a pointer on the info button reaches the button '
@@ -160,7 +154,7 @@ void main() {
     expect(log.highlight!.value, 0);
     expect(log.states, isNot(contains(WidgetState.pressed)));
     await finger.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect((log.pressed, log.info), (0, 1));
 
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
@@ -172,7 +166,7 @@ void main() {
     expect(log.infoStates, contains(WidgetState.hovered));
     expect(log.states, isNot(contains(WidgetState.hovered)));
     await mouse.removePointer();
-    await _settle(tester);
+    await tester.settleMotion();
   });
 
   testWidgets('without onInfoPressed or with the row disabled the info '
@@ -183,7 +177,7 @@ void main() {
     await tester.pumpWidget(_app(_row(log, info: true, enabled: false)));
     expect(log.infoStates, contains(WidgetState.disabled));
     await tester.tap(_info, warnIfMissed: false);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log.info, 0);
   });
 
@@ -220,7 +214,7 @@ void main() {
     );
     tester.semantics.tap(find.semantics.byLabel('More info'));
     tester.semantics.tap(find.semantics.byLabel('Wi-Fi'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect((log.pressed, log.info), (1, 1));
     semantics.dispose();
   });

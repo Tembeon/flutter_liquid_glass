@@ -8,7 +8,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 Widget _app(
   List<String> log, {
   Map<ShortcutActivator, Intent>? shortcuts,
@@ -46,19 +45,13 @@ Widget _app(
   ),
 );
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 120; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Future<void> _open(WidgetTester tester) async {
   await tester.drag(
     find.text('Message'),
     const Offset(-200, 0),
     touchSlopX: 0,
   );
-  await _settle(tester);
+  await tester.settleMotion();
 }
 
 Future<String?> _tab(WidgetTester tester) async {
@@ -126,7 +119,7 @@ void main() {
     final title = tester.getRect(find.text('Delete'));
     expect(title.left - icon.center.dx, closeTo(10 + 4, 0.01));
     await tester.pumpWidget(app(titled: false));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Delete'), findsNothing);
     expect(find.byKey(const Key('trash')), findsOneWidget);
   });
@@ -153,7 +146,7 @@ void main() {
     );
     expect(ring.states!.value, contains(WidgetState.focused));
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, [focused]);
     expect(await _tab(tester), isNull);
     semantics.dispose();
@@ -182,7 +175,7 @@ void main() {
     await tester.pump();
     expect(log, isEmpty);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyD);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, [focused]);
     semantics.dispose();
   });
@@ -220,13 +213,13 @@ void main() {
     final closed = tester.getTopLeft(find.text('Message')).dx;
     await _open(tester);
     await tester.drag(find.text('Flag'), const Offset(200, 0), touchSlopX: 0);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, isEmpty);
     expect(tester.getTopLeft(find.text('Message')).dx, closeTo(closed, 0.5));
 
     await _open(tester);
     await tester.tap(find.text('Flag'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['Flag']);
     expect(tester.getTopLeft(find.text('Message')).dx, closeTo(closed, 0.5));
   });
@@ -240,11 +233,11 @@ void main() {
       const Offset(200, 0),
       touchSlopX: 0,
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final row = tester.getRect(find.byType(GlassSwipeActions));
     expect(tester.getCenter(find.text('Delete')).dx - row.left, lessThan(80));
     await tester.tap(find.text('Delete'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['Delete']);
   });
 
@@ -262,7 +255,7 @@ void main() {
         const Offset(-150, 0),
         3000,
       );
-      await _settle(tester);
+      await tester.settleMotion();
       expect(log, isEmpty);
       expect(find.text('Delete'), findsOneWidget);
       expect(shown(tester), lessThan(rest - 100));
@@ -287,7 +280,7 @@ void main() {
       await tester.pump(glassPumpStep);
       expect(shown(tester), moreOrLessEquals(rest - 320 - 50.33));
       await finger.up();
-      await _settle(tester);
+      await tester.settleMotion();
       expect(log, ['Delete']);
     });
 
@@ -323,7 +316,7 @@ void main() {
       await tester.pump(glassPumpStep);
       await tester.pump(glassPumpStep);
       expect(title().left, moreOrLessEquals(button().left + 16));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(log, ['Delete']);
     });
 
@@ -381,7 +374,7 @@ void main() {
         await tester.pump(glassPumpStep);
         await tester.pump(const Duration(milliseconds: 300));
         await finger.up();
-        await _settle(tester);
+        await tester.settleMotion();
       }
 
       await release(40);
@@ -476,7 +469,7 @@ void main() {
       );
       Future<Rect> open(Offset by, Finder inside) async {
         await tester.drag(find.text('Message'), by, touchSlopX: 0);
-        await _settle(tester);
+        await tester.settleMotion();
         return tester.getRect(
           find.ancestor(of: inside, matching: find.byType(ClipRRect)).first,
         );
@@ -526,7 +519,7 @@ void main() {
         const Offset(-200, 0),
         touchSlopX: 0,
       );
-      await _settle(tester);
+      await tester.settleMotion();
       final delete = button(tester, 'Delete');
       final flag = button(tester, 'Flag');
       expect(delete.height, 44);
@@ -562,7 +555,7 @@ void main() {
       expect(find.text('Flag'), findsOneWidget);
       expect(button(tester, 'Flag').width, lessThan(delete.width));
       await finger.up();
-      await _settle(tester);
+      await tester.settleMotion();
     });
 
     testWidgets('a swipe toward the leading edge opens the leading actions '
@@ -576,7 +569,7 @@ void main() {
         const Offset(150, 0),
         touchSlopX: 0,
       );
-      await _settle(tester);
+      await tester.settleMotion();
       expect(button(tester, 'Pin').left, moreOrLessEquals(row.left + 10));
       expect(
         button(tester, 'Read').left,
@@ -584,7 +577,7 @@ void main() {
       );
       expect(log, isEmpty);
       await tester.tapAt(row.centerRight - const Offset(20, 0));
-      await _settle(tester);
+      await tester.settleMotion();
 
       final rest = tester.getTopLeft(find.text('Message')).dx;
       final finger = await tester.startGesture(
@@ -597,7 +590,7 @@ void main() {
       expect(at, moreOrLessEquals(commit + math.pow(300 - commit, 0.7)));
       expect(find.text('Read'), findsNothing);
       await finger.up();
-      await _settle(tester);
+      await tester.settleMotion();
       expect(log, ['Pin']);
       expect(
         tester.getTopLeft(find.text('Message')).dx,
@@ -621,7 +614,7 @@ void main() {
         isNot(paints..rrect(color: const Color(0xFFE5E5EA))),
       );
       await finger.up();
-      await _settle(tester);
+      await tester.settleMotion();
     });
 
     testWidgets('after a release the buttons scale in, overshooting, and '
@@ -650,7 +643,7 @@ void main() {
       }
       expect(widths.reduce((a, b) => a < b ? a : b), lessThan(0.5));
       expect(widths.reduce((a, b) => a > b ? a : b), greaterThan(1.01));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('Delete'), findsOneWidget);
       expect(find.text('Flag'), findsOneWidget);
     });
@@ -697,7 +690,7 @@ void main() {
         const Offset(-200, 0),
         touchSlopX: 0,
       );
-      await _settle(tester);
+      await tester.settleMotion();
     }
 
     Rect pill(WidgetTester tester, Finder inside) => tester.getRect(

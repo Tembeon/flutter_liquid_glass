@@ -42,12 +42,6 @@ Future<void> _tab(WidgetTester tester) async {
   await tester.pump();
 }
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 // The light highlight, systemGray4.
 const _highlight = Color(0xFFD1D1D6);
 
@@ -763,7 +757,7 @@ void main() {
     expect(pressed, 1);
     await tester.pump(const Duration(milliseconds: 250));
     expect(row, isNot(paints..path(color: _highlight)));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(row, isNot(paints..path(color: const Color(0x01D1D1D6))));
   });
 
@@ -814,7 +808,7 @@ void main() {
     );
 
     await tester.tap(row(0));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(row(0), paints..path(color: _highlight));
 
     await tester.tap(row(1));
@@ -822,14 +816,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 250));
     expect(row(1), paints..path(color: _highlight));
     expect(row(0), isNot(paints..path(color: _highlight)));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(row(1), paints..path(color: _highlight));
     expect(row(0), isNot(paints..path(color: const Color(0x01D1D1D6))));
 
     update(() => selected = 2);
     await tester.pump();
     expect(row(2), paints..path(color: _highlight));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(row(1), isNot(paints..path(color: const Color(0x01D1D1D6))));
     expect(row(2), paints..path(color: _highlight));
     semantics.dispose();
@@ -867,11 +861,11 @@ void main() {
     expect(held, 1);
     expect(both, isNot(paints..path(color: _highlight)));
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(pressed, 0);
 
     await tester.tap(both);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(pressed, 1);
     expect(held, 1);
 
@@ -883,7 +877,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     expect(held, 2);
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       tester.getSemantics(find.text('Version')),
       matchesSemantics(
@@ -933,7 +927,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 200));
     expect(row, isNot(paints..path(color: _highlight)));
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(pressed, 0);
 
     await tester.tap(find.widgetWithText(GlassListRow, 'Row 5'));
@@ -967,7 +961,7 @@ void main() {
       ),
     );
     await tester.tap(find.bySemanticsLabel('More info'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(info, 1);
     expect(row, 0);
     expect(
@@ -1007,7 +1001,7 @@ void main() {
     await _tab(tester);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     expect((row, info), (1, 1));
-    await _settle(tester);
+    await tester.settleMotion();
 
     await tester.pumpWidget(
       list(
@@ -1028,7 +1022,7 @@ void main() {
     expect((row, info), (1, 1));
     await tester.sendKeyEvent(LogicalKeyboardKey.keyI);
     expect((row, info), (1, 2));
-    await _settle(tester);
+    await tester.settleMotion();
   });
 
   testWidgets('the info button reads as a localized button over its 44 '
@@ -1100,11 +1094,11 @@ void main() {
       Offset(-21, 0),
     ]) {
       await tester.tapAt(glyph.center + offset);
-      await _settle(tester);
+      await tester.settleMotion();
     }
     expect(info, 3);
     await tester.tapAt(glyph.center + const Offset(0, 23));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(info, 3);
   });
 
@@ -1140,7 +1134,7 @@ void main() {
     expect(FocusManager.instance.primaryFocus, isA<FocusScopeNode>());
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.tap(find.bySemanticsLabel('More info'), warnIfMissed: false);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(info, 0);
     semantics.dispose();
   });

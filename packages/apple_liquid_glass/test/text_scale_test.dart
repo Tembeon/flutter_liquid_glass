@@ -6,7 +6,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 final _ios = TargetPlatformVariant.only(TargetPlatform.iOS);
 
 Widget _app(
@@ -31,12 +30,6 @@ void _phone(WidgetTester tester, {double textScale = 3}) {
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-}
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
 }
 
 Set<String> _expectOpticalSizesDrawn(WidgetTester tester) {
@@ -136,7 +129,7 @@ void main() {
       _phone(tester, textScale: textScale);
       await tester.pumpWidget(_app(_footnotes()));
       await tester.tap(find.text('Menu'));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(_drawnSize(tester, 'Footer'), closeTo(footnote, 0.01));
       expect(_drawnSize(tester, 'With a note'), closeTo(footnote, 0.01));
       expect(_drawnSize(tester, 'One'), 13);
@@ -149,7 +142,7 @@ void main() {
     _phone(tester, textScale: 53 / 17);
     await tester.pumpWidget(_app(_footnotes(), theme: _notes));
     await tester.tap(find.text('Menu'));
-    await _settle(tester);
+    await tester.settleMotion();
     for (final text in ['Footer', 'With a note']) {
       expect(_styleOf(tester, text).fontFamily, 'Notes', reason: text);
     }
@@ -180,7 +173,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_drawnSize(tester, 'Small'), closeTo(36, 0.01));
     expect(_drawnSize(tester, 'Medium'), closeTo(40, 0.01));
   });
@@ -198,7 +191,7 @@ void main() {
         theme: _notes,
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final footer = _styleOf(tester, 'Footer');
     expect(footer.fontSize, 16);
     expect(footer.fontFamily, 'Notes');
@@ -223,7 +216,7 @@ void main() {
         ],
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       tester.getCenter(find.text('Ok')).dy,
       tester.getCenter(find.text('No')).dy,
@@ -247,7 +240,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       _expectOpticalSizesDrawn(tester),
       containsAll(['November 2026', 'S', '17']),
@@ -266,7 +259,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_expectOpticalSizesDrawn(tester), containsAll(['41']));
   }, variant: _ios);
 
@@ -283,11 +276,11 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final label = _expectOpticalSizesDrawn(tester);
     expect(label, isNotEmpty);
     await tester.tap(find.byType(GlassCompactDatePicker));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_expectOpticalSizesDrawn(tester), containsAll(['17']));
   }, variant: _ios);
 
@@ -299,10 +292,10 @@ void main() {
         const Center(child: SizedBox(width: 360, child: GlassSearchField())),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_expectOpticalSizesDrawn(tester), contains('Search'));
     await tester.enterText(find.byType(EditableText), 'glass');
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_expectOpticalSizesDrawn(tester), contains('glass'));
   }, variant: _ios);
 
@@ -350,7 +343,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       _expectOpticalSizesDrawn(tester),
       containsAll(['Inline', 'Large', 'One', 'Two', 'Home', 'More', '3']),
@@ -385,7 +378,7 @@ void main() {
       ),
     );
     await tester.tap(find.text('Menu'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       _expectOpticalSizesDrawn(tester),
       containsAll(['Menu', 'Copy', 'Share', 'With a note', 'More', 'Move']),

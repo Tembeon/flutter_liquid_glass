@@ -87,12 +87,6 @@ Widget _keyApp(Widget child, {TextDirection direction = TextDirection.ltr}) =>
       ),
     );
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 120; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Offset _thumbStart(WidgetTester tester) =>
     tester.getTopLeft(find.byType(RawGlassSlider)) +
     Offset(37 / 2, GlassSliderMetrics.ios.height / 2);
@@ -212,7 +206,7 @@ void main() {
     expect(probe.thumb!.value.lift, greaterThan(0.9));
     expect(probe.builds, built);
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(probe.builds - built, lessThanOrEqualTo(1));
     expect(probe.thumb!.value.lift, 0);
   });
@@ -414,7 +408,7 @@ void main() {
     await tester.pump();
     final box = tester.getRect(find.byType(RawGlassSlider));
     await tester.tapAt(Offset(box.left + 75, box.center.dy));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(values, isEmpty);
 
     final gesture = await tester.startGesture(
@@ -437,7 +431,7 @@ void main() {
     expect(value, greaterThan(0.5));
     expect(value, lessThan(0.5 + 90 / 300 + 1e-6));
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(seen!.track.value.rect!.height, moreOrLessEquals(7, epsilon: 0.01));
   });
 
@@ -447,7 +441,7 @@ void main() {
     await tester.tapAt(
       tester.getCenter(find.byType(RawGlassSlider)) + const Offset(60, 0),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(values, isEmpty);
   });
 
@@ -511,7 +505,7 @@ void main() {
       await tester.pump(glassPumpStep);
     }
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(values.last, greaterThan(0.1));
   });
 
@@ -531,7 +525,7 @@ void main() {
       await tester.pump(glassPumpStep);
     }
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     for (final value in values) {
       expect((value * 4 - (value * 4).round()).abs(), lessThan(1e-9));
     }
@@ -553,8 +547,8 @@ void main() {
       await tester.pump(glassPumpStep);
     }
     await gesture.up();
-    await _settle(tester);
-    await _settle(tester);
+    await tester.settleMotion();
+    await tester.settleMotion();
     expect(probe.fill!.value.rect!.width, lessThan(1));
   });
 
@@ -572,10 +566,11 @@ void main() {
     }
     final held = probe.fill!.value.rect!.width;
     await tester.pumpWidget(slider(1));
-    await _settle(tester);
+    // The finger stays down: 1.92 s in which the new value must not show.
+    await tester.pumpMotionFrames(120);
     expect(probe.fill!.value.rect!.width, closeTo(held, 1));
     await gesture.cancel();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(probe.fill!.value.rect!.width, greaterThan(held + 100));
   });
 
@@ -617,7 +612,7 @@ void main() {
     }
     expect(findShown(LiquidGlassLayer), findsOneWidget);
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(findShown(LiquidGlassLayer), findsNothing);
   });
 
@@ -655,7 +650,7 @@ void main() {
       ),
     );
     await tester.tapAt(_thumbStart(tester));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(calls, ['start', 'end']);
   });
 
@@ -702,7 +697,7 @@ void main() {
     }
     expect(seen, containsAll([WidgetState.pressed, WidgetState.dragged]));
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
   });
 
   testWidgets('under a WidgetsApp the value commands step it, Home and End '
@@ -913,7 +908,7 @@ void main() {
       await tester.pump(glassPumpStep);
     }
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(values, isNotEmpty);
     expect(values.last, greaterThan(0.1));
   });
@@ -933,7 +928,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.end);
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.home);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(haptics.played, isEmpty);
     Future<void> dragToEnd() async {
       final gesture = await tester.startGesture(_thumbStart(tester));
@@ -942,9 +937,9 @@ void main() {
         await tester.pump(glassPumpStep);
       }
       await gesture.up();
-      await _settle(tester);
+      await tester.settleMotion();
       await tester.sendKeyEvent(LogicalKeyboardKey.home);
-      await _settle(tester);
+      await tester.settleMotion();
     }
 
     await dragToEnd();
@@ -975,7 +970,7 @@ void main() {
     }
     expect(probe.thumb!.value.lift, 0);
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
   });
 
   testWidgets('an app that passes the value back late sees the slider '
@@ -1003,10 +998,10 @@ void main() {
       await tester.pump(glassPumpStep);
     }
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(probe.fill!.value.rect!.width, lessThan(1));
     set(() => value = 0.5);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(probe.fill!.value.rect!.width, greaterThan(100));
   });
 
@@ -1081,7 +1076,7 @@ void main() {
     expect(value, 0);
     await tester.pump(glassPumpStep);
     expect(value, closeTo(0.3, 1e-9));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(motion.reportedValue, closeTo(0.3, 1e-9));
   });
 

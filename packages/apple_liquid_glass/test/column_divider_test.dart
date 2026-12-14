@@ -4,7 +4,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 Widget _app(Widget divider, {List<GlassStyle<Object>> styles = const []}) =>
     WidgetsApp(
       color: const Color(0xFF000000),
@@ -41,18 +40,12 @@ GlassColumnDivider _divider({
   focusNode: focusNode,
 );
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Future<void> _hover(WidgetTester tester) async {
   final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
   addTearDown(mouse.removePointer);
   await mouse.addPointer(location: Offset.zero);
   await mouse.moveTo(tester.getCenter(find.byType(GlassColumnDivider)));
-  await _settle(tester);
+  await tester.settleMotion();
 }
 
 bool _near(Color a, Color b) =>
@@ -163,7 +156,7 @@ void main() {
       grabberSize: Size(8, 50),
     );
     await tester.pumpWidget(_app(_divider(), styles: const [themed]));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_grabbers(tester, green), [const Size(8, 50)]);
 
     await tester.pumpWidget(
@@ -176,7 +169,7 @@ void main() {
         styles: const [themed],
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_grabbers(tester, red), [const Size(8, 50)]);
     expect(_grabbers(tester, green), isEmpty);
   });

@@ -68,12 +68,6 @@ Widget _keyApp(Widget child, {Map<ShortcutActivator, Intent>? shortcuts}) =>
       builder: (context, _) => Center(child: child),
     );
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 120; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 void main() {
   testWidgets('On/Off Labels marks the state: a bar when on, a ring when off', (
     tester,
@@ -176,7 +170,7 @@ void main() {
     await gesture.up();
     await tester.pump(glassPumpStep);
     expect(changes, [true]);
-    await _settle(tester);
+    await tester.settleMotion();
     final track = tester
         .widgetList<GlassSurface>(find.byType(GlassSurface))
         .first
@@ -201,7 +195,7 @@ void main() {
       ),
     );
     await tester.tap(find.byType(RawGlassSwitch));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(value, isTrue);
     expect(probe.progress!.value, 0);
     expect(probe.thumb!.value.rect!.center.dx, lessThan(31.5));
@@ -219,10 +213,11 @@ void main() {
     );
     await tester.pump(glassPumpStep);
     await tester.pumpWidget(toggle(true));
-    await _settle(tester);
+    // The finger stays down: 1.92 s in which the new value must not show.
+    await tester.pumpMotionFrames(120);
     expect(probe.progress!.value, 0);
     await gesture.cancel();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(probe.progress!.value, 1);
   });
 
@@ -241,7 +236,7 @@ void main() {
     await gesture.up();
     await tester.pump(glassPumpStep);
     expect(changes, [true]);
-    await _settle(tester);
+    await tester.settleMotion();
   });
 
   testWidgets('without onChanged it is dim', (tester) async {
@@ -331,7 +326,7 @@ void main() {
     expect(xs.last, greaterThan(xs.first));
     expect(probe.states, contains(WidgetState.selected));
     expect(probe.builds - pressed, lessThanOrEqualTo(2));
-    await _settle(tester);
+    await tester.settleMotion();
   });
 
   testWidgets('right to left, on is to the left', (tester) async {
@@ -360,7 +355,7 @@ void main() {
     }
     expect(findShown(LiquidGlassLayer), findsOneWidget);
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(findShown(LiquidGlassLayer), findsNothing);
   });
 
@@ -377,7 +372,7 @@ void main() {
     await tester.pumpWidget(sw(null));
     expect(tester.takeException(), isNull);
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
   });
 
   testWidgets('on liquid glass the lifted knob covers its platter instead '
@@ -402,7 +397,7 @@ void main() {
       findsNothing,
     );
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
   });
 
   testWidgets('a held knob on fake glass does not rebuild its layer every '
@@ -426,7 +421,7 @@ void main() {
     debugOnRebuildDirtyWidget = null;
     expect(layerBuilds, 0);
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
   });
 
   testWidgets('a switch in a larger box keeps its size and its knob', (
@@ -466,7 +461,7 @@ void main() {
     await tester.pumpWidget(
       _app(const GlassSwitch(value: true, onChanged: null)),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       track(),
       isSameColorAs(GlassColors.systemGreen.resolvedWith(const GlassTraits())),
@@ -475,7 +470,7 @@ void main() {
     await tester.pumpWidget(
       _app(const GlassSwitch(value: true, onChanged: null), theme: themed),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(track(), isSameColorAs(const Color(0xFF123456)));
 
     await tester.pumpWidget(
@@ -490,7 +485,7 @@ void main() {
         theme: themed,
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(track(), isSameColorAs(const Color(0xFF654321)));
   });
 
@@ -578,14 +573,14 @@ void main() {
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     tester.semantics.tap(find.semantics.byLabel('Wi-Fi'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(haptics.played, isEmpty);
     await tester.tap(find.byType(GlassSwitch));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(haptics.played, [MotionHaptic.lightImpact]);
     await tester.pumpWidget(sw(hapticsOn: false));
     await tester.tap(find.byType(GlassSwitch));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(haptics.played, [MotionHaptic.lightImpact]);
     semantics.dispose();
   });
@@ -613,7 +608,7 @@ void main() {
     }
     expect(probe.thumb!.value.lift, 0);
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
   });
 
   testWidgets('an app that passes the value back late sees the switch '
@@ -636,10 +631,10 @@ void main() {
       ),
     );
     await tester.tap(find.byType(RawGlassSwitch));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(probe.progress!.value, 0);
     set(() => value = true);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(probe.progress!.value, 1);
     expect(probe.thumb!.value.rect!.center.dx, greaterThan(31.5));
   });
@@ -690,7 +685,7 @@ void main() {
     expect(value, isFalse);
     await tester.pump(glassPumpStep);
     expect(value, isTrue);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(probe.progress!.value, 1);
   });
 
@@ -707,7 +702,7 @@ void main() {
     await tester.pump(glassPumpStep);
     await gesture.up();
     await tester.pump(glassPumpStep);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(track(), same(before));
   });
 

@@ -6,7 +6,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 Widget _app(Widget child) => MediaQuery(
   data: const MediaQueryData(devicePixelRatio: 3),
   child: Directionality(
@@ -19,12 +18,6 @@ Widget _app(Widget child) => MediaQuery(
     ),
   ),
 );
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
 
 final _marks = find.byWidgetPredicate(
   (widget) => '${widget.runtimeType}' == '_EditMark',
@@ -139,16 +132,16 @@ void main() {
       ),
     );
     await tester.tap(find.text('One'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, isEmpty);
     expect(find.text('Delete'), findsNothing);
     await tester.tapAt(_markBox(tester, 0).center);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Delete'), findsOneWidget);
     final row = tester.getRect(find.byType(GlassListRow));
     expect(tester.getRect(find.text('Delete')).right, lessThan(row.right));
     await tester.tap(find.text('Delete'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['deleted']);
   });
 
@@ -174,15 +167,15 @@ void main() {
     );
     await tester.pumpWidget(list(editing: true));
     await tester.tapAt(_markBox(tester, 0).center);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['inserted']);
     await tester.pumpWidget(list(editing: false));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_marks, findsNothing);
     final row = tester.getRect(find.byType(GlassListRow));
     expect(tester.getTopLeft(find.text('One')).dx - row.left, 20);
     await tester.tap(find.text('One'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['inserted', 'pressed']);
   });
 
@@ -259,12 +252,12 @@ void main() {
       isNot(paints..path(color: const Color(0xFFD1D1D6))),
     );
     await tester.tap(find.text('A'));
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tap(find.text('C'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(selection.value, {'a', 'b', 'c'});
     await tester.tap(find.text('B'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(selection.value, {'a', 'c'});
     expect(find.bySemanticsLabel('Delete'), findsNothing);
   });
@@ -315,7 +308,7 @@ void main() {
     expect(text(), moreOrLessEquals(20 + 40 * p, epsilon: 1.5));
     expect(_marks, findsOneWidget);
     expect(_markBox(tester, 0).left - row.left, lessThan(19.17));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(text(), moreOrLessEquals(60));
     expect(_markBox(tester, 0).left - row.left, moreOrLessEquals(19.17));
     await tester.pumpWidget(list(editing: false));
@@ -325,7 +318,7 @@ void main() {
     expect(text(), greaterThan(21));
     expect(text(), lessThan(59));
     expect(_marks, findsOneWidget);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(text(), moreOrLessEquals(20));
     expect(_marks, findsNothing);
   });

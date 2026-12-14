@@ -88,12 +88,6 @@ double _opacity(WidgetTester tester, Object key) {
 double _laidOutCenter(WidgetTester tester, Object key) =>
     tester.getCenter(_item(key)).dx;
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 120; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 void main() {
   const a = ValueKey<String>('a');
   const b = ValueKey<String>('b');
@@ -140,7 +134,7 @@ void main() {
     expect(_drawn(tester, b).center.dx - left, closeTo(187.5, 0.5));
     expect(_opacity(tester, x), 1);
     expect(_drawn(tester, a).center.dx - left, closeTo(37.5, 0.5));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(probe.lens.rect!.center.dx, closeTo(262.5, 0.5));
   });
 
@@ -165,7 +159,7 @@ void main() {
     expect(_opacity(tester, c), closeTo(1 - eased, 0.02));
     expect(_drawn(tester, b).center.dx - left, closeTo(150 + 75 * eased, 1));
 
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('c'), findsNothing);
     expect(_drawn(tester, b).center.dx - left, closeTo(225, 0.5));
   });
@@ -186,7 +180,7 @@ void main() {
       await tester.pump(glassPumpStep);
     }
     expect(_drawn(tester, a).center.dx - left, closeTo(5, 0.5));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('a'), findsNothing);
     expect(probe.lens.rect!.center.dx, closeTo(225, 0.5));
   });
@@ -209,7 +203,7 @@ void main() {
     final start = _drawn(tester, x);
     expect(start.right - left, closeTo(200, 0.5));
     expect(start.width, closeTo(75, 0.5));
-    await _settle(tester);
+    await tester.settleMotion();
 
     withSpring(_spring, () => segments.change(['x', 'b', 'c']));
     await tester.pump(glassPumpStep);
@@ -279,7 +273,7 @@ void main() {
     expect(body.width, greaterThanOrEqualTo(before - 1));
     expect(body.center.dx, closeTo(after / 2, 1));
 
-    await _settle(tester);
+    await tester.settleMotion();
     expect(probe.body.rect, isNull);
   });
 }

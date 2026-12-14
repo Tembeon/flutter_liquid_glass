@@ -4,7 +4,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 Widget _app(
   Widget child, {
   GlassRenderer renderer = const FlatGlassRenderer(),
@@ -22,12 +21,6 @@ Widget _app(
     ),
   ),
 );
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
 
 Widget _item(BuildContext context, GlassSelectorItemDetails item) => SizedBox(
   key: ValueKey('item ${item.index}'),
@@ -304,7 +297,7 @@ void main() {
       changed.clear();
       beside = 0;
       await tester.pumpWidget(bar(direction));
-      await _settle(tester);
+      await tester.settleMotion();
       final box = tester.getRect(find.byType(RawGlassSelector));
       expect(box.width, 390);
       final drawn = details.body.value.rect;
@@ -313,7 +306,7 @@ void main() {
       expect(drawn.center.dx, closeTo(195, 0.01), reason: '$direction');
       for (final x in [4.0, 386.0]) {
         await tester.tapAt(box.topLeft + Offset(x, box.height / 2));
-        await _settle(tester);
+        await tester.settleMotion();
       }
       expect(changed, isEmpty, reason: '$direction');
       expect(beside, 2, reason: '$direction');
@@ -372,7 +365,7 @@ void main() {
     expect(shown.painted, greaterThan(0));
     details.lensContent!.value = content;
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
   });
 
   testWidgets('a segmented selector with nothing selected shows no lens, '
@@ -525,7 +518,7 @@ void main() {
     }
     expect(_boundaries(tester), 0);
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_boundaries(tester), 6);
   });
 
@@ -561,7 +554,7 @@ void main() {
       }
       expect(_boundaries(tester), lifted, reason: '$renderer');
       await gesture.up();
-      await _settle(tester);
+      await tester.settleMotion();
       expect(_boundaries(tester), 6, reason: '$renderer');
       await tester.pumpWidget(const SizedBox());
     }
@@ -590,10 +583,10 @@ void main() {
       ),
     );
     await tester.pumpWidget(app(0));
-    await _settle(tester);
+    await tester.settleMotion();
     painted.clear();
     await tester.pumpWidget(app(2));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(painted, isNotEmpty);
     expect(painted.values, everyElement(1));
   });
@@ -622,15 +615,15 @@ void main() {
       ),
     );
     await tester.pumpWidget(app(null));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(painted, {'0 false', '1 false', '2 false'});
 
     await tester.pumpWidget(app(1));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(painted, contains('1 true'));
     painted.clear();
     await tester.pumpWidget(app(null));
-    await _settle(tester);
+    await tester.settleMotion();
     void repaint(RenderObject node) {
       node.markNeedsPaint();
       node.visitChildren(repaint);
@@ -642,7 +635,7 @@ void main() {
     expect(painted.where((look) => look.endsWith('true')), isEmpty);
 
     await tester.pumpWidget(app(null, momentary: true));
-    await _settle(tester);
+    await tester.settleMotion();
     painted.clear();
     await tester.tap(find.byKey(const ValueKey('item 2')).first);
     await tester.pump(glassPumpStep);

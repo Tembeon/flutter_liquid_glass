@@ -66,15 +66,9 @@ Widget _app(
   ),
 );
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 120; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Future<void> _swipe(WidgetTester tester, String name, double dx) async {
   await tester.drag(find.text(name), Offset(dx, 0), touchSlopX: 0);
-  await _settle(tester);
+  await tester.settleMotion();
 }
 
 double _left(WidgetTester tester, String name) =>
@@ -155,16 +149,16 @@ void main() {
     await _swipe(tester, 'first', -_open);
     expect(controller.openSide, GlassSwipeSide.trailing);
     await tester.tapAt(const Offset(40, 22));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.openSide, isNull);
 
     await _swipe(tester, 'first', _open);
     expect(controller.openSide, GlassSwipeSide.leading);
     await tester.drag(find.text('3'), const Offset(0, -30));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.openSide, isNull);
     await tester.drag(find.text('3'), const Offset(0, 30));
-    await _settle(tester);
+    await tester.settleMotion();
 
     await _swipe(tester, 'first', -_open);
     await _swipe(tester, 'second', -_open);
@@ -202,7 +196,7 @@ void main() {
       await tester.pump(glassPumpStep);
     }
     await finger.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_left(tester, 'row'), closeTo(0, 0.5));
     expect(heard, [GlassSwipeSide.trailing, null]);
   });
@@ -222,7 +216,7 @@ void main() {
     expect(controller.openSide, GlassSwipeSide.trailing);
     expect(tester.getTopLeft(find.text('row trailing 0')).dx, closeTo(10, 0.5));
     controller.close();
-    await _settle(tester);
+    await tester.settleMotion();
     await _swipe(tester, 'row', -_open);
     expect(controller.openSide, GlassSwipeSide.leading);
   });
@@ -235,17 +229,17 @@ void main() {
     final controller = _controller();
     await tester.pumpWidget(_app(_row('first', log, controller: controller)));
     controller.open();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_left(tester, 'first'), closeTo(-_strip, 0.5));
     expect(controller.openSide, GlassSwipeSide.trailing);
     controller.close();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_left(tester, 'first'), closeTo(0, 0.5));
     controller.open(GlassSwipeSide.leading);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_left(tester, 'first'), closeTo(_leadingStrip, 0.5));
     controller.close();
-    await _settle(tester);
+    await tester.settleMotion();
 
     await tester.pumpWidget(
       _app(
@@ -258,17 +252,17 @@ void main() {
       ),
     );
     controller.open();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_left(tester, 'second'), closeTo(-_strip, 0.5));
     expect(_left(tester, 'first'), closeTo(0, 0.5));
     controller.close();
-    await _settle(tester);
+    await tester.settleMotion();
 
     await tester.pumpWidget(
       _app(Column(children: [_row('second', log, controller: controller)])),
     );
     controller.open();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_left(tester, 'second'), closeTo(-_strip, 0.5));
     expect(controller.openSide, GlassSwipeSide.trailing);
   });
@@ -283,7 +277,7 @@ void main() {
     controller.close();
     await tester.pumpWidget(_app(_row('row', log, controller: controller)));
     controller.open();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.openSide, GlassSwipeSide.trailing);
   });
 
@@ -309,7 +303,7 @@ void main() {
     expect(_left(tester, 'row'), lessThan(-_width + 1));
 
     answer.complete(false);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_left(tester, 'row'), closeTo(0, 0.5));
     expect(controller.openSide, isNull);
     expect(log, isEmpty);
@@ -324,7 +318,7 @@ void main() {
     );
     await _swipe(tester, 'row', -350);
     answer.complete(true);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['row A']);
     expect(_left(tester, 'row'), lessThan(-_width + 1));
   });
@@ -346,17 +340,17 @@ void main() {
     );
     await _swipe(tester, 'row', -_open);
     await tester.tap(find.text('row trailing 0'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_left(tester, 'row'), closeTo(-_strip, 0.5));
     await tester.tapAt(const Offset(40, 22));
     controller.close();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_left(tester, 'row'), closeTo(-_strip, 0.5));
     expect(controller.openSide, GlassSwipeSide.trailing);
     expect(log, isEmpty);
 
     answer.complete(true);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['row A']);
     expect(_left(tester, 'row'), closeTo(0, 0.5));
     expect(controller.openSide, isNull);
@@ -391,7 +385,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(asked, 1);
     expect(log, isEmpty);
     semantics.dispose();
@@ -408,7 +402,7 @@ void main() {
     await tester.tap(find.text('row trailing 0'));
     await tester.pumpWidget(_app(const SizedBox()));
     answer.complete(true);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['row A']);
     expect(tester.takeException(), isNull);
   });
@@ -474,7 +468,7 @@ void main() {
       expect(heardOld, [GlassSwipeSide.trailing, null]);
       expect(heardNext, [GlassSwipeSide.trailing]);
       next.close();
-      await _settle(tester);
+      await tester.settleMotion();
       expect(heardNext, [GlassSwipeSide.trailing, null]);
     });
 
@@ -511,7 +505,7 @@ void main() {
     expect(controller.openSide, isNull);
     expect(heard, [GlassSwipeSide.leading, null]);
     answer.complete(true);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['row L']);
     expect(heard, [GlassSwipeSide.leading, null]);
   });
@@ -542,7 +536,7 @@ void main() {
       await _swipe(tester, 'row', -350);
       see();
       answer.completeError(StateError('offline'));
-      await _settle(tester);
+      await tester.settleMotion();
       see();
 
       await tester.pumpWidget(
@@ -557,7 +551,7 @@ void main() {
       );
       await _swipe(tester, 'row', -_open);
       await tester.tap(find.text('row trailing 0'));
-      await _settle(tester);
+      await tester.settleMotion();
       see();
 
       final late = Completer<bool>();
@@ -568,7 +562,7 @@ void main() {
       await tester.tap(find.text('row trailing 0'));
       await tester.pumpWidget(_app(const SizedBox()));
       late.completeError(StateError('late'));
-      await _settle(tester);
+      await tester.settleMotion();
     } finally {
       FlutterError.onError = onError;
     }
@@ -623,14 +617,14 @@ void main() {
       await tester.pump(glassPumpStep);
     }
     await finger.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(asked, 1);
     expect(_left(tester, 'row'), closeTo(-_strip, 0.5));
     expect(controller.openSide, GlassSwipeSide.trailing);
     expect(log, isEmpty);
 
     answer.complete(true);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['row A']);
     expect(_left(tester, 'row'), closeTo(0, 0.5));
     expect(controller.openSide, isNull);

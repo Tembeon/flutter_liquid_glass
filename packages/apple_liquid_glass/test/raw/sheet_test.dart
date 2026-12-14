@@ -27,12 +27,6 @@ void _phone(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 // A sheet of the app's own: the core in its own presentation, a plain
 // background and a letter for a grabber. The hooks are the presentation's
 // unless a test gives its own.
@@ -84,8 +78,7 @@ Widget _app(void Function(BuildContext context) onPresent) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) =>
       GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, child) =>
-      GlassTestScope(child: child!),
+  builder: (context, child) => GlassTestScope(child: child!),
   home: Builder(
     builder: (context) => Center(
       child: GestureDetector(
@@ -124,7 +117,7 @@ Future<void> _present(
     ),
   );
   await tester.tap(find.text('present'));
-  await _settle(tester);
+  await tester.settleMotion();
 }
 
 final _dims = find.byWidgetPredicate(
@@ -148,7 +141,7 @@ Future<void> _drag(WidgetTester tester, Finder from, double dy) async {
     await tester.pump(glassPumpStep);
   }
   await drag.up();
-  await _settle(tester);
+  await tester.settleMotion();
 }
 
 void main() {
@@ -178,7 +171,7 @@ void main() {
     }
     await tester.pump(const Duration(milliseconds: 200));
     await drag.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_sheet(tester).detent, GlassSheetDetent.medium);
     expect((_seen.backgrounds, _seen.grabbers), (1, 1));
 
@@ -221,13 +214,13 @@ void main() {
     final medium = _top(tester);
 
     await tester.tap(find.text('M'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_sheet(tester).detent, GlassSheetDetent.large);
     expect(_top(tester), lessThan(medium - 200));
     expect(_seen.grabbers, 2);
 
     await tester.tap(find.text('L'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_sheet(tester).detent, GlassSheetDetent.medium);
     expect(_top(tester), moreOrLessEquals(medium, epsilon: 0.5));
   });
@@ -266,7 +259,7 @@ void main() {
     }
     expect(_top(tester), moreOrLessEquals(medium, epsilon: 0.5));
     await drag.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_sheet(tester).detent, GlassSheetDetent.medium);
     expect(_seen.dismisses, 0);
   });
@@ -296,7 +289,7 @@ void main() {
       ),
     );
     await tester.tap(find.text('present'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_dims, findsOneWidget);
 
     unawaited(
@@ -305,7 +298,7 @@ void main() {
         builder: (context) => const SizedBox.expand(key: Key('over')),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.byKey(const Key('over')), findsOneWidget);
     expect(_dims, findsNWidgets(2));
   });

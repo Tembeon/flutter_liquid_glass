@@ -3,7 +3,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 Widget _app(Widget child) => MediaQuery(
   data: const MediaQueryData(devicePixelRatio: 3),
   child: Directionality(
@@ -16,12 +15,6 @@ Widget _app(Widget child) => MediaQuery(
     ),
   ),
 );
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
 
 // Whether the selection ring of the row titled [title] shows its check.
 bool _picked(WidgetTester tester, String title) => tester
@@ -60,11 +53,11 @@ void main() {
     final selection = GlassListSelectionController<String>({'Fig'});
     addTearDown(selection.dispose);
     await tester.pumpWidget(_plants(selection: selection));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_picked(tester, 'Fern'), isFalse);
     expect(_picked(tester, 'Fig'), isTrue);
     await tester.tap(find.text('Fern'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(selection.value, {'Fern', 'Fig'});
     expect(_picked(tester, 'Fern'), isTrue);
     selection.deselect('Fig');
@@ -80,10 +73,10 @@ void main() {
     final selection = GlassListSelectionController<String>();
     addTearDown(selection.dispose);
     await tester.pumpWidget(_plants(selection: selection, editing: false));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.byType(GlassListRowMark), findsNothing);
     await tester.pumpWidget(_plants(selection: selection));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.byType(GlassListRowMark), findsNWidgets(2));
   });
 
@@ -160,8 +153,7 @@ void main() {
         color: const Color(0xFF000000),
         pageRouteBuilder: <T>(settings, builder) =>
             GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) =>
-            GlassTestScope(child: child!),
+        builder: (context, child) => GlassTestScope(child: child!),
         home: GlassListContextMenu<String>(
           menuBuilder: (context, ids) {
             built.add(ids);
@@ -182,7 +174,7 @@ void main() {
       ),
     );
     await tester.tap(find.text('Fig'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(opened, [
       {'Fig'},
     ]);

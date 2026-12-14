@@ -79,12 +79,6 @@ class _Probe() {
   GlassFrame get lens => details!.lens.value;
 }
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 120; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Offset _at(WidgetTester tester, String label) =>
     tester.getCenter(find.text(label));
 
@@ -154,7 +148,7 @@ void main() {
     await tester.tapAt(_at(tester, 'B'));
     await tester.pump(glassPumpStep);
     expect(picked, ['b', 'b']);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(selected(), isNull);
     expect(lens().opacity, 0);
   });
@@ -176,7 +170,7 @@ void main() {
     );
     final start = probe.lens.rect!.center.dx;
     await tester.tapAt(_at(tester, 'Three'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(values, ['c']);
     await tester.pumpWidget(
       _app(
@@ -188,7 +182,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(probe.lens.rect!.center.dx, closeTo(start + 200, 1));
     expect(probe.lens.lift, 0);
   });
@@ -218,7 +212,7 @@ void main() {
     expect(probe.lens.rect!.center.dx, greaterThan(150));
     expect(probe.builds - built, lessThanOrEqualTo(2));
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(values, ['c']);
     expect(probe.lens.lift, 0);
   });
@@ -254,7 +248,7 @@ void main() {
       ('b', 'One', 'Two'),
     ]) {
       await tester.pumpWidget(control(disabled));
-      await _settle(tester);
+      await tester.settleMotion();
       final rest = probe.lens.rect!.center.dx;
       final left = tester.getTopLeft(find.byKey(ValueKey(disabled))).dx;
       final wall = (_at(tester, before).dx + _at(tester, wallOf).dx) / 2 - left;
@@ -272,13 +266,13 @@ void main() {
       await gesture.moveTo(_at(tester, 'Three'));
       await tester.pump(glassPumpStep);
       await gesture.up();
-      await _settle(tester);
+      await tester.settleMotion();
       expect(values, isEmpty);
       expect(probe.lens.lift, 0);
       expect(probe.lens.rect!.center.dx, closeTo(rest, 0.5));
     }
     await tester.tapAt(_at(tester, 'Three'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(values, ['c']);
   });
 
@@ -292,7 +286,7 @@ void main() {
     await gesture.moveTo(_at(tester, 'Two') + const Offset(0, 90));
     await tester.pump(glassPumpStep);
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(values, isEmpty);
 
     final near = await tester.startGesture(_at(tester, 'Two'));
@@ -300,7 +294,7 @@ void main() {
     await near.moveTo(_at(tester, 'Two') + const Offset(0, 60));
     await tester.pump(glassPumpStep);
     await near.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(values, ['b']);
   });
 
@@ -335,7 +329,7 @@ void main() {
       _app(_Controlled(onChanged: changed.add, onReselected: reselected.add)),
     );
     await tester.tapAt(_at(tester, 'One'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(reselected, ['a']);
     expect(changed, isEmpty);
   });
@@ -368,20 +362,20 @@ void main() {
       ),
     );
     await tester.tapAt(_at(tester, 'Two'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(values, isEmpty);
     focus.requestFocus();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(values, ['c']);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(values, ['c']);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(values, ['c', 'a']);
   });
 
@@ -419,11 +413,11 @@ void main() {
     await tester.pump();
     other.requestFocus();
     await tester.pumpWidget(control(value: 'c', cEnabled: false));
-    await _settle(tester);
+    await tester.settleMotion();
     focus.requestFocus();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(values, ['b']);
     await tester.pumpWidget(const SizedBox());
   });
@@ -458,14 +452,14 @@ void main() {
     focus.requestFocus();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.end);
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(values, ['c', 'again c']);
     await tester.sendKeyEvent(LogicalKeyboardKey.home);
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(values, ['c', 'again c', 'a', 'again a']);
   });
 
@@ -508,7 +502,7 @@ void main() {
     }
     expect(builds, 0);
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(changed, [2]);
   });
 
@@ -526,13 +520,13 @@ void main() {
     final box = tester.getRect(find.byType(GlassSegmentedControl<String>));
     expect(box.height, 32);
     await tester.tapAt(Offset(_at(tester, 'Two').dx, box.bottom + 5));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(values, ['b']);
     await tester.tapAt(Offset(_at(tester, 'Three').dx, box.top - 5));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(values, ['b', 'c']);
     await tester.tapAt(Offset(_at(tester, 'One').dx, box.bottom + 7));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(values, ['b', 'c']);
   });
 
@@ -545,7 +539,7 @@ void main() {
     );
     expect(_at(tester, 'One').dx, greaterThan(_at(tester, 'Three').dx));
     await tester.tapAt(_at(tester, 'Three'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(values, ['c']);
   });
 
@@ -607,7 +601,7 @@ void main() {
       const Rect.fromLTRB(100, -6, 200, 38),
     );
     tester.semantics.tap(find.semantics.byLabel('Two'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(values, ['b']);
     semantics.dispose();
   });
@@ -635,7 +629,7 @@ void main() {
     expect(row, contains(closeTo(0.2, 0.01)));
     expect(opacityOf('One'), 1);
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       tester.layers.whereType<OpacityLayer>().where(
         (layer) => layer.alpha! < 255,
@@ -688,7 +682,7 @@ void main() {
 
     await gesture.moveTo(Offset(start.dx, bottom + 150));
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(values, isEmpty);
   });
 
@@ -854,8 +848,8 @@ void main() {
     );
     final start = probe.lens.rect!.center.dx;
     await tester.tapAt(_at(tester, 'Three'));
-    await _settle(tester);
-    await _settle(tester);
+    await tester.settleMotion();
+    await tester.settleMotion();
     expect(probe.lens.rect!.center.dx, closeTo(start, 1));
   });
 
@@ -875,10 +869,11 @@ void main() {
     final gesture = await tester.startGesture(_at(tester, 'One'));
     await tester.pump(glassPumpStep);
     await tester.pumpWidget(control('c'));
-    await _settle(tester);
+    // The finger stays down: 1.92 s in which the new value must not show.
+    await tester.pumpMotionFrames(120);
     expect(probe.lens.rect!.center.dx, closeTo(start, 1));
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(probe.lens.rect!.center.dx, greaterThan(start + 150));
   });
 
@@ -931,7 +926,7 @@ void main() {
     focus.requestFocus();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(values, ['b']);
     expect(value, 'a');
     follow = true;
@@ -960,7 +955,7 @@ void main() {
     }
     expect(findShown(LiquidGlassLayer), findsOneWidget);
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(findShown(LiquidGlassLayer), findsNothing);
   });
 
@@ -994,7 +989,7 @@ void main() {
     expect(seen[(0, false)], {WidgetState.pressed});
     expect(seen[(0, true)], {WidgetState.selected, WidgetState.pressed});
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(seen[(0, false)], isEmpty);
   });
 
@@ -1055,7 +1050,7 @@ void main() {
         ..paragraph(),
     );
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
   });
 
   testWidgets('the selected copies paint through the content of the lens '
@@ -1094,7 +1089,7 @@ void main() {
     // The renderer's content painted the copies it was handed.
     expect(shown.painted, shown.frames.length);
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
   });
 
   test('a style lerps its colors and merges state by state', () {

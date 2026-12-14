@@ -3,7 +3,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 Widget _app(Widget child) => MediaQuery(
   data: const MediaQueryData(devicePixelRatio: 3),
   child: Directionality(
@@ -16,12 +15,6 @@ Widget _app(Widget child) => MediaQuery(
     ),
   ),
 );
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
 
 Finder _marksIn(String row) => find.descendant(
   of: find.ancestor(of: find.text(row), matching: find.byType(GlassListRow)),
@@ -70,7 +63,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final context = tester.element(find.byType(GlassListSection).first);
     final red = GlassDynamicColor.resolve(GlassColors.systemRed, context);
     final green = GlassDynamicColor.resolve(GlassColors.systemGreen, context);
@@ -161,7 +154,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final open = tester.widget<GlassListRowMark>(_marksIn('Open').first);
     final picked = tester.widget<GlassListRowMark>(_marksIn('Picked').first);
     expect(open.selected, isFalse);
@@ -216,7 +209,7 @@ void main() {
     final mark = tester.widget<GlassListRowMark>(_marksIn('Folder').first);
     expect(mark.turn!.value, 0);
     await tester.pumpWidget(list(expanded: true));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       tester.widget<GlassListRowMark>(_marksIn('Folder').first).turn!.value,
       moreOrLessEquals(1, epsilon: 1e-3),

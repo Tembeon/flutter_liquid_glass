@@ -48,15 +48,9 @@ Widget _app(
   ),
 );
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 120; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Future<void> _swipe(WidgetTester tester, String name, double dx) async {
   await tester.drag(find.text(name), Offset(dx, 0), touchSlopX: 0);
-  await _settle(tester);
+  await tester.settleMotion();
 }
 
 double _left(WidgetTester tester, String name) =>
@@ -156,7 +150,7 @@ void main() {
       MotionHaptic.selection,
     ]);
     await finger.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, isEmpty);
   });
 
@@ -167,18 +161,18 @@ void main() {
     await _swipe(tester, 'row', -_open);
 
     await tester.tapAt(const Offset(40, 22));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_left(tester, 'row'), closeTo(0, 0.5));
     expect(log, isEmpty);
 
     await tester.tap(find.text('row'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['row content']);
 
     log.clear();
     await _swipe(tester, 'row', -_open);
     await tester.tap(find.text('row 1'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['row action 1']);
     expect(_left(tester, 'row'), closeTo(0, 0.5));
   });
@@ -201,7 +195,7 @@ void main() {
     final finger = await tester.startGesture(
       tester.getCenter(find.text('below')),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_left(tester, 'row'), closeTo(0, 0.5));
     await finger.up();
     expect(log, isEmpty);
@@ -243,7 +237,7 @@ void main() {
     expect(_left(tester, 'row'), closeTo(-_strip, 0.5));
 
     await tester.drag(find.text('3'), const Offset(0, -30));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_left(tester, 'row'), closeTo(0, 0.5));
   });
 
@@ -266,7 +260,7 @@ void main() {
     );
 
     await tester.tap(find.text('row 0'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['row action 0']);
   });
 }

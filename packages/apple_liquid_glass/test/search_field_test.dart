@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 Widget _app(
   Widget child, {
   GlassThemeData theme = const GlassThemeData(),
@@ -20,12 +19,6 @@ Widget _app(
     ),
   ),
 );
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
 
 GlassFrame _frameOf(WidgetTester tester) =>
     tester.widget<GlassSurface>(find.byType(GlassSurface)).frame!.value;
@@ -63,7 +56,7 @@ void main() {
     expect(_frameOf(tester).scaleX, greaterThan(1));
     expect(_frameOf(tester).scaleX, _frameOf(tester).scaleY);
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(focus.hasFocus, isTrue);
     expect(_frameOf(tester).scaleX, 1);
   });
@@ -113,7 +106,7 @@ void main() {
     expect(surface.role, GlassRole.track);
     expect(surface.glass.tint, GlassSearchField.disabledFill);
     await tester.tap(find.byType(GlassSearchField), warnIfMissed: false);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(focus.hasFocus, isFalse);
   });
 

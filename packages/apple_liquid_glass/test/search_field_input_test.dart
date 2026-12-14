@@ -20,12 +20,6 @@ Widget _app(Widget child) => GlassTestScope(
   ),
 );
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 30; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 void main() {
   testWidgets('the clear button reads as enabled, and a tap at the edge '
       'of its target clears', (tester) async {
@@ -69,7 +63,7 @@ void main() {
         reached = focusedLabel(tester);
       }
       await tester.sendKeyEvent(key);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(controller.text, isEmpty, reason: '$key');
       expect(changes, [''], reason: '$key');
     }
@@ -136,12 +130,12 @@ void main() {
     );
     expect(editable.autocorrect, isFalse);
     await tester.tapAt(tester.getCenter(find.byType(EditableText)));
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tapAt(tester.getCenter(find.byType(GlassSearchIcon)));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(taps, 2);
     await tester.tap(find.bySemanticsLabel('Clear text'), warnIfMissed: false);
-    await _settle(tester);
+    await tester.settleMotion();
     expect((controller.text, cleared), ('glass', 0));
   });
 }

@@ -109,12 +109,6 @@ Rect? _mask(WidgetTester tester, String id) {
   );
 }
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 void main() {
   testWidgets("an outline row's children come out from under it stacked by "
       'their height, shown only where they stand, as the rows below give way '
@@ -137,7 +131,7 @@ void main() {
     }
     final t = tester.binding.clock.now().difference(start).inMicroseconds / 1e6;
     final early = _drawn(tester, 'Tools').top;
-    await _settle(tester);
+    await tester.settleMotion();
     final height = _drawn(tester, 'Ivy').bottom - _drawn(tester, 'Fern').top;
     expect(height, moreOrLessEquals(3 * fern.height));
     expect(fern.top, moreOrLessEquals(parent.bottom - height));
@@ -167,7 +161,7 @@ void main() {
       _drawn(tester, 'Tools').top - leaving.top,
       moreOrLessEquals(height),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Fern'), findsNothing);
     expect(_drawn(tester, 'Tools').top, moreOrLessEquals(tools));
   });
@@ -188,7 +182,7 @@ void main() {
       expect(_mask(tester, 'Fern'), isNull);
       final fern = _drawn(tester, 'Fern');
       expect(fern.top, greaterThan(parent.bottom - 2 * fern.height));
-      await _settle(tester);
+      await tester.settleMotion();
     }
   });
 

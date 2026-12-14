@@ -139,12 +139,6 @@ List<Path> _rings(WidgetTester tester, Finder finder) =>
 bool _hovers(WidgetTester tester, Finder finder) =>
     _filled(tester, finder, GlassHighlights.hoverColor).isNotEmpty;
 
-Future<void> _settle(WidgetTester tester, [int frames = 60]) async {
-  for (var i = 0; i < frames; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 void main() {
   test('the hover rule is a pressed wash at half strength on the glow '
       'spring', () {
@@ -289,10 +283,10 @@ void main() {
       final states = WidgetStatesController({WidgetState.hovered});
       addTearDown(states.dispose);
       await tester.pumpWidget(_app(renderer, _surface(states)));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(_hovers(tester, find.byType(GlassSurface)), isTrue);
       states.update(WidgetState.hovered, false);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(_hovers(tester, find.byType(GlassSurface)), isFalse);
     });
   });
@@ -361,13 +355,13 @@ void main() {
         await tester.pump(glassPumpStep);
         await tester.pump(glassPumpStep);
         expect(highlight.hovered, inExclusiveRange(0, 0.9));
-        await _settle(tester);
+        await tester.settleMotion();
         expect(highlight.hovered, closeTo(1, 1e-3));
         states.update(WidgetState.hovered, false);
         await tester.pump(glassPumpStep);
         await tester.pump(glassPumpStep);
         expect(highlight.hovered, inExclusiveRange(0.1, 1));
-        await _settle(tester);
+        await tester.settleMotion();
         expect(highlight.hovered, 0);
       });
 
@@ -414,15 +408,15 @@ void main() {
     );
     final button = find.byType(GlassButton);
     await tester.tap(button);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_rings(tester, button), isEmpty);
     expect(_box(tester).highlight.hovered, 0);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     Focus.of(tester.element(find.text('Go'))).requestFocus();
-    await _settle(tester, 2);
+    await tester.pumpMotionFrames(2);
     expect(_rings(tester, button), hasLength(1));
     await tester.tap(button);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_rings(tester, button), isEmpty);
   });
 
@@ -437,10 +431,10 @@ void main() {
     await mouse.addPointer(
       location: tester.getCenter(find.byType(GlassButton)),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_box(tester).highlight.hovered, closeTo(1, 1e-3));
     await mouse.removePointer();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_box(tester).highlight.hovered, 0);
   });
 
@@ -458,7 +452,7 @@ void main() {
       );
       final subject = find.byWidget(control);
       await tester.tap(subject);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(_rings(tester, subject), isEmpty);
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       Focus.of(
@@ -468,20 +462,20 @@ void main() {
               .first,
         ),
       ).requestFocus();
-      await _settle(tester, 2);
+      await tester.pumpMotionFrames(2);
       expect(_rings(tester, subject), hasLength(1));
       await tester.tap(subject);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(_rings(tester, subject), isEmpty);
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await mouse.addPointer(location: tester.getCenter(subject));
-      await _settle(tester);
+      await tester.settleMotion();
       final boxes = tester.renderObjectList<RenderGlassHighlight>(
         find.byType(GlassHighlightBox),
       );
       expect(boxes.map((box) => box.highlight.hovered), everyElement(1));
       await mouse.removePointer();
-      await _settle(tester);
+      await tester.settleMotion();
     });
   }
 
@@ -539,7 +533,7 @@ void main() {
           await tester.pumpWidget(
             _app(const FlatGlassRenderer(), part(states, wash: wash)),
           );
-          await _settle(tester);
+          await tester.settleMotion();
           final calls = <(Symbol, BlendMode)>[];
           expect(
             find.byType(GlassHighlightPaint),
@@ -628,7 +622,7 @@ void main() {
       await tester.pumpWidget(
         _app(const FlatGlassRenderer(), pressable(states)),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       final hover = press.withValues(alpha: 0.25);
       expect(pressFills(tester, hover), hasLength(1));
       states.update(WidgetState.pressed, true);
@@ -676,7 +670,7 @@ void main() {
   ) async {
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     Focus.of(tester.element(inside)).requestFocus();
-    await _settle(tester, 2);
+    await tester.pumpMotionFrames(2);
     return tester
         .renderObject<RenderGlassHighlightPaint>(
           find.ancestor(of: inside, matching: find.byType(GlassHighlightPaint)),
@@ -706,7 +700,7 @@ void main() {
     expect(_rings(tester, paint), hasLength(1));
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: tester.getCenter(control));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(highlight.hovered, closeTo(1, 1e-3));
     final platter = GlassDynamicColor.resolve(
       const GlassDynamicColor.withBrightness(
@@ -724,7 +718,7 @@ void main() {
       hasLength(1),
     );
     await mouse.removePointer();
-    await _settle(tester);
+    await tester.settleMotion();
   });
 
   testWidgets('a focused list row rings inside its edge in place of a full '
@@ -757,7 +751,7 @@ void main() {
     expect(_filled(tester, row, overlay), isEmpty);
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: tester.getCenter(row));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       _filled(
         tester,
@@ -767,7 +761,7 @@ void main() {
       hasLength(1),
     );
     await mouse.removePointer();
-    await _settle(tester);
+    await tester.settleMotion();
   });
 
   testWidgets("a search field's clear button clears on a tap, takes the "
@@ -796,7 +790,7 @@ void main() {
     expect(_rings(tester, clear), hasLength(1));
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: tester.getCenter(clear));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(highlight.hovered, closeTo(1, 1e-3));
     final field = tester.renderObject<RenderGlassHighlight>(
       find.byType(GlassHighlightBox),
@@ -805,7 +799,7 @@ void main() {
     expect(field.highlight.look.focusColor.a, 0);
     await mouse.removePointer();
     await tester.tap(clear);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.text, isEmpty);
   });
 
@@ -830,7 +824,7 @@ void main() {
     );
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     node.requestFocus();
-    await _settle(tester, 2);
+    await tester.pumpMotionFrames(2);
     final rings = <Color>[];
     expect(
       find.byType(GlassDatePicker),

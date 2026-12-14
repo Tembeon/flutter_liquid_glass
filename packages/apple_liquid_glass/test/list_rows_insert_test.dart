@@ -94,12 +94,6 @@ double _top(WidgetTester tester, String note) =>
 double _left(WidgetTester tester, String note) =>
     tester.getTopLeft(find.byKey(ValueKey(note))).dx;
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 120; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 void main() {
   testWidgets('a row inserted inside withSpring pushes the rows below it '
       'down on a spring', (tester) async {
@@ -116,7 +110,7 @@ void main() {
     }
     expect(_top(tester, 'b'), greaterThan(b + 1));
     expect(_top(tester, 'b'), lessThan(b + pitch - 1));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_top(tester, 'b'), closeTo(b + pitch, 0.5));
   });
 
@@ -149,7 +143,7 @@ void main() {
     await tester.pump(glassPumpStep);
     expect(_top(tester, 'x'), lessThan(b - 1));
     expect(_top(tester, 'x'), greaterThan(a - 1));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_top(tester, 'x'), closeTo(b, 0.5));
   });
 
@@ -167,11 +161,11 @@ void main() {
     expect(_top(tester, 'x'), lessThan(b - 1));
     expect(_top(tester, 'x'), greaterThan(a - 1));
     expect(_top(tester, 'b'), lessThan(b + pitch - 1));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_top(tester, 'x'), closeTo(b, 0.5));
     expect(_top(tester, 'b'), closeTo(b + pitch, 0.5));
     withSpring(_spring, () => list.change(['a', 'b']));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.byKey(const ValueKey('x')), findsNothing);
     expect(_top(tester, 'b'), closeTo(b, 0.5));
   });
@@ -201,7 +195,7 @@ void main() {
       box = box.parent;
     }
     expect(alpha, lessThan(255));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('b'), findsNothing);
   });
 
@@ -221,7 +215,7 @@ void main() {
     }
     expect(_top(tester, 'b'), closeTo(b, 0.5));
     expect(_top(tester, 'c'), lessThan(c - 1));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('b'), findsNothing);
     expect(_top(tester, 'c'), closeTo(b, 0.5));
   });
@@ -242,14 +236,14 @@ void main() {
     }
     expect(_left(tester, 'a'), lessThan(left - 80));
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Delete'), findsOneWidget);
     expect(find.text('Flag'), findsOneWidget);
     final open = _left(tester, 'a');
     expect(open, lessThan(left - 150));
 
     await tester.tap(find.text('Flag'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(list.actions, ['flag a']);
     expect(list.pressed, isEmpty);
     expect(_left(tester, 'a'), closeTo(left, 0.5));
@@ -266,12 +260,12 @@ void main() {
       const Offset(-200, 0),
       touchSlopX: 0,
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_left(tester, 'a'), lessThan(left - 100));
 
     final top = tester.getTopLeft(find.byType(GlassSwipeActions).first).dy;
     await tester.tapAt(Offset(left + 30, top + 20));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_left(tester, 'a'), closeTo(left, 0.5));
     expect(list.pressed, isEmpty);
   });
@@ -287,7 +281,7 @@ void main() {
       Offset(-width, 0),
       touchSlopX: 0,
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(list.actions, ['delete a']);
     expect(find.text('a'), findsNothing);
     expect(_top(tester, 'b'), closeTo(a, 0.5));
@@ -301,13 +295,13 @@ void main() {
       const Offset(-200, 0),
       touchSlopX: 0,
     );
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.drag(
       find.byKey(const ValueKey('b')),
       const Offset(-200, 0),
       touchSlopX: 0,
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_left(tester, 'a'), closeTo(left, 0.5));
     expect(_left(tester, 'b'), lessThan(left - 100));
   });
@@ -371,7 +365,7 @@ void main() {
     await tester.pump(glassPumpStep);
     await tester.pump(glassPumpStep);
     expect(paintIndex(tester, 'x'), lessThan(paintIndex(tester, 'a')));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(paintIndex(tester, 'x'), greaterThan(paintIndex(tester, 'a')));
   });
 
@@ -385,7 +379,7 @@ void main() {
       await tester.pump(glassPumpStep);
     }
     expect(alphaOf(tester, 'c'), lessThan(255));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('c'), findsNothing);
   });
 }

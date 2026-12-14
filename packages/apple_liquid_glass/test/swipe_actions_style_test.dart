@@ -36,12 +36,6 @@ Color? _revealed(WidgetTester tester) => tester
     .widget<RawGlassSwipeActions>(find.byType(RawGlassSwipeActions))
     .revealColor;
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 120; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 GlassThemeData _revealing(Color color) =>
     GlassThemeData(styles: [GlassSwipeActionsStyle(revealColor: color)]);
 
@@ -108,7 +102,7 @@ void main() {
         const Offset(-200, 0),
         touchSlopX: 0,
       );
-      await _settle(tester);
+      await tester.settleMotion();
       final fill = tester
           .widget<ColoredBox>(
             find
