@@ -5,6 +5,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/pickers.dart';
+
 const double _ax3 = 40 / 17;
 const double _xxxl = 23 / 17;
 
@@ -261,11 +263,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     await tester.tap(find.byType(GlassCompactDatePicker));
-    await tester.pumpAndSettle(
-      const Duration(milliseconds: 100),
-      EnginePhase.sendSemanticsUpdate,
-      const Duration(seconds: 10),
-    );
+    await settlePicker(tester);
     expect(_drawn(tester, find.text('October 2026')), moreOrLessEquals(28));
     expect(_drawn(tester, find.text('W')), moreOrLessEquals(23));
     expect(tester.takeException(), isNull);

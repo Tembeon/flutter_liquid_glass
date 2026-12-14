@@ -1,17 +1,11 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/raw/control_group.dart';
-import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _app(Widget child) => WidgetsApp(
-  color: const Color(0xFF000000),
-  builder: (context, _) => GlassTestScope(
-    child: Center(child: child),
-  ),
-);
+import 'support/pickers.dart';
 
 /// One compound picker under test: how it is built with the controllers,
 /// the text of a row of its first wheel and of its second.
@@ -101,21 +95,8 @@ int? _focusedWheel(WidgetTester tester) {
   return found;
 }
 
-Future<void> _settle(WidgetTester tester) => tester.pumpAndSettle(
-  const Duration(milliseconds: 100),
-  EnginePhase.sendSemanticsUpdate,
-  const Duration(seconds: 10),
-);
-
 void main() {
-  setUp(
-    () => FocusManager.instance.highlightStrategy =
-        FocusHighlightStrategy.alwaysTraditional,
-  );
-  tearDown(
-    () => FocusManager.instance.highlightStrategy =
-        FocusHighlightStrategy.automatic,
-  );
+  useKeyboardFocusHighlight();
 
   for (final picker in _pickers) {
     group(picker.name, () {
@@ -128,7 +109,7 @@ void main() {
         final states = WidgetStatesController();
         addTearDown(states.dispose);
         await tester.pumpWidget(
-          _app(picker.build(focusNode: focus, statesController: states)),
+          pickerApp(picker.build(focusNode: focus, statesController: states)),
         );
         expect(states.value, isEmpty);
         focus.requestFocus();
@@ -149,7 +130,7 @@ void main() {
 
       testWidgets("its wheels are one control group, the calendar's "
           'mechanism', (tester) async {
-        await tester.pumpWidget(_app(picker.build()));
+        await tester.pumpWidget(pickerApp(picker.build()));
         expect(find.byType(ControlGroup), findsOneWidget);
       });
 
@@ -157,7 +138,7 @@ void main() {
         final focus = FocusNode();
         addTearDown(focus.dispose);
         await tester.pumpWidget(
-          _app(picker.build(focusNode: focus, autofocus: true)),
+          pickerApp(picker.build(focusNode: focus, autofocus: true)),
         );
         await tester.pump();
         expect(_focusedWheel(tester), 0);
@@ -169,11 +150,13 @@ void main() {
         final states = WidgetStatesController({WidgetState.selected});
         addTearDown(states.dispose);
         await tester.pumpWidget(
-          _app(picker.build(statesController: states, enabled: false)),
+          pickerApp(picker.build(statesController: states, enabled: false)),
         );
         await tester.pump();
         expect(states.value, {WidgetState.selected, WidgetState.disabled});
-        await tester.pumpWidget(_app(picker.build(statesController: states)));
+        await tester.pumpWidget(
+          pickerApp(picker.build(statesController: states)),
+        );
         await tester.pump();
         expect(states.value, {WidgetState.selected});
       });
@@ -181,7 +164,9 @@ void main() {
       testWidgets('its states show hovered over any wheel', (tester) async {
         final states = WidgetStatesController();
         addTearDown(states.dispose);
-        await tester.pumpWidget(_app(picker.build(statesController: states)));
+        await tester.pumpWidget(
+          pickerApp(picker.build(statesController: states)),
+        );
         final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
         addTearDown(mouse.removePointer);
         await mouse.addPointer(location: Offset.zero);
@@ -197,7 +182,9 @@ void main() {
           'through the glide after it', (tester) async {
         final states = WidgetStatesController();
         addTearDown(states.dispose);
-        await tester.pumpWidget(_app(picker.build(statesController: states)));
+        await tester.pumpWidget(
+          pickerApp(picker.build(statesController: states)),
+        );
         final gesture = await tester.startGesture(
           tester.getCenter(find.text(picker.second).last),
         );
@@ -209,7 +196,7 @@ void main() {
         await gesture.up();
         await tester.pump();
         expect(states.value, isNot(contains(WidgetState.dragged)));
-        await _settle(tester);
+        await settlePicker(tester);
         expect(states.value, isEmpty);
       });
 
@@ -217,7 +204,9 @@ void main() {
           'do not show dragged', (tester) async {
         final states = WidgetStatesController();
         addTearDown(states.dispose);
-        await tester.pumpWidget(_app(picker.build(statesController: states)));
+        await tester.pumpWidget(
+          pickerApp(picker.build(statesController: states)),
+        );
         final mouse = await tester.startGesture(
           tester.getCenter(find.text(picker.second).last),
           kind: PointerDeviceKind.mouse,
@@ -237,7 +226,7 @@ void main() {
         final states = WidgetStatesController();
         addTearDown(states.dispose);
         await tester.pumpWidget(
-          _app(picker.build(statesController: states, enabled: false)),
+          pickerApp(picker.build(statesController: states, enabled: false)),
         );
         final gesture = await tester.startGesture(
           tester.getCenter(find.text(picker.second).last),
@@ -267,8 +256,8 @@ void main() {
       statesController: states,
       onChanged: (_) {},
     );
-    await tester.pumpWidget(_app(time(use24: true)));
-    await tester.pumpWidget(_app(time(use24: false)));
+    await tester.pumpWidget(pickerApp(time(use24: true)));
+    await tester.pumpWidget(pickerApp(time(use24: false)));
     focus.requestFocus();
     await tester.pump();
     expect(states.value, {WidgetState.focused});

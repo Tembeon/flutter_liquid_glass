@@ -9,6 +9,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/pickers.dart';
+
 const _accent = Color(0xFF0088FF);
 const _black = Color(0xFF000000);
 const _white = Color(0xFFFFFFFF);
@@ -234,11 +236,7 @@ void main() {
           tester.widget<Text>(find.text('Oct 3, 2026')).style?.color;
       expect(color(), label);
       await tester.tap(find.text('Oct 3, 2026'));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(color(), accent);
     });
 
@@ -249,29 +247,17 @@ void main() {
       await pump(tester, onChanged: picked.add);
       expect(find.text('Oct 3, 2026'), findsOneWidget);
       await tester.tap(find.text('Oct 3, 2026'));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(find.text('October 2026'), findsOneWidget);
       final label = tester.widget<Text>(find.text('Oct 3, 2026'));
       expect(label.style?.color, _accent);
       await tester.tap(find.text('15'));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(picked.single, DateTime(2026, 10, 15, 9, 41));
       expect(find.text('October 2026'), findsOneWidget);
       expect(find.text('Oct 15, 2026'), findsOneWidget);
       await tester.tapAt(const Offset(220, 900));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(find.text('October 2026'), findsNothing);
     });
 
@@ -280,11 +266,7 @@ void main() {
     ) async {
       await pump(tester, onChanged: (_) {});
       await tester.tap(find.text('Oct 3, 2026'));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       await tester.tapAt(const Offset(220, 900));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 150));
@@ -293,20 +275,12 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.text('October 2026'), findsNWidgets(2));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(find.text('October 2026'), findsOneWidget);
       final label = tester.widget<Text>(find.text('Oct 3, 2026'));
       expect(label.style?.color, _accent);
       await tester.tapAt(const Offset(220, 900));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(find.text('October 2026'), findsNothing);
     });
 
@@ -320,11 +294,7 @@ void main() {
       final before = tester.widget(day);
       await tester.pump(glassPumpStep);
       expect(identical(tester.widget(day), before), isTrue);
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
     });
 
     testWidgets('the label dims its text color, not through a layer', (
@@ -360,11 +330,7 @@ void main() {
       expect(alpha(), lessThan(0.9));
       expect(fades(), 0);
       await press.cancel();
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(alpha(), 1);
     });
 
@@ -398,11 +364,7 @@ void main() {
       }
       expect(alpha(), lessThan(0.9));
       await press.cancel();
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(alpha(), 1);
     });
 
@@ -428,11 +390,7 @@ void main() {
       expect(find.text('15'), findsOneWidget);
       expect(open, lessThanOrEqualTo(120));
       expect(days, lessThanOrEqualTo(120));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
     });
 
     testWidgets('a tap outside while it opens closes it', (tester) async {
@@ -441,11 +399,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       await tester.tapAt(const Offset(220, 900));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(find.text('October 2026'), findsNothing);
     });
 
@@ -460,11 +414,7 @@ void main() {
       expect(opacity, greaterThan(0.2));
       expect(drawn.width, lessThan(300));
       await tester.tapAt(drawn.centerLeft - const Offset(3, 0));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(find.text('October 2026'), findsNothing);
     });
 
@@ -481,11 +431,7 @@ void main() {
       );
       expect(_platter(tester).$1, isNot(before));
       expect(layouts, 0);
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
     });
 
     testWidgets('the overlay follows its label in the frame the label moves, '
@@ -517,11 +463,7 @@ void main() {
         ),
       );
       await tester.tap(find.text('Oct 3, 2026'));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       final before = tester.getRect(find.text('October 2026'));
       final platter = _platter(tester).$1;
       shift.value = const Offset(0, 37.25);
@@ -542,11 +484,7 @@ void main() {
       await pump(tester, onChanged: (_) {});
       final label = tester.getRect(find.byType(GlassCompactDatePicker));
       await tester.tap(find.byType(GlassCompactDatePicker));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       final title = tester.getRect(find.text('October 2026'));
       expect(title.top, greaterThan(label.center.dy));
       expect(title.left, closeTo(20 + 20.33, 1));
@@ -563,11 +501,7 @@ void main() {
       );
       final label = tester.getRect(find.byType(GlassCompactDatePicker));
       await tester.tap(find.byType(GlassCompactDatePicker));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       final title = tester.getRect(find.text('October 2026'));
       expect(title.right, greaterThan(label.center.dx));
     });
@@ -575,25 +509,13 @@ void main() {
     testWidgets('the chevrons turn the month', (tester) async {
       await pump(tester, onChanged: (_) {});
       await tester.tap(find.byType(GlassCompactDatePicker));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       await tester.tap(find.bySemanticsLabel('Next month'));
       await tester.pump(const Duration(milliseconds: 150));
       expect(find.text('November 2026'), findsOneWidget);
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       await tester.tap(find.bySemanticsLabel('Previous month'));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(find.text('October 2026'), findsOneWidget);
     });
 
@@ -602,11 +524,7 @@ void main() {
         'flick turns, and the title names the nearer page', (tester) async {
       await pump(tester, onChanged: (_) {});
       await tester.tap(find.byType(GlassCompactDatePicker));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       Future<void> settle() => tester.pumpAndSettle(
         const Duration(milliseconds: 16),
         EnginePhase.sendSemanticsUpdate,
@@ -660,11 +578,7 @@ void main() {
     ) async {
       await pump(tester, onChanged: (_) {});
       await tester.tap(find.byType(GlassCompactDatePicker));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       final days = FocusManager.instance.rootScope.descendants.singleWhere(
         (node) => node.debugLabel == 'GlassCompactDatePicker days',
       );
@@ -684,11 +598,7 @@ void main() {
         days.addListener(listener);
         days.removeListener(listener);
       }, returnsNormally);
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(find.text('October 2026'), findsNothing);
     });
 
@@ -697,11 +607,7 @@ void main() {
       await pump(tester, mode: GlassDatePickerMode.time, onChanged: picked.add);
       expect(find.text('09:41'), findsOneWidget);
       await tester.tap(find.text('09:41'));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(find.byType(ListWheelScrollView), findsNWidgets(2));
       // The probe's drag on an iPhone 16 Pro (rec-vid-time): 64 points up
       // in 0.375 s turns UIKit's wheel by exactly two rows, and UIKit sends
@@ -711,11 +617,7 @@ void main() {
         const Offset(0, -64),
         const Duration(milliseconds: 375),
       );
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(picked.single.minute, 43);
     });
 
@@ -793,11 +695,7 @@ void main() {
       final label = tester.widget<Text>(find.text('Oct 3, 2026'));
       expect(label.style?.color, _white);
       await tester.tap(find.byType(GlassCompactDatePicker));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(find.text('October 2026'), findsOneWidget);
     });
   });
@@ -838,11 +736,7 @@ void main() {
         start: DateTime(2026, 5, 3, 7, 41),
       );
       await tester.tap(find.text('May 3, 2026'));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       final title = find.text('May 2026');
       expect(
         tester.renderObject<RenderParagraph>(title).didExceedMaxLines,
@@ -858,17 +752,9 @@ void main() {
     ) async {
       await pump(tester, GlassDatePickerMode.date);
       await tester.tap(find.text('Oct 3, 2026'));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       await tester.tap(find.text('15'));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(
         _dayCell(tester, '15', 'fill'),
         _black,
@@ -900,22 +786,14 @@ void main() {
     ) async {
       await pump(tester, GlassDatePickerMode.dateAndTime);
       await tester.tap(find.text('Oct 3, 2026'));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(find.text('October 2026'), findsOneWidget);
       await tester.tap(find.text('07:41').first, warnIfMissed: false);
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 150));
       expect(find.text('October 2026'), findsOneWidget);
       expect(find.byType(ListWheelScrollView), findsNWidgets(2));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(find.text('October 2026'), findsNothing);
       expect(find.byType(ListWheelScrollView), findsNWidgets(2));
       final label = tester.widget<Text>(find.text('07:41').first);
@@ -923,11 +801,7 @@ void main() {
       final date = tester.widget<Text>(find.text('Oct 3, 2026'));
       expect(date.style?.color, _black);
       await tester.tapAt(const Offset(201, 800));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(find.byType(ListWheelScrollView), findsNothing);
     });
   });
@@ -950,11 +824,7 @@ void main() {
         ),
       );
       await tester.tap(find.byType(GlassCompactDatePicker));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       final center = tester.getRect(find.text('07').last);
       // UIKit's labels on an iPhone 16 Pro (rec-vid-time): neighbours 31.3
       // and 56.7 points from the selected row, 0.905 and 0.647 of its
@@ -1003,11 +873,7 @@ void main() {
         ),
       );
       await tester.tap(find.text('7:41 AM'));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       return changes;
     }
 
@@ -1047,11 +913,7 @@ void main() {
         const Offset(0, -5 * 32.4),
         const Duration(seconds: 1),
       );
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(changes.last, DateTime(2026, 10, 3, 12, 41));
       expect(find.text('12:41 PM'), findsOneWidget);
       await tester.timedDragFrom(
@@ -1059,11 +921,7 @@ void main() {
         const Offset(0, 3 * 32.4),
         const Duration(seconds: 1),
       );
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(changes.last, DateTime(2026, 10, 3, 9, 41));
       expect(find.text('9:41 AM'), findsOneWidget);
     });
@@ -1075,11 +933,7 @@ void main() {
         const Offset(0, -32.4),
         const Duration(milliseconds: 600),
       );
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(changes.last, DateTime(2026, 10, 3, 19, 41));
     });
   });
@@ -1110,12 +964,6 @@ void main() {
       return changes;
     }
 
-    Future<void> settle(WidgetTester tester) => tester.pumpAndSettle(
-      const Duration(milliseconds: 100),
-      EnginePhase.sendSemanticsUpdate,
-      const Duration(seconds: 10),
-    );
-
     testWidgets('a full lap of the hour wheel reports once, the day period '
         'turned', (tester) async {
       final changes = await pumpTime(tester);
@@ -1128,7 +976,7 @@ void main() {
       }
       await tester.pump(const Duration(milliseconds: 300));
       await gesture.up();
-      await settle(tester);
+      await settlePicker(tester);
       expect(changes, [DateTime(2026, 10, 3, 21, 41)]);
     });
 
@@ -1145,7 +993,7 @@ void main() {
       }
       await tester.pump(const Duration(milliseconds: 300));
       await gesture.up();
-      await settle(tester);
+      await settlePicker(tester);
       expect(changes, isEmpty);
     });
   });
@@ -1211,11 +1059,7 @@ void main() {
         ),
       );
       await tester.tap(find.byType(GlassCompactDatePicker));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       return changes;
     }
 
@@ -1232,21 +1076,13 @@ void main() {
       expect(find.byType(ListWheelScrollView), findsNWidgets(2));
       final accent = tester.widget<Text>(find.text('October 2026'));
       expect(accent.style?.color, _accent);
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(find.bySemanticsLabel('Hide year picker'), findsOneWidget);
       expect(find.text('October'), findsWidgets);
       expect(find.text('2026'), findsWidgets);
       // The day grid is hidden and does not take taps.
       await tester.tapAt(tester.getCenter(find.text('15')));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(changes, isEmpty);
       // The chevron points down.
       final m = tester
@@ -1264,11 +1100,7 @@ void main() {
         closeTo(math.pi / 2, 1e-6),
       );
       await tester.tap(find.text('October 2026'));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(find.byType(ListWheelScrollView), findsNothing);
       expect(find.bySemanticsLabel('Show year picker'), findsOneWidget);
       final label = tester.widget<Text>(find.text('October 2026'));
@@ -1301,11 +1133,7 @@ void main() {
     testWidgets('the wheels sit where UIKit puts them', (tester) async {
       await open(tester);
       await tester.tap(find.text('October 2026'));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       // month-year.json, relative to the platter's top-left (16 points
       // from the side; its top from the title, centered 34.84 down): the
       // rows outside the band start their month 57.95 points in and center
@@ -1334,21 +1162,13 @@ void main() {
       // The wheels fade in after UIKit's delay, which the clock waits
       // out on a timer that pumpAndSettle alone does not reach.
       await tester.pump();
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       await tester.timedDrag(
         find.text('October').last,
         const Offset(0, -50),
         const Duration(milliseconds: 800),
       );
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(changes.last, DateTime(2026, 11, 3, 7, 41));
       expect(title('November 2026'), findsOneWidget);
       await tester.timedDrag(
@@ -1356,18 +1176,10 @@ void main() {
         const Offset(0, 50),
         const Duration(milliseconds: 800),
       );
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(changes.last, DateTime(2025, 11, 3, 7, 41));
       await tester.tap(find.text('November 2025'));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(find.byType(ListWheelScrollView), findsNothing);
       expect(find.text('Nov 3, 2025'), findsOneWidget);
     });
@@ -1377,11 +1189,7 @@ void main() {
       await open(tester, maximumDate: DateTime(2026, 10, 20));
       await tester.tap(find.text('October 2026'));
       await tester.pump();
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(find.text('2027'), findsWidgets);
       FixedExtentScrollController month() =>
           tester
@@ -1397,11 +1205,7 @@ void main() {
         const Offset(0, -50),
         const Duration(milliseconds: 800),
       );
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(month().selectedItem, october);
       expect(title('October 2026'), findsOneWidget);
     });
@@ -1412,52 +1216,32 @@ void main() {
       // The wheels fade in after UIKit's delay, which the clock waits
       // out on a timer that pumpAndSettle alone does not reach.
       await tester.pump();
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       await tester.timedDrag(
         find.text('October').last,
         const Offset(0, -50),
         const Duration(milliseconds: 800),
       );
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(changes.last, DateTime(2026, 11, 30, 8, 41));
       await tester.timedDrag(
         find.text('November').last,
         const Offset(0, 50),
         const Duration(milliseconds: 800),
       );
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(changes.last, DateTime(2026, 10, 30, 8, 41));
     });
 
     testWidgets('the wheels open on the shown month', (tester) async {
       final changes = await open(tester);
       await tester.tap(find.bySemanticsLabel('Next month'));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       await tester.tap(find.text('November 2026'));
       // The wheels fade in after UIKit's delay, which the clock waits
       // out on a timer that pumpAndSettle alone does not reach.
       await tester.pump();
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(changes, isEmpty);
       final november = tester.getRect(find.text('November').last);
       final band = tester.getRect(find.text('2026').last);
@@ -1467,11 +1251,7 @@ void main() {
         const Offset(0, -50),
         const Duration(milliseconds: 800),
       );
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(changes, [DateTime(2026, 12, 3, 7, 41)]);
     });
 
@@ -1482,11 +1262,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 150));
       await tester.tap(find.text('October 2026'));
       await tester.pump();
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(find.byType(ListWheelScrollView), findsNothing);
       expect(find.bySemanticsLabel('Show year picker'), findsOneWidget);
     });
@@ -1498,28 +1274,16 @@ void main() {
       // The wheels fade in after UIKit's delay, which the clock waits
       // out on a timer that pumpAndSettle alone does not reach.
       await tester.pump();
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       final month = find.bySemanticsLabel('Month');
       expect(tester.getSemantics(month).value, 'October');
       tester.semantics.increase(find.semantics.byLabel('Month'));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(changes.last, DateTime(2026, 11, 3, 7, 41));
       final year = find.bySemanticsLabel('Year');
       expect(tester.getSemantics(year).value, '2026');
       tester.semantics.decrease(find.semantics.byLabel('Year'));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
+      await settlePicker(tester);
       expect(changes.last, DateTime(2025, 11, 3, 7, 41));
       semantics.dispose();
     });

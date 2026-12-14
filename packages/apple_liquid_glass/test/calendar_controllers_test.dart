@@ -9,12 +9,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _app(Widget child) => WidgetsApp(
-  color: const Color(0xFF000000),
-  builder: (context, _) => GlassTestScope(
-    child: Center(child: child),
-  ),
-);
+import 'support/pickers.dart';
 
 Widget _calendar({
   DateTime? value,
@@ -75,21 +70,8 @@ FocusNode _groupNode(WidgetTester tester) => tester
     )
     .focusNode!;
 
-Future<void> _settle(WidgetTester tester) => tester.pumpAndSettle(
-  const Duration(milliseconds: 100),
-  EnginePhase.sendSemanticsUpdate,
-  const Duration(seconds: 10),
-);
-
 void main() {
-  setUp(
-    () => FocusManager.instance.highlightStrategy =
-        FocusHighlightStrategy.alwaysTraditional,
-  );
-  tearDown(
-    () => FocusManager.instance.highlightStrategy =
-        FocusHighlightStrategy.automatic,
-  );
+  useKeyboardFocusHighlight();
 
   testWidgets(
     "its focus node is the group's: focusing it focuses the picked "
@@ -101,7 +83,7 @@ void main() {
       final states = WidgetStatesController();
       addTearDown(states.dispose);
       await tester.pumpWidget(
-        _app(_calendar(focusNode: focus, statesController: states)),
+        pickerApp(_calendar(focusNode: focus, statesController: states)),
       );
       expect(states.value, isEmpty);
       focus.requestFocus();
@@ -137,7 +119,7 @@ void main() {
       final states = WidgetStatesController();
       addTearDown(states.dispose);
       await tester.pumpWidget(
-        _app(
+        pickerApp(
           _calendar(
             value: DateTime(2026, 10, 31, 9, 41),
             focusNode: focus,
@@ -153,7 +135,7 @@ void main() {
         await tester.pump(glassPumpStep);
         expect(states.value, {WidgetState.focused}, reason: 'frame $i');
       }
-      await _settle(tester);
+      await settlePicker(tester);
       expect(_focused(tester), contains('November 7, 2026'));
       expect(focus.hasFocus, isTrue);
       expect(states.value, {WidgetState.focused});
@@ -169,9 +151,9 @@ void main() {
     (tester) async {
       final focus = FocusNode();
       addTearDown(focus.dispose);
-      await tester.pumpWidget(_app(_calendar(focusNode: focus)));
+      await tester.pumpWidget(pickerApp(_calendar(focusNode: focus)));
       await tester.tap(find.text('October 2026'));
-      await _settle(tester);
+      await settlePicker(tester);
       final title = tester
           .widget<InputRegion>(
             find
@@ -203,7 +185,7 @@ void main() {
         final focus = FocusNode();
         addTearDown(focus.dispose);
         await tester.pumpWidget(
-          _app(_calendar(focusNode: focus, autofocus: true)),
+          pickerApp(_calendar(focusNode: focus, autofocus: true)),
         );
         await tester.pump();
         expect(_focused(tester), contains('October 15, 2026'));
@@ -215,7 +197,7 @@ void main() {
       'focuses the picked day once deferred days appear',
       _withSemantics((tester) async {
         await tester.pumpWidget(
-          _app(_calendar(autofocus: true, defersDays: true)),
+          pickerApp(_calendar(autofocus: true, defersDays: true)),
         );
         expect(find.text('15'), findsNothing);
         await tester.pump();
@@ -232,20 +214,22 @@ void main() {
         final focus = FocusNode();
         addTearDown(focus.dispose);
         await tester.pumpWidget(
-          _app(_calendar(focusNode: focus, autofocus: true, enabled: false)),
+          pickerApp(
+            _calendar(focusNode: focus, autofocus: true, enabled: false),
+          ),
         );
         await tester.pump();
         expect(focus.hasFocus, isFalse);
         await tester.pumpWidget(const SizedBox());
         await tester.pumpWidget(
-          _app(_calendar(focusNode: focus, autofocus: true)),
+          pickerApp(_calendar(focusNode: focus, autofocus: true)),
         );
         await tester.pump();
         expect(focus.hasFocus, isTrue);
         focus.unfocus();
         await tester.pump();
         await tester.pumpWidget(
-          _app(
+          pickerApp(
             _calendar(
               value: DateTime(2026, 11, 15, 9, 41),
               focusNode: focus,
@@ -253,7 +237,7 @@ void main() {
             ),
           ),
         );
-        await _settle(tester);
+        await settlePicker(tester);
         expect(find.text('November 2026'), findsOneWidget);
         expect(focus.hasFocus, isFalse);
         expect(_focused(tester), isNull);
@@ -270,8 +254,8 @@ void main() {
         addTearDown(first.dispose);
         final second = FocusNode();
         addTearDown(second.dispose);
-        await tester.pumpWidget(_app(_calendar(focusNode: first)));
-        await tester.pumpWidget(_app(_calendar(focusNode: second)));
+        await tester.pumpWidget(pickerApp(_calendar(focusNode: first)));
+        await tester.pumpWidget(pickerApp(_calendar(focusNode: second)));
         second.requestFocus();
         await tester.pump();
         expect(_focused(tester), contains('October 15, 2026'));
@@ -287,14 +271,14 @@ void main() {
       "the calendar's own nodes are disposed: the group's when an "
       "app's takes its place, the days' when it leaves",
       _withSemantics((tester) async {
-        await tester.pumpWidget(_app(_calendar()));
+        await tester.pumpWidget(pickerApp(_calendar()));
         final own = _groupNode(tester);
         final days = tester
             .widget<InputZones<DateTime>>(find.byType(InputZones<DateTime>))
             .focusNode!;
         final app = FocusNode();
         addTearDown(app.dispose);
-        await tester.pumpWidget(_app(_calendar(focusNode: app)));
+        await tester.pumpWidget(pickerApp(_calendar(focusNode: app)));
         expect(
           () => ChangeNotifier.debugAssertNotDisposed(own),
           throwsFlutterError,
@@ -319,10 +303,10 @@ void main() {
       final states = WidgetStatesController({WidgetState.selected});
       addTearDown(states.dispose);
       await tester.pumpWidget(
-        _app(_calendar(statesController: states, enabled: false)),
+        pickerApp(_calendar(statesController: states, enabled: false)),
       );
       expect(states.value, {WidgetState.selected, WidgetState.disabled});
-      await tester.pumpWidget(_app(_calendar(statesController: states)));
+      await tester.pumpWidget(pickerApp(_calendar(statesController: states)));
       expect(states.value, {WidgetState.selected});
     });
 
@@ -330,7 +314,7 @@ void main() {
         'an empty cell', (tester) async {
       final states = WidgetStatesController({WidgetState.error});
       addTearDown(states.dispose);
-      await tester.pumpWidget(_app(_calendar(statesController: states)));
+      await tester.pumpWidget(pickerApp(_calendar(statesController: states)));
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       addTearDown(mouse.removePointer);
       await mouse.addPointer(location: Offset.zero);
@@ -357,7 +341,7 @@ void main() {
         'press of the day under it', (tester) async {
       final states = WidgetStatesController();
       addTearDown(states.dispose);
-      await tester.pumpWidget(_app(_calendar(statesController: states)));
+      await tester.pumpWidget(pickerApp(_calendar(statesController: states)));
       final finger = await tester.startGesture(
         tester.getCenter(find.text('15')),
       );
@@ -371,7 +355,7 @@ void main() {
       await finger.up();
       await tester.pump();
       expect(states.value, isEmpty);
-      await _settle(tester);
+      await settlePicker(tester);
       expect(states.value, isEmpty);
     });
 
@@ -383,11 +367,11 @@ void main() {
       final second = WidgetStatesController({WidgetState.error});
       addTearDown(second.dispose);
       await tester.pumpWidget(
-        _app(_calendar(statesController: first, enabled: false)),
+        pickerApp(_calendar(statesController: first, enabled: false)),
       );
       expect(first.value, {WidgetState.selected, WidgetState.disabled});
       await tester.pumpWidget(
-        _app(_calendar(statesController: second, enabled: false)),
+        pickerApp(_calendar(statesController: second, enabled: false)),
       );
       expect(first.value, {WidgetState.selected});
       expect(second.value, {WidgetState.error, WidgetState.disabled});
