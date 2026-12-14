@@ -39,7 +39,7 @@ const double _regularBlurAtClear = 4.5;
 
 // `5.8` device px reaches ImpellerBlur.halfResolutionSigma through
 // ImpellerBlur.deviceSigma at every device pixel ratio from 2 and stays
-// below [minBlurSigma] at 3x, `2.1 * 3 = 6.3`, so 3x screens keep that floor
+// below [minBlurSigma] in device pixels at 3x, so 3x screens keep that floor
 // (blur_floor_test.dart).
 const double _blurFloorDevicePx = 5.8;
 
