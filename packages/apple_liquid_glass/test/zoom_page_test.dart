@@ -470,20 +470,24 @@ void _cases() {
     expect(find.byKey(const Key('new')), findsOneWidget);
   });
 
-  Route<void> listRoute(MotionSource link, {int rows = 40}) =>
-      GlassPageRoute<void>(
-        source: link,
-        builder: (context) => ColoredBox(
-          key: _page,
-          color: const Color(0xFFFFFFFF),
-          child: ListView(
-            children: [
-              for (var i = 0; i < rows; i++)
-                SizedBox(height: 44, child: Text('Row $i')),
-            ],
-          ),
-        ),
-      );
+  Route<void> listRoute(
+    MotionSource link, {
+    int rows = 40,
+    bool? primary,
+  }) => GlassPageRoute<void>(
+    source: link,
+    builder: (context) => ColoredBox(
+      key: _page,
+      color: const Color(0xFFFFFFFF),
+      child: ListView(
+        primary: primary,
+        children: [
+          for (var i = 0; i < rows; i++)
+            SizedBox(height: 44, child: Text('Row $i')),
+        ],
+      ),
+    ),
+  );
 
   ScrollPosition listOf(WidgetTester tester) => tester
       .state<ScrollableState>(
@@ -535,6 +539,33 @@ void _cases() {
       }
     });
   }
+
+  testWidgets('on a desktop a list keeps a swipe down from its top unless it '
+      'is primary, as Flutter hands the primary controller on there', (
+    tester,
+  ) async {
+    _phone(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    await tester.pumpWidget(_app(navigator, link));
+    navigator.currentState!.push(listRoute(link));
+    await _frames(tester, 90);
+    var gesture = await dragDown(tester, 120, 10);
+    expect(tester.getRect(find.byKey(_page)).width, 402);
+    await gesture.up();
+    await _frames(tester, 90);
+    navigator.currentState!.pop();
+    await _frames(tester, 90);
+
+    navigator.currentState!.push(listRoute(link, primary: true));
+    await _frames(tester, 90);
+    gesture = await dragDown(tester, 120, 10);
+    expect(tester.getRect(find.byKey(_page)).width, lessThan(395));
+    expect(listOf(tester).pixels, 0);
+    await gesture.up();
+    await _frames(tester, 90);
+    expect(find.byKey(_page), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   testWidgets('over a list scrolled down the list scrolls and the page '
       'stays, also when the same drag carries the list past its top', (

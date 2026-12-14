@@ -538,6 +538,7 @@ class const _Plants({final bool inSheet = true}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListView(
     controller: inSheet ? GlassSheet.scrollControllerOf(context) : null,
+    primary: inSheet ? null : true,
     padding: const EdgeInsets.only(top: 24, bottom: 40),
     children: [
       const Padding(
