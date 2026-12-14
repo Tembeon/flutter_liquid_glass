@@ -3638,6 +3638,8 @@ class _RenderIslandContent() extends RenderProxyBox {
     } else {
       return null;
     }
+    // Reads past the renderer: a leaving island keeps an image of its own
+    // content's layer, not the backdrop, once as it leaves.
     final image = source.toImageSync(bounds, pixelRatio: pixelRatio);
     if (!identical(source, drawn)) source.dispose();
     return image;

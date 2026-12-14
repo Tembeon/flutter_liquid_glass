@@ -118,6 +118,8 @@ class const FlatMagnifier({
   Widget build(BuildContext context) => ClipPath(
     clipper: details.clipper,
     child: MotionDriven(
+      // Reads past the renderer: the flat renderer draws no glass, so its
+      // loupe reads the backdrop itself, once while it shows.
       template: () => BackdropFilter(filter: details.filter),
       child: const SizedBox.expand(),
     ),

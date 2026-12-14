@@ -61,6 +61,7 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   late final _RootStepper _stepper = _RootStepper(this);
   MotionTraits? _traits;
   int _retains = 0;
+  // Kinesis's own time: the Motion's cursor, which its parts read.
   double _now = 0;
   bool _advancing = false;
 

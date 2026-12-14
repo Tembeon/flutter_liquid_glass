@@ -602,6 +602,8 @@ base class ManualMotionClock({
   /// Creates a clock at [start] seconds for a display at [frameRate].
   this : _now = start;
 
+  // Kinesis's own time: a manual clock holds the time a test steps it
+  // to.
   double _now;
 
   @override

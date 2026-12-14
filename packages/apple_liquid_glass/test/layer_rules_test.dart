@@ -138,6 +138,7 @@ final _rules = LayerRules(
   },
   bans: [
     ...workspaceBans,
+    ..._libBans,
     for (final ban in _glassBans) _outside(_kinesisCode, ban),
     for (final ban in _kinesisBans) _withinKinesis(ban),
   ],
@@ -175,6 +176,63 @@ Ban _withinKinesis(Ban ban) {
     allowedWith: ban.allowedWith,
   );
 }
+
+/// Code the stack replaced, and reads the renderer owns, banned in all of
+/// lib, kinesis included.
+const _libBans = [
+  Ban(
+    'velocity-tracker',
+    r'\bVelocityTracker\b',
+    reason: 'A release velocity comes from InputRegion.',
+  ),
+  Ban(
+    'clock-of-its-own',
+    r'\bdouble _now\b',
+    reason:
+        "A motion keeps its time on its Motion's cursor and asks its parts "
+        "whether they rest; the cursor and the clock are kinesis's own.",
+    allowedWith: "Kinesis's own time:",
+  ),
+  Ban(
+    'glass-rest',
+    r'\bGlassRest\b',
+    reason: 'Rest tolerances are MotionRest.',
+  ),
+  Ban(
+    'renderer-check',
+    r'(?<!other )\bis!? (?:Flat|Liquid|Adaptive)GlassRenderer\b',
+    reason:
+        "No widget asks which renderer draws it: a renderer reads a body's "
+        'field when it draws one (GlassOutline).',
+  ),
+  Ban(
+    'flex-interaction',
+    r'(?<!class )\bFlexInteraction\(',
+    reason: 'A press is a GlassPress.',
+  ),
+  Ban(
+    'card-material',
+    r'\bGlassSheet\.fillOf\b|\b_GlassCard\b|\b_CardPress\b',
+    reason: 'What content sits on is a GlassMaterialContext.',
+  ),
+  Ban(
+    'object-reaction-slot',
+    r'static const _\w+ = Object\(\);',
+    reason:
+        'A reaction slot is a symbol: every const Object() is one object, so '
+        "two such slots of a motion would replace each other's reactions.",
+  ),
+  Ban(
+    'backdrop-read',
+    r'toImageSync\(|pushBackdropFilter\(|(?<![\w.])(?:BackdropFilterLayer|'
+        r'BackdropFilter|BackdropKey|BackdropGroup)\(',
+    reason:
+        'The renderer reads the backdrop for every surface, through the '
+        "view's composer (LiquidGlassBackdropFilterLayer for a filter of the "
+        "widget layer's own); nothing else reads it or copies the screen.",
+    allowedWith: 'Reads past the renderer:',
+  ),
+];
 
 /// A ban the glass library and kinesis hold alike.
 const _memberLevelInternal = Ban(
