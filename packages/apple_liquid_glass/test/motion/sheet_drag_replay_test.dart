@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/kinesis/input.dart';
@@ -7,8 +6,8 @@ import 'package:apple_liquid_glass/src/motions/sheet_detent.dart';
 import 'package:apple_liquid_glass/src/motions/sheet_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/fixtures.dart';
 import 'support/onset.dart';
+import 'support/trace.dart';
 
 const _dir = 'test/fixtures/ios27/sheet-drag';
 const _deviceDir = 'test/fixtures/ios27-device/sheet-drag';
@@ -43,11 +42,9 @@ final _heights = [
 
 class _Capture(String name, {String dir = _dir, double frame = _frame}) {
   this {
-    for (final line in Fixtures.lines('$dir/$name.jsonl')) {
-      if (line.trim().isEmpty) continue;
-      final r = (jsonDecode(line) as Map).cast<String, Object?>();
-      double d(String k) => (r[k]! as num).toDouble();
-      switch (r['k']) {
+    for (final r in Trace.load('$dir/$name.jsonl').rows) {
+      final d = r.d;
+      switch (r.kind) {
         case 'touch':
           touches.add((d('t'), r['phase']! as int, d('y')));
         case 'evt':

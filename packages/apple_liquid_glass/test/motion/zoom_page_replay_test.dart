@@ -234,8 +234,8 @@ void main() {
             }
           }
         }
-        final dragRms = math.sqrt(dragSum / math.max(1, dragN));
-        final endRms = math.sqrt(endSum / math.max(1, endN));
+        final dragRms = math.sqrt(dragSum / dragN);
+        final endRms = math.sqrt(endSum / endN);
         final (dragLimit, endLimit, restLimit) = _dragLimits[name]!;
         expect(dismissed, drag['outcome'] == 'dismiss');
         expect(dragRms, lessThan(dragLimit));

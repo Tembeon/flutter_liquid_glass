@@ -105,7 +105,7 @@ List<TraceFrame> _knob(Trace trace) => [
     value: motion.value,
     recorded: states.last,
     settled: (off + motion.knob - frames.last.x).abs(),
-    drag: drag.isEmpty ? 0 : rms(drag),
+    drag: rms(drag),
   );
 }
 

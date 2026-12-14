@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/kinesis/testing.dart';
@@ -6,8 +5,8 @@ import 'package:apple_liquid_glass/src/motions/sheet_detent.dart';
 import 'package:apple_liquid_glass/src/motions/sheet_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/fixtures.dart';
 import 'support/onset.dart';
+import 'support/trace.dart';
 
 const _sim = 'test/fixtures/ios27/sheet';
 const _device = 'test/fixtures/ios27-device/sheet';
@@ -25,29 +24,28 @@ const double _bottom = 34;
 /// controller's first layout and commit, up to a few frames.
 const double _maxLag = 0.15;
 
-class _Row(final Map<String, Object?> raw) {
+class _Row(final TraceRow raw) {
   double shift = 0;
-  double get t => (raw['t']! as num).toDouble() + shift;
-  double d(String k) => (raw[k]! as num).toDouble();
+  double get t => raw.t + shift;
+  double d(String k) => raw.d(k);
 }
 
 class _Capture(String path) {
   this {
-    for (final line in Fixtures.lines(path)) {
-      if (line.trim().isEmpty) continue;
-      final row = _Row((jsonDecode(line) as Map).cast<String, Object?>());
-      switch (row.raw['k']) {
+    for (final raw in Trace.load(path).rows) {
+      final row = _Row(raw);
+      switch (raw.kind) {
         case 'start':
-          frame = 1 / (row.raw['maxfps']! as num).toDouble();
+          frame = 1 / raw.d('maxfps');
         case 'evt':
-          if (row.raw['e'] == 'script') {
-            script.add((row.raw['a']! as String, row.t));
+          if (raw['e'] == 'script') {
+            script.add((raw['a']! as String, row.t));
           }
         case 'V':
-          if (row.raw['cls'] == 'sheetFrame' && row.d('bh') != _h) {
+          if (raw['cls'] == 'sheetFrame' && raw.d('bh') != _h) {
             sheet.add(row);
           }
-          if (row.raw['cls'] == 'dimming' && row.raw['bg'] != null) {
+          if (raw['cls'] == 'dimming' && raw['bg'] != null) {
             dimming.add(row);
           }
       }
