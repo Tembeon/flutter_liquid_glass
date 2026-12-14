@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -141,6 +142,66 @@ void main() {
       expect(_pixel(glass, 40, 300), [255, 0, 0]);
     });
   }
+
+  testWidgets('content that comes onto glass under a scrolled band is '
+      'masked from that frame, and back on its fill drawn as before', (
+    tester,
+  ) async {
+    final opaque = await _scrolled(tester, const LiquidGlassRenderer());
+    final glass = await _scrolled(
+      tester,
+      const LiquidGlassRenderer(),
+      glass: true,
+    );
+    final controller = ScrollController(initialScrollOffset: 200);
+    addTearDown(controller.dispose);
+    Future<RgbaPixels> switchTo({required bool glass}) async {
+      await tester.pumpWidget(
+        _page(const LiquidGlassRenderer(), controller, glass: glass),
+      );
+      await tester.settleMotion();
+      return boundaryPixels(tester, find.byKey(scrollEdgePage));
+    }
+
+    await tester.pumpWidget(const SizedBox());
+    final kept = [
+      await switchTo(glass: false),
+      await switchTo(glass: true),
+      await switchTo(glass: false),
+    ];
+    for (final (i, want) in [opaque, glass, opaque].indexed) {
+      for (final y in [4, 20, 40, 300]) {
+        expect(
+          _pixel(kept[i], 40, y),
+          _pixel(want, 40, y),
+          reason: 'switch $i, row $y',
+        );
+      }
+    }
+  });
+
+  testWidgets('the mask composites content that draws no layer of its own '
+      'from the frame it is given, and stops when it is taken away', (
+    tester,
+  ) async {
+    final mask = GlassScrollEdgeMask();
+    addTearDown(mask.dispose);
+    Future<bool> composites(GlassScrollEdgeMask? mask) async {
+      await tester.pumpWidget(
+        ScrollEdgeMasked(
+          mask: mask,
+          child: const ColoredBox(color: Color(0xFFFF0000)),
+        ),
+      );
+      return tester
+          .renderObject<RenderScrollEdgeMasked>(find.byType(ScrollEdgeMasked))
+          .needsCompositing;
+    }
+
+    expect(await composites(null), isFalse);
+    expect(await composites(mask), isTrue);
+    expect(await composites(null), isFalse);
+  });
 
   testWidgets('flat glass dissolves the band without a blur', (tester) async {
     final flat = await _scrolled(tester, const FlatGlassRenderer());
