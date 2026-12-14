@@ -154,12 +154,7 @@ void main() {
       await tester.pumpWidget(
         _app(log: [], alignment: const Alignment(0, 0.8), order: order),
       );
-      final gesture = await tester.startGesture(
-        tester.getCenter(find.byKey(_held)),
-      );
-      await tester.pumpMotionFrames(60);
-      await gesture.up();
-      await tester.settleMotion();
+      await tester.openGlassContextMenu(find.byKey(_held));
       final preview = tester.getRect(find.byKey(_held).last);
       final copy = tester.getRect(find.text('Copy'));
       final share = tester.getRect(find.text('Share'));
@@ -200,12 +195,7 @@ void main() {
         child: _app(log: []),
       ),
     );
-    final gesture = await tester.startGesture(
-      tester.getCenter(find.byKey(_held)),
-    );
-    await tester.pumpMotionFrames(60);
-    await gesture.up();
-    await tester.settleMotion();
+    await tester.openGlassContextMenu(find.byKey(_held));
     expect(_heldHidden(tester), isFalse);
     final rest = menuPanels(tester).firstOrNull!.rect!;
     final preview = tester.getRect(find.byKey(_held).last);
@@ -243,22 +233,12 @@ void main() {
       onClose: () => calls.add('close'),
     );
     await tester.pumpWidget(app());
-    final gesture = await tester.startGesture(
-      tester.getCenter(find.byKey(_held)),
-    );
-    await tester.pumpMotionFrames(60);
-    await gesture.up();
-    await tester.settleMotion();
+    await tester.openGlassContextMenu(find.byKey(_held));
     expect(calls, ['open']);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.settleMotion();
     expect(calls, ['open', 'close']);
-    final again = await tester.startGesture(
-      tester.getCenter(find.byKey(_held)),
-    );
-    await tester.pumpMotionFrames(60);
-    await again.up();
-    await tester.settleMotion();
+    await tester.openGlassContextMenu(find.byKey(_held));
     expect(calls, ['open', 'close', 'open']);
     await tester.pumpWidget(const SizedBox());
     expect(calls, ['open', 'close', 'open', 'close']);
@@ -333,10 +313,7 @@ void main() {
     GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(_app(log: <String>[]));
     final rest = tester.getRect(find.byKey(_held));
-    final gesture = await tester.startGesture(rest.center);
-    await tester.pumpMotionFrames(60);
-    await gesture.up();
-    await tester.settleMotion();
+    await tester.openGlassContextMenu(find.byKey(_held));
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     expect(await tester.settleMotion(), lessThan(90));
     expect(find.text('Copy'), findsNothing);
@@ -351,12 +328,7 @@ void main() {
         previewBuilder: (context) => const Text('Preview'),
       ),
     );
-    final gesture = await tester.startGesture(
-      tester.getCenter(find.byKey(_held)),
-    );
-    await tester.pumpMotionFrames(60);
-    await gesture.up();
-    await tester.settleMotion();
+    await tester.openGlassContextMenu(find.byKey(_held));
     expect(find.text('Preview'), findsOneWidget);
   });
 
@@ -590,10 +562,7 @@ void main() {
     await tester.settleMotion();
     expect(find.text('Copy'), findsNothing);
 
-    final gesture = await tester.startGesture(rest.center);
-    await tester.pumpMotionFrames(60);
-    await gesture.up();
-    await tester.settleMotion();
+    await tester.openGlassContextMenu(find.byKey(_held));
     expect(find.text('Copy'), findsOneWidget);
     expect(
       tester.getRect(find.byKey(_held).last).width,

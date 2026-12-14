@@ -32,11 +32,7 @@ Widget _app({required ValueChanged<MotionSource> onPreviewPressed}) =>
     );
 
 Future<Rect> _open(WidgetTester tester) async {
-  final rest = tester.getRect(find.byKey(_held));
-  final hold = await tester.startGesture(rest.center);
-  await tester.pumpMotionFrames(60);
-  await hold.up();
-  await tester.settleMotion();
+  await tester.openGlassContextMenu(find.byKey(_held));
   expect(find.text('Copy').hitTestable(), findsOneWidget);
   return tester.getRect(find.byKey(_held).last);
 }
