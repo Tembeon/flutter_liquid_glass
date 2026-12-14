@@ -242,12 +242,12 @@ void main() {
           ],
           selectedIndex: 0,
           onDestinationSelected: (_) {},
-          action: GlassTabBarAction(
+          style: const GlassTabBarStyle(metrics: GlassTabBarMetrics.wide),
+          trailing: GlassTabBarAction(
             icon: const SizedBox.square(dimension: 24),
             semanticLabel: 'New',
             onPressed: () {},
           ),
-          style: const GlassTabBarStyle(metrics: GlassTabBarMetrics.wide),
         ),
         width: 600,
       ),

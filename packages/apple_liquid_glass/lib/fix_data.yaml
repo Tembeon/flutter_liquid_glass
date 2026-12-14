@@ -460,3 +460,66 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'GlassSplitViewMode'
+
+  - title: "Move the search tab to 'trailing'"
+    date: 2026-12-14
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassTabBar'
+    changes:
+      - kind: 'addParameter'
+        index: 11
+        name: 'trailing'
+        style: optional_named
+        argumentValue:
+          expression: 'GlassTabBarSearch(controller: {% controller %})'
+          requiredIf: "controller != ''"
+          variables:
+            controller:
+              kind: 'fragment'
+              value: 'arguments[searchController]'
+      - kind: 'removeParameter'
+        name: 'searchController'
+
+  - title: "Move the action to 'trailing'"
+    date: 2026-12-14
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassTabBar'
+    changes:
+      - kind: 'addParameter'
+        index: 11
+        name: 'trailing'
+        style: optional_named
+        argumentValue:
+          expression: '{% action %}'
+          requiredIf: "action != ''"
+          variables:
+            action:
+              kind: 'fragment'
+              value: 'arguments[action]'
+      - kind: 'removeParameter'
+        name: 'action'
+
+  - title: "Move the trailing builder to 'trailing'"
+    date: 2026-12-14
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassTabBar'
+    changes:
+      - kind: 'addParameter'
+        index: 11
+        name: 'trailing'
+        style: optional_named
+        argumentValue:
+          expression: 'GlassTabBarCustomTrailing({% builder %})'
+          requiredIf: "builder != ''"
+          variables:
+            builder:
+              kind: 'fragment'
+              value: 'arguments[trailingBuilder]'
+      - kind: 'removeParameter'
+        name: 'trailingBuilder'

@@ -181,7 +181,7 @@ class _GlassFloatingTabBarState() extends State<GlassFloatingTabBar> {
             ),
             child: widget.child,
           ),
-          if (tabBar?.searchController != null)
+          if (tabBar?.trailing is GlassTabBarSearch)
             Positioned.fill(
               left: sides.left - metrics.sideInset,
               right: sides.right - metrics.sideInset,

@@ -1,14 +1,21 @@
 part of 'tab_bar.dart';
 
 /// A glass circle at the trailing end of a [GlassTabBar] that runs an
-/// action, where a search tab's circle stands.
+/// action, where a search tab's circle stands ([GlassTabBar.trailing]).
+///
+/// The circle is a glass button, 62 points across, 44 beside a wide bar:
+/// Space and Enter press it, and it shows the focus ring and the hover on its
+/// glass. A tab sidebar shows the same action as a row of its own.
 ///
 /// UIKit has no public counterpart; the nearest is `UISearchTab`'s circle.
+/// Measured: the circle's place and size, a search tab's (search tab bar
+/// passport, "Spec"). Not measured: UIKit has no such circle, so its glyph's
+/// size and color are a tab's.
 ///
 /// See also:
 ///
-///  * [GlassTabBar.action], which shows it.
-///  * [GlassSearchController], a search tab's circle in the same place.
+///  * [GlassTabBarSearch], a search tab's circle in the same place.
+///  * `GlassTabSidebar.action`, the action's row in a sidebar.
 @immutable
 final class const GlassTabBarAction({
   /// The circle's glyph, a tab's size (24 points, 20 beside a wide bar) and
@@ -29,7 +36,7 @@ final class const GlassTabBarAction({
   ///
   /// A tab bar keeps the action in its circle.
   final bool atSidebarStart = false,
-}) {
+}) extends GlassTabBarTrailing {
   /// Creates an action showing [icon] that calls [onPressed].
   this;
 }

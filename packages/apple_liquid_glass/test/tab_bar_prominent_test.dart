@@ -580,10 +580,6 @@ void main() {
                 ],
                 selectedIndex: 0,
                 onDestinationSelected: (_) {},
-                trailingBuilder: (context, details) {
-                  seenTrailing = details;
-                  return const SizedBox.expand(key: Key('custom-trailing'));
-                },
                 bottomAccessory: const Text('Custom Accessory'),
                 accessoryBuilder: (context, details) {
                   seenAccessory = details;
@@ -592,6 +588,10 @@ void main() {
                     child: details.child,
                   );
                 },
+                trailing: GlassTabBarCustomTrailing((context, details) {
+                  seenTrailing = details;
+                  return const SizedBox.expand(key: Key('custom-trailing'));
+                }),
               ),
               child: GlassPageScaffold(
                 child: GlassContentScroll(

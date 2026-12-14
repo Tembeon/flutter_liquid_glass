@@ -191,7 +191,10 @@ export 'src/widgets/navigation/tab_bar.dart'
         GlassTabBarAccessoryBuilder,
         GlassTabBarAccessoryDetails,
         GlassTabBarAction,
+        GlassTabBarCustomTrailing,
+        GlassTabBarSearch,
         GlassTabBarStyle,
+        GlassTabBarTrailing,
         GlassTabBarTrailingBuilder,
         GlassTabBarTrailingDetails,
         GlassTabDestination;

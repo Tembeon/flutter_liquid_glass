@@ -228,8 +228,8 @@ class const GlassTabScaffold({
   /// controller's `selectedTab` and `layoutState`.
   final String? restorationId,
 
-  /// The search of the bar's search tab, or null for a bar without one
-  /// ([GlassTabBar.searchController]).
+  /// The search of the bar's search tab ([GlassTabBarSearch]), or null for a
+  /// bar without one; a scaffold has a search or an [action], not both.
   final GlassSearchController? searchController,
 
   /// Builds the page of the search tab, shown while the search is open.
@@ -243,8 +243,8 @@ class const GlassTabScaffold({
   /// ([GlassTabBar.bottomAccessory]), or null.
   final Widget? bottomAccessory,
 
-  /// The action of a glass circle beside the bar ([GlassTabBar.action]),
-  /// or null.
+  /// The action of a glass circle beside the bar, and of a row of the
+  /// sidebar ([GlassTabBarAction]), or null.
   final GlassTabBarAction? action,
 
   /// What stands above the rows of the tab sidebar, such as the app's
@@ -305,7 +305,11 @@ class const GlassTabScaffold({
   super.key,
 }) extends StatefulWidget {
   /// Creates an app of [tabs].
-  this;
+  this
+    : assert(
+        searchController == null || action == null,
+        'A tab scaffold has a search or an action, not both.',
+      );
 
   /// The layout the nearest [GlassTabScaffold] chose for its size, as its
   /// [layout] resolved it, or null outside a scaffold: where the tabs stand
@@ -842,8 +846,10 @@ class _GlassTabScaffoldState()
       semanticLabel: widget.semanticLabel,
       minimizeBehavior: widget.minimizeBehavior,
       bottomAccessory: widget.bottomAccessory,
-      searchController: widget.searchController,
-      action: widget.action,
+      trailing: switch (widget.searchController) {
+        final search? => GlassTabBarSearch(controller: search),
+        null => widget.action,
+      },
     );
     final outer = GlassBarSupplement.maybeOf(context);
     final pushed = ModalRoute.of(context)?.impliesAppBarDismissal ?? false;

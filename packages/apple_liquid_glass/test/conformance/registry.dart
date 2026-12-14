@@ -504,8 +504,8 @@ final List<Entry> registry = [
     ),
   ),
   Entry(
-    'GlassTabBar.search',
-    covers: const ['GlassSearchController'],
+    'GlassTabBarSearch',
+    covers: const ['GlassTabBarSearch', 'GlassSearchController'],
     exempt: const {
       'contrast-light': Exemption(
         '"Library": expected contrast ratio of at least 4.5 but found 3.18 '
@@ -531,16 +531,16 @@ final List<Entry> registry = [
           initial: 1,
           builder: (context, value, set) => GlassTabBar(
             selectedIndex: value,
-            searchController: controller,
             onDestinationSelected: enabled ? set : null,
             destinations: _tabs,
+            trailing: GlassTabBarSearch(controller: controller),
           ),
         ),
       ),
     ),
   ),
   Entry(
-    'GlassTabBar.action',
+    'GlassTabBarAction',
     covers: const ['GlassTabBarAction'],
     exempt: const {
       'contrast-light': Exemption(
@@ -566,10 +566,50 @@ final List<Entry> registry = [
           selectedIndex: value,
           onDestinationSelected: enabled ? set : null,
           destinations: _tabs,
-          action: GlassTabBarAction(
+          trailing: GlassTabBarAction(
             icon: const SizedBox.square(dimension: 22),
             semanticLabel: 'Compose',
             onPressed: () => probe.add('compose'),
+          ),
+        ),
+      ),
+    ),
+  ),
+  Entry(
+    'GlassTabBarCustomTrailing',
+    covers: const [
+      'GlassTabBarCustomTrailing',
+      'GlassTabBarTrailingDetails',
+    ],
+    exempt: const {
+      'contrast-light': Exemption(
+        '"Library": expected contrast ratio of at least 4.5 but found 3.18 '
+        'for a font size of 10.0',
+        because:
+            'iOS 27 colours: the selected tab label is the tint as UIKit '
+            'draws it, measured as #0082FC (tab bar passport), on the lens, '
+            'which the flat renderer draws at its measured #ECECEC: 3.18:1 '
+            'for the 10 pt semibold label, as on iOS',
+      ),
+    },
+    kind: Kind.selection,
+    canDisable: false,
+    focusStops: 2,
+    part: find.text('Library'),
+    build: (probe, {required enabled}) => SizedBox(
+      width: 402,
+      child: Held<int>(
+        probe: probe,
+        initial: 1,
+        builder: (context, value, set) => GlassTabBar(
+          selectedIndex: value,
+          onDestinationSelected: enabled ? set : null,
+          destinations: _tabs,
+          trailing: GlassTabBarCustomTrailing(
+            (context, details) => GlassButton(
+              onPressed: () => probe.add('profile'),
+              child: const Text('Me'),
+            ),
           ),
         ),
       ),

@@ -401,7 +401,7 @@ void main() {
           destinations: _tabs(2),
           selectedIndex: 0,
           onDestinationSelected: (_) {},
-          action: GlassTabBarAction(
+          trailing: GlassTabBarAction(
             icon: const SizedBox.square(key: Key('action'), dimension: 24),
             semanticLabel: 'New',
             onPressed: enabled ? () => pressed++ : null,
@@ -1115,7 +1115,7 @@ void main() {
   });
 
   testWidgets("a bar keeps its selector's state as its accessory, its "
-      'minimize behavior and its search come and go', (tester) async {
+      'minimize behavior and its trailing come and go', (tester) async {
     tester.view.physicalSize = const Size(402, 874) * 3;
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -1125,7 +1125,7 @@ void main() {
     addTearDown(search.dispose);
     Widget? accessory;
     var behavior = GlassTabBarMinimizeBehavior.automatic;
-    GlassSearchController? searching;
+    GlassTabBarTrailing? trailing;
     late StateSetter rebuild;
     await tester.pumpWidget(
       _keys(
@@ -1139,7 +1139,7 @@ void main() {
               focusNode: focus,
               bottomAccessory: accessory,
               minimizeBehavior: behavior,
-              searchController: searching,
+              trailing: trailing,
             );
           },
         ),
@@ -1160,8 +1160,22 @@ void main() {
         'minimizes',
         () => behavior = GlassTabBarMinimizeBehavior.onScrollDown,
       ),
-      ('search', () => searching = search),
-      ('no search', () => searching = null),
+      ('search', () => trailing = GlassTabBarSearch(controller: search)),
+      (
+        'action',
+        () => trailing = GlassTabBarAction(
+          icon: const SizedBox.square(dimension: 24),
+          semanticLabel: 'Compose',
+          onPressed: () {},
+        ),
+      ),
+      (
+        'custom',
+        () => trailing = GlassTabBarCustomTrailing(
+          (context, details) => const SizedBox.square(dimension: 40),
+        ),
+      ),
+      ('no trailing', () => trailing = null),
       ('alone', () => behavior = GlassTabBarMinimizeBehavior.automatic),
     ]) {
       rebuild(change);
@@ -1172,5 +1186,35 @@ void main() {
       expect(selector(), same(first), reason: name);
       expect(focus.hasFocus, isTrue, reason: name);
     }
+  });
+
+  testWidgets('a bar with an action minimizes and carries an accessory, as '
+      'a bar with any trailing does', (tester) async {
+    tester.view.physicalSize = const Size(402, 874) * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      _keys(
+        GlassTabBar(
+          destinations: _tabs(3),
+          selectedIndex: 0,
+          onDestinationSelected: (_) {},
+          minimizeBehavior: GlassTabBarMinimizeBehavior.onScrollDown,
+          bottomAccessory: const Text('Playing'),
+          trailing: GlassTabBarAction(
+            icon: const SizedBox.square(dimension: 24),
+            semanticLabel: 'Compose',
+            onPressed: () {},
+          ),
+        ),
+      ),
+    );
+    await _settle(tester);
+    expect(find.text('Playing'), findsOneWidget);
+    expect(find.bySemanticsLabel('Compose'), findsOneWidget);
+    expect(
+      GlassTabBar.accessoryPlacementOf(tester.element(find.text('Playing'))),
+      GlassTabAccessoryPlacement.expanded,
+    );
   });
 }

@@ -400,9 +400,12 @@ GlassTabBar
 GlassTabBarAccessoryBuilder
 GlassTabBarAccessoryDetails
 GlassTabBarAction
+GlassTabBarCustomTrailing
 GlassTabBarMetrics
 GlassTabBarMinimizeBehavior
+GlassTabBarSearch
 GlassTabBarStyle
+GlassTabBarTrailing
 GlassTabBarTrailingBuilder
 GlassTabBarTrailingDetails
 GlassTabController

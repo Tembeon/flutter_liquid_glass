@@ -641,7 +641,7 @@ void main() {
       destinations: tabs(count),
       selectedIndex: 0,
       onDestinationSelected: (_) {},
-      action: action,
+      trailing: action,
     );
     Rect circle(WidgetTester tester) => tester.getRect(
       find.ancestor(

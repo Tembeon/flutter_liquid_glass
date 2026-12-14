@@ -5557,14 +5557,11 @@ class GlassTabBar extends StatelessWidget
     GlassTabBarMinimizeBehavior minimizeBehavior = ...,
     Widget? bottomAccessory,
     Widget Function(BuildContext, GlassTabBarAccessoryDetails)? accessoryBuilder,
-    GlassSearchController? searchController,
-    GlassTabBarAction? action,
-    Widget Function(BuildContext, GlassTabBarTrailingDetails)? trailingBuilder,
+    GlassTabBarTrailing? trailing,
     Key? key,
   })
   final Widget Function(BuildContext, GlassTabBarAccessoryDetails)? accessoryBuilder
   static GlassTabAccessoryPlacement accessoryPlacementOf(BuildContext context)
-  final GlassTabBarAction? action
   final bool autofocus
   final Widget? bottomAccessory
   final List<GlassTabDestination> destinations
@@ -5579,7 +5576,6 @@ class GlassTabBar extends StatelessWidget
   })
   final GlassTabBarMinimizeBehavior minimizeBehavior
   final void Function(int)? onDestinationSelected
-  final GlassSearchController? searchController
   static const GlassDynamicColor selected
   final int selectedIndex
   final String? semanticLabel
@@ -5595,7 +5591,7 @@ class GlassTabBar extends StatelessWidget
     GlassTabBarMetrics? metrics,
   })
   static const GlassDynamicColor thumb
-  final Widget Function(BuildContext, GlassTabBarTrailingDetails)? trailingBuilder
+  final GlassTabBarTrailing? trailing
   static const GlassDynamicColor unselected
   overrides: build
 typedef GlassTabBarAccessoryBuilder = Widget Function(BuildContext, GlassTabBarAccessoryDetails)
@@ -5608,7 +5604,7 @@ final class GlassTabBarAccessoryDetails
   final Widget child
   final ValueListenable<GlassFrame> frame
   final ValueListenable<GlassTabAccessoryPlacement> placement
-final class GlassTabBarAction
+final class GlassTabBarAction extends GlassTabBarTrailing
   const GlassTabBarAction({
     required Widget icon,
     required String semanticLabel,
@@ -5619,6 +5615,11 @@ final class GlassTabBarAction
   final Widget icon
   final void Function()? onPressed
   final String semanticLabel
+final class GlassTabBarCustomTrailing extends GlassTabBarTrailing
+  const GlassTabBarCustomTrailing(
+    Widget Function(BuildContext, GlassTabBarTrailingDetails) builder,
+  )
+  final Widget Function(BuildContext, GlassTabBarTrailingDetails) builder
 final class GlassTabBarMetrics
   const GlassTabBarMetrics({
     required double height,
@@ -5723,6 +5724,9 @@ enum GlassTabBarMinimizeBehavior
   onScrollDown,
   onScrollUp,
   bool get minimizes
+final class GlassTabBarSearch extends GlassTabBarTrailing
+  const GlassTabBarSearch({required GlassSearchController controller})
+  final GlassSearchController controller
 class GlassTabBarStyle extends GlassStyle<GlassTabBarStyle>
   const GlassTabBarStyle({
     WidgetStateProperty<Color?>? backgroundColor,
@@ -5753,6 +5757,8 @@ class GlassTabBarStyle extends GlassStyle<GlassTabBarStyle>
   final WidgetStateProperty<TextStyle?>? textStyle
   final WidgetStateProperty<Color?>? thumbColor
   overrides: ==, debugFillProperties, hashCode, lerp, merge
+sealed class GlassTabBarTrailing
+  const GlassTabBarTrailing()
 typedef GlassTabBarTrailingBuilder = Widget Function(BuildContext, GlassTabBarTrailingDetails)
 final class GlassTabBarTrailingDetails
   const GlassTabBarTrailingDetails({
@@ -12336,7 +12342,10 @@ class GlassTabBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassTabBarAccessoryBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabBarAccessoryDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabBarAction (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTabBarCustomTrailing (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTabBarSearch (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabBarStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTabBarTrailing (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassTabBarTrailingBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabBarTrailingDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabController (see package:apple_liquid_glass/apple_liquid_glass.dart)

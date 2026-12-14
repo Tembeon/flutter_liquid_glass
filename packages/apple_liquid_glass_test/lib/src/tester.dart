@@ -1093,7 +1093,11 @@ extension GlassTester on WidgetTester {
     }
     final searching = find.byWidgetPredicate(
       (widget) =>
-          widget is GlassTabBar && (widget.searchController?.isOpen ?? false),
+          widget is GlassTabBar &&
+          switch (widget.trailing) {
+            GlassTabBarSearch(:final controller) => controller.isOpen,
+            _ => false,
+          },
     );
     if (searching.evaluate().isEmpty) {
       if (!typing) throw FlutterError('No search is open.');

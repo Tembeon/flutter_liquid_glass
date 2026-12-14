@@ -1,5 +1,52 @@
 part of 'tab_bar.dart';
 
+/// The search tab of a [GlassTabBar]: a glass circle at the trailing end that
+/// turns into a search field ([GlassTabBar.trailing]).
+///
+/// UIKit: a `UISearchTab` that `automaticallyActivatesSearch`. SwiftUI:
+/// `Tab(role: .search)`.
+///
+/// The search tab is a glass circle 62 points across at the trailing side,
+/// the bar at the leading one, both 21 points from the sides and the bottom;
+/// on a wide bar ([GlassTabBar.metricsOf]) a 44 point circle 8 after the
+/// bar, the two one group at most 640 wide at the middle. Opening the search
+/// (a tap on the circle) turns the bar into the minimized bar's circle, 48
+/// points across holding the selected tab's glyph, and the search circle into
+/// a search field beside it, on UIKit's liquid morph (damping 0.8, response
+/// 0.3); the field takes the focus 0.16 s after the tap and, once the
+/// keyboard starts to rise, rises above it with a close button on a
+/// critically damped spring of response 0.3, while the tab circle fades
+/// under the keyboard. The close
+/// button or Escape clears the query and ends the focus; the field falls
+/// straight back. A tap on the tab circle closes the search, and the bar
+/// turns back, clearing the query; it takes the tap while the morph into the
+/// field still runs, which turns around with its velocity, until the close
+/// button shows. The search circle takes no tap until the morph back has
+/// settled, as UIKit's. The bar lays itself out over the screen's bottom: in
+/// a `GlassTabScaffold` it does by itself.
+///
+/// A bar with it minimizes and carries a [GlassTabBar.bottomAccessory]:
+/// minimized, the search circle shrinks to the minimized bar's size at the
+/// trailing end, mirroring the bar's circle, and the accessory stands between
+/// the two, 14 points from each; a search opened from there leaves the bar's
+/// circle in place. While the search is open the scroll does not minimize the
+/// bar, and the accessory stands 8 points above the tab circle, from its
+/// leading edge to as far inside the group's trailing end, where the keyboard
+/// covers it.
+///
+/// Fitted to iPhone 16 Pro frames: the springs and delays of the morph and of
+/// the focus (search tab bar passport, "Spec"). Measured on the iOS 27.2
+/// simulator: the search of a bar with an accessory (search tab bar passport,
+/// "Search with bottomAccessory, landscape, and iPad").
+@immutable
+final class const GlassTabBarSearch({
+  /// The search the tab opens and its field edits.
+  required final GlassSearchController controller,
+}) extends GlassTabBarTrailing {
+  /// Creates the search tab of [controller].
+  this;
+}
+
 enum _SearchSlot() {
   bar,
   circle,

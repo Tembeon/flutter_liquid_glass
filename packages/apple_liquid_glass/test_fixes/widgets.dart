@@ -18,3 +18,24 @@ List<GlassTabPage> tabPages() => [];
 GlassTabListMode listMode() => GlassTabListMode.stacked;
 
 Object besideMode() => GlassTabListMode.beside;
+
+Widget searchTabBar(GlassSearchController search) => GlassTabBar(
+  destinations: const [],
+  selectedIndex: 0,
+  onDestinationSelected: null,
+  searchController: search,
+);
+
+Widget actionTabBar(GlassTabBarAction action) => GlassTabBar(
+  destinations: const [],
+  selectedIndex: 0,
+  onDestinationSelected: null,
+  action: action,
+);
+
+Widget customTabBar() => GlassTabBar(
+  destinations: const [],
+  selectedIndex: 0,
+  onDestinationSelected: null,
+  trailingBuilder: (context, details) => const SizedBox(),
+);

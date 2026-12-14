@@ -197,7 +197,29 @@ enum GlassTabAccessoryPlacement() {
   inline,
 }
 
-/// Live geometry and motion state given to [GlassTabBar.trailingBuilder].
+/// What stands at the trailing end of a [GlassTabBar], beside the bar on one
+/// glass group ([GlassTabBar.trailing]).
+///
+/// See also:
+///
+///  * [GlassTabBarSearch], the search tab.
+///  * [GlassTabBarAction], a circle that runs an action.
+///  * [GlassTabBarCustomTrailing], a circle of the app's.
+sealed class const GlassTabBarTrailing();
+
+/// A circle of the app's at the trailing end of a [GlassTabBar], on the bar's
+/// glass group: it shrinks as the bar minimizes (62 to 48 points) and stands
+/// beside an inline accessory as an action's circle does.
+@immutable
+final class const GlassTabBarCustomTrailing(
+  /// Builds the circle from the bar's minimize and metrics.
+  final GlassTabBarTrailingBuilder builder,
+) extends GlassTabBarTrailing {
+  /// Creates a trailing circle that [builder] builds.
+  this;
+}
+
+/// Live geometry and motion state given to a [GlassTabBarCustomTrailing].
 @immutable
 final class const GlassTabBarTrailingDetails({
   /// How far the bar has minimized into its circle: 0 expanded, 1 minimized.
@@ -210,8 +232,7 @@ final class const GlassTabBarTrailingDetails({
   this;
 }
 
-/// Builds a custom trailing circle beside a [GlassTabBar], participating in
-/// the bar's `GlassGroup`, minimize shrink, and inline accessory layout.
+/// Builds the circle of a [GlassTabBarCustomTrailing].
 typedef GlassTabBarTrailingBuilder = Widget Function(
   BuildContext context,
   GlassTabBarTrailingDetails details,
@@ -253,9 +274,9 @@ typedef GlassTabBarAccessoryBuilder = Widget Function(
 /// `GlassTabScaffold` as its `tabBar`: the scaffold floats it over the
 /// screen's bottom and shows the selected tab's page; an app that keeps
 /// its tabs' pages itself floats it with a `GlassFloatingTabBar`.
-/// [minimizeBehavior], [bottomAccessory], [searchController] and [action]
-/// add the minimized circle, an accessory such as a mini player, a search
-/// tab and an action's circle.
+/// [minimizeBehavior], [bottomAccessory] and [trailing] add the minimized
+/// circle, an accessory such as a mini player, and a search tab or an
+/// action's circle.
 ///
 /// ```dart
 /// GlassTabBar(
@@ -284,8 +305,8 @@ typedef GlassTabBarAccessoryBuilder = Widget Function(
 ///
 /// The bar lays out by the record [metricsOf] gives for its window. On a phone
 /// it is 62 points tall whatever its titles say, each title under its glyph. A
-/// bar of four or more tabs, or one with a [bottomAccessory], a
-/// [searchController] or a three tab bar with an [action], spans the width it
+/// bar of four or more tabs, or one with a [bottomAccessory], a search tab
+/// or a three tab bar with an action ([trailing]), spans the width it
 /// is given and its tabs adapt inside it: to the iPhone's even slots while the
 /// titles fit, then to slots as wide as each title asks. A bar of two or three
 /// tabs is as wide as its widest title asks, up to the width it is given, as
@@ -407,77 +428,30 @@ class const GlassTabBar({
   /// default glass capsule.
   final GlassTabBarAccessoryBuilder? accessoryBuilder,
 
-  /// The search of the bar's search tab, or null for a bar without one.
+  /// What stands at the trailing end, beside the bar on one glass group: a
+  /// search tab ([GlassTabBarSearch]), an action ([GlassTabBarAction]) or a
+  /// circle of the app's ([GlassTabBarCustomTrailing]); null for none.
   ///
-  /// UIKit: a `UISearchTab` that `automaticallyActivatesSearch`. SwiftUI:
-  /// `Tab(role: .search)`.
-  ///
-  /// The search tab is a glass circle 62 points across at the trailing side,
-  /// the bar at the leading one, both 21 points from the sides and the bottom;
-  /// on a wide bar ([metricsOf]) a 44 point circle 8 after the bar, the two one
-  /// group at most 640 wide at the middle. Opening the search (a tap on the
-  /// circle) turns the bar into the minimized bar's circle, 48 points across
-  /// holding the selected tab's glyph, and the search circle into a search
-  /// field beside it, on UIKit's liquid morph (damping 0.8, response 0.3); the
-  /// field takes the focus 0.16 s after the tap and, once the keyboard starts
-  /// to rise, rises above it with a close button on a critically damped spring
-  /// of response 0.3, while the tab circle fades under the keyboard. The close
-  /// button or Escape clears the query and ends the focus; the field falls
-  /// straight back. A tap on the tab circle closes the search, and the bar
-  /// turns back, clearing the query; it takes the tap while the morph into the
-  /// field still runs, which turns around with its velocity, until the close
-  /// button shows. The search circle takes no tap until the morph back has
-  /// settled, as UIKit's. The bar lays itself out over the screen's bottom: in
-  /// a `GlassTabScaffold` it does by itself.
-  ///
-  /// It minimizes and carries a [bottomAccessory] as a bar without one does:
-  /// minimized, the search circle shrinks to the minimized bar's size at the
-  /// trailing end, mirroring the bar's circle, and the accessory stands between
-  /// the two, 14 points from each; a search opened from there leaves the bar's
-  /// circle in place. While the search is open the scroll does not minimize the
-  /// bar, and the accessory stands 8 points above the tab circle, from its
-  /// leading edge to as far inside the group's trailing end, where the keyboard
-  /// covers it.
-  ///
-  /// Fitted to iPhone 16 Pro frames: the springs and delays of the morph and of
-  /// the focus (search tab bar passport, "Spec"). Measured on the iOS 27.2
-  /// simulator: the search of a bar with an accessory (search tab bar passport,
-  /// "Search with bottomAccessory, landscape, and iPad").
-  final GlassSearchController? searchController,
-
-  /// The action of a glass circle 62 points across at the trailing side, 44
-  /// beside a wide bar, or null for none.
-  ///
-  /// It stands where a search tab's circle does: the bar at the leading
-  /// side and the circle at the trailing one, 8 points apart at the least,
-  /// both 21 points from the sides and the bottom in a `GlassTabScaffold`
-  /// or a `GlassFloatingTabBar`. The bar and the circle are one
-  /// glass group. The circle is a glass button: Space and Enter press it,
-  /// and it shows the focus ring and the hover on its glass. A bar with an
-  /// action does not minimize, and has no [searchController] or
-  /// [bottomAccessory]. Not measured: UIKit has no such circle, so its
-  /// glyph's size and color are a tab's.
+  /// The bar stands at the leading side and the circle at the trailing one,
+  /// 8 points apart at the least, both 21 points from the sides and the
+  /// bottom in a `GlassTabScaffold` or a `GlassFloatingTabBar`; beside a wide
+  /// bar ([metricsOf]) the circle is 44 points across, 8 after the bar, the
+  /// two one group at most 640 wide at the middle. A bar with a trailing
+  /// minimizes and carries a [bottomAccessory] as a bar without one does:
+  /// minimized, the circle shrinks to the minimized bar's size at the
+  /// trailing end, mirroring the bar's circle, and the accessory stands
+  /// between the two, 14 points from each. A prominent tab
+  /// ([GlassTabDestination.prominent]) takes the same place, so a bar has
+  /// one or the other.
   ///
   /// Measured: the circle's place and size, a search tab's (search tab bar
-  /// passport, "Spec").
-  final GlassTabBarAction? action,
-
-  /// Builds a custom trailing circle beside the bar, sharing the same
-  /// `GlassGroup`, minimize shrink (62 to 48 pt), and inline accessory layout
-  /// as a prominent tab or action circle.
-  final GlassTabBarTrailingBuilder? trailingBuilder,
+  /// passport, "Spec"), and the accessory between the two (search tab bar
+  /// passport, "Search with bottomAccessory, landscape, and iPad").
+  final GlassTabBarTrailing? trailing,
   super.key,
 }) extends StatelessWidget {
   /// Creates a tab bar showing [selectedIndex] selected.
-  this
-    : assert(
-        action == null || (searchController == null && trailingBuilder == null),
-        'A tab bar with an action has no search tab or trailingBuilder.',
-      ),
-      assert(
-        trailingBuilder == null || searchController == null,
-        'A tab bar with a trailingBuilder has no search tab.',
-      );
+  this;
 
   /// Where the bottom accessory around [context] stands.
   static GlassTabAccessoryPlacement accessoryPlacementOf(
@@ -626,14 +600,11 @@ class const GlassTabBar({
       _defaults(context, metrics),
     );
     final prominent = destinations.indexWhere((tab) => tab.prominent);
+    final trailing = this.trailing;
     assert(
       destinations.where((tab) => tab.prominent).length <= 1 &&
-          (prominent < 0 ||
-              (action == null &&
-                  searchController == null &&
-                  trailingBuilder == null)),
-      'One prominent tab at most, in a bar without a search tab, action, or '
-      'trailingBuilder.',
+          (prominent < 0 || trailing == null),
+      'One prominent tab at most, in a bar without a trailing.',
     );
     final onDestination = onDestinationSelected;
     // The bar shows the tabs but a prominent one, which its circle shows.
@@ -710,29 +681,33 @@ class const GlassTabBar({
               ),
         );
     final accessory = bottomAccessory;
-    final search = searchController;
+    final search = switch (trailing) {
+      GlassTabBarSearch(:final controller) => controller,
+      _ => null,
+    };
     final alone =
         search == null && !minimizeBehavior.minimizes && accessory == null;
-    final trailing = trailingBuilder;
     Widget? circleFor(ValueListenable<double> minimized) => switch (trailing) {
-      final builder? => Builder(
+      GlassTabBarCustomTrailing(:final builder) => Builder(
         builder: (context) => builder(
           context,
           GlassTabBarTrailingDetails(minimized: minimized, metrics: metrics),
         ),
       ),
-      null => switch (action) {
-        final action? => _ActionCircle(action: action, metrics: metrics),
-        null when prominent >= 0 => _ProminentCircle(
-          destination: destinations[prominent],
-          selected: selectedIndex == prominent,
-          metrics: metrics,
-          onPressed: onDestination == null
-              ? null
-              : () => onDestination(prominent),
-        ),
-        null => null,
-      },
+      final GlassTabBarAction action => _ActionCircle(
+        action: action,
+        metrics: metrics,
+      ),
+      GlassTabBarSearch() => null,
+      null when prominent >= 0 => _ProminentCircle(
+        destination: destinations[prominent],
+        selected: selectedIndex == prominent,
+        metrics: metrics,
+        onPressed: onDestination == null
+            ? null
+            : () => onDestination(prominent),
+      ),
+      null => null,
     };
     if (alone) {
       final circle = circleFor(_alwaysZero);
@@ -750,7 +725,7 @@ class const GlassTabBar({
       accessory: accessory,
       accessoryBuilder: accessoryBuilder,
       search: search,
-      circleBuilder: trailing != null || action != null || prominent >= 0
+      circleBuilder: search == null && (trailing != null || prominent >= 0)
           ? circleFor
           : null,
       metrics: metrics,
