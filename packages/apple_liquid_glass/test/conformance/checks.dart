@@ -1,5 +1,5 @@
 import 'dart:typed_data';
-import 'dart:ui' show Tristate;
+import 'dart:ui' show CheckedState, Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -35,12 +35,13 @@ const List<Check> checks = [
   Check('semantics-role', _all, _role),
   Check('semantics-disabled', _disables, _disabled),
   Check('semantics-actions', _acts, _actions),
-  Check('tap-target', _all, _tapTarget),
+  Check('tap-target', _takesInput, _tapTarget),
+  Check('display-no-input', _display, _displayNoInput),
   Check('focus-disabled', _disables, _focusDisabled),
   Check('disabled-input', _disables, _disabledInput),
   Check('unbounded', _inline, _unbounded),
-  Check('tab-stops', _inline, _tabStops),
-  Check('focus-indicator', _inline, _focusIndicator),
+  Check('tab-stops', _inlineInput, _tabStops),
+  Check('focus-indicator', _inlineInput, _focusIndicator),
   Check('key-activate', _keyActivates, _keyActivate),
   Check('key-remap', _keyRemaps, _keyRemap),
   Check('key-arrows', _steps, _keyArrows),
@@ -50,8 +51,8 @@ const List<Check> checks = [
   Check('key-escape', _presents, _keyEscape),
   Check('key-remap-dismiss', _presents, _keyRemapDismiss),
   Check('key-context-menu', _contextMenu, _keyContextMenu),
-  Check('mouse-cursor', _inline, _cursor),
-  Check('mouse-hover', _inline, _hover),
+  Check('mouse-cursor', _inlineInput, _cursor),
+  Check('mouse-hover', _inlineInput, _hover),
   Check('mouse-secondary-click', _contextMenu, _secondaryClick),
   Check('mouse-wheel', _values, _wheel),
   Check('haptics-gesture-only', _acts, _hapticsGestureOnly),
@@ -73,11 +74,21 @@ bool _all(Entry e) => true;
 
 bool _inline(Entry e) => e.kind != Kind.overlay;
 
+bool _takesInput(Entry e) => e.kind != Kind.display;
+
+bool _inlineInput(Entry e) => _inline(e) && _takesInput(e);
+
+bool _display(Entry e) => e.kind == Kind.display;
+
 bool _ownLook(Entry e) => e.look == Look.own;
 
-bool _disables(Entry e) => e.canDisable && e.kind != Kind.overlay;
+bool _disables(Entry e) =>
+    e.canDisable && e.kind != Kind.overlay && e.kind != Kind.display;
 
-bool _acts(Entry e) => e.kind != Kind.overlay && e.kind != Kind.textInput;
+bool _acts(Entry e) =>
+    e.kind != Kind.overlay &&
+    e.kind != Kind.textInput &&
+    e.kind != Kind.display;
 
 bool _keyActivates(Entry e) =>
     (e.activates || e.kind == Kind.value) && !e.contextMenu;
@@ -234,6 +245,7 @@ Future<void> _rtlTextScale(WidgetTester tester, Entry entry) async {
 }
 
 Future<void> _label(WidgetTester tester, Entry entry) async {
+  if (entry.kind == Kind.display) return _displayLabel(tester, entry);
   final probe = await pumpEntry(tester, entry);
   if (entry.presents) await present(tester, entry, probe);
   await _guideline(tester, labeledTapTargetGuideline);
@@ -246,6 +258,49 @@ Future<void> _label(WidgetTester tester, Entry entry) async {
         'an adjustable node valued "${data.value}" has no semantic label',
       );
     }
+  }
+}
+
+// A display announces what it shows, and a decorative one nothing.
+Future<void> _displayLabel(WidgetTester tester, Entry entry) async {
+  await pumpEntry(tester, entry);
+  final said = [
+    for (final node in subjectNodes(tester)) ...[
+      node.getSemanticsData().label,
+      node.getSemanticsData().value,
+    ],
+  ].where((text) => text.isNotEmpty);
+  final announces = entry.announces;
+  if (announces == null) {
+    if (said.isNotEmpty) {
+      throw TestFailure('a decorative display announces "${said.first}"');
+    }
+  } else if (!said.any((text) => text.contains(announces))) {
+    throw TestFailure('nothing announces "$announces"');
+  }
+}
+
+// A display takes no input: Tab passes it by, and a tap or a long press on
+// it focuses nothing and plays no haptic or sound.
+Future<void> _displayNoInput(WidgetTester tester, Entry entry) async {
+  final log = FeedbackLog(tester);
+  try {
+    await pumpEntry(tester, entry);
+    final stops = await tabStops(tester);
+    if (stops.isNotEmpty) {
+      throw TestFailure('Tab reaches ${stops.length} parts of a display');
+    }
+    final aim = _aim(tester, entry);
+    await tester.tapAt(aim);
+    await settle(tester, 30);
+    await hold(tester, aim);
+    await settle(tester, 30);
+    if (log.count > 0) throw TestFailure('a touch plays feedback on a display');
+    if (isInside(FocusManager.instance.primaryFocus?.context, subject)) {
+      throw TestFailure('a touch focuses a display');
+    }
+  } finally {
+    log.dispose();
   }
 }
 
@@ -338,6 +393,27 @@ Future<void> _role(WidgetTester tester, Entry entry) async {
     throw TestFailure('"$header" is not announced as a header');
   }
   switch (entry.kind) {
+    case Kind.display:
+      const inputs = [
+        SemanticsAction.tap,
+        SemanticsAction.longPress,
+        SemanticsAction.increase,
+        SemanticsAction.decrease,
+      ];
+      for (final d in data) {
+        final f = d.flagsCollection;
+        final action = inputs.where(d.hasAction).firstOrNull;
+        if (action != null) {
+          throw TestFailure('"${d.label}" offers ${action.name} on a display');
+        }
+        if (f.isButton ||
+            f.isTextField ||
+            f.isSlider ||
+            f.isToggled != Tristate.none ||
+            f.isChecked != CheckedState.none) {
+          throw TestFailure('"${d.label}" is announced as a control');
+        }
+      }
     case Kind.pressable || Kind.opener:
       if (entry.contextMenu) {
         if (!data.any((d) => d.hasAction(SemanticsAction.longPress))) {
@@ -679,7 +755,7 @@ Future<void> _actions(WidgetTester tester, Entry entry) async {
           '${ids.length} custom actions ran ${probe.events} handlers',
         );
       }
-    case Kind.textInput || Kind.overlay:
+    case Kind.textInput || Kind.overlay || Kind.display:
       break;
   }
 }

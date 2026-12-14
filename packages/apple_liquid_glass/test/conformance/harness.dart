@@ -49,6 +49,9 @@ enum Kind() {
 
   /// Adds actions to a child, as swipe actions do.
   actions,
+
+  /// Shows something and takes no input: an activity indicator, a badge.
+  display,
 }
 
 /// Records what a subject did, so a check can compare two ways of doing it.
@@ -87,6 +90,10 @@ final class const Entry(
 
   /// The height the checks lay the subject out in, likewise.
   final double? height,
+
+  /// The text a display announces, in a label or a value of its nodes;
+  /// null for a display that announces nothing, as a decorative glyph.
+  final String? announces,
 
   /// The axes along which the subject needs its parent to bound it, by
   /// contract, each with the reason, as Flutter's `TextField` needs a

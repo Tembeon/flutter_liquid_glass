@@ -1566,6 +1566,73 @@ final List<Entry> registry = [
       ),
     ),
   ),
+  Entry(
+    'GlassActivityIndicator',
+    covers: const ['GlassActivityIndicator'],
+    kind: Kind.display,
+    announces: 'Loading',
+    build: (probe, {required enabled}) => const GlassActivityIndicator(),
+  ),
+  Entry(
+    'GlassProgressView',
+    covers: const ['GlassProgressView'],
+    kind: Kind.display,
+    announces: '50%',
+    width: 300,
+    bounded: const {
+      Axis.horizontal:
+          'a bar spans the width it is given, as UIProgressView does',
+    },
+    build: (probe, {required enabled}) => const GlassProgressView(value: 0.5),
+  ),
+  Entry(
+    'GlassBadge',
+    covers: const ['GlassBadge'],
+    exempt: const {
+      'contrast-light': Exemption(
+        '"3": expected contrast ratio of at least 4.5 but found 3.57 '
+        'for a font size of 12.0',
+        because: _badgeContrast,
+      ),
+    },
+    kind: Kind.display,
+    announces: '3',
+    build: (probe, {required enabled}) => const GlassBadge.count(3),
+  ),
+  Entry(
+    'GlassBadge.text',
+    covers: const [],
+    exempt: const {
+      'contrast-light': Exemption(
+        '"New": expected contrast ratio of at least 4.5 but found 3.57 '
+        'for a font size of 12.0',
+        because: _badgeContrast,
+      ),
+    },
+    kind: Kind.display,
+    announces: 'New',
+    build: (probe, {required enabled}) => const GlassBadge.text('New'),
+  ),
+  Entry(
+    'GlassSearchIcon',
+    covers: const ['GlassSearchIcon'],
+    kind: Kind.display,
+    build: (probe, {required enabled}) => const GlassSearchIcon(),
+  ),
+  Entry(
+    'GlassCloseIcon',
+    covers: const ['GlassCloseIcon'],
+    kind: Kind.display,
+    build: (probe, {required enabled}) => const GlassCloseIcon(),
+  ),
+  Entry(
+    'GlassToast',
+    covers: const ['GlassToast'],
+    kind: Kind.display,
+    announces: 'Saved',
+    build: (probe, {required enabled}) =>
+        const GlassToast(title: Text('Saved')),
+  ),
   ...references,
 ];
 
@@ -1605,9 +1672,6 @@ const Map<String, String> nonInteractive = {
   'RenderGlassScrollIndicator':
       'render object backing GlassScrollIndicator; '
       'not a standalone interactive control',
-  'GlassActivityIndicator':
-      'spokes that turn while a task runs; activity_indicator_test holds '
-      'its sizes, its stop and its reading',
   'GlassActivityIndicatorSpokes':
       "a part of an activity indicator's look, drawn from its details; it"
       " "
@@ -1620,7 +1684,6 @@ const Map<String, String> nonInteractive = {
       'holds that a hidden child takes no touch and is not read',
   'GlassBackChevron':
       "a bar item's icon; the GlassBarButton around it takes the input",
-  'GlassBadge': 'a label drawn on another control; announces its text only',
   'GlassBarCustomItem':
       'a bar entry holding custom content, which takes its own input',
   'GlassBarEntry': 'the sealed base of GlassBarItem and GlassBarSpacer',
@@ -1766,14 +1829,9 @@ const Map<String, String> nonInteractive = {
   'GlassSafeAreaBar':
       "lays out an app's bar at an edge of the content; the bar and the "
       'content take the input; safe_area_bar_test holds its order',
-  'GlassCloseIcon':
-      'the cross of a search close button; it draws and takes no input',
   'GlassPlatformScope':
       'reads what the operating system decides about the window for its '
       'subtree',
-  'GlassProgressView':
-      'a bar that shows how far a task has come; progress_view_test holds '
-      'its sizes, its motion and its reading',
   'GlassProgressBar':
       "a part of a progress view's look, drawn from its details; it takes"
       " "
@@ -1786,8 +1844,6 @@ const Map<String, String> nonInteractive = {
   'GlassSliverListSection': 'the sliver form of GlassListSection',
   'GlassSearchFieldHost':
       'tells the search fields below the bar that hosts them',
-  'GlassSearchIcon':
-      'the magnifier of a search field; it draws and takes no input',
   'GlassSliverRefreshControl':
       'a sliver its scroll view pulls; refresh_control_test holds the pull, '
       'the refresh and the end',
@@ -1842,9 +1898,6 @@ const Map<String, String> nonInteractive = {
   'SwitchMotion': 'the switch law; a control runs it',
   'GlassFloatingTabBar':
       'places a GlassTabBar over its body; the tab bar is an entry',
-  'GlassToast':
-      'the look of a toast; its action is a button, and toast_test holds '
-      'its swipe and its dismissal',
   'GlassToastAction':
       "marks a toast's action, the app's own widget, so the toast stays "
       'while a screen reader navigates; toast_test holds it',
@@ -1939,6 +1992,11 @@ const _searchTabBounds = {
       "the bar with a search tab centres its group in the room the "
       "scaffold gives it above the bottom inset",
 };
+
+const _badgeContrast =
+    'iOS 27 colours: a badge is white 12 pt medium text on systemRed, '
+    '(255, 56, 60) in light (bars passport, badge), which is this ratio on '
+    'iOS too';
 
 const _tabs = [
   GlassTabDestination(

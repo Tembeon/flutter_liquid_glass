@@ -54,6 +54,7 @@ void main() {
 bool _takesPointerFocus(Entry e) =>
     e.kind != Kind.overlay &&
     e.kind != Kind.textInput &&
+    e.kind != Kind.display &&
     e.id != 'GlassSearchField.clear' &&
     !(e.id.startsWith('GlassSplitView.') && e.kind == Kind.pressable) &&
     !e.id.startsWith('reference.');

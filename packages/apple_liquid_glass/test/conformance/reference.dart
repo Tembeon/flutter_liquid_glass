@@ -89,6 +89,25 @@ final List<Entry> references = [
     ),
   ),
   Entry(
+    'reference.good.display',
+    covers: const [],
+    kind: Kind.display,
+    announces: '3',
+    build: (probe, {required enabled}) => const _GoodBadge(),
+  ),
+  Entry(
+    'reference.bad.display',
+    covers: const [],
+    fails: const {
+      'display-no-input': 'Tab reaches 1 parts of a display',
+      'semantics-label': 'nothing announces "3"',
+      'semantics-role': '"" offers tap on a display',
+    },
+    kind: Kind.display,
+    announces: '3',
+    build: (probe, {required enabled}) => const _BadBadge(),
+  ),
+  Entry(
     'reference.bad.button',
     covers: const [],
     fails: const {
@@ -824,6 +843,53 @@ class _GridState() extends State<_Grid> {
           child: Center(
             child: ExcludeSemantics(
               child: Text('$n', style: TextStyle(fontSize: 17, color: ink)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class const _GoodBadge() extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: '3',
+    child: ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: 24,
+        child: Center(
+          child: Text(
+            '3',
+            style: TextStyle(fontSize: 17, color: _ink(context)),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+// A badge that answers a tap: it takes focus, plays a haptic and offers a
+// tap, and announces nothing.
+class const _BadBadge() extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    void tap() => MotionHaptic.selection.play(context);
+    return Focus(
+      child: Semantics(
+        onTap: tap,
+        child: GestureDetector(
+          excludeFromSemantics: true,
+          onTap: tap,
+          child: const ExcludeSemantics(
+            child: SizedBox.square(
+              dimension: 24,
+              child: Center(
+                child: Text(
+                  '3',
+                  style: TextStyle(fontSize: 17, color: Color(0xFF000000)),
+                ),
+              ),
             ),
           ),
         ),
