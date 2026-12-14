@@ -203,10 +203,7 @@ class const _SidebarButton({
     builder: (context, details) => Center(child: details.label),
     child: IconTheme.merge(
       data: IconThemeData(
-        color: GlassDynamicColor.resolve(
-          look.foregroundColor?.resolve(const {}) ?? GlassTabBar.unselected,
-          context,
-        ),
+        color: StateColors(context, const {})(look.foregroundColor),
         size: _Regular.glyphSize,
       ),
       child: const GlassSidebarGlyph(),

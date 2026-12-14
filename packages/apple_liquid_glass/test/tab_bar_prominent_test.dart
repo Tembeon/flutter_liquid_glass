@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -202,6 +203,142 @@ void main() {
     expect(picks, [2, 3]);
     expect(_lens(tester), 1);
   });
+  testWidgets('a disabled prominent tab draws as an enabled one and takes '
+      "no tap; its badge stands 2 below the circle's top and 7 inside its "
+      "glyph's trailing edge and reads as the circle's value", (tester) async {
+    final picks = <int>[];
+    Widget bar({required bool enabled}) => GlassTabBar(
+      destinations: [
+        for (final (i, name) in ['One', 'Two', 'Add'].indexed)
+          GlassTabDestination(
+            icon: SizedBox.square(key: Key('glyph $i'), dimension: 24),
+            label: Text(name),
+            prominent: i == 2,
+            enabled: i != 2 || enabled,
+            badge: i == 2 ? const GlassBadge.count(3) : null,
+          ),
+      ],
+      selectedIndex: 0,
+      onDestinationSelected: picks.add,
+    );
+    final glyph = find.descendant(
+      of: find.byType(RawGlassButton),
+      matching: find.byKey(const Key('glyph 2')),
+    );
+    await tester.pumpWidget(_app(bar(enabled: true)));
+    await tester.pump();
+    final enabledColor = IconTheme.of(tester.element(glyph)).color;
+
+    await tester.pumpWidget(_app(bar(enabled: false)));
+    await tester.pump();
+    expect(IconTheme.of(tester.element(glyph)).color, enabledColor);
+    await tester.tap(find.byType(RawGlassButton));
+    await tester.pump();
+    expect(picks, isEmpty);
+
+    final circle = tester.getRect(find.byType(RawGlassButton));
+    final badge = tester.getRect(find.byType(GlassBadge));
+    expect(badge.top, moreOrLessEquals(circle.top + 2));
+    expect(
+      badge.left,
+      moreOrLessEquals(tester.getRect(glyph).right - 7),
+    );
+    expect(
+      tester.getSemantics(find.byType(RawGlassButton)),
+      matchesSemantics(
+        label: 'Add',
+        value: '3',
+        isButton: true,
+        hasSelectedState: true,
+        hasEnabledState: true,
+      ),
+    );
+
+    await tester.pumpWidget(
+      _app(
+        GlassTabBar(
+          destinations: [
+            for (final (i, name) in ['One', 'Two', 'Add'].indexed)
+              GlassTabDestination(
+                icon: SizedBox.square(key: Key('glyph $i'), dimension: 24),
+                label: Text(name),
+                prominent: i == 2,
+              ),
+          ],
+          selectedIndex: 2,
+          onDestinationSelected: picks.add,
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(
+      tester.getSemantics(find.byType(RawGlassButton)),
+      matchesSemantics(
+        label: 'Add',
+        isButton: true,
+        hasSelectedState: true,
+        isSelected: true,
+        hasEnabledState: true,
+        isEnabled: true,
+        isFocusable: true,
+        hasTapAction: true,
+        hasFocusAction: true,
+      ),
+    );
+  });
+
+  testWidgets('Tab reaches the circle after the bar, which selects on '
+      'Return; with the circle selected, Tab back enters the bar at the tab '
+      'focused last', (tester) async {
+    final picks = <int>[];
+    await tester.pumpWidget(
+      Shortcuts(
+        shortcuts: WidgetsApp.defaultShortcuts,
+        child: Actions(
+          actions: WidgetsApp.defaultActions,
+          child: FocusScope(autofocus: true, child: _app(_Bar(picks))),
+        ),
+      ),
+    );
+    await tester.pump();
+    bool on<T extends Widget>() =>
+        FocusManager.instance.primaryFocus?.context
+            ?.findAncestorWidgetOfExactType<T>() !=
+        null;
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(on<RawGlassSelector>(), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pump();
+    expect(picks, [1], reason: 'a tab bar selects as focus moves');
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(on<RawGlassSelector>(), isFalse);
+    expect(
+      FocusManager.instance.primaryFocus?.context
+          ?.findAncestorWidgetOfExactType<RawGlassButton>(),
+      isNotNull,
+      reason: 'the circle is its own stop',
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(_frame);
+    }
+    expect(picks, [1, 2]);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+    expect(on<RawGlassSelector>(), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(_frame);
+    }
+    expect(picks, [1, 2, 1], reason: 'the tab focused last, not the first');
+  });
+
   testWidgets('under a bottom accessory two tabs span the 290 point bar '
       'beside the prominent circle (iOS 27.2 simulator)', (tester) async {
     await tester.pumpWidget(

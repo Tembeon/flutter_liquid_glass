@@ -13,6 +13,7 @@ import 'package:apple_liquid_glass/src/widgets/controls/badge.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_glyphs.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
@@ -357,6 +358,13 @@ class const _LayoutScope({
   @override
   bool updateShouldNotify(_LayoutScope oldWidget) => layout != oldWidget.layout;
 }
+
+// What the scaffold's own chrome on a regular width (its glass and the
+// sidebar button) draws with when the app sets nothing: the tab bar's
+// unselected glyph color and no tint.
+const _barDefaults = GlassTabBarStyle(
+  foregroundColor: WidgetStatePropertyAll(GlassTabBar.unselected),
+);
 
 class _GlassTabScaffoldState()
     extends State<GlassTabScaffold>
@@ -1141,11 +1149,7 @@ class _GlassTabScaffoldState()
         margin: margin,
         opaque: panel == GlassTabSidebarPanel.flush && beside,
         quiet: quiet,
-        look: GlassTheme.resolveStyle(
-          context,
-          widget.style,
-          const GlassTabBarStyle(),
-        ),
+        look: GlassTheme.resolveStyle(context, widget.style, _barDefaults),
         semanticLabel: widget.semanticLabel,
         accessory: widget.bottomAccessory,
         action: widget.action,

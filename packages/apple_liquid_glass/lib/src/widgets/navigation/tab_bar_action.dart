@@ -293,36 +293,100 @@ class const _ProminentCircle({
   required final GlassTabBarMetrics metrics,
   required final VoidCallback? onPressed,
 }) extends StatelessWidget {
+  // A disabled tab draws as an enabled one, as UIKit draws a disabled
+  // item (tab bar passport, "Disabled item"): only its taps stop.
   @override
-  Widget build(BuildContext context) => Semantics(
-    selected: selected,
-    child: RawGlassButton(
-      onPressed: destination.enabled ? onPressed : null,
-      semanticLabel:
-          destination.semanticLabel ?? glassLabelTextOf(destination.label),
-      builder: (context, details) => GlassSurface.live(
-        role: GlassRole.bar,
-        frame: details.body,
-        states: details.statesListenable,
-        child: details.label,
-      ),
-      child: Builder(
-        builder: (context) => IconTheme.merge(
-          data: IconThemeData(
-            size: metrics.glyphSize,
-            color: !destination.enabled
-                ? GlassTheme.colorsOf(context).tertiaryLabel
-                : selected
-                ? GlassTheme.tintOf(context)
-                : GlassTheme.colorsOf(context).label,
+  Widget build(BuildContext context) {
+    final badge = destination.badge;
+    return MergeSemantics(
+      child: Semantics(
+        selected: selected,
+        value: switch (badge) {
+          final GlassBadge badge => badge.semanticsValue(context),
+          _ => null,
+        },
+        child: RawGlassButton(
+          onPressed: destination.enabled ? onPressed : null,
+          semanticLabel:
+              destination.semanticLabel ?? glassLabelTextOf(destination.label),
+          builder: (context, details) => GlassSurface.live(
+            role: GlassRole.bar,
+            frame: details.body,
+            states: details.statesListenable,
+            child: details.label,
           ),
-          child: Center(
-            child: selected
-                ? destination.selectedIcon ?? destination.icon
-                : destination.icon,
+          child: Builder(
+            builder: (context) => IconTheme.merge(
+              data: IconThemeData(
+                size: metrics.glyphSize,
+                color: selected
+                    ? GlassTheme.tintOf(context)
+                    : GlassTheme.colorsOf(context).label,
+              ),
+              child: CustomMultiChildLayout(
+                delegate: _CircleBadgeLayout(
+                  metrics: metrics,
+                  rtl: Directionality.of(context) == TextDirection.rtl,
+                ),
+                children: [
+                  LayoutId(
+                    id: _CirclePart.glyph,
+                    child: selected
+                        ? destination.selectedIcon ?? destination.icon
+                        : destination.icon,
+                  ),
+                  if (badge != null)
+                    LayoutId(
+                      id: _CirclePart.badge,
+                      child: ExcludeSemantics(child: badge),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
-    ),
-  );
+    );
+  }
+}
+
+enum _CirclePart() {
+  glyph,
+  badge,
+}
+
+/// The prominent circle's glyph in its middle and the destination's badge
+/// where UIKit puts the minimized circle's: its top
+/// [GlassTabBarMetrics.circleBadgeDrop] below the circle's top, its leading
+/// edge [GlassTabBarMetrics.circleBadgeInset] inside the glyph's trailing
+/// edge.
+///
+/// Not measured on the prominent circle, which takes the minimized
+/// circle's place (tab bar passport, "Hiding, tabs, prominence and
+/// badges, from UIKit").
+class _CircleBadgeLayout({
+  required final GlassTabBarMetrics metrics,
+  required final bool rtl,
+}) extends MultiChildLayoutDelegate {
+  @override
+  void performLayout(Size size) {
+    final glyph = layoutChild(_CirclePart.glyph, BoxConstraints.loose(size));
+    final at = Alignment.center.alongOffset(size - glyph as Offset);
+    positionChild(_CirclePart.glyph, at);
+    if (!hasChild(_CirclePart.badge)) return;
+    final badge = layoutChild(_CirclePart.badge, const BoxConstraints());
+    positionChild(
+      _CirclePart.badge,
+      Offset(
+        rtl
+            ? at.dx + metrics.circleBadgeInset - badge.width
+            : at.dx + glyph.width - metrics.circleBadgeInset,
+        metrics.circleBadgeDrop,
+      ),
+    );
+  }
+
+  @override
+  bool shouldRelayout(_CircleBadgeLayout oldDelegate) =>
+      rtl != oldDelegate.rtl || metrics != oldDelegate.metrics;
 }
