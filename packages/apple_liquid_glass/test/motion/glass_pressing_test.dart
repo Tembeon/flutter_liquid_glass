@@ -3,7 +3,6 @@ import 'dart:ui';
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/glass_press.dart';
-import 'package:apple_liquid_glass/src/motions/tab_minimize.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
@@ -106,27 +105,5 @@ void main() {
     lift.retarget(0.3, 1, spring: spring);
     press.advance(0.4);
     expect(press.scale, moreOrLessEquals(lift.valueAt(0.4), epsilon: 1e-12));
-  });
-
-  test('the minimized tab bar circle lifts on its own law, and not under '
-      'Reduce Motion', () {
-    for (final reduce in [false, true]) {
-      final motion = TabBarMinimizeMotion();
-      motion.traits = MotionTraits(reduceMotion: reduce);
-      motion.advance(0);
-      motion.setMinimized(0, minimized: true);
-      motion.advance(2);
-      motion.settle();
-      motion.pressDown(2, 50);
-      motion.advance(2 + TabBarMinimizeTuning.pressLag / 2);
-      expect(motion.press, 0);
-      motion.advance(2.4);
-      if (reduce) {
-        expect(motion.press, 0);
-      } else {
-        expect(motion.press, greaterThan(0.9));
-      }
-      motion.pressCancel(2.4);
-    }
   });
 }

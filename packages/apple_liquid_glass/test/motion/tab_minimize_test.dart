@@ -316,6 +316,20 @@ void main() {
       expect(motion.minimized, isFalse);
     });
 
+    test('under Reduce Motion a finger on the circle lifts nothing', () {
+      final motion = TabBarMinimizeMotion();
+      motion.traits = const MotionTraits(reduceMotion: true);
+      motion.advance(0);
+      motion.setMinimized(0, minimized: true);
+      motion.advance(2);
+      motion.settle();
+      motion.pressDown(2, 50);
+      motion.advance(2 + TabBarMinimizeTuning.pressLag / 2);
+      expect(motion.press, 0);
+      motion.advance(2.4);
+      expect(motion.press, 0);
+    });
+
     test(
       '4 points along the bar expand it at once and hand the finger over',
       () {
