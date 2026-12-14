@@ -36,6 +36,7 @@ dependencies:
   objective_c: ^9.6.4
 
 dev_dependencies:
+  alchemist: ^0.15.0
   api_listing:
     path: ../../tool/api_listing
   apple_liquid_glass_test: ^1.0.0-dev.1
