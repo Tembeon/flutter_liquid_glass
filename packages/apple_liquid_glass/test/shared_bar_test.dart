@@ -397,6 +397,47 @@ void main() {
     expect(result, 'done');
   });
 
+  testWidgets('a page pushed while the page below goes back takes the back '
+      'button that was leaving, in one place, named after the page below', (
+    tester,
+  ) async {
+    await _phone(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(_app(navigator, _page('Home')));
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => _page('First')),
+      ),
+    );
+    await _settle(tester);
+    navigator.currentState!.pop();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => _page('Second')),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(_frame);
+    expect(tester.takeException(), isNull);
+    await _settle(tester);
+    expect(find.text('First'), findsNothing);
+    expect(find.text('Second'), findsOneWidget);
+    final back = find.bySemanticsLabel('Home');
+    expect(back, findsOneWidget);
+    expect(
+      globalRect(tester, tester.getSemantics(back)).left,
+      closeTo(16, 0.01),
+    );
+    expect(
+      _barBodies(tester),
+      [1.0],
+      reason: 'one glass body, as a push from rest leaves the bar',
+    );
+    expect(_barUnions(tester), [const Rect.fromLTRB(16, 62, 60, 106)]);
+  });
+
   testWidgets('a page without a bar slides the whole bar a width aside with '
       'it, out on its push and in on its pop; a page with one over it brings '
       'its bar in from the other side', (tester) async {
