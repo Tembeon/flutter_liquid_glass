@@ -82,7 +82,7 @@ void runVisibilityFrameTests(TestWidgetsFlutterBinding testBinding) {
                               left: 105,
                               top: 40,
                               child: shape(
-                                change.keepsAtlas
+                                change == _Change.visibility
                                     ? first
                                     : const GlassAppearance(
                                         colorModel: GlassColorModel.direct(
@@ -95,7 +95,7 @@ void runVisibilityFrameTests(TestWidgetsFlutterBinding testBinding) {
                           ],
                         );
                         return LiquidGlassVisibility(
-                          visibility: change.keepsAtlas ? value : 1,
+                          visibility: change == _Change.visibility ? value : 1,
                           child: grouped
                               ? LiquidGlassBlendGroup(child: children)
                               : children,
