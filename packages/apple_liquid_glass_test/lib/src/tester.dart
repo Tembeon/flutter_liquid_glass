@@ -20,7 +20,8 @@ const Duration glassPumpStep = Duration(milliseconds: 16);
 /// Its actions end in [settleMotion], so they wait on the motion of the
 /// binding's clock ([MotionClock.instance], which the pumps run); a tree
 /// on a `ManualMotionClock` moves only as `MotionClockTester.runMotionClock`
-/// runs it.
+/// runs it. On a screen that moves forever, such as one with an activity
+/// indicator, nothing rests, and they fail.
 extension GlassTester on WidgetTester {
   /// Pumps frames of [step] until nothing has asked for a frame and every
   /// motion value on the binding's clock has rested
@@ -38,9 +39,11 @@ extension GlassTester on WidgetTester {
   /// that waits up to `kDoubleTapTimeout` to tell itself from a double tap.
   /// A longer stay, such as a toast's, is not waited out.
   ///
-  /// It fails past [timeout], as a motion that never rests is a bug, and
-  /// when motion that has not rested runs on a `ManualMotionClock`, which
-  /// its pumps never move: after the first frame for [MotionClock.instance],
+  /// It fails past [timeout], as a motion that never rests is a bug; a
+  /// screen that moves forever on purpose, as an activity indicator does,
+  /// is stepped through with [pumpMotionFrames] instead. It also fails when
+  /// motion that has not rested runs on a `ManualMotionClock`, which its
+  /// pumps never move: after the first frame for [MotionClock.instance],
   /// after the quiet stretch for the clock of a `MotionClockScope`. Unlike
   /// `pumpAndSettle`, whose 100 ms steps a spring crosses in large jumps, it
   /// steps by real frames.

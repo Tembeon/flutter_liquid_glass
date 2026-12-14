@@ -228,7 +228,6 @@ extension GlassContainerProbing on WidgetTester {
   }
 }
 
-// The container whose island [island] is: the nearest one above it.
 Element? _containerOf(Element island) {
   Element? container;
   island.visitAncestorElements((ancestor) {
@@ -239,8 +238,6 @@ Element? _containerOf(Element island) {
   return container;
 }
 
-// [local] in the box of what [element] builds, or that box where it is
-// null, in global coordinates through every transform above it.
 Rect _onScreen(Element element, Rect? local) {
   final box = element.findRenderObject()! as RenderBox;
   return MatrixUtils.transformRect(
