@@ -58,9 +58,13 @@ bool use24HourFormatAt(BuildContext context, bool? given) =>
 /// accent on a disc of the accent at 12 percent, in light and dark; a day
 /// outside [minimumDate] and [maximumDate], or one [selectableDayPredicate]
 /// refuses, draws its number in quaternaryLabel with no disc, as UIKit draws a
-/// day it cannot select. Texts come from [GlassLocalizations]. The calendar
-/// follows the text scale up to [maxTextScale], except the day numbers, which
-/// keep their size. It works with any renderer.
+/// day it cannot select. Texts come from [GlassLocalizations]. Below the
+/// accessibility text sizes the calendar follows the text scale up to 1.2,
+/// except the day numbers, which keep their size. At the accessibility sizes
+/// it draws its accessibility layout ([RawGlassDatePicker]) with its text at
+/// the first accessibility size, [maxTextScale], the day numbers too: the
+/// title 28 points, the weekdays one letter of 23, the days 31 on discs 44
+/// across, as UIKit draws its calendar at AX3. It works with any renderer.
 ///
 /// Focused from the keyboard, the title, an arrow or a day draws Flutter's
 /// Cupertino focus ring inside it, and a mouse over one washes it as a
@@ -74,7 +78,9 @@ bool use24HourFormatAt(BuildContext context, bool? given) =>
 /// Fidelity. From UIKit's code: the 0.25 s of the title's chevron (date picker
 /// passport, "Spec - month and year wheels"), today's disc of the accent at 12
 /// percent and the look of a day that cannot be picked (calendar passport,
-/// "Decorations, multi-date selection and unselectable days").
+/// "Decorations, multi-date selection and unselectable days"). Measured on
+/// the iOS 27.2 simulator at AX3: the text sizes and the disc there (calendar
+/// passport, "Geometry").
 ///
 /// See also:
 ///
@@ -146,30 +152,43 @@ class const GlassDatePicker({
   /// Creates a calendar with [value] picked.
   this;
 
-  /// The largest text scale the fixed-size calendar follows.
+  /// The largest text scale the fixed-size calendar follows: body text's
+  /// size at the first accessibility size, 28 points. At AX3 UIKit draws the
+  /// calendar's text at that step's sizes (calendar passport, "Geometry").
   ///
-  /// Source not recorded.
-  static const double maxTextScale = 1.2;
+  /// Below the accessibility sizes the calendar follows the text scale up to
+  /// 1.2 (source not recorded).
+  static const double maxTextScale = 28 / 17;
+
+  static const double _standardTextScale = 1.2;
 
   @override
   Widget build(BuildContext context) {
     final look = GlassDatePickerStyleInternal.resolve(context, style);
+    final accessible = GlassTextScale.of(context).isAccessibilitySize;
+    final cap = accessible ? maxTextScale : _standardTextScale;
     final text = GlassTextScale.of(
       context,
-      max: maxTextScale,
+      max: cap,
       role: GlassDatePickerStyleInternal.labelRole,
     );
     final heading = GlassTextScale.of(
       context,
-      max: maxTextScale,
+      max: cap,
       role: GlassDatePickerStyleInternal.titleRole,
     );
     final weekdays = GlassTextScale.of(
       context,
-      max: maxTextScale,
+      max: cap,
       role: GlassDatePickerStyleInternal.weekdayRole,
     );
-    final days = GlassTextScale.fixed(context);
+    final days = accessible
+        ? GlassTextScale.of(
+            context,
+            max: cap,
+            role: GlassDatePickerStyleInternal.dayRole,
+          )
+        : GlassTextScale.fixed(context);
     final title = heading.resolve(look.titleTextStyle!);
     final weekday = weekdays.resolve(look.weekdayTextStyle!);
     final highlights = look.highlightsAt(context);
