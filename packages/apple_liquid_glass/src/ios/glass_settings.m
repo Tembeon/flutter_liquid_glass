@@ -7,9 +7,9 @@
 // The Liquid Glass slider of iOS 27 (Settings, Appearance): UIKit exports its
 // getter and change notification without declaring them, so they are looked
 // up at run time and missing before iOS 27 or once UIKit drops them. The
-// getter returns the slider as a number, 0.5 while it was never moved. Only an
-// app that opts in through hook/build.dart's user define names them in its
-// binary; the others read no slider.
+// getter returns the slider as a number, 0.5 while it was never moved. An app
+// that opts out through hook/build.dart's user define leaves the names out of
+// its binary and reads no slider.
 #if GLASS_LIQUID_GLASS_SLIDER
 typedef id (*GlassTintAmountGetter)(void);
 

@@ -88,18 +88,19 @@ final class const GlassTraits({
   /// from 0 (Clear) to 1 (Tinted): the liquid renderer's glass takes its
   /// wash and blur from it (`LiquidGlassThemeData.sliderPosition`).
   ///
-  /// iOS tells the slider only through symbols UIKit does not declare, so an
-  /// app reads it only once its own pubspec opts in:
+  /// iOS tells the slider only through symbols UIKit does not declare. An app
+  /// that would rather not name them in its binary, as App Review may ask,
+  /// opts out in its own pubspec:
   ///
   /// ```yaml
   /// hooks:
   ///   user_defines:
   ///     apple_liquid_glass:
-  ///       liquid_glass_slider: true
+  ///       liquid_glass_slider: false
   /// ```
   ///
-  /// Without it, it stays 0 and [GlassPlatformSettings.glassSliderPosition]
-  /// is null.
+  /// It then stays 0 and [GlassPlatformSettings.glassSliderPosition] is
+  /// null.
   final double glassSliderPosition = 0,
 
   /// Whether the system prefers that the app scale back resource-intensive

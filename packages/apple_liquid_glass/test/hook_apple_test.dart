@@ -3,8 +3,8 @@
 // than the app's oldest OS without @available, would first fail an app's
 // build. This test runs the hook for an iPhone, the iOS simulator and a Mac
 // at Flutter's oldest OS versions, and holds the Liquid Glass slider read to
-// the app's opt-in: the names src/ios/glass_settings.m looks up for it ship
-// only in an app whose pubspec sets the hook's user define.
+// the app's choice: the names src/ios/glass_settings.m looks up for it ship
+// unless the app's pubspec sets the hook's user define to false.
 //
 // Needs Xcode's iOS SDK, and skips without it.
 @TestOn('mac-os')
@@ -104,25 +104,6 @@ List<String> _sliderNames() {
   ];
 }
 
-/// The user defines the example app's pubspec gives this package.
-Map<String, Object?> _exampleDefines() {
-  final pubspec = File('example/pubspec.yaml').readAsStringSync();
-  final block = RegExp(
-    r'^hooks:\n  user_defines:\n    apple_liquid_glass:\n((?:      .+\n)+)',
-    multiLine: true,
-  ).firstMatch(pubspec);
-  expect(
-    block,
-    isNotNull,
-    reason: 'example/pubspec.yaml sets no user defines for this package',
-  );
-  return {
-    for (final line in LineSplitter.split(block![1]!))
-      if (RegExp(r'^\s+(\w+): (.+)$').firstMatch(line) case final define?)
-        define[1]!: jsonDecode(define[2]!),
-  };
-}
-
 void main() {
   group(
     "the hook compiles src/ at Flutter's oldest OS versions, where an API "
@@ -147,8 +128,8 @@ void main() {
   );
 
   test(
-    'the names the Liquid Glass slider read looks up ship only in an app '
-    'whose pubspec opts in, as the example does',
+    'the names the Liquid Glass slider read looks up ship in every app but '
+    'one whose pubspec opts out',
     () async {
       final names = _sliderNames();
       expect(
@@ -156,23 +137,26 @@ void main() {
         hasLength(2),
         reason: 'the slider block looks up its getter and its notification',
       );
-      final defines = _exampleDefines();
-      final optedIn = latin1.decode(
-        (await _build(OS.iOS, sdk: IOSSdk.iPhoneOS, defines: defines)).bytes,
-      );
       final plain = latin1.decode(
         (await _build(OS.iOS, sdk: IOSSdk.iPhoneOS)).bytes,
       );
+      final optedOut = latin1.decode(
+        (await _build(
+          OS.iOS,
+          sdk: IOSSdk.iPhoneOS,
+          defines: {'liquid_glass_slider': false},
+        )).bytes,
+      );
       for (final name in names) {
         expect(
-          optedIn.contains(name),
+          plain.contains(name),
           isTrue,
-          reason: 'the opted-in library lacks $name',
+          reason: 'a library built without user defines lacks $name',
         );
         expect(
-          plain.contains(name),
+          optedOut.contains(name),
           isFalse,
-          reason: 'a library built without the opt-in names $name',
+          reason: 'the opted-out library names $name',
         );
       }
     },

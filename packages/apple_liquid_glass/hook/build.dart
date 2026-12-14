@@ -11,8 +11,8 @@ const _windowsLibraries = ['user32.dll', 'advapi32.dll'];
 
 /// The root app's user define that builds the read of iOS 27's Liquid Glass
 /// slider into the library (src/ios/glass_settings.m), which looks up
-/// symbols UIKit does not declare: off unless the app's pubspec sets it to
-/// true under `hooks: user_defines: apple_liquid_glass:`.
+/// symbols UIKit does not declare: on unless the app's pubspec sets it to
+/// false under `hooks: user_defines: apple_liquid_glass:`.
 const _sliderDefine = 'liquid_glass_slider';
 
 void main(List<String> args) async {
@@ -37,7 +37,7 @@ void main(List<String> args) async {
       _ => null,
     };
     if (platform == null) return;
-    final slider = input.userDefines[_sliderDefine] ?? false;
+    final slider = input.userDefines[_sliderDefine] ?? true;
     if (slider is! bool) {
       throw FormatException(
         'hooks.user_defines.${input.packageName}.$_sliderDefine must be '

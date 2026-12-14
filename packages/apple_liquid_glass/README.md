@@ -697,7 +697,8 @@ What the widgets do today:
 - Reduce Transparency: Flutter does not report it. `GlassScope` reads it on
   iOS, macOS and Windows through FFI, along with Show Borders on iOS and
   macOS and, on iOS, Prefer Cross-Fade Transitions, the Liquid Glass slider
-  (where the app's pubspec opts in, see `GlassTraits.glassSliderPosition`)
+  (unless the app's pubspec opts out, see `GlassTraits.glassSliderPosition`
+  and the known issues below)
   and, from iOS 27, whether the system prefers that apps reduce their
   resource usage. Elsewhere, or to
   override it, pass it in with `GlassTraitsOverride(data:
@@ -727,6 +728,28 @@ The package installs the renderer's composer, so glass draws from copies of
 what lies under it instead of reading the backdrop. An app that wants every
 glass to read its backdrop calls `installLiquidGlassComposer(readsCopies:
 false)` from `package:liquid_glass_renderer/composer.dart` before `runApp`.
+
+## Known issues
+
+- The Liquid Glass slider (Settings, Appearance) is read through symbols
+  UIKit exports without declaring them, so they are in every iOS build of
+  the app. App Review has not rejected them so far, but it may. To leave
+  them out, opt out in the app's pubspec; the slider then reads as 0:
+
+  ```yaml
+  hooks:
+    user_defines:
+      apple_liquid_glass:
+        liquid_glass_slider: false
+  ```
+- On Flutter 3.47, a glass container in a baseline row under an intrinsic
+  height asserts in debug builds: Flutter's proxy boxes fall back to an
+  asserting dry baseline there. Flutter 3.48 fixed it
+  ([flutter/flutter#189723](https://github.com/flutter/flutter/issues/189723)).
+- On Flutter 3.47, `flutter_test` checks for running animations right after
+  a test's body, before its `addTearDown` callbacks run. A test there lets go
+  of the motions it started inside its body; from 3.50 the check runs after
+  the tear-downs.
 
 ## Example
 
