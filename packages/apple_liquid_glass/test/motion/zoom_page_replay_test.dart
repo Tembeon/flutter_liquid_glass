@@ -9,14 +9,8 @@ import 'package:flutter/physics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fixtures.dart';
+import 'support/seen_at.dart';
 import 'support/trace.dart';
-
-extension on ZoomPageMotion {
-  ZoomPageMotion seenAt(double t) {
-    advance(t);
-    return this;
-  }
-}
 
 ZoomPageMotion _opened(
   double t,

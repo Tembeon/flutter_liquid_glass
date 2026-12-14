@@ -18,14 +18,14 @@ class _Tap(final double down, final double up, final List<TraceFrame> frames) {}
 List<_Tap> _taps(Trace trace, String control) {
   final downs = [
     for (final touch in trace.touches)
-      if (touch.phase == 0) touch,
+      if (touch.phase == TraceTouch.began) touch,
   ];
   final taps = <_Tap>[];
   for (var i = 0; i < downs.length; i++) {
     final start = downs[i].t;
     final end = i + 1 < downs.length ? downs[i + 1].t : double.infinity;
     final up = trace.touches.firstWhere(
-      (t) => t.t >= start && t.phase == 3,
+      (t) => t.t >= start && t.phase == TraceTouch.ended,
       orElse: () => downs[i],
     );
     final frames = [

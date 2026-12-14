@@ -107,7 +107,7 @@ class _Replay() {
       final end = math.min(t1, t0 + 0.8);
       final window = [
         for (final r in samples)
-          if (r.d('t') > t0 && r.d('t') < end) r,
+          if (r.t > t0 && r.t < end) r,
       ];
       final swelling = {
         for (final r in window)
@@ -115,13 +115,13 @@ class _Replay() {
       };
       final seen = <(Object?, double, double)>{};
       for (final r in window) {
-        motion.advance(r.d('t'));
+        motion.advance(r.t);
         if (r['cls'] == 'shape') {
           _element(motion, r);
         } else if (swelling.contains(r['lid'])) {
           if (!seen.add((r['lid'], r.d('sx'), r.d('a')))) continue;
           final home = [...layout, ..._previous(changes, k, initial)];
-          _group(motion, r, home, r.d('t') - t0);
+          _group(motion, r, home, r.t - t0);
         }
       }
     }
@@ -230,8 +230,8 @@ void main() {
     ).rows;
     final changes = [
       for (final r in rows)
-        if (r['k'] == 'evt' && (r['e'] == 'push' || r['e'] == 'pop'))
-          (r.d('t'), _navPage(r['to']! as int)),
+        if (r.kind == 'evt' && (r['e'] == 'push' || r['e'] == 'pop'))
+          (r.t, _navPage(r['to']! as int)),
     ];
 
     test('capsules morph within their side, groups come and go in place', () {
@@ -282,8 +282,8 @@ void main() {
       ).rows;
       final changes = [
         for (final r in rows)
-          if (r['k'] == 'evt' && r['e'] == 'setToolbarItems')
-            (r.d('t'), _toolbar(r['set']! as String)),
+          if (r.kind == 'evt' && r['e'] == 'setToolbarItems')
+            (r.t, _toolbar(r['set']! as String)),
       ];
       final replay = _Replay();
       replay.run(rows, changes, _toolbar('A'), 'tool');

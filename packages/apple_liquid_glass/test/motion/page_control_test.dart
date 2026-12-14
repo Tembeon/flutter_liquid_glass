@@ -32,7 +32,7 @@ void main() {
       final indicators = <int, List<TraceRow>>{};
       final fill = <TraceRow>[];
       for (final r in rows) {
-        if (r['k'] != 'V') continue;
+        if (r.kind != 'V') continue;
         if (r['cls'] == 'pageIndicator') {
           (indicators[r['id']! as int] ??= []).add(r);
         } else {
@@ -58,7 +58,7 @@ void main() {
           final i = ids.indexOf(id);
           final m = started();
           for (final r in indicators[id]!) {
-            final t = r.d('t') + 1 / 60;
+            final t = r.t + 1 / 60;
             if (t < start - 0.1) continue;
             m.advance(t);
             e.add(m.width(i) - r.d('w'));
@@ -67,7 +67,7 @@ void main() {
         final f = started();
         final fade = <double>[];
         for (final r in fill) {
-          final t = r.d('t') + 1 / 60;
+          final t = r.t + 1 / 60;
           if (t < start - 0.1) continue;
           f.advance(t);
           fade.add(f.fillOpacity(0) - r.d('a'));
@@ -77,7 +77,7 @@ void main() {
 
       ({double widths, double fade})? best;
       for (var lag = -0.08; lag <= 0.02; lag += 0.002) {
-        final s = score(leave.d('t') + lag);
+        final s = score(leave.t + lag);
         if (best == null || s.widths < best.widths) best = s;
       }
       expect(best!.widths, lessThan(0.25));
@@ -118,28 +118,28 @@ void main() {
 
         final recorded = [
           for (final r in rows)
-            if (r['k'] == 'evt' && r['e'] == 'valueChanged') r['v']! as int,
+            if (r.kind == 'evt' && r['e'] == 'valueChanged') r['v']! as int,
         ];
         final events = [
           for (final r in rows)
-            if (r['k'] == 'touch' ||
-                (r['k'] == 'V' && r['cls'] == 'UIVisualEffectView'))
+            if (r.kind == 'touch' ||
+                (r.kind == 'V' && r['cls'] == 'UIVisualEffectView'))
               r,
         ];
         final errors = <double>[];
         for (final r in events) {
-          final t = r.d('t');
-          if (r['k'] == 'touch') {
+          final t = r.t;
+          if (r.kind == 'touch') {
             final x = r.d('x') - firstDot + 9.67 / 2;
             switch (r['phase']) {
-              case 0:
+              case TraceTouch.began:
                 motion.pointerDown(t, x);
-              case 3:
+              case TraceTouch.ended:
                 motion.pointerUp(t, x);
               default:
                 motion.pointerMove(t, x);
             }
-          } else if (t > events.first.d('t') + 1) {
+          } else if (t > events.first.t + 1) {
             final shown = t + shift;
             motion.advance(shown);
             errors.add(motion.platter - r.d('a'));

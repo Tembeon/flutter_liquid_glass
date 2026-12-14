@@ -11,18 +11,18 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fixtures.dart';
 import 'support/onset.dart';
+import 'support/seen_at.dart';
 import 'support/trace.dart';
-
-extension on SearchMotion {
-  SearchMotion seenAt(double t) {
-    advance(t);
-    return this;
-  }
-}
 
 GlassPress _lift(Size size) => GlassPress.search(size: size);
 
 const _dir = 'test/fixtures/ios27/search';
+
+/// The stamps of the lifts in [trace].
+List<double> _ups(Trace trace) => [
+  for (final touch in trace.touches)
+    if (touch.phase == TraceTouch.ended) touch.t,
+];
 
 /// The probe screen: the iOS 27 simulator's iPhone 18 Pro Max, 440 x 956
 /// points, keyboard 347 points tall.
@@ -146,7 +146,7 @@ void main() {
         // at the best lag of up to four frames.
         final glass = [
           for (final r in rows)
-            if (r['k'] == 'V' && r['cls'] == 'glassItem') r,
+            if (r.kind == 'V' && r['cls'] == 'glassItem') r,
         ];
         final field = [
           for (final r in glass)
@@ -154,7 +154,7 @@ void main() {
         ];
         final close = [
           for (final r in glass)
-            if (r.d('bw') == 48 && r.d('t') > focusCall) r,
+            if (r.d('bw') == 48 && r.t > focusCall) r,
         ];
         List<double> fieldErrors(
           SearchMotion motion,
@@ -162,9 +162,9 @@ void main() {
           double to,
         ) => [
           for (final r in field)
-            if (r.d('t') > from && r.d('t') < to)
+            if (r.t > from && r.t < to)
               ...() {
-                final t = r.d('t') + frame;
+                final t = r.t + frame;
                 final p = motion.seenAt(t).progress;
                 final model = Rect.lerp(rest.field, focused.field, p)!;
                 final seen = _rect(r);
@@ -194,9 +194,9 @@ void main() {
           final lagging = focusAt(focusFit);
           return [
             for (final r in close)
-              if (r.d('t') < cancelCall && r.d('ea') > 0)
+              if (r.t < cancelCall && r.d('ea') > 0)
                 ...() {
-                  final t = r.d('t') + frame;
+                  final t = r.t + frame;
                   final p = motion.seenAt(t).progress;
                   final lagged = lagging.seenAt(t - lagFrames * frame).progress;
                   final model = Rect.lerp(rest.close, focused.close, lagged)!;
@@ -251,11 +251,11 @@ void main() {
       );
       final glass = [
         for (final r in rows)
-          if (r['k'] == 'V' && r['cls'] == 'glassItem' && r.d('bw') == 48) r,
+          if (r.kind == 'V' && r['cls'] == 'glassItem' && r.d('bw') == 48) r,
       ];
       final fieldRows = [
         for (final r in rows)
-          if (r['k'] == 'V' && r['cls'] == 'glassItem' && r.d('bw') > 200) r,
+          if (r.kind == 'V' && r['cls'] == 'glassItem' && r.d('bw') > 200) r,
       ];
       final itemsFocused = _bar(
         width: _w,
@@ -269,11 +269,11 @@ void main() {
         m.focus(call);
         return [
           for (final r in fieldRows)
-            if (r.d('t') > focusCall && r.d('t') < cancelCall)
+            if (r.t > focusCall && r.t < cancelCall)
               Rect.lerp(
                     items.field,
                     itemsFocused.field,
-                    m.seenAt(r.d('t') + _frame).progress,
+                    m.seenAt(r.t + _frame).progress,
                   )!.left -
                   _rect(r).left,
         ];
@@ -285,14 +285,14 @@ void main() {
       leaving.focus(focusFit);
       final firstSeen = <int, double>{};
       for (final r in glass) {
-        if (r.d('t') > focusCall) {
+        if (r.t > focusCall) {
           firstSeen.putIfAbsent(r['id']! as int, () => r.d('ea'));
         }
       }
       final out = <double>[];
       for (final r in glass) {
-        final t = r.d('t') + _frame;
-        if (r.d('t') <= focusCall || r.d('t') >= cancelCall) continue;
+        final t = r.t + _frame;
+        if (r.t <= focusCall || r.t >= cancelCall) continue;
         if ((firstSeen[r['id']! as int] ?? 0) < 0.5) continue;
         final seen = _rect(r);
         final isLead = seen.center.dx < _w / 2;
@@ -313,11 +313,11 @@ void main() {
         m.unfocus(call);
         return [
           for (final r in glass)
-            if (r.d('t') > cancelCall && _rect(r).center.dy > 700)
+            if (r.t > cancelCall && _rect(r).center.dy > 700)
               ...() {
                 final seen = _rect(r);
                 final isLead = seen.center.dx < _w / 2;
-                final p = m.seenAt(r.d('t') + _frame).progress;
+                final p = m.seenAt(r.t + _frame).progress;
                 final from = isLead
                     ? virtual.leading.single
                     : virtual.trailing.single;
@@ -342,16 +342,16 @@ void main() {
       final rows = Trace.load('$_dir/search-hold.jsonl').rows;
       final touches = [
         for (final r in rows)
-          if (r['k'] == 'touch') r,
+          if (r.kind == 'touch') r,
       ];
-      final down = touches.first.d('t');
-      final up = touches.last.d('t');
+      final down = touches.first.t;
+      final up = touches.last.t;
       final field = [
         for (final r in rows)
-          if (r['k'] == 'V' &&
+          if (r.kind == 'V' &&
               r['cls'] == 'glassItem' &&
               r.d('bw') == 384 &&
-              r.d('t') < up)
+              r.t < up)
             r,
       ];
       List<double> errors(double at) {
@@ -359,7 +359,7 @@ void main() {
         press.pointerDown(at, Offset.zero);
         final out = <double>[];
         for (final r in field) {
-          final t = r.d('t') + _frame;
+          final t = r.t + _frame;
           press.advance(t);
           out.add((press.scale - r.d('w') / 384) * 384);
         }
@@ -387,23 +387,21 @@ void main() {
     );
 
     test('a tap focuses once the keyboard rises; the close button ends', () {
-      final rows = Trace.load('$dir/search-tap.jsonl').rows;
-      final ups = [
-        for (final r in rows)
-          if (r['k'] == 'touch' && r['phase'] == 3) r.d('t'),
-      ];
+      final trace = Trace.load('$dir/search-tap.jsonl');
+      final rows = trace.rows;
+      final ups = _ups(trace);
       final keyboardRise = rows
-          .firstWhere((r) => r['cls'] == 'keyboard' && r.d('t') > ups[0])
-          .d('t');
+          .firstWhere((r) => r['cls'] == 'keyboard' && r.t > ups[0])
+          .t;
       final field = [
         for (final r in rows)
           if (r['cls'] == 'glassItem' && r.d('bw') > 200) r,
       ];
       List<double> errors(SearchMotion motion, double from, double to) => [
         for (final r in field)
-          if (r.d('t') > from && r.d('t') < to)
+          if (r.t > from && r.t < to)
             ...() {
-              final p = motion.seenAt(r.d('t')).progress;
+              final p = motion.seenAt(r.t).progress;
               final model = Rect.lerp(rest.field, focused.field, p)!;
               return [model.top - r.d('y') + 24];
             }(),
@@ -445,21 +443,21 @@ void main() {
       final rows = Trace.load('$dir/search-hold.jsonl').rows;
       final touches = [
         for (final r in rows)
-          if (r['k'] == 'touch') r,
+          if (r.kind == 'touch') r,
       ];
-      final down = touches.first.d('t');
-      final up = touches.last.d('t');
+      final down = touches.first.t;
+      final up = touches.last.t;
       final width = rest.field.width;
       final field = [
         for (final r in rows)
-          if (r['cls'] == 'glassItem' && r.d('bw') == width && r.d('t') < up) r,
+          if (r['cls'] == 'glassItem' && r.d('bw') == width && r.t < up) r,
       ];
       List<double> errors(double at) {
         final press = _lift(Size(width, 48));
         press.pointerDown(at, Offset.zero);
         final out = <double>[];
         for (final r in field) {
-          final t = r.d('t');
+          final t = r.t;
           press.advance(t);
           out.add((press.scale - r.d('w') / width) * width);
         }
@@ -477,30 +475,25 @@ void main() {
 
   test('a tab bar search takes the focus mid-morph and falls straight back '
       '(iPhone 16 Pro, screen-recording session)', () {
-    final rows = Trace.load('test/fixtures/ios27-device/search/vid-tab.jsonl')
-        .rows;
-    final ups = [
-      for (final r in rows)
-        if (r['k'] == 'touch' && r['phase'] == 3) r.d('t'),
-    ];
+    final trace = Trace.load('test/fixtures/ios27-device/search/vid-tab.jsonl');
+    final rows = trace.rows;
+    final ups = _ups(trace);
     final field = [
       for (final r in rows)
         if (r['cls'] == 'searchTextField') r,
     ];
     // The field reads its focused place 0.159 s after the lift of the tap
     // on the search circle, long before the morph settles.
-    final present = rows
-        .firstWhere((r) => r['e'] == 'willPresentSearch')
-        .d('t');
+    final present = rows.firstWhere((r) => r['e'] == 'willPresentSearch').t;
     expect(present - ups[0], lessThan(SearchTuning.tabActivationDelay));
     // The close tap: the field falls from above the keyboard straight to
     // its place above the tab circle.
     final close = ups[1];
     const restY = 822.0;
-    final focusedY = field.lastWhere((r) => r.d('t') < close).d('y');
+    final focusedY = field.lastWhere((r) => r.t < close).d('y');
     var last = focusedY;
     for (final r in field) {
-      final t = r.d('t');
+      final t = r.t;
       if (t <= close || t > close + 0.6) continue;
       expect(r.d('y'), greaterThanOrEqualTo(last - 0.5));
       expect(r.d('y'), lessThanOrEqualTo(restY + 0.5));
@@ -512,10 +505,10 @@ void main() {
       motion.unfocus(start, delay: 0);
       return [
         for (final r in field)
-          if (r.d('t') > close && r.d('t') < close + 0.6)
+          if (r.t > close && r.t < close + 0.6)
             ...() {
-              motion.advance(r.d('t'));
-              final p = motion.seenAt(r.d('t')).progress;
+              motion.advance(r.t);
+              final p = motion.seenAt(r.t).progress;
               return [restY + (focusedY - restY) * p - r.d('y')];
             }(),
       ];
@@ -527,22 +520,20 @@ void main() {
   });
 
   test('a tab bar search rises once the keyboard does (iPhone 16 Pro)', () {
-    final rows = Trace.load(
+    final trace = Trace.load(
       'test/fixtures/ios27-device/search/tab-search-focus.jsonl',
-    ).rows;
-    final ups = [
-      for (final r in rows)
-        if (r['k'] == 'touch' && r['phase'] == 3) r.d('t'),
-    ];
+    );
+    final rows = trace.rows;
+    final ups = _ups(trace);
     final keyboardRise = rows
-        .firstWhere((r) => r['cls'] == 'keyboard' && r.d('t') > ups[0])
-        .d('t');
+        .firstWhere((r) => r['cls'] == 'keyboard' && r.t > ups[0])
+        .t;
     final field = [
       for (final r in rows)
         if (r['cls'] == 'field') r,
     ];
     const restY = 822.0;
-    final focusedY = field.lastWhere((r) => r.d('t') < ups[1]).d('y');
+    final focusedY = field.lastWhere((r) => r.t < ups[1]).d('y');
     List<double> errors(double start, {required bool focus}) {
       final motion = SearchMotionInternal.tabFocus();
       if (focus) {
@@ -555,10 +546,10 @@ void main() {
       final to = focus ? ups[1] : ups[1] + 0.6;
       return [
         for (final r in field)
-          if (r.d('t') > from && r.d('t') < to)
+          if (r.t > from && r.t < to)
             ...() {
-              motion.advance(r.d('t'));
-              final p = motion.seenAt(r.d('t')).progress;
+              motion.advance(r.t);
+              final p = motion.seenAt(r.t).progress;
               return [restY + (focusedY - restY) * p - r.d('y')];
             }(),
       ];
@@ -741,7 +732,7 @@ void main() {
         spring.retarget(start, 1);
         final out = <double>[];
         for (final row in rows) {
-          final t = row.d('t');
+          final t = row.t;
           final runs = [
             for (final run in (row['runs']! as List).cast<List<Object?>>())
               if ((run[1]! as num) - (run[0]! as num) <= 3)
@@ -766,7 +757,7 @@ void main() {
         return out;
       }
 
-      final firstT = rows.first.d('t');
+      final firstT = rows.first.t;
       final (_, rms) = bestStart(firstT, 0.4, errors);
       expect(rms, lessThan(3));
     });

@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:apple_liquid_glass/src/motions/glass_press.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/glass_button_replay.dart';
 import 'support/onset.dart';
 import 'support/trace.dart';
 
@@ -49,15 +50,7 @@ _Replay _replay(String file) {
   for (final r in platter) {
     if (r.t < down) continue;
     touches.until(r.t, (touch) {
-      final p = Offset(touch.x, touch.y) - origin;
-      switch (touch.phase) {
-        case TraceTouch.began:
-          m.pointerDown(touch.t, p);
-        case TraceTouch.ended:
-          m.pointerUp(touch.t, p);
-        case _:
-          m.pointerMove(touch.t, p);
-      }
+      feedPress(m, touch.t, touch.phase, Offset(touch.x, touch.y) - origin);
     });
     m.advance(r.t);
     rows++;

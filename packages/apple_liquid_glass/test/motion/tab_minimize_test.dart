@@ -2,19 +2,14 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/tab_minimize.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/seen_at.dart';
+
 /// Drags [away] over [steps] equal moves through the interaction, from 0.
 void _drag(ScrollAway away, double distance, {int steps = 10}) {
   away.last = 0;
   away.beginDrag();
   for (var i = 1; i <= steps; i++) {
     away.scroll(distance * i / steps, min: 0, max: 2000, tracking: true);
-  }
-}
-
-extension on TabBarMinimizeMotion {
-  TabBarMinimizeMotion seenAt(double t) {
-    advance(t);
-    return this;
   }
 }
 

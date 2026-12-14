@@ -12,14 +12,14 @@ import 'support/trace.dart';
 /// committed.
 bool _popped(List<TraceRow> rows) {
   final width = rows.first.d('w');
-  final down = rows.firstWhere((r) => r['k'] == 'touch').d('t');
+  final down = rows.firstWhere((r) => r.kind == 'touch').t;
   final center = width / 2;
   final byLid = <Object?, List<TraceRow>>{};
   for (final r in rows) {
     if (r['cls'] == 'page') byLid.putIfAbsent(r['lid'], () => []).add(r);
   }
   final top = byLid.values.firstWhere((s) {
-    final before = s.where((r) => r.d('t') <= down);
+    final before = s.where((r) => r.t <= down);
     return before.isNotEmpty &&
         (before.last.d('x') - center).abs() < 1 &&
         s.any((r) => r.d('x') > center + 5);
@@ -60,18 +60,18 @@ void main() {
       final width = rows.first.d('w');
       final touches = [
         for (final r in rows)
-          if (r['k'] == 'touch') r,
+          if (r.kind == 'touch') r,
       ];
-      final down = touches.first.d('t');
-      final lift = touches.last.d('t');
+      final down = touches.first.t;
+      final lift = touches.last.t;
       final popped = _popped(rows);
       final motion = BarItemMotion();
       motion.setLayout(0, detail, animated: false);
       double? progress;
       final own = <double>[];
       for (final r in rows) {
-        if (r['k'] != 'B') continue;
-        final t = r.d('t');
+        if (r.kind != 'B') continue;
+        final t = r.t;
         if (r['cls'] == 'page' && r['lid'] == 88) {
           progress = (r.d('x') - width / 2) / width;
           continue;

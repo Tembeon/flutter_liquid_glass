@@ -164,7 +164,7 @@ typedef _Change = (double, List<GlassBarCapsuleLayout>);
     if (skip.contains(k)) continue;
     final window = [
       for (final r in elements)
-        if (r.d('t') > t0 - 0.05 && r.d('t') < t0 + 0.75) r,
+        if (r.t > t0 - 0.05 && r.t < t0 + 0.75) r,
     ];
     final tiny = [
       for (final r in window)
@@ -229,10 +229,10 @@ void main() {
       ).rows;
       final events = [
         for (final r in rows)
-          if (r['k'] == 'evt' && (r['e'] == 'push' || r['e'] == 'pop')) r,
+          if (r.kind == 'evt' && (r['e'] == 'push' || r['e'] == 'pop')) r,
       ];
       final changes = [
-        for (final r in events) (r.d('t'), _navB(r['to']! as int)),
+        for (final r in events) (r.t, _navB(r['to']! as int)),
       ];
       final result = _replay(
         rows,
@@ -258,8 +258,8 @@ void main() {
             .rows;
         final changes = [
           for (final r in rows)
-            if (r['k'] == 'evt' && r['e'] == 'setToolbarItems')
-              (r.d('t'), _toolbarB(r['set']! as String)),
+            if (r.kind == 'evt' && r['e'] == 'setToolbarItems')
+              (r.t, _toolbarB(r['set']! as String)),
         ];
         final result = _replay(
           rows,
@@ -282,8 +282,8 @@ void main() {
           .rows;
       final changes = [
         for (final r in rows)
-          if (r['k'] == 'evt' && (r['e'] == 'push' || r['e'] == 'pop'))
-            (r.d('t'), _listDetail(r['e'] == 'push' ? 'detail' : 'list')),
+          if (r.kind == 'evt' && (r['e'] == 'push' || r['e'] == 'pop'))
+            (r.t, _listDetail(r['e'] == 'push' ? 'detail' : 'list')),
       ];
       final result = _replay(
         rows,
@@ -301,8 +301,8 @@ void main() {
       ).rows;
       final changes = [
         for (final r in rows)
-          if (r['k'] == 'evt' && r['e'] == 'setToolbarItems')
-            (r.d('t'), _toolbarSwap(r['set']! as String)),
+          if (r.kind == 'evt' && r['e'] == 'setToolbarItems')
+            (r.t, _toolbarSwap(r['set']! as String)),
       ];
       final result = _replay(
         rows,

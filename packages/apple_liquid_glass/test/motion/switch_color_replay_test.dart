@@ -4,11 +4,10 @@ import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/src/motions/switch_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/controls.dart';
 import 'support/onset.dart';
 import 'support/switch_lift.dart';
 import 'support/trace.dart';
-
-const _dir = 'test/fixtures/ios27/controls';
 
 /// The knob center x of the off switch in the recorded scene.
 const double _offX = 210;
@@ -43,7 +42,7 @@ List<({double t, double color})> _strip(Trace trace) {
   String file, {
   required bool on,
 }) {
-  final trace = Trace.load('$_dir/$file');
+  final trace = ControlsCapture.simulator.load(file);
   final frames = [
     for (final f in trace.frames)
       if (f.cls == 'lens') f,
@@ -102,7 +101,7 @@ List<({double t, double color})> _strip(Trace trace) {
 /// touches fed at their stamps plus [shift] seconds, as switch_test.dart
 /// replays these drags at their stamps.
 List<double> _drag(String file, [double shift = 0]) {
-  final trace = Trace.load('$_dir/$file');
+  final trace = ControlsCapture.simulator.load(file);
   final motion = SwitchMotion(
     value: false,
     clock: ManualMotionClock(frameRate: 60),

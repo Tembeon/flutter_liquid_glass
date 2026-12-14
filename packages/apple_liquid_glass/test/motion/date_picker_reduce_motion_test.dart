@@ -3,12 +3,7 @@ import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/src/motions/date_picker_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-extension<M extends Motion> on M {
-  M seenAt(double t) {
-    advance(t);
-    return this;
-  }
-}
+import 'support/seen_at.dart';
 
 void main() {
   test('an overlay opened without Reduce Motion still reads open once the '

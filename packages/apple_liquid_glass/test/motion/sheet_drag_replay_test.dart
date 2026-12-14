@@ -42,11 +42,11 @@ final _heights = [
 
 class _Capture(String name, {String dir = _dir, double frame = _frame}) {
   this {
-    for (final r in Trace.load('$dir/$name.jsonl').rows) {
+    final trace = Trace.load('$dir/$name.jsonl');
+    touches = trace.touches;
+    for (final r in trace.rows) {
       final d = r.d;
       switch (r.kind) {
-        case 'touch':
-          touches.add((d('t'), r['phase']! as int, d('y')));
         case 'evt':
           if (r['e'] == 'dismissed') dismissed = true;
         case 'V':
@@ -65,7 +65,7 @@ class _Capture(String name, {String dir = _dir, double frame = _frame}) {
     }
   }
 
-  final List<(double, int, double)> touches = [];
+  late final List<TraceTouch> touches;
   final List<
     ({
       double t,
@@ -90,10 +90,12 @@ class _Capture(String name, {String dir = _dir, double frame = _frame}) {
 ({double rms, double max, int model, int recorded, double stretch, double area})
 _replay(String name, {String dir = _dir, double frame = _frame}) {
   final cap = _Capture(name, dir: dir, frame: frame);
-  final downAt = cap.touches.lastIndexWhere((t) => t.$2 == 0);
+  final downAt = cap.touches.lastIndexWhere(
+    (t) => t.phase == TraceTouch.began,
+  );
   final touches = cap.touches.sublist(downAt);
   final down = touches.first;
-  final before = cap.sheet.lastWhere((r) => r.t <= down.$1);
+  final before = cap.sheet.lastWhere((r) => r.t <= down.t);
   final largeOnly = name.startsWith('l-');
   final heights = largeOnly ? [_heights.last] : _heights;
   final start = largeOnly || before.bh < 800 ? 0 : 1;
@@ -106,8 +108,8 @@ _replay(String name, {String dir = _dir, double frame = _frame}) {
     clock: ManualMotionClock(frameRate: dir == _deviceDir ? 120 : 60),
   );
   motion.present(0);
-  motion.advance(down.$1 - 2);
-  final rect = motion.atTime(down.$1 - 2).visibleRect(_h);
+  motion.advance(down.t - 2);
+  final rect = motion.atTime(down.t - 2).visibleRect(_h);
   if ((rect.top - before.top).abs() > 1) {
     throw StateError('$name rests at ${before.top}, model ${rect.top}');
   }
@@ -118,12 +120,12 @@ _replay(String name, {String dir = _dir, double frame = _frame}) {
   final stretchErrors = <double>[];
   final areaErrors = <double>[];
   void feed(double until) {
-    while (next < touches.length && touches[next].$1 <= until) {
-      final (t, phase, y) = touches[next];
-      if (phase != 3) pan.addPosition(t, Offset(0, y));
-      if (phase == 0) {
+    while (next < touches.length && touches[next].t <= until) {
+      final TraceTouch(:t, :phase, :y) = touches[next];
+      if (phase != TraceTouch.ended) pan.addPosition(t, Offset(0, y));
+      if (phase == TraceTouch.began) {
         motion.press(t);
-      } else if (phase == 3) {
+      } else if (phase == TraceTouch.ended) {
         if (dragging) {
           motion.dragEnd(t, pan.velocity.dy);
         } else {
@@ -134,9 +136,9 @@ _replay(String name, {String dir = _dir, double frame = _frame}) {
             motion.tapGrabber(t);
           }
         }
-      } else if (!dragging && (y - down.$3).abs() > _slop) {
+      } else if (!dragging && (y - down.y).abs() > _slop) {
         dragging = true;
-        motion.dragStart(t, down.$3 + (y > down.$3 ? _slop : -_slop));
+        motion.dragStart(t, down.y + (y > down.y ? _slop : -_slop));
         motion.dragUpdate(t, y);
       } else if (dragging) {
         motion.dragUpdate(t, y);
@@ -146,7 +148,7 @@ _replay(String name, {String dir = _dir, double frame = _frame}) {
   }
 
   for (final row in cap.sheet) {
-    if (row.t < down.$1) continue;
+    if (row.t < down.t) continue;
     feed(row.t);
     motion.advance(row.t);
     final r = motion.atTime(row.t).visibleRect(_h);

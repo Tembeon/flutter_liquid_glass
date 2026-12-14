@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/seen_at.dart';
+
 const _ms = Duration(milliseconds: 1);
 
 /// A momentary control of three segments 100 points wide, whose look keeps
@@ -67,9 +69,10 @@ SelectorMotion _motion() {
   return motion;
 }
 
-(double, double) _at(SelectorMotion motion, double t) {
-  motion.advance(t);
-  return (motion.lensShown, motion.lensScale);
+/// The lens's (shown, scale) [motion] shows at [t].
+(double, double) _lensAt(SelectorMotion motion, double t) {
+  final seen = motion.seenAt(t);
+  return (seen.lensShown, seen.lensScale);
 }
 
 void main() {
@@ -79,18 +82,18 @@ void main() {
     final motion = _motion();
     motion.flash(1, 2);
     expect(motion.lens!.selected, 2);
-    final (alpha0, scale0) = _at(motion, 1);
+    final (alpha0, scale0) = _lensAt(motion, 1);
     expect(alpha0, closeTo(0.02, 0.02));
     expect(scale0, closeTo(0.88, 0.005));
-    final (alpha67, scale67) = _at(motion, 1.067);
+    final (alpha67, scale67) = _lensAt(motion, 1.067);
     expect(alpha67, closeTo(0.64, 0.02));
     expect(scale67, closeTo(0.96, 0.005));
-    final (alpha167, scale167) = _at(motion, 1.167);
+    final (alpha167, scale167) = _lensAt(motion, 1.167);
     expect(alpha167, closeTo(0.99, 0.02));
     expect(scale167, closeTo(1.0, 0.005));
-    expect(_at(motion, 1.199).$1, 1);
-    expect(_at(motion, 1.2).$1, 0);
-    expect(_at(motion, 2.3), (0, 1));
+    expect(_lensAt(motion, 1.199).$1, 1);
+    expect(_lensAt(motion, 1.2).$1, 0);
+    expect(_lensAt(motion, 2.3), (0, 1));
   });
 
   test('a second flash starts over: the first one does not cut it', () {
@@ -98,10 +101,10 @@ void main() {
     motion.flash(1, 0);
     motion.flash(1.1, 1);
     expect(motion.lens!.selected, 1);
-    expect(_at(motion, 1.1).$1, closeTo(0, 0.001));
-    expect(_at(motion, 1.2).$1, closeTo(0.84, 0.01));
-    expect(_at(motion, 1.299).$1, 1);
-    expect(_at(motion, 1.3).$1, 0);
+    expect(_lensAt(motion, 1.1).$1, closeTo(0, 0.001));
+    expect(_lensAt(motion, 1.2).$1, closeTo(0.84, 0.01));
+    expect(_lensAt(motion, 1.299).$1, 1);
+    expect(_lensAt(motion, 1.3).$1, 0);
   });
 
   group('a momentary control', () {

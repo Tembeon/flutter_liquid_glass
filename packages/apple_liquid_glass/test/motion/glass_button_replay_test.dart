@@ -3,18 +3,10 @@ import 'dart:ui';
 import 'package:apple_liquid_glass/src/motions/glass_press.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/controls.dart';
 import 'support/glass_button_replay.dart';
 import 'support/onset.dart';
 import 'support/trace.dart';
-
-const _device = 'test/fixtures/ios27-device/controls';
-const _simulator = 'test/fixtures/ios27/controls';
-
-/// The window-space center x of every control recorded on the device.
-const double _deviceControlX = 201;
-
-/// The window-space center x of every control recorded on the simulator.
-const double _simulatorControlX = 220;
 
 /// The holds of 0.8 s, each the first touch of its recording, on the
 /// device and on the simulator.
@@ -90,7 +82,7 @@ double _tapReleaseLag(
   String file,
   Size size,
 ) {
-  final trace = Trace.load('$_simulator/$file');
+  final trace = ControlsCapture.simulator.load(file);
   final rows = trace.layer('0.0');
   final up = trace.touches.lastWhere((t) => t.phase == TraceTouch.ended).t;
   final center = Offset(size.width / 2, size.height / 2);
@@ -151,12 +143,11 @@ double _tapReleaseLag(
 /// The lean of the 120 x 44 button while a finger drags 150 pixels off
 /// and back, against the model fed the recorded touches.
 ({double lean, double stretch}) _leanReplay({bool device = false}) {
-  final trace = Trace.load(
-    '${device ? _device : _simulator}/button-glass-120x44-drag-off-back.jsonl',
-  );
+  final capture = device ? ControlsCapture.device : ControlsCapture.simulator;
+  final trace = capture.load('button-glass-120x44-drag-off-back.jsonl');
   const size = Size(120, 44);
   final origin = Offset(
-    (device ? _deviceControlX : _simulatorControlX) - 60,
+    capture.controlX - 60,
     400 - 22,
   );
   final m = GlassPress(size: size);
@@ -168,15 +159,7 @@ double _tapReleaseLag(
   for (final f in trace.layer('0.0')) {
     if (f.t < trace.touches.first.t + 0.3 || f.t > up) continue;
     touches.until(f.t, (touch) {
-      final p = Offset(touch.x, touch.y) - origin;
-      switch (touch.phase) {
-        case TraceTouch.began:
-          m.pointerDown(touch.t, p);
-        case TraceTouch.ended:
-          m.pointerUp(touch.t, p);
-        case _:
-          m.pointerMove(touch.t, p);
-      }
+      feedPress(m, touch.t, touch.phase, Offset(touch.x, touch.y) - origin);
     });
     m.advance(f.t);
     lean.add(m.lean.dx - f.tx);
@@ -191,7 +174,7 @@ void main() {
     // The press of every touch but the first of a recording (see the
     // test below) and every release land within UIKit's delivery
     // spread of the model fed the touch at its stamp.
-    final taps = Trace.load('$_device/$_taps');
+    final taps = ControlsCapture.device.load(_taps);
     const size = Size(44, 44);
     final rows = taps.layer('0.0');
     final downs = [
@@ -207,7 +190,7 @@ void main() {
         _tapReleaseLag(rows, size, taps.touches, up),
       for (final (file, size) in _holds)
         () {
-          final trace = Trace.load('$_device/$file');
+          final trace = ControlsCapture.device.load(file);
           final up = trace.touches
               .lastWhere((t) => t.phase == TraceTouch.ended)
               .t;
@@ -229,7 +212,7 @@ void main() {
     // test above checks against the delivery spread. A millisecond moves
     // the return by about 1e-3.
     for (final (file, size) in _holds) {
-      final trace = Trace.load('$_device/$file');
+      final trace = ControlsCapture.device.load(file);
       final rows = trace.layer('0.0');
       final center = size.center(Offset.zero);
       final down = trace.touches
@@ -269,7 +252,7 @@ void main() {
     // spread. The model does not reproduce this one-time cost; the band
     // holds it, so a change either way shows.
     for (final (file, size) in [..._holds, (_taps, const Size(44, 44))]) {
-      final trace = Trace.load('$_device/$file');
+      final trace = ControlsCapture.device.load(file);
       final down = trace.touches
           .firstWhere((t) => t.phase == TraceTouch.began)
           .t;

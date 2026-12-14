@@ -1,17 +1,28 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/date_picker_motion.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fixtures.dart';
 import 'support/onset.dart';
+import 'support/seen_at.dart';
 import 'support/trace.dart';
 
 const _dir = 'test/fixtures/ios27/date_picker';
 const double _frame = 1 / 60;
+
+const _deviceDir = 'test/fixtures/ios27-device/date_picker';
+
+/// The recording [file] of the iPhone 16 Pro.
+Trace _deviceTrace(String file) => Trace.load('$_deviceDir/$file');
+
+/// The stamps of the lifts in [trace].
+List<double> _ups(Trace trace) => [
+  for (final touch in trace.touches)
+    if (touch.phase == TraceTouch.ended) touch.t,
+];
 
 Rect _box(List<Object?> v) {
   final n = v.cast<num>();
@@ -23,38 +34,29 @@ Rect _box(List<Object?> v) {
   );
 }
 
-extension<M extends Motion> on M {
-  M seenAt(double t) {
-    advance(t);
-    return this;
-  }
-}
-
 void main() {
   group('compact date picker replays the simulator', () {
     test('the overlay opens and closes about its anchor', () {
       final rows = Trace.load('$_dir/date-open.jsonl').rows;
       final touches = [
         for (final r in rows)
-          if (r['k'] == 'touch') r,
+          if (r.kind == 'touch') r,
       ];
-      final openUp = touches[1].d('t');
-      final closeUp = touches[3].d('t');
+      final openUp = touches[1].t;
+      final closeUp = touches[3].t;
       // The first frame of the close reads the platter's hidden state for
       // one frame (a presentation-layer artifact); it is skipped.
       final platter = [
         for (final r in rows)
           if (r['cls'] == 'datePickerPlatter' &&
-              !(r.d('t') > closeUp &&
-                  r.d('t') < closeUp + 0.03 &&
-                  r.d('a') == 0))
+              !(r.t > closeUp && r.t < closeUp + 0.03 && r.d('a') == 0))
             r,
       ];
       List<double> errors(DatePickerMotion m, double from, double to) => [
         for (final r in platter)
-          if (r.d('t') >= from && r.d('t') < to)
+          if (r.t >= from && r.t < to)
             ...() {
-              final t = r.d('t') + _frame;
+              final t = r.t + _frame;
               return [
                 m.seenAt(t).scale - r.d('sx'),
                 m.seenAt(t).opacity - r.d('a').clamp(0.0, 1.0),
@@ -85,9 +87,9 @@ void main() {
       m.open(open);
       final anchorErrors = [
         for (final r in platter)
-          if (r.d('t') >= openUp && r.d('t') < closeUp)
+          if (r.t >= openUp && r.t < closeUp)
             ...() {
-              final t = r.d('t') + _frame;
+              final t = r.t + _frame;
               final s = m.seenAt(t).scale;
               final a = placement.anchor;
               final left = a.dx + s * (placement.rect.left - a.dx);
@@ -156,22 +158,22 @@ void main() {
       final rows = Trace.load('$_dir/date-page.jsonl').rows;
       final touches = [
         for (final r in rows)
-          if (r['k'] == 'touch') r,
+          if (r.kind == 'touch') r,
       ];
-      final up = touches.last.d('t');
+      final up = touches.last.t;
       final first = rows.firstWhere(
-        (r) => r['text'] == '15' && r.d('t') > up,
+        (r) => r['text'] == '15' && r.t > up,
       );
       final day = [
         for (final r in rows)
-          if (r['text'] == '15' && r['id'] == first['id'] && r.d('t') > up) r,
+          if (r['text'] == '15' && r['id'] == first['id'] && r.t > up) r,
       ];
       final (_, rms) = bestStart(up - 0.03, 0.08, (start) {
         final m = DatePickerCalendarMotion();
         m.turnPage(start, 1);
         return [
           for (final r in day)
-            (222.33 - 320 * m.seenAt(r.d('t') + _frame).page) - r.d('x'),
+            (222.33 - 320 * m.seenAt(r.t + _frame).page) - r.d('x'),
         ];
       });
       expect(rms, lessThan(2.5));
@@ -181,15 +183,13 @@ void main() {
       final rows = Trace.load('$_dir/date-open.jsonl').rows;
       final touches = [
         for (final r in rows)
-          if (r['k'] == 'touch') r,
+          if (r.kind == 'touch') r,
       ];
-      final down = touches[0].d('t');
-      final up = touches[1].d('t');
+      final down = touches[0].t;
+      final up = touches[1].t;
       final label = [
         for (final r in rows)
-          if (r['cls'] == 'datePickerLabel' &&
-              r.d('t') < down + 0.7 &&
-              r.d('t') >= down)
+          if (r['cls'] == 'datePickerLabel' && r.t < down + 0.7 && r.t >= down)
             r,
       ];
       final (_, rms) = bestStart(down - 0.02, 0.04, (at) {
@@ -197,8 +197,7 @@ void main() {
         m.press(at);
         m.release(at + up - down);
         return [
-          for (final r in label)
-            m.seenAt(r.d('t') + _frame).highlight - r.d('a'),
+          for (final r in label) m.seenAt(r.t + _frame).highlight - r.d('a'),
         ];
       });
       expect(rms, lessThan(0.03));
@@ -206,36 +205,28 @@ void main() {
   });
 
   group('compact date picker replays an iPhone 16 Pro', () {
-    const device = 'test/fixtures/ios27-device/date_picker';
-    List<TraceRow> load(String file) => Trace.load('$device/$file').rows;
-    List<double> ups(List<TraceRow> rows) => [
-      for (final r in rows)
-        if (r['k'] == 'touch' && r['phase'] == 3) r.d('t'),
-    ];
-
     test(
       'the overlay opens 0.14 s after the lift and closes 0.055 s after',
       () {
-        final rows = load('vid-date.jsonl');
+        final trace = _deviceTrace('vid-date.jsonl');
+        final rows = trace.rows;
         final platter = [
           for (final r in rows)
             if (r['cls'] == 'datePickerPlatter') r,
         ];
-        final lifts = ups(rows);
+        final lifts = _ups(trace);
         // The press on the label lifts first and opens the overlay; the tap
         // outside at y 754 closes it.
         final openUp = lifts.first;
-        final closeUp = [
-          for (final r in rows)
-            if (r['k'] == 'touch' && r['phase'] == 3 && r.d('y') > 700)
-              r.d('t'),
-        ].first;
+        final closeUp = trace.touches
+            .firstWhere((t) => t.phase == TraceTouch.ended && t.y > 700)
+            .t;
         final m = DatePickerMotion();
         m.open(openUp);
         final open = <double>[];
         final close = <double>[];
         for (final r in platter) {
-          final t = r.d('t');
+          final t = r.t;
           if (t >= closeUp && m.isOpen) m.close(closeUp);
           // Before the animation's first frame the view reads its final
           // layout, and the close's first frame its hidden one (one row
@@ -263,8 +254,9 @@ void main() {
 
     for (final gap in ['050', '150', '300']) {
       test('a tap outside while it opens turns it around (gap $gap)', () {
-        final rows = load('tm-openclose-$gap.jsonl');
-        final lifts = ups(rows);
+        final trace = _deviceTrace('tm-openclose-$gap.jsonl');
+        final rows = trace.rows;
+        final lifts = _ups(trace);
         // UIKit's open latency varies by a frame from tap to tap (0.131 -
         // 0.146 s here); it is fitted, the close is not.
         List<double> errors(double openAt) {
@@ -272,8 +264,8 @@ void main() {
           m.open(lifts.first, delay: openAt - lifts.first);
           final out = <double>[];
           for (final r in rows) {
-            if (r['k'] != 'V') continue;
-            final t = r.d('t');
+            if (r.kind != 'V') continue;
+            final t = r.t;
             if (t >= lifts.last && m.isOpen) m.close(lifts.last);
             // One row per capture reads the platter's hidden state
             // mid-flight (a presentation-layer artifact).
@@ -294,13 +286,14 @@ void main() {
       });
 
       test('a tap on the label while it closes opens a new one (gap $gap)', () {
-        final rows = load('tm-closeopen-$gap.jsonl');
-        final lifts = ups(rows);
+        final trace = _deviceTrace('tm-closeopen-$gap.jsonl');
+        final rows = trace.rows;
+        final lifts = _ups(trace);
         final closeUp = lifts[1];
         final reopenUp = lifts[lifts.length - 2];
         final ids = <int>[];
         for (final r in rows) {
-          if (r['k'] == 'V' && !ids.contains(r['id'])) ids.add(r['id']! as int);
+          if (r.kind == 'V' && !ids.contains(r['id'])) ids.add(r['id']! as int);
         }
         final old = DatePickerMotion();
         old.open(lifts.first);
@@ -310,8 +303,8 @@ void main() {
         final closing = <double>[];
         final opening = <double>[];
         for (final r in rows) {
-          if (r['k'] != 'V') continue;
-          final t = r.d('t');
+          if (r.kind != 'V') continue;
+          final t = r.t;
           if (t < closeUp + DatePickerTuning.closeDelay || t > reopenUp + 1) {
             continue;
           }
@@ -331,8 +324,9 @@ void main() {
     }
 
     test('the other label turns the overlay on a 0.25 s spring', () {
-      final rows = load('vid-both.jsonl');
-      final lifts = ups(rows);
+      final trace = _deviceTrace('vid-both.jsonl');
+      final rows = trace.rows;
+      final lifts = _ups(trace);
       final up = lifts[1];
       const from = Size(320, 332);
       const to = DatePickerMotion.timeSize;
@@ -347,7 +341,7 @@ void main() {
       final size = <double>[];
       final fade = <double>[];
       for (final r in rows) {
-        final t = r.d('t');
+        final t = r.t;
         if (t < up || t > up + 0.6) continue;
         if (r['cls'] == 'datePickerPlatter') {
           size.add(r.d('w') - (from.width + (to.width - from.width) * p(t)));
@@ -365,9 +359,6 @@ void main() {
   });
 
   group('month and year wheels replay an iPhone 16 Pro', () {
-    const device = 'test/fixtures/ios27-device/date_picker';
-    List<TraceRow> load(String file) => Trace.load('$device/$file').rows;
-
     // The title's chevron image is 10.33 x 14; its frame is the bounding
     // box of the turned image, so the turn is read back from the box.
     double turn(TraceRow r) {
@@ -390,31 +381,31 @@ void main() {
       'mypage',
     ]) {
       test('the grid and the wheels cross-fade as UIKit does ($name)', () {
-        final rows = load('$name.jsonl');
+        final trace = _deviceTrace('$name.jsonl');
+        final rows = trace.rows;
         final titleTaps = [
-          for (final r in rows)
-            if (r['k'] == 'touch' &&
-                r['phase'] == 3 &&
-                r.d('x') < 200 &&
-                (r.d('y') - 341).abs() < 12)
-              r.d('t'),
+          for (final t in trace.touches)
+            if (t.phase == TraceTouch.ended &&
+                t.x < 200 &&
+                (t.y - 341).abs() < 12)
+              t.t,
         ];
-        final closeTap = [
-          for (final r in rows)
-            if (r['k'] == 'touch' &&
-                r['phase'] == 3 &&
-                r.d('y') > 700 &&
-                r.d('t') > titleTaps.first)
-              r.d('t'),
-        ].first;
+        final closeTap = trace.touches
+            .firstWhere(
+              (t) =>
+                  t.phase == TraceTouch.ended &&
+                  t.y > 700 &&
+                  t.t > titleTaps.first,
+            )
+            .t;
         final m = DatePickerCalendarMotion();
         var show = true;
         var next = 0;
         final fade = <double>[];
         final chevron = <double>[];
         for (final r in rows) {
-          if (r['k'] != 'V') continue;
-          final t = r.d('t');
+          if (r.kind != 'V') continue;
+          final t = r.t;
           while (next < titleTaps.length && titleTaps[next] <= t) {
             m.showYearPicker(titleTaps[next], show: show);
             show = !show;
@@ -439,7 +430,7 @@ void main() {
     }
 
     test('the title turns accent at the tap, wheels turn the value', () {
-      final rows = load('mypage.jsonl');
+      final rows = _deviceTrace('mypage.jsonl').rows;
       final titles = [
         for (final r in rows)
           if (r['cls'] == 'title') r,
@@ -449,7 +440,7 @@ void main() {
       expect(titles.first['text'], 'November 2026');
       final changes = [
         for (final r in rows)
-          if (r['k'] == 'evt')
+          if (r.kind == 'evt')
             DateTime.fromMillisecondsSinceEpoch(
               (r.d('v') * 1000).round(),
               isUtc: true,
@@ -457,8 +448,8 @@ void main() {
       ];
       expect(changes, [DateTime.utc(2026, 12, 3, 7, 41)]);
       final clamp = [
-        for (final r in load('my31.jsonl'))
-          if (r['k'] == 'evt')
+        for (final r in _deviceTrace('my31.jsonl').rows)
+          if (r.kind == 'evt')
             DateTime.fromMillisecondsSinceEpoch(
               (r.d('v') * 1000).round(),
               isUtc: true,

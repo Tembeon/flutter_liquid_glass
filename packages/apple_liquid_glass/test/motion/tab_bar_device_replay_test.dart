@@ -404,8 +404,12 @@ List<_Swell> _replaySwell(String file, {required bool alignToSwell}) {
         : tuning.chromeReleaseLag;
     final pressShift = alignToSwell ? onset.press - tuning.chromeLag : 0.0;
     final releaseShift = alignToSwell ? onset.release - releaseLag : 0.0;
-    touches.add(TraceTouch(down.t + pressShift, 0, down.x, down.y));
-    touches.add(TraceTouch(touch.t + releaseShift, 3, touch.x, touch.y));
+    touches.add(
+      TraceTouch(down.t + pressShift, TraceTouch.began, down.x, down.y),
+    );
+    touches.add(
+      TraceTouch(touch.t + releaseShift, TraceTouch.ended, touch.x, touch.y),
+    );
   }
   touches.sort((a, b) => a.t.compareTo(b.t));
 

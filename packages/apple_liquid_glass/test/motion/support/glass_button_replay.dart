@@ -9,6 +9,19 @@ import 'trace.dart';
 /// (0 down, 3 up, others moves) and where it is in the button.
 typedef GlassTouch = ({double t, int phase, Offset at});
 
+/// Feeds [press] a touch of UITouch [phase] stamped [t] at [at] in the
+/// button: a touch-down, a lift, or a move.
+void feedPress(GlassPress press, double t, int phase, Offset at) {
+  switch (phase) {
+    case TraceTouch.began:
+      press.pointerDown(t, at);
+    case TraceTouch.ended:
+      press.pointerUp(t, at);
+    case _:
+      press.pointerMove(t, at);
+  }
+}
+
 /// The lift of a button of [size] pressed at its center at time 0 and
 /// released at [up], [dt] seconds after the touch.
 double _scale(Size size, double dt, {double? up}) {
@@ -50,8 +63,8 @@ double glassReleaseLag(List<TraceFrame> rows, Size size, double up) {
 /// button of [size] fed [touches].
 ///
 /// A frame at which the recording rests on its target is left out: UIKit
-/// snaps a spring that has nearly settled, morph only once what remains
-/// is invisible (`MotionRest`, NEAR).
+/// snaps a spring that has nearly settled, the model only once what
+/// remains is invisible (`MotionRest`, NEAR).
 List<({double t, bool pressed, double error})> glassErrors(
   List<TraceFrame> rows,
   Size size,
@@ -65,16 +78,7 @@ List<({double t, bool pressed, double error})> glassErrors(
   final cursor = StampCursor(touches, (touch) => touch.t);
   for (final f in rows) {
     if (f.t < from.t || f.t > until) continue;
-    cursor.until(f.t, (touch) {
-      switch (touch.phase) {
-        case TraceTouch.began:
-          m.pointerDown(touch.t, touch.at);
-        case TraceTouch.ended:
-          m.pointerUp(touch.t, touch.at);
-        case _:
-          m.pointerMove(touch.t, touch.at);
-      }
-    });
+    cursor.until(f.t, (touch) => feedPress(m, touch.t, touch.phase, touch.at));
     m.advance(f.t);
     final pressed = m.isPressed;
     final target = pressed ? m.liftedScale : 1.0;

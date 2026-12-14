@@ -1,10 +1,14 @@
-/// How the device replays meet UIKit's touch stamps.
+/// The fits the replays read recordings with: when a recorded response
+/// starts after its call or touch ([lensLiftStart], [pressOnsets],
+/// [releaseOnset], [bestStart]), the step responses they fit
+/// ([criticalStep], [springProgress]) and the error measures ([median],
+/// [rms]).
 ///
 /// A touch row's `t` is the touch's own time stamp (UITouch.timestamp,
 /// CLOCK_UPTIME_RAW) and a frame row's `t` is the display link's time
 /// stamp, at which the row shows the presentation state (spec/README.md,
-/// "Clocks"). morph stamps a pointer at that same time stamp
-/// (`MotionClockHost.stamp`), so a replay feeds every touch at its recorded
+/// "Clocks"). Kinesis stamps a pointer at that same time stamp
+/// (`MotionClock.stamp`), so a replay feeds every touch at its recorded
 /// stamp and compares every row at its own: there is no offset to align.
 /// A measured delay is therefore counted from the stamp and holds what
 /// UIKit spends before it starts: delivery (10.2 - 24.8 ms on the iPhone 16
@@ -204,18 +208,17 @@ double rms(Iterable<double> errors) {
   return n == 0 ? double.nan : math.sqrt(sum / n);
 }
 
-/// The start within [window] after [from], in steps of [step], whose
+/// The start within [window] after [from], in steps of a millisecond, whose
 /// [errors] have the least [rms], and that rms: UIKit starts an animation
 /// some time after its call.
 (double, double) bestStart(
   double from,
   double window,
-  List<double> Function(double start) errors, {
-  double step = 0.001,
-}) {
+  List<double> Function(double start) errors,
+) {
   var best = from;
   var bestRms = double.infinity;
-  for (var lag = 0.0; lag <= window; lag += step) {
+  for (var lag = 0.0; lag <= window; lag += 0.001) {
     final e = rms(errors(from + lag));
     if (e < bestRms) {
       bestRms = e;

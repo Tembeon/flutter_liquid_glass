@@ -5,12 +5,10 @@ import 'package:apple_liquid_glass/src/motions/switch_motion.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/controls.dart';
 import 'support/onset.dart';
 import 'support/switch_lift.dart';
 import 'support/trace.dart';
-
-const _dir = 'test/fixtures/ios27/controls';
-const _device = 'test/fixtures/ios27-device/controls';
 
 /// The knob center x of the off switch in the recorded scene.
 const double _offX = 210;
@@ -23,7 +21,7 @@ List<TraceFrame> _knob(Trace trace) => [
 /// Replays a recorded tap and returns rms errors of the knob center and
 /// the knob's lifted width.
 ({double center, double width}) _replayTap(String file, {required bool on}) {
-  final trace = Trace.load('$_dir/$file');
+  final trace = ControlsCapture.simulator.load(file);
   final frames = _knob(trace);
   final down = trace.touches.firstWhere((t) => t.phase == TraceTouch.began);
   final up = trace.touches.firstWhere((t) => t.phase == TraceTouch.ended);
@@ -66,7 +64,7 @@ List<TraceFrame> _knob(Trace trace) => [
 ({bool value, bool recorded, double settled, double drag}) _replayDevice(
   String file,
 ) {
-  final trace = Trace.load('$_device/$file');
+  final trace = ControlsCapture.device.load(file);
   final frames = _knob(trace);
   final states = [
     for (final row in trace.states)
@@ -130,7 +128,7 @@ void main() {
       ('switch-off-drag-there-back.jsonl', false),
       ('switch-off-hold800.jsonl', true),
     ]) {
-      final trace = Trace.load('$_dir/$file');
+      final trace = ControlsCapture.simulator.load(file);
       final motion = SwitchMotion(
         value: false,
         clock: ManualMotionClock(frameRate: 60),
@@ -223,7 +221,9 @@ void main() {
     // its knob trails the finger by about 20 pixels and even retreats
     // while the finger advances, so its touches cannot be replayed. The
     // release rule still holds on the knob it recorded.
-    final trace = Trace.load('$_device/switch-off-drag-there-back.jsonl');
+    final trace = ControlsCapture.device.load(
+      'switch-off-drag-there-back.jsonl',
+    );
     final up = trace.touches.lastWhere((t) => t.phase == TraceTouch.ended).t;
     final frames = [
       for (final f in _knob(trace))

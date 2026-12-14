@@ -7,12 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fixtures.dart';
 import 'support/onset.dart';
+import 'support/seen_at.dart';
 import 'support/trace.dart';
-
-PopoverMotion _at(PopoverMotion motion, double t) {
-  motion.advance(t);
-  return motion;
-}
 
 void main() {
   const simulator = 'test/fixtures/ios27/alert';
@@ -31,14 +27,14 @@ void main() {
             if (r['cls'] == 'popover') r,
         ];
         final first = popover.firstWhere((r) => r.d('sx') < 1);
-        final firstT = first.d('t');
+        final firstT = first.t;
         List<double> presentErrors(double start) {
           final motion = PopoverMotion();
           motion.open(start);
           return [
             for (final r in popover)
-              if (r.d('t') >= firstT && r.d('t') < dismiss)
-                _at(motion, r.d('t') + frame).pose.scale - r.d('sx'),
+              if (r.t >= firstT && r.t < dismiss)
+                motion.seenAt(r.t + frame).pose.scale - r.d('sx'),
           ];
         }
 
@@ -54,8 +50,8 @@ void main() {
           motion.leave(end);
           return [
             for (final r in popover)
-              if (r.d('t') > dismiss + 0.01)
-                _at(motion, r.d('t') + frame).pose.scale - r.d('sx'),
+              if (r.t > dismiss + 0.01)
+                motion.seenAt(r.t + frame).pose.scale - r.d('sx'),
           ];
         }
 
@@ -72,9 +68,9 @@ void main() {
         motion.open(start);
         final yErrors = [
           for (final r in popover)
-            if (r.d('t') >= firstT && r.d('t') < dismiss)
+            if (r.t >= firstT && r.t < dismiss)
               () {
-                final s = _at(motion, r.d('t') + frame).pose.scale;
+                final s = motion.seenAt(r.t + frame).pose.scale;
                 final full = placement.bounds;
                 final anchor = placement.anchor;
                 return anchor.dy + s * (full.center.dy - anchor.dy) - r.d('y');
@@ -88,11 +84,10 @@ void main() {
         leaving.leave(end);
         final aErrors = [
           for (final r in popover)
-            if (r.d('t') >= firstT)
-              _at(
-                    r.d('t') + frame < end ? shown : leaving,
-                    r.d('t') + frame,
-                  ).progress -
+            if (r.t >= firstT)
+              (r.t + frame < end ? shown : leaving)
+                      .seenAt(r.t + frame)
+                      .progress -
                   r.d('a'),
         ];
         expect(rms(aErrors), lessThan(0.01));
@@ -105,10 +100,10 @@ void main() {
     ]) {
       test('a tap outside dismisses on the dismiss spring on $source', () {
         final rows = Trace.load('$dir/$file').rows;
-        final up = rows.lastWhere((r) => r['k'] == 'touch').d('t');
+        final up = rows.lastWhere((r) => r.kind == 'touch').t;
         final popover = [
           for (final r in rows)
-            if (r['cls'] == 'popover' && r.d('t') > up) r,
+            if (r['cls'] == 'popover' && r.t > up) r,
         ];
         List<double> errors(double start) {
           final motion = PopoverMotion();
@@ -116,7 +111,7 @@ void main() {
           motion.leave(start);
           return [
             for (final r in popover)
-              _at(motion, r.d('t') + frame).pose.scale - r.d('sx'),
+              motion.seenAt(r.t + frame).pose.scale - r.d('sx'),
           ];
         }
 
@@ -295,7 +290,7 @@ void main() {
       );
       addTearDown(() => MotionTraits.debugPlatformOverride = null);
       motion.open(0);
-      _at(motion, 0.05);
+      motion.advance(0.05);
       expect(motion.pose.scale, 1);
       expect(motion.opacity, inExclusiveRange(0, 1));
     });
@@ -305,13 +300,13 @@ void main() {
     test('the gesture runs the dismissal by its progress', () {
       final motion = PopoverMotion();
       motion.open(0);
-      _at(motion, 2);
+      motion.advance(2);
       final shownScale = motion.pose.scale;
       motion.backStarted(2);
       motion.backMoved(2, 0);
       expect(motion.opacity, 1);
       motion.backMoved(2.1, 0.4);
-      expect(_at(motion, 2.1).opacity, closeTo(0.6, 1e-9));
+      expect(motion.seenAt(2.1).opacity, closeTo(0.6, 1e-9));
       expect(motion.pose.scale, lessThanOrEqualTo(shownScale));
       expect(motion.presence, isNot(PresenceStatus.leaving));
     });
@@ -319,25 +314,25 @@ void main() {
     test('a commit leaves from the gesture with its velocity', () {
       final motion = PopoverMotion();
       motion.open(0);
-      _at(motion, 2);
+      motion.advance(2);
       motion.backStarted(2);
       motion.backMoved(2.1, 0.4);
       motion.backEnded(2.1, commits: true, velocity: 3);
       expect(motion.leave(2.1), isTrue);
-      final early = _at(motion, 2.12).opacity;
+      final early = motion.seenAt(2.12).opacity;
       expect(early, lessThan(0.6 - 3 * 0.02 * 0.5));
-      expect(_at(motion, 4).presence, PresenceStatus.hidden);
+      expect(motion.seenAt(4).presence, PresenceStatus.hidden);
     });
 
     test('a cancel springs back to shown', () {
       final motion = PopoverMotion();
       motion.open(0);
-      _at(motion, 2);
+      motion.advance(2);
       motion.backStarted(2);
       motion.backMoved(2.1, 0.5);
       motion.backEnded(2.1, commits: false, velocity: -1);
-      expect(_at(motion, 2.15).opacity, greaterThan(0.5));
-      expect(_at(motion, 4).presence, PresenceStatus.shown);
+      expect(motion.seenAt(2.15).opacity, greaterThan(0.5));
+      expect(motion.seenAt(4).presence, PresenceStatus.shown);
       expect(motion.opacity, closeTo(1, 1e-3));
     });
   });

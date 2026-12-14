@@ -5,19 +5,10 @@ import 'package:apple_liquid_glass/src/motions/slider_motion.dart';
 import 'package:apple_liquid_glass/src/motions/small_lens.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/controls.dart';
 import 'support/onset.dart';
 import 'support/slider_feed.dart';
 import 'support/trace.dart';
-
-const _dir = 'test/fixtures/ios27/controls';
-
-/// The window-space center of every control recorded on the simulator.
-const double _controlX = 220;
-
-const _deviceDir = 'test/fixtures/ios27-device/controls';
-
-/// The window-space center of every control recorded on the device.
-const double _deviceControlX = 201;
 
 ({
   SliderMotion motion,
@@ -32,7 +23,8 @@ _slider(
   double value = 0.3,
   bool device = false,
 }) {
-  final trace = Trace.load('${device ? _deviceDir : _dir}/$file');
+  final capture = device ? ControlsCapture.device : ControlsCapture.simulator;
+  final trace = capture.load(file);
   final motion = SliderMotion(
     width: width,
     value: value,
@@ -42,7 +34,7 @@ _slider(
   final lag = device ? deviceDeliveryLag : 0.0;
   return (
     motion: motion,
-    left: (device ? _deviceControlX : _controlX) - width / 2,
+    left: capture.controlX - width / 2,
     trace: trace,
     touches: trace.cursor(lag: lag),
     waits: waitedBegins(trace, width, value, lag),
@@ -76,7 +68,7 @@ _slider(
 /// size, with the lift and landing starts solved from the first moving
 /// frames because the simulator delivers touches 16 to 45 ms late.
 ({double progress, double width, double height}) _liftReplay(String file) {
-  final trace = Trace.load('$_dir/$file');
+  final trace = ControlsCapture.simulator.load(file);
   final frames = trace.track('lens');
   final lifting = frames.indexWhere((f) => f.opt('lpp')! > 0.5);
   final first = frames[lifting];
@@ -221,8 +213,8 @@ SmallLens _lens() => SmallLens(
 /// after that change, with the move it drops.
 ({double glide, double end}) _glideReplay(String file) {
   final width = file.contains('w200') ? 200.0 : 300.0;
-  final trace = Trace.load('test/fixtures/ios27-device/controls/$file');
-  final left = 201 - width / 2;
+  final trace = ControlsCapture.device.load(file);
+  final left = ControlsCapture.device.controlX - width / 2;
   final start = trace.states.firstWhere((row) => row['v'] != null)['v']!;
   final changes = [
     for (final e in trace.events)
@@ -285,7 +277,7 @@ SmallLens _lens() => SmallLens(
 /// value by a frame, and at the ends themselves the stretch rows can lag
 /// the fill's).
 double _fillReplay(String file, double width) {
-  final trace = Trace.load('$_deviceDir/$file');
+  final trace = ControlsCapture.device.load(file);
   final motion = SliderMotion(
     width: width,
     value: 0,
@@ -452,8 +444,8 @@ void main() {
         'slider-ticks5-video-dark.jsonl',
         'slider-ticks5-drag.jsonl',
       ]) {
-        final trace = Trace.load('$_deviceDir/$file');
-        const left = _deviceControlX - 150;
+        final trace = ControlsCapture.device.load(file);
+        final left = ControlsCapture.device.controlX - 150;
         const travel = 300 - 37.0;
         const half = 0.125;
         final off = <double>[];
@@ -474,10 +466,13 @@ void main() {
     });
 
     test('stepped slider ticks sit where the device draws them', () {
-      final trace = Trace.load('$_deviceDir/slider-ticks5-video-dark.jsonl');
+      final trace = ControlsCapture.device.load(
+        'slider-ticks5-video-dark.jsonl',
+      );
       final recorded = <String, double>{
         for (final l in trace.layers)
-          if (l.raw['c'] == 'tick') l.path!: l.x - (_deviceControlX - 150),
+          if (l.raw['c'] == 'tick')
+            l.path!: l.x - (ControlsCapture.device.controlX - 150),
       };
       final ticks = recorded.values.toList();
       ticks.sort();
