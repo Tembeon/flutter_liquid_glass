@@ -1,4 +1,3 @@
-import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -14,7 +13,6 @@ const Map<String, String> known = {};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(MotionClock.debugReset);
 
   for (final entry in registry) {
     if (!_takesPointerFocus(entry)) continue;

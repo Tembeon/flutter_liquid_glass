@@ -25,8 +25,6 @@ Future<void> _turnTwo(WidgetTester tester, Finder wheel) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a wheel at rest on a new month or year reports its first '
       'day, moved into the bounds by month', (tester) async {
     final picked = <DateTime>[];

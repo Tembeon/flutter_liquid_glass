@@ -99,8 +99,6 @@ Matcher _shift(double by) => everyElement(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   // A cell on a floating sheet as iOS 27.2 draws it (gallery host capture:
   // card 95,142,235, pressed 80,127,220): the card is the glass beside it
   // shifted by 0.06 of full white, darker in light and lighter in dark, a

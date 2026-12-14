@@ -68,8 +68,6 @@ GlassPageRoute<Object?> _routeOf(WidgetTester tester, Finder finder) =>
     ModalRoute.of(tester.element(finder))! as GlassPageRoute<Object?>;
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a page set on a navigator outside a tab slides in and pops '
       'through onDidRemovePage', (tester) async {
     _phone(tester);

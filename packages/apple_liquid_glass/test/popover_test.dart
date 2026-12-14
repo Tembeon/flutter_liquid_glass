@@ -63,8 +63,6 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a popover that is not modal leaves the page live: a tap '
       'outside reaches the page and the popover stays', (tester) async {
     _screen(tester, const Size(1024, 768));

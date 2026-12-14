@@ -41,8 +41,6 @@ PaintPattern _fills(Color color) => paints
   );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets("the theme's button style fills a gray, tinted or filled "
       'button, as it tints a glass one', (tester) async {
     const fill = Color(0xFF00AA00);

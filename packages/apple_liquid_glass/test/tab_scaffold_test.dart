@@ -203,8 +203,6 @@ class const _Dynamic({
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   group('tabs the app changes', () {
     Future<void> show(
       WidgetTester tester,

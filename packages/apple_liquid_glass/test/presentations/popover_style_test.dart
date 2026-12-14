@@ -7,8 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support.dart';
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets("the popover's glass takes the style's background", (
     tester,
   ) async {

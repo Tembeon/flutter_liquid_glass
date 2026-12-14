@@ -60,8 +60,6 @@ Future<void> _wait(WidgetTester tester, int milliseconds) async {
 Finder get _tip => find.text('New letter');
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets("the theme's wait delays the hint", (tester) async {
     _screen(tester);
     await tester.pumpWidget(

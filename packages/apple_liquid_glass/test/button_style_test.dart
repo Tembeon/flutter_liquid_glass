@@ -43,8 +43,6 @@ Color? _tint(WidgetTester tester) => GlassDynamicColor.maybeResolve(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   group('contract', () {
     testWidgets('every variant has a default for every required field and '
         'state', (

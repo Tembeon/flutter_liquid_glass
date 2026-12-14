@@ -245,8 +245,6 @@ const _phone = Size(402, 874);
 const _pad = Size(834, 1210);
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   group('GlassTabController', () {
     test('pushes, pops and sets the pages of each tab apart', () {
       final controller = GlassTabController();

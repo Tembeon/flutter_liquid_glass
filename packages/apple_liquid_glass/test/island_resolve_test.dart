@@ -168,8 +168,6 @@ Future<void> _frames(WidgetTester tester, int count) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('islands that come in together all grow out of one partner, '
       'one reaching it through another that comes in with it, and shrink '
       'back into it as they leave together (islands passport, N to 1, iOS '

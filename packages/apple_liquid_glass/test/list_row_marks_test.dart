@@ -38,8 +38,6 @@ CustomPainter _painterOf(WidgetTester tester, Finder mark) => tester
     .single;
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a row in editing draws its edit controls, its grip and its '
       'outline chevron with the public marks, and each mark alone paints '
       'what the row paints', (tester) async {

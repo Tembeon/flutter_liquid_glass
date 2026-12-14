@@ -108,8 +108,6 @@ List<GlassFrame> _hiddenBodies(WidgetTester tester) => [
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   const start = <Capsule>[
     ('leading', ['back']),
     ('trailing', ['share', 'plus']),

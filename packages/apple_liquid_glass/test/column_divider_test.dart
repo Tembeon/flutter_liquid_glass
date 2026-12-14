@@ -80,8 +80,6 @@ List<Size> _grabbers(WidgetTester tester, Color color) {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   test('the step laws: an arrow key moves a twentieth of the view in whole '
       'points, at least one, a large step five of those, and an end the rest '
       'of the way', () {

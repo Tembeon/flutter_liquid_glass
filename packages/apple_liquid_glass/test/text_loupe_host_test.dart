@@ -229,8 +229,6 @@ Rect _caret(WidgetTester tester) {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   for (final (inset, boundary) in const [
     (Offset.zero, false),
     (Offset(30, 40), false),

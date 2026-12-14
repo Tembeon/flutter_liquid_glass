@@ -126,8 +126,6 @@ void main() {
 }
 
 void _cases() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a glass button as a zoom source lifts under a finger as it '
       'does anywhere else', (tester) async {
     _phone(tester);

@@ -5,8 +5,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   Future<List<String>> pumpMenu(
     WidgetTester tester, {
     VoidCallback? onPressed,

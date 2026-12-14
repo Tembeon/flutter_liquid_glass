@@ -62,8 +62,6 @@ bool _inRow(WidgetTester tester, Finder a, Finder b) =>
     (tester.getCenter(a).dy - tester.getCenter(b).dy).abs() < 1;
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('two short Text.rich labels stand in a row, as plain ones do', (
     tester,
   ) async {

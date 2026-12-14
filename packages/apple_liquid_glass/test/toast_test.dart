@@ -66,8 +66,6 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a toast stands at the top center under the safe area and '
       'leaves after its duration', (tester) async {
     _screen(tester);

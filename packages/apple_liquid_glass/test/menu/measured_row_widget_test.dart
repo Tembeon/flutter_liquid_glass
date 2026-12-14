@@ -3,8 +3,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a free-form row takes the height it lays out at: from the '
       'frame after it is first measured, the rows after it never overlap '
       'it', (tester) async {

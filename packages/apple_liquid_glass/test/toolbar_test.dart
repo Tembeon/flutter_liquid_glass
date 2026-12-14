@@ -78,8 +78,6 @@ Future<void> _phone(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a toolbar with more items than fit folds the rest into a '
       'More button at its end, nothing overlapping', (tester) async {
     await _phone(tester);

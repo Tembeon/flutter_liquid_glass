@@ -53,8 +53,6 @@ Future<TestGesture> _press(WidgetTester tester, Offset at) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets(
     "a long press raises iOS 27's loupe 75 above the caret's line, 115 x "
     '85, it follows the finger, and the release shrinks it back into the '

@@ -112,8 +112,6 @@ double _fadeAbove(Element element) {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets("a navigator's toolbar stays at the bottom under the keyboard "
       "as the platform announces it and once it rests, as UIKit's does "
       '(toolbar passport, which height when)', (

@@ -87,8 +87,6 @@ Widget _list(String name) => ListView.builder(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('setDetents keeps the detent the sheet rests at by equality, '
       "else moves to the one asked for on the sheet's spring, else to the "
       'nearest by height, and largestUndimmedDetent reads back', (

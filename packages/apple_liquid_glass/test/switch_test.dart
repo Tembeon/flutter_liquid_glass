@@ -77,8 +77,6 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('On/Off Labels marks the state: a bar when on, a ring when off', (
     tester,
   ) async {

@@ -96,8 +96,6 @@ List<double> _off(List<double> tops, double rest) => [
 ];
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a sheet whose style sets a slower spring comes in and moves '
       'between its detents on it, and rests where the measured sheet '
       'rests', (tester) async {

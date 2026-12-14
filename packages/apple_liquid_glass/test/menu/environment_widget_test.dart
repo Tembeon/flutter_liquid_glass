@@ -129,8 +129,6 @@ Future<({Rect source, Rect landed})> _closeOut(
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   group('an open menu closes when its room changes', () {
     for (final kind in _Kind.values) {
       testWidgets('$kind: a resize closes it onto its source where it '

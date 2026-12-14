@@ -200,8 +200,6 @@ Rect _localBody(WidgetTester tester) {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a bar that does not opt in never minimizes', (tester) async {
     await _phone(tester);
     await tester.pumpWidget(

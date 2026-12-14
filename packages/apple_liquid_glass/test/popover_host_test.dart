@@ -74,7 +74,6 @@ List<int> _pixel(Uint8List bytes, int x, int y) {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
   setUpAll(precacheLiquidGlass);
 
   for (final (name, renderer, shaded) in [

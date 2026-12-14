@@ -67,8 +67,6 @@ MotionPose _titleLook(WidgetTester tester) => tester
 double _titleOpacity(WidgetTester tester) => _titleLook(tester).opacity;
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a title of text lets a hit through to what lies under the '
       'bar, and a title that takes input keeps it', (tester) async {
     await _phone(tester);

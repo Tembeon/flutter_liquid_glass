@@ -581,8 +581,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  setUp(MotionClock.debugReset);
-
   testWidgets('onDismissed runs once the sheet has gone, after its future '
       'completed at the start of the close', (tester) async {
     _phone(tester);

@@ -84,8 +84,6 @@ Future<void> _frames(WidgetTester tester, int count) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets("two fingers on two members of a union: the union's body "
       'follows the first, a second lifting leaves it lifted and the first '
       'lifting releases it', (tester) async {

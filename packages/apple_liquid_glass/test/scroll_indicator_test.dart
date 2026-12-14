@@ -91,8 +91,6 @@ double _band(WidgetTester tester, AxisDirection edge) {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a content scroll shows the indicator over its scroll view '
       'while it scrolls and hides it a second after it stops, over half a '
       'second (scroll API passport, "Scroll indicators")', (tester) async {

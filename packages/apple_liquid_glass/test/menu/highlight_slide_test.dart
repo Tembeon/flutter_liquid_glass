@@ -30,8 +30,6 @@ class _Recorder() implements Canvas {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('the highlight slides from row to row on a 0.12 s spring '
       '(menu button passport)', (tester) async {
     tester.view.physicalSize = const Size(402, 874) * 3;

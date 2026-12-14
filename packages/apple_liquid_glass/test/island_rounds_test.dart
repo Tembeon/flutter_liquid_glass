@@ -153,8 +153,6 @@ Rect _inContainer(WidgetTester tester, String id) => tester
     .shift(-tester.getTopLeft(find.byType(GlassContainer)));
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('an island a view rebuilt in a later resolve round removes '
       'inside withoutAnimation is gone in that frame and stays gone: a lone '
       "island leaves no body, a member's union body stands around the member "

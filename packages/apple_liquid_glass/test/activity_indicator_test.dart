@@ -38,8 +38,6 @@ Set<int> _rgb(Finder finder) => {
 };
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('small is 14 across, medium 20 and large 37, read as loading '
       'while it turns', (tester) async {
     final semantics = tester.ensureSemantics();

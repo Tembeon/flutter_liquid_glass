@@ -56,8 +56,6 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets("a tab scaffold's pages read its search, which rebuilds them "
       'as it opens and its query changes, and close it', (tester) async {
     final search = GlassSearchController();

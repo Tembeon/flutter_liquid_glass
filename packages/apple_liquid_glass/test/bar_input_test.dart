@@ -112,8 +112,6 @@ Future<List<String?>> _tabs(WidgetTester tester, int count) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   for (final direction in TextDirection.values) {
     testWidgets('Tab stops at each item in reading order and the arrows move '
         'between neighbours, ${direction.name}', (tester) async {

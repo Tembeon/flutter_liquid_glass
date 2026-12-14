@@ -37,8 +37,6 @@ class _CountedState() extends State<_Counted> {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   test('a capsule is a stadium in any box', () {
     final outline = LiquidRoundedSuperellipse.capsule.getOuterPath(
       const Rect.fromLTWH(0, 0, 100, 44),

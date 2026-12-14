@@ -62,8 +62,6 @@ Color? _iconColor(WidgetTester tester, Key key) =>
     IconTheme.of(tester.element(find.byKey(key))).color;
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   group('the rule', () {
     // UIKit 27.2's prominent glass button title over each tint, read
     // through UIButton.Configuration under Mac Catalyst.

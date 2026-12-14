@@ -134,8 +134,6 @@ void main() {
     semantics.dispose();
   });
 
-  setUp(MotionClock.debugReset);
-
   testWidgets('a hold grows the view, then opens the menu beside its lifted '
       'preview; let go there, the menu stays open', (tester) async {
     _phone(tester);

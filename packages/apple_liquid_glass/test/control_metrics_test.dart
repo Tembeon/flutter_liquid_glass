@@ -84,8 +84,6 @@ class _SliderHostState() extends State<_SliderHost> {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   test("a slider's thumb rests half a thumb in, then along its travel", () {
     const metrics = GlassSliderMetrics.ios;
     final half = metrics.thumbSize.width / 2;

@@ -138,8 +138,6 @@ List<String> _trimmed(String source) => [
 ];
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a pop-up whose menu holds a section, a submenu and a deferred '
       'list checks and reports the value chosen from each, and a reopened '
       'menu checks the current value', (tester) async {

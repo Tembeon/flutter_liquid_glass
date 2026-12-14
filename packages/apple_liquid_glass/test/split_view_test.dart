@@ -95,8 +95,6 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   test('the state of a split view is one value: set at once it tells its '
       'listeners once, and it goes through JSON under its own keys', () {
     final controller = GlassSplitViewController();

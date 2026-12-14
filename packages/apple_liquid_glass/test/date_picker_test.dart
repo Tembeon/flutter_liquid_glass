@@ -142,8 +142,6 @@ void main() {
     );
   });
 
-  setUp(MotionClock.debugReset);
-
   for (final dark in [false, true]) {
     testWidgets("today's disc is the accent at 12 percent and a day the "
         'picker does not offer draws in quaternaryLabel with no disc, '

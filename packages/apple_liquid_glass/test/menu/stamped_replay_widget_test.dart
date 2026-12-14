@@ -91,8 +91,6 @@ Future<ManualMotionClock> _pumpAnchor(
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a held finger opens the card after the dwell and fires a '
       'sub row, the touches at the device stamps', (tester) async {
     final log = <String>[];

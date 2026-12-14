@@ -38,8 +38,6 @@ Rect _markBox(WidgetTester tester, int index) => tester.getRect(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   for (final (layout, inset) in [
     (GlassListLayout.insetGrouped, 20.0),
     (GlassListLayout.grouped, 16.0),

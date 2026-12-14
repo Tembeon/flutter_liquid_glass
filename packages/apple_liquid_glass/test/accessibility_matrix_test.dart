@@ -17,8 +17,6 @@ import 'conformance/registry.dart';
 const _known = <String, String>{};
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   // A reference control that fails checks on purpose proves the checks,
   // not the settings.
   for (final entry in registry.where((entry) => entry.fails.isEmpty)) {

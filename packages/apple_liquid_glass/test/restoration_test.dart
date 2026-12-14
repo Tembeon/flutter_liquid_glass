@@ -89,8 +89,6 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets("a text field restores its own text and selection, as a "
       "TextField's", (tester) async {
     await tester.pumpWidget(

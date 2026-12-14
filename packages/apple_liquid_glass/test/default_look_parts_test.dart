@@ -18,8 +18,6 @@ Widget _app(Widget child) => MediaQuery(
 const _ink = Color(0xFF123456);
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets("a raw button with the label part stands as a glass button's "
       'default look does', (tester) async {
     await tester.pumpWidget(

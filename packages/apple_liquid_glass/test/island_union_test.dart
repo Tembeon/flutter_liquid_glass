@@ -242,8 +242,6 @@ const _blue = Color(0xFF0A84FF);
 const _red = Color(0xFFFF453A);
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets("a union born in a cut, under Reduce Motion or in its "
       "container's first frame draws one body in that frame: the "
       'container builds one surface at its bounds, and its members none of '

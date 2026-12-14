@@ -88,8 +88,6 @@ final class _Pages(
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('stacked, the view is one stack of the primary column and '
       'the secondary pages on it, each popped by Back, which the view '
       'tells; the first page has one back button, to the primary', (

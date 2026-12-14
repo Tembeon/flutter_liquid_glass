@@ -160,8 +160,6 @@ void main() {
     expect(lens().opacity, 0);
   });
 
-  setUp(MotionClock.debugReset);
-
   testWidgets('a tap selects on release and the lens travels there', (
     tester,
   ) async {

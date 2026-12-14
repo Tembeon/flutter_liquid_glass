@@ -195,8 +195,6 @@ RenderBox _row(WidgetTester tester) {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets("an app's tab bar layout lays the items out where its geometry "
       'says, and GlassTabBar goes through the same door', (tester) async {
     const layout = TabBarSelectorLayout(

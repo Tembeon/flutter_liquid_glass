@@ -81,8 +81,6 @@ final _cases = [
 ];
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   for (final kase in _cases) {
     for (final ms in [100, 200, 300, 500, 800, 1500]) {
       testWidgets('$ms ms into its close, a ${kase.name} lets a tap reach what '

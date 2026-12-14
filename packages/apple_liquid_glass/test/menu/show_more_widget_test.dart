@@ -5,8 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 const _frame = Duration(milliseconds: 16);
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a "Show more" row that keeps the menu open grows the open '
       'menu after its delay, on its spring, to the new rows', (tester) async {
     tester.view.physicalSize = const Size(402, 874) * 3;

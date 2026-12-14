@@ -45,8 +45,6 @@ PaintPattern _colored(Color track, Color fill) => paints
   ..rrect(rrect: _capsule(0, 120, 4), color: fill);
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a capsule 4 tall on its track, the fill as far as the '
       'progress, never under 8, none at 0', (tester) async {
     await tester.pumpWidget(_app(const GlassProgressView(value: 0.4)));

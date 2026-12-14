@@ -84,8 +84,6 @@ PopoverShape _shapeOf(WidgetTester tester) =>
     tester.widget<PopoverGlass>(find.byType(PopoverGlass)).details.shape;
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   group('GlassAnchor', () {
     test('a rect anchor is where it was given, and equal to one of the same '
         'rect', () {

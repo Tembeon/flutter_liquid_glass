@@ -16,8 +16,6 @@ _Seen _seen(BuildContext context) => (
 const _accent = Color(0xFFFF2D55);
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   Future<BuildContext> pump(WidgetTester tester) async {
     late BuildContext source;
     await tester.pumpWidget(

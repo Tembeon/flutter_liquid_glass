@@ -1,4 +1,3 @@
-import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
@@ -10,7 +9,6 @@ import 'registry.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  setUp(MotionClock.debugReset);
 
   for (final entry in registry) {
     for (final check in checks) {

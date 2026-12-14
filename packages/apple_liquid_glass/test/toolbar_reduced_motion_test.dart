@@ -177,8 +177,6 @@ void _expectResting(WidgetTester tester) {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('on a push under Reduce Motion a group born beside one that '
       'stays slides out of it among the fused capsules at full size and '
       'opaque, one on an empty side fades in apart where it stands, and '

@@ -270,8 +270,6 @@ Future<void> _slideIn(
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('inside withGlassContainerAnimation an island grows out of its '
       'neighbour and holds for the stagger, the neighbour swells, and an '
       'island a MotionLayout moved slides on the same spring', (

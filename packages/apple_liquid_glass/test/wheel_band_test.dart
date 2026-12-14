@@ -77,8 +77,6 @@ final _wheels = <String, Widget>{
 };
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   // Picker passport, "Wheel geometry from UIKit's code", and date picker
   // passport, "Spec - month and year wheels": the band is quaternary system
   // fill, 0x14747480 light and 0x2E767680 dark.

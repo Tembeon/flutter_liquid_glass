@@ -48,8 +48,6 @@ Future<void> _pressShrinkRelease(
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   for (final (past, counts) in [(60.0, true), (80.0, false)]) {
     group('a release $past points past a body that shrank under the finger '
         '${counts ? 'counts' : 'does not count'}', () {

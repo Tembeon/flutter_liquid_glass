@@ -66,8 +66,6 @@ Future<void> _presentCard(
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets("a card's content keyboard inset is what the keyboard covers "
       'of the card where it is drawn in each frame, as the keyboard shows '
       'and hides', (tester) async {

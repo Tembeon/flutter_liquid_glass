@@ -16,8 +16,6 @@ Widget _app(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   for (final (name, renderer) in [
     ('flat', const FlatGlassRenderer()),
     ('liquid', const LiquidGlassRenderer()),

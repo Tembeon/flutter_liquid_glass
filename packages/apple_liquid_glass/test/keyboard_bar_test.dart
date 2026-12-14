@@ -78,8 +78,6 @@ const _showing = GlassKeyboard(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('with no keyboard the bar stands on the bottom safe area, as '
       'wide as its box, and the content keeps clear of it', (tester) async {
     _phone(tester);

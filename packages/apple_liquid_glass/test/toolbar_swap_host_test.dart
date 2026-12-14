@@ -101,7 +101,6 @@ List<Offset> _icons(Uint8List bytes) {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
   setUpAll(precacheLiquidGlass);
 
   for (final (name, renderer, shaded) in [

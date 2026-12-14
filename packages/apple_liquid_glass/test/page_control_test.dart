@@ -68,8 +68,6 @@ Widget _keyApp(Widget child, {TextDirection direction = TextDirection.ltr}) =>
     );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   test('the pages run its direction, or else the reading direction', () {
     RawGlassPageControl control([AxisDirection? direction]) =>
         RawGlassPageControl(

@@ -176,8 +176,6 @@ class _RenderLateShift(final ValueListenable<double> _shift)
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a frame at rest records nothing and reads where each island '
       'is once, still or with a list scrolling under the islands', (
     tester,

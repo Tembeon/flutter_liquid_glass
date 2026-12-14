@@ -100,8 +100,6 @@ void main() {
 }
 
 void _cases() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('given a source the page grows out of it and fills the '
       'screen, the source hidden meanwhile; a pop zooms it back into the '
       'source, which shows again, and completes with the result', (

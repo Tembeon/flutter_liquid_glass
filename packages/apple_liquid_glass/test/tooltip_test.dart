@@ -116,8 +116,6 @@ Rect _panelOf(WidgetTester tester, String message) => tester.getRect(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a mouse resting half a second shows the hint 6 below the '
       'child, centered, with its shortcut after the message', (tester) async {
     _screen(tester);

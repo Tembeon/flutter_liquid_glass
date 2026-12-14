@@ -45,8 +45,6 @@ Rect _box(WidgetTester tester) =>
     tester.getRect(find.byType(DecoratedBox).first);
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('each border style is as tall as iOS draws it with its text as '
       'far inside, and a field has no border by default', (tester) async {
     for (final (border, height, inset) in [

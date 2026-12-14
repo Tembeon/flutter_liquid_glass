@@ -27,8 +27,6 @@ class const _Content({required final List<String> taps})
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   Future<
     ({GlobalKey<NavigatorState> navigator, FocusNode opener, List<String> taps})
   >

@@ -1,4 +1,3 @@
-import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -67,8 +66,6 @@ Future<void> _settle(WidgetTester tester) async {
 Finder get _info => find.bySemanticsLabel('More info');
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a tap presses the row and its highlight shows and fades', (
     tester,
   ) async {

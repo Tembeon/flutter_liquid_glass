@@ -167,8 +167,6 @@ List<Rect> _bodies(WidgetTester tester, String key) {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   for (final (from, to, held, name) in [
     (null, null, false, 'alone'),
     (null, #capsule, false, 'into the one member of a union'),

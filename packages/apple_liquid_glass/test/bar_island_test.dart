@@ -133,8 +133,6 @@ List<Rect> _barGlass(WidgetTester tester) => _drawn(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   Future<_PageState> pump(
     WidgetTester tester, {
     bool contained = false,

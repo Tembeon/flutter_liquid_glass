@@ -205,8 +205,6 @@ int _labelled(WidgetTester tester, String label) {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a frame of the zoom builds no widget and lays nothing out: '
       'its push, a finger dragging it and its pop', (tester) async {
     _phone(tester);

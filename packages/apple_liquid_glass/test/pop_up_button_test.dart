@@ -39,8 +39,6 @@ Future<void> _phone(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a pop-up button shows the chosen title and its chevrons 4 '
       'after it, and a row chosen from its menu is reported', (tester) async {
     await _phone(tester);

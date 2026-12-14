@@ -146,8 +146,6 @@ Future<void> _settle(WidgetTester tester, [int frames = 60]) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   test('the hover rule is a pressed wash at half strength on the glow '
       'spring', () {
     expect(GlassHighlights.hoverGain, 0.5);

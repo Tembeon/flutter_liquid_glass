@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/gestures.dart';
@@ -120,8 +119,6 @@ Future<FocusNode> _focused(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a row the parent sets while a finger turns the wheel shows '
       'once the wheel stops', (tester) async {
     Widget wheel(int value) => _app(

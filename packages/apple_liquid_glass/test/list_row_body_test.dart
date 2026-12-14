@@ -19,8 +19,6 @@ Widget _app(Widget child) => MediaQuery(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets("a style's builder builds the row's body around the row's "
       'content and sees a press as its highlight', (tester) async {
     final seen = <GlassListRowBodyDetails>[];

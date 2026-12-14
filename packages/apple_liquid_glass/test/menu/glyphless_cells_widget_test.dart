@@ -4,8 +4,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('with hidden glyphs a small cell shows its 17 point title in '
       '38 points and a medium cell centers its title', (tester) async {
     tester.view.physicalSize = const Size(402, 874) * 3;

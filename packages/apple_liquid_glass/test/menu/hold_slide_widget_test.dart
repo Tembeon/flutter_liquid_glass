@@ -3,8 +3,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('in a list, a held menu button keeps the finger: it slides '
       'into the rows and chooses one, and the list never scrolls', (
     tester,

@@ -85,8 +85,6 @@ ActionClusterState _cluster(WidgetTester tester) =>
     tester.state<ActionClusterState>(find.byType(ActionCluster));
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('expanding on the default container animation: every action '
       'grows out of the main button, the farthest through the ones between '
       '(transitive), and the main button swells and is kicked toward them', (

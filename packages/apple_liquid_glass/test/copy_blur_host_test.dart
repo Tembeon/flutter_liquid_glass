@@ -147,8 +147,6 @@ int _difference(WidgetTester tester, Uint8List a, Uint8List b) {
 const _gridNear = 'Impeller blurs on cells from the corner of what it blurs';
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   // The copy bounds the blur's layer by the transition's content; bounded
   // any tighter, the blur would be cut.
   testWidgets('a blurred transition under a copy blurs as it does on the '

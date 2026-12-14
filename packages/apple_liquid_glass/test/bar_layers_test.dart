@@ -36,8 +36,6 @@ int _handles(WidgetTester tester) => tester.allRenderObjects
     .firstWhere((count) => count >= 0);
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('an item that left no longer holds a layer handle', (
     tester,
   ) async {

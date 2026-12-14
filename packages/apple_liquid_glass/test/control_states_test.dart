@@ -108,8 +108,6 @@ final List<_Control> _controls = [
 ];
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   for (final control in _controls) {
     testWidgets('${control.name} shows what it says and disabled, never '
         'hover, while it is disabled, and hover once enabled under the '

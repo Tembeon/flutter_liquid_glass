@@ -38,8 +38,6 @@ BuildContext _context(GlobalKey<NavigatorState> navigator) =>
     navigator.currentContext!;
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('at AX3 the text grows as UIKit grows it', (tester) async {
     await _phone(tester);
     tester.platformDispatcher.textScaleFactorTestValue = 40 / 17;

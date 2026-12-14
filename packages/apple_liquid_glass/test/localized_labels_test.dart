@@ -52,8 +52,6 @@ Future<void> _phone(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('the search circle of the tab bar reads the localized label', (
     tester,
   ) async {

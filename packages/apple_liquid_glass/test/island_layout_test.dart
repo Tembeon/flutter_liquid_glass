@@ -146,8 +146,6 @@ Future<void> _frames(WidgetTester tester, int count) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('an island that layout moves as one comes in before it slides '
       "from where it stood on the change's spring, inside withSpring and "
       'withGlassContainerAnimation, with no swell; inside withoutAnimation it '

@@ -31,8 +31,6 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('the clear button is a labelled button with a 44 point '
       'target that assistive technology taps', (tester) async {
     final controller = TextEditingController(text: 'glass');

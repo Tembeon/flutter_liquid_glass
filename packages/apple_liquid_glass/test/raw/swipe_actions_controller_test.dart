@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -129,8 +128,6 @@ class _OwnerState() extends State<_Owner> {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a passed controller hears a swipe open, a tap away, a scroll '
       'and another row of the group close it', (tester) async {
     final log = <String>[];

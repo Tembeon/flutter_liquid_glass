@@ -111,8 +111,6 @@ Future<Uint8List> _scrolled(
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('the hard band fades the content toward the background and '
       'blurs it on liquid glass', (tester) async {
     final liquid = await _scrolled(tester, const LiquidGlassRenderer());

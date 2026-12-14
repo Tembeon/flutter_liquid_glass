@@ -57,8 +57,6 @@ Size _twoIcons(GlassBarMetrics metrics) => Size(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets("a navigation bar's capsules and buttons follow the theme's "
       "metrics; without them the window picks iOS 27's", (tester) async {
     await _phone(tester);

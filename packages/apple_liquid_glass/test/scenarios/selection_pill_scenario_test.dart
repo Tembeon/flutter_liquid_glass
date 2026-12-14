@@ -125,8 +125,6 @@ class PlacedPillState() extends State<PlacedPill> {
 Rect _pill(WidgetTester tester) => islandBody(tester, 'pill')!;
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('the pill id under another chip: the glass flies from the old '
       'chip to the new one on the default container animation, the labels '
       'stay in place (iOS cuts here: the same glass id in two views)', (

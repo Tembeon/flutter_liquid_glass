@@ -47,8 +47,6 @@ Future<void> _frames(WidgetTester tester, int count) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   final haptics = MotionHapticRecorder();
 
   setUp(haptics.clear);

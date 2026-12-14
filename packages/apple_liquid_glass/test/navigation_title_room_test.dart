@@ -35,8 +35,6 @@ GlassBarItem _icon(int i, double glyph) => GlassBarItem(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   // The probe's titles, as wide as UIKit drew them, by the items on their
   // right: a title past its room is a box wider than the bar.
   for (final (name, width, items, glyph, left, right) in [

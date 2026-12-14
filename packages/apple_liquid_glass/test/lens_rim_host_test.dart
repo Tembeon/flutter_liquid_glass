@@ -78,8 +78,6 @@ Future<int> _end(
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   // The iPhone 16 Pro on iOS 27.2.1, a segmented control's selection held
   // up over its grouped page: the darkest pixel of the lens's two ends, which
   // lie at two pixel phases, is 10 and 8 over a page of 28 in dark mode and

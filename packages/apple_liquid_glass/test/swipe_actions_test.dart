@@ -88,8 +88,6 @@ String? _focused(WidgetTester tester) {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('an action with an icon shows its title after it, the icon '
       'in a 20 point room 4 before it; without the title it stands alone', (
     tester,

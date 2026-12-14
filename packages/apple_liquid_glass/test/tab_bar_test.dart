@@ -201,8 +201,6 @@ OffsetLayer _copyLayer(WidgetTester tester, Key key) {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('the bar is 62 tall and as wide as its tabs', (tester) async {
     final probe = _Probe();
     await tester.pumpWidget(

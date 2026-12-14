@@ -146,8 +146,6 @@ Future<void> _frames(WidgetTester tester, int count) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a prominent tab stands in a 62 point circle at the trailing '
       'side beside a 290 point bar; selected, its glyph takes the tint and '
       "the bar's lens fades over 0.25 s (iOS 27.2 simulator)", (tester) async {

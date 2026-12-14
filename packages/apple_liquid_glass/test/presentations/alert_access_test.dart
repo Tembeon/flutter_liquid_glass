@@ -13,8 +13,6 @@ const _keep = GlassAlertAction(child: Text('Keep'));
 const _save = GlassAlertAction(isDefaultAction: true, child: Text('Save'));
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   Future<
     ({
       GlobalKey<NavigatorState> navigator,

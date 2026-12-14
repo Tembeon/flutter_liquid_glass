@@ -155,8 +155,6 @@ Future<ScrollController> _pumpList(
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   for (final (name, rowHeight) in [_shorterFirst, _tallerFirst]) {
     testWidgets('a pick puts the top of a section not built yet at the top '
         'of the safe area in the frame of the jump, its first row $name than '

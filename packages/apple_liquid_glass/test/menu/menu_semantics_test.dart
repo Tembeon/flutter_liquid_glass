@@ -194,8 +194,6 @@ Future<void> _open(WidgetTester tester, List<GlassMenuEntry> entries) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   group('a row reads the same whether its zone or the row describes it, '
       'enabled or not', () {
     for (final (kind, entries, reading) in _pairs) {

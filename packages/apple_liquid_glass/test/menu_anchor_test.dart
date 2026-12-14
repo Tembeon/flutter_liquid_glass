@@ -98,8 +98,6 @@ double? _menuGlass(WidgetTester tester) {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets("a menu keeps clear of the top padding, whatever window's "
       'buttons the first row holds', (tester) async {
     for (final controls in [

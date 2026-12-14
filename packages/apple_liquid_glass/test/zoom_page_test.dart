@@ -74,8 +74,6 @@ void main() {
 }
 
 void _cases() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('the page grows out of the card and fills the screen; the card '
       'hides meanwhile', (tester) async {
     _phone(tester);

@@ -56,8 +56,6 @@ Rect _menu(WidgetTester tester) => tester
     .rect!;
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('the overlay padding keeps a layer on the part of a split view '
       'closest to its anchor, or the left one in either reading direction '
       'without an anchor or with one on the hinge', (tester) async {

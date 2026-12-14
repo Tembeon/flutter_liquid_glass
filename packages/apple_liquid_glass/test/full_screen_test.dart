@@ -77,8 +77,6 @@ final class const _Fade(final ValueChanged<FullScreenMotion> onBuild)
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('the page slides up on the critically damped spring of '
       'response 0.344, the page below stops showing once covered, and a pop '
       'slides it down with the result', (tester) async {

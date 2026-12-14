@@ -19,8 +19,6 @@ Widget _app(Widget child) => MediaQuery(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a matched identity shared by two tabs shows in the tab on '
       'screen, and a switch of tabs hands it over in place', (tester) async {
     tester.view.physicalSize = const Size(402 * 3, 874 * 3);

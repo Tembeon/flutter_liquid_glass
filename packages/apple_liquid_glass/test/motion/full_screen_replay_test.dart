@@ -34,8 +34,6 @@ const _dismissStart = 0.0136;
 const _tolerance = 2.0;
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('the full screen slides up and back down through the '
       "simulator's frames", (tester) async {
     tester.view.physicalSize = const Size(402 * 3, 874 * 3);

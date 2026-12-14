@@ -1,4 +1,3 @@
-import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/raw.dart';
@@ -65,8 +64,6 @@ double _left(WidgetTester tester, String name) =>
     tester.getTopLeft(find.text(name)).dx;
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a drag reveals the actions against the trailing edge', (
     tester,
   ) async {

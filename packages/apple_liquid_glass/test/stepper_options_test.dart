@@ -21,8 +21,6 @@ Future<void> _hold(WidgetTester tester, double seconds) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('with wraps a step past the maximum goes on from the minimum '
       'and back, no half disables', (tester) async {
     var value = 9.0;

@@ -81,8 +81,6 @@ Future<void> _hold(WidgetTester tester, String name) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a held row out of editing opens a menu over its own value', (
     tester,
   ) async {

@@ -126,8 +126,6 @@ void main() {
 }
 
 void _cases() {
-  setUp(MotionClock.debugReset);
-
   Future<Rect> rest(WidgetTester tester) async {
     await tester.pumpWidget(_app(MotionSource(), (c) => _show(c, null)));
     await tester.tap(find.byKey(_card));

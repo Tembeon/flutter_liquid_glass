@@ -75,8 +75,6 @@ Future<TestGesture> _pull(WidgetTester tester, double by) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets("a finger's pull readies the refresh's impact as it reveals "
       'the control, not in every frame of the pull, and the refresh plays '
       'it', (tester) async {

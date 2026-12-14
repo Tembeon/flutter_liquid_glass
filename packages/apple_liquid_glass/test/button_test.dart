@@ -70,8 +70,6 @@ Widget _keyApp(Widget child, {Map<ShortcutActivator, Intent>? shortcuts}) =>
     );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   for (final (name, renderer) in [
     ('flat', const FlatGlassRenderer()),
     ('liquid', const LiquidGlassRenderer()),

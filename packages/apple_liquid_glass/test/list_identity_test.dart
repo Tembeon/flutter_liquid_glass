@@ -55,8 +55,6 @@ Widget _plants({
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets("a row in a section with ids selects by the section's id, "
       'with no id of its own, and a typed controller drives the rings and '
       'hears taps', (tester) async {

@@ -64,8 +64,6 @@ Widget _app(List<int> picked) => MediaQuery(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a 15 point strip at the trailing edge of the safe area holds '
       'the titles 13.79 apart around its middle', (tester) async {
     tester.view.physicalSize = const Size(402, 874);

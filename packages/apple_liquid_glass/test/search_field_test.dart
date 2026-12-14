@@ -32,8 +32,6 @@ GlassFrame _frameOf(WidgetTester tester) =>
     tester.widget<GlassSurface>(find.byType(GlassSurface)).frame!.value;
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('typing reports the text; the clear button clears it', (
     tester,
   ) async {

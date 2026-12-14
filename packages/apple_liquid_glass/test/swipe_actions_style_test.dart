@@ -47,8 +47,6 @@ GlassThemeData _revealing(Color color) =>
     GlassThemeData(styles: [GlassSwipeActionsStyle(revealColor: color)]);
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets("a theme's reveal color beats the section's, and a section "
       "shows its page's background where the theme sets none", (tester) async {
     await tester.pumpWidget(_app(GlassListSection(children: [_row()])));

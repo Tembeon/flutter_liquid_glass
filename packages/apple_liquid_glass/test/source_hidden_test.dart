@@ -131,8 +131,6 @@ final _cases = [
 ];
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   for (final c in _cases) {
     testWidgets('${c.name}: the source is not painted while what grows out '
         'of it is open, and is painted again once it closes', (tester) async {

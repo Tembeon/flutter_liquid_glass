@@ -31,8 +31,6 @@ Widget _section() => GlassPinnedSection(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   Future<void> phone(WidgetTester tester) async {
     tester.view.physicalSize = const Size(402 * 3, 874 * 3);
     tester.view.devicePixelRatio = 3;

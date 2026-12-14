@@ -196,8 +196,6 @@ Future<void> _frames(WidgetTester tester, int count) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets("a container's first frame shows its islands in place", (
     tester,
   ) async {

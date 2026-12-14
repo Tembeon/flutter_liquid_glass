@@ -678,8 +678,6 @@ double _toleranceOf(String channel) =>
     _tolerances[channel.substring(channel.indexOf(' ') + 1)]!;
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   final file = File(_path);
   final fixture = file.existsSync()
       ? jsonDecode(file.readAsStringSync()) as Map<String, Object?>

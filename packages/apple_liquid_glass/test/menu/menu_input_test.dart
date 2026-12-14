@@ -84,8 +84,6 @@ Future<void> _openByKeys(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('the keys reopening a leaving menu bring the focus back to '
       'the row it left', (tester) async {
     _phone(tester);

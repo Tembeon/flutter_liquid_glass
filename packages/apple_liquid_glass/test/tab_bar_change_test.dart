@@ -100,8 +100,6 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets("tabs change as UIKit's setTabs(animated:) runs: the tabs on "
       'a critically damped 0.3 s spring whatever the caller gave, a new one '
       'fading in out of the place of the tab before it, a removed one fading '

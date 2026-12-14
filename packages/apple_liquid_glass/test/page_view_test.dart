@@ -17,8 +17,6 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a page control across the foot follows the pages and turns '
       'them', (tester) async {
     tester.view.physicalSize = const Size(402 * 3, 874 * 3);

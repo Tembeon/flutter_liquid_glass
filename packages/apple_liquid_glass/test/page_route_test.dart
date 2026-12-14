@@ -177,8 +177,6 @@ double _x(WidgetTester tester, String text) =>
     tester.getCenter(find.text(text)).dx;
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a push slides the page in over the page below, which moves '
       'aside by the width less 0.7 of it', (tester) async {
     await _phone(tester);

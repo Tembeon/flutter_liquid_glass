@@ -39,8 +39,6 @@ final _editMarks = find.byWidgetPredicate(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a checkmark and a chevron stand side by side, 8 apart, the '
       'chevron 20 from the end', (tester) async {
     await tester.pumpWidget(

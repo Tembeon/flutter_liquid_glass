@@ -28,8 +28,6 @@ final _frames = <String, GlassFrame>{
 const _content = Key('content');
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   for (final renderer in const [FlatGlassRenderer(), LiquidGlassRenderer()]) {
     for (final MapEntry(key: name, value: frame) in _frames.entries) {
       testWidgets('${renderer.runtimeType} draws content where GlassBody '

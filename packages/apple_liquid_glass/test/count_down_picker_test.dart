@@ -34,8 +34,6 @@ Future<void> _turnTwo(
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   test('a value shows floored to the interval, at least one interval and '
       'at most 23 hours and the last interval', () {
     Duration shown(int seconds, int interval) => GlassCountDownPicker.shownFor(

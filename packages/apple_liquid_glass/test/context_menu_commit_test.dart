@@ -59,8 +59,6 @@ Future<Rect> _open(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a tap on the preview of a menu whose app pushes a page with '
       'it commits: the menu goes at once and the page grows out of the '
       'preview to the screen, and popped it zooms back into the held view', (

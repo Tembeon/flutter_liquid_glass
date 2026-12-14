@@ -56,8 +56,6 @@ Widget _app(GlobalKey<NavigatorState> navigator, Widget home) => WidgetsApp(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   // Navigation passport, "Spec - push zoom" (device film 2026-10-03): the
   // dimming is black at 0.15, a 50 percent grey page below reads 128 -> 109,
   // unchanged while the page is dragged.

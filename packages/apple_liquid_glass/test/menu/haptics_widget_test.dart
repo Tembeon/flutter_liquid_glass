@@ -49,8 +49,6 @@ Future<void> _slide(
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   final haptics = MotionHapticRecorder();
 
   setUp(haptics.clear);

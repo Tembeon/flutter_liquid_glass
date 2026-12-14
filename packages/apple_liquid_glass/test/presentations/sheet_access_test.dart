@@ -9,8 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support.dart';
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   Future<
     ({
       GlobalKey<NavigatorState> navigator,

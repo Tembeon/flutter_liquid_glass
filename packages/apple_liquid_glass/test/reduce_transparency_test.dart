@@ -19,8 +19,6 @@ Widget _app(Widget child) => Directionality(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('under Reduce Transparency glass is drawn as iOS 27 draws it '
       'for the setting', (tester) async {
     await tester.pumpWidget(

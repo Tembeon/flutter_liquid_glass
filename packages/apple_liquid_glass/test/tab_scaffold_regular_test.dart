@@ -207,8 +207,6 @@ base class _BuildSpyClock() extends ManualMotionClock {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a page reads the layout its scaffold chose for the size', (
     tester,
   ) async {

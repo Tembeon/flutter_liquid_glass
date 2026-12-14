@@ -85,8 +85,6 @@ double _tickAngle(WidgetTester tester) {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   late GlassRefreshController controller;
   late List<SchedulerPhase> heard;
 

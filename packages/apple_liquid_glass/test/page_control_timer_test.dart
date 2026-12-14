@@ -68,8 +68,6 @@ GlassPageControlTimer _timer(
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a timer starts paused; running, it fills the current page '
       'over its duration and turns to the next, which starts empty', (
     tester,

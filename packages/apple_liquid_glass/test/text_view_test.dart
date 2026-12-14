@@ -24,8 +24,6 @@ void Function() _used(ChangeNotifier notifier) =>
     () => ChangeNotifier.debugAssertNotDisposed(notifier);
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a text view fills its box with its text 8 inside the top '
       'and 5 inside the sides, and no border', (tester) async {
     final notes = TextEditingController(text: 'Water on Sundays.');

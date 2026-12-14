@@ -127,8 +127,6 @@ double _drawnSize(WidgetTester tester, String text) => tester
     .scale(_styleOf(tester, text).fontSize!);
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   for (final (setting, textScale, footnote) in [
     ('AX5', 53 / 17, 44),
     ('XS', 14 / 17, 12),

@@ -102,8 +102,6 @@ double _bottomOf(WidgetTester tester, String day) =>
     tester.getTopLeft(find.byType(RawGlassDatePicker)).dy;
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets("at AX3 the title, weekdays and days draw at their roles' AX1 "
       'sizes, 28, 23 and 31; at xxxL as the 1.2 cap gives, the days fixed', (
     tester,

@@ -106,8 +106,6 @@ void main() {
   });
 
   group('a momentary control', () {
-    setUp(MotionClock.debugReset);
-
     testWidgets('calls at the down outside a scroll view, before any '
         'release, and the release calls nothing more', (tester) async {
       final control = _Momentary();

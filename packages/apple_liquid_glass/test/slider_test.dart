@@ -189,8 +189,6 @@ void main() {
     expect(value, lessThanOrEqualTo(60));
   });
 
-  setUp(MotionClock.debugReset);
-
   testWidgets('a drag on the thumb moves the value without rebuilding the '
       'look; a release glides on and ends', (tester) async {
     final probe = _Probe();

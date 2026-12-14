@@ -70,8 +70,6 @@ Future<void> _settle(WidgetTester tester) async {
 final _source = find.byKey(const Key('button'));
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a tap opens the menu after the measured delay and it settles '
       'open', (tester) async {
     _phone(tester);

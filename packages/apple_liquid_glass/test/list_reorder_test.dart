@@ -121,8 +121,6 @@ PaintPattern get _lifted => paints
   );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('in editing each row shows the grip 27 wide, its end 20 from '
       "the card's edge, and its value ends 8 before it", (tester) async {
     _view(tester);

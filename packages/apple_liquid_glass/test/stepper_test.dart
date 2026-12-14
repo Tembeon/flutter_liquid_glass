@@ -50,8 +50,6 @@ Widget _keyApp(Widget child, {TextDirection direction = TextDirection.ltr}) =>
     );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a tap commits on release; a held half repeats every half '
       'second', (tester) async {
     final values = <double>[];

@@ -103,8 +103,6 @@ Future<List<double>> _fadeAgainstLift(
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('at rest the field stands under the large title, 44 points '
       'tall, 16 from the sides and 10 above the content', (tester) async {
     await _phone(tester);

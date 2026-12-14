@@ -5,8 +5,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('each presentation carries the route settings it was shown '
       'with, so an app can tell its sheet from an alert on one navigator', (
     tester,

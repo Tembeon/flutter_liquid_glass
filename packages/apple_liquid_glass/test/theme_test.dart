@@ -16,8 +16,6 @@ Widget _app(Widget child, {MediaQueryData media = const MediaQueryData()}) =>
     );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   group('colors', () {
     test('a dynamic color resolves to the value of its traits', () {
       const blue = GlassColors.systemBlue;

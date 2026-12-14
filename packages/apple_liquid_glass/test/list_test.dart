@@ -55,8 +55,6 @@ Future<void> _settle(WidgetTester tester) async {
 const _highlight = Color(0xFFD1D1D6);
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a section can leave its separators out, and a row can say '
       'otherwise for itself; the last row has none', (tester) async {
     final separators = find.byWidgetPredicate(

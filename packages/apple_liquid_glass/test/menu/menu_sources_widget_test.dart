@@ -61,8 +61,6 @@ Widget _button(MenuStage stage, Rect rect, List<GlassMenuEntry> entries) =>
     );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   group('a menu growing out of a bar capsule', () {
     var plain = 0;
 

@@ -18,8 +18,6 @@ Widget _app({required VoidCallback onPressed, required bool repeats}) =>
     );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a held button with repeats presses 0.5 s after the touch and '
       'every 0.5 s after, and its release presses nothing more', (
     tester,

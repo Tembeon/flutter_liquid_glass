@@ -46,8 +46,6 @@ Future<void> _tap(
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets("a popover on a wide screen fades its glass on its place's "
       'clock', (tester) async {
     _screen(tester, const Size(1024, 1366));

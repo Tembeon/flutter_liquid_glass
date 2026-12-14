@@ -50,8 +50,6 @@ Future<Rect> _panel(WidgetTester tester, {required Offset at}) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a child with no room above or below for the hint gets it '
       'below, lifted into the margin of the screen', (tester) async {
     await tester.pumpWidget(

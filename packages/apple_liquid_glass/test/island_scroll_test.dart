@@ -233,8 +233,6 @@ Future<void> _scrollsWithContent(
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   for (final early in [false, true]) {
     final when = early
         ? 'a scroll already moving in the change'

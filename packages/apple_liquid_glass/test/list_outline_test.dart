@@ -116,8 +116,6 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets("an outline row's children come out from under it stacked by "
       'their height, shown only where they stand, as the rows below give way '
       'on the 0.25 s list spring; a collapse slides them back under (iOS '

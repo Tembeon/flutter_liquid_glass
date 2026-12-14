@@ -39,8 +39,6 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets("the theme's toast metrics round the body, bound its width and "
       'place the stack', (tester) async {
     _screen(tester);

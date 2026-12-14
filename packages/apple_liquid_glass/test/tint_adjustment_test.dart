@@ -54,8 +54,6 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('a sheet shown from a popover keeps its accent while the page '
       'under the popover turns grey', (tester) async {
     _tablet(tester);

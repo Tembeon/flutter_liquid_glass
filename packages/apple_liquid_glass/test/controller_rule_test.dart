@@ -95,8 +95,6 @@ Widget _dots(
 );
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets("a sheet shown with a closing sheet's controller takes it, and "
       "the closing sheet's dispose leaves it with the new one", (tester) async {
     _phone(tester);

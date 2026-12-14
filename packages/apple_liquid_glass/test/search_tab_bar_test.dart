@@ -158,8 +158,6 @@ FocusNode _fieldFocus(WidgetTester tester) => tester
     .focusNode;
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   testWidgets('at rest the bar and the search circle stand 21 points from '
       'the sides and the bottom', (tester) async {
     await _phone(tester);

@@ -83,8 +83,6 @@ Future<void> _close(MenuStage stage) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   group('a close comes due at its deadline, after the action it chose', () {
     const rows = ['Row 0', 'Row 1', 'Row 2'];
 

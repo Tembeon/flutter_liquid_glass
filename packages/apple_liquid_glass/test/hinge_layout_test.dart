@@ -91,8 +91,6 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(MotionClock.debugReset);
-
   group('a split view', () {
     for (final direction in TextDirection.values) {
       testWidgets('half open, puts its columns side by side on the crease, '
