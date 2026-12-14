@@ -307,4 +307,102 @@ void main() {
     expect(text(), moreOrLessEquals(20));
     expect(_marks, findsNothing);
   });
+
+  testWidgets('a sliver row deleted in a withSpring is read by no one while '
+      'it leaves, without moving to another render parent, and is gone once '
+      'it rests', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final rows = ValueNotifier(['One', 'Two', 'Three']);
+    addTearDown(rows.dispose);
+    await tester.pumpWidget(
+      listHost(
+        CustomScrollView(
+          slivers: [
+            GlassListEditing(
+              editing: true,
+              child: ValueListenableBuilder(
+                valueListenable: rows,
+                builder: (context, ids, _) => GlassSliverListSection(
+                  ids: ids,
+                  itemCount: ids.length,
+                  itemBuilder: (context, i) => GlassListRow(
+                    title: Text(ids[i]),
+                    accessories: [
+                      GlassListAccessory.delete(
+                        onPressed: () => withSpring(
+                          Spring.smooth,
+                          () => rows.value = [...ids]..removeAt(i),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    _expectRead(tester, indexes: [0, 1, 2], labels: ['One', 'Two', 'Three']);
+    final two = _probeOf(tester, 'Two');
+    final twoParent = two.parent;
+
+    await tester.tapAt(_markBox(tester, 1).center);
+    await tester.settleMotion();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpMotionFrames(6);
+    expect(find.text('Two'), findsOneWidget);
+    expect(_probeOf(tester, 'Two'), same(two));
+    expect(two.parent, same(twoParent));
+    _expectRead(tester, indexes: [0, 1], labels: ['One', 'Three']);
+
+    await tester.settleMotion();
+    expect(find.text('Two'), findsNothing);
+    _expectRead(tester, indexes: [0, 1], labels: ['One', 'Three']);
+
+    final three = _probeOf(tester, 'Three');
+    final threeParent = three.parent;
+    rows.value = ['Three'];
+    await tester.settleMotion();
+    expect(_probeOf(tester, 'Three'), same(three));
+    expect(three.parent, same(threeParent));
+    _expectRead(tester, indexes: [0], labels: ['Three']);
+    semantics.dispose();
+  });
+}
+
+RenderObject _probeOf(WidgetTester tester, String title) {
+  RenderObject? node = tester.renderObject(find.text(title));
+  while (node != null && '${node.runtimeType}' != '_RenderProbe') {
+    node = node.parent;
+  }
+  return node!;
+}
+
+// The indexes the list's semantics give its rows, and the row titles read,
+// in the semantics tree's order.
+void _expectRead(
+  WidgetTester tester, {
+  required List<int> indexes,
+  required List<String> labels,
+}) {
+  final readIndexes = <int>[];
+  final readLabels = <String>[];
+  void visit(SemanticsNode node) {
+    if (node.indexInParent case final index?) readIndexes.add(index);
+    for (final title in ['One', 'Two', 'Three']) {
+      if (node.label.contains(title)) readLabels.add(title);
+    }
+    node.visitChildren((child) {
+      visit(child);
+      return true;
+    });
+  }
+
+  visit(
+    tester.binding.renderViews.first.owner!.semanticsOwner!.rootSemanticsNode!,
+  );
+  expect(readIndexes, indexes);
+  expect(readLabels, labels);
 }

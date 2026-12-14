@@ -133,11 +133,6 @@ void journeysTests({required bool onDevice}) {
       );
       expect(tester.takeException(), isNull);
     },
-    // apple_liquid_glass: a GlassSliverListSection row removed in
-    // withSpring while semantics is on, as deleteGlassRow turns it on, fails
-    // the framework's semantics geometry assertion
-    // (identical(childRenderObject, parentRenderObject)).
-    skip: true,
   );
 }
 

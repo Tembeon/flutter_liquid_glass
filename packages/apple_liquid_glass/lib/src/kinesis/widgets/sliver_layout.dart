@@ -194,7 +194,7 @@ class _SliverMotionListState()
     for (var i = 0; i < order.length; i++) {
       final id = order[i];
       final entry = entries[id] ??= LayoutItemEntry(motion, id);
-      _indexOf[entry.key] = i;
+      _indexOf[ObjectKey(entry)] = i;
       semantics.add(ghosts.contains(id) ? null : semantic++);
     }
     return MotionScope(
@@ -205,33 +205,41 @@ class _SliverMotionListState()
         lowered: widget.lowered,
         sliver: SliverList(
           delegate: SliverChildBuilderDelegate(
-            (context, i) => _probe(context, order[i]),
+            (context, i) => _probe(context, order[i], semantics[i]),
             childCount: order.length,
             findChildIndexCallback: (key) => _indexOf[key],
             addAutomaticKeepAlives: false,
             addRepaintBoundaries: false,
-            semanticIndexCallback: (_, i) => semantics[i],
+            addSemanticIndexes: false,
           ),
         ),
       ),
     );
   }
 
-  Widget _probe(BuildContext context, Object id) {
+  // A row keeps one shape of widgets whether it leaves or not: a wrapper
+  // that came and went with the leave would move the probe to another
+  // render parent in the frame it stops being read, which leaves the row's
+  // semantics under the parent it left.
+  Widget _probe(BuildContext context, Object id, int? semanticIndex) {
     final entry = entries[id]!;
     final ghost = ghosts.contains(id);
     final child = ghost
         ? entry.last ?? const SizedBox.shrink()
         : entry.last = widget.itemBuilder(context, id);
-    return LayoutProbe(
-      key: entry.key,
-      create: _RenderProbe.new,
-      motion: motion,
-      entry: entry,
-      ghost: ghost,
-      hitPolicy: widget.hitPolicy,
-      semanticsPolicy: widget.semanticsPolicy,
-      child: LayoutItemScope(entry: entry, leaving: ghost, child: child),
+    return _SemanticIndex(
+      key: ObjectKey(entry),
+      index: semanticIndex,
+      child: LayoutProbe(
+        key: entry.key,
+        create: _RenderProbe.new,
+        motion: motion,
+        entry: entry,
+        ghost: ghost,
+        hitPolicy: widget.hitPolicy,
+        semanticsPolicy: widget.semanticsPolicy,
+        child: LayoutItemScope(entry: entry, leaving: ghost, child: child),
+      ),
     );
   }
 
@@ -250,6 +258,46 @@ class _SliverMotionListState()
     }
     place(host, rects, arrived: _arrived);
     _arrived = const {};
+  }
+}
+
+class const _SemanticIndex({
+  required final int? index,
+  required Widget super.child,
+  super.key,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderSemanticIndex createRenderObject(BuildContext context) =>
+      _RenderSemanticIndex(index);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSemanticIndex renderObject,
+  ) {
+    renderObject.index = index;
+  }
+}
+
+// RenderIndexedSemantics, with no index for a leaving row.
+class _RenderSemanticIndex(var int? _index) extends RenderProxyBox {
+  int? get index => _index;
+  set index(int? value) {
+    if (value == _index) return;
+    _index = value;
+    markNeedsSemanticsUpdate();
+  }
+
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    if (_index case final index?) config.indexInParent = index;
+  }
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(IntProperty('index', _index, ifNull: 'leaving'));
   }
 }
 
