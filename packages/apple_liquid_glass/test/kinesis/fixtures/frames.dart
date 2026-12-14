@@ -14,8 +14,12 @@ Future<void> pumpFrames(WidgetTester tester, int count) async {
   }
 }
 
+// The kit's settleMotion waits as long: long enough for a delay or an
+// input's short wait to run out.
+const _quiet = Duration(milliseconds: 400);
+
 /// Pumps frames of [frame] until nothing asks for one and the binding's
-/// clock has settled ([MotionClock.isSettled]) for [quiet], and returns how
+/// clock has settled ([MotionClock.isSettled]) for 400 ms, and returns how
 /// many frames were asked for: the quiet stretch, which lets a delay or an
 /// input's short wait run out, does not count.
 ///
@@ -23,7 +27,6 @@ Future<void> pumpFrames(WidgetTester tester, int count) async {
 /// pumps one frame of [frame] in place of [WidgetTester.pump].
 Future<int> untilRest(
   WidgetTester tester, {
-  Duration quiet = const Duration(milliseconds: 400),
   Duration timeout = const Duration(seconds: 10),
   AsyncCallback? pump,
 }) async {
@@ -33,7 +36,7 @@ Future<int> untilRest(
   var still = Duration.zero;
   var frames = 0;
   var asked = 0;
-  while (still < quiet) {
+  while (still < _quiet) {
     if (elapsed > timeout) {
       throw FlutterError(
         'The motion did not rest within $timeout: something keeps asking '

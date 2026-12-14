@@ -778,12 +778,17 @@ void main() {
         final barrier = find.semantics
             .byLabel('Dismiss panel')
             .evaluate()
-            .single
-            .getSemanticsData();
-        expect(barrier.hasAction(SemanticsAction.tap), isTrue);
-        expect(barrier.hasAction(SemanticsAction.dismiss), isTrue);
+            .single;
+        expect(
+          barrier.getSemanticsData().hasAction(SemanticsAction.tap),
+          isTrue,
+        );
+        expect(
+          barrier.getSemanticsData().hasAction(SemanticsAction.dismiss),
+          isTrue,
+        );
         tester.binding.renderViews.first.owner!.semanticsOwner!.performAction(
-          find.semantics.byLabel('Dismiss panel').evaluate().single.id,
+          barrier.id,
           SemanticsAction.tap,
         );
         await tester.pump();

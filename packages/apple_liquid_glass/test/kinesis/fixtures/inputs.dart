@@ -23,15 +23,14 @@ PointerDownInput pointerDown(
   textDirection: textDirection,
 );
 
-/// The first pointer moved to [position], the region at [box] (at the
-/// origin, of [regionSize], by default).
-PointerMoveInput pointerMove(double time, Offset position, {Rect? box}) =>
-    PointerMoveInput(
-      time: time,
-      pointer: 1,
-      position: position,
-      regionBox: box ?? Offset.zero & regionSize,
-    );
+/// The first pointer moved to [position] in a region of [regionSize] at the
+/// origin.
+PointerMoveInput pointerMove(double time, Offset position) => PointerMoveInput(
+  time: time,
+  pointer: 1,
+  position: position,
+  regionBox: Offset.zero & regionSize,
+);
 
 /// The first pointer lifted at [position] with [velocity], the region at
 /// [box] (at the origin, of [regionSize], by default).

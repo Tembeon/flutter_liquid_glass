@@ -72,7 +72,7 @@ void main() {
       final source = InteractionSession([
         LongPressInteraction().sequenced(port.forward),
       ]);
-      source.handle(pointerDown(0, const Offset(50, 20)));
+      source.handle(pointerDown(0, regionCenter));
       source.advance(0.5);
       source.handle(pointerMove(0.6, const Offset(50, 30)));
       source.handle(
@@ -99,7 +99,7 @@ void main() {
           armAfter: 0.42,
         ).sequenced(port.forward),
       ]);
-      source.handle(pointerDown(0, const Offset(50, 20)));
+      source.handle(pointerDown(0, regionCenter));
       source.advance(1);
       expect(menu.log, ['down 0.78 Offset(50.0, 20.0)']);
     });
@@ -110,9 +110,9 @@ void main() {
       final source = InteractionSession([
         LongPressInteraction().sequenced(port.forward),
       ]);
-      source.handle(pointerDown(0, const Offset(50, 20)));
+      source.handle(pointerDown(0, regionCenter));
       source.advance(0.5);
-      source.handle(pointerUp(0.6, const Offset(50, 20)));
+      source.handle(pointerUp(0.6, regionCenter));
       final menu = _Log();
       final receiver = InteractionSession([FollowInteraction(menu)]);
       port.attach(
@@ -129,7 +129,7 @@ void main() {
       final source = InteractionSession([
         LongPressInteraction().sequenced(port.forward),
       ]);
-      source.handle(pointerDown(0, const Offset(50, 20)));
+      source.handle(pointerDown(0, regionCenter));
       source.advance(0.5);
       source.handle(pointerMove(0.52, const Offset(51, 25)));
       final menu = _Log();
@@ -165,7 +165,7 @@ void main() {
     final source = InteractionSession([
       LongPressInteraction().sequenced(port.forward),
     ]);
-    source.handle(pointerDown(0, const Offset(50, 20)));
+    source.handle(pointerDown(0, regionCenter));
     source.advance(0.5);
     await tester.pumpWidget(region(second));
     await tester.pump();
@@ -205,7 +205,7 @@ void main() {
     final source = InteractionSession([
       LongPressInteraction().sequenced(port.forward),
     ]);
-    source.handle(pointerDown(0, const Offset(50, 20)));
+    source.handle(pointerDown(0, regionCenter));
     source.advance(0.5);
     await tester.pumpWidget(region(30));
     source.handle(pointerMove(0.6, const Offset(60, 20)));
