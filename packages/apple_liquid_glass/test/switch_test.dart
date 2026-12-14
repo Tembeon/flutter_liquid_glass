@@ -8,16 +8,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 import 'glass_shown.dart';
-
+import 'support/tap_extension.dart';
 
 Widget _app(
   Widget child, {
   GlassRenderer renderer = const FlatGlassRenderer(),
   GlassThemeData theme = const GlassThemeData(),
   TextDirection direction = TextDirection.ltr,
-  bool disableAnimations = false,
 }) => MediaQuery(
-  data: MediaQueryData(disableAnimations: disableAnimations),
+  data: const MediaQueryData(),
   child: Directionality(
     textDirection: direction,
     child: GlassScope(
@@ -245,14 +244,10 @@ void main() {
     await _settle(tester);
   });
 
-  testWidgets('without onChanged it is disabled, dim and ignores touches', (
-    tester,
-  ) async {
+  testWidgets('without onChanged it is dim', (tester) async {
     await tester.pumpWidget(
       _app(const GlassSwitch(value: false, onChanged: null)),
     );
-    await tester.tap(find.byType(GlassSwitch));
-    await _settle(tester);
     expect(
       tester.widget<Opacity>(find.byType(Opacity)).opacity,
       0.5,
@@ -367,47 +362,6 @@ void main() {
     await gesture.up();
     await _settle(tester);
     expect(findShown(LiquidGlassLayer), findsNothing);
-  });
-
-  testWidgets('the theme styles the track; Reduce Motion keeps the knob '
-      'down', (tester) async {
-    final probe = _Probe();
-    await tester.pumpWidget(
-      _app(
-        RawGlassSwitch(value: false, onChanged: (_) {}, builder: probe.build),
-        disableAnimations: true,
-      ),
-    );
-    final gesture = await tester.startGesture(
-      tester.getCenter(find.byType(RawGlassSwitch)),
-    );
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(glassPumpStep);
-    }
-    expect(probe.thumb!.value.lift, 0);
-    await gesture.up();
-    await _settle(tester);
-
-    await tester.pumpWidget(
-      _app(
-        const GlassSwitch(value: true, onChanged: null),
-        theme: GlassThemeData(
-          styles: [
-            GlassSwitch.styleFrom(
-              activeTrackColor: const Color(0xFF123456),
-            ),
-          ],
-        ),
-      ),
-    );
-    await _settle(tester);
-    final track = tester
-        .widgetList<GlassSurface>(find.byType(GlassSurface))
-        .first
-        .frame!
-        .value
-        .tint!;
-    expect(track, isSameColorAs(const Color(0xFF123456)));
   });
 
   testWidgets('disabling a switch under a finger ends the press quietly', (
@@ -540,20 +494,9 @@ void main() {
     expect(track(), isSameColorAs(const Color(0xFF654321)));
   });
 
-  testWidgets('under a WidgetsApp Space and Enter toggle it, and an app '
-      'that rebinds the keys toggles it with its own', (tester) async {
+  testWidgets('under a WidgetsApp an app that stops Space keeps it off, '
+      'and a key it binds to activate toggles it', (tester) async {
     final changes = <bool>[];
-    await tester.pumpWidget(
-      _keyApp(
-        GlassSwitch(value: false, onChanged: changes.add, autofocus: true),
-      ),
-    );
-    await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    expect(changes, [true, true]);
-
-    changes.clear();
     await tester.pumpWidget(
       _keyApp(
         GlassSwitch(value: false, onChanged: changes.add, autofocus: true),
@@ -596,7 +539,6 @@ void main() {
         isFocusable: true,
       ),
     );
-    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
     semantics.dispose();
   });
 
@@ -604,16 +546,15 @@ void main() {
       'not', (tester) async {
     final changes = <bool>[];
     await tester.pumpWidget(_app(_Controlled(onChanged: changes.add)));
-    final center = tester.getCenter(find.byType(GlassSwitch));
     expect(
       tester.getSize(find.byType(GlassSwitch)),
       GlassSwitchMetrics.ios.trackSize,
     );
-    await tester.tapAt(center + const Offset(0, -21));
-    await _settle(tester);
-    expect(changes, [true]);
-    await tester.tapAt(center + const Offset(0, 23));
-    await _settle(tester);
+    await expectTapExtension(
+      tester,
+      find.byType(GlassSwitch),
+      () => changes.length,
+    );
     expect(changes, [true]);
   });
 

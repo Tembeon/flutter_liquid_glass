@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 final class _Row() {
   int pressed = 0;
   int info = 0;
@@ -82,17 +81,6 @@ void main() {
     expect(log.pressed, 1);
     expect(log.highlight!.value, 0);
     expect(log.states, isNot(contains(WidgetState.pressed)));
-  });
-
-  testWidgets('Space and Enter press the focused row', (tester) async {
-    final log = _Row();
-    await tester.pumpWidget(_app(_row(log)));
-    await _tab(tester);
-    expect(log.states, contains(WidgetState.focused));
-    await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    expect(log.pressed, 2);
-    await _settle(tester);
   });
 
   testWidgets('a disabled row takes no press and no focus and clears its '

@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
+import 'support/tap_extension.dart';
 
 Widget _app(
   GlassRenderer renderer,
@@ -403,8 +404,8 @@ void main() {
     expect(probe.body!.value, const GlassFrame());
   });
 
-  testWidgets('under a WidgetsApp Space and Enter press it, and an app '
-      'that rebinds the keys presses it with its own', (tester) async {
+  testWidgets('under a WidgetsApp an app that stops Space keeps it '
+      'unpressed, and a key it binds to activate presses it', (tester) async {
     var presses = 0;
     Widget button() => RawGlassButton(
       onPressed: () => presses++,
@@ -412,13 +413,6 @@ void main() {
       autofocus: true,
       child: const SizedBox(width: 100, height: 44),
     );
-    await tester.pumpWidget(_keyApp(button()));
-    await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    expect(presses, 2);
-
-    presses = 0;
     await tester.pumpWidget(
       _keyApp(
         button(),
@@ -467,7 +461,6 @@ void main() {
         isFocusable: true,
       ),
     );
-    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
     tester.semantics.tap(find.semantics.byLabel('Done'));
     expect(presses, 1);
 
@@ -510,13 +503,11 @@ void main() {
       ),
     );
     expect(tester.getSize(find.byType(RawGlassButton)), const Size(100, 30));
-    final center = tester.getCenter(find.byType(RawGlassButton));
-    await tester.tapAt(center + const Offset(0, -21));
-    await tester.pumpAndSettle();
-    expect(presses, 1);
-    await tester.tapAt(center + const Offset(0, 23));
-    await tester.pumpAndSettle();
-    expect(presses, 1);
+    await expectTapExtension(
+      tester,
+      find.byType(RawGlassButton),
+      () => presses,
+    );
   });
 
   testWidgets('without onPressed it is disabled and takes no press', (

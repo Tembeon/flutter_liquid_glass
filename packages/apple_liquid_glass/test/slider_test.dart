@@ -10,7 +10,6 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 import 'glass_shown.dart';
 
-
 Widget _app(
   Widget child, {
   GlassRenderer renderer = const FlatGlassRenderer(),
@@ -580,11 +579,17 @@ void main() {
     expect(probe.fill!.value.rect!.width, greaterThan(held + 100));
   });
 
-  testWidgets('disabled it is dim and ignores the thumb; the theme styles '
-      'the fill', (tester) async {
+  testWidgets('disabled it is dim', (tester) async {
+    await tester.pumpWidget(
+      _app(const GlassSlider(value: 0.5, onChanged: null)),
+    );
+    expect(tester.widget<Opacity>(find.byType(Opacity)).opacity, 0.5);
+  });
+
+  testWidgets('the theme styles the fill', (tester) async {
     await tester.pumpWidget(
       _app(
-        const GlassSlider(value: 0.5, onChanged: null),
+        GlassSlider(value: 0.5, onChanged: (_) {}),
         theme: GlassThemeData(
           styles: [
             GlassSlider.styleFrom(
@@ -594,7 +599,6 @@ void main() {
         ),
       ),
     );
-    expect(tester.widget<Opacity>(find.byType(Opacity)).opacity, 0.5);
     final fill = tester
         .widgetList<GlassSurface>(find.byType(GlassSurface))
         .elementAt(1);

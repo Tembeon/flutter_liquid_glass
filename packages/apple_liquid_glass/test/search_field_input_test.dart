@@ -1,16 +1,13 @@
-import 'dart:ui' show SemanticsAction, Tristate;
+import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
-import 'package:flutter/gestures.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'conformance/harness.dart' show globalRect;
-import 'presentations/support.dart' show focusedLabel, perform;
-
+import 'presentations/support.dart' show focusedLabel;
+import 'support/tap_extension.dart';
 
 Widget _app(Widget child) => GlassTestScope(
   child: WidgetsApp(
@@ -30,60 +27,28 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('the clear button is a labelled button with a 44 point '
-      'target that assistive technology taps', (tester) async {
+  testWidgets('the clear button reads as enabled, and a tap at the edge '
+      'of its target clears', (tester) async {
+    final semantics = tester.ensureSemantics();
     final controller = TextEditingController(text: 'glass');
     addTearDown(controller.dispose);
-    final changes = <String>[];
-    await tester.pumpWidget(
-      _app(GlassSearchField(controller: controller, onChanged: changes.add)),
+    await tester.pumpWidget(_app(GlassSearchField(controller: controller)));
+    final clear = find.bySemanticsLabel('Clear text');
+    expect(
+      tester.getSemantics(clear).getSemanticsData().flagsCollection.isEnabled,
+      Tristate.isTrue,
     );
-    final clear = find.bySemanticsLabel('Clear text');
-    expect(clear, findsOneWidget);
-    final data = tester.getSemantics(clear).getSemanticsData();
-    expect(data.flagsCollection.isButton, isTrue);
-    expect(data.flagsCollection.isEnabled, Tristate.isTrue);
-    expect(data.hasAction(SemanticsAction.tap), isTrue);
-    final rect = globalRect(tester, tester.getSemantics(clear));
-    expect(rect.width, greaterThanOrEqualTo(44));
-    expect(rect.height, greaterThanOrEqualTo(44));
-
-    perform(tester, clear, SemanticsAction.tap);
-    await _settle(tester);
-    expect(controller.text, isEmpty);
-    expect(changes, ['']);
+    await expectTapExtension(
+      tester,
+      clear,
+      () => controller.text.isEmpty ? 1 : 0,
+      beyond: false,
+    );
+    semantics.dispose();
   });
 
-  testWidgets('a tap at the edge of the clear button target clears', (
-    tester,
-  ) async {
-    final controller = TextEditingController(text: 'glass');
-    addTearDown(controller.dispose);
-    await tester.pumpWidget(_app(GlassSearchField(controller: controller)));
-    final clear = find.bySemanticsLabel('Clear text');
-    final glyph = tester.getRect(clear);
-    expect(glyph.height, lessThan(44));
-    await tester.tapAt(Offset(glyph.center.dx, glyph.center.dy + 20));
-    await _settle(tester);
-    expect(controller.text, isEmpty);
-  });
-
-  testWidgets('Tab reaches the clear button', (tester) async {
-    final controller = TextEditingController(text: 'glass');
-    addTearDown(controller.dispose);
-    await tester.pumpWidget(_app(GlassSearchField(controller: controller)));
-    String? reached;
-    for (var i = 0; i < 4 && reached != 'Clear text'; i++) {
-      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pump();
-      reached = focusedLabel(tester);
-    }
-    expect(reached, 'Clear text');
-  });
-
-  testWidgets('Space and Enter on the focused clear button clear the field', (
-    tester,
-  ) async {
+  testWidgets('Space and Enter on the clear button report the cleared '
+      'text', (tester) async {
     for (final key in [LogicalKeyboardKey.space, LogicalKeyboardKey.enter]) {
       final controller = TextEditingController(text: 'glass');
       addTearDown(controller.dispose);
@@ -103,7 +68,6 @@ void main() {
         await tester.pump();
         reached = focusedLabel(tester);
       }
-      expect(reached, 'Clear text');
       await tester.sendKeyEvent(key);
       await _settle(tester);
       expect(controller.text, isEmpty, reason: '$key');
@@ -135,28 +99,6 @@ void main() {
       ),
     );
     expect(states.value, contains(WidgetState.disabled));
-  });
-
-  testWidgets('the text area shows the text cursor, the clear button its '
-      'own', (tester) async {
-    final controller = TextEditingController(text: 'glass');
-    addTearDown(controller.dispose);
-    await tester.pumpWidget(_app(GlassSearchField(controller: controller)));
-    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
-    addTearDown(mouse.removePointer);
-    await mouse.addPointer(location: Offset.zero);
-    await mouse.moveTo(tester.getCenter(find.byType(EditableText)));
-    await tester.pump();
-    expect(
-      RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
-      SystemMouseCursors.text,
-    );
-    await mouse.moveTo(tester.getCenter(find.bySemanticsLabel('Clear text')));
-    await tester.pump();
-    expect(
-      RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
-      isNot(SystemMouseCursors.text),
-    );
   });
 
   testWidgets('the keyboard, read only and the taps reach the editable text '

@@ -11,7 +11,6 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 import 'glass_shown.dart';
 
-
 Widget _app(
   Widget child, {
   GlassRenderer renderer = const FlatGlassRenderer(),
@@ -765,14 +764,26 @@ void main() {
     expect(labelColor('Two'), isSameColorAs(const Color(0xFF000000)));
   });
 
-  testWidgets('disabled it is dim; the theme styles the track and the '
-      'lens', (tester) async {
+  testWidgets('disabled it is dim', (tester) async {
     await tester.pumpWidget(
       _app(
         const GlassSegmentedControl<String>(
           segments: _segments,
           groupValue: 'a',
           onChanged: null,
+        ),
+      ),
+    );
+    expect(tester.widget<Opacity>(find.byType(Opacity).first).opacity, 0.5);
+  });
+
+  testWidgets('the theme styles the track and the lens', (tester) async {
+    await tester.pumpWidget(
+      _app(
+        GlassSegmentedControl<String>(
+          segments: _segments,
+          groupValue: 'a',
+          onChanged: (_) {},
         ),
         theme: GlassThemeData(
           styles: [
@@ -784,7 +795,6 @@ void main() {
         ),
       ),
     );
-    expect(tester.widget<Opacity>(find.byType(Opacity).first).opacity, 0.5);
     final surfaces = tester.widgetList<GlassSurface>(
       find.byType(GlassSurface),
     );

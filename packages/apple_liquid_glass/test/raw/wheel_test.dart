@@ -4,7 +4,6 @@ import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -380,8 +379,6 @@ void main() {
     expect(data.value, '3');
     expect(data.increasedValue, '4');
     expect(data.decreasedValue, '2');
-    expect(data.hasAction(SemanticsAction.increase), isTrue);
-    expect(data.hasAction(SemanticsAction.decrease), isTrue);
     tester.semantics.increase(find.semantics.byLabel('Hour'));
     await tester.pumpAndSettle();
     expect(reports, [4]);

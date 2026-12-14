@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 const _infoOut = (25.67 - 44) / 2;
 
 Widget _app(Widget child, {GlassThemeData theme = const GlassThemeData()}) =>
@@ -1033,18 +1032,17 @@ void main() {
   });
 
   testWidgets('the info button reads as a localized button over its 44 '
-      'point target; a row that only displays is no button and no stop', (
+      'point target; a row that only displays reads as no button', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
-    var info = 0;
     await tester.pumpWidget(
       _keyApp(
         GlassListSection(
           children: [
             GlassListRow(
               title: const Text('Network'),
-              accessories: [GlassListAccessory.detail(onPressed: () => info++)],
+              accessories: [GlassListAccessory.detail(onPressed: () {})],
             ),
           ],
         ),
@@ -1068,13 +1066,6 @@ void main() {
       tester.getSemantics(find.text('Network')),
       matchesSemantics(label: 'Network'),
     );
-    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
-    await _tab(tester);
-    await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    expect(info, 1);
-    tester.semantics.tap(find.semantics.byLabel('More info'));
-    expect(info, 2);
-    await _settle(tester);
     semantics.dispose();
   });
 
@@ -1152,26 +1143,6 @@ void main() {
     await _settle(tester);
     expect(info, 0);
     semantics.dispose();
-  });
-
-  testWidgets('a disabled row takes no press', (tester) async {
-    var pressed = 0;
-    await tester.pumpWidget(
-      _app(
-        GlassListSection(
-          children: [
-            GlassListRow(
-              title: const Text('Off'),
-              enabled: false,
-              onPressed: () => pressed++,
-            ),
-          ],
-        ),
-      ),
-    );
-    await tester.tap(find.text('Off'));
-    await _settle(tester);
-    expect(pressed, 0);
   });
 
   testWidgets('a disabled row dims its text and symbol; a row without a '

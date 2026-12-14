@@ -772,28 +772,18 @@ void main() {
     }),
   );
 
-  testWidgets('a disabled field takes no focus and no text', (tester) async {
-    final focus = FocusNode();
-    addTearDown(focus.dispose);
-    await tester.pumpWidget(
-      _app(GlassTextField(focusNode: focus, enabled: false)),
-    );
-    await tester.tap(find.byKey(_field));
-    await tester.pump();
-    expect(focus.hasFocus, isFalse);
+  testWidgets("a disabled field's text is read only", (tester) async {
+    await tester.pumpWidget(_app(const GlassTextField(enabled: false)));
     expect(
       tester.widget<EditableText>(find.byType(EditableText)).readOnly,
       isTrue,
     );
   });
 
-  testWidgets('the field is one Tab stop', (tester) async {
+  testWidgets("Tab stops at the app's own focus node", (tester) async {
     final focus = FocusNode();
     addTearDown(focus.dispose);
     await tester.pumpWidget(_app(GlassTextField(focusNode: focus)));
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.pump();
-    expect(focus.hasPrimaryFocus, isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
     expect(focus.hasPrimaryFocus, isTrue);

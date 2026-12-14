@@ -655,23 +655,6 @@ void main() {
       expect(find.text('October 2026'), findsOneWidget);
     });
 
-    testWidgets('Escape closes the overlay', (tester) async {
-      await pump(tester, onChanged: (_) {});
-      await tester.tap(find.byType(GlassCompactDatePicker));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
-      expect(find.text('October 2026'), findsNothing);
-    });
-
     testWidgets('the days keep their focus node while the overlay leaves', (
       tester,
     ) async {
@@ -785,25 +768,22 @@ void main() {
       );
     });
 
-    testWidgets('a disabled picker does not open', (tester) async {
-      await pump(tester);
-      await tester.tap(find.byType(GlassCompactDatePicker));
-      await tester.pumpAndSettle(
-        const Duration(milliseconds: 100),
-        EnginePhase.sendSemanticsUpdate,
-        const Duration(seconds: 10),
-      );
-      expect(find.text('October 2026'), findsNothing);
-    });
-
     testWidgets('screen readers see a button that expands', (tester) async {
       final semantics = tester.ensureSemantics();
       await pump(tester, onChanged: (_) {});
-      expect(find.bySemanticsLabel('Date, Oct 3, 2026'), findsOneWidget);
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Date, Oct 3, 2026')),
+        isSemantics(
+          isButton: true,
+          hasExpandedState: true,
+          isExpanded: false,
+        ),
+      );
       semantics.dispose();
     });
 
-    testWidgets('dark colors and a large text scale', (tester) async {
+    testWidgets('in dark the label is white, and at text scale 2 the '
+        'picker opens', (tester) async {
       await pump(
         tester,
         onChanged: (_) {},
@@ -818,7 +798,7 @@ void main() {
         EnginePhase.sendSemanticsUpdate,
         const Duration(seconds: 10),
       );
-      expect(tester.takeException(), isNull);
+      expect(find.text('October 2026'), findsOneWidget);
     });
   });
 

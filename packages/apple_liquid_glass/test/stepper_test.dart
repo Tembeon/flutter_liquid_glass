@@ -284,7 +284,9 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('disabled it ignores touches and keys', (tester) async {
+  testWidgets('disabled it takes no tap and builds as disabled', (
+    tester,
+  ) async {
     final probe = _Probe();
     await tester.pumpWidget(
       _app(RawGlassStepper(value: 5, onChanged: null, builder: probe.build)),
@@ -393,8 +395,12 @@ void main() {
         ),
       ),
     );
-    expect(find.byType(CustomPaint), findsWidgets);
-    expect(tester.takeException(), isNull);
+    expect(
+      find.byType(CustomPaint).first,
+      paints
+        ..rect(color: const Color(0xFF123456))
+        ..rect(color: const Color(0xFF123456)),
+    );
   });
 
   testWidgets('under a WidgetsApp the arrows step it toward the half they '
