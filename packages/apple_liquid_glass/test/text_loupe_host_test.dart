@@ -6,34 +6,15 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 
+import 'support/capturing_view.dart';
 import 'support/text_caret.dart';
 
 const _size = Size(400, 600);
 const _dpr = 2.0;
 const _clear = Color(0x00000000);
 
-class _CapturingView(WidgetTester tester) extends TestFlutterView {
-  this
-    : super(
-        view: tester.view,
-        platformDispatcher: tester.platformDispatcher,
-        display: tester.view.display,
-      ) {
-    physicalSize = _size * _dpr;
-    devicePixelRatio = _dpr;
-  }
-
-  ui.Image? last;
-
-  @override
-  void render(ui.Scene scene, {Size? size}) {
-    last?.dispose();
-    last = scene.toImageSync(
-      (_size.width * _dpr).toInt(),
-      (_size.height * _dpr).toInt(),
-    );
-  }
-}
+CapturingView _view(WidgetTester tester) =>
+    CapturingView(tester, logicalSize: _size, pixelRatio: _dpr);
 
 /// Red grows with x across the view and green with y down it, so a pixel
 /// tells where in the view it was drawn from.
@@ -69,7 +50,7 @@ Widget _bounded(bool boundary, Widget child) =>
     boundary ? RepaintBoundary(child: child) : child;
 
 Widget _scene(
-  _CapturingView view,
+  CapturingView view,
   TextEditingController text,
   Offset inset, {
   bool boundary = false,
@@ -176,7 +157,7 @@ class _Columns() extends CustomPainter {
 }
 
 Widget _app(
-  _CapturingView view,
+  CapturingView view,
   TextEditingController text,
   GlassRenderer renderer, {
   CustomPainter? under,
@@ -214,13 +195,6 @@ Widget _app(
   ),
 );
 
-Future<void> _frame(WidgetTester tester, [Duration? by]) async {
-  await tester.pump(by);
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 30)),
-  );
-}
-
 void main() {
   for (final (inset, boundary) in const [
     (Offset.zero, false),
@@ -232,21 +206,21 @@ void main() {
       'it reads at its centre 75 above the line, in an overlay at $inset'
       '${boundary ? ' under a repaint boundary of its own' : ''}',
       (tester) async {
-        final view = _CapturingView(tester);
+        final view = _view(tester);
         final text = TextEditingController(text: '                        ');
         addTearDown(text.dispose);
         await tester.pumpWidget(
           _scene(view, text, inset, boundary: boundary),
           wrapWithView: false,
         );
-        await _frame(tester);
+        await pacedFrame(tester);
         final at = tester.getRect(find.byType(EditableText)).center;
         await tester.tapAt(at);
-        await _frame(tester, const Duration(seconds: 1));
+        await pacedFrame(tester, const Duration(seconds: 1));
         final gesture = await tester.startGesture(at);
-        await _frame(tester, const Duration(milliseconds: 600));
-        await _frame(tester, const Duration(seconds: 3));
-        await _frame(tester);
+        await pacedFrame(tester, const Duration(milliseconds: 600));
+        await pacedFrame(tester, const Duration(seconds: 3));
+        await pacedFrame(tester);
         final center = tester
             .widget<GlassMagnifier>(find.byType(GlassMagnifier))
             .frame
@@ -255,8 +229,7 @@ void main() {
             .center;
         final focus = center + const Offset(0, 75);
         expect(focus.dy, closeTo(caretRect(tester).center.dy, 1e-6));
-        final data = (await tester.runAsync(view.last!.toByteData))!;
-        final pixels = data.buffer.asUint8List();
+        final pixels = await view.pixels();
         // Read over a few pixels: the gradients are dithered, and the loupe
         // blends neighbouring pixels as it enlarges them.
         Offset drawnFrom(Offset q) {
@@ -266,9 +239,9 @@ void main() {
           var green = 0;
           for (var dy = -2; dy <= 2; dy++) {
             for (var dx = -2; dx <= 2; dx++) {
-              final i = ((y + dy) * (_size.width * _dpr).round() + x + dx) * 4;
-              red += pixels[i];
-              green += pixels[i + 1];
+              final (:r, :g, b: _, a: _) = pixels.rgbaAt(x + dx, y + dy);
+              red += r;
+              green += g;
             }
           }
           return Offset(
@@ -293,8 +266,8 @@ void main() {
         final outside = center + const Offset(0, -60);
         expect(drawnFrom(outside).dy, closeTo(outside.dy, 4));
         await gesture.up();
-        await _frame(tester, const Duration(seconds: 1));
-        await _frame(tester);
+        await pacedFrame(tester, const Duration(seconds: 1));
+        await pacedFrame(tester);
       },
       variant: TargetPlatformVariant.only(TargetPlatform.iOS),
     );
@@ -312,35 +285,37 @@ void main() {
       (tester) async {
         debugLiquidGlassReadsCopies = copies;
         addTearDown(() => debugLiquidGlassReadsCopies = false);
-        final view = _CapturingView(tester);
+        final view = _view(tester);
         final text = TextEditingController(text: '                        ');
         addTearDown(text.dispose);
         await tester.pumpWidget(
           _app(view, text, renderer, under: _Columns()),
           wrapWithView: false,
         );
-        await _frame(tester);
+        await pacedFrame(tester);
         final at = tester.getRect(find.byType(EditableText)).center;
         await tester.tapAt(at);
-        await _frame(tester, const Duration(seconds: 1));
+        await pacedFrame(tester, const Duration(seconds: 1));
         final gesture = await tester.startGesture(at);
-        await _frame(tester, const Duration(milliseconds: 600));
-        await _frame(tester, const Duration(seconds: 1));
-        await _frame(tester);
+        await pacedFrame(tester, const Duration(milliseconds: 600));
+        await pacedFrame(tester, const Duration(seconds: 1));
+        await pacedFrame(tester);
         final center = caretRect(tester).center - const Offset(0, 75);
-        final data = (await tester.runAsync(view.last!.toByteData))!;
-        final pixels = data.buffer.asUint8List();
-        final width = (_size.width * _dpr).round();
+        final pixels = await view.pixels();
         final levels = <int>{
           for (var y = 0; y < 20; y++)
             for (var x = 0; x < 40; x++)
-              pixels[((center.dy * _dpr).round() - 10 + y) * width * 4 +
-                  ((center.dx * _dpr).round() - 20 + x) * 4],
+              pixels
+                  .rgbaAt(
+                    (center.dx * _dpr).round() - 20 + x,
+                    (center.dy * _dpr).round() - 10 + y,
+                  )
+                  .r,
         };
         expect(levels.length, greaterThan(3), reason: '$levels');
         await gesture.up();
-        await _frame(tester, const Duration(seconds: 1));
-        await _frame(tester);
+        await pacedFrame(tester, const Duration(seconds: 1));
+        await pacedFrame(tester);
       },
       variant: TargetPlatformVariant.only(TargetPlatform.iOS),
     );
@@ -354,33 +329,31 @@ void main() {
       "under the field's lens of clear glass in an app, the loupe shows the "
       'line, not what lies under it, on the ${renderer.runtimeType}',
       (tester) async {
-        final view = _CapturingView(tester);
+        final view = _view(tester);
         final text = TextEditingController(text: '                        ');
         addTearDown(text.dispose);
         await tester.pumpWidget(
           _app(view, text, renderer),
           wrapWithView: false,
         );
-        await tester.runAsync(
-          () => Future<void>.delayed(const Duration(milliseconds: 200)),
-        );
-        await _frame(tester);
+        await loadGlass(tester);
+        await pacedFrame(tester);
         final at = tester.getRect(find.byType(EditableText)).center;
         await tester.tapAt(at);
-        await _frame(tester, const Duration(seconds: 1));
+        await pacedFrame(tester, const Duration(seconds: 1));
         final gesture = await tester.startGesture(at);
-        await _frame(tester, const Duration(milliseconds: 600));
-        await _frame(tester, const Duration(seconds: 1));
-        await _frame(tester);
+        await pacedFrame(tester, const Duration(milliseconds: 600));
+        await pacedFrame(tester, const Duration(seconds: 1));
+        await pacedFrame(tester);
         final focus = caretRect(tester).center;
         final center = focus - const Offset(0, 75);
-        final data = (await tester.runAsync(view.last!.toByteData))!;
-        final pixels = data.buffer.asUint8List();
+        final pixels = await view.pixels();
         Color shownAt(Offset q) {
-          final x = (q.dx * _dpr).round();
-          final y = (q.dy * _dpr).round();
-          final i = (y * (_size.width * _dpr).round() + x) * 4;
-          return Color.fromARGB(255, pixels[i], pixels[i + 1], pixels[i + 2]);
+          final (:r, :g, :b, a: _) = pixels.rgbaAt(
+            (q.dx * _dpr).round(),
+            (q.dy * _dpr).round(),
+          );
+          return Color.fromARGB(255, r, g, b);
         }
 
         double apart(Color a, Color b) =>
@@ -397,8 +370,8 @@ void main() {
           );
         }
         await gesture.up();
-        await _frame(tester, const Duration(seconds: 1));
-        await _frame(tester);
+        await pacedFrame(tester, const Duration(seconds: 1));
+        await pacedFrame(tester);
       },
       variant: TargetPlatformVariant.only(TargetPlatform.iOS),
     );
