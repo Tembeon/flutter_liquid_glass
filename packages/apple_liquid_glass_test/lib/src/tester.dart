@@ -1367,13 +1367,14 @@ extension GlassTester on WidgetTester {
   /// Drags the zoomed page or sheet [inPage] lies in down, holds still
   /// before lifting and waits for it to zoom back into its source.
   ///
-  /// The page has to be pushed with a `GlassPageRoute.source`, the sheet
-  /// shown with `showGlassSheet`'s `source`: only what zoomed out of a
-  /// source follows a finger down, shrinking. A page is dragged from where
-  /// [inPage] stands by 240 points, well past the 150 that dismiss it; a
-  /// sheet from just below its top edge by its height and 240 points more,
-  /// past its smallest detent and on by 240. The action fails when the page
-  /// or the sheet stays, as one a `PopScope` holds does.
+  /// The page has to be pushed with a `GlassPageRoute.source` or shown with
+  /// `showGlassFullScreen`'s `source`, the sheet shown with
+  /// `showGlassSheet`'s: only what zoomed out of a source follows a finger
+  /// down, shrinking. A page is dragged from where [inPage] stands by 240
+  /// points, well past the 150 that dismiss it; a sheet from just below its
+  /// top edge by its height and 240 points more, past its smallest detent
+  /// and on by 240. The action fails when the page or the sheet stays, as
+  /// one a `PopScope` holds or one that may not be dismissed does.
   Future<void> dragGlassZoomClosed(Finder inPage) async {
     final route = ModalRoute.of(element(inPage));
     final (from, travel) = switch (route) {
@@ -1384,10 +1385,13 @@ extension GlassTester on WidgetTester {
           frame.height + _zoomTravel,
         ),
       },
+      PresentationRouteMixin(:final presentation)
+          when presentation.source != null =>
+        (getCenter(inPage), _zoomTravel),
       _ => throw FlutterError(
         'The finder finds nothing on a page or a sheet that zoomed out of a '
         'source: push the page with a GlassPageRoute that names its source, '
-        'or show the sheet with one.',
+        'or show the full-screen page or the sheet with one.',
       ),
     };
     final (gesture, time) = await _stampedDrag(from, [

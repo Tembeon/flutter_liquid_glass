@@ -2,6 +2,14 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
+    show
+        GlassPageRoute,
+        GlassZoomHost,
+        GlassZoomSource,
+        glassZoomedPage,
+        navigatorRect,
+        zoomSourceOf;
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -25,7 +33,22 @@ import 'package:flutter/widgets.dart';
 /// `isModalInPresentation` keeps a presentation up. A `PopScope`
 /// in it that vetoes Back or Escape calls `onDismissAttempt`, as
 /// `presentationControllerDidAttemptToDismiss` reports a refused
-/// dismissal. Android's predictive back slides it down with the gesture. Once
+/// dismissal. Android's predictive back slides it down with the gesture.
+///
+/// With a [source], shown by a [GlassZoomSource], the page zooms out of it
+/// instead of [transition], as UIKit's `preferredTransition = .zoom` takes
+/// over a presentation's: it grows from the source and zooms back into it
+/// as the page of a [GlassPageRoute] with a source does, over the screen
+/// below dimmed under [zoomDimmingColor] (black at 15 percent when null).
+/// A finger then closes it too, unless `isDismissible` is false or
+/// [zoomDismissShouldBegin] answers false: a drag down, a pan from the
+/// leading edge or a pinch shrinks the page and lets it go into the source
+/// past UIKit's thresholds. Back zooms it back without following Android's
+/// predictive gesture. A source that shows nowhere when the page is pushed
+/// leaves it to [transition]; under Reduce Motion it fades in and out in
+/// place.
+///
+/// Once
 /// it covers the screen the page below stops building and painting, as
 /// UIKit takes the presenter's view out of the window, and comes back as
 /// the page leaves. With [opaque] false, UIKit's `overFullScreen`, the page
@@ -52,8 +75,12 @@ import 'package:flutter/widgets.dart';
 /// Fidelity. Fitted to iOS 27.2 simulator frames: the slide, presented and
 /// dismissed (presentation passport, "Full-screen slide, frame by frame").
 /// NEAR: UIKit cuts it at 0.5 s, about a point short of its end, which this one
-/// rests through instead. Not built: UIKit's `crossDissolve`, `flipHorizontal`
-/// and `partialCurl`, not measured.
+/// rests through instead. The zoom out of a source is the pushed page's
+/// (navigation pages passport, "Spec - push zoom"), UIKit's one zoom
+/// transition for a push and a presentation; NEAR, not measured on a
+/// presentation: the screen below dims and stays where it is, where the
+/// page below a pushed zoom recedes. Not built: UIKit's `crossDissolve`,
+/// `flipHorizontal` and `partialCurl`, not measured.
 ///
 /// See also:
 ///
@@ -69,6 +96,9 @@ Future<T?> showGlassFullScreen<T>(
   bool opaque = true,
   GlassFullScreenTransition transition =
       GlassFullScreenTransition.coverVertical,
+  MotionSource? source,
+  ValueGetter<bool>? zoomDismissShouldBegin,
+  Color? zoomDimmingColor,
   VoidCallback? onDismissAttempt,
   VoidCallback? onDismissed,
   RouteSettings? routeSettings,
@@ -81,6 +111,9 @@ Future<T?> showGlassFullScreen<T>(
     isDismissible: isDismissible,
     opaque: opaque,
     transition: transition,
+    source: source,
+    zoomDismissShouldBegin: zoomDismissShouldBegin,
+    zoomDimmingColor: zoomDimmingColor,
     onDismissAttempt: onDismissAttempt,
     onDismissed: onDismissed,
     routeSettings: routeSettings,
@@ -116,6 +149,9 @@ PresentationPageRoute<T> glassFullScreenRoute<T>({
   bool opaque = true,
   GlassFullScreenTransition transition =
       GlassFullScreenTransition.coverVertical,
+  MotionSource? source,
+  ValueGetter<bool>? zoomDismissShouldBegin,
+  Color? zoomDimmingColor,
   VoidCallback? onDismissAttempt,
   VoidCallback? onDismissed,
   RouteSettings? routeSettings,
@@ -126,6 +162,9 @@ PresentationPageRoute<T> glassFullScreenRoute<T>({
   isDismissible: isDismissible,
   opaque: opaque,
   transition: transition,
+  source: source,
+  zoomDismissShouldBegin: zoomDismissShouldBegin,
+  zoomDimmingColor: zoomDimmingColor,
   onDismissAttempt: onDismissAttempt,
   onDismissed: onDismissed,
 );
@@ -203,32 +242,75 @@ class _FullScreenRoute<T>({
   required final GlassFullScreenTransition transition,
   super.settings,
   final String? semanticLabel,
+  final MotionSource? source,
+  final ValueGetter<bool>? zoomDismissShouldBegin,
+  final Color? zoomDimmingColor,
   final VoidCallback? onDismissAttempt,
   final VoidCallback? onDismissed,
 }) extends PresentationPageRoute<T> {
+  // Fixed when the page is installed, as a zoomed page's is.
+  late final bool _zooms = source?.geometry != null;
+
+  // The motion time of the call that presented the page.
+  double _presented = 0;
+
+  late final GlassZoomHost _zoomHost = GlassZoomHost(
+    route: this,
+    source: source!,
+    presented: () => _presented,
+    dimmingColor: zoomDimmingColor,
+    dismissShouldBegin: zoomDismissShouldBegin,
+  );
+
   @override
-  late final Presentation<T, FullScreenMotion> presentation = Presentation(
-    motion: (environment) => FullScreenMotion(
-      height: environment.bounds.height,
-      openAnimation: transition.animation,
-      clock: environment.clock,
-    ),
+  void didPresent() {
+    super.didPresent();
+    _presented = clock.now;
+  }
+
+  @override
+  late final Presentation<T, Presented> presentation = Presentation(
+    motion: (environment) => _zooms
+        ? ZoomPageMotion(
+            page: navigatorRect(navigator),
+            commits: zoomSourceOf(source!)?.preview ?? false,
+            clock: environment.clock,
+          )
+        : FullScreenMotion(
+            height: environment.bounds.height,
+            openAnimation: transition.animation,
+            clock: environment.clock,
+          ),
     builder: (context, motion) => GlassPresentationBoundary(
       level: GlassInterfaceLevel.base,
-      child: _FullScreenPage(
-        motion: motion,
-        builder: builder,
-        transition: transition,
-        filled: opaque,
-      ),
+      child: switch (motion) {
+        final ZoomPageMotion zoom => glassZoomedPage(
+          host: _zoomHost,
+          motion: zoom,
+          child: _FullScreenPage(builder: builder, filled: opaque),
+        ),
+        _ => _FullScreenTransition(
+          motion: motion as FullScreenMotion,
+          transition: transition,
+          child: _FullScreenPage(builder: builder, filled: opaque),
+        ),
+      },
     ),
-    dismiss: isDismissible
-        ? const DismissPolicy({
-            DismissTrigger.back,
-            DismissTrigger.escape,
-            DismissTrigger.accessibility,
-          })
-        : const DismissPolicy({DismissTrigger.back}),
+    source: _zooms ? source : null,
+    dismiss: switch ((isDismissible, _zooms)) {
+      (false, _) => const DismissPolicy({DismissTrigger.back}),
+      (true, false) => const DismissPolicy({
+        DismissTrigger.back,
+        DismissTrigger.escape,
+        DismissTrigger.accessibility,
+      }),
+      (true, true) => const DismissPolicy({
+        DismissTrigger.back,
+        DismissTrigger.escape,
+        DismissTrigger.accessibility,
+        DismissTrigger.interaction,
+      }),
+    },
     semanticsLabel: semanticLabel,
     semanticsRole: SemanticsRole.dialog,
     onVeto: onDismissAttempt == null ? null : (_) => onDismissAttempt!(),
@@ -236,30 +318,34 @@ class _FullScreenRoute<T>({
   );
 }
 
-class const _FullScreenPage({
+class const _FullScreenTransition({
   required final FullScreenMotion motion,
-  required final WidgetBuilder builder,
   required final GlassFullScreenTransition transition,
+  required final Widget child,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) =>
+      transition.build(context, motion, child);
+}
+
+class const _FullScreenPage({
+  required final WidgetBuilder builder,
   required final bool filled,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final page = GlassOwnBars(child: Builder(builder: builder));
-    return transition.build(
-      context,
-      motion,
-      filled
-          ? ColoredBox(
-              color: GlassDynamicColor.resolve(
-                GlassColors.systemBackground,
-                context,
-              ),
-              child: page,
-            )
-          // Clear, it still takes the touches the fill took, so a touch on
-          // it never reaches the barrier as a tap outside.
-          : MetaData(behavior: HitTestBehavior.opaque, child: page),
-    );
+    return filled
+        ? ColoredBox(
+            color: GlassDynamicColor.resolve(
+              GlassColors.systemBackground,
+              context,
+            ),
+            child: page,
+          )
+        // Clear, it still takes the touches the fill took, so a touch on it
+        // never reaches the barrier as a tap outside.
+        : MetaData(behavior: HitTestBehavior.opaque, child: page);
   }
 }
 

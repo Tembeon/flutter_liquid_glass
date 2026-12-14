@@ -777,4 +777,51 @@ void main() {
     );
     expect(find.text('Plant'), findsOneWidget);
   });
+
+  testWidgets('dragGlassZoomClosed drags a full-screen page shown out of a '
+      'source back into it; one that may not be dismissed fails', (
+    tester,
+  ) async {
+    _window(tester, _phone);
+    final link = MotionSource();
+    await tester.pumpWidget(
+      _app(
+        Center(
+          child: GlassZoomSource(
+            source: link,
+            borderRadius: 16,
+            child: const SizedBox(
+              width: 160,
+              height: 100,
+              child: ColoredBox(color: Color(0xFF3478F6)),
+            ),
+          ),
+        ),
+      ),
+    );
+    Future<void> show({bool isDismissible = true}) async {
+      unawaited(
+        showGlassFullScreen<void>(
+          _context,
+          source: link,
+          isDismissible: isDismissible,
+          builder: (context) => const Center(child: Text('Plant')),
+        ),
+      );
+      await tester.settleMotion();
+    }
+
+    await show();
+    expect(link.isHidden, isTrue);
+    await tester.dragGlassZoomClosed(find.text('Plant'));
+    expect(find.text('Plant'), findsNothing);
+    expect(link.isHidden, isFalse);
+
+    await show(isDismissible: false);
+    await expectLater(
+      tester.dragGlassZoomClosed(find.text('Plant')),
+      throwsA(isA<FlutterError>()),
+    );
+    expect(find.text('Plant'), findsOneWidget);
+  });
 }

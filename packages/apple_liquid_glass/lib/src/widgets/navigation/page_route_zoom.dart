@@ -1,7 +1,7 @@
 part of 'page_route.dart';
 
 class const _Zoom({
-  required final GlassPageRoute<Object?> route,
+  required final GlassZoomHost host,
   required final ZoomPageMotion motion,
   required final Widget child,
 }) extends StatefulWidget {
@@ -34,7 +34,8 @@ class _ZoomState() extends State<_Zoom> {
   bool _begun = false;
   VoidCallback? _cancelStart;
 
-  GlassPageRoute<Object?> get route => widget.route;
+  GlassZoomHost get host => widget.host;
+  PresentationRouteMixin<Object?> get route => host.route;
   ZoomPageMotion get motion => widget.motion;
 
   @override
@@ -48,7 +49,7 @@ class _ZoomState() extends State<_Zoom> {
       motion.showInPlace(motion.clock.now);
       return;
     }
-    _cancelStart = route._startAfterFirstFrame();
+    _cancelStart = _startOnFirstFrame(motion, host.presented);
   }
 
   @override
@@ -91,7 +92,7 @@ class _ZoomState() extends State<_Zoom> {
     final dismisses = motion.dragEnd(t);
     route.endInteraction();
     if (!dismisses) return;
-    route._lifted = t;
+    host.released?.call(t);
     route.dismiss(DismissTrigger.interaction);
     // A PopScope vetoed the pop: the page returns.
     if (motion.isDragging) motion.stay(t);
@@ -102,8 +103,7 @@ class _ZoomState() extends State<_Zoom> {
     final size = MediaQuery.sizeOf(context);
     _phone = GlassEnvironment.of(context).formFactor == GlassFormFactor.phone;
     _portraitWidth = size.shortestSide;
-    final source = route.source;
-    final look = source == null ? null : zoomSourceOf(source)?.child;
+    final look = zoomSourceOf(host.source)?.child;
     return InputRegion(
       interactions: _interactions,
       child: _ZoomBox(
@@ -111,7 +111,7 @@ class _ZoomState() extends State<_Zoom> {
         lookSize: _lookSize,
         page: size,
         dimColor:
-            route.zoomDimmingColor ??
+            host.dimmingColor ??
             const Color.fromRGBO(0, 0, 0, _ZoomLook.dimmingOpacity),
         coverColor: GlassDynamicColor.resolve(
           GlassColors.systemBackground,
@@ -506,7 +506,7 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
   /// pinch ends.
   void yieldToPinch() => _touching = false;
 
-  bool get _mayBegin => _zoom.route.zoomDismissShouldBegin?.call() ?? true;
+  bool get _mayBegin => _zoom.host.dismissShouldBegin?.call() ?? true;
 
   @override
   InteractionUpdate handle(InteractionInput input) {
@@ -621,7 +621,7 @@ final class _ZoomPinch(final _ZoomState _zoom) extends Interaction {
         if (!pinching) {
           if (scale >= 1 || _refused || _zoom._input.dragged) break;
           if (!_zoom._canPop ||
-              !(_zoom.route.zoomDismissShouldBegin?.call() ?? true)) {
+              !(_zoom.host.dismissShouldBegin?.call() ?? true)) {
             _refused = true;
             break;
           }

@@ -168,7 +168,7 @@ class GlassPageRoute<T>({
         motion: (_) => _motion,
         builder: (context, motion) => motion is ZoomPageMotion
             ? _Zoom(
-                route: this,
+                host: _zoomHost,
                 motion: motion,
                 child: Builder(builder: builder),
               )
@@ -196,11 +196,7 @@ class GlassPageRoute<T>({
   // The time of the finger's lift that committed a swipe's pop.
   double? _lifted;
 
-  Rect _navigatorRect() {
-    final box = navigator?.context.findRenderObject();
-    if (box is! RenderBox || !box.hasSize) return Rect.zero;
-    return box.localToGlobal(Offset.zero) & box.size;
-  }
+  Rect _navigatorRect() => navigatorRect(navigator);
 
   @override
   void install() {
@@ -348,23 +344,88 @@ class GlassPageRoute<T>({
     return true;
   }
 
-  // Starts the push's transition from the time it counts from, read at
-  // the page's first frame: the clock runs the start at that frame's time
-  // in the next frame, before the motion steps.
-  VoidCallback _startAfterFirstFrame() {
-    final clock = _motion.clock;
-    return clock.schedule(clock.now, (firstFrame) {
-      if (!_motion.awaitsStart) return;
-      _motion.start(
-        PageMotion.transitionOrigin(
-          call: _presented,
-          firstFrame: firstFrame,
-          framePeriod: clock.framePeriod,
-        ),
-      );
-    });
-  }
+  VoidCallback _startAfterFirstFrame() =>
+      _startOnFirstFrame(_motion, () => _presented);
+
+  late final GlassZoomHost _zoomHost = GlassZoomHost(
+    route: this,
+    source: source!,
+    dimmingColor: zoomDimmingColor,
+    dismissShouldBegin: zoomDismissShouldBegin,
+    presented: () => _presented,
+    released: (t) => _lifted = t,
+  );
 }
+
+// Starts [motion]'s transition from the time it counts from, the call
+// [presented] gives read at the page's first frame: the clock runs the
+// start at that frame's time in the next frame, before the motion steps.
+VoidCallback _startOnFirstFrame(
+  PageMotion motion,
+  ValueGetter<double> presented,
+) {
+  final clock = motion.clock;
+  return clock.schedule(clock.now, (firstFrame) {
+    if (!motion.awaitsStart) return;
+    motion.start(
+      PageMotion.transitionOrigin(
+        call: presented(),
+        firstFrame: firstFrame,
+        framePeriod: clock.framePeriod,
+      ),
+    );
+  });
+}
+
+/// Where [navigator] stands on the screen, in global coordinates; empty
+/// before it is laid out.
+@internal
+Rect navigatorRect(NavigatorState? navigator) {
+  final box = navigator?.context.findRenderObject();
+  if (box is! RenderBox || !box.hasSize) return Rect.zero;
+  return box.localToGlobal(Offset.zero) & box.size;
+}
+
+/// What a page that zooms out of its source asks of the route that shows
+/// it: a [GlassPageRoute]'s, or a full-screen presentation's.
+@internal
+final class GlassZoomHost({
+  /// The route that shows the page; a drag that lets the page go dismisses
+  /// it as [DismissTrigger.interaction].
+  required final PresentationRouteMixin<Object?> route,
+
+  /// The source the page zooms out of and back into.
+  required final MotionSource source,
+
+  /// The time of the call that presented the page, which its zoom counts
+  /// from.
+  required final ValueGetter<double> presented,
+
+  /// The dim over what lies under the page at full strength; null for
+  /// black at 15 percent.
+  final Color? dimmingColor,
+
+  /// Asked as a drag or a pinch would start to shrink the page; null lets
+  /// every one begin.
+  final ValueGetter<bool>? dismissShouldBegin,
+
+  /// Hears the time a finger let the page go to dismiss it.
+  final ValueSetter<double>? released,
+}) {
+  /// Describes the route of a zoomed page.
+  this;
+}
+
+/// The page [child] of [host]'s route, zoomed out of its source on
+/// [motion] as a [GlassPageRoute] with a source zooms its page: the
+/// container, the source's look, the dim, and the drag and pinch that
+/// shrink the page back.
+@internal
+Widget glassZoomedPage({
+  required GlassZoomHost host,
+  required ZoomPageMotion motion,
+  required Widget child,
+}) => _Zoom(host: host, motion: motion, child: child);
 
 // The zoom source each source was last built by: what it shows, its corners,
 // and whether it is a preview.

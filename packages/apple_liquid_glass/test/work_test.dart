@@ -199,6 +199,68 @@ void main() {
     }
   });
 
+  testWidgets('a full-screen list of thirty rows zoomed out of a card, '
+      'shrunk under a finger and back', (tester) async {
+    _phone(tester);
+    final link = MotionSource();
+    await tester.pumpWidget(
+      _app(
+        Center(
+          child: GlassZoomSource(
+            source: link,
+            borderRadius: 16,
+            child: const SizedBox(
+              width: 160,
+              height: 100,
+              child: ColoredBox(color: Color(0xFF3478F6)),
+            ),
+          ),
+        ),
+      ),
+    );
+    await _settle(tester);
+    final meter = _meter()..start();
+    try {
+      unawaited(
+        showGlassFullScreen<void>(
+          _navigator.currentContext!,
+          source: link,
+          builder: (context) => ListView(
+            children: [
+              for (var i = 0; i < 30; i++)
+                SizedBox(height: 44, child: Text('Row $i')),
+            ],
+          ),
+        ),
+      );
+      await meter.untilRest(tester);
+      _measured['showGlassFullScreen zoom open'] = meter.take();
+      var time = Duration.zero;
+      final finger = await tester.createGesture();
+      await finger.down(const Offset(201, 437), timeStamp: time);
+      for (var i = 0; i < 12; i++) {
+        time += WorkMeter.frame;
+        await finger.moveBy(const Offset(0, 8), timeStamp: time);
+        await meter.pump(tester);
+      }
+      _measured['showGlassFullScreen zoom drag'] = meter.take();
+      for (var i = 0; i < 8; i++) {
+        time += WorkMeter.frame;
+        await finger.moveBy(Offset.zero, timeStamp: time);
+        await meter.pump(tester);
+      }
+      await finger.up(timeStamp: time);
+      await meter.untilRest(tester);
+      _measured['showGlassFullScreen zoom drag return'] = meter.take();
+      expect(find.text('Row 0'), findsOneWidget);
+      _navigator.currentState!.pop();
+      await meter.untilRest(tester);
+      _measured['showGlassFullScreen zoom close'] = meter.take();
+    } finally {
+      meter.stop();
+    }
+  });
+
   tearDownAll(() {
     final rows = [
       for (final MapEntry(:key, :value) in _measured.entries) '$key $value',
