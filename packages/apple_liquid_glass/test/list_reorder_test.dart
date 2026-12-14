@@ -6,7 +6,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 class const _List({
   final bool editing = true,
   final bool reorders = true,
@@ -88,22 +87,12 @@ class _ListState() extends State<_List> {
   }
 }
 
-void _view(WidgetTester tester) {
-  tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
-}
+const _phone = GlassTestWindow('402 x 874', size: Size(402, 874));
 
 Finder _row(String id) => find.byKey(ValueKey(id));
 
 Finder _grip(String id) =>
     find.descendant(of: _row(id), matching: find.byType(RawGlassReorderHandle));
-
-Future<void> _frames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
 
 Finder _shadowOf(String id) => find
     .ancestor(
@@ -123,7 +112,7 @@ PaintPattern get _lifted => paints
 void main() {
   testWidgets('in editing each row shows the grip 27 wide, its end 20 from '
       "the card's edge, and its value ends 8 before it", (tester) async {
-    _view(tester);
+    _phone.apply(tester);
     await tester.pumpWidget(const _List());
     final row = tester.getRect(_row('One'));
     final grip = tester.getRect(_grip('One'));
@@ -141,14 +130,14 @@ void main() {
 
   testWidgets('no grip out of editing, without onReorderItem, or on a row '
       'that hides it', (tester) async {
-    _view(tester);
+    _phone.apply(tester);
     await tester.pumpWidget(const _List(editing: false));
     expect(find.byType(RawGlassReorderHandle), findsNothing);
-    _view(tester);
+    _phone.apply(tester);
     await tester.pumpWidget(const _List(reorders: false));
     expect(find.byType(RawGlassReorderHandle), findsNothing);
     expect(tester.getRect(find.text('94').first).right, 386 - 20);
-    _view(tester);
+    _phone.apply(tester);
     await tester.pumpWidget(const _List(grips: false));
     expect(find.byType(RawGlassReorderHandle), findsNothing);
   });
@@ -156,7 +145,7 @@ void main() {
   testWidgets('a touch on the grip lifts the row at once; it follows the '
       'finger, and a row gives way on the table spring once the held '
       "row's center passes the edge it will stand on", (tester) async {
-    _view(tester);
+    _phone.apply(tester);
     await tester.pumpWidget(const _List());
     final one = tester.getRect(_row('One'));
     final two = tester.getRect(_row('Two'));
@@ -166,13 +155,13 @@ void main() {
     await finger.moveBy(const Offset(0, 20));
     await tester.pump(glassPumpStep);
     expect(tester.getRect(_row('One')).top, one.top + 20);
-    await _frames(tester, 3);
+    await tester.pumpMotionFrames(3);
     expect(tester.getRect(_row('Two')).top, two.top);
     await finger.moveBy(const Offset(0, 8));
     await tester.pump(glassPumpStep);
     expect(tester.getRect(_row('One')).top, one.top + 28);
     final start = tester.binding.clock.now();
-    await _frames(tester, 6);
+    await tester.pumpMotionFrames(6);
     final t = tester.binding.clock.now().difference(start).inMicroseconds / 1e6;
     const omega = 2 * math.pi / 0.3;
     final expected =
@@ -181,11 +170,11 @@ void main() {
       tester.getRect(_row('Two')).top,
       moreOrLessEquals(expected, epsilon: 2.5),
     );
-    await _frames(tester, 40);
+    await tester.pumpMotionFrames(40);
     expect(tester.getRect(_row('Two')).top, one.top);
     expect(tester.getRect(_row('One')).top, one.top + 28);
     await finger.up();
-    await _frames(tester, 60);
+    await tester.settleMotion();
     final state = tester.state<_ListState>(find.byType(_List));
     expect(state.moves, [(0, 1)]);
     expect(state.ids, ['Two', 'One', 'Three', 'Four']);
@@ -196,7 +185,7 @@ void main() {
   testWidgets('a box section with ids reorders as the sliver section does: '
       'the held row follows the finger, the row it passes gives way, and '
       'the drop reports the move', (tester) async {
-    _view(tester);
+    _phone.apply(tester);
     await tester.pumpWidget(const _List(box: true));
     final one = tester.getRect(_row('One'));
     final two = tester.getRect(_row('Two'));
@@ -206,10 +195,10 @@ void main() {
     await finger.moveBy(const Offset(0, 28));
     await tester.pump(glassPumpStep);
     expect(tester.getRect(_row('One')).top, one.top + 28);
-    await _frames(tester, 40);
+    await tester.pumpMotionFrames(40);
     expect(tester.getRect(_row('Two')).top, one.top);
     await finger.up();
-    await _frames(tester, 60);
+    await tester.settleMotion();
     final state = tester.state<_ListState>(find.byType(_List));
     expect(state.moves, [(0, 1)]);
     expect(state.ids, ['Two', 'One', 'Three', 'Four']);
@@ -219,7 +208,7 @@ void main() {
 
   testWidgets('a dropped row lands on a critically damped spring of 0.0085 s '
       'a point, its shadow falling with it', (tester) async {
-    _view(tester);
+    _phone.apply(tester);
     await tester.pumpWidget(const _List());
     final one = tester.getRect(_row('One'));
     final finger = await tester.startGesture(tester.getCenter(_grip('One')));
@@ -229,7 +218,7 @@ void main() {
     await finger.up();
     await tester.pump();
     final start = tester.binding.clock.now();
-    await _frames(tester, 4);
+    await tester.pumpMotionFrames(4);
     final t = tester.binding.clock.now().difference(start).inMicroseconds / 1e6;
     const omega = 2 * math.pi / (20 * 0.0085);
     final expected = one.top + 20 * (1 + omega * t) * math.exp(-omega * t);
@@ -241,28 +230,28 @@ void main() {
       tester.state<_ListState>(find.byType(_List)).moves,
       isEmpty,
     );
-    await _frames(tester, 30);
+    await tester.pumpMotionFrames(30);
     expect(tester.getRect(_row('One')).top, one.top);
     expect(_shadowOf('One'), isNot(_lifted));
   });
 
   testWidgets('dragged down and back up past the same edge the row keeps '
       'its place and nothing is reordered', (tester) async {
-    _view(tester);
+    _phone.apply(tester);
     await tester.pumpWidget(const _List());
     final two = tester.getRect(_row('Two'));
     final finger = await tester.startGesture(tester.getCenter(_grip('Two')));
     await tester.pump();
     await finger.moveBy(const Offset(0, 40));
-    await _frames(tester, 30);
+    await tester.pumpMotionFrames(30);
     expect(tester.getRect(_row('Three')).top, two.top);
     await finger.moveBy(const Offset(0, -80));
-    await _frames(tester, 30);
+    await tester.pumpMotionFrames(30);
     expect(tester.getRect(_row('One')).top, two.top);
     await finger.moveBy(const Offset(0, 40));
-    await _frames(tester, 30);
+    await tester.pumpMotionFrames(30);
     await finger.up();
-    await _frames(tester, 40);
+    await tester.settleMotion();
     final state = tester.state<_ListState>(find.byType(_List));
     expect(state.moves, isEmpty);
     expect(tester.getRect(_row('Two')).top, two.top);
@@ -271,7 +260,7 @@ void main() {
   testWidgets('the grip holds the touch against the scroll around the list', (
     tester,
   ) async {
-    _view(tester);
+    _phone.apply(tester);
     await tester.pumpWidget(const _List());
     final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
     final finger = await tester.startGesture(tester.getCenter(_grip('One')));
@@ -281,23 +270,23 @@ void main() {
     }
     expect(scroll.position.pixels, 0);
     await finger.up();
-    await _frames(tester, 40);
+    await tester.settleMotion();
   });
 
   testWidgets('leaving editing during a drag puts the rows back without a '
       'call', (tester) async {
-    _view(tester);
+    _phone.apply(tester);
     await tester.pumpWidget(const _List());
     final one = tester.getRect(_row('One'));
     final finger = await tester.startGesture(tester.getCenter(_grip('One')));
     await tester.pump();
     await finger.moveBy(const Offset(0, 60));
-    await _frames(tester, 30);
-    _view(tester);
+    await tester.pumpMotionFrames(30);
+    _phone.apply(tester);
     await tester.pumpWidget(const _List(editing: false));
-    await _frames(tester, 40);
+    await tester.pumpMotionFrames(40);
     await finger.up();
-    await _frames(tester, 10);
+    await tester.pumpMotionFrames(10);
     expect(tester.state<_ListState>(find.byType(_List)).moves, isEmpty);
     expect(tester.getRect(_row('One')).top, one.top);
     expect(_shadowOf('One'), isNot(_lifted));
@@ -306,7 +295,7 @@ void main() {
   testWidgets('a screen reader reads Reorder on the row, with move up and '
       'move down actions', (tester) async {
     final semantics = tester.ensureSemantics();
-    _view(tester);
+    _phone.apply(tester);
     await tester.pumpWidget(const _List());
     final node = tester.getSemantics(_row('Two'));
     final data = node.getSemanticsData();
@@ -324,7 +313,7 @@ void main() {
       SemanticsAction.customAction,
       down,
     );
-    await _frames(tester, 40);
+    await tester.pumpMotionFrames(40);
     expect(tester.state<_ListState>(find.byType(_List)).moves, [(1, 2)]);
     semantics.dispose();
   });
@@ -359,7 +348,7 @@ void main() {
 
   testWidgets('in a long lazy list a held row asks nothing of the rows out '
       'of view', (tester) async {
-    _view(tester);
+    _phone.apply(tester);
     await tester.pumpWidget(const _List(count: 100));
     final finger = await tester.startGesture(tester.getCenter(_grip('Row 3')));
     await tester.pump();
@@ -368,13 +357,13 @@ void main() {
       await tester.pump(glassPumpStep);
     }
     await finger.up();
-    await _frames(tester, 40);
+    await tester.settleMotion();
     expect(tester.state<_ListState>(find.byType(_List)).moves, [(3, 6)]);
   });
 
   testWidgets('a grip inside a row that deletes drags with sideways drift '
       'and leaves the Delete strip shut', (tester) async {
-    _view(tester);
+    _phone.apply(tester);
     await tester.pumpWidget(const _List(deletes: true));
     final finger = await tester.startGesture(tester.getCenter(_grip('One')));
     await tester.pump();
@@ -383,7 +372,7 @@ void main() {
       await tester.pump(glassPumpStep);
     }
     await finger.up();
-    await _frames(tester, 40);
+    await tester.settleMotion();
     final state = tester.state<_ListState>(find.byType(_List));
     expect(state.moves, [(0, 1)]);
     expect(find.text('Delete'), findsNothing);
@@ -392,15 +381,15 @@ void main() {
 
   testWidgets('a grip held still under a list context menu neither grows the '
       'row nor opens the menu', (tester) async {
-    _view(tester);
+    _phone.apply(tester);
     await tester.pumpWidget(const _List(menus: true));
     final rest = tester.getRect(_row('Two'));
     final finger = await tester.startGesture(tester.getCenter(_grip('Two')));
-    await _frames(tester, 70);
+    await tester.pumpMotionFrames(70);
     expect(find.text('Water'), findsNothing);
     expect(tester.getRect(_row('Two')).size, rest.size);
     await finger.up();
-    await _frames(tester, 40);
+    await tester.settleMotion();
     expect(find.text('Water'), findsNothing);
     expect(tester.state<_ListState>(find.byType(_List)).moves, isEmpty);
   });

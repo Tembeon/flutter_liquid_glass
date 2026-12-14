@@ -33,9 +33,7 @@ Widget _section() => GlassPinnedSection(
 
 void main() {
   Future<void> phone(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    const GlassTestWindow('402 x 874', size: Size(402, 874)).apply(tester);
   }
 
   testWidgets("an app's pinned section grows the bar's edge effect by its "

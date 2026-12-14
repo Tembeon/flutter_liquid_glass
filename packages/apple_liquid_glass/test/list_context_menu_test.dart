@@ -25,8 +25,7 @@ class _PlantsState() extends State<_Plants> {
     color: const Color(0xFF000000),
     pageRouteBuilder: <T>(settings, builder) =>
         GlassPageRoute<T>(builder: builder, settings: settings),
-    builder: (context, child) =>
-        GlassTestScope(child: child!),
+    builder: (context, child) => GlassTestScope(child: child!),
     home: GlassListContextMenu<String>(
       menuBuilder: (context, values) {
         built.add(values);
@@ -61,36 +60,23 @@ class _PlantsState() extends State<_Plants> {
   );
 }
 
-void _phone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  addTearDown(tester.view.reset);
-}
-
-Future<void> _frames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Future<void> _hold(WidgetTester tester, String name) async {
   final finger = await tester.startGesture(tester.getCenter(find.text(name)));
-  await _frames(tester, 60);
+  await tester.pumpMotionFrames(60);
   await finger.up();
-  await _frames(tester, 60);
+  await tester.settleMotion();
 }
 
 void main() {
   testWidgets('a held row out of editing opens a menu over its own value', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(const _Plants());
     await _hold(tester, 'Fig');
     expect(find.text('Water 1'), findsOneWidget);
     await tester.tap(find.text('Water 1'));
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(tester.state<_PlantsState>(find.byType(_Plants)).log, [
       'water Fig',
     ]);
@@ -98,40 +84,40 @@ void main() {
 
   testWidgets('in editing a held row of the selection acts on all of it, '
       'one outside it on itself', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(const _Plants(editing: true));
     await _hold(tester, 'Fern');
     expect(find.text('Water 2'), findsOneWidget);
     await tester.tap(find.text('Water 2'));
-    await _frames(tester, 60);
+    await tester.settleMotion();
     final state = tester.state<_PlantsState>(find.byType(_Plants));
     expect(state.log, ['water Fern,Fig']);
     await _hold(tester, 'Jade');
     expect(find.text('Water 1'), findsOneWidget);
     await tester.tap(find.text('Water 1'));
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(state.log, ['water Fern,Fig', 'water Jade']);
   });
 
   testWidgets('a tap runs the primary action on a row without its own '
       'press, out of editing; in editing it selects', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(const _Plants());
     final state = tester.state<_PlantsState>(find.byType(_Plants));
     await tester.tap(find.text('Jade'));
-    await _frames(tester, 30);
+    await tester.settleMotion();
     await tester.tap(find.text('Lily'));
-    await _frames(tester, 30);
+    await tester.settleMotion();
     expect(state.log, ['open Jade', 'pressed Lily']);
     await tester.pumpWidget(const _Plants(editing: true));
     await tester.tap(find.text('Jade'));
-    await _frames(tester, 30);
+    await tester.settleMotion();
     expect(state.log, ['open Jade', 'pressed Lily']);
     expect(state.selection.value, {'Fern', 'Fig', 'Jade'});
   });
 
   testWidgets('no entries, no menu', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(const _Plants(empty: true));
     await _hold(tester, 'Fig');
     expect(find.textContaining('Water'), findsNothing);

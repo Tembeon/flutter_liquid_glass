@@ -30,11 +30,12 @@ Widget _scope(
   ),
 );
 
-void _phone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(402, 874);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
-}
+// The host's MediaQuery lays out at 1x, and so does the view.
+const _phone = GlassTestWindow(
+  '402 x 874 at 1x',
+  size: Size(402, 874),
+  devicePixelRatio: 1,
+);
 
 Rect _strip(WidgetTester tester) =>
     tester.getRect(find.byType(InputRegion).last);
@@ -64,9 +65,7 @@ Widget _app(List<int> picked) => MediaQuery(
 void main() {
   testWidgets('a 15 point strip at the trailing edge of the safe area holds '
       'the titles 13.79 apart around its middle', (tester) async {
-    tester.view.physicalSize = const Size(402, 874);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    _phone.apply(tester);
     await tester.pumpWidget(_app([]));
     final strip = tester.getRect(find.byType(InputRegion).last);
     expect(strip, const Rect.fromLTRB(387, 62, 402, 840));
@@ -82,9 +81,7 @@ void main() {
   testWidgets('a touch picks the title under it at once, a slide picks each '
       'it passes, past the ends the first and the last, beyond the strip '
       'nothing', (tester) async {
-    tester.view.physicalSize = const Size(402, 874);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    _phone.apply(tester);
     final picked = <int>[];
     await tester.pumpWidget(_app(picked));
     final strip = tester.getRect(find.byType(InputRegion).last);
@@ -120,9 +117,7 @@ void main() {
   testWidgets(
     'each title a touch or a slide picks plays the selection haptic',
     (tester) async {
-      tester.view.physicalSize = const Size(402, 874);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      _phone.apply(tester);
       final haptics = MotionHapticRecorder();
       final picked = <int>[];
       await tester.pumpWidget(
@@ -147,9 +142,7 @@ void main() {
   testWidgets('a screen reader hears the index by its name, adjusts it title '
       'by title, from the first or the last while none is picked, and hears '
       'the title it stands on', (tester) async {
-    tester.view.physicalSize = const Size(402, 874);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    _phone.apply(tester);
     final semantics = tester.ensureSemantics();
     final picked = <int>[];
     await tester.pumpWidget(_app(picked));
@@ -194,7 +187,7 @@ void main() {
 
   testWidgets('the down arrow picks the next title and the up arrow the one '
       'before, as the titles run down the strip', (tester) async {
-    _phone(tester);
+    _phone.apply(tester);
     final picked = <int>[];
     final focus = FocusNode();
     addTearDown(focus.dispose);
@@ -263,7 +256,7 @@ void main() {
         'and lay out no title; new titles lay out only what is new', (
       tester,
     ) async {
-      _phone(tester);
+      _phone.apply(tester);
       await tester.pumpWidget(counted(_letters));
       expect((builds, layouts), (26, 26));
 
@@ -295,7 +288,7 @@ void main() {
     testWidgets('a rebuild from above with the same look builds no title', (
       tester,
     ) async {
-      _phone(tester);
+      _phone.apply(tester);
       Widget index() =>
           _scope(GlassSectionIndex(titles: _letters, child: ListView()));
       await tester.pumpWidget(index());
@@ -307,7 +300,7 @@ void main() {
 
   testWidgets('beside inset grouped cards the strip is 18.33 wide and the '
       'cards end where it starts', (tester) async {
-    _phone(tester);
+    _phone.apply(tester);
     await tester.pumpWidget(
       _scope(
         GlassSectionIndex(
@@ -355,7 +348,7 @@ void main() {
 
     testWidgets('by the strip beside plain sections, at the end of the '
         'reading direction', (tester) async {
-      _phone(tester);
+      _phone.apply(tester);
       await tester.pumpWidget(index());
       expect(seen, _safe.copyWith(right: 15));
       await tester.pumpWidget(index(direction: TextDirection.rtl));
@@ -366,7 +359,7 @@ void main() {
     testWidgets('by what of the strip the inset grouped cards margin leaves', (
       tester,
     ) async {
-      _phone(tester);
+      _phone.apply(tester);
       await tester.pumpWidget(index(layout: GlassListLayout.insetGrouped));
       expect(seen.right, moreOrLessEquals(18.33 - 16));
       await tester.pumpWidget(
@@ -386,7 +379,7 @@ void main() {
     testWidgets('past the safe area, inside which the strip stands', (
       tester,
     ) async {
-      _phone(tester);
+      _phone.apply(tester);
       const landscape = EdgeInsets.only(top: 62, bottom: 34, right: 47);
       await tester.pumpWidget(index(padding: landscape));
       expect(seen, landscape.copyWith(right: 47 + 15));
@@ -396,7 +389,7 @@ void main() {
 
   testWidgets('the style colors the titles and fills the strip at rest and '
       'while a finger is on it', (tester) async {
-    _phone(tester);
+    _phone.apply(tester);
     const rest = Color(0xFF0000FF);
     const tracking = Color(0xFF00FF00);
     await tester.pumpWidget(
@@ -447,7 +440,7 @@ void main() {
   testWidgets("a mouse over the strip draws no hover by default, as UIKit's "
       "index draws nothing behind its titles, and the style's hover color "
       'when it has one', (tester) async {
-    _phone(tester);
+    _phone.apply(tester);
     const hover = Color(0x3300FF00);
     var fills = 0;
     Future<void> hovered(GlassSectionIndexStyle? style) async {
@@ -490,7 +483,7 @@ void main() {
   });
 
   testWidgets('a title builder draws each title in its band', (tester) async {
-    _phone(tester);
+    _phone.apply(tester);
     await tester.pumpWidget(
       _scope(
         RawGlassSectionIndex(

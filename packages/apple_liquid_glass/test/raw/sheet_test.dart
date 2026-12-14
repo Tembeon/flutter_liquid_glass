@@ -19,14 +19,6 @@ class _Seen() {
 
 late _Seen _seen;
 
-void _phone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  tester.view.viewPadding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  addTearDown(tester.view.reset);
-}
-
 // A sheet of the app's own: the core in its own presentation, a plain
 // background and a letter for a grabber. The hooks are the presentation's
 // unless a test gives its own.
@@ -152,7 +144,7 @@ void main() {
 
   testWidgets("a sheet of the app's own drags between its detents, its "
       'builders running once across a drag within a detent', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await _present(tester);
     expect(_sheet(tester).detent, GlassSheetDetent.medium);
     expect((_seen.backgrounds, _seen.grabbers), (1, 1));
@@ -186,7 +178,7 @@ void main() {
 
   testWidgets('a scroll view in its content hands the sheet its drags at its '
       'top, then scrolls', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await _present(tester);
     final medium = _top(tester);
 
@@ -209,7 +201,7 @@ void main() {
   testWidgets('a tap on its band steps the detents, as a glass sheet does', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await _present(tester);
     final medium = _top(tester);
 
@@ -227,7 +219,7 @@ void main() {
 
   testWidgets('a drag down past the smallest detent asks the presentation to '
       'close once, and it closes', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await _present(tester);
 
     await _drag(tester, find.text('M'), 500);
@@ -237,7 +229,7 @@ void main() {
 
   testWidgets('with canDismiss false the same drag leaves the sheet up at its '
       'smallest detent', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await _present(tester, canDismiss: () => false);
     final medium = _top(tester);
 
@@ -248,7 +240,7 @@ void main() {
   });
 
   testWidgets('while dismissing the sheet takes no drag', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await _present(tester, dismissing: ValueNotifier(true));
     final medium = _top(tester);
 

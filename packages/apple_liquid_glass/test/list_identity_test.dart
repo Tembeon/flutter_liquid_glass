@@ -143,9 +143,7 @@ void main() {
       'their type', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(402, 874) * 3;
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    const GlassTestWindow('402 x 874', size: Size(402, 874)).apply(tester);
     final built = <Set<String>>[];
     final opened = <Set<String>>[];
     await tester.pumpWidget(

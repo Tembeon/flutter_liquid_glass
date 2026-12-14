@@ -25,10 +25,8 @@ Widget _app(
 );
 
 void _phone(WidgetTester tester, {double textScale = 3}) {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
+  const GlassTestWindow('402 x 874', size: Size(402, 874)).apply(tester);
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
-  addTearDown(tester.view.reset);
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 }
 

@@ -71,9 +71,7 @@ void main() {
   testWidgets('a subtitle stands 1 point under the title in 13 point type, '
       "inside the medium button's 7 point insets (51 tall with UIKit's "
       'label heights, button passport)', (tester) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    const GlassTestWindow('402 x 874', size: Size(402, 874)).apply(tester);
     await tester.pumpWidget(
       WidgetsApp(
         color: const Color(0xFF000000),
