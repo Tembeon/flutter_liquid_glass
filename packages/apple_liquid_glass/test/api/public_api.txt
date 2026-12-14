@@ -4957,6 +4957,9 @@ class GlassSplitView extends StatefulWidget
   const GlassSplitView({
     required Widget primary,
     required Widget secondary,
+    List<GlassPage<Object?>>? secondaryPages,
+    void Function(GlassPage<Object?>)? onDidRemoveSecondaryPage,
+    String? restorationScopeId,
     GlassSplitViewController? controller,
     GlassSplitViewMode? mode,
     GlassWidthRange primaryWidth = ...,
@@ -4980,10 +4983,13 @@ class GlassSplitView extends StatefulWidget
   final double leadingInset
   final double minimumSecondaryWidth
   final GlassSplitViewMode? mode
+  final void Function(GlassPage<Object?>)? onDidRemoveSecondaryPage
   final Widget primary
   final GlassWidthRange primaryWidth
   final bool resizable
+  final String? restorationScopeId
   final Widget secondary
+  final List<GlassPage<Object?>>? secondaryPages
   final String Function(double)? semanticFormatterCallback
   final Map<ShortcutActivator, Intent>? shortcuts
   final bool showsSidebarButton

@@ -304,6 +304,9 @@ class GlassSplitViewController({
 
   GlassSplitViewMode? _mode;
   bool _secondaryOnTop = true;
+  // Takes the pages of a view in page form off its stack, or null for a view
+  // whose secondary column is one widget.
+  VoidCallback? _popPages;
 
   /// The width a hand or code gave the primary column, or null for the
   /// view's preferred width.
@@ -361,7 +364,9 @@ class GlassSplitViewController({
 
   /// Whether [column] shows: side by side the secondary always does, and
   /// the primary as [showsPrimary] or the mode says, shown before the
-  /// view's first layout; stacked, the column on top of the stack does.
+  /// view's first layout; stacked, the column on top of the stack does,
+  /// which is the secondary in a view with [GlassSplitView.secondaryPages]
+  /// while it has any.
   bool isShowing(GlassSplitViewColumn column) => switch (column) {
     GlassSplitViewColumn.primary =>
       _mode == GlassSplitViewMode.stacked
@@ -381,7 +386,10 @@ class GlassSplitViewController({
   ///
   /// An app shows the secondary column when its primary column chooses
   /// what the secondary shows: stacked, that pushes it; side by side it
-  /// already shows.
+  /// already shows. A view with [GlassSplitView.secondaryPages] pushes
+  /// nothing: the app adds a page, which shows the column. Its pop to the
+  /// primary column takes off every page, top first, through
+  /// [GlassSplitView.onDidRemoveSecondaryPage].
   void show(GlassSplitViewColumn column) {
     if (_mode == GlassSplitViewMode.stacked) {
       _setTop(secondary: column == GlassSplitViewColumn.secondary);
@@ -404,6 +412,10 @@ class GlassSplitViewController({
   void _modeChanged() => notifyListeners();
 
   void _setTop({required bool secondary}) {
+    if (_popPages case final pop?) {
+      if (!secondary) pop();
+      return;
+    }
     if (secondary == _secondaryOnTop) return;
     _secondaryOnTop = secondary;
     notifyListeners();
@@ -537,15 +549,26 @@ final class const GlassSplitViewState({
 /// [topColumnWhenCollapsed] says, the secondary pushed on it, with a back
 /// button to the primary. Back, the back button and an
 /// edge swipe pop it, and the [controller] hears it; showing the secondary
-/// column from code pushes it again. Collapsed, the columns share one bar,
-/// the sidebar has no tint and there is no sidebar button. Each column
-/// keeps its state across a collapse and an expansion. A `Navigator` the
-/// secondary column holds gets a back button to the primary column on its
-/// first page. Side by side, a back button the view's own page would get,
-/// as a tab scaffold pushed as a page gives, goes to the column at the
-/// leading side. Side by side, each column reads the size class of its own
-/// width: regular from [GlassEnvironment.regularWidthFrom], so a view
-/// nested in a column collapses alike on every platform.
+/// column from code pushes it again. Collapsed, the columns share one bar, the
+/// sidebar has no tint and there is no sidebar button. Each column keeps its
+/// state across a collapse and an expansion. A `Navigator` the secondary column
+/// holds gets a back button to the primary column on its first page. Side by
+/// side, a back button the view's own page would get, as a tab scaffold pushed
+/// as a page gives, goes to the column at the leading side. Side by side, each
+/// column reads the size class of its own width: regular from
+/// [GlassEnvironment.regularWidthFrom], so a view nested in a column collapses
+/// alike on every platform.
+///
+/// Given [secondaryPages], the secondary column is a stack of the app's own
+/// pages, as a list's details are: side by side they stack in the secondary
+/// column, [secondary] showing while there are none, and the first page shown
+/// replaces the one before in place, as UIKit replaces its secondary column;
+/// stacked they stand on the primary column in one stack, as UIKit's collapsed
+/// split merges its columns' stacks, and the first has a back button to the
+/// primary column. Each page the user or the [controller] takes off reaches
+/// [onDidRemoveSecondaryPage], top first, and the app removes it from its list.
+/// The primary column and each page keep their state from one mode to the
+/// other: a page by its key, a keyless page by its place.
 ///
 /// Side by side on a hinge, or a fold half open, that splits the view from top
 /// to bottom with room on both sides of what [leadingInset] covers, the columns
@@ -587,8 +610,34 @@ class const GlassSplitView({
   /// The sidebar at the leading side.
   required final Widget primary,
 
-  /// The content beside the sidebar.
+  /// The content beside the sidebar; with [secondaryPages], what the
+  /// secondary column shows while there are none, as UIKit's split shows
+  /// a placeholder before a list's first selection.
   required final Widget secondary,
+
+  /// The pages of the secondary column, bottom first, which the app owns,
+  /// or null for [secondary] alone.
+  ///
+  /// The view shows them as given and keeps no copy. A page without a key
+  /// is matched by its place, as a [Navigator] matches its pages. Give a
+  /// page that is a thing of its own a key, and put no page in the list
+  /// twice.
+  final List<GlassPage<Object?>>? secondaryPages,
+
+  /// Called with each page of [secondaryPages] the user or the [controller]
+  /// takes off, top first: back, the back button, an edge swipe, and a pop
+  /// to the primary column. The app removes the page from its list. A
+  /// change of the list by the app itself calls nothing, as with
+  /// [Navigator.onDidRemovePage].
+  ///
+  /// Given exactly when [secondaryPages] is.
+  final ValueChanged<GlassPage<Object?>>? onDidRemoveSecondaryPage,
+
+  /// The restoration scope of the view's navigators, or null to restore
+  /// none: stacked the stack's, side by side `<id>:primary` and
+  /// `<id>:secondary` for the navigators of a view with [secondaryPages].
+  /// The primary column's page restores under `primary`.
+  final String? restorationScopeId,
 
   /// Which columns show and how wide the primary is, or null for the
   /// view's own.
@@ -648,7 +697,7 @@ class const GlassSplitView({
   /// leading safe area, with its bars starting past it and its titles centered
   /// on the rest. UIKit's split view in a tab beside the tab sidebar reports a
   /// primary column 600 points wide: the sidebar's 280 and its own 320. A
-  /// stacked view ignores it.
+  /// stacked view gives it to its stack as the leading safe area.
   ///
   /// Measured on the iOS 27.2 simulator (iPad window passport, "Tab sidebar in
   /// a window").
@@ -663,8 +712,14 @@ class const GlassSplitView({
   final Map<ShortcutActivator, Intent>? shortcuts,
   super.key,
 }) extends StatefulWidget {
-  /// Creates a split view of [primary] beside [secondary].
-  this;
+  /// Creates a split view of [primary] beside [secondary], or beside the
+  /// stack of [secondaryPages].
+  this
+    : assert(
+        (secondaryPages == null) == (onDidRemoveSecondaryPage == null),
+        'A GlassSplitView takes secondaryPages and onDidRemoveSecondaryPage '
+        'together, or neither.',
+      );
 
   /// The primary column's widths by default: it starts 320 points wide and a
   /// hand drags it between 280 and 400.
@@ -753,6 +808,20 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
   final _primaryKey = GlobalKey(debugLabel: 'GlassSplitView.primary');
   final _secondaryKey = GlobalKey(debugLabel: 'GlassSplitView.secondary');
   final _stack = GlobalKey<NavigatorState>(debugLabel: 'GlassSplitView');
+  final _primaryStack = GlobalKey<NavigatorState>(
+    debugLabel: 'GlassSplitView primary',
+  );
+  final _secondaryStack = GlobalKey<NavigatorState>(
+    debugLabel: 'GlassSplitView secondary',
+  );
+  // The state of each secondary page, by its key or, for a keyless page, its
+  // place, so that a page keeps its state as it moves between the stack and
+  // the secondary column.
+  final _pageKeys = <Object, GlobalKey>{};
+  // The state key of the page of each route while the route was on its
+  // stack, for a route on its way out, which keeps its page's state until it
+  // is gone.
+  final _placed = Expando<GlobalKey>();
   final _primaryFocus = FocusNode(debugLabel: 'GlassSplitView primary');
   final _secondaryFocus = FocusNode(debugLabel: 'GlassSplitView secondary');
 
@@ -774,7 +843,9 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
   void didUpdateWidget(GlassSplitView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
-      (oldWidget.controller ?? _own)?.removeListener(_changed);
+      final old = oldWidget.controller ?? _own;
+      if (old?._popPages == _removePages) old?._popPages = null;
+      old?.removeListener(_changed);
       if (widget.controller != null) {
         _own?.dispose();
         _own = null;
@@ -786,6 +857,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
 
   @override
   void dispose() {
+    if (_controller._popPages == _removePages) _controller._popPages = null;
     _controller.removeListener(_changed);
     _own?.dispose();
     _drag.dispose();
@@ -1003,17 +1075,22 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     );
     final controller = _controller;
     final was = controller._mode;
-    if (mode == was) return mode;
+    final pages = widget.secondaryPages;
+    final top = pages == null
+        ? widget.topColumnWhenCollapsed == GlassSplitViewColumn.secondary
+        : pages.isNotEmpty;
+    final follows =
+        pages != null &&
+        mode == GlassSplitViewMode.stacked &&
+        top != controller._secondaryOnTop;
+    if (mode == was && !follows) return mode;
     (bool, bool) showing() => (
       controller.isShowing(GlassSplitViewColumn.primary),
       controller.isShowing(GlassSplitViewColumn.secondary),
     );
     final before = showing();
     controller._mode = mode;
-    if (mode == GlassSplitViewMode.stacked) {
-      controller._secondaryOnTop =
-          widget.topColumnWhenCollapsed == GlassSplitViewColumn.secondary;
-    }
+    if (mode == GlassSplitViewMode.stacked) controller._secondaryOnTop = top;
     if (was != null || showing() != before) {
       // After the frame: a layout cannot notify the controller's listeners.
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -1031,6 +1108,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
       active: secondaryOnTop,
       child: Navigator(
         key: _stack,
+        restorationScopeId: widget.restorationScopeId,
         pages: [
           GlassPage<void>(
             key: const ValueKey(GlassSplitViewColumn.primary),
@@ -1073,6 +1151,83 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     );
   }
 
+  // The primary column as the page at the bottom of a stack of a view in
+  // page form.
+  GlassPage<void> _primaryPage({required bool beside}) => GlassPage<void>(
+    key: const ValueKey<Object>(#glassSplitPrimary),
+    restorationId: 'primary',
+    child: _SplitColumn(
+      column: GlassSplitViewColumn.primary,
+      beside: beside,
+      child: GlassMovableSubtree(key: _primaryKey, child: widget.primary),
+    ),
+  );
+
+  // The stack of a view in page form: the primary column, then the pages.
+  Widget _pagedStack(List<GlassPage<Object?>> pages) => GlassNestedPop(
+    navigator: _stack,
+    child: Navigator(
+      key: _stack,
+      restorationScopeId: widget.restorationScopeId,
+      pages: [_primaryPage(beside: false), ...pages],
+      onDidRemovePage: _removed,
+    ),
+  );
+
+  void _removed(Page<Object?> page) {
+    if (widget.secondaryPages case final pages?
+        when page is GlassPage<Object?> && pages.contains(page)) {
+      widget.onDidRemoveSecondaryPage!(page);
+    }
+  }
+
+  void _removePages() {
+    final pages = widget.secondaryPages;
+    if (pages == null) return;
+    for (final page in pages.reversed.toList()) {
+      widget.onDidRemoveSecondaryPage!(page);
+    }
+  }
+
+  // Gives the child of a secondary page its state key and column, a route on
+  // its way out the key it had; other pages pass as they are.
+  Widget _wrapPage(
+    BuildContext context,
+    GlassPage<Object?> page,
+    Widget child, {
+    required bool beside,
+  }) {
+    final route = ModalRoute.of(context);
+    if (route == null) return child;
+    final pages = widget.secondaryPages ?? const [];
+    final at = route.isActive ? pages.indexOf(page) : -1;
+    final key = at < 0
+        ? _placed[route]
+        : _placed[route] = _pageKeys[page.key ?? at + 1] ??= GlobalKey(
+            debugLabel: 'GlassSplitView page ${at + 1}',
+          );
+    if (key == null) return child;
+    return _SplitColumn(
+      column: GlassSplitViewColumn.secondary,
+      beside: beside,
+      child: KeyedSubtree(key: key, child: child),
+    );
+  }
+
+  // [child] whose secondary pages get their state keys, inside what an
+  // owner of the view's own pages gives them.
+  Widget _wrapPages(
+    GlassPageWrap? outer,
+    Widget child, {
+    required bool beside,
+  }) => GlassPageWrap(
+    wrap: (context, page, child) {
+      final placed = _wrapPage(context, page, child, beside: beside);
+      return outer?.wrap(context, page, placed) ?? placed;
+    },
+    child: child,
+  );
+
   @override
   Widget build(BuildContext context) {
     final strings = GlassLocalizations.of(context);
@@ -1092,6 +1247,20 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
         widget.shortcuts ??
         GlassToggleSidebarIntent.defaultShortcutsFor(defaultTargetPlatform);
     final environment = GlassEnvironment.of(context);
+    final pages = widget.secondaryPages;
+    final outer = pages == null
+        ? null
+        : context.dependOnInheritedWidgetOfExactType<GlassPageWrap>();
+    if (pages != null) {
+      assert(
+        pages.toSet().length == pages.length,
+        'The secondaryPages of a GlassSplitView hold one page twice: give '
+        'each place in the stack a page of its own.',
+      );
+      final keys = {for (final (at, page) in pages.indexed) page.key ?? at + 1};
+      _pageKeys.removeWhere((key, _) => !keys.contains(key));
+    }
+    _controller._popPages = pages == null ? null : _removePages;
     return MotionScope(
       motion: _motion,
       child: LayoutBuilder(
@@ -1101,9 +1270,17 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
           final inset = _inset(width);
           final rest = width - inset;
           if (_modeIn(environment, rest) == GlassSplitViewMode.stacked) {
+            final stack = pages == null
+                ? _collapsedStack(strings)
+                : _wrapPages(outer, _pagedStack(pages), beside: false);
             return InputCommands(
               shortcuts: shortcuts,
-              child: _collapsedStack(strings),
+              child: inset > 0
+                  ? GlassPane(
+                      covered: EdgeInsetsDirectional.only(start: inset),
+                      child: stack,
+                    )
+                  : stack,
             );
           }
           // A change of mode moves the primary column at once, as UIKit's
@@ -1124,6 +1301,10 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
               : (ltr ? band.left : width - band.right) + band.width / 2 - inset;
           final columnWidth = _settledWidth(rest);
           final primaryWidth = inset + columnWidth;
+          String? scope(String column) => switch (widget.restorationScopeId) {
+            final id? => '$id:$column',
+            null => null,
+          };
           final share = rest > 0 ? columnWidth / rest : 0.0;
           final primaryLeft = ltr ? 0.0 : width - primaryWidth;
           final secondaryLeft = _shows && ltr ? primaryWidth : 0.0;
@@ -1169,10 +1350,21 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                         child: _SplitColumn(
                           column: GlassSplitViewColumn.primary,
                           beside: _shows,
-                          child: GlassMovableSubtree(
-                            key: _primaryKey,
-                            child: widget.primary,
-                          ),
+                          child: pages == null
+                              ? GlassMovableSubtree(
+                                  key: _primaryKey,
+                                  child: widget.primary,
+                                )
+                              : GlassNestedPop(
+                                  navigator: _primaryStack,
+                                  active: pages.isEmpty,
+                                  child: Navigator(
+                                    key: _primaryStack,
+                                    restorationScopeId: scope('primary'),
+                                    pages: [_primaryPage(beside: _shows)],
+                                    onDidRemovePage: _removed,
+                                  ),
+                                ),
                         ),
                       ),
                     ),
@@ -1208,7 +1400,19 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                       beside: _shows,
                       child: KeyedSubtree(
                         key: _secondaryKey,
-                        child: widget.secondary,
+                        child: pages == null || pages.isEmpty
+                            ? widget.secondary
+                            : GlassNestedPop(
+                                navigator: _secondaryStack,
+                                child: Navigator(
+                                  key: _secondaryStack,
+                                  restorationScopeId: scope('secondary'),
+                                  pages: pages,
+                                  transitionDelegate:
+                                      const _SecondaryTransitions(),
+                                  onDidRemovePage: _removed,
+                                ),
+                              ),
                       ),
                     ),
                   ),
@@ -1243,25 +1447,80 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
           // Each column is a semantics container of its own: a modal route
           // in the primary column's navigator blocks the semantics painted
           // before it in its container, which would be the secondary column.
+          final columns = ClipRect(
+            child: _SplitLayout(
+              state: this,
+              direction: direction,
+              children: [
+                Semantics(container: true, child: secondary),
+                Semantics(container: true, child: primary),
+                ?divider,
+              ],
+            ),
+          );
           return InputCommands(
             shortcuts: shortcuts,
             actions: {
               if (button != null) GlassToggleSidebarIntent: _toggleAction,
             },
-            child: ClipRect(
-              child: _SplitLayout(
-                state: this,
-                direction: direction,
-                children: [
-                  Semantics(container: true, child: secondary),
-                  Semantics(container: true, child: primary),
-                  ?divider,
-                ],
-              ),
-            ),
+            child: pages == null
+                ? columns
+                : _wrapPages(outer, columns, beside: _shows),
           );
         },
       ),
     );
+  }
+}
+
+// The secondary column of a view in page form swaps the page standing first
+// in it in place, as UIKit's split view replaces its secondary column; a page
+// pushed on that page slides in and goes back as in any stack.
+class const _SecondaryTransitions() extends TransitionDelegate<void> {
+  static const _slides = DefaultTransitionDelegate<void>();
+
+  @override
+  Iterable<RouteTransitionRecord> resolve({
+    required List<RouteTransitionRecord> newPageRouteHistory,
+    required Map<RouteTransitionRecord?, RouteTransitionRecord>
+    locationToExitingPageRoute,
+    required Map<RouteTransitionRecord?, List<RouteTransitionRecord>>
+    pageRouteToPagelessRoutes,
+  }) {
+    final swaps =
+        newPageRouteHistory.isEmpty ||
+        newPageRouteHistory.first.isWaitingForEnteringDecision;
+    if (!swaps) {
+      return _slides.resolve(
+        newPageRouteHistory: newPageRouteHistory,
+        locationToExitingPageRoute: locationToExitingPageRoute,
+        pageRouteToPagelessRoutes: pageRouteToPagelessRoutes,
+      );
+    }
+    final results = <RouteTransitionRecord>[];
+    void leave(RouteTransitionRecord? location) {
+      final exiting = locationToExitingPageRoute[location];
+      if (exiting == null) return;
+      if (exiting.isWaitingForExitingDecision) {
+        exiting.markForComplete(exiting.route.currentResult);
+        for (final pageless
+            in pageRouteToPagelessRoutes[exiting] ??
+                const <RouteTransitionRecord>[]) {
+          if (pageless.isWaitingForExitingDecision) {
+            pageless.markForComplete(pageless.route.currentResult);
+          }
+        }
+      }
+      results.add(exiting);
+      leave(exiting);
+    }
+
+    leave(null);
+    for (final page in newPageRouteHistory) {
+      if (page.isWaitingForEnteringDecision) page.markForAdd();
+      results.add(page);
+      leave(page);
+    }
+    return results;
   }
 }
