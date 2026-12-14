@@ -35,6 +35,9 @@ final class _MinimizeFrames(final TabBarMinimizeMotion motion)
   bool get takesFinger => motion.minimized;
 
   @override
+  Listenable get takesFingerChanges => minimized;
+
+  @override
   void pressDown(double t, double x) => motion.pressDown(t, x);
 
   @override

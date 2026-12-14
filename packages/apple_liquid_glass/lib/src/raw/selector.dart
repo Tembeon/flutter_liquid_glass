@@ -300,6 +300,7 @@ class _RawGlassSelectorState()
   static Listenable _zoneFramesOf(_SelectorFrames frames) => Listenable.merge([
     _HeardInResolve(frames.items),
     ?frames.collapse?.morph,
+    ?frames.collapse?.takesFingerChanges,
   ]);
 
   double get _now => _motion.clock.now;

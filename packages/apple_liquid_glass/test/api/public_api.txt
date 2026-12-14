@@ -4465,6 +4465,7 @@ abstract interface class GlassSelectorCollapse
   abstract bool pressMove(double t, double x)
   abstract void pressUp(double t)
   abstract bool get takesFinger
+  abstract Listenable get takesFingerChanges
 final class GlassSelectorDetails
   const GlassSelectorDetails({
     required MotionSelection<GlassFrame> body,

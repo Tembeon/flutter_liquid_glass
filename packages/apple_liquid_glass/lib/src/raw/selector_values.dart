@@ -22,8 +22,13 @@ abstract interface class GlassSelectorCollapse() {
   /// The circle in the bar's box of [size].
   Rect circleIn(Size size);
 
-  /// Whether a finger on the bar now means the circle, not a tab.
+  /// Whether a finger on the bar now means the circle, not a tab: the
+  /// selector then hits and reads one item, the selected one, at the circle.
   bool get takesFinger;
+
+  /// Notifies when [takesFinger] changes, so the selector's targets and their
+  /// semantics move with it.
+  Listenable get takesFingerChanges;
 
   /// A finger went down on the circle at [x] along the bar, at time [t].
   void pressDown(double t, double x);

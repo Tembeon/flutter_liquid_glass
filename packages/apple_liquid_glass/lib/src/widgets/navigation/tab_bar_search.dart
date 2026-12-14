@@ -115,6 +115,12 @@ final class _SearchCollapse(
       motion.isOpen ? motion.tabTakesTaps : minimize.takesFinger;
 
   @override
+  late final Listenable takesFingerChanges = Listenable.merge([
+    motion.select((m) => (m.isOpen, m.tabTakesTaps)),
+    minimize.minimized,
+  ]);
+
+  @override
   void pressDown(double t, double x) {
     if (!takesFinger) return;
     minimize.pressDown(t, x);

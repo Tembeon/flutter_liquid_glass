@@ -57,6 +57,9 @@ class _NoCollapse() implements GlassSelectorCollapse {
   bool get takesFinger => false;
 
   @override
+  final Listenable takesFingerChanges = MotionSelection(() => false);
+
+  @override
   void pressDown(double t, double x) {}
 
   @override
@@ -90,6 +93,9 @@ class _Collapsed(
 
   @override
   bool get takesFinger => false;
+
+  @override
+  final Listenable takesFingerChanges = MotionSelection(() => false);
 
   @override
   void pressDown(double t, double x) {}
