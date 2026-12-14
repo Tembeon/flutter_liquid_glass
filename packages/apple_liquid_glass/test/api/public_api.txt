@@ -8815,6 +8815,7 @@ abstract base class PageMotion extends Motion with Presented
   bool get awaitsStart
   ({double below, double page})? get crossFade
   abstract bool get isShown
+  @protected void leaveAfterPush(double t)
   abstract double get progress
   double get recede
   abstract void showInPlace(double t)

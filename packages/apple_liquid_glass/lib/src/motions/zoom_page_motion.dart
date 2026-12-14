@@ -451,8 +451,7 @@ final class ZoomPageMotion({
   void _leaveIfQueued(double t) {
     if (!_leavesAfterPush) return;
     _leavesAfterPush = false;
-    leave(t);
-    onDeferredLeave?.call(t);
+    leaveAfterPush(t);
   }
 
   // The leave a pop before the push's first frame asked for, at the end of

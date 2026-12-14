@@ -331,11 +331,21 @@ abstract base class PageMotion({super.clock}) extends Motion with Presented {
   ///
   /// A leave asked meanwhile, as a pop in the same frame as the push, waits
   /// too, as iOS queues it: the push runs in full, then the leave from rest,
-  /// from the time the push ends, when [onDeferredLeave] hears it. A page
-  /// motion that starts at once never waits.
+  /// from the time the push ends, when the motion calls [leaveAfterPush]. A
+  /// page motion that starts at once never waits.
   bool get awaitsStart => false;
 
   void Function(double t)? _onDeferredLeave;
+
+  /// Starts at [t] a leave that waited for the push: the motion's [leave]
+  /// from rest, and what the route that shows the page leaves with it, as
+  /// the bar's change. A page motion whose push [awaitsStart] calls it once
+  /// the push has run in full and a leave was asked meanwhile.
+  @protected
+  void leaveAfterPush(double t) {
+    leave(t);
+    _onDeferredLeave?.call(t);
+  }
 
   /// The time a navigation transition counts from, shared by the page's slide
   /// and the bar: the push or pop [call], unless the first frame after it came
@@ -365,10 +375,8 @@ abstract base class PageMotion({super.clock}) extends Motion with Presented {
 /// Package-internal members of [PageMotion].
 @internal
 extension PageMotionInternal on PageMotion {
-  /// Called with the time a leave that waited for the push begins; the
-  /// route that shows the page sets it.
-  void Function(double t)? get onDeferredLeave => _onDeferredLeave;
-
+  /// Called with the time a leave that waited for the push begins
+  /// ([PageMotion.leaveAfterPush]); the route that shows the page sets it.
   set onDeferredLeave(void Function(double t)? value) =>
       _onDeferredLeave = value;
 }
@@ -497,8 +505,7 @@ final class PageSlideMotion({super.clock})
   void _leaveIfQueued(double t) {
     if (!_leavesAfterPush) return;
     _leavesAfterPush = false;
-    leave(t);
-    onDeferredLeave?.call(t);
+    leaveAfterPush(t);
   }
 
   @override
