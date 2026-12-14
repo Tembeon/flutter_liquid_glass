@@ -1,10 +1,14 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/motions/page_control_motion.dart'
+    show PageControlTuning;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/device_time.dart';
 
 Widget _app(Widget child, {TextDirection direction = TextDirection.ltr}) =>
     MediaQuery(
@@ -39,24 +43,18 @@ class _PagesState() extends State<_Pages> {
   );
 }
 
-const _pitch = Offset(9.67 + 8, 0);
-
-// The test's frames run on a fake clock the engine clock does not follow;
-// pinning both to it lets pointer time stamps space taps as on a device.
-Duration Function() _deviceTime(WidgetTester tester) {
-  Duration now() =>
-      Duration(microseconds: tester.binding.clock.now().microsecondsSinceEpoch);
-  MotionClock.debugEngineNow = now;
-  MotionClock.debugPointerClockOffset = () => Duration.zero;
-  addTearDown(() {
-    MotionClock.debugEngineNow = null;
-    MotionClock.debugPointerClockOffset = null;
-  });
-  return now;
-}
+const _pitch = Offset(
+  PageControlTuning.indicatorSize + PageControlTuning.spacing,
+  0,
+);
 
 Offset _dot(Rect box, int index) =>
-    box.centerLeft + const Offset(14 + 9.67 / 2, 0) + _pitch * index.toDouble();
+    box.centerLeft +
+    const Offset(
+      PageControlTuning.padding + PageControlTuning.indicatorSize / 2,
+      0,
+    ) +
+    _pitch * index.toDouble();
 
 Widget _keyApp(Widget child, {TextDirection direction = TextDirection.ltr}) =>
     WidgetsApp(
@@ -198,7 +196,7 @@ void main() {
     final picks = <int>[];
     await tester.pumpWidget(_app(_Pages(picks: picks, start: 0)));
     final box = tester.getRect(find.byType(GlassPageControl));
-    final now = _deviceTime(tester);
+    final now = pinDeviceTime(tester);
     Future<void> tap() async {
       final finger = await tester.createGesture();
       await finger.down(_dot(box, 2), timeStamp: now());
@@ -1004,7 +1002,7 @@ void main() {
         ),
       );
       final box = tester.getRect(find.byType(GlassPageControl));
-      final now = _deviceTime(tester);
+      final now = pinDeviceTime(tester);
       final finger = await tester.createGesture();
       await finger.down(_dot(box, 2), timeStamp: now());
       await tester.pump(const Duration(milliseconds: 200));

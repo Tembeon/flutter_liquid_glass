@@ -7,8 +7,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/device_time.dart';
 import 'support/fixtures.dart';
-
 
 Widget _app(
   GlobalKey<NavigatorState> navigator, {
@@ -51,20 +51,6 @@ Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 90; i++) {
     await tester.pump(glassPumpStep);
   }
-}
-
-// The test's frames run on a fake clock the engine clock does not follow;
-// pinning both to it lets pointer time stamps space a drag as on a device.
-Duration Function() _deviceTime(WidgetTester tester) {
-  Duration now() =>
-      Duration(microseconds: tester.binding.clock.now().microsecondsSinceEpoch);
-  MotionClock.debugEngineNow = now;
-  MotionClock.debugPointerClockOffset = () => Duration.zero;
-  addTearDown(() {
-    MotionClock.debugEngineNow = null;
-    MotionClock.debugPointerClockOffset = null;
-  });
-  return now;
 }
 
 Future<void> _swipe(
@@ -270,7 +256,7 @@ void main() {
       ),
     );
     await _settle(tester);
-    final now = _deviceTime(tester);
+    final now = pinDeviceTime(tester);
 
     Future<TestGesture> flick() async {
       final gesture = await tester.createGesture();
@@ -325,7 +311,7 @@ void main() {
     // A finger that touches at [x] and moves 25 points along after [wait]
     // seconds: whether the page has started to follow.
     Future<bool> follows(WidgetTester tester, double x, {int wait = 0}) async {
-      final now = _deviceTime(tester);
+      final now = pinDeviceTime(tester);
       final rest = _x(tester, 'Next');
       final gesture = await tester.createGesture();
       await gesture.down(Offset(x, 400), timeStamp: now());
@@ -363,7 +349,7 @@ void main() {
       tester,
     ) async {
       Future<bool> swipe(Offset step, {int wait = 0, int moves = 6}) async {
-        final now = _deviceTime(tester);
+        final now = pinDeviceTime(tester);
         final rest = _x(tester, 'Next');
         final gesture = await tester.createGesture();
         await gesture.down(const Offset(10, 400), timeStamp: now());
@@ -413,7 +399,7 @@ void main() {
       expect(edge, hasLength(5));
       await pushed(tester, const Size(402, 874), GlassFormFactor.phone);
       for (final capture in edge) {
-        final now = _deviceTime(tester);
+        final now = pinDeviceTime(tester);
         final rest = _x(tester, 'Next');
         final points = [
           for (final p in capture['points']! as List<Object?>)
@@ -471,7 +457,7 @@ void main() {
       ),
     );
     await _settle(tester);
-    final now = _deviceTime(tester);
+    final now = pinDeviceTime(tester);
 
     final gesture = await tester.createGesture();
     await gesture.down(const Offset(10, 400), timeStamp: now());
@@ -520,7 +506,7 @@ void main() {
       ),
     );
     await _settle(tester);
-    final now = _deviceTime(tester);
+    final now = pinDeviceTime(tester);
     await _swipe(tester, now, const Offset(200, 400), const Offset(-150, 0));
     await _swipe(tester, now, const Offset(200, 400), const Offset(100, 100));
     await _settle(tester);
@@ -559,7 +545,7 @@ void main() {
       ),
     );
     await _settle(tester);
-    final now = _deviceTime(tester);
+    final now = pinDeviceTime(tester);
     await tester.tap(find.text('Row'));
     await tester.pump();
     expect(taps, 1);
@@ -674,7 +660,7 @@ void main() {
       ),
     );
     await _settle(tester);
-    final now = _deviceTime(tester);
+    final now = pinDeviceTime(tester);
 
     final held = await tester.createGesture();
     await held.down(const Offset(392, 400), timeStamp: now());
@@ -728,7 +714,7 @@ void main() {
         ),
       );
       await _settle(tester);
-      return _deviceTime(tester);
+      return pinDeviceTime(tester);
     }
 
     Widget holding(_Tracking control, ValueNotifier<Object?> value) =>
