@@ -6,10 +6,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Widget _app(List<String> labels) => MediaQuery(
-  data: const MediaQueryData(
-    size: Size(402, 874),
-    devicePixelRatio: 3,
-    padding: EdgeInsets.only(top: 62, bottom: 34),
+  data: MediaQueryData(
+    size: GlassTestWindows.iPhone.size,
+    devicePixelRatio: GlassTestWindows.iPhone.devicePixelRatio,
+    padding: GlassTestWindows.iPhone.padding,
   ),
   child: Directionality(
     textDirection: TextDirection.ltr,

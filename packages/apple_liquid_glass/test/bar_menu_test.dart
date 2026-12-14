@@ -21,9 +21,9 @@ Widget _app(
   TextScaler textScaler = TextScaler.noScaling,
 }) => MediaQuery(
   data: MediaQueryData(
-    size: const Size(402, 874),
-    devicePixelRatio: 3,
-    padding: const EdgeInsets.only(top: 62, bottom: 34),
+    size: GlassTestWindows.iPhone.size,
+    devicePixelRatio: GlassTestWindows.iPhone.devicePixelRatio,
+    padding: GlassTestWindows.iPhone.padding,
     textScaler: textScaler,
   ),
   child: Directionality(

@@ -10,10 +10,10 @@ import 'conformance/harness.dart' show globalRect;
 
 Widget _app(Widget child, {TextDirection direction = TextDirection.ltr}) =>
     MediaQuery(
-      data: const MediaQueryData(
-        size: Size(402, 874),
-        devicePixelRatio: 3,
-        padding: EdgeInsets.only(top: 62, bottom: 34),
+      data: MediaQueryData(
+        size: GlassTestWindows.iPhone.size,
+        devicePixelRatio: GlassTestWindows.iPhone.devicePixelRatio,
+        padding: GlassTestWindows.iPhone.padding,
       ),
       child: Directionality(
         textDirection: direction,

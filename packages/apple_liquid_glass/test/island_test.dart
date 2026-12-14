@@ -144,7 +144,6 @@ Set<RenderLiquidGlassBlendGroup> _gathering(WidgetTester tester, String id) {
   };
 }
 
-// The liquid glass shape drawn first under [finder].
 RenderLiquidGlass _shapeIn(WidgetTester tester, Finder finder) {
   RenderLiquidGlass? found;
   void visit(RenderObject node) {

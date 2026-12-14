@@ -669,10 +669,10 @@ void main() {
     );
     await tester.pumpWidget(
       MediaQuery(
-        data: const MediaQueryData(
-          size: Size(402, 874),
-          devicePixelRatio: 3,
-          padding: EdgeInsets.only(top: 62, bottom: 34),
+        data: MediaQueryData(
+          size: GlassTestWindows.iPhone.size,
+          devicePixelRatio: GlassTestWindows.iPhone.devicePixelRatio,
+          padding: GlassTestWindows.iPhone.padding,
         ),
         child: Directionality(
           textDirection: TextDirection.ltr,
@@ -702,7 +702,13 @@ void main() {
     await tester.pump();
     expect(_labelColor(tester, 'Edit'), const Color(0xFF00AA00));
     expect(_labelColor(tester, 'Off'), const Color(0xFFAA0000));
-    expect(_tints(tester), contains(0xFF0000AA));
+    final tints = [
+      for (final surface in tester.widgetList<GlassSurface>(
+        find.byType(GlassSurface),
+      ))
+        surface.frame?.value.tint,
+    ];
+    expect(tints, contains(const Color(0xFF0000AA)));
   });
 
   testWidgets('a disabled item dims its label far more than its icon, and a '
@@ -730,9 +736,9 @@ void main() {
       await tester.pumpWidget(
         MediaQuery(
           data: MediaQueryData(
-            size: const Size(402, 874),
-            devicePixelRatio: 3,
-            padding: const EdgeInsets.only(top: 62, bottom: 34),
+            size: GlassTestWindows.iPhone.size,
+            devicePixelRatio: GlassTestWindows.iPhone.devicePixelRatio,
+            padding: GlassTestWindows.iPhone.padding,
             platformBrightness: dark ? Brightness.dark : Brightness.light,
             highContrast: contrast,
           ),

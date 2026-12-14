@@ -62,10 +62,10 @@ Widget _app({
           devicePixelRatio: 3,
           padding: EdgeInsets.only(left: 62, right: 62, bottom: 20),
         )
-      : const MediaQueryData(
-          size: Size(402, 874),
-          devicePixelRatio: 3,
-          padding: EdgeInsets.only(top: 62, bottom: 34),
+      : MediaQueryData(
+          size: GlassTestWindows.iPhone.size,
+          devicePixelRatio: GlassTestWindows.iPhone.devicePixelRatio,
+          padding: GlassTestWindows.iPhone.padding,
         ),
   child: Directionality(
     textDirection: direction,

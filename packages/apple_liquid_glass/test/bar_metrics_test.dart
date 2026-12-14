@@ -7,11 +7,11 @@ import 'support/bar_items.dart';
 
 Widget _app(Widget child, {GlassThemeData theme = const GlassThemeData()}) =>
     MediaQuery(
-      data: const MediaQueryData(
-        size: Size(402, 874),
-        devicePixelRatio: 3,
-        padding: EdgeInsets.only(top: 62, bottom: 34),
-        viewPadding: EdgeInsets.only(top: 62, bottom: 34),
+      data: MediaQueryData(
+        size: GlassTestWindows.iPhone.size,
+        devicePixelRatio: GlassTestWindows.iPhone.devicePixelRatio,
+        padding: GlassTestWindows.iPhone.padding,
+        viewPadding: GlassTestWindows.iPhone.padding,
       ),
       child: Directionality(
         textDirection: TextDirection.ltr,
