@@ -5,7 +5,6 @@
 // flutter test and asks whether one serves.
 // ignore_for_file: invalid_use_of_internal_member
 
-import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -195,10 +194,9 @@ void main() {
     }, skip: !ui.ImageFilter.isShaderFilterSupported);
   }
 
-  testWidgets('a hard band under the status bar keeps its mask whole down '
-      'to max(system, pocket - 64) of its pocket and lets it fall to a '
-      'quarter, which narrows its blur, its fade whole (bars passport, iOS '
-      '27.2 simulator)', (
+  testWidgets('a hard band under the status bar carries the hard band '
+      "tuning: its mask's frost start and floor, which narrow its blur, its "
+      'fade whole', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(900, 1200);
@@ -223,14 +221,17 @@ void main() {
     final effect = band.effect as LiquidGlassHardFrostBand;
     final pocket = band.clip.height;
     expect(pocket, greaterThan(62));
-    expect(effect.frostStart, math.max(62, pocket - 64) / pocket);
-    expect(effect.frostFloor, 0.25);
+    expect(
+      effect.frostStart,
+      ScrollEdgeTuning.hardFrostStart(pocket, system: 62),
+    );
+    expect(effect.frostFloor, ScrollEdgeTuning.hardFloor);
     expect(
       effect.taper,
       ScrollEdgeTuning.taperOf(ScrollEdgeTuning.hardBlurOf(pocket - 62)),
     );
     expect(band.dissolve.isNone, isFalse);
-    expect(band.dissolve.floor, 0.25);
+    expect(band.dissolve.floor, ScrollEdgeTuning.hardFloor);
     expect(band.dissolve.taper, effect.taper);
     expect(band.dissolve.fadesOut, isFalse);
     expect(

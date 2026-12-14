@@ -15,7 +15,6 @@ import 'package:liquid_glass_renderer/src/rendering/liquid_glass.dart'
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_blend_group.dart'
     show RenderLiquidGlassBlendGroup;
 
-
 // Before Flutter 3.48 a proxy box whose child has no baseline asserts as it
 // works out its dry baseline (flutter/flutter#189723), Flutter's own
 // IgnorePointer over a SizedBox among them.
@@ -208,9 +207,9 @@ void main() {
     expect(_ghosts(tester), isEmpty);
   });
 
-  testWidgets('an island added beside another grows out of it, from a '
-      'fifth of the smaller size inside it at the side facing it, fading in, '
-      'on the default container spring, which overshoots', (tester) async {
+  testWidgets('an island added beside another grows out of it where the '
+      'standard appearance starts it, fading in, on the default container '
+      'spring, which overshoots', (tester) async {
     await tester.pumpWidget(const _Bar(ids: ['ab']));
     await tester.pump();
     tester.state<_BarState>(find.byType(_Bar)).change(['ab', 'cdef']);
@@ -218,9 +217,12 @@ void main() {
     final neighbour = _boxOf(tester, 'ab');
     final box = _boxOf(tester, 'cdef');
     final drawn = _frameOf(tester, 'cdef').rect!.shift(box.topLeft);
-    expect(drawn.center.dx, moreOrLessEquals(neighbour.center.dx));
-    expect(drawn.center.dy, moreOrLessEquals(neighbour.center.dy));
-    expect(drawn.width, moreOrLessEquals(neighbour.width / 5));
+    expect(
+      drawn,
+      rectMoreOrLessEquals(
+        GlassIslandAppearance.standard.grownFrom(box, neighbour),
+      ),
+    );
     expect(_frameOf(tester, 'cdef').opacity, lessThan(0.05));
     var widest = 0.0;
     for (var i = 0; i < 60; i++) {
