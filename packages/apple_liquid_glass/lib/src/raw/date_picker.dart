@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/kinesis/input.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/raw/control_group.dart';
 import 'package:apple_liquid_glass/src/raw/date_picker_header.dart';
 import 'package:apple_liquid_glass/src/raw/date_picker_values.dart';
 import 'package:apple_liquid_glass/src/raw/still.dart';
@@ -55,7 +56,7 @@ part 'package:apple_liquid_glass/src/raw/date_picker_views.dart';
 /// Keys and accessibility follow Flutter's `CalendarDatePicker`. The title
 /// and each arrow are buttons and Tab stops of their own, with targets of
 /// 44 points; Space and Enter press them. The days are one Tab stop,
-/// entered at the picked day ([focusNode] stands for them): an arrow key
+/// entered at the picked day: an arrow key
 /// moves the focus a day back or forward, or a week up or down, mirrored
 /// in a right-to-left context, past the days that cannot be picked, and turns
 /// the month when it leaves it; within the bounds and, where a bound is open,
@@ -139,12 +140,19 @@ class const RawGlassDatePicker({
   /// The day to show as today; null for the current day.
   final DateTime? today,
 
-  /// The focus node of the days, or null for the picker's own: focusing
-  /// it focuses the picked day.
+  /// The picker's focus node, which has focus while any of its parts does;
+  /// focusing it focuses the picked day, or the title while the month and
+  /// year wheels show. Null makes one.
   final FocusNode? focusNode,
 
-  /// Whether the days take focus when they first appear.
+  /// Whether the picked day takes focus when the days first appear.
   final bool autofocus = false,
+
+  /// The picker's states: disabled without [onChanged], focused while the
+  /// title, an arrow or a day has focus, hovered while a pointer is over
+  /// one, and dragged while a finger drags the month pages. A state the app
+  /// writes there, such as selected or error, stays.
+  final WidgetStatesController? statesController,
 
   /// Restores the month the calendar shows under this id, when a page or a
   /// swipe turned it from the picked day's; null restores nothing.
@@ -171,6 +179,16 @@ class _RawGlassDatePickerState()
   final InputZonesController<DateTime> _zones =
       InputZonesController<DateTime>();
   final _HeaderStates _header = _HeaderStates();
+  final WidgetStatesController _pages = WidgetStatesController();
+  final FocusNode _titleFocus = FocusNode();
+  final FocusNode _daysFocus = FocusNode();
+  late final Listenable _parts = Listenable.merge([
+    _header.title,
+    _header.previous,
+    _header.next,
+    _pages,
+    _zones,
+  ]);
   final Map<DateTime, List<Interaction>> _presses = {};
   late final List<Interaction> _titlePress = [
     PressInteraction(role: InteractionRole.content, onTap: _toggleYearPicker),
@@ -343,6 +361,9 @@ class _RawGlassDatePickerState()
     _swipeDone.removeListener(_swipeMoved);
     _zones.dispose();
     _header.dispose();
+    _pages.dispose();
+    _titleFocus.dispose();
+    _daysFocus.dispose();
     _restoredMonth.dispose();
     super.dispose();
   }
@@ -669,7 +690,7 @@ class _RawGlassDatePickerState()
       arrows: InputZoneArrows.grid,
       stops: InputZoneStops.one,
       current: _entry(),
-      focusNode: widget.focusNode,
+      focusNode: _daysFocus,
       onEdge: _edge,
       child: _monthGrid(context, month, live: true, offered: offered),
     );
@@ -752,6 +773,7 @@ class _RawGlassDatePickerState()
                       Flexible(
                         child: DatePickerHeaderPart(
                           states: _header.title,
+                          focusNode: _titleFocus,
                           interactions: _titlePress,
                           enabled: enabled,
                           label: years
@@ -854,6 +876,7 @@ class _RawGlassDatePickerState()
                             child: InputRegion(
                               interactions: _gridDrag,
                               enabled: enabled && !years,
+                              statesController: _pages,
                               child: _PageClip(
                                 inset: _Metrics.reach,
                                 // A page turn repaints the moving grids'
@@ -898,37 +921,67 @@ class _RawGlassDatePickerState()
     );
     return MotionScope(
       motion: _motion,
-      child: SizedBox.fromSize(
-        size: DatePickerCalendarMotion.calendarSize,
-        child: Stack(
-          children: [
-            Positioned.fill(child: calendar),
-            PositionedDirectional(
-              start: _Metrics.wheelsStart,
-              top: _Metrics.wheelsTop,
-              width: _Metrics.wheelsWidth,
-              height: _Metrics.wheelsHeight,
-              child: ListenableBuilder(
-                listenable: _yearsVisible,
-                builder: (context, child) {
-                  if (!years && !_yearsVisible.value) {
-                    return const SizedBox.shrink();
-                  }
-                  return IgnorePointer(
-                    ignoring: !years,
-                    child: ExcludeSemantics(
-                      excluding: !years,
-                      child: _faded(_wheelsOpacity, child!),
-                    ),
-                  );
-                },
-                child: wheels,
+      child: ControlGroup(
+        focusNode: widget.focusNode,
+        entry: years ? _titleFocus : _daysFocus,
+        autofocus: widget.autofocus && enabled,
+        enabled: enabled,
+        statesController: widget.statesController,
+        parts: _parts,
+        states: _partStates,
+        child: SizedBox.fromSize(
+          size: DatePickerCalendarMotion.calendarSize,
+          child: Stack(
+            children: [
+              Positioned.fill(child: calendar),
+              PositionedDirectional(
+                start: _Metrics.wheelsStart,
+                top: _Metrics.wheelsTop,
+                width: _Metrics.wheelsWidth,
+                height: _Metrics.wheelsHeight,
+                child: ListenableBuilder(
+                  listenable: _yearsVisible,
+                  builder: (context, child) {
+                    if (!years && !_yearsVisible.value) {
+                      return const SizedBox.shrink();
+                    }
+                    return IgnorePointer(
+                      ignoring: !years,
+                      child: ExcludeSemantics(
+                        excluding: !years,
+                        child: _faded(_wheelsOpacity, child!),
+                      ),
+                    );
+                  },
+                  child: wheels,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
+  }
+
+  // What the parts show: the header's own states, the days' focus and
+  // hover, and only the drag of the pages, whose region a pointer hovers
+  // wherever it hovers a day.
+  Set<WidgetState> _partStates() => {
+    ..._header.title.value,
+    ..._header.previous.value,
+    ..._header.next.value,
+    if (_pages.value.contains(WidgetState.dragged)) WidgetState.dragged,
+    if (_zones.showsFocus) WidgetState.focused,
+    if (_dayHovered) WidgetState.hovered,
+  };
+
+  bool get _dayHovered {
+    final month = _month;
+    for (var d = 1; d <= _daysIn(month); d++) {
+      final day = DateTime(month.year, month.month, d);
+      if (_zones.states(day).value.contains(WidgetState.hovered)) return true;
+    }
+    return false;
   }
 
   Widget _turning({

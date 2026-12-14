@@ -28,6 +28,9 @@ class const DatePickerHeaderPart({
 
   /// Whether accessibility announces a change of [value].
   final bool liveRegion = false,
+
+  /// The part's focus node, or null for its own.
+  final FocusNode? focusNode,
   super.key,
 }) extends StatelessWidget {
   /// Creates a header part whose [interactions] answer input on [child].
@@ -38,6 +41,7 @@ class const DatePickerHeaderPart({
     interactions: interactions,
     enabled: enabled,
     statesController: states,
+    focusNode: focusNode,
     semantics: SemanticsProperties(
       label: label,
       button: true,

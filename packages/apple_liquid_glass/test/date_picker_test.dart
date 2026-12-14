@@ -687,6 +687,13 @@ void main() {
       final days = FocusManager.instance.rootScope.descendants.singleWhere(
         (node) => node.debugLabel == 'GlassCompactDatePicker days',
       );
+      expect(days.hasFocus, isTrue);
+      expect(days.hasPrimaryFocus, isFalse);
+      expect(
+        FocusManager.instance.primaryFocus!.context!
+            .findAncestorWidgetOfExactType<InputZones<DateTime>>(),
+        isNotNull,
+      );
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pump(const Duration(milliseconds: 16));
       await tester.pump(const Duration(milliseconds: 16));

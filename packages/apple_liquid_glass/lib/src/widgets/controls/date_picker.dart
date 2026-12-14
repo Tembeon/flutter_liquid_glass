@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/raw/control_group.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/chevron.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/date_picker_style.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/picker.dart';
@@ -119,12 +120,19 @@ class const GlassDatePicker({
   /// The colors, over the theme's and the picker's defaults.
   final GlassDatePickerStyle? style,
 
-  /// The focus node of the days, or null for the picker's own: focusing it
-  /// focuses the picked day.
+  /// The picker's focus node, which has focus while any of its parts does;
+  /// focusing it focuses the picked day, or the title while the month and
+  /// year wheels show. Null makes one.
   final FocusNode? focusNode,
 
-  /// Whether the days take focus when they first appear.
+  /// Whether the picked day takes focus when the days first appear.
   final bool autofocus = false,
+
+  /// The picker's states: disabled without [onChanged], focused while the
+  /// title, an arrow or a day has focus, hovered while a pointer is over
+  /// one, and dragged while a finger drags the month pages. A state the app
+  /// writes there, such as selected or error, stays.
+  final WidgetStatesController? statesController,
 
   /// Restores the month the calendar shows under this id, when a page or a
   /// swipe turned it from the picked day's; null restores nothing.
@@ -194,6 +202,7 @@ class const GlassDatePicker({
             today: today,
             focusNode: focusNode,
             autofocus: autofocus,
+            statesController: statesController,
             restorationId: restorationId,
             defersDays: defersDays,
             dayBuilder: _DayLookScope.day,
