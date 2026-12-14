@@ -40,9 +40,8 @@ List<TraceFrame> _knob(Trace trace) => [
   motion.pointerDown(down.t + liftLag, _offX);
   final release = up.t + travelLag;
   var released = false;
-  var center = 0.0;
-  var width = 0.0;
-  var n = 0;
+  final center = <double>[];
+  final width = <double>[];
   for (final f in frames) {
     if (f.t < down.t + liftLag) continue;
     if (!released && f.t >= release) {
@@ -51,11 +50,10 @@ List<TraceFrame> _knob(Trace trace) => [
     }
     motion.advance(f.t);
     final size = motion.lens.size(f.t);
-    center += math.pow(_offX + motion.knob - f.x, 2);
-    width += math.pow(size.width - f.bw, 2);
-    n++;
+    center.add(_offX + motion.knob - f.x);
+    width.add(size.width - f.bw);
   }
-  return (center: math.sqrt(center / n), width: math.sqrt(width / n));
+  return (center: rms(center), width: rms(width));
 }
 
 /// Replays every touch of the device capture [file] and returns the

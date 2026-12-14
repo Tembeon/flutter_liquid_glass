@@ -87,12 +87,11 @@ List<_Tap> _taps(Trace trace, String control) {
   );
   motion.pointerUp(release, settled.x);
   final frames = clean;
-  var center = 0.0;
-  var width = 0.0;
-  var height = 0.0;
-  var sx = 0.0;
-  var sy = 0.0;
-  var n = 0;
+  final center = <double>[];
+  final width = <double>[];
+  final height = <double>[];
+  final sx = <double>[];
+  final sy = <double>[];
   TraceFrame? previous;
   for (final f in frames) {
     final stale = previous != null && previous.x == f.x && previous.bw == f.bw;
@@ -103,19 +102,18 @@ List<_Tap> _taps(Trace trace, String control) {
     // other frame; a repeated sample is that hold, not motion to match.
     if (stale) continue;
     final size = motion.size;
-    center += math.pow(motion.center - f.x, 2);
-    width += math.pow(size.width * motion.scaleX - f.w, 2);
-    height += math.pow(size.height * motion.scaleY - f.h, 2);
-    sx += math.pow(motion.scaleX - f.sx, 2);
-    sy += math.pow(motion.scaleY - f.sy, 2);
-    n++;
+    center.add(motion.center - f.x);
+    width.add(size.width * motion.scaleX - f.w);
+    height.add(size.height * motion.scaleY - f.h);
+    sx.add(motion.scaleX - f.sx);
+    sy.add(motion.scaleY - f.sy);
   }
   return (
-    center: math.sqrt(center / n),
-    width: math.sqrt(width / n),
-    height: math.sqrt(height / n),
-    sx: math.sqrt(sx / n),
-    sy: math.sqrt(sy / n),
+    center: rms(center),
+    width: rms(width),
+    height: rms(height),
+    sx: rms(sx),
+    sy: rms(sy),
   );
 }
 
@@ -149,10 +147,9 @@ List<_Tap> _taps(Trace trace, String control) {
   motion.pointerDown(trigger, to);
   final release = trigger + (tap.up - tap.down);
   var released = false;
-  var center = 0.0;
-  var width = 0.0;
-  var height = 0.0;
-  var n = 0;
+  final center = <double>[];
+  final width = <double>[];
+  final height = <double>[];
   for (final f in clean) {
     if (f.t < trigger || f.t > trigger + 1.5) continue;
     if (!released && f.t >= release) {
@@ -160,16 +157,11 @@ List<_Tap> _taps(Trace trace, String control) {
       released = true;
     }
     motion.advance(f.t);
-    center += math.pow(motion.travelCenter - base(f), 2);
-    width += math.pow(motion.size.width - f.bw, 2);
-    height += math.pow(motion.size.height - f.bh, 2);
-    n++;
+    center.add(motion.travelCenter - base(f));
+    width.add(motion.size.width - f.bw);
+    height.add(motion.size.height - f.bh);
   }
-  return (
-    center: math.sqrt(center / n),
-    width: math.sqrt(width / n),
-    height: math.sqrt(height / n),
-  );
+  return (center: rms(center), width: rms(width), height: rms(height));
 }
 
 /// Drops UIKit's tab bar glitch frames: rows reported in bar-local

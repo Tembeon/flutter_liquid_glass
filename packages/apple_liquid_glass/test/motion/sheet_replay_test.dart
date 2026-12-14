@@ -27,7 +27,6 @@ const double _maxLag = 0.15;
 class _Row(final TraceRow raw) {
   double shift = 0;
   double get t => raw.t + shift;
-  double d(String k) => raw.d(k);
 }
 
 class _Capture(String path) {
@@ -136,9 +135,9 @@ double _max(GlassSheetDetent d) => d.resolve(_h - _top - _bottom) + _bottom;
     required bool presenting,
   }) {
     final rect = motion.atTime(row.t).visibleRect(_h);
-    final top = row.d('y') - row.d('h') / 2;
-    final bottom = row.d('y') + row.d('h') / 2;
-    final left = row.d('x') - row.d('w') / 2;
+    final top = row.raw.d('y') - row.raw.d('h') / 2;
+    final bottom = row.raw.d('y') + row.raw.d('h') / 2;
+    final left = row.raw.d('x') - row.raw.d('w') / 2;
     final e = [rect.top - top, rect.bottom - bottom];
     if (e.any((double v) => v.abs() > 40)) {
       return [if (scoring) 40, if (scoring) 40];
@@ -146,7 +145,7 @@ double _max(GlassSheetDetent d) => d.resolve(_h - _top - _bottom) + _bottom;
     if (presenting && !scoring) presentLefts.add(rect.left - left);
     // The clip's bottom radius while a detent change moves the sheet, away
     // from the docked rest where the display's corner hides it either way
-    // (UIKit snaps 62 to 0 a few frames after morph's rest threshold).
+    // (UIKit snaps 62 to 0 a few frames after the model's rest threshold).
     final recorded = row.raw['radii'];
     if (!scoring &&
         !presenting &&

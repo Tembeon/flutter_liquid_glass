@@ -9,6 +9,7 @@ import 'package:flutter/physics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fixtures.dart';
+import 'support/onset.dart';
 import 'support/seen_at.dart';
 import 'support/trace.dart';
 
@@ -50,22 +51,15 @@ Map<String, Object?> _fixture() => jsonDecode(
 List<Map<String, Object?>> _list(Object? v) =>
     (v! as List<Object?>).cast<Map<String, Object?>>();
 
-double _edgeRms(Iterable<(Rect, Rect)> pairs) {
-  var sum = 0.0;
-  var n = 0;
-  for (final (a, b) in pairs) {
-    for (final d in [
-      a.left - b.left,
-      a.top - b.top,
-      a.right - b.right,
-      a.bottom - b.bottom,
-    ]) {
-      sum += d * d;
-      n++;
-    }
-  }
-  return n == 0 ? 0 : math.sqrt(sum / n);
-}
+/// The [rms] of the edges of each pair's model rect minus its recorded one.
+double _edgeRms(Iterable<(Rect, Rect)> pairs) => rms([
+  for (final (a, b) in pairs) ...[
+    a.left - b.left,
+    a.top - b.top,
+    a.right - b.right,
+    a.bottom - b.bottom,
+  ],
+]);
 
 const _page = Rect.fromLTWH(0, 0, 402, 874);
 
@@ -102,9 +96,7 @@ const _card = Rect.fromLTWH(121.33, 250, 160, 100);
 /// A slow drag down a zoomed page on the iOS 27.2 simulator (iPhone 18 Pro
 /// Max, 440 x 956), held where it stops: the finger's touches as the app
 /// received them, in seconds from the touch, and the page's frame at each
-/// display frame, on the same clock. Its numbers are the capture's; it was
-/// kept as a table, so the rows' shape (the start row, the touch phases, the
-/// frame rows' class and id) is the probe's, written for it.
+/// display frame, on the same clock.
 const _simDrag = 'test/fixtures/ios27/push_zoom/slow-drag.jsonl';
 const _simPage = Rect.fromLTWH(0, 0, 440, 956);
 
@@ -185,12 +177,9 @@ void main() {
         }
         var next = 1;
         bool? dismissed;
-        var dragSum = 0.0;
-        var dragN = 0;
-        var endSum = 0.0;
-        var endN = 0;
-        var restSum = 0.0;
-        var restN = 0;
+        final dragErrors = <double>[];
+        final endErrors = <double>[];
+        final restErrors = <double>[];
         for (final f in _list(drag['frames'])) {
           final t = (f['t']! as num).toDouble();
           while (next < touches.length && touches[next][0] <= t) {
@@ -217,28 +206,17 @@ void main() {
             final w = want[i] as num?;
             if (w == null) continue;
             final d = got[i] - w.toDouble();
-            if (t > stop + 0.1 && t < lift - 0.06) {
-              restSum += d * d;
-              restN++;
-            }
-            if (t < lift) {
-              dragSum += d * d;
-              dragN++;
-            } else {
-              endSum += d * d;
-              endN++;
-            }
+            if (t > stop + 0.1 && t < lift - 0.06) restErrors.add(d);
+            (t < lift ? dragErrors : endErrors).add(d);
           }
         }
-        final dragRms = math.sqrt(dragSum / dragN);
-        final endRms = math.sqrt(endSum / endN);
         final (dragLimit, endLimit, restLimit) = _dragLimits[name]!;
         expect(dismissed, drag['outcome'] == 'dismiss');
-        expect(dragRms, lessThan(dragLimit));
-        expect(endRms, lessThan(endLimit));
+        expect(rms(dragErrors), lessThan(dragLimit));
+        expect(rms(endErrors), lessThan(endLimit));
         if (restLimit != null) {
-          expect(restN, greaterThan(0));
-          expect(math.sqrt(restSum / restN), lessThan(restLimit));
+          expect(restErrors, isNotEmpty);
+          expect(rms(restErrors), lessThan(restLimit));
         }
       });
     }
@@ -338,9 +316,7 @@ void main() {
         held.center.dx,
         closeTo(_page.center.dx + across + (1 - scale) * (208 - 201), 1e-9),
       );
-      const w = 2 * math.pi / 0.2;
-      const s = w * 0.05;
-      final reached = 1 - (1 + s) * math.exp(-s);
+      final reached = criticalStep(0.2, 0.05);
       motion.advance(0.15);
       expect(
         motion.seenAt(0.15).rect.width,
@@ -402,8 +378,7 @@ void main() {
         trace.touches.sublist(begin + 1),
         (touch) => touch.t,
       );
-      var sum = 0.0;
-      var n = 0;
+      final errors = <double>[];
       for (final f in trace.frames) {
         final t = f.t;
         touches.until(
@@ -412,17 +387,14 @@ void main() {
         );
         motion.advance(t);
         final r = motion.seenAt(t).rect;
-        for (final d in [
+        errors.addAll([
           r.left - (f.x - f.w / 2),
           r.top - (f.y - f.h / 2),
           r.width - f.w,
           r.height - f.h,
-        ]) {
-          sum += d * d;
-          n++;
-        }
+        ]);
       }
-      expect(math.sqrt(sum / n), lessThan(0.5));
+      expect(rms(errors), lessThan(0.5));
     });
 
     test("a committed preview grows as UIKit's commit runs: the size on "

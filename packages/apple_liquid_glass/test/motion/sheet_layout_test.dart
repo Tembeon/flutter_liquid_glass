@@ -1,11 +1,11 @@
-import 'dart:math' as math;
-
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/sheet_detent.dart';
 import 'package:apple_liquid_glass/src/motions/sheet_layout.dart';
 import 'package:apple_liquid_glass/src/motions/sheet_motion.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/onset.dart';
 
 const _layout = SheetLayout(
   size: Size(402, 874),
@@ -220,8 +220,7 @@ void main() {
       );
       final to = motion.heights[1];
       motion.advance(3.1);
-      const omega = 2 * math.pi / 0.2667;
-      final share = 1 - (1 + omega * 0.1) * math.exp(-omega * 0.1);
+      final share = criticalStep(0.2667, 0.1);
       expect(
         motion.height,
         moreOrLessEquals(from + (to - from) * share, epsilon: 0.5),

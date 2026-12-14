@@ -16,7 +16,7 @@ const double _offX = 210;
 const double _frame = 1 / 60;
 
 /// The rms of an opacity spring replayed from the probe's rows with its
-/// start aligned: 0.012, the tolerance of Morph's alert dimming replay.
+/// start aligned: 0.012, the tolerance of the alert's dimming replay.
 /// The switch passport states no spread for the track color fit.
 const double _colorTolerance = 0.012;
 

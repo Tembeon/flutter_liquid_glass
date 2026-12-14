@@ -147,7 +147,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(_pill(tester).left, moreOrLessEquals(2 * _chipWidth));
-    expect(containerBodies(tester), isEmpty);
+    expect(tester.probeGlassContainer().shownByContainer, isEmpty);
   });
 
   testWidgets("a label that is the pill's content rides its flight, as "

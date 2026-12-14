@@ -162,14 +162,14 @@ void main() {
     _cluster(tester).toggle();
     await tester.pump();
     await tester.pumpMotionFrames(2);
-    final leaving = containerBodies(tester);
+    final leaving = tester.probeGlassContainer().shownByContainer;
     expect(leaving, hasLength(_actions.length));
     await tester.pumpMotionFrames(20);
-    for (final body in containerBodies(tester)) {
+    for (final body in tester.probeGlassContainer().shownByContainer) {
       expect(main.inflate(8).contains(body.rect.center), isTrue);
     }
     await tester.pumpAndSettle();
-    expect(containerBodies(tester), isEmpty);
+    expect(tester.probeGlassContainer().shownByContainer, isEmpty);
   });
 
   testWidgets('folding while it expands: an action already showing turns '
@@ -184,7 +184,7 @@ void main() {
     expect(shown, greaterThan(0.1));
     _cluster(tester).toggle();
     await tester.pump();
-    final leaving = containerBodies(tester).where(
+    final leaving = tester.probeGlassContainer().shownByContainer.where(
       (body) => (body.rect.center - drawn.center).distance < 1,
     );
     expect(leaving.single.opacity, moreOrLessEquals(shown, epsilon: 0.05));
@@ -204,14 +204,14 @@ void main() {
     final rest = tester.getRect(find.byKey(const ValueKey('camera')));
     _cluster(tester).toggle();
     await tester.pump();
-    final full = containerBodies(
-      tester,
-    ).where((body) => body.rect == rest);
+    final full = tester.probeGlassContainer().shownByContainer.where(
+      (body) => body.rect == rest,
+    );
     expect(full.single.opacity, 1);
     await tester.pumpMotionFrames(20);
-    final shrunk = containerBodies(
-      tester,
-    ).reduce((a, b) => a.rect.top < b.rect.top ? a : b);
+    final shrunk = tester.probeGlassContainer().shownByContainer.reduce(
+      (a, b) => a.rect.top < b.rect.top ? a : b,
+    );
     expect(main.inflate(8).contains(shrunk.rect.center), isTrue);
     expect(shrunk.opacity, lessThan(0.5));
   });
@@ -252,7 +252,8 @@ void main() {
           if (find.byKey(ValueKey(id)).evaluate().isNotEmpty)
             islandOf(tester, id)?.rect,
         ...<Rect>[
-          for (final body in containerBodies(tester)) body.rect,
+          for (final body in tester.probeGlassContainer().shownByContainer)
+            body.rect,
         ]..sort((a, b) => a.top.compareTo(b.top)),
       ]);
       // Open, fold, open again, then fold and open once more while the

@@ -80,12 +80,12 @@ CustomToolbarState _toolbar(WidgetTester tester) =>
     tester.state<CustomToolbarState>(find.byType(CustomToolbar));
 
 /// The capsule bodies left to right.
-List<Rect> _capsules(WidgetTester tester) =>
-    [for (final body in containerBodies(tester)) body.rect]
-      ..sort((a, b) => a.left.compareTo(b.left));
+List<Rect> _capsules(WidgetTester tester) => [
+  for (final body in tester.probeGlassContainer().shownByContainer) body.rect,
+]..sort((a, b) => a.left.compareTo(b.left));
 
 /// The bodies the container builds that do not show now, as a union held
-/// for its stagger: what [containerBodies] leaves out.
+/// for its stagger: what [GlassContainerProbe.shownByContainer] leaves out.
 List<GlassContainerBody> _hiddenBodies(WidgetTester tester) => [
   for (final union in tester.probeGlassContainer().unions)
     if (union.opacity <= 0 && union.frame.rect != Rect.zero) union,
@@ -93,7 +93,7 @@ List<GlassContainerBody> _hiddenBodies(WidgetTester tester) => [
 
 /// The trailing capsule's body as it draws now, and how much it swells.
 (Rect, double) _trailing(WidgetTester tester) {
-  final bodies = containerBodies(tester)
+  final bodies = tester.probeGlassContainer().shownByContainer
     ..sort((a, b) => a.rect.left.compareTo(b.rect.left));
   final last = bodies.last;
   return (last.rect, last.swell);
@@ -171,7 +171,7 @@ void main() {
     await tester.pump();
     expect(showsContent('plus'), isFalse);
     expect(GlassIsland.debugSnapshots, snapshots + 1);
-    expect(containerBodies(tester), hasLength(2));
+    expect(tester.probeGlassContainer().shownByContainer, hasLength(2));
     expect(_trailing(tester).$1.width, moreOrLessEquals(2 * _itemWidth));
     var swell = 1.0;
     for (var i = 0; i < 40; i++) {
@@ -252,7 +252,7 @@ void main() {
     final swells = <double>[1, 1];
     for (var i = 0; i < 40; i++) {
       await tester.pump(glassPumpStep);
-      final bodies = containerBodies(tester)
+      final bodies = tester.probeGlassContainer().shownByContainer
         ..sort((a, b) => a.rect.left.compareTo(b.rect.left));
       for (final (index, body) in bodies.indexed) {
         if (body.swell > swells[index]) swells[index] = body.swell;
@@ -326,7 +326,7 @@ void main() {
     final moving = _capsules(tester).last;
     expect(moving.width, lessThan(before.width - 4));
     expect(moving.width, greaterThan(_itemWidth));
-    expect(containerBodies(tester), hasLength(2));
+    expect(tester.probeGlassContainer().shownByContainer, hasLength(2));
     await tester.pumpAndSettle();
     expect(showsContent('plus'), isFalse);
     expect(_capsules(tester).last.width, moreOrLessEquals(_itemWidth));
@@ -351,7 +351,7 @@ void main() {
     expect(showsContent('share'), isFalse);
     expect(GlassIsland.debugSnapshots, snapshots + 2);
     expect(contentOf(tester, 'edit').width, lessThan(_itemWidth / 2));
-    final bodies = containerBodies(tester);
+    final bodies = tester.probeGlassContainer().shownByContainer;
     expect(bodies, hasLength(2), reason: 'no leaving glass of its own');
     expect(_trailing(tester).$1, before);
     await tester.pumpAndSettle();
@@ -378,7 +378,11 @@ void main() {
       expect(islandOf(tester, id)?.opacity ?? 0, lessThan(0.01));
     }
     await tester.pump(glassPumpStep);
-    expect(containerBodies(tester), hasLength(1), reason: 'held unseen');
+    expect(
+      tester.probeGlassContainer().shownByContainer,
+      hasLength(1),
+      reason: 'held unseen',
+    );
     final born = _hiddenBodies(tester).single;
     expect(born.rect.width, lessThan(2 * _itemWidth / 3));
     expect(born.rect.center.dx, lessThan(leading.right + 12));
@@ -386,7 +390,7 @@ void main() {
     var pushed = 0.0;
     for (var i = 0; i < 40; i++) {
       await tester.pump(glassPumpStep);
-      final frames = containerBodies(tester)
+      final frames = tester.probeGlassContainer().shownByContainer
         ..sort((a, b) => a.rect.left.compareTo(b.rect.left));
       final first = frames.first;
       if (first.scaleX > widest) widest = first.scaleX;
@@ -502,7 +506,7 @@ void main() {
       );
     }
     expect(contentOf(tester, 'edit').width, lessThan(_itemWidth / 2));
-    expect(containerBodies(tester), hasLength(2));
+    expect(tester.probeGlassContainer().shownByContainer, hasLength(2));
     await tester.pumpAndSettle();
     expect(showsContent('share'), isFalse);
     expect(contentOf(tester, 'edit').width, moreOrLessEquals(_itemWidth));

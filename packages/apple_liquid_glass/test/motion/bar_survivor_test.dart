@@ -479,13 +479,7 @@ void main() {
         final left = 16 + k / 3;
         final motion = BarItemMotion(spec: BarTransition.navigation);
         GlassBarCapsuleLayout at(Object id, double x, double w) =>
-            GlassBarCapsuleLayout(
-              id,
-              Rect.fromLTWH(x, 62, w, 44),
-              items: [GlassBarItemLayout('$id', Rect.fromLTWH(x, 62, w, 44))],
-              segment: leading,
-              anonymous: true,
-            );
+            _capsule(id, leading, x + w / 2, w, 84, ['$id']);
         motion.setLayout(0, [at(('leading', 0), left, 44 + k / 7)]);
         motion.setLayout(1, [
           at(('leading', 0), left, 44 + k / 7),

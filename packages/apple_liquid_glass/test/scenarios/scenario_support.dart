@@ -49,8 +49,3 @@ bool paintsContent(WidgetTester tester, String id) {
 /// opaque, or null while it draws none.
 GlassContainerBody? islandOf(WidgetTester tester, String id) =>
     tester.probeGlassContainer().island(find.byKey(ValueKey(id)));
-
-/// The glass bodies a container draws itself rather than inside one of its
-/// islands, which show now: union bodies and islands leaving.
-List<GlassContainerBody> containerBodies(WidgetTester tester) =>
-    tester.probeGlassContainer().shownByContainer;
