@@ -532,25 +532,11 @@ void main() {
   ) async {
     Future<double> rowAt(double body) async {
       await tester.pumpWidget(
-        MediaQuery(
-          data: MediaQueryData(
-            devicePixelRatio: 3,
-            textScaler: TextScaler.linear(body / 17),
+        listHost(
+          const GlassListSection(
+            children: [GlassListRow(title: Text('Row'))],
           ),
-          child: const Directionality(
-            textDirection: TextDirection.ltr,
-            child: GlassTestScope(
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: SizedBox(
-                  width: 402,
-                  child: GlassListSection(
-                    children: [GlassListRow(title: Text('Row'))],
-                  ),
-                ),
-              ),
-            ),
-          ),
+          textScaler: TextScaler.linear(body / 17),
         ),
       );
       return tester.getSize(find.byType(GlassListRow)).height;
@@ -571,34 +557,20 @@ void main() {
   ) async {
     Future<(Rect, Rect, Rect)> marksAt(double body) async {
       await tester.pumpWidget(
-        MediaQuery(
-          data: MediaQueryData(
-            devicePixelRatio: 3,
-            textScaler: TextScaler.linear(body / 17),
-          ),
-          child: const Directionality(
-            textDirection: TextDirection.ltr,
-            child: GlassTestScope(
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: SizedBox(
-                  width: 402,
-                  child: GlassListSection(
-                    children: [
-                      GlassListRow(
-                        title: Text('Check'),
-                        accessories: [GlassListAccessory.checkmark()],
-                      ),
-                      GlassListRow(
-                        title: Text('More'),
-                        accessories: [GlassListAccessory.disclosureIndicator()],
-                      ),
-                    ],
-                  ),
-                ),
+        listHost(
+          const GlassListSection(
+            children: [
+              GlassListRow(
+                title: Text('Check'),
+                accessories: [GlassListAccessory.checkmark()],
               ),
-            ),
+              GlassListRow(
+                title: Text('More'),
+                accessories: [GlassListAccessory.disclosureIndicator()],
+              ),
+            ],
           ),
+          textScaler: TextScaler.linear(body / 17),
         ),
       );
       Rect mark(int row) => tester.getRect(
@@ -639,30 +611,16 @@ void main() {
       (23.0, 67.67),
     ]) {
       await tester.pumpWidget(
-        MediaQuery(
-          data: MediaQueryData(
-            devicePixelRatio: 3,
-            textScaler: TextScaler.linear(body / 17),
-          ),
-          child: const Directionality(
-            textDirection: TextDirection.ltr,
-            child: GlassTestScope(
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: SizedBox(
-                  width: 402,
-                  child: GlassListSection(
-                    children: [
-                      GlassListRow(
-                        leading: Icon(IconData(0x41)),
-                        title: Text('Wi-Fi'),
-                      ),
-                    ],
-                  ),
-                ),
+        listHost(
+          const GlassListSection(
+            children: [
+              GlassListRow(
+                leading: Icon(IconData(0x41)),
+                title: Text('Wi-Fi'),
               ),
-            ),
+            ],
           ),
+          textScaler: TextScaler.linear(body / 17),
         ),
       );
       final card = tester.getRect(find.byType(GlassListRow));
