@@ -779,14 +779,9 @@ void main() {
             .byLabel('Dismiss panel')
             .evaluate()
             .single;
-        expect(
-          barrier.getSemanticsData().hasAction(SemanticsAction.tap),
-          isTrue,
-        );
-        expect(
-          barrier.getSemanticsData().hasAction(SemanticsAction.dismiss),
-          isTrue,
-        );
+        final data = barrier.getSemanticsData();
+        expect(data.hasAction(SemanticsAction.tap), isTrue);
+        expect(data.hasAction(SemanticsAction.dismiss), isTrue);
         tester.binding.renderViews.first.owner!.semanticsOwner!.performAction(
           barrier.id,
           SemanticsAction.tap,
