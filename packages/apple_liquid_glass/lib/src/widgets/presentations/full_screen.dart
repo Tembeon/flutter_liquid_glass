@@ -43,7 +43,8 @@ import 'package:flutter/widgets.dart';
 /// A finger then closes it too, unless `isDismissible` is false or
 /// [zoomDismissShouldBegin] answers false: a drag down, a pan from the
 /// leading edge or a pinch shrinks the page and lets it go into the source
-/// past UIKit's thresholds. Back zooms it back without following Android's
+/// past UIKit's thresholds, and over the page's primary scroll view a swipe
+/// down that begins at its top. Back zooms it back without following Android's
 /// predictive gesture. A source that shows nowhere when the page is pushed
 /// leaves it to [transition]; under Reduce Motion it fades in and out in
 /// place.
@@ -258,8 +259,8 @@ class _FullScreenRoute<T>({
     route: this,
     source: source!,
     presented: () => _presented,
-    dimmingColor: zoomDimmingColor,
-    dismissShouldBegin: zoomDismissShouldBegin,
+    dimmingColor: () => zoomDimmingColor,
+    dismissShouldBegin: () => zoomDismissShouldBegin?.call() ?? true,
   );
 
   @override

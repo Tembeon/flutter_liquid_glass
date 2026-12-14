@@ -68,7 +68,7 @@ class _SheetViewState()
       m.hasEvents,
     );
   });
-  late final _SheetScrollController _scroll = _SheetScrollController(this);
+  late final _scroll = ScrollHandoffController(_SheetHandoff(this));
   // The sheet's container, whose place on the screen a source the sheet
   // zooms out of is placed against.
   final _container = GlobalKey();

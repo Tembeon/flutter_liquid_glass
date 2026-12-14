@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/motions/navigation_motion.dart';
+import 'package:apple_liquid_glass/src/raw/scroll_handoff.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -74,8 +75,16 @@ part 'package:apple_liquid_glass/src/widgets/navigation/page_route_zoom.dart';
 /// 200 points measured from where it began. Two fingers that pinch in shrink
 /// the page about the point between them, rubber banded under a quarter of its
 /// size and over its full size, and pop it when released under half its size or
-/// 200 points lower. The source hides while the page shows. Without an attached
-/// source the page slides.
+/// 200 points lower. Over a scroll view the scroll view takes a swipe along
+/// its axis; a swipe down that begins with a vertical one at its top
+/// shrinks the page instead, from where the scroll view took the touch (18
+/// points in, where UIKit's swipe counts from 10), as UIKit refuses the
+/// zoom's swipe only while its tracked scroll view can scroll toward its
+/// top. That scroll view is the page's primary one: one with a controller
+/// of its own keeps its swipes, as does one on a desktop platform, where a
+/// scroll view takes the primary controller only when `primary` is true.
+/// The source hides while the page shows. Without an attached source
+/// the page slides.
 ///
 /// To assistive technology the page is a route of its own, as a
 /// `CupertinoPageRoute`'s page is, named by [title], which screen readers
@@ -88,8 +97,10 @@ part 'package:apple_liquid_glass/src/widgets/navigation/page_route_zoom.dart';
 /// rule (navigation pages passport, "Push/pop and edge swipe" and "Edge swipe
 /// recognition"), the cross-fade under Prefer Cross-Fade Transitions (liquid
 /// morph transitions passport, "Spec"), and the zoom's drag, pinch and release
-/// rules (navigation pages passport, "Zoom interactive dismiss"). Not ported:
-/// iOS's pinch also turns the page.
+/// rules (navigation pages passport, "Zoom interactive dismiss"). NEAR: a
+/// scroll view's swipe counts from 18 points, and a horizontal one at its
+/// leading edge keeps a swipe toward the trailing side. Not ported: iOS's
+/// pinch also turns the page.
 ///
 /// See also:
 ///
@@ -350,9 +361,9 @@ class GlassPageRoute<T>({
   late final GlassZoomHost _zoomHost = GlassZoomHost(
     route: this,
     source: source!,
-    dimmingColor: zoomDimmingColor,
-    dismissShouldBegin: zoomDismissShouldBegin,
     presented: () => _presented,
+    dimmingColor: () => zoomDimmingColor,
+    dismissShouldBegin: () => zoomDismissShouldBegin?.call() ?? true,
     released: (t) => _lifted = t,
   );
 }
@@ -401,13 +412,13 @@ final class GlassZoomHost({
   /// from.
   required final ValueGetter<double> presented,
 
-  /// The dim over what lies under the page at full strength; null for
-  /// black at 15 percent.
-  final Color? dimmingColor,
+  /// The dim over what lies under the page at full strength, as the route
+  /// has it now; null for black at 15 percent.
+  required final ValueGetter<Color?> dimmingColor,
 
-  /// Asked as a drag or a pinch would start to shrink the page; null lets
-  /// every one begin.
-  final ValueGetter<bool>? dismissShouldBegin,
+  /// Asked as a drag or a pinch would start to shrink the page: whether it
+  /// may.
+  required final ValueGetter<bool> dismissShouldBegin,
 
   /// Hears the time a finger let the page go to dismiss it.
   final ValueSetter<double>? released,

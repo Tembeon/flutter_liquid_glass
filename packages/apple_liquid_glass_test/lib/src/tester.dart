@@ -1374,7 +1374,9 @@ extension GlassTester on WidgetTester {
   /// points, well past the 150 that dismiss it; a sheet from just below its
   /// top edge by its height and 240 points more, past its smallest detent
   /// and on by 240. The action fails when the page or the sheet stays, as
-  /// one a `PopScope` holds or one that may not be dismissed does.
+  /// one a `PopScope` holds or one that may not be dismissed does, and as a
+  /// page does whose scroll view [inPage] lies in stands scrolled down: the
+  /// scroll view keeps that drag.
   Future<void> dragGlassZoomClosed(Finder inPage) async {
     final route = ModalRoute.of(element(inPage));
     final (from, travel) = switch (route) {

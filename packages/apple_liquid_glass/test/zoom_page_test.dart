@@ -469,6 +469,161 @@ void _cases() {
     expect(find.byKey(const Key('new')), findsOneWidget);
   });
 
+  Route<void> listRoute(MotionSource link, {int rows = 40}) =>
+      GlassPageRoute<void>(
+        source: link,
+        builder: (context) => ColoredBox(
+          key: _page,
+          color: const Color(0xFFFFFFFF),
+          child: ListView(
+            children: [
+              for (var i = 0; i < rows; i++)
+                SizedBox(height: 44, child: Text('Row $i')),
+            ],
+          ),
+        ),
+      );
+
+  ScrollPosition listOf(WidgetTester tester) => tester
+      .state<ScrollableState>(
+        find.descendant(
+          of: find.byKey(_page),
+          matching: find.byType(Scrollable),
+        ),
+      )
+      .position;
+
+  Future<TestGesture> dragDown(
+    WidgetTester tester,
+    double travel,
+    double step,
+  ) async {
+    final gesture = await tester.startGesture(const Offset(200, 400));
+    for (var moved = 0.0; moved < travel; moved += step) {
+      await gesture.moveBy(Offset(0, step));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    return gesture;
+  }
+
+  // A frame apart, 3 points a move project short of 150 points, 10 and 24
+  // past them.
+  for (final (step, closes) in [(3.0, false), (10.0, true), (24.0, true)]) {
+    testWidgets('over a list at its top a swipe down in $step point steps '
+        'shrinks the page, the list kept still, and lets it go where its '
+        'travel and speed project past 150 points', (tester) async {
+      _phone(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      final link = MotionSource();
+      await tester.pumpWidget(_app(navigator, link));
+      navigator.currentState!.push(listRoute(link));
+      await _frames(tester, 90);
+      final gesture = await dragDown(tester, 120, step);
+      expect(tester.getRect(find.byKey(_page)).width, lessThan(395));
+      expect(listOf(tester).pixels, 0);
+      await gesture.up();
+      await _frames(tester, 90);
+      if (closes) {
+        expect(find.byKey(_page), findsNothing);
+        expect(link.isHidden, isFalse);
+      } else {
+        expect(
+          tester.getRect(find.byKey(_page)),
+          const Rect.fromLTWH(0, 0, 402, 874),
+        );
+      }
+    });
+  }
+
+  testWidgets('over a list scrolled down the list scrolls and the page '
+      'stays, also when the same drag carries the list past its top', (
+    tester,
+  ) async {
+    _phone(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    await tester.pumpWidget(_app(navigator, link));
+    navigator.currentState!.push(listRoute(link));
+    await _frames(tester, 90);
+    for (final step in [3.0, 24.0]) {
+      listOf(tester).jumpTo(300);
+      await tester.pump();
+      var gesture = await dragDown(tester, 120, step);
+      expect(
+        tester.getRect(find.byKey(_page)),
+        const Rect.fromLTWH(0, 0, 402, 874),
+      );
+      expect(listOf(tester).pixels, lessThan(300));
+      await gesture.up();
+      await _frames(tester, 90);
+      listOf(tester).jumpTo(100);
+      await tester.pump();
+      gesture = await dragDown(tester, 300, step);
+      expect(listOf(tester).pixels, 0);
+      expect(
+        tester.getRect(find.byKey(_page)),
+        const Rect.fromLTWH(0, 0, 402, 874),
+      );
+      await gesture.up();
+      await _frames(tester, 90);
+    }
+    expect(find.byKey(_page), findsOneWidget);
+  });
+
+  testWidgets('over a list too short to scroll a swipe down shrinks the '
+      'page', (tester) async {
+    _phone(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    await tester.pumpWidget(_app(navigator, link));
+    navigator.currentState!.push(listRoute(link, rows: 3));
+    await _frames(tester, 90);
+    final gesture = await dragDown(tester, 120, 10);
+    expect(tester.getRect(find.byKey(_page)).width, lessThan(395));
+    await gesture.up();
+    await _frames(tester, 90);
+  });
+
+  testWidgets('over a list a gate that refuses leaves the swipe to the '
+      'list', (tester) async {
+    _phone(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    await tester.pumpWidget(_app(navigator, link));
+    navigator.currentState!.push(
+      GlassPageRoute<void>(
+        source: link,
+        zoomDismissShouldBegin: () => false,
+        builder: (context) => ListView(
+          key: _page,
+          children: [
+            for (var i = 0; i < 40; i++)
+              SizedBox(height: 44, child: Text('Row $i')),
+          ],
+        ),
+      ),
+    );
+    await _frames(tester, 90);
+    listOf(tester).jumpTo(300);
+    await tester.pump();
+    final gesture = await dragDown(tester, 120, 10);
+    expect(
+      tester.getRect(find.byKey(_page)),
+      const Rect.fromLTWH(0, 0, 402, 874),
+    );
+    expect(listOf(tester).pixels, lessThan(300));
+    await gesture.up();
+    await _frames(tester, 30);
+    listOf(tester).jumpTo(0);
+    await tester.pump();
+    await tester.flingFrom(const Offset(200, 300), const Offset(0, 300), 1500);
+    await _frames(tester, 90);
+    expect(
+      tester.getRect(find.byKey(_page)),
+      const Rect.fromLTWH(0, 0, 402, 874),
+    );
+  });
+
   testWidgets('without an attached source the page slides', (tester) async {
     _phone(tester);
     final navigator = GlobalKey<NavigatorState>();

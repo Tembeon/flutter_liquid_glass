@@ -268,6 +268,53 @@ void _cases() {
     expect(link.isHidden, isFalse);
   });
 
+  testWidgets('over a list at its top a swipe down shrinks it and a fling '
+      'lets it go; one that may not be dismissed leaves the swipe to the '
+      'list', (tester) async {
+    _phone(tester);
+    final link = MotionSource();
+    var dismissible = false;
+    await tester.pumpWidget(
+      _app(
+        link,
+        (c) => showGlassFullScreen<void>(
+          c,
+          source: link,
+          isDismissible: dismissible,
+          builder: (context) => ListView(
+            key: _page,
+            children: [
+              for (var i = 0; i < 40; i++)
+                SizedBox(height: 44, child: Text('Row $i')),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(_card));
+    await _frames(tester, 90);
+    await tester.flingFrom(const Offset(200, 300), const Offset(0, 300), 1500);
+    await _frames(tester, 90);
+    expect(_drawn(tester), _screen);
+    await tester.binding.handlePopRoute();
+    await _frames(tester, 90);
+    dismissible = true;
+    await tester.tap(find.byKey(_card));
+    await _frames(tester, 90);
+    final gesture = await tester.startGesture(const Offset(200, 400));
+    for (var i = 0; i < 12; i++) {
+      await gesture.moveBy(const Offset(0, 10));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(_drawn(tester).width, lessThan(395));
+    await gesture.up();
+    await _frames(tester, 90);
+    await tester.flingFrom(const Offset(200, 300), const Offset(0, 300), 1500);
+    await _frames(tester, 90);
+    expect(find.byKey(_page), findsNothing);
+    expect(link.isHidden, isFalse);
+  });
+
   testWidgets('a source that shows nowhere leaves it to its transition: it '
       'slides up, and no drag shrinks it', (tester) async {
     _phone(tester);

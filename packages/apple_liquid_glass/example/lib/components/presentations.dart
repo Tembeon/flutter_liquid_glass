@@ -214,6 +214,7 @@ class _SheetPageState() extends State<SheetPage> {
   final _sheet = GlassSheetController();
   final _plantSearch = GlassSearchController();
   final _greenhouse = MotionSource();
+  final _conservatory = MotionSource();
 
   @override
   void dispose() {
@@ -424,6 +425,57 @@ class _SheetPageState() extends State<SheetPage> {
                       height: 110,
                       child: Image(
                         image: Wallpaper.bloom.image,
+                        fit: BoxFit.cover,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      Idea(
+        'A whole screen out of what was tapped',
+        'Given a source, the full-screen page grows out of the card and '
+            'zooms back into it; a drag down, a pan from the leading edge or '
+            'a pinch shrinks it and lets it go into the card.',
+        child: Stage(
+          height: 150,
+          child: Center(
+            child: Semantics(
+              button: true,
+              label: 'Open the conservatory',
+              child: GestureDetector(
+                onTap: () => unawaited(
+                  showGlassFullScreen<void>(
+                    context,
+                    source: _conservatory,
+                    builder: (context) => GlassPageScaffold(
+                      navigationBar: GlassNavigationBar(
+                        title: const Text('Conservatory'),
+                        trailing: [
+                          GlassBarItem(
+                            icon: const Icon(CupertinoIcons.xmark),
+                            semanticLabel: 'Close',
+                            onPressed: () => Navigator.of(context).pop(),
+                          ),
+                        ],
+                      ),
+                      child: const _Plants(inSheet: false),
+                    ),
+                  ),
+                ),
+                child: GlassZoomSource(
+                  source: _conservatory,
+                  borderRadius: 16,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: SizedBox(
+                      width: 160,
+                      height: 110,
+                      child: Image(
+                        image: Wallpaper.coast.image,
                         fit: BoxFit.cover,
                       ),
                     ),
