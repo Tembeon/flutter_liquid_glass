@@ -57,6 +57,7 @@ const List<Check> checks = [
   Check('mouse-wheel', _values, _wheel),
   Check('haptics-gesture-only', _acts, _hapticsGestureOnly),
   Check('motion-clock', _keepsClock, _motionClock),
+  Check('reduce-motion', _all, _reduceMotion),
   Check('contrast-light', _ownLook, _contrastLight),
   Check('contrast-dark', _ownLook, _contrastDark),
   Check('overlay-focus-in', _presents, _overlayFocusIn),
@@ -260,6 +261,48 @@ Future<void> _label(WidgetTester tester, Entry entry) async {
     }
   }
 }
+
+// Reduce Motion reaches everything under the subject and what it presents
+// through either channel, the app's trait and Flutter's disableAnimations:
+// no scope in it starts the motion preferences afresh.
+Future<void> _reduceMotion(WidgetTester tester, Entry entry) async {
+  for (final (channel, traits, wrap) in [
+    (
+      'GlassTraits.reduceMotion',
+      const GlassTraitsOverrideData(reduceMotion: true),
+      null,
+    ),
+    ('disableAnimations', const GlassTraitsOverrideData(), _disableAnimations),
+  ]) {
+    await tester.pumpWidget(const SizedBox());
+    final probe = await pumpEntry(tester, entry, traits: traits, wrap: wrap);
+    if (entry.presents) await present(tester, entry, probe);
+    Element? off;
+    void visit(Element element) {
+      if (off != null) return;
+      if (!MotionTraitsOverride.of(element).reduceMotion) {
+        off = element;
+        return;
+      }
+      element.visitChildren(visit);
+    }
+
+    tester.element(find.byType(Navigator).first).visitChildren(visit);
+    if (off case final element?) {
+      throw TestFailure(
+        'under $channel, ${element.widget.runtimeType} reads Reduce Motion '
+        'off',
+      );
+    }
+  }
+}
+
+Widget _disableAnimations(Widget child) => Builder(
+  builder: (context) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(disableAnimations: true),
+    child: child,
+  ),
+);
 
 // A display announces what it shows, and a decorative one nothing.
 Future<void> _displayLabel(WidgetTester tester, Entry entry) async {

@@ -311,6 +311,17 @@ const _glassBans = [
         '(followsMotion).',
   ),
   Ban(
+    'reduce motion read past the scopes',
+    r'\b(?:d|maybeD)isableAnimations|'
+        r'GlassTraits\.of\([^)]*\)\s*\.reduceMotion\b',
+    reason:
+        "Only kinesis's scopes read MediaQuery's disableAnimations, and "
+        'GlassTraitsOverride hands GlassTraits.reduceMotion to them; a '
+        'widget or a motion reads MotionTraits (MotionTraitsOverride.of, or '
+        'its MotionScope), so one rule decides what Reduce Motion means and '
+        'reaches what a control presents.',
+  ),
+  Ban(
     'motion traits written by hand',
     r'\.traits = ',
     reason:

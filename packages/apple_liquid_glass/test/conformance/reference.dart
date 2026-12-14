@@ -123,6 +123,9 @@ final List<Entry> references = [
       'motion-clock':
           'after a tap it asks the binding for frames its clock does not run',
       'mouse-hover': 'hover draws nothing',
+      'reduce-motion':
+          'under GlassTraits.reduceMotion, _TraitsOverrideScope reads Reduce '
+          'Motion off',
       'rtl-text-scale-2': 'A RenderFlex overflowed by 278 pixels on the right.',
       'semantics-disabled': 'nothing is announced as disabled',
       'semantics-label':
@@ -610,27 +613,32 @@ class _BadButtonState()
     super.dispose();
   }
 
+  // It also starts the motion preferences afresh, so Reduce Motion never
+  // reaches its fade.
   @override
-  Widget build(BuildContext context) => Focus(
-    child: Semantics(
-      onTap: _tap,
-      child: GestureDetector(
-        excludeFromSemantics: true,
+  Widget build(BuildContext context) => MotionTraitsOverride(
+    reduceMotion: false,
+    child: Focus(
+      child: Semantics(
         onTap: _tap,
-        child: FadeTransition(
-          opacity: _fade,
-          child: SizedBox(
-            width: 300,
-            height: 20,
-            child: Row(
-              children: [
-                ExcludeSemantics(
-                  child: Text(
-                    'Bad control label',
-                    style: TextStyle(fontSize: 17, color: _faint(context)),
+        child: GestureDetector(
+          excludeFromSemantics: true,
+          onTap: _tap,
+          child: FadeTransition(
+            opacity: _fade,
+            child: SizedBox(
+              width: 300,
+              height: 20,
+              child: Row(
+                children: [
+                  ExcludeSemantics(
+                    child: Text(
+                      'Bad control label',
+                      style: TextStyle(fontSize: 17, color: _faint(context)),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
