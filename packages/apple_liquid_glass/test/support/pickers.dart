@@ -2,9 +2,10 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Shows [child] centred on flat glass in a WidgetsApp whose builder builds
-/// it anew on every pump, where a page of `GlassTestApp` would keep its
-/// first build.
+/// Shows [child] centred on flat glass in a WidgetsApp with no navigator,
+/// so the picker's focus is the only focus: under `GlassTestApp` the page
+/// route takes part in focus and Tab, and a picker holds focus where these
+/// tests read none.
 Widget pickerApp(Widget child) => WidgetsApp(
   color: const Color(0xFF000000),
   builder: (context, _) => GlassTestScope(child: Center(child: child)),

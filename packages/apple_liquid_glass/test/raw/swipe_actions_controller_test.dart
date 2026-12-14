@@ -280,7 +280,9 @@ void main() {
     await swipeRow(tester, 'row', -350);
     expect(leftOf(tester, 'row'), lessThan(-swipeHostWidth + 1));
     expect(log, isEmpty);
-    await swipeRow(tester, 'row', 100);
+    await tester.drag(find.text('row'), const Offset(100, 0), touchSlopX: 0);
+    // The confirm stays pending: 1.92 s in which the row must stay swept.
+    await tester.pumpMotionFrames(120);
     expect(leftOf(tester, 'row'), lessThan(-swipeHostWidth + 1));
 
     answer.complete(false);
@@ -325,7 +327,8 @@ void main() {
     expect(leftOf(tester, 'row'), closeTo(-swipeStrip, 0.5));
     await tester.tapAt(const Offset(40, 22));
     controller.close();
-    await tester.settleMotion();
+    // The confirm stays pending: 1.92 s in which the row must stay open.
+    await tester.pumpMotionFrames(120);
     expect(leftOf(tester, 'row'), closeTo(-swipeStrip, 0.5));
     expect(controller.openSide, GlassSwipeSide.trailing);
     expect(log, isEmpty);

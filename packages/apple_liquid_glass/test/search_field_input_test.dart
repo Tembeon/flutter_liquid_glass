@@ -9,15 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'presentations/support.dart' show focusedLabel;
 import 'support/tap_extension.dart';
 
-Widget _app(Widget child) => GlassTestScope(
-  child: WidgetsApp(
-    color: const Color(0xFFFFFFFF),
-    pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
-      settings: settings,
-      pageBuilder: (context, _, _) => builder(context),
-    ),
-    home: Center(child: SizedBox(width: 340, child: child)),
-  ),
+Widget _app(Widget child) => GlassTestApp(
+  home: Center(child: SizedBox(width: 340, child: child)),
 );
 
 void main() {
