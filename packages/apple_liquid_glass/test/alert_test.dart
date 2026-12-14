@@ -430,6 +430,50 @@ void main() {
     expect(results, [cancel]);
   });
 
+  testWidgets('a finger held on an action lifts the whole card about its '
+      "center, by the press of a surface the card's size", (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(_app(navigator));
+    unawaited(
+      showGlassAlert(
+        _context(navigator),
+        title: const Text('Delete the draft?'),
+        message: const Text('It cannot be restored.'),
+        actions: const [
+          GlassAlertAction(child: Text('OK')),
+          GlassAlertAction(child: Text('Delete')),
+          GlassAlertAction.cancel(child: Text('Cancel')),
+        ],
+      ),
+    );
+    await tester.settleMotion();
+    final card = find.byType(GlassSurface).last;
+    final rest = tester.getRect(card);
+    expect(rest.width, 320, reason: 'the card');
+    final title = tester.getCenter(find.text('Delete the draft?'));
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.text('OK')),
+    );
+    // A held finger keeps the card lifted: the wait is counted, past the
+    // lift's plateau.
+    await tester.pumpMotionFrames(60);
+    final lifted = GlassPress(size: rest.size).liftedScale;
+    expect(lifted, greaterThan(1));
+    final held = tester.getRect(card);
+    expect(held.center.dx, moreOrLessEquals(rest.center.dx, epsilon: 1e-3));
+    expect(held.center.dy, moreOrLessEquals(rest.center.dy, epsilon: 1e-3));
+    expect(held.width, moreOrLessEquals(rest.width * lifted, epsilon: 1e-3));
+    expect(held.height, moreOrLessEquals(rest.height * lifted, epsilon: 1e-3));
+    expect(
+      tester.getCenter(find.text('Delete the draft?')).dy - held.center.dy,
+      moreOrLessEquals((title.dy - rest.center.dy) * lifted, epsilon: 1e-3),
+      reason: 'the title, far from the finger, lifts with the card',
+    );
+    await gesture.up();
+    await tester.settleMotion();
+  });
+
   testWidgets('a slide onto another button clicks, the touch-down does not', (
     tester,
   ) async {
