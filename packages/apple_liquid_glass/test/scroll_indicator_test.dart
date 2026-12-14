@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'kinesis/fixtures/work_meter.dart';
+import 'support/device_time.dart';
 
 Widget _app(Widget child, {BorderRadius? corners}) => MediaQuery(
   data: MediaQueryData(
@@ -47,20 +48,6 @@ Widget _page({
 );
 
 const _phone = GlassTestWindow('402 x 874', size: Size(402, 874));
-
-// The test's frames run on a fake clock the engine clock does not follow;
-// pinning both to it times a held press as on a device.
-Duration Function() _deviceTime(WidgetTester tester) {
-  Duration now() =>
-      Duration(microseconds: tester.binding.clock.now().microsecondsSinceEpoch);
-  MotionClock.debugEngineNow = now;
-  MotionClock.debugPointerClockOffset = () => Duration.zero;
-  addTearDown(() {
-    MotionClock.debugEngineNow = null;
-    MotionClock.debugPointerClockOffset = null;
-  });
-  return now;
-}
 
 RenderGlassScrollIndicator _indicator(WidgetTester tester) =>
     tester.renderObject(find.byType(GlassScrollIndicator).first);
@@ -120,7 +107,7 @@ void main() {
     _phone.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
-    final now = _deviceTime(tester);
+    final now = pinDeviceTime(tester);
     await tester.pumpWidget(_app(_page(controller: controller)));
     final indicator = _indicator(tester);
 
