@@ -762,6 +762,32 @@ void main() {
     expect(_backs(tester), ['List bar']);
   });
 
+  testWidgets('one const page pushed again while it goes back is a page of '
+      'its own', (tester) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, _phone);
+    // A page without a bar: a bar's back button keyed alike on the page
+    // leaving and the page coming is the bar's own case.
+    const page = GlassPage<Object?>(child: Center(child: _Counter('Again')));
+    controller.push('mail', page);
+    await _settle(tester);
+    await tester.tap(find.text('Again 0'));
+    await tester.pump();
+    controller.pop('mail');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    controller.push('mail', page);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(tester.takeException(), isNull);
+    expect(find.text('Again 1'), findsOneWidget);
+    expect(find.text('Again 0'), findsOneWidget);
+    await _settle(tester);
+    expect(find.text('Again 0'), findsOneWidget);
+    expect(find.text('Again 1'), findsNothing);
+  });
+
   testWidgets('a page with a source zooms out of it', (tester) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
@@ -837,6 +863,113 @@ void main() {
       await _settle(tester);
       expect(removed, ['B', 'A']);
       expect(find.text('List 0'), findsOneWidget);
+    });
+
+    testWidgets('a navigator that pops two pages in one call reports each '
+        'once, top first', (tester) async {
+      names.value = ['A', 'B'];
+      await _pumpOwned(tester, names, removed, _phone);
+      await _settle(tester);
+      Navigator.of(
+        tester.element(find.text('B 0')),
+      ).popUntil((route) => route.isFirst);
+      await _settle(tester);
+      expect(removed, ['B', 'A']);
+      expect(find.text('List 0'), findsOneWidget);
+    });
+
+    testWidgets('a cached page pushed again while it goes back is a page of '
+        'its own', (tester) async {
+      const page = GlassPage<Object?>(
+        key: ValueKey('cached'),
+        child: Center(child: _Counter('Cached')),
+      );
+      final pages = ValueNotifier<List<GlassPage<Object?>>>([page]);
+      addTearDown(pages.dispose);
+      tester.view.physicalSize = _phone * 2;
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFFFFFFFF),
+          pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+            settings: settings,
+            pageBuilder: (context, _, _) => builder(context),
+          ),
+          home: GlassScope(
+            renderer: const FlatGlassRenderer(),
+            child: ValueListenableBuilder(
+              valueListenable: pages,
+              builder: (context, shown, _) => GlassTabScaffold(
+                tabs: [
+                  GlassTab(
+                    id: 'mail',
+                    icon: const SizedBox.square(dimension: 24),
+                    label: const Text('Mail'),
+                    builder: (context) => const _List(),
+                    pages: shown,
+                    onDidRemovePage: (_) => pages.value = const [],
+                  ),
+                  GlassTab(
+                    id: 'plain',
+                    icon: const SizedBox.square(dimension: 24),
+                    label: const Text('Plain'),
+                    builder: (context) => _page('Plain'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await _settle(tester);
+      await tester.tap(find.text('Cached 0'));
+      await tester.pump();
+      pages.value = const [];
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      pages.value = const [page];
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(tester.takeException(), isNull);
+      await _settle(tester);
+      expect(find.text('Cached 0'), findsOneWidget);
+    });
+
+    testWidgets('a list that holds one page twice asserts', (tester) async {
+      const page = GlassPage<Object?>(child: SizedBox());
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFFFFFFFF),
+          pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+            settings: settings,
+            pageBuilder: (context, _, _) => builder(context),
+          ),
+          home: GlassScope(
+            renderer: const FlatGlassRenderer(),
+            child: GlassTabScaffold(
+              tabs: [
+                GlassTab(
+                  id: 'mail',
+                  icon: const SizedBox.square(dimension: 24),
+                  label: const Text('Mail'),
+                  builder: (context) => const _List(),
+                  pages: const [page, page],
+                  onDidRemovePage: (_) {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(
+        tester.takeException(),
+        isA<AssertionError>().having(
+          (error) => '${error.message}',
+          'message',
+          contains('one page twice'),
+        ),
+      );
     });
 
     testWidgets('its stack pops through the app', (tester) async {

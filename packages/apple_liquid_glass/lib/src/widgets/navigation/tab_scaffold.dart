@@ -358,8 +358,9 @@ class _GlassTabScaffoldState()
   // or its place for a keyless page of an app's own list, so that a page
   // keeps its state as it moves between the stack and the detail column.
   final _pageKeys = <(String, Object), GlobalKey>{};
-  // Where each page stood when last shown, for a page on its way out, which
-  // keeps its state and its stack until its route is gone.
+  // Where the page of each route stood while the route was on its stack,
+  // for a route on its way out, which keeps its page's state and stack until
+  // it is gone, whatever page a new route shows.
   final _placed = Expando<({int depth, GlobalKey key})>();
   // The keyed pages a navigator shows for a keyless page the controller
   // holds, one for each time the page stands in its stack, so that each page
@@ -532,7 +533,14 @@ class _GlassTabScaffoldState()
   // The pages the navigators of [tab] show above its root: its app's as
   // they are, or the controller's, each keyless one under a key of its own.
   List<GlassPage<Object?>> _navigatorPages(GlassTab tab) {
-    if (tab.pages case final pages?) return pages;
+    if (tab.pages case final pages?) {
+      assert(
+        pages.toSet().length == pages.length,
+        "The pages of the tab '${tab.id}' hold one page twice: give each "
+        'place in the stack a page of its own.',
+      );
+      return pages;
+    }
     final repeats = Map<GlassPage<Object?>, int>.identity();
     GlassPage<Object?> identified(GlassPage<Object?> page) {
       final repeat = repeats[page] = (repeats[page] ?? -1) + 1;
@@ -552,15 +560,18 @@ class _GlassTabScaffoldState()
   // Gives [tab]'s state key and stack to the child of a page it shows, or
   // showed while its route is on its way out; other pages pass as they are.
   Widget _wrapPage(
+    BuildContext context,
     GlassTab tab,
     List<GlassPage<Object?>> shown,
     GlassPage<Object?> page,
     Widget child,
   ) {
-    final at = shown.indexOf(page);
+    final route = ModalRoute.of(context);
+    if (route == null) return child;
+    final at = route.isActive ? shown.indexOf(page) : -1;
     final placed = at < 0
-        ? _placed[page]
-        : _placed[page] = (
+        ? _placed[route]
+        : _placed[route] = (
             depth: at + 1,
             key: _pageKeys[(tab.id, page.key ?? at + 1)] ??= GlobalKey(
               debugLabel: 'tab ${tab.id} page ${at + 1}',
@@ -696,16 +707,18 @@ class _GlassTabScaffoldState()
         child: Builder(builder: tab.builder),
       ),
     );
-    // A navigator reports the pages it pops, its top ones.
     void removed(Page<Object?> page) {
-      if (entries.indexOf(page as GlassPage<Object?>) case final at
+      if (tab.onDidRemovePage case final heard?) {
+        heard(page as GlassPage<Object?>);
+      } else if (entries.indexOf(page as GlassPage<Object?>) case final at
           when at >= 0) {
         _popTo(id, at);
       }
     }
 
     Widget wrapped(Widget child) => GlassPageWrap(
-      wrap: (context, page, child) => _wrapPage(tab, entries, page, child),
+      wrap: (context, page, child) =>
+          _wrapPage(context, tab, entries, page, child),
       child: child,
     );
 

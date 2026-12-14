@@ -74,8 +74,9 @@ final class const GlassTab({
   /// matched by its place, as a [Navigator] matches its pages: a list built
   /// again with new keyless pages keeps their state, and a keyless page put
   /// where another stood takes over that page's state. Give a page that is a
-  /// thing of its own a key. [GlassTabStack.push] does not add to them; the
-  /// app adds a page to its list.
+  /// thing of its own a key, and put no page in the list twice.
+  /// [GlassTabStack.push] does not add to them; the app adds a page to its
+  /// list.
   final List<GlassPage<Object?>>? pages,
 
   /// Called with each page of [pages] the user or the scaffold takes off,
@@ -317,14 +318,17 @@ class GlassTabController({String? initialTab}) extends ChangeNotifier {
   void push(String tab, GlassPage<Object?> page) =>
       setPages(tab, [...pagesOf(tab), page]);
 
-  /// Takes the top page off the tab [tab]; the root stays.
+  /// Takes the top page off the tab [tab]; the root stays. A tab whose app
+  /// owns its pages ([GlassTab.pages]) has none here: its stack pops through
+  /// [GlassTabStack.pop] or the app's list.
   void pop(String tab) {
     final pages = pagesOf(tab);
     if (pages.isEmpty) return;
     setPages(tab, pages.sublist(0, pages.length - 1));
   }
 
-  /// Takes every page off the tab [tab], down to its root.
+  /// Takes every page off the tab [tab], down to its root; as [pop], none
+  /// of a tab whose app owns its pages.
   void popToRoot(String tab) => setPages(tab, const []);
 
   /// Keeps the pages of the tab [tab] up to [depth], the root being 0, and
