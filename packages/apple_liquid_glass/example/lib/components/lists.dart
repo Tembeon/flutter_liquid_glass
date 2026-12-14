@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -264,6 +265,28 @@ class _ListPageState() extends State<ListPage> {
             ],
           ),
         ),
+        Idea(
+          'An index of sections',
+          "A GlassSectionIndex stands the sections' titles at the trailing "
+              'edge: a touch jumps to the section it picks, and a slide '
+              'jumps through every title it passes.',
+          flush: true,
+          child: GlassListSection(
+            children: [
+              GlassListRow(
+                title: const Text('Plants from A to Z'),
+                accessories: const [GlassListAccessory.disclosureIndicator()],
+                onPressed: () => unawaited(
+                  Navigator.of(context, rootNavigator: true).push(
+                    GlassPageRoute<void>(
+                      builder: (context) => const _PlantIndex(),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
         const Idea(
           'Rows that come and go',
           'A GlassSliverListSection with ids moves its rows on a spring '
@@ -366,4 +389,48 @@ class _ListPageState() extends State<ListPage> {
     selection: _edit == _Edit.select ? _picked : null,
     child: list,
   );
+}
+
+class const _PlantIndex() extends StatelessWidget {
+  static const _plants = {
+    'A': ['Aloe', 'Alocasia', 'Anthurium', 'Areca palm', 'Asparagus fern'],
+    'B': ['Begonia', 'Bird of paradise', 'Boston fern', 'Bromeliad'],
+    'C': ['Calathea', 'Cast iron plant', 'Chinese evergreen', 'Croton'],
+    'D': ['Dieffenbachia', 'Dracaena', 'Dumb cane'],
+    'F': ['Fiddle leaf fig', 'Fittonia', 'Foxtail fern'],
+    'H': ['Haworthia', 'Heartleaf philodendron', 'Hoya'],
+    'J': ['Jade', 'Japanese aralia'],
+    'K': ['Kalanchoe', 'Kentia palm'],
+    'M': ['Maidenhair fern', 'Monstera', 'Money tree'],
+    'P': ['Peace lily', 'Peperomia', 'Philodendron', 'Pothos', 'Prayer plant'],
+    'R': ['Rattlesnake plant', 'Rubber plant'],
+    'S': ['Snake plant', 'Spider plant', 'String of pearls', 'Swiss cheese'],
+    'U': ['Umbrella tree'],
+    'Z': ['Zebra plant', 'ZZ plant'],
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final letters = _plants.keys.toList();
+    return GlassPageScaffold(
+      navigationBar: const GlassNavigationBar(title: Text('Plants')),
+      child: GlassSectionIndex(
+        titles: letters,
+        child: GlassContentScroll(
+          child: CustomScrollView(
+            slivers: [
+              for (final letter in letters)
+                GlassSliverListSection(
+                  layout: GlassListLayout.plain,
+                  header: Text(letter),
+                  itemCount: _plants[letter]!.length,
+                  itemBuilder: (context, i) =>
+                      GlassListRow(title: Text(_plants[letter]![i])),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

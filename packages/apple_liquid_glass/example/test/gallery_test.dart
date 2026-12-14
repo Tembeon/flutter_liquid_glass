@@ -11,6 +11,7 @@ import 'package:apple_liquid_glass_example/kinesis/kit.dart' show DemoPage;
 import 'package:apple_liquid_glass_example/motion/motion_page.dart';
 import 'package:apple_liquid_glass_example/scenes/lava_page.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 
 import 'package:flutter/rendering.dart';
@@ -558,6 +559,14 @@ void galleryTests({bool onDevice = false}) {
     await tester.tapAt(const Offset(8, 8));
     await _frames(tester);
     expect(find.text('Water Monstera'), findsNothing);
+    await _bring(tester, find.text('Plants from A to Z'), page);
+    await tester.tap(find.text('Plants from A to Z'));
+    await _frames(tester, 90);
+    expect(find.text('Snake plant'), findsNothing);
+    await tester.pickGlassIndexTitle(find.byType(GlassSectionIndex), 'S');
+    expect(find.text('Snake plant'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Snake plant'))).pop();
+    await _frames(tester, 90);
     await _back(tester);
 
     for (final (component, knobs) in const [
