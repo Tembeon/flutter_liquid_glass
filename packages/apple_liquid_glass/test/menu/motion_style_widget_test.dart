@@ -1,14 +1,12 @@
-import 'dart:math' as math;
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/motions/menu_fusion.dart';
 import 'package:apple_liquid_glass/src/motions/menu_motion.dart';
 import 'package:apple_liquid_glass/src/motions/menu_outline_math.dart';
 import 'package:apple_liquid_glass/src/motions/menu_tuning.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scope.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../motion/support/onset.dart';
 import 'menu_stage.dart';
 
 const Size _screen = Size(402, 874);
@@ -16,20 +14,6 @@ const EdgeInsets _safe = EdgeInsets.only(top: 62, bottom: 34);
 
 // Far slower than either measured eject spring, critically damped.
 const _slow = Spring.response(1.2, dampingRatio: 1);
-
-/// A critically damped spring of [response] seconds from 0 toward 1, [t]
-/// seconds after it started.
-double _critical(double response, double t) {
-  final w = 2 * math.pi / response;
-  return 1 - (1 + w * t) * math.exp(-w * t);
-}
-
-MenuMotion _motionOf(WidgetTester tester) => (tester.state(
-  find.byElementPredicate(
-    (element) => element is StatefulElement && element.state is MenuLayerScope,
-    skipOffstage: false,
-  ),
-) as MenuLayerScope).motion;
 
 Future<MenuStage> _anchor(
   WidgetTester tester, {
@@ -97,7 +81,7 @@ void main() {
       final progress = <double>[];
       for (var k = 1; k <= 12; k++) {
         await s.runTo(opensAt + k * 0.05);
-        progress.add(_motionOf(tester).progress);
+        progress.add(menuLayerMotion(tester)!.progress);
       }
       return progress;
     }
@@ -106,11 +90,11 @@ void main() {
     final slow = await open(
       const GlassMenuStyle(motion: GlassMenuMotionStyle(open: _slow)),
     );
-    expect(_motionOf(tester).tuning.openSpring, _slow);
+    expect(menuLayerMotion(tester)!.tuning.openSpring, _slow);
     for (var k = 1; k <= 12; k++) {
       expect(
         slow[k - 1],
-        closeTo(_critical(1.2, k * 0.05), 1e-6),
+        closeTo(criticalStep(1.2, k * 0.05), 1e-6),
         reason: 'the morph runs on the style spring, ${k * 50} ms in',
       );
     }
@@ -129,9 +113,9 @@ void main() {
       final progress = <double>[];
       for (var k = 1; k <= 8; k++) {
         await s.runTo(1 + ContextHold.openAfter + 0.05 + k * 0.05);
-        progress.add(_motionOf(tester).progress);
+        progress.add(menuLayerMotion(tester)!.progress);
       }
-      final tuning = _motionOf(tester).tuning;
+      final tuning = menuLayerMotion(tester)!.tuning;
       await s.up(finger, s.clock.now + 0.01);
       return (progress, tuning);
     }
@@ -167,7 +151,7 @@ void main() {
     expect(s.isOpen, isFalse);
     await s.runTo(1.5 + 1e-3);
     expect(s.isOpen, isTrue);
-    final tuning = _motionOf(tester).tuning;
+    final tuning = menuLayerMotion(tester)!.tuning;
     expect(tuning.openSpring, _slow);
     expect(tuning.holdDuration, 0.5);
     await s.up(finger, 2);

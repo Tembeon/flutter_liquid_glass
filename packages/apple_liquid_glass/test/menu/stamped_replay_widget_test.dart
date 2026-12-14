@@ -1,22 +1,11 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/fixtures.dart';
-
-const _dir = 'test/fixtures/ios27-device/menu_api';
-
-List<Map<String, Object?>> _rows(String name) => [
-  for (final line in Fixtures.lines('$_dir/$name.jsonl'))
-    if (line.trim().isNotEmpty) jsonDecode(line) as Map<String, Object?>,
-];
-
-double _n(Map<String, Object?> row, String key) =>
-    (row[key]! as num).toDouble();
+import 'menu_stage.dart';
 
 List<GlassMenuEntry> _sub(List<String> log) => [
   const GlassMenuItem(title: 'Copy', icon: Icon(IconData(1))),
@@ -68,8 +57,7 @@ Future<ManualMotionClock> _pumpAnchor(
         color: const Color(0xFF000000),
         pageRouteBuilder: <T>(settings, builder) =>
             GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) =>
-            GlassTestScope(child: child!),
+        builder: (context, child) => GlassTestScope(child: child!),
         home: Stack(
           children: [
             Positioned(
@@ -96,11 +84,11 @@ void main() {
     final log = <String>[];
     final clock = await _pumpAnchor(tester, _sub(log));
     double? fired;
-    final rows = _rows('mm-sub-slide2');
-    final t0 = _n(rows.first, 't');
-    final evt = rows.firstWhere((Map<String, Object?> r) => r['k'] == 'evt');
+    final rows = menuRecording('mm-sub-slide2');
+    final t0 = rows.first.t;
+    final evt = rows.firstWhere((r) => r['k'] == 'evt');
     final lift = rows.lastWhere(
-      (Map<String, Object?> r) => r['k'] == 'touch' && r['phase'] == 3,
+      (r) => r['k'] == 'touch' && r['phase'] == 3,
     );
     double? opened;
     TestGesture? gesture;
@@ -118,9 +106,9 @@ void main() {
 
     for (final row in rows) {
       if (row['k'] != 'touch') continue;
-      final t = _n(row, 't') - t0;
+      final t = row.t - t0;
       await runTo(t);
-      final at = Offset(_n(row, 'x'), _n(row, 'y'));
+      final at = Offset(row.d('x'), row.d('y'));
       switch (row['phase']) {
         case 0:
           gesture = await tester.startGesture(at);
@@ -140,8 +128,8 @@ void main() {
     expect((opened! - 6.021).abs(), lessThan(0.06));
     expect(log, ['Sub two']);
     expect(
-      fired! - (_n(lift, 't') - t0),
-      moreOrLessEquals(_n(evt, 't') - _n(lift, 't'), epsilon: 0.008),
+      fired! - (lift.t - t0),
+      moreOrLessEquals(evt.t - lift.t, epsilon: 0.008),
     );
   });
 

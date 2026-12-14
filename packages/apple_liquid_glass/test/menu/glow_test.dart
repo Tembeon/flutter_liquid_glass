@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/src/motions/menu_motion.dart';
@@ -7,17 +6,10 @@ import 'package:apple_liquid_glass/src/motions/menu_values.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/fixtures.dart';
+import '../motion/support/trace.dart';
 
-List<Map<String, Object?>> _rows(String name) => [
-  for (final line in Fixtures.lines(
-    'test/fixtures/ios27-device/menuglow/$name.jsonl',
-  ))
-    if (line.isNotEmpty) jsonDecode(line) as Map<String, Object?>,
-];
-
-double _d(Map<String, Object?> row, String key) =>
-    (row[key]! as num).toDouble();
+List<TraceRow> _rows(String name) =>
+    Trace.load('test/fixtures/ios27-device/menuglow/$name.jsonl').rows;
 
 /// Plays a capture's stroke on the menu's touch glow: a stroke that held
 /// the menu open lights it at its first move, any other at its touch.
@@ -32,9 +24,9 @@ double _d(Map<String, Object?> row, String key) =>
   var worst = 0.0;
   var scale = 0.0;
   for (final row in rows.skip(1)) {
-    final t = _d(row, 't');
+    final t = row.t;
     if (row['k'] == 'touch') {
-      final at = Offset(_d(row, 'x'), _d(row, 'y'));
+      final at = Offset(row.d('x'), row.d('y'));
       switch (row['phase']) {
         case 0 when !fromMove:
           glow.pointerDown(t, at);
@@ -47,13 +39,13 @@ double _d(Map<String, Object?> row, String key) =>
       }
       continue;
     }
-    final a = _d(row, 'a');
+    final a = row.d('a');
     final error = (glow.spotOpacity(t) - a).abs();
     sum += error * error;
     count++;
     worst = math.max(worst, error);
     if (a > 0.02) {
-      scale = math.max(scale, (glow.spotScale(t) - _d(row, 's')).abs());
+      scale = math.max(scale, (glow.spotScale(t) - row.d('s')).abs());
     }
   }
   return (rms: math.sqrt(sum / count), worst: worst, scale: scale);

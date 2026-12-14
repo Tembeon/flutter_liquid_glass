@@ -3,7 +3,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 void main() {
   testWidgets('a "Show more" row that keeps the menu open grows the open '
       'menu after its delay, on its spring, to the new rows', (tester) async {
@@ -17,8 +16,7 @@ void main() {
         color: const Color(0xFF000000),
         pageRouteBuilder: <T>(settings, builder) =>
             GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) =>
-            GlassTestScope(child: child!),
+        builder: (context, child) => GlassTestScope(child: child!),
         home: Center(
           child: StatefulBuilder(
             builder: (context, setState) {

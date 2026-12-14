@@ -13,17 +13,11 @@ import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../motion/support/trace.dart';
 import '../support/fixtures.dart';
+import 'menu_stage.dart';
 
 const _dir = 'test/fixtures/ios27-device/menu_api';
-
-List<Map<String, Object?>> _rows(String name) => [
-  for (final line in Fixtures.lines('$_dir/$name.jsonl'))
-    if (line.trim().isNotEmpty) jsonDecode(line) as Map<String, Object?>,
-];
-
-double _n(Map<String, Object?> row, String key) =>
-    (row[key]! as num).toDouble();
 
 final Map<String, Object?> _layoutJson = jsonDecode(
   Fixtures.read('$_dir/layout.json'),
@@ -235,27 +229,27 @@ final class _Touch(final MenuMotion motion) {
 void _replay(
   String name,
   MenuMotion motion,
-  void Function(double t, Map<String, Object?> frame) check, {
+  void Function(double t, TraceRow frame) check, {
   double? deviceTop,
 }) {
-  final rows = _rows(name);
-  final touches = rows.where((Map<String, Object?> r) => r['k'] == 'touch');
-  final lift = touches.firstWhere((Map<String, Object?> r) => r['phase'] == 3);
+  final rows = menuRecording(name);
+  final touches = rows.where((r) => r['k'] == 'touch');
+  final lift = touches.firstWhere((r) => r['phase'] == 3);
   final menu = rows.firstWhere(
-    (Map<String, Object?> r) => r['k'] == 'frame' && r['cls'] == 'menu',
+    (r) => r['k'] == 'frame' && r['cls'] == 'menu',
   );
-  final t0 = _n(lift, 't');
+  final t0 = lift.t;
   motion.open(0, sourceScale: 1);
   motion.advance(1);
-  final top = deviceTop ?? _n(menu, 'y') - _n(menu, 'h') / 2;
+  final top = deviceTop ?? menu.d('y') - menu.d('h') / 2;
   final dy = motion.menuRect.top - top;
   final touch = _Touch(motion);
   var started = false;
   for (final row in rows) {
-    final t = _n(row, 't') - t0;
+    final t = row.t - t0;
     if (t <= 1) continue;
     if (row['k'] == 'touch') {
-      final at = Offset(_n(row, 'x'), _n(row, 'y') + dy);
+      final at = Offset(row.d('x'), row.d('y') + dy);
       switch (row['phase']) {
         case 0:
           started = true;
@@ -763,15 +757,15 @@ void main() {
         if (t > 4.5) return;
         if (frame['cls'] == 'menu') {
           final q = motion.cards.length < 2 ? 0.0 : motion.cards[1].progress;
-          heights.add(q - (_n(frame, 'h') - 250) / 37.2);
+          heights.add(q - (frame.d('h') - 250) / 37.2);
         }
         if (frame['cls'] == 'menuList') {
           if ('${frame['id']}' == rootId) {
-            widths.add(motion.rootBlob.rect.width - _n(frame, 'w'));
+            widths.add(motion.rootBlob.rect.width - frame.d('w'));
           } else if (motion.cards.length > 1) {
             final card = motion.cards[1].rect;
-            cardErrors.add(card.width - _n(frame, 'w'));
-            cardErrors.add(card.height - _n(frame, 'h'));
+            cardErrors.add(card.width - frame.d('w'));
+            cardErrors.add(card.height - frame.d('h'));
           }
         }
       });
@@ -799,8 +793,8 @@ void main() {
             '${frame['id']}' != rootId) {
           return;
         }
-        errors.add(motion.rootBlob.rect.width - _n(frame, 'w'));
-        errors.add(motion.rootBlob.rect.height - _n(frame, 'h'));
+        errors.add(motion.rootBlob.rect.width - frame.d('w'));
+        errors.add(motion.rootBlob.rect.height - frame.d('h'));
       });
       expect(errors.length, greaterThan(40));
       expect(_rms(errors), lessThan(0.1));
@@ -817,17 +811,17 @@ void main() {
       final errors = <double>[];
       String? cardId;
       var back = false;
-      _replay('mm-sub-back', motion, (double t, Map<String, Object?> frame) {
+      _replay('mm-sub-back', motion, (t, frame) {
         if (frame['cls'] != 'menuList') return;
-        if (_n(frame, 'h') > 200 && _n(frame, 'h') < 215) {
+        if (frame.d('h') > 200 && frame.d('h') < 215) {
           cardId = '${frame['id']}';
         }
         if ('${frame['id']}' != cardId || motion.cards.length < 2) return;
-        if (_n(frame, 'h') < 205) back = true;
+        if (frame.d('h') < 205) back = true;
         if (!back) return;
         final card = motion.cards[1].rect;
-        errors.add(card.height - _n(frame, 'h'));
-        errors.add(card.width - _n(frame, 'w'));
+        errors.add(card.height - frame.d('h'));
+        errors.add(card.width - frame.d('w'));
       });
       expect(errors.length, greaterThan(20));
       expect(_rms(errors), lessThan(1.5));
@@ -836,13 +830,13 @@ void main() {
     test('a deeper card grows on its own spring', () {
       final motion = _motion(_sub);
       final errors = <double>[];
-      _replay('mm-sub-deeper', motion, (double t, Map<String, Object?> frame) {
+      _replay('mm-sub-deeper', motion, (t, frame) {
         if (frame['cls'] != 'menuList') return;
         if (motion.cards.length < 3 || t > 5) return;
-        if (_n(frame, 'w') < 229 || _n(frame, 'h') > 168) return;
-        if (_n(frame, 'w') > 249.9 && _n(frame, 'h') > 165) return;
+        if (frame.d('w') < 229 || frame.d('h') > 168) return;
+        if (frame.d('w') > 249.9 && frame.d('h') > 165) return;
         final card = motion.cards[2].rect;
-        errors.add(card.height - _n(frame, 'h'));
+        errors.add(card.height - frame.d('h'));
       });
       expect(errors.length, greaterThan(8));
       expect(_rms(errors), lessThan(2));
@@ -875,13 +869,12 @@ void main() {
         padding: const EdgeInsets.only(top: 62, bottom: 34),
       );
       motion.submenuLayout = content.submenu;
-      final rows = _rows('mm-resize');
-      final t0 = _n(
-        rows.firstWhere(
-          (Map<String, Object?> r) => r['k'] == 'touch' && r['phase'] == 3,
-        ),
-        't',
-      );
+      final rows = menuRecording('mm-resize');
+      final t0 = rows
+          .firstWhere(
+            (r) => r['k'] == 'touch' && r['phase'] == 3,
+          )
+          .t;
       motion.open(0, sourceScale: 1);
       motion.advance(1);
       final errors = <double>[];
@@ -890,7 +883,7 @@ void main() {
       double? deviceStart;
       var touches = 0;
       for (final row in rows) {
-        final t = _n(row, 't') - t0;
+        final t = row.t - t0;
         if (t <= 1) continue;
         if (row['k'] == 'evt') {
           touches++;
@@ -901,9 +894,9 @@ void main() {
           break;
         } else if (row['k'] == 'frame' && row['cls'] == 'menu') {
           motion.advance(t);
-          deviceStart ??= _n(row, 'h');
+          deviceStart ??= row.d('h');
           errors.add(
-            motion.menuRect.height - start - (_n(row, 'h') - deviceStart),
+            motion.menuRect.height - start - (row.d('h') - deviceStart),
           );
           (segments[touches] ??= []).add(errors.last);
         }
@@ -1126,7 +1119,7 @@ void main() {
           Fixtures.read('$_dir/card-container.json'),
         ) as Map<String, Object?>;
         final records = fit['records']! as Map<String, Object?>;
-        final record = records[name]! as Map<String, Object?>;
+        final record = TraceRow(records[name]! as Map<String, Object?>);
         final motion = _motion(
           [
             ..._sub,
@@ -1136,16 +1129,15 @@ void main() {
             ),
           ],
           tuning: MenuTuning(
-            submenuDelay: _n(record, 'submenu_delay'),
+            submenuDelay: record.d('submenu_delay'),
             deeperSubmenuDelay:
                 (record['deeper_delay'] as num?)?.toDouble() ?? 0.04,
             backDelay: (record['back_delay'] as num?)?.toDouble() ?? 0.022,
           ),
         );
-        final rows = _rows(name);
+        final rows = menuRecording(name);
         final initial = rows.firstWhere(
-          (Map<String, Object?> row) =>
-              row['k'] == 'frame' && row['cls'] == 'menu',
+          (row) => row['k'] == 'frame' && row['cls'] == 'menu',
         );
         final listIds = rows
             .where((row) => row['cls'] == 'menuList')
@@ -1155,17 +1147,16 @@ void main() {
         double? dy;
         final errors = <double>[];
         final frames = <Map<String, Object?>>[];
-        _replay(name, motion, (double t, Map<String, Object?> row) {
-          dy ??=
-              motion.menuRect.top - (_n(initial, 'y') - _n(initial, 'h') / 2);
+        _replay(name, motion, (t, row) {
+          dy ??= motion.menuRect.top - (initial.d('y') - initial.d('h') / 2);
           if (!motion.isOpen || row['cls'] != 'menuList') return;
           final index = listIds.indexOf('${row['id']}');
           if (index < 0 || index >= motion.cards.length) return;
           final rect = _windowCard(motion, index);
           final expected = Rect.fromCenter(
-            center: Offset(_n(row, 'x'), _n(row, 'y') + dy!),
-            width: _n(row, 'w'),
-            height: _n(row, 'h'),
+            center: Offset(row.d('x'), row.d('y') + dy!),
+            width: row.d('w'),
+            height: row.d('h'),
           );
           errors.addAll([
             rect.center.dx - expected.center.dx,
@@ -1202,7 +1193,7 @@ void main() {
           Fixtures.read('$_dir/card-container.json'),
         ) as Map<String, Object?>;
         final records = fit['records']! as Map<String, Object?>;
-        final record = records[name]! as Map<String, Object?>;
+        final record = TraceRow(records[name]! as Map<String, Object?>);
         final motion = _motion(
           [
             ..._sub,
@@ -1212,14 +1203,13 @@ void main() {
             ),
           ],
           tuning: MenuTuning(
-            dismissDelay: _n(record, 'start_after_lift'),
-            submenuCloseDelay: _n(record, 'start_after_lift'),
+            dismissDelay: record.d('start_after_lift'),
+            submenuCloseDelay: record.d('start_after_lift'),
           ),
         );
-        final rows = _rows(name);
+        final rows = menuRecording(name);
         final initial = rows.firstWhere(
-          (Map<String, Object?> row) =>
-              row['k'] == 'frame' && row['cls'] == 'menu',
+          (row) => row['k'] == 'frame' && row['cls'] == 'menu',
         );
         final listIds = rows
             .where((row) => row['cls'] == 'menuList')
@@ -1229,9 +1219,8 @@ void main() {
         double? dy;
         final errors = <double>[];
         final frames = <Map<String, Object?>>[];
-        _replay(name, motion, (double t, Map<String, Object?> row) {
-          dy ??=
-              motion.menuRect.top - (_n(initial, 'y') - _n(initial, 'h') / 2);
+        _replay(name, motion, (t, row) {
+          dy ??= motion.menuRect.top - (initial.d('y') - initial.d('h') / 2);
           if (!motion.isClosing || row['cls'] != 'menuList') {
             return;
           }
@@ -1248,11 +1237,11 @@ void main() {
               ? Rect.fromLTWH(0, 0, width, motion.visibleRootHeight)
               : card.rect;
           final rect = _windowCard(motion, index);
-          final nativeScale = _n(row, 'w') / (local.width * card.scale);
+          final nativeScale = row.d('w') / (local.width * card.scale);
           final expected = Rect.fromCenter(
-            center: Offset(_n(row, 'x'), _n(row, 'y') + dy! * nativeScale),
-            width: _n(row, 'w'),
-            height: _n(row, 'h'),
+            center: Offset(row.d('x'), row.d('y') + dy! * nativeScale),
+            width: row.d('w'),
+            height: row.d('h'),
           );
           errors.addAll([
             rect.center.dx - expected.center.dx,
@@ -1285,25 +1274,23 @@ void main() {
 
     double closeStart(String name) {
       final motion = _motion(_sub);
-      final rows = _rows(name);
-      final touches = rows
-          .where((Map<String, Object?> r) => r['k'] == 'touch')
-          .toList();
-      final t0 = _n(touches.firstWhere((r) => r['phase'] == 3), 't');
-      final lift = _n(touches.last, 't') - t0;
+      final rows = menuRecording(name);
+      final touches = rows.where((r) => r['k'] == 'touch').toList();
+      final t0 = touches.firstWhere((r) => r['phase'] == 3).t;
+      final lift = touches.last.t - t0;
       motion.open(0, sourceScale: 1);
       motion.advance(1);
       final menu = rows.firstWhere(
-        (Map<String, Object?> r) => r['k'] == 'frame' && r['cls'] == 'menu',
+        (r) => r['k'] == 'frame' && r['cls'] == 'menu',
       );
-      final dy = motion.menuRect.top - (_n(menu, 'y') - _n(menu, 'h') / 2);
+      final dy = motion.menuRect.top - (menu.d('y') - menu.d('h') / 2);
       final touch = _Touch(motion);
       for (final row in touches.skip(2)) {
-        final t = _n(row, 't') - t0;
+        final t = row.t - t0;
         while (motion.now + 0.001 < t) {
           motion.advance(motion.now + 0.001);
         }
-        final at = Offset(_n(row, 'x'), _n(row, 'y') + dy);
+        final at = Offset(row.d('x'), row.d('y') + dy);
         switch (row['phase']) {
           case 0:
             touch.down(t, at);
@@ -1318,21 +1305,20 @@ void main() {
     }
 
     double deviceStart(String name) {
-      final rows = _rows(name);
-      final lift = _n(
-        rows.lastWhere(
-          (Map<String, Object?> r) => r['k'] == 'touch' && r['phase'] == 3,
-        ),
-        't',
-      );
+      final rows = menuRecording(name);
+      final lift = rows
+          .lastWhere(
+            (r) => r['k'] == 'touch' && r['phase'] == 3,
+          )
+          .t;
       String? before;
       for (final row in rows) {
         if (row['k'] != 'frame' || row['cls'] != 'menu') {
           continue;
         }
         final shape = '${row['w']} ${row['h']} ${row['y']}';
-        if (_n(row, 't') > lift && before != null && shape != before) {
-          return _n(row, 't') - lift;
+        if (row.t > lift && before != null && shape != before) {
+          return row.t - lift;
         }
         before = shape;
       }
@@ -1547,7 +1533,7 @@ void main() {
 
 /// The id of the root list view in capture [name].
 String _listViewId(String name) {
-  final view = _rows(
+  final view = menuRecording(
     name,
   ).firstWhere((r) => r['cls'] == 'menuList');
   return '${view['id']}';

@@ -1,9 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../motion/support/onset.dart';
 
 const Size _screen = Size(402, 874);
 const EdgeInsets _safe = EdgeInsets.only(top: 62, bottom: 34);
@@ -12,13 +12,6 @@ const EdgeInsets _safe = EdgeInsets.only(top: 62, bottom: 34);
 // lone bar item's 44-point capsule, each with a menu of four rows.
 const Rect _button = Rect.fromLTWH(151, 300, 100, 44);
 const Rect _capsule = Rect.fromLTWH(342, 62, 44, 44);
-
-/// A critically damped spring of [response] seconds from 0 toward 1, [t]
-/// seconds after it started.
-double _critical(double response, double t) {
-  final w = 2 * math.pi / response;
-  return 1 - (1 + w * t) * math.exp(-w * t);
-}
 
 MenuMotion _buttonMenu({bool? reduceMotion}) {
   final motion = MenuMotion(
@@ -89,7 +82,7 @@ void main() {
       motion.advance(t);
       final p = motion.progress;
       final reason = 'open, t $t';
-      expect(p, closeTo(_critical(0.4, t), 1e-6), reason: reason);
+      expect(p, closeTo(criticalStep(0.4, t), 1e-6), reason: reason);
       _expectRect(motion.menuBlob.rect, motion.menuRect, reason: reason);
       expect(motion.menuBlob.scale, 1, reason: reason);
       _expectRect(motion.buttonBlob.rect, _button, reason: reason);
@@ -111,7 +104,7 @@ void main() {
       motion.advance(2 + dt);
       final p = motion.progress;
       final reason = 'close, dt $dt';
-      expect(p, closeTo(1 - _critical(0.4, dt), 2e-3), reason: reason);
+      expect(p, closeTo(1 - criticalStep(0.4, dt), 2e-3), reason: reason);
       _expectRect(motion.menuBlob.rect, motion.menuRect, reason: reason);
       _expectRect(motion.buttonBlob.rect, _button, reason: reason);
       expect(motion.glassOpacity, closeTo(p.clamp(0, 1), 1e-9));
@@ -250,7 +243,7 @@ void main() {
       reduced.advance(2 + dt);
       final p = reduced.progress;
       final reason = 'close, dt $dt';
-      expect(p, closeTo(1 - _critical(0.35, dt), 2e-3), reason: reason);
+      expect(p, closeTo(1 - criticalStep(0.35, dt), 2e-3), reason: reason);
       final blob = reduced.menuBlob.rect;
       expect(blob.width, closeTo(frame.width, 1e-6), reason: reason);
       expect(blob.height, closeTo(frame.height, 1e-6), reason: reason);

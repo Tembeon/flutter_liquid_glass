@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
@@ -10,6 +9,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../motion/support/trace.dart';
 import '../support/fixtures.dart';
 
 const _dir = 'test/fixtures/ios27/menu';
@@ -29,40 +29,31 @@ class _Capture(
   final String name,
   final List<({double t, int phase, Offset at})> touches,
   final List<({double t, String title})> actions,
-  final List<Map<String, Object?>> frames,
+  final List<TraceRow> frames,
 ) {
   factory _Capture.load(String name, {String dir = _dir}) {
     final touches = <({double t, int phase, Offset at})>[];
     final actions = <({double t, String title})>[];
-    final frames = <Map<String, Object?>>[];
+    final frames = <TraceRow>[];
     final state = <String, Object?>{};
-    for (final line in Fixtures.lines('$dir/$name')) {
-      if (line.trim().isEmpty) continue;
-      final row = (jsonDecode(line) as Map).cast<String, Object?>();
-      final t = (row['t']! as num).toDouble();
-      switch (row['k']) {
+    for (final row in Trace.load('$dir/$name').rows) {
+      switch (row.kind) {
         case 'touch':
           touches.add((
-            t: t,
+            t: row.t,
             phase: row['phase']! as int,
-            at: Offset(
-              (row['x']! as num).toDouble(),
-              (row['y']! as num).toDouble(),
-            ),
+            at: Offset(row.d('x'), row.d('y')),
           ));
         case 'action':
-          actions.add((t: t, title: row['title']! as String));
+          actions.add((t: row.t, title: row['title']! as String));
         case 'f':
           state.addAll(row);
-          frames.add(Map.of(state));
+          frames.add(TraceRow(Map.of(state)));
       }
     }
     return _Capture(name, touches, actions, frames);
   }
 }
-
-double _d(Map<String, Object?> frame, String key) =>
-    (frame[key]! as num).toDouble();
 
 /// Seconds a spring from rest at 0 toward 1 needs to reach [value].
 double _timeToReach(Spring spring, double value) {
@@ -95,18 +86,18 @@ class _Replay(final _Capture capture) {
     height = menu[3].toDouble();
     menuCenter = Offset(menu[0].toDouble(), menu[1].toDouble());
     final navBar = capture.name.startsWith('navbar');
-    buttonSize = Size(_d(first, 'S_bw'), _d(first, 'S_bh'));
+    buttonSize = Size(first.d('S_bw'), first.d('S_bh'));
     sourceHeight = navBar ? 36 : buttonSize.height;
     s0 = 0.5 * sourceHeight / math.max(_metrics.width, height);
     final p = progressOf(first);
-    final sx = _d(first, 'S_px');
-    final sy = _d(first, 'S_py');
+    final sx = first.d('S_px');
+    final sy = first.d('S_py');
     final k = _tuning.sourceTravel * p;
     buttonCenter = Offset(
       (sx - k * menuCenter.dx) / (1 - k),
       (sy - k * menuCenter.dy) / (1 - k),
     );
-    sourceScale = (_d(first, 'S_s') - _tuning.sourceEndScale * p) / (1 - p);
+    sourceScale = (first.d('S_s') - _tuning.sourceEndScale * p) / (1 - p);
     final starts = [
       for (final f
           in capture.frames
@@ -115,12 +106,12 @@ class _Replay(final _Capture capture) {
                 return v > 0.02 && v < 0.9;
               })
               .take(5))
-        _d(f, 't') - _timeToReach(_tuning.openSpring, progressOf(f)),
+        f.t - _timeToReach(_tuning.openSpring, progressOf(f)),
     ];
     starts.sort();
     openStart = starts[starts.length ~/ 2];
     final early = capture.frames.where((f) {
-      final t = _d(f, 't');
+      final t = f.t;
       return progressOf(f) > 0.001 && t > openStart && t < openStart + 0.07;
     }).toList();
     var bestError = double.infinity;
@@ -154,8 +145,7 @@ class _Replay(final _Capture capture) {
   double bestOrigin = 0;
   late final double? closeStart;
 
-  double progressOf(Map<String, Object?> frame) =>
-      (_d(frame, 'G_s') - s0) / (1 - s0);
+  double progressOf(TraceRow frame) => (frame.d('G_s') - s0) / (1 - s0);
 
   MenuMotion motion({double? close}) {
     final motion = MenuMotionInternal.create(
@@ -183,8 +173,8 @@ class _Replay(final _Capture capture) {
   /// phase is solved once per capture, while the recorder's timestamps
   /// jitter around it by up to a frame, so the grid slot near the
   /// timestamp whose modelled progress matches the recorded one is taken.
-  double frameTime(Map<String, Object?> frame, {double? close}) {
-    final base = ((_d(frame, 't') - gridOrigin) * 60).round();
+  double frameTime(TraceRow frame, {double? close}) {
+    final base = ((frame.t - gridOrigin) * 60).round();
     final observed = progressOf(frame);
     var best = gridOrigin + base / 60;
     var error = double.infinity;
@@ -203,17 +193,17 @@ class _Replay(final _Capture capture) {
     return best;
   }
 
-  double _gridTime(Map<String, Object?> frame) =>
-      gridOrigin + ((_d(frame, 't') - gridOrigin) * 60).round() / 60;
+  double _gridTime(TraceRow frame) =>
+      gridOrigin + ((frame.t - gridOrigin) * 60).round() / 60;
 
   /// The close start: the first frame whose progress falls behind an
   /// uninterrupted open, and the time that makes the model match it.
   double? _solveClose() {
     final open = motion();
-    Map<String, Object?>? diverged;
+    TraceRow? diverged;
     var previous = openStart;
     for (final f in capture.frames) {
-      if (progressOf(f) < 0.001 || _d(f, 't') < openStart) continue;
+      if (progressOf(f) < 0.001 || f.t < openStart) continue;
       final t = frameTime(f);
       if (t <= openStart) continue;
       open.advance(t);
@@ -230,9 +220,7 @@ class _Replay(final _Capture capture) {
             in capture.frames
                 .where((f) {
                   final q = 1 - progressOf(f);
-                  return _d(f, 't') >= _d(diverged!, 't') &&
-                      q > 0.02 &&
-                      q < 0.8;
+                  return f.t >= (diverged!).t && q > 0.02 && q < 0.8;
                 })
                 .take(5))
           _gridTime(f) - _timeToReach(_tuning.closeSpring, 1 - progressOf(f)),
@@ -305,7 +293,7 @@ class _Errors() {
   var kickRatio = 1.0;
   var peak = 0.0;
   for (final f in replay.capture.frames) {
-    final raw = _d(f, 't');
+    final raw = f.t;
     if (raw >= cut) break;
     if (close != null && !closed && raw >= close) {
       motion.close(close);
@@ -319,26 +307,26 @@ class _Errors() {
     final e = closed ? closing : open;
     final g = motion.menuBlob;
     final s = motion.buttonBlob;
-    final scale = _d(f, 'G_s');
+    final scale = f.d('G_s');
     final kick = motion.menuKick;
     if (!closed && kick.abs() > peak) {
       peak = kick.abs();
-      kickRatio = _d(f, 'G_ky').abs() / peak;
+      kickRatio = f.d('G_ky').abs() / peak;
     }
-    final center = Offset(_d(f, 'G_px'), _d(f, 'G_py') + _d(f, 'G_ky'));
+    final center = Offset(f.d('G_px'), f.d('G_py') + f.d('G_ky'));
     e.center.add((g.rect.center - center).distance);
     e.size.add(
       math.max(
         (g.rect.width - _metrics.width * scale).abs(),
-        (g.rect.height - _d(f, 'G_bh') * scale).abs(),
+        (g.rect.height - f.d('G_bh') * scale).abs(),
       ),
     );
-    if (_d(f, 'G_rvis') > 0) e.radius.add(g.radius - _d(f, 'G_rvis'));
+    if (f.d('G_rvis') > 0) e.radius.add(g.radius - f.d('G_rvis'));
     e.scale.add(g.scale - scale);
     e.progress.add(motion.progress - replay.progressOf(f));
-    final sourceCenter = Offset(_d(f, 'S_px'), _d(f, 'S_py') + _d(f, 'S_ky'));
+    final sourceCenter = Offset(f.d('S_px'), f.d('S_py') + f.d('S_ky'));
     e.sourceCenter.add((s.rect.center - sourceCenter).distance);
-    e.sourceScale.add(s.scale - _d(f, 'S_s'));
+    e.sourceScale.add(s.scale - f.d('S_s'));
   }
   return (open: open, close: closing, kickRatio: kickRatio);
 }
@@ -384,19 +372,17 @@ const _replayed = [
 List<({double rms, double delay, double progress})> _reopens(String name) {
   final capture = _Capture.load(name, dir: _device);
   final first = capture.frames.first;
-  final size = _d(first, 'S_bh');
+  final size = first.d('S_bh');
   final menu = (first['menu']! as List).cast<num>();
   final s0 = 0.5 * size / math.max(_metrics.width, menu[3]);
   final button = Rect.fromCenter(
-    center: Offset(_d(first, 'S_px'), _d(first, 'S_py')),
-    width: _d(first, 'S_bw'),
+    center: Offset(first.d('S_px'), first.d('S_py')),
+    width: first.d('S_bw'),
     height: size,
   );
   final samples = [
-    for (final line in Fixtures.lines('$_device/$name'))
-      if (line.contains('"G_s"'))
-        if ((jsonDecode(line) as Map).cast<String, Object?>() case final row)
-          (t: _d(row, 't'), p: (_d(row, 'G_s') - s0) / (1 - s0)),
+    for (final row in Trace.load('$_device/$name').rows)
+      if (row.containsKey('G_s')) (t: row.t, p: (row.d('G_s') - s0) / (1 - s0)),
   ];
   double fit(double from, double to, double Function(double t) model) {
     var sum = 0.0;

@@ -14,6 +14,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../motion/support/trace.dart';
 import '../support/fixtures.dart';
 
 const _fixture = 'test/fixtures/ios27-device/menu/fusion.json';
@@ -91,22 +92,20 @@ void main() {
     final frames = _load()['frames']! as List<Object?>;
     for (final frame in frames.cast<Map<String, Object?>>()) {
       test('frame at ${frame['film_t']}', () {
-        final menu = (frame['menu']! as Map).cast<String, Object?>();
-        final source = (frame['source']! as Map).cast<String, Object?>();
-        double n(Map<String, Object?> m, String key) =>
-            (m[key]! as num).toDouble();
+        final menu = TraceRow((frame['menu']! as Map).cast());
+        final source = TraceRow((frame['source']! as Map).cast());
         final g = RRect.fromRectAndRadius(
           Rect.fromCenter(
-            center: Offset(n(menu, 'cx'), n(menu, 'cy')),
-            width: n(menu, 'w'),
-            height: n(menu, 'h'),
+            center: Offset(menu.d('cx'), menu.d('cy')),
+            width: menu.d('w'),
+            height: menu.d('h'),
           ),
-          Radius.circular(n(menu, 'r')),
+          Radius.circular(menu.d('r')),
         );
-        final d = n(source, 'd');
+        final d = source.d('d');
         final s = RRect.fromRectAndRadius(
           Rect.fromCenter(
-            center: Offset(n(source, 'cx'), n(source, 'cy')),
+            center: Offset(source.d('cx'), source.d('cy')),
             width: d,
             height: d,
           ),

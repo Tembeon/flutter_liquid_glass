@@ -328,20 +328,19 @@ void main() {
           if (row['k'] == 'touch') row,
       ];
       final menu = rows.firstWhere(
-        (Map<String, Object?> r) => r['k'] == 'frame' && r['cls'] == 'menu',
+        (r) => r['k'] == 'frame' && r['cls'] == 'menu',
       );
-      final t0 = recorded(touches.firstWhere((r) => r['phase'] == 3), 't');
+      final t0 = touches.firstWhere((r) => r['phase'] == 3).t;
       await _open(s);
-      final dy =
-          s.menuRect.top - (recorded(menu, 'y') - recorded(menu, 'h') / 2);
-      final from = recorded(touches[2], 't');
+      final dy = s.menuRect.top - (menu.d('y') - menu.d('h') / 2);
+      final from = touches[2].t;
       await s.replay(
         rows,
         start: from - t0,
         from: from,
         shift: Offset(0, dy),
       );
-      final lift = recorded(touches.last, 't') - t0;
+      final lift = touches.last.t - t0;
       s.step = 0.001;
       while (s.isOpen && s.clock.now < lift + 0.2) {
         await s.runTo(s.clock.now + 0.001);
@@ -351,20 +350,19 @@ void main() {
 
     double deviceStart(String name) {
       final rows = menuRecording(name);
-      final lift = recorded(
-        rows.lastWhere(
-          (Map<String, Object?> r) => r['k'] == 'touch' && r['phase'] == 3,
-        ),
-        't',
-      );
+      final lift = rows
+          .lastWhere(
+            (r) => r['k'] == 'touch' && r['phase'] == 3,
+          )
+          .t;
       String? before;
       for (final row in rows) {
         if (row['k'] != 'frame' || row['cls'] != 'menu') {
           continue;
         }
         final shape = '${row['w']} ${row['h']} ${row['y']}';
-        if (recorded(row, 't') > lift && before != null && shape != before) {
-          return recorded(row, 't') - lift;
+        if (row.t > lift && before != null && shape != before) {
+          return row.t - lift;
         }
         before = shape;
       }

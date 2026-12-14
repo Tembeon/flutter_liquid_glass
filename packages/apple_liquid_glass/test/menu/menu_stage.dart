@@ -1,25 +1,36 @@
-import 'dart:convert';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scope.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/fixtures.dart';
+import '../motion/support/trace.dart';
 
 /// The rows of the recording [name] of the menu family on the device.
-List<Map<String, Object?>> menuRecording(String name) => [
-  for (final line in Fixtures.lines(
-    'test/fixtures/ios27-device/menu_api/'
-    '$name.jsonl',
-  ))
-    if (line.trim().isNotEmpty) jsonDecode(line) as Map<String, Object?>,
-];
+List<TraceRow> menuRecording(String name) =>
+    Trace.load('test/fixtures/ios27-device/menu_api/$name.jsonl').rows;
 
-/// The number [key] of a recorded [row].
-double recorded(Map<String, Object?> row, String key) =>
-    (row[key]! as num).toDouble();
+final _menuLayer = find.byElementPredicate(
+  (element) => element is StatefulElement && element.state is MenuLayerScope,
+  skipOffstage: false,
+);
+
+/// The motion of the menu open in [tester]'s tree, or null once it has
+/// gone: what a test reads of the menu that no widget reports.
+MenuMotion? menuLayerMotion(WidgetTester tester) =>
+    _menuLayer.evaluate().isEmpty
+    ? null
+    : (tester.state(_menuLayer) as MenuLayerScope).motion;
+
+/// The frames of the panel glass in [tester]'s tree, in tree order: an
+/// open menu's cards, and a source fading on its own glass first.
+List<GlassFrame> menuPanels(WidgetTester tester) => [
+  for (final surface in tester.widgetList<GlassSurface>(
+    find.byType(GlassSurface),
+  ))
+    if (surface.role == GlassRole.panel && surface.frame != null)
+      surface.frame!.value,
+];
 
 /// A phone (an iPhone 16 Pro unless told otherwise) whose motions all run on
 /// one manual clock: a test steps the clock and puts touches down at their
@@ -134,7 +145,7 @@ class MenuStage(final WidgetTester tester) {
   /// shifted by [shift], the first at [start] on the clock; [frame] runs
   /// after each.
   Future<void> replay(
-    List<Map<String, Object?>> recording, {
+    List<TraceRow> recording, {
     required double start,
     double from = double.negativeInfinity,
     Offset shift = Offset.zero,
@@ -142,14 +153,14 @@ class MenuStage(final WidgetTester tester) {
   }) async {
     final touches = [
       for (final row in recording)
-        if (row['k'] == 'touch' && recorded(row, 't') >= from) row,
+        if (row.kind == 'touch' && row.t >= from) row,
     ];
     if (touches.isEmpty) return;
-    final t0 = recorded(touches.first, 't');
+    final t0 = touches.first.t;
     TestGesture? finger;
     for (final row in touches) {
-      final t = start + recorded(row, 't') - t0;
-      final at = Offset(recorded(row, 'x'), recorded(row, 'y')) + shift;
+      final t = start + row.t - t0;
+      final at = Offset(row.d('x'), row.d('y')) + shift;
       switch (row['phase']) {
         case 0:
           finger = await down(t, at);
@@ -173,14 +184,8 @@ class MenuStage(final WidgetTester tester) {
   Offset centerOf(String title) => tester.getCenter(find.text(title));
 
   // The open menu's motion, for where a test puts a finger and for the
-  // highlight, which no widget reports; tests reach it only through the
-  // getters below.
-  MenuMotion get _motion => (tester.state(_layer) as MenuLayerScope).motion;
-
-  static final _layer = find.byElementPredicate(
-    (element) => element is StatefulElement && element.state is MenuLayerScope,
-    skipOffstage: false,
-  );
+  // highlight, which no widget reports.
+  MenuMotion get _motion => menuLayerMotion(tester)!;
 
   /// The open menu's root card where it rests.
   Rect get menuRect => _motion.menuRect;
@@ -201,8 +206,8 @@ class MenuStage(final WidgetTester tester) {
 
   /// The row of card [card] the highlight shows on, or null for none.
   int? highlightOn(int card) {
-    if (_layer.evaluate().isEmpty) return null;
-    final motion = _motion;
+    final motion = menuLayerMotion(tester);
+    if (motion == null) return null;
     return motion.highlightedCard == card ? motion.highlighted : null;
   }
 }

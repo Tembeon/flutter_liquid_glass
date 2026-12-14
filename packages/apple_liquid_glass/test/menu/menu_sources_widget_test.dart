@@ -1,12 +1,10 @@
-import 'dart:convert';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/motions/menu_tuning.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/fixtures.dart';
+import '../motion/support/trace.dart';
 import 'menu_stage.dart';
 
 const _tuning = MenuTuning.standard;
@@ -15,26 +13,23 @@ const _tuning = MenuTuning.standard;
 /// its first touch, and the button they held.
 ({Rect button, List<({double t, int phase, Offset at})> touches})
 _buttonCapture(String name) {
-  final rows = [
-    for (final line in Fixtures.lines('test/fixtures/ios27-device/menu/$name'))
-      if (line.trim().isNotEmpty) jsonDecode(line) as Map<String, Object?>,
-  ];
-  final frame = rows.firstWhere((Map<String, Object?> r) => r['k'] == 'f');
+  final rows = Trace.load('test/fixtures/ios27-device/menu/$name').rows;
+  final frame = rows.firstWhere((r) => r['k'] == 'f');
   final touches = [
     for (final row in rows)
       if (row['k'] == 'touch')
         (
-          t: recorded(row, 't'),
+          t: row.t,
           phase: row['phase']! as int,
-          at: Offset(recorded(row, 'x'), recorded(row, 'y')),
+          at: Offset(row.d('x'), row.d('y')),
         ),
   ];
   final t0 = touches.first.t;
   return (
     button: Rect.fromCenter(
-      center: Offset(recorded(frame, 'S_px'), recorded(frame, 'S_py')),
-      width: recorded(frame, 'S_bw'),
-      height: recorded(frame, 'S_bh'),
+      center: Offset(frame.d('S_px'), frame.d('S_py')),
+      width: frame.d('S_bw'),
+      height: frame.d('S_bh'),
     ),
     touches: [
       for (final touch in touches)

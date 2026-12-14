@@ -1,11 +1,11 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/motions/menu_tuning.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scope.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../presentations/support.dart';
 import 'menu_stage.dart';
 
 const _source = Key('source');
@@ -19,16 +19,6 @@ enum _Kind() {
   bar,
   context,
 }
-
-final _layer = find.byElementPredicate(
-  (element) => element is StatefulElement && element.state is MenuLayerScope,
-  skipOffstage: false,
-);
-
-// The open menu's motion, or null once it has gone.
-MenuMotion? _motion(WidgetTester tester) => _layer.evaluate().isEmpty
-    ? null
-    : (tester.state(_layer) as MenuLayerScope).motion;
 
 Widget _home(MenuStage stage, _Kind kind) {
   final rows = [stage.item('Copy'), stage.item('Share'), stage.item('Delete')];
@@ -98,7 +88,7 @@ Future<MenuStage> _opened(
     stage.controller.open();
   }
   await stage.runTo(1.5);
-  expect(_motion(tester)!.isOpen, isTrue, reason: '$kind');
+  expect(menuLayerMotion(tester)!.isOpen, isTrue, reason: '$kind');
   return stage;
 }
 
@@ -117,7 +107,7 @@ Future<({Rect source, Rect landed})> _closeOut(
   var source = Rect.zero;
   var landed = Rect.zero;
   for (var i = 0; i < 300; i++) {
-    final motion = _motion(tester);
+    final motion = menuLayerMotion(tester);
     if (motion == null) break;
     source = motion.source.shape;
     landed = kind == _Kind.context
@@ -125,7 +115,7 @@ Future<({Rect source, Rect landed})> _closeOut(
         : motion.buttonBlob.rect;
     await stage.runTo(stage.clock.now + 1 / 120);
   }
-  expect(_motion(tester), isNull, reason: '$kind: the menu has gone');
+  expect(menuLayerMotion(tester), isNull, reason: '$kind: the menu has gone');
   return (source: source, landed: landed);
 }
 
@@ -138,7 +128,7 @@ void main() {
         final before = _sourceRect(tester);
         tester.view.physicalSize = const Size(600, 874) * 3;
         await stage.runTo(stage.clock.now + 2 / 120);
-        expect(_motion(tester)!.isOpen, isFalse, reason: 'closing');
+        expect(menuLayerMotion(tester)!.isOpen, isFalse, reason: 'closing');
         final after = _sourceRect(tester);
         expect(
           (after.center - before.center).distance,
@@ -174,7 +164,7 @@ void main() {
           bottom: _bottom * 3,
         );
         await stage.runTo(stage.clock.now + 2 / 120);
-        expect(_motion(tester)!.isOpen, isFalse, reason: 'closing');
+        expect(menuLayerMotion(tester)!.isOpen, isFalse, reason: 'closing');
         final after = _sourceRect(tester);
         final last = await _closeOut(tester, stage, kind);
         expect(
@@ -201,7 +191,7 @@ void main() {
     await stage.runTo(stage.clock.now + 0.5);
     final highlighted = stage.highlightOn(0);
     expect(highlighted, 1, reason: 'the second row');
-    final motion = _motion(tester)!;
+    final motion = menuLayerMotion(tester)!;
     final width = motion.menuWidth;
     final start = motion.visibleRootHeight;
 
@@ -250,11 +240,11 @@ void main() {
       'of the room', (tester) async {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     final stage = await _opened(tester, _Kind.anchor);
-    final width = _motion(tester)!.menuWidth;
+    final width = menuLayerMotion(tester)!.menuWidth;
     tester.platformDispatcher.textScaleFactorTestValue = 1.6;
     await stage.runTo(stage.clock.now + 2 / 120);
-    expect(_motion(tester)!.isOpen, isFalse, reason: 'closing');
-    expect(_motion(tester)!.menuWidth, width);
+    expect(menuLayerMotion(tester)!.isOpen, isFalse, reason: 'closing');
+    expect(menuLayerMotion(tester)!.menuWidth, width);
     await _closeOut(tester, stage, _Kind.anchor);
   });
 
@@ -270,8 +260,7 @@ void main() {
         color: const Color(0xFF000000),
         pageRouteBuilder: <T>(settings, builder) =>
             GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) =>
-            GlassTestScope(child: child!),
+        builder: (context, child) => GlassTestScope(child: child!),
         home: Align(
           alignment: const Alignment(0.5, -0.5),
           child: GlassMenuAnchor(
@@ -290,7 +279,7 @@ void main() {
     );
     controller.open();
     await tester.pumpAndSettle(const Duration(milliseconds: 16));
-    final motion = _motion(tester)!;
+    final motion = menuLayerMotion(tester)!;
     expect(motion.isOpen, isTrue);
     final start = motion.visibleRootHeight;
 
@@ -300,7 +289,7 @@ void main() {
 
     tester.view.physicalSize = const Size(600, 874) * 3;
     await tester.pumpAndSettle(const Duration(milliseconds: 16));
-    expect(_motion(tester), isNull);
+    expect(menuLayerMotion(tester), isNull);
     expect(controller.isOpen, isFalse);
   });
 
@@ -374,29 +363,12 @@ void main() {
     );
     addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
     final stage = await _opened(tester, _Kind.context);
-    expect(_motion(tester)!.dim, 1);
-    expect(_dim(tester), GlassColors.dimmingOpacityOf(Brightness.light));
+    expect(menuLayerMotion(tester)!.dim, 1);
+    expect(pageDim(tester), GlassColors.dimmingOpacityOf(Brightness.light));
 
     tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
     await stage.runTo(stage.clock.now + 1 / 120);
-    expect(_dim(tester), GlassColors.dimmingOpacityOf(Brightness.dark));
-    expect(_motion(tester)!.isOpen, isTrue);
+    expect(pageDim(tester), GlassColors.dimmingOpacityOf(Brightness.dark));
+    expect(menuLayerMotion(tester)!.isOpen, isTrue);
   });
 }
-
-// The opacity of the dim under the open menu.
-double _dim(WidgetTester tester) => tester
-    .widget<MotionTransition>(
-      find
-          .ancestor(
-            of: find.byWidgetPredicate(
-              (widget) =>
-                  widget is ColoredBox &&
-                  widget.color == const Color(0xFF000000),
-            ),
-            matching: find.byType(MotionTransition),
-          )
-          .first,
-    )
-    .opacity!
-    .value;

@@ -8,6 +8,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'menu/menu_stage.dart';
+import 'presentations/support.dart';
+
 const _held = Key('held');
 
 Widget _app({
@@ -25,8 +28,7 @@ Widget _app({
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) =>
       GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, child) =>
-      GlassTestScope(child: child!),
+  builder: (context, child) => GlassTestScope(child: child!),
   home: ColoredBox(
     color: const Color(0xFFF2F2F7),
     child: Align(
@@ -222,7 +224,7 @@ void main() {
     await gesture.up();
     await _frames(tester, 60);
     expect(_heldHidden(tester), isFalse);
-    final rest = _menuGlass(tester)!.rect!;
+    final rest = menuPanels(tester).firstOrNull!.rect!;
     final preview = tester.getRect(find.byKey(_held).last);
     final toward = rest.center.dy < preview.center.dy ? 1.0 : -1.0;
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -230,7 +232,7 @@ void main() {
     final opacities = <double>[];
     for (var i = 0; i < 120; i++) {
       await tester.pump(glassPumpStep);
-      final frame = _menuGlass(tester);
+      final frame = menuPanels(tester).firstOrNull;
       if (frame == null) break;
       final rect = frame.rect!;
       expect(rect.width, closeTo(rest.width, 1e-6));
@@ -240,7 +242,7 @@ void main() {
       opacities.add(frame.opacity);
       expect(slides.last, closeTo(23.4 * (1 - frame.opacity), 1e-6));
     }
-    expect(_menuGlass(tester), isNull);
+    expect(menuPanels(tester).firstOrNull, isNull);
     expect(slides.length, greaterThan(10));
     for (var i = 1; i < opacities.length; i++) {
       expect(opacities[i], lessThanOrEqualTo(opacities[i - 1]));
@@ -384,22 +386,22 @@ void main() {
     final gesture = await tester.startGesture(rest.center);
     for (var i = 0; i < 60; i++) {
       await tester.pump(glassPumpStep);
-      if (_menuGlass(tester) case final frame?) {
+      if (menuPanels(tester).firstOrNull case final frame?) {
         expect(frame.opacity, 1);
       }
     }
     await gesture.up();
     await _frames(tester, 60);
-    expect(_menuGlass(tester)!.opacity, 1);
+    expect(menuPanels(tester).firstOrNull!.opacity, 1);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     final closing = <double>[];
     for (var i = 0; i < 120; i++) {
       await tester.pump(glassPumpStep);
-      final frame = _menuGlass(tester);
+      final frame = menuPanels(tester).firstOrNull;
       if (frame == null) break;
       closing.add(frame.opacity);
     }
-    expect(_menuGlass(tester), isNull);
+    expect(menuPanels(tester).firstOrNull, isNull);
     for (var i = 1; i < closing.length; i++) {
       expect(closing[i], lessThanOrEqualTo(closing[i - 1] + 1e-9));
     }
@@ -571,8 +573,8 @@ void main() {
     expect(find.byKey(_held), findsOneWidget);
     expect(tester.getRect(find.byKey(_held)), rest);
     expect(_heldHidden(tester), isFalse);
-    expect(_dim(tester), 0);
-    final menu = _menuGlass(tester)!.rect!;
+    expect(pageDim(tester), 0);
+    final menu = menuPanels(tester).firstOrNull!.rect!;
     expect(menu.top, closeTo(click.dy + 16, 0.5));
     expect(menu.center.dx, closeTo(click.dx, 0.5));
 
@@ -604,7 +606,7 @@ void main() {
       tester.getRect(find.byKey(_held).last).width,
       closeTo(120 * 1.15, 0.5),
     );
-    expect(_dim(tester), closeTo(0.2, 1e-6));
+    expect(pageDim(tester), closeTo(0.2, 1e-6));
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await _frames(tester, 90);
 
@@ -612,8 +614,11 @@ void main() {
     await _secondaryClick(tester, click);
     await _frames(tester, 90);
     expect(find.byKey(_held), findsOneWidget);
-    expect(_dim(tester), 0);
-    expect(_menuGlass(tester)!.rect!.top, closeTo(click.dy + 16, 0.5));
+    expect(pageDim(tester), 0);
+    expect(
+      menuPanels(tester).firstOrNull!.rect!.top,
+      closeTo(click.dy + 16, 0.5),
+    );
   });
 }
 
@@ -637,33 +642,3 @@ bool _heldHidden(WidgetTester tester) => tester
     )
     .source
     .isHidden;
-
-// The opacity of the dim under the open menu.
-double _dim(WidgetTester tester) => tester
-    .widget<MotionTransition>(
-      find
-          .ancestor(
-            of: find.byWidgetPredicate(
-              (widget) =>
-                  widget is ColoredBox &&
-                  widget.color == const Color(0xFF000000),
-            ),
-            matching: find.byType(MotionTransition),
-          )
-          .first,
-    )
-    .opacity!
-    .value;
-
-// The menu's glass now, or null while no menu shows.
-GlassFrame? _menuGlass(WidgetTester tester) {
-  final surfaces = tester.widgetList<GlassSurface>(
-    find.byWidgetPredicate(
-      (widget) =>
-          widget is GlassSurface &&
-          widget.role == GlassRole.panel &&
-          widget.frame != null,
-    ),
-  );
-  return surfaces.isEmpty ? null : surfaces.first.frame!.value;
-}

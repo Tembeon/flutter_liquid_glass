@@ -1,13 +1,13 @@
 import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scope.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'menu/menu_stage.dart';
 import 'paint_probe.dart';
 
 Widget _app(
@@ -91,11 +91,9 @@ bool _moved(Rect drawn, Rect rest) =>
     (drawn.bottom - rest.bottom).abs() > 0.5;
 
 // The opacity of the menu's glass, or null once the menu has gone.
-double? _menuGlass(WidgetTester tester) {
-  final panels = tester
-      .widgetList<GlassSurface>(find.byType(GlassSurface))
-      .where((surface) => surface.role == GlassRole.panel);
-  return panels.isEmpty ? null : panels.single.frame!.value.opacity;
+double? _menuOpacity(WidgetTester tester) {
+  final panels = menuPanels(tester);
+  return panels.isEmpty ? null : panels.single.opacity;
 }
 
 void main() {
@@ -184,12 +182,7 @@ void main() {
       );
       controller.open();
       await _settle(tester);
-      final motion = (tester.state(
-        find.byElementPredicate(
-          (element) =>
-              element is StatefulElement && element.state is MenuLayerScope,
-        ),
-      ) as MenuLayerScope).motion;
+      final motion = menuLayerMotion(tester)!;
       expect(
         motion.menuRect.width,
         moreOrLessEquals(width),
@@ -357,7 +350,7 @@ void main() {
       var labelRode = false;
       for (var i = 0; i < 40; i++) {
         await tester.pump(glassPumpStep);
-        opening.add(_menuGlass(tester)!);
+        opening.add(_menuOpacity(tester)!);
         final drawn = _drawn(tester, control);
         if (drawn != null) {
           controlShown = true;
@@ -367,17 +360,17 @@ void main() {
         if (label != null && _moved(label, labelRest)) labelRode = true;
       }
       await _settle(tester);
-      expect(_menuGlass(tester), 1, reason: kind);
+      expect(_menuOpacity(tester), 1, reason: kind);
       expect(_drawn(tester, control), isNull, reason: kind);
       controller.close();
       final closing = <double>[];
       for (var i = 0; i < 120; i++) {
         await tester.pump(glassPumpStep);
-        final glass = _menuGlass(tester);
+        final glass = _menuOpacity(tester);
         if (glass == null) break;
         closing.add(glass);
       }
-      expect(_menuGlass(tester), isNull, reason: kind);
+      expect(_menuOpacity(tester), isNull, reason: kind);
       expect(_drawn(tester, control), controlRest, reason: kind);
       if (kind == 'glass' || kind == 'undescribed') {
         expect(controlShown, isFalse, reason: 'its glass is drawn once');
@@ -431,7 +424,7 @@ void main() {
       await _settle(tester);
       controller.close();
       await _settle(tester);
-      expect(_menuGlass(tester), isNull, reason: 'glass $glass');
+      expect(_menuOpacity(tester), isNull, reason: 'glass $glass');
       expect(tester.getRect(find.text('More')), rest, reason: 'glass $glass');
       expect(
         _drawn(tester, rides),
@@ -945,7 +938,7 @@ void main() {
     Future<void> record(int frames) async {
       for (var i = 0; i < frames; i++) {
         await tester.pump(glassPumpStep);
-        final panels = _panels(tester);
+        final panels = menuPanels(tester);
         if (panels.isEmpty) return;
         expect(panels, hasLength(2));
         sources.add(panels.first);
@@ -976,7 +969,7 @@ void main() {
     sources.clear();
     controller.close();
     await record(120);
-    expect(_panels(tester), isEmpty);
+    expect(menuPanels(tester), isEmpty);
     expect(menus.length, greaterThan(10));
     for (final menu in menus) {
       expect(menu.rect, rest);
@@ -987,12 +980,3 @@ void main() {
     }
   });
 }
-
-// The menu's glass surfaces, the source's first while it fades on its own.
-List<GlassFrame> _panels(WidgetTester tester) => [
-  for (final surface in tester.widgetList<GlassSurface>(
-    find.byType(GlassSurface),
-  ))
-    if (surface.role == GlassRole.panel && surface.frame != null)
-      surface.frame!.value,
-];
