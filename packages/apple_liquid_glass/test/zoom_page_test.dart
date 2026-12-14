@@ -74,9 +74,8 @@ void _cases() {
     expect(early.width, greaterThan(card.width - 1));
     expect(
       await tester.settleMotion(),
-      lessThan(90 + 25),
-      reason:
-          "rests within its old 90 frames, past settleMotion's quiet 400 ms",
+      lessThan(90),
+      reason: 'rests within its old 90 frames',
     );
     expect(
       tester.getRect(find.byKey(_page)),

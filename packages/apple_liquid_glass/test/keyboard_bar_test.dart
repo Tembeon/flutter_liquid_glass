@@ -111,8 +111,8 @@ void main() {
     expect(bottoms.last, lessThan(874 - 40 - 8 - 100));
     expect(
       await tester.settleMotion(),
-      lessThan(60 + 25),
-      reason: "rests within a second, past settleMotion's quiet 400 ms",
+      lessThan(60),
+      reason: 'rests within a second',
     );
     expect(_barRect(tester).bottom, 874 - 336 - 8);
     expect(content.padding.bottom, 336 + 8 + 50);
