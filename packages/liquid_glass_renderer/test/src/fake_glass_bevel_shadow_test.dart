@@ -1,11 +1,9 @@
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/ios27/ios27_looks.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
-import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -66,18 +64,8 @@ Future<({double top, double bottom, double side, double middle})> _innerShadow(
   for (var frame = 0; frame < 10; frame++) {
     await tester.pump(const Duration(milliseconds: 16));
   }
-  final boundary =
-      key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-  final image = await boundary.toImage();
-  final bytes = (await tester.runAsync(image.toByteData))!;
-  final width = image.width;
-  image.dispose();
-  double luma(double x, double y) {
-    final i = (y.round() * width + x.round()) * 4;
-    return lumaWeights.$1 * bytes.getUint8(i) +
-        lumaWeights.$2 * bytes.getUint8(i + 1) +
-        lumaWeights.$3 * bytes.getUint8(i + 2);
-  }
+  final image = await boundaryImage(tester, find.byKey(key));
+  double luma(double x, double y) => image.lumaAt(x.round(), y.round());
 
   final x = _origin.dx + size.width / 2;
   final middle = _origin.dy + size.height / 2;

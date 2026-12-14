@@ -570,24 +570,15 @@ void main() {
         same(sharedKey),
       );
 
-      final image =
-          await (boundaryKey.currentContext!.findRenderObject()!
-                  as RenderRepaintBoundary)
-              .toImage();
-      final data = await tester.runAsync(image.toByteData);
+      final image = await boundaryImage(tester, find.byKey(boundaryKey));
       (int, int, int) pixel(double x, double y) {
-        final i = (y.round() * image.width + x.round()) * 4;
-        return (
-          data!.getUint8(i),
-          data.getUint8(i + 1),
-          data.getUint8(i + 2),
-        );
+        final (:r, :g, :b, a: _) = image.rgbaAt(x.round(), y.round());
+        return (r, g, b);
       }
 
       final sharedOnly = pixel(290, 300);
       final separateOnly = pixel(510, 300);
       final overlap = pixel(400, 300);
-      image.dispose();
       await tester.pumpWidget(const SizedBox.shrink());
 
       // The shared transfer desaturates the red background to gray.
@@ -982,14 +973,12 @@ void main() {
 
       expect(binding.captured, isNotNull);
       final image = (await tester.runAsync(() => binding.captured!))!;
-      final bytes = (await tester.runAsync(image.toByteData))!;
-      int channel(Offset at, int channel) => bytes.getUint8(
-        (at.dy.round() * image.width + at.dx.round()) * 4 + channel,
-      );
+      final pixels = await rgbaImageOf(tester, image);
       void expectPixel(Offset at, int r, int g, int b) {
-        expect(channel(at, 0), closeTo(r, 3));
-        expect(channel(at, 1), closeTo(g, 3));
-        expect(channel(at, 2), closeTo(b, 3));
+        final drawn = pixels.rgbaAt(at.dx.round(), at.dy.round());
+        expect(drawn.r, closeTo(r, 3));
+        expect(drawn.g, closeTo(g, 3));
+        expect(drawn.b, closeTo(b, 3));
       }
 
       expectPixel(movedGlobal, 244, 67, 54);

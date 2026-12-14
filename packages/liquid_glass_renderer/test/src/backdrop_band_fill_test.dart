@@ -11,7 +11,6 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
@@ -20,6 +19,8 @@ import 'package:liquid_glass_renderer/src/composer/filter_plan_site.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 
 import 'hosted_band.dart';
+
+import 'shared.dart';
 
 const _dpr = 3.0;
 const _size = 300.0;
@@ -193,16 +194,12 @@ Future<Float64List> _drawn(
       .whereType<LiquidGlassBackdropFilterLayer>()
       .single;
   expect(layer.serves, copies);
-  final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(_key));
-  final image = (await tester.runAsync(
-    () => boundary.toImage(pixelRatio: dpr),
-  ))!;
-  final bytes = (await tester.runAsync(image.toByteData))!.buffer.asUint8List();
+  final image = await boundaryImage(tester, find.byKey(_key), pixelRatio: dpr);
+  final bytes = image.bytes;
   final out = Float64List(image.width * image.height);
   for (var i = 0; i < out.length; i++) {
     out[i] = (bytes[i * 4] + bytes[i * 4 + 1] + bytes[i * 4 + 2]) / 3;
   }
-  image.dispose();
   return out;
 }
 

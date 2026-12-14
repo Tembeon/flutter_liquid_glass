@@ -1,7 +1,6 @@
 @Tags(['macos_pixels'])
 library;
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
@@ -113,18 +112,9 @@ Future<List<int>> _row(
       .whereType<RenderLiquidGlassLayer>()
       .toSet();
   expect(glass.every((g) => g.debugDrewOverCopy), isTrue);
-  final boundary = tester.renderObject<RenderRepaintBoundary>(
-    find.byKey(_key),
-  );
-  final image = (await tester.runAsync(boundary.toImage))!;
-  final bytes = (await tester.runAsync(image.toByteData))!;
-  final width = image.width;
-  image.dispose();
-  final pixels = bytes.buffer.asUint8List();
+  final image = await boundaryImage(tester, find.byKey(_key));
   final y = _glass.center.dy.round();
-  return [
-    for (var x = 90; x < 210; x++) pixels[(y * width + x) * 4],
-  ];
+  return [for (var x = 90; x < 210; x++) image.rgbaAt(x, y).r];
 }
 
 int _sharpest(List<int> row) {

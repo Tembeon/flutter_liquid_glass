@@ -90,16 +90,18 @@ void main() {
           ),
         );
         await tester.pump();
-        final boundary =
-            key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-        final image = await boundary.toImage(pixelRatio: _dpr);
-        final bytes = (await tester.runAsync(image.toByteData))!;
-        final width = image.width;
-        image.dispose();
+        final image = await boundaryImage(
+          tester,
+          find.byKey(key),
+          pixelRatio: _dpr,
+        );
 
         List<int> pixel(double x, double y) {
-          final offset = ((y * _dpr).round() * width + (x * _dpr).round()) * 4;
-          return bytes.buffer.asUint8List(bytes.offsetInBytes + offset, 3);
+          final (:r, :g, :b, a: _) = image.rgbaAt(
+            (x * _dpr).round(),
+            (y * _dpr).round(),
+          );
+          return [r, g, b];
         }
 
         final shared = pixel(80, 100);

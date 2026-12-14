@@ -2,13 +2,14 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' show FragmentShader;
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/rendering.dart';
 import 'package:liquid_glass_renderer/src/ios27/ios27_lens.dart';
 import 'package:liquid_glass_renderer/widgets.dart';
+
+import 'shared.dart';
 
 const _key = ValueKey('page');
 const _shape = Rect.fromLTWH(40, 30, 120, 70);
@@ -119,18 +120,11 @@ Future<List<int> Function(int x, int y)> _pixels(
       child: page == null ? bent : ColoredBox(color: page, child: bent),
     ),
   );
-  final (Uint8List bytes, int width) = (await tester.runAsync(() async {
-    final boundary = tester.renderObject<RenderRepaintBoundary>(
-      find.byKey(_key),
-    );
-    final image = await boundary.toImage();
-    final bytes = await image.toByteData();
-    final width = image.width;
-    image.dispose();
-    return (bytes!.buffer.asUint8List(), width);
-  }))!;
-  return (int x, int y) =>
-      bytes.sublist((y * width + x) * 4, (y * width + x) * 4 + 4);
+  final image = await boundaryImage(tester, find.byKey(_key));
+  return (int x, int y) {
+    final (:r, :g, :b, :a) = image.rgbaAt(x, y);
+    return [r, g, b, a];
+  };
 }
 
 /// The red of a black page under [marks] as the shape shows them through
@@ -329,16 +323,8 @@ Future<(Uint8List, int)> _sharp(
       ),
     ),
   );
-  return (await tester.runAsync(() async {
-    final boundary = tester.renderObject<RenderRepaintBoundary>(
-      find.byKey(_key),
-    );
-    final image = await boundary.toImage(pixelRatio: 3);
-    final bytes = await image.toByteData();
-    final width = image.width;
-    image.dispose();
-    return (bytes!.buffer.asUint8List(), width);
-  }))!;
+  final image = await boundaryImage(tester, find.byKey(_key), pixelRatio: 3);
+  return (image.bytes, image.width);
 }
 
 class _UntransformedCanvas extends TestRecordingCanvas {

@@ -1,7 +1,6 @@
 @Tags(['composer'])
 library;
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
@@ -71,16 +70,8 @@ void main() {
           .single;
       expect(glass.debugDrewOverCopy, isTrue);
 
-      final boundary = tester.renderObject<RenderRepaintBoundary>(
-        find.byKey(_key),
-      );
-      final image = (await tester.runAsync(boundary.toImage))!;
-      final pixels = (await tester.runAsync(
-        image.toByteData,
-      ))!.buffer.asUint8List();
-      final width = image.width;
-      image.dispose();
-      int light(int x, int y) => pixels[(y * width + x) * 4 + 1];
+      final image = await boundaryImage(tester, find.byKey(_key));
+      int light(int x, int y) => image.rgbaAt(x, y).g;
 
       final floor = light(_dot.dx.round() + 45, _dot.dy.round());
       var (x, y) = (_dot.dx.round(), _dot.dy.round());
