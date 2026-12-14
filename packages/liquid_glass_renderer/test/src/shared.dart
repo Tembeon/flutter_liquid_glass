@@ -8,7 +8,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
+import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
+import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
+import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
+import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
+import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'package:material_ui/material_ui.dart';
 
 const expectFlutterGpuFallback = bool.fromEnvironment(
@@ -49,9 +55,46 @@ Future<void> expectMacOSGolden(Object? actual, String path) async {
   await expectLater(actual, matchesGoldenFile(path));
 }
 
+/// An image's pixels, row by row, four bytes each: red, green, blue, alpha.
+final class RgbaImage {
+  RgbaImage(this.bytes, {required this.width, required this.height});
+
+  final Uint8List bytes;
+  final int width;
+  final int height;
+
+  /// The channels, 0 to 255, of the pixel in column [x] of row [y].
+  ({int r, int g, int b, int a}) rgbaAt(int x, int y) {
+    final at = (y * width + x) * 4;
+    return (
+      r: bytes[at],
+      g: bytes[at + 1],
+      b: bytes[at + 2],
+      a: bytes[at + 3],
+    );
+  }
+
+  /// The luma, 0 to 255, of the pixel at [x], [y], by the weights glass
+  /// shades with.
+  double lumaAt(int x, int y) {
+    final (:r, :g, :b, a: _) = rgbaAt(x, y);
+    return lumaWeights.$1 * r + lumaWeights.$2 * g + lumaWeights.$3 * b;
+  }
+}
+
+/// The pixels of [image], which stays the caller's to dispose.
+Future<RgbaImage> rgbaImageOf(WidgetTester tester, ui.Image image) async {
+  final data = (await tester.runAsync(image.toByteData))!;
+  return RgbaImage(
+    data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+    width: image.width,
+    height: image.height,
+  );
+}
+
 /// The pixels of the repaint boundary [boundary] finds, drawn at
 /// [pixelRatio].
-Future<Uint8List> boundaryPixels(
+Future<RgbaImage> boundaryImage(
   WidgetTester tester,
   Finder boundary, {
   double pixelRatio = 1,
@@ -60,10 +103,74 @@ Future<Uint8List> boundaryPixels(
   final image = (await tester.runAsync(
     () => render.toImage(pixelRatio: pixelRatio),
   ))!;
-  final bytes = (await tester.runAsync(image.toByteData))!;
+  final pixels = await rgbaImageOf(tester, image);
   image.dispose();
-  return bytes.buffer.asUint8List();
+  return pixels;
 }
+
+/// The bytes of [boundaryImage].
+Future<Uint8List> boundaryPixels(
+  WidgetTester tester,
+  Finder boundary, {
+  double pixelRatio = 1,
+}) async =>
+    (await boundaryImage(tester, boundary, pixelRatio: pixelRatio)).bytes;
+
+/// Sizes the test's view to [physicalSize] at [pixelRatio] until the test
+/// ends.
+void useView(WidgetTester tester, Size physicalSize, {double pixelRatio = 1}) {
+  tester.view
+    ..physicalSize = physicalSize
+    ..devicePixelRatio = pixelRatio;
+  addTearDown(tester.view.reset);
+}
+
+/// The one glass layer of the scene; fails where there is none or several.
+RenderLiquidGlassLayer glassLayerOf(WidgetTester tester) {
+  final layers = tester.allRenderObjects
+      .whereType<RenderLiquidGlassLayer>()
+      .toSet();
+  expect(layers, hasLength(1), reason: 'the scene holds one glass layer');
+  return layers.single;
+}
+
+/// The [GlassFrames] of every view.
+List<GlassFrames> glassFrames() =>
+    GlassFrames.debugAllUnder(RendererBinding.instance.rootPipelineOwner);
+
+/// One 120 x 60 regular glass, a superellipse of radius 20.
+const regularGlass = RawGlassLayer(
+  settings: GlassOptics.ios27Regular(),
+  child: SizedBox(
+    width: 120,
+    height: 60,
+    child: RawGlass(
+      shape: LiquidRoundedSuperellipse(radius: 20),
+      child: SizedBox.expand(),
+    ),
+  ),
+);
+
+/// A regular glass button of [width] x [height] at [left], [top] of a
+/// [Stack], a superellipse of radius 20.
+Widget glassButton(
+  double left,
+  double top, {
+  double width = 80,
+  double height = 40,
+}) => Positioned(
+  left: left,
+  top: top,
+  width: width,
+  height: height,
+  child: const RawGlassLayer(
+    settings: GlassOptics.ios27Regular(),
+    child: RawGlass(
+      shape: LiquidRoundedSuperellipse(radius: 20),
+      child: SizedBox.expand(),
+    ),
+  ),
+);
 
 /// The largest channel difference between two frames.
 int largestDifference(List<int> a, List<int> b) {

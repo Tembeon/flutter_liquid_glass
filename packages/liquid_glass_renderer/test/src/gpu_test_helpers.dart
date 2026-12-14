@@ -18,6 +18,11 @@ Future<FlutterGpuGeometryRenderer> createGeometryRenderer() async {
   return renderer;
 }
 
+/// The timeout of a test that waits for the GPU to run its passes. A loaded
+/// host runs them late, so such a test waits on a condition this bounds,
+/// never on a clock of its own.
+const gpuWaitTimeout = Timeout(Duration(minutes: 3));
+
 /// The reach the renderer tests draw atlases with.
 const testReach = GlassReach(inward: 12, outward: 2);
 

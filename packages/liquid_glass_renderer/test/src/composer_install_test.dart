@@ -15,7 +15,6 @@ import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
-import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
@@ -23,27 +22,9 @@ import 'package:material_ui/material_ui.dart';
 
 import 'shared.dart';
 
-Widget _glass() => const RawGlassLayer(
-  settings: GlassOptics.ios27Regular(),
-  child: SizedBox(
-    width: 120,
-    height: 60,
-    child: RawGlass(
-      shape: LiquidRoundedSuperellipse(radius: 20),
-      child: SizedBox.expand(),
-    ),
-  ),
-);
-
-RenderLiquidGlassLayer _glassLayer(WidgetTester tester) =>
-    tester.allRenderObjects.whereType<RenderLiquidGlassLayer>().toSet().single;
-
-List<GlassFrames> _frames() =>
-    GlassFrames.debugAllUnder(RendererBinding.instance.rootPipelineOwner);
-
 void main() {
   for (final (name, glass) in [
-    ('a glass layer', _glass()),
+    ('a glass layer', regularGlass),
     (
       'a fake glass layer',
       const RawGlassLayer(
@@ -78,12 +59,12 @@ void main() {
         await tester.pumpWidget(
           Directionality(textDirection: TextDirection.ltr, child: glass),
         );
-        expect(_frames().single.debugPlanner, isA<DirectReads>());
+        expect(glassFrames().single.debugPlanner, isA<DirectReads>());
 
         installLiquidGlassComposer();
         tester.binding.scheduleFrame();
         await tester.pump();
-        expect(_frames().single.debugPlanner, isA<GlassComposer>());
+        expect(glassFrames().single.debugPlanner, isA<GlassComposer>());
       },
     );
   }
@@ -96,13 +77,13 @@ void main() {
       debugLiquidGlassReadsCopies = true;
       addTearDown(installLiquidGlassComposer);
       await tester.pumpWidget(
-        Directionality(
+        const Directionality(
           textDirection: TextDirection.ltr,
-          child: Opacity(opacity: 0.5, child: _glass()),
+          child: Opacity(opacity: 0.5, child: regularGlass),
         ),
       );
-      final frames = _frames().single;
-      final layer = _glassLayer(tester);
+      final frames = glassFrames().single;
+      final layer = glassLayerOf(tester);
       bool seeded() => tester.layers.whereType<OpacitySeedLayer>().any(
         (seed) => seed.seeded,
       );
@@ -132,10 +113,13 @@ void main() {
       installLiquidGlassComposer(readsCopies: false);
       installLiquidGlassComposer();
       await tester.pumpWidget(
-        Directionality(textDirection: TextDirection.ltr, child: _glass()),
+        const Directionality(
+          textDirection: TextDirection.ltr,
+          child: regularGlass,
+        ),
       );
-      expect(_frames().single.debugPlanner, isA<GlassComposer>());
-      expect(_glassLayer(tester).debugDrewOverCopy, isFalse);
+      expect(glassFrames().single.debugPlanner, isA<GlassComposer>());
+      expect(glassLayerOf(tester).debugDrewOverCopy, isFalse);
     },
     skip: skipProperGlassTests,
   );
@@ -171,7 +155,7 @@ void main() {
         (seed) => seed.seeded,
       );
       await tester.pumpWidget(scene(visibility: 1));
-      expect(_glassLayer(tester).debugDrewOverCopy, isTrue);
+      expect(glassLayerOf(tester).debugDrewOverCopy, isTrue);
       expect(seeded(), isFalse);
 
       await tester.pumpWidget(scene(visibility: 0));
@@ -187,9 +171,12 @@ void main() {
     (tester) async {
       debugLiquidGlassReadsCopies = true;
       await tester.pumpWidget(
-        Directionality(textDirection: TextDirection.ltr, child: _glass()),
+        const Directionality(
+          textDirection: TextDirection.ltr,
+          child: regularGlass,
+        ),
       );
-      final layer = _glassLayer(tester);
+      final layer = glassLayerOf(tester);
       bool slotted() => tester.layers.whereType<GlassSlotLayer>().isNotEmpty;
       expect(layer.debugDrewOverCopy, isTrue);
       expect(slotted(), isTrue);
@@ -243,13 +230,13 @@ void main() {
         ),
       ),
     );
-    expect(_frames().single.debugPlanner, isA<DirectReads>());
+    expect(glassFrames().single.debugPlanner, isA<DirectReads>());
     expect(band().serves, isFalse);
 
     installLiquidGlassComposer();
     tester.binding.scheduleFrame();
     await tester.pump();
-    expect(_frames().single.debugPlanner, isA<GlassComposer>());
+    expect(glassFrames().single.debugPlanner, isA<GlassComposer>());
     expect(band().serves, isTrue);
   }, skip: skipProperGlassTests);
 }

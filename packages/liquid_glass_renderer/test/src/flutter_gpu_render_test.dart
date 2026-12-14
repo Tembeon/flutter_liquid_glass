@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -8,11 +9,11 @@ import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 
 import 'gpu_test_helpers.dart';
+import 'shared.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  const expectFallback = bool.fromEnvironment('EXPECT_FLUTTER_GPU_FALLBACK');
   test(
     'asset renderers share immutable pipeline resources',
     () async {
@@ -29,7 +30,7 @@ void main() {
       expect(first.debugScratchBuffers, greaterThan(0));
       expect(first.debugScratchBuffers, second.debugScratchBuffers);
     },
-    skip: expectFallback,
+    skip: expectFlutterGpuFallback,
   );
 
   test(
@@ -40,26 +41,35 @@ void main() {
       // instead of writing over them.
       final before = renderer.debugScratchBuffers;
       var renders = 0;
+      late ui.Image last;
       while (renderer.debugScratchBuffers < before + 2) {
-        renderTestRectangle(renderer, centerX: 16.0 + renders % 7);
+        last = renderTestRectangle(renderer, centerX: 16.0 + renders % 7).image;
         renders++;
         expect(renders, lessThan(4000));
       }
       // Once the GPU has run them, the same amount of drawing fits in the
       // buffers there are. The first passes wait for their pipelines, so
-      // how long that takes is not known.
+      // how long that takes is not known: each round reads the last atlas
+      // back, which waits for the GPU, and the test's timeout bounds them.
+      var running = true;
+      addTearDown(() => running = false);
       var reused = false;
-      for (var round = 0; round < 100 && !reused; round++) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
+      for (var wait = 10; running && !reused; wait = math.min(wait * 2, 1000)) {
+        await last.toByteData();
+        await Future<void>.delayed(Duration(milliseconds: wait));
         final held = renderer.debugScratchBuffers;
         for (var index = 0; index < renders; index++) {
-          renderTestRectangle(renderer, centerX: 16.0 + index % 7);
+          last = renderTestRectangle(
+            renderer,
+            centerX: 16.0 + index % 7,
+          ).image;
         }
         reused = renderer.debugScratchBuffers == held;
       }
       expect(reused, isTrue);
     },
-    skip: expectFallback,
+    skip: expectFlutterGpuFallback,
+    timeout: gpuWaitTimeout,
   );
 
   test(
@@ -87,7 +97,7 @@ void main() {
       expect(larger.debugDisposed, isTrue);
       expect(smallerAgain.debugDisposed, isFalse);
     },
-    skip: expectFallback,
+    skip: expectFlutterGpuFallback,
   );
 
   test(
@@ -138,7 +148,8 @@ void main() {
         reason: 'bottom row must be wide',
       );
     },
-    skip: expectFallback,
+    skip: expectFlutterGpuFallback,
+    timeout: gpuWaitTimeout,
   );
 
   test(
@@ -159,6 +170,6 @@ void main() {
       final atlas = await AtlasTexels.read(finalImage!);
       expect(atlas.inwardAt(17, 32), greaterThan(0));
     },
-    skip: expectFallback,
+    skip: expectFlutterGpuFallback,
   );
 }

@@ -56,25 +56,6 @@ class _CapturingView extends TestFlutterView {
   }
 }
 
-Widget _button(
-  double left,
-  double top, {
-  double width = 80,
-  double height = 40,
-}) => Positioned(
-  left: left,
-  top: top,
-  width: width,
-  height: height,
-  child: const RawGlassLayer(
-    settings: GlassOptics.ios27Regular(),
-    child: RawGlass(
-      shape: LiquidRoundedSuperellipse(radius: 20),
-      child: SizedBox.expand(),
-    ),
-  ),
-);
-
 // Hard edges under every button, where any shift of a read shows.
 Widget _stripes() => Column(
   children: [
@@ -187,10 +168,10 @@ void main() {
     await expectSame(
       tester,
       [
-        _button(20, 20),
-        _button(120, 20),
-        _button(20, 80),
-        _button(120, 80),
+        glassButton(20, 20),
+        glassButton(120, 20),
+        glassButton(20, 80),
+        glassButton(120, 80),
       ],
       layersOn: 1,
       layersOff: 4,
@@ -285,7 +266,7 @@ void main() {
     await expectSame(
       tester,
       [
-        _button(20, 20),
+        glassButton(20, 20),
         const Positioned(
           left: 120,
           top: 20,
@@ -293,7 +274,7 @@ void main() {
           height: 40,
           child: ColoredBox(color: Color(0xFFFF0000)),
         ),
-        _button(120, 20),
+        glassButton(120, 20),
       ],
       layersOn: 2,
       layersOff: 2,
@@ -306,7 +287,7 @@ void main() {
     await expectSame(
       tester,
       [
-        _button(20, 20),
+        glassButton(20, 20),
         const Positioned(
           left: 106,
           top: 30,
@@ -316,7 +297,7 @@ void main() {
             child: ColoredBox(color: Color(0xFFFF0000)),
           ),
         ),
-        _button(120, 20),
+        glassButton(120, 20),
       ],
       layersOn: 1,
       layersOff: 2,
@@ -339,8 +320,8 @@ void main() {
     await expectSame(
       tester,
       [
-        card(10, [_button(10, 20), _button(110, 20)]),
-        card(110, [_button(10, 20), _button(110, 20)]),
+        card(10, [glassButton(10, 20), glassButton(110, 20)]),
+        card(110, [glassButton(10, 20), glassButton(110, 20)]),
       ],
       layersOn: 2,
       layersOff: 4,
@@ -353,8 +334,8 @@ void main() {
     await expectSame(
       tester,
       [
-        _button(20, 20),
-        _button(120, 20),
+        glassButton(20, 20),
+        glassButton(120, 20),
         const Positioned(
           left: 20,
           top: 80,
@@ -380,7 +361,7 @@ void main() {
   testWidgets('glass that overlaps stays apart', (tester) async {
     await expectSame(
       tester,
-      [_button(20, 20), _button(60, 30)],
+      [glassButton(20, 20), glassButton(60, 30)],
       layersOn: 2,
       layersOff: 2,
     );
@@ -399,7 +380,7 @@ void main() {
               Transform.translate(offset: Offset(0, value), child: child),
           child: SizedBox.fromSize(
             size: _viewSize,
-            child: Stack(children: [_button(20, 20), _button(120, 20)]),
+            child: Stack(children: [glassButton(20, 20), glassButton(120, 20)]),
           ),
         ),
       ]),
