@@ -1,6 +1,12 @@
 # What each conformance entry costs a frame on the liquid renderer, the
 # worst frame of each phase: passes reads filters pictures layers.
 # Rewrite with UPDATE_COST=1 when a change in cost is meant.
+GlassActivityIndicator pressed 0 0 0 0 0
+GlassActivityIndicator rest 0 0 0 0 0
+GlassBadge pressed 0 0 0 0 0
+GlassBadge rest 0 0 0 0 0
+GlassBadge.text pressed 0 0 0 0 0
+GlassBadge.text rest 0 0 0 0 0
 GlassBarItem.menu rest 3 1 3 2 1
 GlassBarItem.menu shown 3 1 3 2 2
 GlassButton pressed 3 1 3 2 1
@@ -9,6 +15,8 @@ GlassButton.gray pressed 0 0 0 0 0
 GlassButton.gray rest 0 0 0 0 0
 GlassButton.prominent pressed 3 1 1 2 1
 GlassButton.prominent rest 3 1 1 2 1
+GlassCloseIcon pressed 0 0 0 0 0
+GlassCloseIcon rest 0 0 0 0 0
 GlassCompactDatePicker rest 0 0 0 0 0
 GlassCompactDatePicker shown 3 1 3 2 1
 GlassContainer empty 0 0 0 0 0
@@ -42,10 +50,14 @@ GlassPicker pressed 0 0 0 0 0
 GlassPicker rest 0 0 0 0 0
 GlassPopUpButton rest 3 1 3 2 1
 GlassPopUpButton shown 3 1 3 2 1
+GlassProgressView pressed 0 0 0 0 0
+GlassProgressView rest 0 0 0 0 0
 GlassSearchField pressed 3 1 3 2 1
 GlassSearchField rest 3 1 3 2 1
 GlassSearchField.clear pressed 3 1 0 0 1
 GlassSearchField.clear rest 3 1 1 2 1
+GlassSearchIcon pressed 0 0 0 0 0
+GlassSearchIcon rest 0 0 0 0 0
 GlassSectionIndex pressed 0 0 0 0 0
 GlassSectionIndex rest 0 0 0 0 0
 GlassSegmentedControl pressed 1 1 1 0 6
@@ -92,6 +104,8 @@ GlassTextView pressed 0 0 0 0 0
 GlassTextView rest 0 0 0 0 0
 GlassTimePicker pressed 0 0 0 0 0
 GlassTimePicker rest 0 0 0 0 0
+GlassToast pressed 0 0 0 0 0
+GlassToast rest 3 1 3 2 1
 GlassToolbar pressed 3 1 3 2 1
 GlassToolbar rest 3 1 1 2 1
 RawGlassButton pressed 3 1 3 2 1
@@ -126,6 +140,8 @@ reference.good.contextMenu rest 0 0 0 0 0
 reference.good.contextMenu shown 0 0 0 0 0
 reference.good.dialog rest 0 0 0 0 0
 reference.good.dialog shown 0 0 0 0 0
+reference.good.display pressed 0 0 0 0 0
+reference.good.display rest 0 0 0 0 0
 reference.good.grid pressed 0 0 0 0 0
 reference.good.grid rest 0 0 0 0 0
 reference.good.slider pressed 0 0 0 0 0
