@@ -148,6 +148,14 @@ void main() {
     );
   });
 
+  test('GlassSheetDetent resolves medium to 0.56 of the maximum, large to '
+      'the whole maximum, and a height clamped to it', () {
+    expect(GlassSheetDetent.medium.resolve(778), closeTo(435.68, 0.01));
+    expect(GlassSheetDetent.large.resolve(778), 778);
+    expect(const GlassSheetDetent.height(200).resolve(778), 200);
+    expect(const GlassSheetDetent.height(900).resolve(778), 778);
+  });
+
   group('before its first layout', () {
     test('an opened sheet is opening, an unopened one hidden', () {
       final motion = SheetMotion.presented();

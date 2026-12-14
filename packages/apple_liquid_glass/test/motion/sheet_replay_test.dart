@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/src/motions/sheet_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fixtures.dart';
+import 'support/onset.dart';
 
 const _sim = 'test/fixtures/ios27/sheet';
 const _device = 'test/fixtures/ios27-device/sheet';
@@ -213,7 +214,6 @@ double _max(GlassSheetDetent d) => d.resolve(_h - _top - _bottom) + _bottom;
   final dims = <double>[];
   scoring = false;
   final errors = run(starts, double.infinity, dims);
-  double rms(List<double> e) => e.isEmpty ? 0 : math.sqrt(sq(e) / e.length);
   return (
     rms: rms(errors),
     max: errors.fold(0, (a, b) => math.max(a, b.abs())),
@@ -233,98 +233,54 @@ extension on SheetMotion {
 }
 
 void main() {
-  group('GlassSheetDetent', () {
-    test('medium is 0.56 of the maximum, large the whole maximum', () {
-      expect(GlassSheetDetent.medium.resolve(778), closeTo(435.68, 0.01));
-      expect(GlassSheetDetent.large.resolve(778), 778);
-      expect(const GlassSheetDetent.height(200).resolve(778), 200);
-      expect(const GlassSheetDetent.height(900).resolve(778), 778);
-    });
-  });
+  for (final (source, dir) in [
+    ('iOS 27 simulator', _sim),
+    ('iPhone 16 Pro (iOS 27.0.1, 120 Hz)', _device),
+  ]) {
+    group('sheet replay, $source', () {
+      test('medium and large: present, large, medium, dismiss', () {
+        final r = _replay('sheet-ml.jsonl', dir, const [
+          GlassSheetDetent.medium,
+          GlassSheetDetent.large,
+        ]);
+        expect(r.rms, lessThan(2.5));
+        expect(r.present, lessThan(0.2));
+        expect(r.radius, lessThan(0.25));
+        expect(r.dim, lessThan(0.01));
+      });
 
-  group('sheet replay, iOS 27 simulator', () {
-    test('medium and large: present, large, medium, dismiss', () {
-      final r = _replay('sheet-ml.jsonl', _sim, const [
-        GlassSheetDetent.medium,
-        GlassSheetDetent.large,
-      ]);
-      expect(r.rms, lessThan(2.5));
-      expect(r.present, lessThan(0.2));
-      expect(r.radius, lessThan(0.25));
-      expect(r.dim, lessThan(0.01));
-    });
+      test('small, medium and large: docking follows the departing '
+          'detent', () {
+        final r = _replay('sheet-sml.jsonl', dir, const [
+          GlassSheetDetent.height(200),
+          GlassSheetDetent.medium,
+          GlassSheetDetent.large,
+        ], initial: 1);
+        expect(r.rms, lessThan(2.5));
+        expect(r.present, lessThan(0.2));
+        expect(r.radius, lessThan(0.25));
+      });
 
-    test('small, medium and large: docking follows the departing detent', () {
-      final r = _replay('sheet-sml.jsonl', _sim, const [
-        GlassSheetDetent.height(200),
-        GlassSheetDetent.medium,
-        GlassSheetDetent.large,
-      ], initial: 1);
-      expect(r.rms, lessThan(2.5));
-      expect(r.present, lessThan(0.2));
-      expect(r.radius, lessThan(0.25));
-    });
+      test('an undimmed medium detent dims only toward large', () {
+        final r = _replay('sheet-undim.jsonl', dir, const [
+          GlassSheetDetent.medium,
+          GlassSheetDetent.large,
+        ], undimmed: 0);
+        expect(r.rms, lessThan(2.5));
+        expect(r.present, lessThan(0.2));
+        expect(r.radius, lessThan(0.25));
+        expect(r.dim, lessThan(0.01));
+      });
 
-    test('an undimmed medium detent dims only toward large', () {
-      final r = _replay('sheet-undim.jsonl', _sim, const [
-        GlassSheetDetent.medium,
-        GlassSheetDetent.large,
-      ], undimmed: 0);
-      expect(r.rms, lessThan(2.5));
-      expect(r.present, lessThan(0.2));
-      expect(r.radius, lessThan(0.25));
-      expect(r.dim, lessThan(0.01));
+      // No detent change moves a sheet docked from the start, so its clip's
+      // radius is never compared.
+      test('large only: docked from the start', () {
+        final r = _replay('sheet-l.jsonl', dir, const [
+          GlassSheetDetent.large,
+        ]);
+        expect(r.rms, lessThan(2.5));
+        expect(r.present, lessThan(0.2));
+      });
     });
-
-    test('large only: docked from the start', () {
-      final r = _replay('sheet-l.jsonl', _sim, const [GlassSheetDetent.large]);
-      expect(r.rms, lessThan(2.5));
-      expect(r.present, lessThan(0.2));
-      expect(r.radius, lessThan(0.25));
-    });
-  });
-
-  group('sheet replay, iPhone 16 Pro (iOS 27.0.1, 120 Hz)', () {
-    test('medium and large: present, large, medium, dismiss', () {
-      final r = _replay('sheet-ml.jsonl', _device, const [
-        GlassSheetDetent.medium,
-        GlassSheetDetent.large,
-      ]);
-      expect(r.rms, lessThan(2.5));
-      expect(r.present, lessThan(0.2));
-      expect(r.radius, lessThan(0.25));
-      expect(r.dim, lessThan(0.01));
-    });
-
-    test('small, medium and large', () {
-      final r = _replay('sheet-sml.jsonl', _device, const [
-        GlassSheetDetent.height(200),
-        GlassSheetDetent.medium,
-        GlassSheetDetent.large,
-      ], initial: 1);
-      expect(r.rms, lessThan(2.5));
-      expect(r.present, lessThan(0.2));
-      expect(r.radius, lessThan(0.25));
-    });
-
-    test('an undimmed medium detent', () {
-      final r = _replay('sheet-undim.jsonl', _device, const [
-        GlassSheetDetent.medium,
-        GlassSheetDetent.large,
-      ], undimmed: 0);
-      expect(r.rms, lessThan(2.5));
-      expect(r.present, lessThan(0.2));
-      expect(r.radius, lessThan(0.25));
-      expect(r.dim, lessThan(0.01));
-    });
-
-    test('large only', () {
-      final r = _replay('sheet-l.jsonl', _device, const [
-        GlassSheetDetent.large,
-      ]);
-      expect(r.rms, lessThan(2.5));
-      expect(r.present, lessThan(0.2));
-      expect(r.radius, lessThan(0.25));
-    });
-  });
+  }
 }
