@@ -6,7 +6,6 @@ library;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
-import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_test/liquid_glass_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,7 +33,6 @@ void main() {
 
     testWidgets('names a layer type nobody registered', (tester) async {
       useView(tester, const Size(400, 800));
-      const settings = GlassOptics.ios27Regular();
       await tester.pumpWidget(
         Directionality(
           textDirection: TextDirection.ltr,
@@ -43,7 +41,7 @@ void main() {
             child: Stack(
               children: [
                 const Positioned.fill(child: _Foreign()),
-                chromeButton(8, 100, settings),
+                chromeButton(8, 100),
               ],
             ),
           ),

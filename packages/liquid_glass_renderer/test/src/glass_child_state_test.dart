@@ -118,10 +118,7 @@ void main() {
   for (final (name, child) in [
     (
       'a glass child',
-      const RawGlass(
-        shape: LiquidRoundedSuperellipse(radius: 20),
-        child: SizedBox(width: 120, height: 44, child: _Probe()),
-      ),
+      const RawGlass(shape: shape, child: probeChild),
     ),
     ('a plain child', const _Probe()),
   ]) {

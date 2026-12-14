@@ -280,7 +280,6 @@ Future<OneSigmaFrame> drawOneSigma(
   );
 }
 
-// Inside a stadium of [size] at [origin] by [inset] logical pixels.
 bool _inside(Offset p, Offset origin, Size size, double inset) {
   final r = size.height / 2 - inset;
   if (r <= 0) return false;

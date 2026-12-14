@@ -20,11 +20,6 @@ Future<FlutterGpuGeometryRenderer> createGeometryRenderer() async {
   return renderer;
 }
 
-/// The timeout of a test that waits for the GPU to run its passes. A loaded
-/// host runs them late, so such a test waits on a condition this bounds,
-/// never on a clock of its own.
-const gpuWaitTimeout = Timeout(Duration(minutes: 3));
-
 /// The exact distance from [point] to the edge of a [size] box centred on
 /// the origin with corners of [radius], negative inside: shape_sdf.glsl's
 /// `sdfRRect`, the radius clamped to half the shorter side as it clamps it.

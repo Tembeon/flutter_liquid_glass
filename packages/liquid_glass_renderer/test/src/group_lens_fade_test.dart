@@ -71,12 +71,6 @@ Widget _group({double? newcomer}) => Directionality(
   ),
 );
 
-Future<RgbaImage> _render(WidgetTester tester, Widget scene) async {
-  await tester.pumpWidget(scene);
-  await tester.pump();
-  return viewImage(tester);
-}
-
 // The mean over the first shape's box of the largest channel difference.
 double _firstShapeDiff(RgbaImage a, RgbaImage b) {
   var sum = 0;
@@ -99,13 +93,10 @@ double _firstShapeDiff(RgbaImage a, RgbaImage b) {
 void main() {
   testWidgets('a smaller shape that barely shows leaves the lens of its '
       'blend group as it was', (tester) async {
-    tester.view
-      ..devicePixelRatio = _dpr
-      ..physicalSize = _scene * _dpr;
-    addTearDown(tester.view.reset);
-    final alone = await _render(tester, _group());
-    final barely = await _render(tester, _group(newcomer: 0.01));
-    final shown = await _render(tester, _group(newcomer: 1));
+    useView(tester, _scene * _dpr, pixelRatio: _dpr);
+    final alone = await pumpViewImage(tester, _group());
+    final barely = await pumpViewImage(tester, _group(newcomer: 0.01));
+    final shown = await pumpViewImage(tester, _group(newcomer: 1));
     // Fully shown, the smaller shape sizes the lens of the whole group: the
     // first shape, far from it, bends the stripes less.
     expect(_firstShapeDiff(alone, shown), greaterThan(3));
@@ -115,14 +106,11 @@ void main() {
 
   testWidgets('the lens settles on the smallest shape once the shapes show '
       'alike', (tester) async {
-    tester.view
-      ..devicePixelRatio = _dpr
-      ..physicalSize = _scene * _dpr;
-    addTearDown(tester.view.reset);
-    await _render(tester, _group(newcomer: 0.5));
-    final settled = await _render(tester, _group(newcomer: 1));
+    useView(tester, _scene * _dpr, pixelRatio: _dpr);
+    await pumpViewImage(tester, _group(newcomer: 0.5));
+    final settled = await pumpViewImage(tester, _group(newcomer: 1));
     await tester.pumpWidget(const SizedBox());
-    final fresh = await _render(tester, _group(newcomer: 1));
+    final fresh = await pumpViewImage(tester, _group(newcomer: 1));
     expect(_firstShapeDiff(settled, fresh), lessThan(0.05));
   }, skip: skipProperGlassTests);
 }

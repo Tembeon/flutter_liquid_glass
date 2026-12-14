@@ -346,22 +346,21 @@ void main() {
         await tester.pump();
         await tester.pump();
 
-        RenderLiquidGlassLayer renderObject() => glassLayerOf(tester);
         // The looks the live draw reads.
         Object read() =>
-            switch (renderObject().debugBackdropDraw.geometry.source) {
+            switch (glassLayerOf(tester).debugBackdropDraw.geometry.source) {
               AtlasGeometry(:final lease) => lease.looks,
               ComputedGeometry() => const <Object>[],
             };
 
-        expect(renderObject().debugLookImages, isEmpty);
+        expect(glassLayerOf(tester).debugLookImages, isEmpty);
 
         secondLook.value = tinted;
         await tester.pump();
         await tester.pump();
 
-        final tint = renderObject().debugLookImages.single;
-        final atlas = renderObject().debugPageImage!;
+        final tint = glassLayerOf(tester).debugLookImages.single;
+        final atlas = glassLayerOf(tester).debugPageImage!;
         expect((tint.width, tint.height), (atlas.width, atlas.height));
         expect(read(), [same(tint)]);
 
@@ -369,7 +368,7 @@ void main() {
         await tester.pump();
         await tester.pump();
 
-        expect(renderObject().debugLookImages, hasLength(3));
+        expect(glassLayerOf(tester).debugLookImages, hasLength(3));
         expect(read(), hasLength(3));
 
         secondLook.value = null;

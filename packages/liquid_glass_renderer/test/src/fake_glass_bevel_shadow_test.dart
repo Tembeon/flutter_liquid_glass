@@ -4,6 +4,7 @@ import 'package:liquid_glass_renderer/src/ios27/ios27_looks.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
+import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -62,7 +63,10 @@ Future<({double top, double bottom, double side, double middle})> _innerShadow(
     await tester.pump(const Duration(milliseconds: 16));
   }
   final image = await boundaryImage(tester, find.byKey(key));
-  double luma(double x, double y) => image.lumaAt(x.round(), y.round());
+  double luma(double x, double y) {
+    final (:r, :g, :b, a: _) = image.rgbaAt(x.round(), y.round());
+    return lumaWeights.$1 * r + lumaWeights.$2 * g + lumaWeights.$3 * b;
+  }
 
   final x = _origin.dx + size.width / 2;
   final middle = _origin.dy + size.height / 2;

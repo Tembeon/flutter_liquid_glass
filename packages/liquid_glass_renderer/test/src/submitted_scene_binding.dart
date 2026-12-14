@@ -66,6 +66,10 @@ mixin SubmittedSceneCapture on RendererBinding {
     return capturedPixels(tester);
   }
 
+  /// The bytes of [nextFramePixels].
+  Future<Uint8List> nextFrameBytes(WidgetTester tester) async =>
+      (await nextFramePixels(tester)).bytes;
+
   @override
   ui.SceneBuilder createSceneBuilder() {
     backdropIds.clear();

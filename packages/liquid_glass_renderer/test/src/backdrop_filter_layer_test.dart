@@ -12,7 +12,6 @@ import 'package:liquid_glass_renderer/src/composer/composer_install.dart';
 import 'package:liquid_glass_renderer/src/composer/filter_plan_site.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
-import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
@@ -34,7 +33,6 @@ final _filter = ui.ImageFilter.compose(
   inner: ui.ImageFilter.blur(sigmaX: 3, sigmaY: 3),
 );
 
-// A band with a filter layer of its own, a light wash over what it filters.
 final _washBand = HostedBand(
   LiquidGlassFilterEffect.image(_filter, reach: 3),
   repaintBoundary: true,
@@ -185,13 +183,12 @@ void main() {
     (tester) async {
       debugLiquidGlassReadsCopies = true;
       useView(tester, const Size(260, 200));
-      RenderLiquidGlassLayer glass() => glassLayerOf(tester);
 
       await tester.pumpWidget(_scene(glass: true, glassTop: 140, shift: 0.3));
       final drawn = GlassWork.images;
       await tester.pumpWidget(_scene(glass: true, glassTop: 140));
       expect(_band(tester).serves, isTrue);
-      expect(glass().debugDrewOverCopy, isTrue);
+      expect(glassLayerOf(tester).debugDrewOverCopy, isTrue);
       expect(GlassWork.images, drawn + 1);
     },
     skip: skipProperGlassTests,
@@ -206,18 +203,17 @@ void main() {
       copyIntoImages();
       debugLiquidGlassReadsCopies = true;
       useView(tester, const Size(260, 200));
-      RenderLiquidGlassLayer glass() => glassLayerOf(tester);
 
       await tester.pumpWidget(_scene(glass: true, glassTop: 30, shift: 0.3));
       var drawn = GlassWork.images;
       await tester.pumpWidget(_scene(glass: true, glassTop: 30));
       expect(_band(tester).serves, isTrue);
-      expect(glass().debugDrewOverCopy, isTrue);
+      expect(glassLayerOf(tester).debugDrewOverCopy, isTrue);
       expect(GlassWork.images, drawn + 2);
       drawn = GlassWork.images;
-      glass().markNeedsPaint();
+      glassLayerOf(tester).markNeedsPaint();
       await tester.pump();
-      expect(glass().debugDrewOverCopy, isTrue);
+      expect(glassLayerOf(tester).debugDrewOverCopy, isTrue);
       expect(GlassWork.images, drawn);
     },
     skip: skipProperGlassTests,
@@ -230,11 +226,10 @@ void main() {
     (tester) async {
       debugLiquidGlassReadsCopies = true;
       useView(tester, const Size(260, 200));
-      RenderLiquidGlassLayer glass() => glassLayerOf(tester);
 
       await tester.pumpWidget(_scene(glass: true));
       expect(_band(tester).serves, isTrue);
-      expect(glass().debugDrewOverCopy, isTrue);
+      expect(glassLayerOf(tester).debugDrewOverCopy, isTrue);
       expect(
         tester.layers.whereType<BackdropFilterLayer>().where(
           (layer) => layer is! OpacitySeedLayer || layer.seeded,
@@ -244,7 +239,7 @@ void main() {
 
       await tester.pumpWidget(_scene(glass: true, texture: true));
       expect(_band(tester).serves, isFalse);
-      expect(glass().debugDrewOverCopy, isFalse);
+      expect(glassLayerOf(tester).debugDrewOverCopy, isFalse);
     },
     skip: skipProperGlassTests,
   );

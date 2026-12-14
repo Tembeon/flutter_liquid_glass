@@ -11,6 +11,11 @@ import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 import 'gpu_test_helpers.dart';
 import 'shared.dart';
 
+/// The timeout of a test that waits for the GPU to run its passes. A loaded
+/// host runs them late, so such a test waits on a condition this bounds,
+/// never on a clock of its own.
+const _gpuWaitTimeout = Timeout(Duration(minutes: 3));
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -69,7 +74,7 @@ void main() {
       expect(reused, isTrue);
     },
     skip: expectFlutterGpuFallback,
-    timeout: gpuWaitTimeout,
+    timeout: _gpuWaitTimeout,
   );
 
   test(
@@ -149,7 +154,7 @@ void main() {
       );
     },
     skip: expectFlutterGpuFallback,
-    timeout: gpuWaitTimeout,
+    timeout: _gpuWaitTimeout,
   );
 
   test(

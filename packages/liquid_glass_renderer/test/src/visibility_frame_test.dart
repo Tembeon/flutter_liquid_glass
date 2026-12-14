@@ -34,10 +34,7 @@ void runVisibilityFrameTests(TestWidgetsFlutterBinding testBinding) {
           // Until their programs load, copies blur without levels
           // or fill; the frames compared here have to draw alike.
           await tester.runAsync(precacheLiquidGlass);
-          tester.view
-            ..physicalSize = const Size(240, 160)
-            ..devicePixelRatio = 1;
-          addTearDown(tester.view.reset);
+          useView(tester, const Size(240, 160));
           final progress = ValueNotifier<double>(1);
           addTearDown(progress.dispose);
 
@@ -107,19 +104,16 @@ void runVisibilityFrameTests(TestWidgetsFlutterBinding testBinding) {
             ),
           );
 
-          Future<Uint8List> capture() async =>
-              (await binding.nextFramePixels(tester)).bytes;
-
           await tester.pumpWidget(buildScene(fresh: false));
           await tester.pumpAndSettle();
-          final before = await capture();
+          final before = await binding.nextFrameBytes(tester);
           final layer = glassLayerOf(tester);
           final renderer = layer.gpuGeometryRenderer;
           final renderCount = renderer.debugRenderCount;
           // Verify retained resource identity, not just submission counts.
           final page = layer.debugPageImage;
           progress.value = 0.4;
-          final animated = await capture();
+          final animated = await binding.nextFrameBytes(tester);
           expect(animated, isNot(orderedEquals(before)));
           expect(
             renderer.debugRenderCount,
@@ -132,12 +126,12 @@ void runVisibilityFrameTests(TestWidgetsFlutterBinding testBinding) {
           Uint8List? hidden;
           if (change.keepsAtlas) {
             progress.value = 0;
-            hidden = await capture();
+            hidden = await binding.nextFrameBytes(tester);
             expect(layer.debugBackdropFilterLayer, isNull);
             expect(renderer.debugRenderCount, renderCount);
             expect(layer.debugPageImage, same(page));
             progress.value = 1;
-            final restored = await capture();
+            final restored = await binding.nextFrameBytes(tester);
             expect(
               largestDifference(restored, before),
               lessThanOrEqualTo(heldImageDrift),
@@ -147,13 +141,16 @@ void runVisibilityFrameTests(TestWidgetsFlutterBinding testBinding) {
             // once, but the nonzero animation above must stay uniform-only.
             expect(renderer.debugRenderCount, renderCount + 1);
             progress.value = 0.4;
-            expect(await capture(), orderedEquals(animated));
+            expect(
+              await binding.nextFrameBytes(tester),
+              orderedEquals(animated),
+            );
             expect(renderer.debugRenderCount, renderCount + 1);
           }
 
           await tester.pumpWidget(buildScene(fresh: true));
           await tester.pumpAndSettle();
-          final reference = await capture();
+          final reference = await binding.nextFrameBytes(tester);
           expect(
             largestDifference(animated, reference),
             lessThanOrEqualTo(heldImageDrift),
@@ -168,7 +165,7 @@ void runVisibilityFrameTests(TestWidgetsFlutterBinding testBinding) {
             );
             expect(
               hidden,
-              orderedEquals(await capture()),
+              orderedEquals(await binding.nextFrameBytes(tester)),
               reason: 'Hidden glass must leave the backdrop untouched.',
             );
           }

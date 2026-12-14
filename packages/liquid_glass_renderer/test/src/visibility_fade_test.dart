@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/ios27/ios27_looks.dart';
@@ -76,10 +74,7 @@ void runVisibilityFadeTests(TestWidgetsFlutterBinding testBinding) {
             // Until their programs load, copies blur without levels
             // or fill; the frames compared here have to draw alike.
             await tester.runAsync(precacheLiquidGlass);
-            tester.view
-              ..physicalSize = Size(_width.toDouble(), _height.toDouble())
-              ..devicePixelRatio = 1;
-            addTearDown(tester.view.reset);
+            useView(tester, Size(_width.toDouble(), _height.toDouble()));
             final visibility = ValueNotifier<double>(1);
             addTearDown(visibility.dispose);
 
@@ -113,19 +108,16 @@ void runVisibilityFadeTests(TestWidgetsFlutterBinding testBinding) {
               ),
             );
 
-            Future<Uint8List> capture() async =>
-                (await binding.nextFramePixels(tester)).bytes;
-
             await tester.pumpWidget(scene(glass: false));
             await tester.pumpAndSettle();
-            final expected = await capture();
+            final expected = await binding.nextFrameBytes(tester);
 
             await tester.pumpWidget(scene());
             await tester.pumpAndSettle();
             Future<double> deviationAt(double value) async {
               visibility.value = value;
               await tester.pump();
-              final frame = await capture();
+              final frame = await binding.nextFrameBytes(tester);
               var sum = 0;
               for (var i = 0; i < frame.length; i += 4) {
                 for (var channel = 0; channel < 3; channel++) {
@@ -150,7 +142,10 @@ void runVisibilityFadeTests(TestWidgetsFlutterBinding testBinding) {
                   'backdrop, or it pops when it reaches zero.',
             );
             visibility.value = 0;
-            expect(await capture(), orderedEquals(expected));
+            expect(
+              await binding.nextFrameBytes(tester),
+              orderedEquals(expected),
+            );
           },
           skip: skipProperGlassTests,
         );

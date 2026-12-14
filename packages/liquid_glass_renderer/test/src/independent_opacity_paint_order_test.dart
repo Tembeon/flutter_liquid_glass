@@ -106,7 +106,7 @@ void runIndependentOpacityPaintOrderTests(SubmittedSceneCapture binding) {
           }
           Future<Uint8List> capture(double opacity) async {
             alpha.value = opacity;
-            return (await binding.nextFramePixels(tester)).bytes;
+            return binding.nextFrameBytes(tester);
           }
 
           final full = await capture(1);

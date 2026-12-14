@@ -48,7 +48,7 @@ void runAppearanceOutputSplitTests(TestWidgetsFlutterBinding binding) {
           // compared here reads the scene.
           debugGlassPolicy = const PlanPolicy(imagePasses: 10000000);
           useView(tester, const Size(240, 180));
-          var appearances = const [
+          const initialLooks = [
             GlassAppearance(
               colorModel: GlassColorModel.direct(
                 brightness: Brightness.light,
@@ -68,6 +68,7 @@ void runAppearanceOutputSplitTests(TestWidgetsFlutterBinding binding) {
               tint: Color(0x7040CC70),
             ),
           ];
+          var appearances = initialLooks;
           var translation = 0.0;
           var relativeMotion = 0.0;
           var reverse = false;
@@ -134,10 +135,6 @@ void runAppearanceOutputSplitTests(TestWidgetsFlutterBinding binding) {
               if (geometry.geometry != null) geometry.geometry!.revision,
           ];
 
-          Future<Uint8List> capture() async =>
-              (await sceneCapture.nextFramePixels(tester)).bytes;
-
-          // What the final shader reads of the geometry buffer.
           Future<Uint8List> atlasBytes() async {
             final image = layer.debugPageImage!;
             final atlas = (await tester.runAsync(
@@ -153,7 +150,6 @@ void runAppearanceOutputSplitTests(TestWidgetsFlutterBinding binding) {
             ]).buffer.asUint8List();
           }
 
-          // What the final shader reads of the looks beside the atlas.
           Future<Uint8List?> lookBytes() async {
             if (!layer.debugUsesShapeAppearances) return null;
             final atlas = (await tester.runAsync(
@@ -194,10 +190,9 @@ void runAppearanceOutputSplitTests(TestWidgetsFlutterBinding binding) {
             change();
             update.value++;
             if (!retained) layer.markNeedsPaint();
-            final scene = await capture();
+            final scene = await sceneCapture.nextFrameBytes(tester);
             final count =
                 FlutterGpuGeometryRenderer.debugDeferredPassCount - passes;
-            // The atlas pass writes the looks beside the geometry.
             final redrawn = geometryChanged || (!uniform && appearanceChanged);
             expect(count, redrawn ? 1 : 0, reason: name);
             if (retained && !geometryChanged) {
@@ -231,11 +226,10 @@ void runAppearanceOutputSplitTests(TestWidgetsFlutterBinding binding) {
             }
             final atlas = await atlasBytes();
             final looks = await lookBytes();
-            // Force the exact same inputs through a full encode.
             layer
               ..needsGeometryUpdate = true
               ..markNeedsPaint();
-            final reference = await capture();
+            final reference = await sceneCapture.nextFrameBytes(tester);
             // An atlas kept for glass that now looks alike still holds the ring
             // tiles its looks needed, where a full encode reads deep constants.
             if (redrawn) {
@@ -383,34 +377,13 @@ void runAppearanceOutputSplitTests(TestWidgetsFlutterBinding binding) {
           } else {
             for (final general in [false, true]) {
               for (final simultaneous in [false, true]) {
-                // Reset to an integral raster phase before each independent
-                // case.
                 translation = 0;
-                appearances = const [
-                  GlassAppearance(
-                    colorModel: GlassColorModel.direct(
-                      brightness: Brightness.light,
-                    ),
-                    tint: Color(0x303080FF),
-                  ),
-                  GlassAppearance(
-                    colorModel: GlassColorModel.direct(
-                      brightness: Brightness.light,
-                    ),
-                    tint: Color(0xC0FF8030),
-                  ),
-                  GlassAppearance(
-                    colorModel: GlassColorModel.direct(
-                      brightness: Brightness.light,
-                    ),
-                    tint: Color(0x7040CC70),
-                  ),
-                ];
+                appearances = initialLooks;
                 update.value++;
                 layer
                   ..needsGeometryUpdate = true
                   ..markNeedsPaint();
-                await capture();
+                await sceneCapture.nextFrameBytes(tester);
                 final bounds = layer.debugBufferBounds;
                 final cpuRevisions = revisions();
                 final paints = layer.debugPaintCount;
@@ -425,7 +398,7 @@ void runAppearanceOutputSplitTests(TestWidgetsFlutterBinding binding) {
                       FlutterGpuGeometryRenderer.debugDeferredPassCount;
                   update.value++;
                   if (!retained) layer.markNeedsPaint();
-                  await capture();
+                  await sceneCapture.nextFrameBytes(tester);
                   expect(
                     FlutterGpuGeometryRenderer.debugDeferredPassCount,
                     passes,
@@ -450,7 +423,7 @@ void runAppearanceOutputSplitTests(TestWidgetsFlutterBinding binding) {
                     FlutterGpuGeometryRenderer.debugDeferredPassCount;
                 update.value++;
                 if (!retained) layer.markNeedsPaint();
-                final scene = await capture();
+                final scene = await sceneCapture.nextFrameBytes(tester);
                 expect(
                   FlutterGpuGeometryRenderer.debugDeferredPassCount - passes,
                   1,
@@ -461,7 +434,7 @@ void runAppearanceOutputSplitTests(TestWidgetsFlutterBinding binding) {
                 layer
                   ..needsGeometryUpdate = true
                   ..markNeedsPaint();
-                final reference = await capture();
+                final reference = await sceneCapture.nextFrameBytes(tester);
                 expect(
                   scene,
                   reference,

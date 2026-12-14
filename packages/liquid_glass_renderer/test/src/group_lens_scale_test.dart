@@ -98,12 +98,6 @@ Widget _scene(
   );
 }
 
-Future<RgbaImage> _render(WidgetTester tester, Widget scene) async {
-  await tester.pumpWidget(scene);
-  await tester.pump();
-  return viewImage(tester);
-}
-
 // The most any channel of a pixel in [box] differs between [a] and [b].
 int _mostDiff(RgbaImage a, RgbaImage b, Rect box) {
   var most = 0;
@@ -129,13 +123,10 @@ const _fourth = Rect.fromLTWH(134, 72, 48, 48);
 void main() {
   testWidgets('a shape of a blend group that scales its body moves no glass '
       'far from it', (tester) async {
-    tester.view
-      ..devicePixelRatio = _dpr
-      ..physicalSize = _size * _dpr;
-    addTearDown(tester.view.reset);
-    final resting = await _render(tester, _scene(1));
+    useView(tester, _size * _dpr, pixelRatio: _dpr);
+    final resting = await pumpViewImage(tester, _scene(1));
     for (final scale in [0.945, 0.5, 1.2]) {
-      final scaled = await _render(tester, _scene(scale));
+      final scaled = await pumpViewImage(tester, _scene(scale));
       expect(_mostDiff(resting, scaled, _fourth), greaterThan(0));
       expect(_mostDiff(resting, scaled, _first), 0, reason: 'scale $scale');
     }
@@ -143,17 +134,14 @@ void main() {
 
   testWidgets('a shape of a blend group that grows into place or leaves '
       'moves no glass far from it', (tester) async {
-    tester.view
-      ..devicePixelRatio = _dpr
-      ..physicalSize = _size * _dpr;
-    addTearDown(tester.view.reset);
-    final resting = await _render(tester, _scene(1));
+    useView(tester, _size * _dpr, pixelRatio: _dpr);
+    final resting = await pumpViewImage(tester, _scene(1));
     const shrunk = Rect.fromLTWH(19, 19, 10, 10);
-    final leaving = await _render(tester, _scene(1, rect: shrunk));
+    final leaving = await pumpViewImage(tester, _scene(1, rect: shrunk));
     expect(_mostDiff(resting, leaving, _fourth), greaterThan(0));
     expect(_mostDiff(resting, leaving, _first), 0);
     // Resting at its rect's size, it sizes the lens of the whole group.
-    final small = await _render(
+    final small = await pumpViewImage(
       tester,
       _scene(1, rect: shrunk, resting: shrunk.size),
     );
@@ -163,13 +151,10 @@ void main() {
   testWidgets('glass on its own keeps its lens as large as it is drawn', (
     tester,
   ) async {
-    tester.view
-      ..devicePixelRatio = _dpr
-      ..physicalSize = _size * _dpr;
-    addTearDown(tester.view.reset);
-    final halved = await _render(tester, _scene(0.5, grouped: false));
+    useView(tester, _size * _dpr, pixelRatio: _dpr);
+    final halved = await pumpViewImage(tester, _scene(0.5, grouped: false));
     await tester.pumpWidget(const SizedBox());
-    final small = await _render(
+    final small = await pumpViewImage(
       tester,
       _scene(1, grouped: false, fourth: 24),
     );
@@ -177,13 +162,10 @@ void main() {
   }, skip: skipProperGlassTests);
 
   testWidgets('a shape of a blend group bends as it is drawn', (tester) async {
-    tester.view
-      ..devicePixelRatio = _dpr
-      ..physicalSize = _size * _dpr;
-    addTearDown(tester.view.reset);
-    final halved = await _render(tester, _scene(0.5));
+    useView(tester, _size * _dpr, pixelRatio: _dpr);
+    final halved = await pumpViewImage(tester, _scene(0.5));
     await tester.pumpWidget(const SizedBox());
-    final small = await _render(tester, _scene(1, fourth: 24));
+    final small = await pumpViewImage(tester, _scene(1, fourth: 24));
     expect(_mostDiff(halved, small, _fourth), lessThanOrEqualTo(1));
     // Laid out that small, it sizes the lens of the whole group.
     expect(_mostDiff(halved, small, _first), greaterThan(3));

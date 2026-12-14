@@ -6,7 +6,6 @@ library;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
-import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
@@ -22,7 +21,6 @@ const _tiles = 12;
 // button a mark that [top] or [bottom] moves. The lower mark lies over the
 // upper button, so each button has a read of its own.
 Widget _overCard(ValueNotifier<double> top, ValueNotifier<double> bottom) {
-  const settings = GlassOptics.ios27Regular();
   Widget mark(ValueNotifier<double> left, double y) => ValueListenableBuilder(
     valueListenable: left,
     builder: (_, left, _) => Positioned(
@@ -50,9 +48,7 @@ Widget _overCard(ValueNotifier<double> top, ValueNotifier<double> bottom) {
                     top: i * 800 / _tiles,
                     height: 800 / _tiles,
                     child: RepaintBoundary(
-                      child: ColoredBox(
-                        color: Color(0xFF000000 | (i * 2654435761) & 0x7F7F7F),
-                      ),
+                      child: ColoredBox(color: scrollRowColor(i)),
                     ),
                   ),
               ],
@@ -60,9 +56,9 @@ Widget _overCard(ValueNotifier<double> top, ValueNotifier<double> bottom) {
           ),
         ),
         mark(top, 60),
-        chromeButton(8, 50, settings),
+        chromeButton(8, 50),
         mark(bottom, 710),
-        chromeButton(8, 700, settings),
+        chromeButton(8, 700),
       ],
     ),
   );
@@ -309,11 +305,7 @@ void main() {
           child: Stack(
             children: [
               const Positioned.fill(child: Texture(textureId: 1)),
-              chromeButton(
-                8,
-                100,
-                const GlassOptics.ios27Regular(),
-              ),
+              chromeButton(8, 100),
             ],
           ),
         ),

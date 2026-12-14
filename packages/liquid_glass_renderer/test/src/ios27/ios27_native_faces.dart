@@ -22,6 +22,33 @@ Future<List<int>> nativeFaceCentre(WidgetTester tester) async {
   return [r, g, b];
 }
 
+/// The red, green and blue levels, 0 to 255, of [color].
+List<int> nativeFaceLevels(Color color) => [
+  (color.r * 255).round(),
+  (color.g * 255).round(),
+  (color.b * 255).round(),
+];
+
+/// The most a channel of the [drawn] levels stands from [native]'s.
+int nativeFaceMiss(List<int> drawn, Color native) {
+  final wanted = nativeFaceLevels(native);
+  var miss = 0;
+  for (var channel = 0; channel < 3; channel++) {
+    final channelMiss = (drawn[channel] - wanted[channel]).abs();
+    if (channelMiss > miss) miss = channelMiss;
+  }
+  return miss;
+}
+
+/// One case of [nativeFaceCases] and the [drawn] levels of its face, as a
+/// test reports a miss.
+String nativeFaceReport(NativeFaceCase face, List<int> drawn) {
+  final (brightness, size, slider, page, native, tint) = face;
+  return '${brightness?.name ?? 'clear'} ${size.height} pt at slider '
+      '$slider over $page under $tint: drew $drawn, '
+      'native ${nativeFaceLevels(native)}';
+}
+
 /// The native face [nativeFaces] holds for these values.
 Color nativeFaceOf(
   Brightness brightness,
@@ -115,14 +142,17 @@ const nativeTintedFaces = <(Brightness?, Color, Color, Color)>[
   (null, nativeBlue, Color(0xFFEF4444), Color(0xFF005DCC)),
 ];
 
-/// Every case of [nativeFaces] and of [nativeTintedFaces], the tinted
-/// ones on a panel at slider 0: brightness (null for clear glass), size,
+/// A case of [nativeFaceCases]: brightness (null for clear glass), size,
 /// slider, page, the native face and the tint.
-final nativeFaceCases = [
+typedef NativeFaceCase = (Brightness?, Size, double, Color, Color, Color?);
+
+/// Every case of [nativeFaces] and of [nativeTintedFaces], the tinted
+/// ones on a panel at slider 0.
+final nativeFaceCases = <NativeFaceCase>[
   for (final (brightness, size, slider, page, native) in nativeFaces)
-    (brightness as Brightness?, size, slider, page, native, null as Color?),
+    (brightness, size, slider, page, native, null),
   for (final (brightness, tint, page, native) in nativeTintedFaces)
-    (brightness, nativePanel, 0.0, page, native, tint as Color?),
+    (brightness, nativePanel, 0.0, page, native, tint),
 ];
 
 Widget nativeFaceScene(

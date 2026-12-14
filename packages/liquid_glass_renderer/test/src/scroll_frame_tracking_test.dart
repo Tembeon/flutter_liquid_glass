@@ -3,9 +3,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/consolidated_fake_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
+import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
 import 'package:liquid_glass_renderer/src/widgets/liquid_glass_render_scope.dart';
 
-import 'scrolling_glass.dart';
+import 'shared.dart';
 import 'submitted_scene_binding.dart';
 
 void main() {
@@ -18,10 +19,7 @@ void main() {
         (
           tester,
         ) async {
-          tester.view
-            ..physicalSize = const Size(1080, 2100)
-            ..devicePixelRatio = 2.625;
-          addTearDown(tester.view.reset);
+          useView(tester, const Size(1080, 2100), pixelRatio: 2.625);
           await tester.pumpWidget(
             CupertinoApp(
               home: LiquidGlassTheme.merge(
@@ -33,7 +31,7 @@ void main() {
                   settings: const LiquidGlassSettings.ios27Regular(
                     castsShadow: false,
                   ),
-                  child: ScrollingGlass(blended: blended),
+                  child: _ScrollingGlass(blended: blended),
                 ),
               ),
             ),
@@ -71,61 +69,39 @@ void main() {
           final position = tester
               .state<ScrollableState>(find.byType(Scrollable).first)
               .position;
-          final layer = tester.allRenderObjects.firstWhere(
-            (object) => fake
-                ? object is RenderConsolidatedFakeGlassLayer
-                : object is RenderLiquidGlassLayer,
-          );
-          ({int paints, Offset translation}) layerState() => switch (layer) {
-            RenderConsolidatedFakeGlassLayer() => (
-              paints: layer.debugPaintCount,
-              translation: layer.debugCompositorTranslation,
-            ),
-            RenderLiquidGlassLayer() => (
-              paints: layer.debugPaintCount,
-              translation: layer.debugCompositorTranslation,
-            ),
-            _ => throw StateError('Expected a glass layer'),
-          };
-          var paints = layerState().paints;
+          final layer = tester.allRenderObjects
+              .whereType<LiquidGlassRenderObject>()
+              .firstWhere(
+                (object) => fake
+                    ? object is RenderConsolidatedFakeGlassLayer
+                    : object is RenderLiquidGlassLayer,
+              );
+          var paints = layer.debugPaintCount;
           var paintedOffset = 0.0;
           for (var frame = 1; frame <= 20; frame++) {
             final offset = (frame * 12.3).clamp(0.0, position.maxScrollExtent);
             position.jumpTo(offset);
             binding
-              ..captured = null
-              ..captureNextScene = true
+              ..armCapture()
               ..scheduleFrame();
             await tester.pump(const Duration(milliseconds: 16));
-            final first = await tester.runAsync(() => binding.captured!);
-            final firstBytes = await tester.runAsync(first!.toByteData);
-            first.dispose();
-            final state = layerState();
-            if (state.paints != paints) {
-              paints = state.paints;
+            final first = (await binding.capturedPixels(tester)).bytes;
+            if (layer.debugPaintCount != paints) {
+              paints = layer.debugPaintCount;
               paintedOffset = offset;
             }
             expect(
-              state.translation.dy,
+              layer.debugCompositorTranslation.dy,
               closeTo(paintedOffset - offset, 0.00001),
               reason:
                   'The submitted frame $frame must not use an older offset.',
             );
-            binding
-              ..captured = null
-              ..captureNextScene = true
-              ..scheduleFrame();
-            await tester.pump();
-            final next = await tester.runAsync(() => binding.captured!);
-            final nextBytes = await tester.runAsync(next!.toByteData);
-            next.dispose();
+            final next = await binding.nextFrameBytes(tester);
             var different = 0;
-            final a = firstBytes!.buffer.asUint8List();
-            final b = nextBytes!.buffer.asUint8List();
-            for (var i = 0; i < a.length; i += 4) {
-              if (a[i] != b[i] ||
-                  a[i + 1] != b[i + 1] ||
-                  a[i + 2] != b[i + 2]) {
+            for (var i = 0; i < first.length; i += 4) {
+              if (first[i] != next[i] ||
+                  first[i + 1] != next[i + 1] ||
+                  first[i + 2] != next[i + 2]) {
                 different++;
               }
             }
@@ -140,5 +116,58 @@ void main() {
         },
       );
     }
+  }
+}
+
+/// Scrolling glass content for renderer regressions: 15 standalone shapes,
+/// or the same shapes merged in [LiquidGlassBlendGroup]s.
+class _ScrollingGlass extends StatelessWidget {
+  const _ScrollingGlass({required this.blended});
+
+  final bool blended;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(20, 40, 20, 220),
+          sliver: SliverList.list(
+            children: [
+              for (var row = 0; row < 5; row++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 180),
+                  child: blended
+                      ? const LiquidGlassBlendGroup(child: _Row())
+                      : const _Row(),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row();
+
+  @override
+  Widget build(BuildContext context) {
+    Widget glass(LiquidShape shape, double width) {
+      return LiquidGlass(
+        shape: shape,
+        child: SizedBox(width: width, height: 64),
+      );
+    }
+
+    return Row(
+      spacing: 12,
+      children: [
+        glass(const LiquidRoundedSuperellipse(radius: 32), 180),
+        glass(const LiquidOval(), 64),
+        glass(const LiquidOval(), 64),
+      ],
+    );
   }
 }

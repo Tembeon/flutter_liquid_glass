@@ -35,10 +35,7 @@ void runOpacityTests(SubmittedSceneCapture binding) {
       (
         tester,
       ) async {
-        tester.view
-          ..physicalSize = const Size(240, 160)
-          ..devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
+        useView(tester, const Size(240, 160));
         await tester.runAsync(
           () => GlassShaderPrograms.precacheShaders([
             ShaderProgram.fakeGlassSurface.key,
@@ -132,7 +129,7 @@ void runOpacityTests(SubmittedSceneCapture binding) {
 
         Future<Uint8List> capture(double value) async {
           opacity.value = value;
-          return (await binding.nextFramePixels(tester)).bytes;
+          return binding.nextFrameBytes(tester);
         }
 
         final full = await capture(1);

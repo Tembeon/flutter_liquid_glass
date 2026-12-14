@@ -24,15 +24,14 @@ void main() {
     ]);
     double channel(int row) => through[row] / 255;
 
-    const mixed = background;
     final luminance =
-        mixed.$1 * lumaWeights.$1 +
-        mixed.$2 * lumaWeights.$2 +
-        mixed.$3 * lumaWeights.$3;
+        background.$1 * lumaWeights.$1 +
+        background.$2 * lumaWeights.$2 +
+        background.$3 * lumaWeights.$3;
     final expected = (
-      luminance + (mixed.$1 - luminance) * saturation,
-      luminance + (mixed.$2 - luminance) * saturation,
-      luminance + (mixed.$3 - luminance) * saturation,
+      luminance + (background.$1 - luminance) * saturation,
+      luminance + (background.$2 - luminance) * saturation,
+      luminance + (background.$3 - luminance) * saturation,
     );
     expect(channel(0), closeTo(expected.$1, 1e-12));
     expect(channel(1), closeTo(expected.$2, 1e-12));

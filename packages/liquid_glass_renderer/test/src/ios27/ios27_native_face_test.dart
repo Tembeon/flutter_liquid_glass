@@ -16,26 +16,15 @@ void main() {
       'size shows', (tester) async {
     useView(tester, nativeFaceView);
     final off = <String>[];
-    for (final (brightness, size, slider, page, native, tint)
-        in nativeFaceCases) {
+    for (final face in nativeFaceCases) {
+      final (brightness, size, slider, page, native, tint) = face;
       await tester.pumpWidget(
         nativeFaceScene(brightness, size, slider, page, tint: tint),
       );
       await tester.pump();
       final drawn = await nativeFaceCentre(tester);
-      final wanted = [
-        (native.r * 255).round(),
-        (native.g * 255).round(),
-        (native.b * 255).round(),
-      ];
-      for (var channel = 0; channel < 3; channel++) {
-        if ((drawn[channel] - wanted[channel]).abs() > nativeFaceTolerance) {
-          off.add(
-            '${brightness?.name ?? 'clear'} ${size.height} pt at slider '
-            '$slider over $page under $tint: drew $drawn, native $wanted',
-          );
-          break;
-        }
+      if (nativeFaceMiss(drawn, native) > nativeFaceTolerance) {
+        off.add(nativeFaceReport(face, drawn));
       }
       await tester.pumpWidget(const SizedBox());
     }
@@ -138,7 +127,7 @@ void main() {
       final native = nativeFaceOf(Brightness.dark, size, 0, white);
       expect(
         await face(size),
-        closeTo((native.r * 255).round(), nativeFaceTolerance),
+        closeTo(nativeFaceLevels(native).first, nativeFaceTolerance),
         reason: '$size',
       );
     }

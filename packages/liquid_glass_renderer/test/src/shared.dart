@@ -9,7 +9,6 @@ import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
-import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
@@ -73,13 +72,6 @@ final class RgbaImage {
       a: bytes[at + 3],
     );
   }
-
-  /// The luma, 0 to 255, of the pixel at [x], [y], by the weights glass
-  /// shades with.
-  double lumaAt(int x, int y) {
-    final (:r, :g, :b, a: _) = rgbaAt(x, y);
-    return lumaWeights.$1 * r + lumaWeights.$2 * g + lumaWeights.$3 * b;
-  }
 }
 
 /// The pixels of [image], which stays the caller's to dispose.
@@ -108,8 +100,11 @@ Future<RgbaImage> boundaryImage(
   return pixels;
 }
 
-/// The pixels of the whole view, at its device pixel ratio.
-Future<RgbaImage> viewImage(WidgetTester tester) async {
+/// Pumps [scene] and one frame more, then reads the pixels of the whole view
+/// at its device pixel ratio.
+Future<RgbaImage> pumpViewImage(WidgetTester tester, Widget scene) async {
+  await tester.pumpWidget(scene);
+  await tester.pump();
   final view = tester.view;
   final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
   final image = (await tester.runAsync(
@@ -166,18 +161,13 @@ const regularGlass = RawGlassLayer(
   ),
 );
 
-/// A regular glass button of [width] x [height] at [left], [top] of a
-/// [Stack], a superellipse of radius 20.
-Widget glassButton(
-  double left,
-  double top, {
-  double width = 80,
-  double height = 40,
-}) => Positioned(
+/// A regular glass button of 80 x 40 at [left], [top] of a [Stack], a
+/// superellipse of radius 20.
+Widget glassButton(double left, double top) => Positioned(
   left: left,
   top: top,
-  width: width,
-  height: height,
+  width: 80,
+  height: 40,
   child: const RawGlassLayer(
     settings: GlassOptics.ios27Regular(),
     child: RawGlass(

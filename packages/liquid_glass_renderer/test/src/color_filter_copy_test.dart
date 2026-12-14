@@ -144,9 +144,6 @@ void main() {
 
   setUp(() => debugLiquidGlassReadsCopies = true);
 
-  Future<Uint8List> capture(WidgetTester tester) async =>
-      (await binding.nextFramePixels(tester)).bytes;
-
   Future<List<LiquidGlassFrameReport>> scroll(
     WidgetTester tester, {
     required _Lay lay,
@@ -228,7 +225,7 @@ void main() {
           await tester.pumpWidget(_list(controller, filters: false));
           controller.jumpTo(3.3);
           await tester.pump();
-          final plain = await capture(tester);
+          final plain = await binding.nextFrameBytes(tester);
 
           await tester.pumpWidget(_list(controller, filters: true));
           controller.jumpTo(3.4);
@@ -244,7 +241,7 @@ void main() {
               await tester.pump();
             }
           }
-          final copied = await capture(tester);
+          final copied = await binding.nextFrameBytes(tester);
           for (final layer in _layers(tester)) {
             expect(layer.serves, isTrue);
             expect(

@@ -206,7 +206,7 @@ void _expectPixelEqual(
 
 /// The next frame, or with [scene] the first frame of it.
 Future<Uint8List> _capture(WidgetTester tester, [Widget? scene]) async {
-  if (scene == null) return (await _binding.nextFramePixels(tester)).bytes;
+  if (scene == null) return _binding.nextFrameBytes(tester);
   _binding.armCapture();
   await tester.pumpWidget(scene);
   return (await _binding.capturedPixels(tester)).bytes;
@@ -217,13 +217,10 @@ Future<void> _warm(
   Widget scene, {
   Size viewport = const Size(160, 160),
 }) async {
-  tester.view
-    ..physicalSize = viewport
-    ..devicePixelRatio = 1;
+  useView(tester, viewport);
   _binding
     ..captureWidth = viewport.width.toInt()
     ..captureHeight = viewport.height.toInt();
-  addTearDown(tester.view.reset);
   await _binding.setSurfaceSize(viewport);
   addTearDown(() => _binding.setSurfaceSize(null));
   await tester.pumpWidget(scene);
