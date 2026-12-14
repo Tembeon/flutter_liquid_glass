@@ -10,10 +10,10 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // What UIKit reported on the iPhone Duo simulator, iOS 27.2: the inner
-// display, its crease's band and the status cluster of the side column.
-const _inner = Size(951, 669);
-const _innerSafeArea = EdgeInsets.only(right: 84, bottom: 34);
-const _band = Rect.fromLTWH(455.5, 0, 40, 669);
+// display half open (the kit's row, its crease's band) and the status
+// cluster of the side column.
+const _duo = GlassTestWindows.duoInnerHalfOpen;
+final _band = _duo.displayFeatures.single.bounds;
 const _statusCluster = Rect.fromLTWH(867, 0, 84, 124);
 
 // An iPad window under the status bar (glass-lab spec/ipad-window.md).
@@ -23,14 +23,14 @@ GlassPlatformReport _innerReport({
   List<Rect> activeDivisions = const [],
   bool hingeFlat = false,
   GlassBarColumnSide? barColumnSide = GlassBarColumnSide.right,
-  Size size = _inner,
+  Size? size,
 }) => GlassPlatformReport.fromUIKit(
   formFactor: GlassFormFactor.phone,
   horizontalSizeClass: GlassSizeClass.regular,
   verticalSizeClass: GlassSizeClass.regular,
   barColumnSide: barColumnSide,
-  size: size,
-  safeArea: _innerSafeArea,
+  size: size ?? _duo.size,
+  safeArea: _duo.padding,
   occlusions: const [_statusCluster],
   activeDivisions: activeDivisions,
   hingeFlat: hingeFlat,
@@ -210,8 +210,10 @@ void main() {
       // turned and still active.
       expect(
         _innerReport(
-          activeDivisions: [const Rect.fromLTWH(0, 455.5, 669, 40)],
-          size: const Size(466, 678),
+          activeDivisions: [
+            Rect.fromLTWH(_band.top, _band.left, _band.height, _band.width),
+          ],
+          size: GlassTestWindows.duoCover.size,
         ).fold,
         isNull,
       );
@@ -220,14 +222,17 @@ void main() {
     test('the column takes the safe area of its side', () {
       expect(
         _innerReport().barColumn,
-        const GlassBarColumn(
+        GlassBarColumn(
           side: GlassBarColumnSide.right,
-          reservedWidth: 84,
+          reservedWidth: _duo.padding.right,
         ),
       );
       expect(
         _innerReport(barColumnSide: GlassBarColumnSide.left).barColumn,
-        const GlassBarColumn(side: GlassBarColumnSide.left, reservedWidth: 0),
+        GlassBarColumn(
+          side: GlassBarColumnSide.left,
+          reservedWidth: _duo.padding.left,
+        ),
       );
       expect(
         _innerReport(barColumnSide: null).barColumn,
@@ -279,13 +284,13 @@ void main() {
 
       expect(
         probe.environment,
-        const GlassEnvironment(
+        GlassEnvironment(
           horizontalSizeClass: GlassSizeClass.regular,
           barColumn: GlassBarColumn(
             side: GlassBarColumnSide.right,
-            reservedWidth: 84,
+            reservedWidth: _duo.padding.right,
           ),
-          occlusions: [_statusCluster],
+          occlusions: const [_statusCluster],
         ),
       );
     });
@@ -497,13 +502,7 @@ void main() {
       await _pump(tester, features.widget(), reader: reader);
 
       final folded = features.seen!;
-      expect(folded, const [
-        DisplayFeature(
-          bounds: _band,
-          type: DisplayFeatureType.fold,
-          state: DisplayFeatureState.postureHalfOpened,
-        ),
-      ]);
+      expect(folded, _duo.displayFeatures);
 
       tester.view.padding = FakeViewPadding.zero;
       addTearDown(tester.view.resetPadding);
