@@ -2,7 +2,6 @@
 library;
 
 import 'dart:async';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -10,6 +9,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/capturing_view.dart';
 
 const _boundary = ValueKey('screen');
 const _page = Color(0xFF6E9DFA);
@@ -69,13 +70,11 @@ Future<List<int> Function(Offset)> _capture(WidgetTester tester) async {
     find.byKey(_boundary),
   );
   final image = (await tester.runAsync(boundary.toImage))!;
-  final bytes = (await tester.runAsync(image.toByteData))!;
-  final width = image.width;
+  final pixels = await readPixels(tester, image);
   image.dispose();
-  final pixels = Uint8List.view(bytes.buffer);
   return (Offset at) {
-    final i = (at.dy.floor() * width + at.dx.floor()) * 4;
-    return [pixels[i], pixels[i + 1], pixels[i + 2]];
+    final pixel = pixels.at(at);
+    return [pixel.r, pixel.g, pixel.b];
   };
 }
 

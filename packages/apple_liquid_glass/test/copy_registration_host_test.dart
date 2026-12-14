@@ -13,6 +13,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 
+import 'support/capturing_view.dart';
+
 const _key = ValueKey('page');
 
 Widget _page(
@@ -107,8 +109,7 @@ Future<(double, double)> _centers(
   final image = (await tester.runAsync(
     () => boundary.toImage(pixelRatio: dpr),
   ))!;
-  final bytes = (await tester.runAsync(image.toByteData))!.buffer.asUint8List();
-  final width = image.width;
+  final pixels = await readPixels(tester, image, pixelRatio: dpr);
   image.dispose();
   double center(double from, double to) {
     var sum = 0.0;
@@ -116,11 +117,11 @@ Future<(double, double)> _centers(
     for (var y = (146 * dpr).round(); y < (154 * dpr).round(); y++) {
       var darkest = 255;
       for (var x = (from * dpr).round(); x < (to * dpr).round(); x++) {
-        final value = bytes[(y * width + x) * 4];
+        final value = pixels.rgbaAt(x, y).r;
         if (value < darkest) darkest = value;
       }
       for (var x = (from * dpr).round(); x < (to * dpr).round(); x++) {
-        final value = bytes[(y * width + x) * 4] - darkest;
+        final value = pixels.rgbaAt(x, y).r - darkest;
         sum += value;
         weighted += value * (x + 0.5);
       }

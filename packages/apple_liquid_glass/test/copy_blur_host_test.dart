@@ -8,7 +8,6 @@ import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +15,8 @@ import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/src/composer/filter_plan_site.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
+
+import 'support/capturing_view.dart';
 
 const _key = ValueKey('page');
 const _transition = ValueKey('transition');
@@ -103,7 +104,10 @@ Widget _page(ScrollController controller, {required bool turned}) => MediaQuery(
 LiquidGlassBackdropFilterLayer _band(WidgetTester tester) =>
     tester.layers.whereType<LiquidGlassBackdropFilterLayer>().single;
 
-Future<Uint8List> _scrolled(WidgetTester tester, {bool turned = false}) async {
+Future<RgbaPixels> _scrolled(
+  WidgetTester tester, {
+  bool turned = false,
+}) async {
   final controller = ScrollController();
   addTearDown(controller.dispose);
   await tester.pumpWidget(const SizedBox());
@@ -122,19 +126,19 @@ Future<Uint8List> _scrolled(WidgetTester tester, {bool turned = false}) async {
   final image = (await tester.runAsync(
     () => boundary.toImage(pixelRatio: 3),
   ))!;
-  final bytes = (await tester.runAsync(image.toByteData))!;
+  final pixels = await readPixels(tester, image, pixelRatio: 3);
   image.dispose();
-  return bytes.buffer.asUint8List();
+  return pixels;
 }
 
 // The largest channel difference between [a] and [b] over the rows where
 // the band's mask is whole: below them the backdrop narrows the band's blur
 // by its mask, where a filtered copy shows the mask's alpha over one blur.
-int _difference(WidgetTester tester, Uint8List a, Uint8List b) {
+int _difference(WidgetTester tester, RgbaPixels a, RgbaPixels b) {
   final rows = (_band(tester).dissolve.whole * 3).floor();
   var largest = 0;
-  for (var i = 0; i < rows * 900 * 4; i++) {
-    final d = (a[i] - b[i]).abs();
+  for (var i = 0; i < rows * a.width * 4; i++) {
+    final d = (a.bytes[i] - b.bytes[i]).abs();
     if (d > largest) largest = d;
   }
   return largest;

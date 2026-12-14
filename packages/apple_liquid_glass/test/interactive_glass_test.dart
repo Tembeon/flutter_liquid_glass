@@ -33,12 +33,6 @@ Widget _app(
   ),
 );
 
-Future<void> _frames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 GlassFrame _islandFrame(WidgetTester tester) => tester
     .widget<GlassSurface>(
       find.descendant(
@@ -116,7 +110,7 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.byType(GlassSurface)),
       );
-      await _frames(tester, 20);
+      await tester.pumpMotionFrames(20);
       final lifted = drawn();
       expect(lifted.scaleX, greaterThan(1));
       expect(lifted.scaleY, greaterThan(1));
@@ -138,7 +132,7 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.byType(GlassSurface)),
       );
-      await _frames(tester, 20);
+      await tester.pumpMotionFrames(20);
       expect(drawn(), const GlassFrame());
       await gesture.up();
     });
@@ -156,12 +150,12 @@ void main() {
       );
       final center = tester.getCenter(find.byType(GlassSurface));
       final gesture = await tester.startGesture(center);
-      await _frames(tester, 5);
+      await tester.pumpMotionFrames(5);
       for (var i = 1; i <= 10; i++) {
         await gesture.moveTo(center + Offset(15.0 * i, 0));
         await tester.pump(glassPumpStep);
       }
-      await _frames(tester, 30);
+      await tester.pumpMotionFrames(30);
       final rect = drawn().rect!;
       expect(rect.size, _size);
       expect(rect.center.dx, greaterThan(_size.width / 2));
@@ -191,7 +185,7 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.byType(GlassSurface)),
       );
-      await _frames(tester, 20);
+      await tester.pumpMotionFrames(20);
       expect(drawn().scaleX, greaterThan(1));
       await gesture.up();
       await tester.pump();
@@ -247,7 +241,7 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.byType(GlassSurface)),
       );
-      await _frames(tester, 20);
+      await tester.pumpMotionFrames(20);
       final frame = drawn();
       expect(frame.scaleX, 1);
       expect(frame.scaleY, 1);
@@ -278,13 +272,13 @@ void main() {
       );
       final start = tester.getCenter(find.byType(GlassSurface));
       final gesture = await tester.startGesture(start);
-      await _frames(tester, 10);
+      await tester.pumpMotionFrames(10);
       expect(drawn().scaleX, greaterThan(1));
       for (var i = 1; i <= 8; i++) {
         await gesture.moveTo(start - Offset(0, 6.0 * i));
         await tester.pump(glassPumpStep);
       }
-      await _frames(tester, 90);
+      await tester.pumpMotionFrames(90);
       expect(drawn(), const GlassFrame());
       await gesture.up();
       await tester.pumpAndSettle(glassPumpStep);
@@ -313,7 +307,7 @@ void main() {
           final gesture = await tester.startGesture(
             tester.getCenter(find.byType(GlassIsland)),
           );
-          await _frames(tester, 20);
+          await tester.pumpMotionFrames(20);
           final frame = _islandFrame(tester);
           expect(frame.scaleX > 1, interactive);
           expect(frame.glow != null, interactive);
