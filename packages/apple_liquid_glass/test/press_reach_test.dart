@@ -3,7 +3,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 const _wide = 300.0;
 const _narrow = 100.0;
 
