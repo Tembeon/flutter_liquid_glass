@@ -9,7 +9,7 @@ import 'package:meta/meta.dart';
 /// in points and reaches the box's edges, as the date picker's chevrons are
 /// measured.
 ///
-/// Source not recorded.
+/// NEAR, ours: UIKit draws the chevron as a glyph, whose code names no stroke.
 @internal
 class const GlassChevronPainter._({
   /// The stroke's color.

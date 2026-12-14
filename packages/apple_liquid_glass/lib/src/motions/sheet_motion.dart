@@ -192,7 +192,8 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   /// cycles the detents as a tap on the grabber does.
   ///
   /// iOS cycled them on a tap 25 points below the top edge; how far down it
-  /// reaches was not measured. Source not recorded.
+  /// reaches was not measured. NEAR, ours: UIKit's code gives the grabber no
+  /// hit band of its own.
   static const double grabberHitHeight = 40;
 
   @override

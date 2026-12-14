@@ -75,8 +75,8 @@ final class const GlassWheelSelectionDetails({
 /// Fidelity. From UIKit's code: the cylinder and the 0.3 s of a scroll the
 /// code asks for (picker passport, "Wheel geometry from UIKit's code").
 /// Measured on the iOS 27.2 simulator: one selection a swipe (picker
-/// passport, "Row height, custom views, disabled"). Source not recorded:
-/// the curve of a key's step.
+/// passport, "Row height, custom views, disabled"). NEAR, ours: the curve of a
+/// key's step, not found in UIKit's code.
 ///
 /// A wheel of its own rows: the cylinder, the turn and the rest come from
 /// the core.
@@ -193,7 +193,8 @@ class _RawGlassWheelState()
     extends State<RawGlassWheel>
     with ControlStates<RawGlassWheel>, ControlledValue<RawGlassWheel> {
   // A scroll the code asks for takes 0.3 s in UIKit (picker passport,
-  // "Wheel geometry from UIKit's code"). Source not recorded: the curve.
+  // "Wheel geometry from UIKit's code"). NEAR, ours: the curve, not found in
+  // UIKit's code.
   static const Duration _step = Duration(milliseconds: 300);
   static const Curve _stepCurve = Curves.ease;
 

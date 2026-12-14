@@ -54,7 +54,7 @@ final class PanVelocityTracker() {
   /// Whether the touch stayed still for longer than 40 ms before [time], in
   /// seconds, as a finger that stops before it lifts does.
   ///
-  /// Source not recorded.
+  /// NEAR, ours: not found in UIKit's code.
   bool heldStillAt(double time) => switch (_last) {
     (final at, _) => time - at > _stopped,
     null => false,

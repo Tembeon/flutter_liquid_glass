@@ -253,7 +253,8 @@ abstract final class MenuLook() {
 
   /// The fill of the pill under the highlighted row.
   ///
-  /// Source not recorded.
+  /// NEAR, ours: UIKit builds the highlight's background at run time, which
+  /// was not read.
   static const highlightColor = GlassDynamicColor.withBrightness(
     color: Color(0x1F000000),
     darkColor: Color(0x29FFFFFF),

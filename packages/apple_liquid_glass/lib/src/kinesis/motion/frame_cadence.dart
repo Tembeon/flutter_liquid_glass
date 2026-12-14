@@ -34,7 +34,8 @@ import 'package:flutter/scheduler.dart';
 /// Measured on an iPhone 16 Pro (lens and flex passport, "Spec"): the 60 Hz of
 /// the channels a finger tracks.
 ///
-/// Source not recorded: the 60 Hz of sheet bodies.
+/// NEAR, ours: the 60 Hz of sheet bodies; UIKit's sheet code asks for no frame
+/// rate of its own where it was searched.
 final class FrameCadence._() {
   /// The cadence of the running app.
   static final FrameCadence instance = FrameCadence._();

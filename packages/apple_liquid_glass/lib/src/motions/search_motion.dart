@@ -518,11 +518,12 @@ extension SearchMotionInternal on SearchMotion {
   /// after a cancel of the toolbar's search, from [toolbarFadeInDelay] after
   /// it.
   ///
-  /// Source not recorded.
+  /// NEAR: UIKit's search transition spring, from UIKit's code; that this fade
+  /// rides it is ours.
   static const toolbarFadeInSpring = Spring.response(0.34, dampingRatio: 0.8);
 
   /// Seconds the items wait after the cancel before they fade back in.
   ///
-  /// Source not recorded.
+  /// NEAR, ours: UIKit's code was searched and names no such delay.
   static const double toolbarFadeInDelay = 0.06;
 }

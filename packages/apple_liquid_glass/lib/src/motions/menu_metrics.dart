@@ -139,7 +139,7 @@ class const MenuMetrics({
 
   /// The corner radius of the palette platter; not measured.
   ///
-  /// Source not recorded.
+  /// NEAR, ours: UIKit's menu metrics name no such radius.
   final double palettePlatterRadius = 10,
 
   /// The inset of small and medium cells from the menu's sides.

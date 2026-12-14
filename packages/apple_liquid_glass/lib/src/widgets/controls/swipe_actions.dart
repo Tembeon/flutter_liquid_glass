@@ -135,9 +135,8 @@ class const GlassSwipeActionsStyle({
 /// with an icon over its title grows while the strip opens is not read (its
 /// button grows first, the title is cut by the room).
 ///
-/// For the footnote title's sizes, the icon over its title in a tall strip and
-/// the stretched action's content:
-/// Source not recorded.
+/// NEAR, ours: the footnote title's sizes and the icon over its title in a tall
+/// strip; in UIKit both follow the font, and its code names no size for them.
 ///
 /// See also:
 ///

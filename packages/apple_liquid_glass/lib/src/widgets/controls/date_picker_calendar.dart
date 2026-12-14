@@ -73,7 +73,8 @@ class const GlassDatePickerTitleLabel({
 /// 27 draws it, faint where the month it turns to may not be shown.
 ///
 /// Measured on iOS 27: the size and the stroke (date picker passport, "Spec -
-/// calendar"). Source not recorded: the faint opacity.
+/// calendar"). NEAR, ours: the faint opacity; UIKit's calendar code names only
+/// the arrows' colors.
 ///
 /// See also:
 ///

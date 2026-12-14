@@ -22,7 +22,8 @@ final class const GlassTabBarAction({
   /// in the label color by default.
   ///
   /// Measured on the iOS 27.2 simulator: the 20 of a wide bar (tab bar
-  /// passport, "Landscape on the iPhone"). Source not recorded: the 24.
+  /// passport, "Landscape on the iPhone"). NEAR, ours: the 24, which UIKit's
+  /// code does not name.
   required final Widget icon,
 
   /// What accessibility reads for the circle.

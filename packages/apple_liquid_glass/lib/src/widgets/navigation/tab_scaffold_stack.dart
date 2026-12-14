@@ -36,7 +36,7 @@ final class const GlassTab({
 
   /// The tab's glyph, 24 points by default.
   ///
-  /// Source not recorded.
+  /// NEAR, ours: the 24, which UIKit's code does not name.
   required super.icon,
 
   /// The tab's title.

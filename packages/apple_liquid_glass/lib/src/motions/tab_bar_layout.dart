@@ -214,7 +214,7 @@ final class const GlassTabBarMetrics({
   /// The space between the bottom accessory's glass and its content, above
   /// the bar and beside the minimized circle.
   ///
-  /// Source not recorded.
+  /// NEAR, ours: not found in UIKit's code.
   final EdgeInsetsDirectional accessoryPadding =
       const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8),
 }) {

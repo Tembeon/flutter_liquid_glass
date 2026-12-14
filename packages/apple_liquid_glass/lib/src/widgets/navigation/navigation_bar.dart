@@ -275,7 +275,8 @@ class const GlassNavigationBar({
   /// Measured on the iOS 27.0 simulator: the field at rest and presented
   /// (search passport, "Stacked field"). Fitted to iPhone 16 Pro frames: the
   /// springs of the presentation (search passport, "Stacked lift with bar
-  /// buttons"). Source not recorded: the fold of the field under a scroll.
+  /// buttons"). NEAR, ours: the fold of the field under a scroll, not found in
+  /// UIKit's code.
   final Widget? searchField,
 
   /// The look, over the theme's.
