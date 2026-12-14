@@ -73,8 +73,11 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///     ],
 ///   ),
 /// )
+/// ```
 ///
-/// // Elsewhere, as the selection starts:
+/// Elsewhere, as the selection starts:
+///
+/// ```dart
 /// withGlassContainerAnimation(() => setState(() => selecting = true));
 /// ```
 ///

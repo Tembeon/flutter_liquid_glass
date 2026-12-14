@@ -94,25 +94,31 @@ abstract final class GlassLensContentLaw() {
 /// they select as the package's do:
 ///
 /// ```dart
-/// @override
-/// Widget buildSurface(BuildContext context, GlassSurfaceDetails details) {
-///   final body = FlatGlassSurface(details: details);
-///   return buildHighlights(
-///     context,
-///     details,
-///     details.role != GlassRole.lens
-///         ? body
-///         : LiquidLensContent(
-///             details: details,
-///             child: Stack(
-///               fit: StackFit.passthrough,
-///               children: [
-///                 body,
-///                 Positioned.fill(child: GlassLensShadows(details: details)),
-///               ],
+/// class LensRenderer extends GlassRenderer {
+///   const LensRenderer();
+///
+///   @override
+///   Widget buildSurface(BuildContext context, GlassSurfaceDetails details) {
+///     final body = FlatGlassSurface(details: details);
+///     return buildHighlights(
+///       context,
+///       details,
+///       details.role != GlassRole.lens
+///           ? body
+///           : LiquidLensContent(
+///               details: details,
+///               child: Stack(
+///                 fit: StackFit.passthrough,
+///                 children: [
+///                   body,
+///                   Positioned.fill(
+///                     child: GlassLensShadows(details: details),
+///                   ),
+///                 ],
+///               ),
 ///             ),
-///           ),
-///   );
+///     );
+///   }
 /// }
 /// ```
 ///

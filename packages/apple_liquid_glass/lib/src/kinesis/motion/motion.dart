@@ -17,7 +17,7 @@ import 'package:flutter/foundation.dart';
 /// and no widget.
 ///
 /// ```dart
-/// class CardMotion extends Motion {
+/// final class CardMotion extends Motion {
 ///   late final offset = own(MotionValue(Offset.zero));
 ///   late final opacity = own(
 ///     MotionValue(0.0, converter: MotionConverter.opacity),

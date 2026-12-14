@@ -205,7 +205,8 @@ class const _EditingScope({
 /// ```dart
 /// final selection = GlassListSelectionController<String>();
 ///
-/// GlassListEditing(
+/// @override
+/// Widget build(BuildContext context) => GlassListEditing(
 ///   editing: true,
 ///   selection: selection,
 ///   child: GlassListSection(
@@ -215,7 +216,7 @@ class const _EditingScope({
 ///       GlassListRow(title: Text('Fig')),
 ///     ],
 ///   ),
-/// )
+/// );
 /// ```
 ///
 /// See also:

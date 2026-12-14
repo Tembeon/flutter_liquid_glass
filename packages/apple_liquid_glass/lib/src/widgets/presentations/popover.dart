@@ -186,13 +186,15 @@ Future<T?> showGlassPopover<T>(
 ///   );
 /// }
 ///
-/// final box = context.findRenderObject()! as RenderBox;
-/// final rect = box.localToGlobal(Offset.zero) & box.size;
-/// Navigator.restorablePush(
-///   context,
-///   _info,
-///   arguments: [rect.left, rect.top, rect.width, rect.height],
-/// );
+/// void showInfo() {
+///   final box = context.findRenderObject()! as RenderBox;
+///   final rect = box.localToGlobal(Offset.zero) & box.size;
+///   Navigator.restorablePush(
+///     context,
+///     _info,
+///     arguments: [rect.left, rect.top, rect.width, rect.height],
+///   );
+/// }
 /// ```
 ///
 /// Its parameters are [showGlassPopover]'s, and the popover is presented

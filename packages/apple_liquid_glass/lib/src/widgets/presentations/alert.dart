@@ -427,7 +427,7 @@ Future<GlassAlertAction?> showGlassAlert(
 ///   ],
 /// );
 ///
-/// Navigator.restorablePush(context, _confirm);
+/// void confirm() => Navigator.restorablePush(context, _confirm);
 /// ```
 ///
 /// Its parameters are [showGlassAlert]'s, and the alert is presented from

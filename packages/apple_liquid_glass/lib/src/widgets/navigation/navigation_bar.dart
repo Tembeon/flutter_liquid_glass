@@ -341,7 +341,11 @@ class const GlassNavigationBar({
   ///   namespace: GlassNavigationBar.namespaceOf(context),
   ///   child: card,
   /// )
-  /// // Once the card leaves, in the navigation bar:
+  /// ```
+  ///
+  /// Once the card leaves, in the navigation bar:
+  ///
+  /// ```dart
   /// GlassBarItem(key: const ValueKey(#compose), icon: compose)
   /// ```
   ///

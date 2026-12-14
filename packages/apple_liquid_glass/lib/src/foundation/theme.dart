@@ -110,8 +110,6 @@ final class const GlassResolvedColorScheme({
 /// a constant or in a `State`, not in `build`, or each build reads as a
 /// change of the style.
 ///
-/// {@tool snippet}
-///
 /// An app's own style, kept in the theme beside the package's:
 ///
 /// ```dart
@@ -152,7 +150,6 @@ final class const GlassResolvedColorScheme({
 /// // Where a tag builds:
 /// final style = GlassTheme.styleOf<TagStyle>(context);
 /// ```
-/// {@end-tool}
 ///
 /// See also:
 ///

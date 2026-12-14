@@ -185,7 +185,7 @@ class const GlassTextFieldStyle({
 ///   textCapitalization: TextCapitalization.none,
 ///   autofillHints: const [AutofillHints.email],
 ///   errorText: emailError,
-///   onChanged: (email) => setState(() => this.email = email),
+///   onChanged: (value) => setState(() => email = value),
 /// )
 /// ```
 ///

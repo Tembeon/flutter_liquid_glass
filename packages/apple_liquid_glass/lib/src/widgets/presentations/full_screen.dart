@@ -131,7 +131,7 @@ Future<T?> showGlassFullScreen<T>(
 /// static Route<void> _player(BuildContext context, Object? arguments) =>
 ///     glassFullScreenRoute<void>(builder: (context) => const Player());
 ///
-/// Navigator.restorablePush(context, _player);
+/// void play() => Navigator.restorablePush(context, _player);
 /// ```
 ///
 /// Its parameters are [showGlassFullScreen]'s; callbacks given in the static

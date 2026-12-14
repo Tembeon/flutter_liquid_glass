@@ -48,7 +48,7 @@ class const GlassRefreshControlStyle({
 ///   ),
 ///   slivers: [
 ///     GlassSliverRefreshControl(onRefresh: mail.fetch),
-///     SliverList.builder(itemBuilder: ..., itemCount: ...),
+///     SliverList.list(children: rows),
 ///   ],
 /// )
 /// ```

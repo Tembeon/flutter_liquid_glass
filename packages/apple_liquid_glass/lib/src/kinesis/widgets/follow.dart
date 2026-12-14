@@ -31,10 +31,14 @@ bool followsMotion(BuildContext context) =>
 /// one of its own.
 ///
 /// ```dart
-/// set opacity(ValueListenable<double> value) {
-///   _opacity = value;
-///   motionFollow.hear([(_opacity, markNeedsPaint)]);
-///   markNeedsPaint();
+/// class RenderFade(var ValueListenable<double> _opacity)
+///     extends RenderProxyBox
+///     with RenderMotionFollowMixin {
+///   set opacity(ValueListenable<double> value) {
+///     _opacity = value;
+///     motionFollow.hear([(_opacity, markNeedsPaint)]);
+///     markNeedsPaint();
+///   }
 /// }
 ///
 /// // updateRenderObject: renderObject.following = followsMotion(context);

@@ -499,7 +499,7 @@ Future<T?> showGlassSheet<T>(
 ///       builder: (context) => const Filters(),
 ///     );
 ///
-/// Navigator.restorablePush(context, _filters);
+/// void filter() => Navigator.restorablePush(context, _filters);
 /// ```
 ///
 /// Its parameters are [showGlassSheet]'s; a [controller] and callbacks given in

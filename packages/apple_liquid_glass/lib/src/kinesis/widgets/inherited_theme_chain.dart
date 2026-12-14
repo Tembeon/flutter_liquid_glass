@@ -16,8 +16,6 @@ import 'package:flutter/widgets.dart';
 /// same while the scope stays in the tree, [value] what it sets, and [outer]
 /// the chain of the nearest enclosing scope of its kind.
 ///
-/// {@tool snippet}
-///
 /// A scope of an app's own that its presentations carry:
 ///
 /// ```dart
@@ -69,7 +67,6 @@ import 'package:flutter/widgets.dart';
 ///       scale != oldWidget.scale || chain != oldWidget.chain;
 /// }
 /// ```
-/// {@end-tool}
 @immutable
 final class const InheritedThemeChain<T>({
   /// The scope's state, which stays the same while the scope stays in the

@@ -111,7 +111,7 @@ class const GlassContextMenu({
   /// Pushing nothing closes the menu as usual (`.dismiss`).
   ///
   /// ```dart
-  /// onPreviewPressed: (preview) => Navigator.of(context).push(
+  /// onPreviewPressed: (MotionSource preview) => Navigator.of(context).push(
   ///   GlassPageRoute(source: preview, builder: (_) => const PlantPage()),
   /// ),
   /// ```

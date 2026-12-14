@@ -38,9 +38,13 @@ enum PresenceStatus {
 /// [MotionAnimation.reduced] alternatives.
 ///
 /// ```dart
-/// late final lift = own(Presence(openAnimation: Spring.bouncy));
-/// lift.open(t);
-/// final scale = 1 + 0.06 * lift.progress;
+/// final class LiftMotion extends Motion {
+///   late final lift = own(Presence(openAnimation: Spring.bouncy));
+///
+///   double get scale => 1 + 0.06 * lift.progress;
+///
+///   void show(double t) => lift.open(t);
+/// }
 /// ```
 ///
 /// SwiftUI: the progress of a view's `transition` as it is inserted and

@@ -120,8 +120,13 @@ final class const RectVelocity({
 /// With one spring for all three it moves as a `MotionValue<Rect>` would.
 ///
 /// ```dart
-/// late final frame = own(MotionRect(Rect.zero, animation: .all(.snappy)));
-/// frame.retarget(t, measured);
+/// final class FrameMotion extends Motion {
+///   late final frame = own(
+///     MotionRect(Rect.zero, animation: .all(Spring.snappy)),
+///   );
+///
+///   void moveTo(double t, Rect measured) => frame.retarget(t, measured);
+/// }
 /// ```
 ///
 /// See also:
