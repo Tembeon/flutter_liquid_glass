@@ -118,7 +118,7 @@ final class const SheetLayout({
   /// the window past its side safe areas: a window narrower than the sheet
   /// and twice this hangs the sheet from its bottom edge across it.
   ///
-  /// Source not recorded.
+  /// From UIKit's code.
   static const double detachedWindowMargin = 25;
 
   /// The radius of every corner of a detached sheet.
@@ -188,18 +188,21 @@ final class const SheetLayout({
   static const double deepStackCover = 0.8;
 
   /// The side margin a docked sheet [width] wide recedes by on each side
-  /// behind a sheet stacked on it that is all the way in: 16 points up to
-  /// 402 wide, 20 on a wider phone.
+  /// behind a sheet stacked on it that is all the way in: 16 points, or 20
+  /// on a phone wider than 402 points whose window does not have a safe area
+  /// on both of its sides ([insetBothSides]).
   ///
-  /// Measured: 16 on a 402 point phone (sheets passport, "Spec - sheet on
-  /// sheet, dimming, Reduce Motion"). Source not recorded: the 20.
-  static double recedeMargin(double width) => width > 402 ? 20 : 16;
+  /// From UIKit's code; the 16 also measured on a 402 point phone (sheets
+  /// passport, "Spec - sheet on sheet, dimming, Reduce Motion").
+  static double recedeMargin(double width, {bool insetBothSides = false}) =>
+      width > 402 && !insetBothSides ? 20 : 16;
 
   /// How a docked sheet [width] wide whose top is at [top], [fullTop] at rest,
   /// recedes behind a sheet stacked on it that has come [depth] of its way in,
   /// 0 to 1: a uniform scale about its horizontal center of 1 - 2 m depth /
   /// width, m its [recedeMargin], and a shift that keeps its top at [fullTop],
-  /// so the stacked one shows a [topOffset] band of it.
+  /// so the stacked one shows a [topOffset] band of it. [insetBothSides] says
+  /// whether the window has a safe area on both of its sides.
   ///
   /// The scale rides the stacked sheet's progress exactly, and the top stays
   /// where it was.
@@ -211,9 +214,11 @@ final class const SheetLayout({
     required double width,
     required double top,
     required double fullTop,
+    bool insetBothSides = false,
   }) {
     final d = depth.clamp(0.0, 1.0);
-    final s = width <= 0 ? 1.0 : 1 - 2 * recedeMargin(width) * d / width;
+    final margin = recedeMargin(width, insetBothSides: insetBothSides);
+    final s = width <= 0 ? 1.0 : 1 - 2 * margin * d / width;
     final newTop = s * top + (1 - s) * fullTop;
     return (scale: s, shift: Offset(width / 2 * (1 - s), newTop - s * top));
   }

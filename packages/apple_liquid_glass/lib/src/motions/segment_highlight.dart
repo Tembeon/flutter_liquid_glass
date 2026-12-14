@@ -32,7 +32,7 @@ final class SegmentHighlight() extends Motion {
 
   /// The opacity a pressed label dims to in dark.
   ///
-  /// Source not recorded.
+  /// From UIKit's code.
   static const double darkDimmedOpacity = 0.4;
 
   /// The duration of a dimming, and of a return while the finger is down.

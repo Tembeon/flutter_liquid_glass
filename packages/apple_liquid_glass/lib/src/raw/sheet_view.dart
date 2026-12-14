@@ -224,6 +224,7 @@ class _SheetViewState()
   );
   late final List<Interaction> _interactions = [_SheetTouch(this), _drag];
   EdgeInsets _padding = EdgeInsets.zero;
+  bool _insetBothSides = false;
   double _topOffset = SheetLayout.phoneTopOffset;
   SheetPlacement _placement = const SheetPlacement.edgeAttached();
   bool get _fullScreen => _placement.mode == SheetMode.fullScreen;
@@ -339,6 +340,7 @@ class _SheetViewState()
   void _place() {
     final padding = MediaQuery.paddingOf(context);
     final window = MediaQuery.sizeOf(context);
+    _insetBothSides = padding.left > 0 && padding.right > 0;
     _placement = _placementAt(
       context,
       sizing: _spec.sizing,
@@ -707,6 +709,7 @@ class _SheetViewState()
             width: size.width,
             top: drawn.top,
             fullTop: _padding.top,
+            insetBothSides: _insetBothSides,
           );
           transform.setFrom(
             Matrix4.translationValues(recede.shift.dx, recede.shift.dy, 0)

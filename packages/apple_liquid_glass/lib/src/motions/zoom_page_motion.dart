@@ -92,7 +92,7 @@ abstract final class ZoomPageTuning() {
   /// The spring the dimming falls on, and the page underneath comes back
   /// on, after a drag dismissed the page: critically damped, response 0.4.
   ///
-  /// Source not recorded.
+  /// From UIKit's code.
   static const Spring dismissDimmingSpring = Spring.response(0.4);
 
   /// The springs the page fades in and out on in place under Reduce Motion,

@@ -134,7 +134,7 @@ final class const GlassSwipeActionDetails({
   /// it, as long as the row stands past the side's strip.
   ///
   /// UIKit then stands a destructive action's content at its edge toward the
-  /// row, 16 points in (32 for an image alone). Source not recorded.
+  /// row, 16 points in (32 for an image alone), from UIKit's code.
   required final ValueListenable<bool> fullSwiped,
 
   /// Whether the row is too narrow for the actions of this side at their own

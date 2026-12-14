@@ -210,6 +210,46 @@ void main() {
     expect(_sheet(tester).width, moreOrLessEquals(402, epsilon: 0.5));
   });
 
+  for (final sides in [0.0, 8.0]) {
+    testWidgets('on a phone wider than 402 points a docked sheet recedes by '
+        '20 on each side, by 16 where the window has a safe area on both '
+        'sides (sides $sides)', (tester) async {
+      tester.view.physicalSize = const Size(440, 956) * 3;
+      tester.view.devicePixelRatio = 3;
+      final padding = FakeViewPadding(
+        left: sides * 3,
+        top: 62 * 3,
+        right: sides * 3,
+        bottom: 34 * 3,
+      );
+      tester.view.padding = padding;
+      tester.view.viewPadding = padding;
+      addTearDown(tester.view.reset);
+      late BuildContext lower;
+      await _present(
+        tester,
+        (context) {
+          lower = context;
+          return _content(context);
+        },
+        detents: const [GlassSheetDetent.large],
+      );
+      final width = _sheet(tester).width;
+      unawaited(
+        showGlassSheet<void>(
+          lower,
+          builder: (context) => const SizedBox.expand(child: Text('upper')),
+        ),
+      );
+      await _settle(tester);
+      final margin = sides > 0 ? 16.0 : 20.0;
+      expect(
+        _sheet(tester).width,
+        moreOrLessEquals(width - 2 * margin, epsilon: 0.5),
+      );
+    });
+  }
+
   testWidgets("the lower sheet's top stays at the band while it recedes, its "
       'scale riding the stacked sheet in; a medium sheet over it presses it '
       'back only once it grows to large', (tester) async {
