@@ -202,16 +202,14 @@ final List<Entry> registry = [
     'GlassSlider',
     covers: const ['GlassSlider'],
     kind: Kind.value,
-    build: (probe, {required enabled}) => SizedBox(
-      width: 300,
-      child: Held<double>(
-        probe: probe,
-        initial: 0.5,
-        builder: (context, value, set) => GlassSlider(
-          value: value,
-          semanticLabel: 'Volume',
-          onChanged: enabled ? set : null,
-        ),
+    width: 300,
+    build: (probe, {required enabled}) => Held<double>(
+      probe: probe,
+      initial: 0.5,
+      builder: (context, value, set) => GlassSlider(
+        value: value,
+        semanticLabel: 'Volume',
+        onChanged: enabled ? set : null,
       ),
     ),
   ),
@@ -220,23 +218,21 @@ final List<Entry> registry = [
     covers: const ['RawGlassSlider'],
     look: Look.builder,
     kind: Kind.value,
-    build: (probe, {required enabled}) => SizedBox(
-      width: 300,
-      child: Held<double>(
-        probe: probe,
-        initial: 0.5,
-        builder: (context, value, set) => RawGlassSlider(
-          value: value,
-          semanticLabel: 'Volume',
-          onChanged: enabled ? set : null,
-          builder: (context, details) {
-            probe.states = details.states;
-            return GlassSurface.live(
-              frame: details.thumb,
-              child: const SizedBox.expand(),
-            );
-          },
-        ),
+    width: 300,
+    build: (probe, {required enabled}) => Held<double>(
+      probe: probe,
+      initial: 0.5,
+      builder: (context, value, set) => RawGlassSlider(
+        value: value,
+        semanticLabel: 'Volume',
+        onChanged: enabled ? set : null,
+        builder: (context, details) {
+          probe.states = details.states;
+          return GlassSurface.live(
+            frame: details.thumb,
+            child: const SizedBox.expand(),
+          );
+        },
       ),
     ),
   ),
@@ -430,21 +426,19 @@ final List<Entry> registry = [
     'GlassSegmentedControl',
     covers: const ['GlassSegmentedControl', 'GlassSegment'],
     kind: Kind.selection,
-    build: (probe, {required enabled}) => SizedBox(
-      width: 300,
-      child: Held<int>(
-        probe: probe,
-        initial: 1,
-        builder: (context, value, set) => GlassSegmentedControl<int>(
-          groupValue: value,
-          semanticLabel: 'View',
-          onChanged: enabled ? set : null,
-          segments: const [
-            GlassSegment(value: 0, label: Text('Day')),
-            GlassSegment(value: 1, label: Text('Week')),
-            GlassSegment(value: 2, label: Text('Month')),
-          ],
-        ),
+    width: 300,
+    build: (probe, {required enabled}) => Held<int>(
+      probe: probe,
+      initial: 1,
+      builder: (context, value, set) => GlassSegmentedControl<int>(
+        groupValue: value,
+        semanticLabel: 'View',
+        onChanged: enabled ? set : null,
+        segments: const [
+          GlassSegment(value: 0, label: Text('Day')),
+          GlassSegment(value: 1, label: Text('Week')),
+          GlassSegment(value: 2, label: Text('Month')),
+        ],
       ),
     ),
   ),
@@ -453,29 +447,27 @@ final List<Entry> registry = [
     covers: const ['RawGlassSelector'],
     look: Look.builder,
     kind: Kind.selection,
-    build: (probe, {required enabled}) => SizedBox(
-      width: 300,
-      height: 36,
-      child: Held<int>(
-        probe: probe,
-        initial: 1,
-        builder: (context, value, set) => RawGlassSelector(
-          itemCount: 3,
-          selectedIndex: value,
-          semanticLabel: 'View',
-          itemLabels: const ['Day', 'Week', 'Month'],
-          onChanged: enabled ? set : null,
-          itemBuilder: (context, item) => Center(
-            child: GlassDefaultTextStyle(
-              role: GlassTextRole.body,
-              child: Text(const ['Day', 'Week', 'Month'][item.index]),
-            ),
+    width: 300,
+    height: 36,
+    build: (probe, {required enabled}) => Held<int>(
+      probe: probe,
+      initial: 1,
+      builder: (context, value, set) => RawGlassSelector(
+        itemCount: 3,
+        selectedIndex: value,
+        semanticLabel: 'View',
+        itemLabels: const ['Day', 'Week', 'Month'],
+        onChanged: enabled ? set : null,
+        itemBuilder: (context, item) => Center(
+          child: GlassDefaultTextStyle(
+            role: GlassTextRole.body,
+            child: Text(const ['Day', 'Week', 'Month'][item.index]),
           ),
-          builder: (context, details) {
-            probe.states = details.states;
-            return details.items();
-          },
         ),
+        builder: (context, details) {
+          probe.states = details.states;
+          return details.items();
+        },
       ),
     ),
   ),
@@ -494,16 +486,14 @@ final List<Entry> registry = [
       ),
     },
     kind: Kind.selection,
-    build: (probe, {required enabled}) => SizedBox(
-      width: 402,
-      child: Held<int>(
-        probe: probe,
-        initial: 1,
-        builder: (context, value, set) => GlassTabBar(
-          selectedIndex: value,
-          onDestinationSelected: enabled ? set : null,
-          destinations: _tabs,
-        ),
+    width: 402,
+    build: (probe, {required enabled}) => Held<int>(
+      probe: probe,
+      initial: 1,
+      builder: (context, value, set) => GlassTabBar(
+        selectedIndex: value,
+        onDestinationSelected: enabled ? set : null,
+        destinations: _tabs,
       ),
     ),
   ),
@@ -527,20 +517,19 @@ final List<Entry> registry = [
         'search leaves it out of the bar',
     focusStops: 2,
     part: find.text('Library'),
-    build: (probe, {required enabled}) => SizedBox(
-      width: 402,
-      child: _Owned<GlassSearchController>(
-        create: GlassSearchController.new,
-        dispose: (controller) => controller.dispose(),
-        builder: (context, controller) => Held<int>(
-          probe: probe,
-          initial: 1,
-          builder: (context, value, set) => GlassTabBar(
-            selectedIndex: value,
-            onDestinationSelected: enabled ? set : null,
-            destinations: _tabs,
-            trailing: GlassTabBarSearch(controller: controller),
-          ),
+    width: 402,
+    bounded: _searchTabBounds,
+    build: (probe, {required enabled}) => _Owned<GlassSearchController>(
+      create: GlassSearchController.new,
+      dispose: (controller) => controller.dispose(),
+      builder: (context, controller) => Held<int>(
+        probe: probe,
+        initial: 1,
+        builder: (context, value, set) => GlassTabBar(
+          selectedIndex: value,
+          onDestinationSelected: enabled ? set : null,
+          destinations: _tabs,
+          trailing: GlassTabBarSearch(controller: controller),
         ),
       ),
     ),
@@ -562,20 +551,18 @@ final List<Entry> registry = [
     kind: Kind.selection,
     focusStops: 2,
     part: find.text('Library'),
-    build: (probe, {required enabled}) => SizedBox(
-      width: 402,
-      child: Held<int>(
-        probe: probe,
-        initial: 1,
-        builder: (context, value, set) => GlassTabBar(
-          selectedIndex: value,
-          onDestinationSelected: enabled ? set : null,
-          destinations: _tabs,
-          trailing: GlassTabBarAction(
-            icon: const SizedBox.square(dimension: 22),
-            semanticLabel: 'Compose',
-            onPressed: enabled ? () => probe.add('compose') : null,
-          ),
+    width: 402,
+    build: (probe, {required enabled}) => Held<int>(
+      probe: probe,
+      initial: 1,
+      builder: (context, value, set) => GlassTabBar(
+        selectedIndex: value,
+        onDestinationSelected: enabled ? set : null,
+        destinations: _tabs,
+        trailing: GlassTabBarAction(
+          icon: const SizedBox.square(dimension: 22),
+          semanticLabel: 'Compose',
+          onPressed: enabled ? () => probe.add('compose') : null,
         ),
       ),
     ),
@@ -600,20 +587,18 @@ final List<Entry> registry = [
     kind: Kind.selection,
     focusStops: 2,
     part: find.text('Library'),
-    build: (probe, {required enabled}) => SizedBox(
-      width: 402,
-      child: Held<int>(
-        probe: probe,
-        initial: 1,
-        builder: (context, value, set) => GlassTabBar(
-          selectedIndex: value,
-          onDestinationSelected: enabled ? set : null,
-          destinations: _tabs,
-          trailing: GlassTabBarCustomTrailing(
-            (context, details) => GlassButton(
-              onPressed: enabled ? () => probe.add('profile') : null,
-              child: const Text('Me'),
-            ),
+    width: 402,
+    build: (probe, {required enabled}) => Held<int>(
+      probe: probe,
+      initial: 1,
+      builder: (context, value, set) => GlassTabBar(
+        selectedIndex: value,
+        onDestinationSelected: enabled ? set : null,
+        destinations: _tabs,
+        trailing: GlassTabBarCustomTrailing(
+          (context, details) => GlassButton(
+            onPressed: enabled ? () => probe.add('profile') : null,
+            child: const Text('Me'),
           ),
         ),
       ),
@@ -626,6 +611,9 @@ final List<Entry> registry = [
     kind: Kind.selection,
     arrowAxis: Axis.vertical,
     part: find.text('Library'),
+    width: 280,
+    height: 400,
+    bounded: _sidebarBounds,
     build: _sidebar,
   ),
   Entry(
@@ -636,6 +624,9 @@ final List<Entry> registry = [
     arrowAxis: Axis.vertical,
     focusStops: 2,
     part: find.text('Library'),
+    width: 280,
+    height: 400,
+    bounded: _sidebarBounds,
     build: (probe, {required enabled}) => _sidebar(
       probe,
       enabled: enabled,
@@ -653,6 +644,9 @@ final List<Entry> registry = [
     kind: Kind.selection,
     arrowAxis: Axis.vertical,
     part: find.text('Library'),
+    width: 280,
+    height: 400,
+    bounded: _sidebarBounds,
     build: (probe, {required enabled}) => _sidebar(
       probe,
       enabled: enabled,
@@ -687,12 +681,11 @@ final List<Entry> registry = [
       ),
     },
     kind: Kind.textInput,
-    build: (probe, {required enabled}) => SizedBox(
-      width: 340,
-      child: GlassSearchField(
-        enabled: enabled,
-        onChanged: (text) => probe.add('text $text'),
-      ),
+    width: 340,
+    bounded: _fieldWidth,
+    build: (probe, {required enabled}) => GlassSearchField(
+      enabled: enabled,
+      onChanged: (text) => probe.add('text $text'),
     ),
   ),
   Entry(
@@ -704,16 +697,15 @@ final List<Entry> registry = [
       (widget) =>
           widget is InputRegion && widget.semantics?.label == 'Clear text',
     ),
-    build: (probe, {required enabled}) => SizedBox(
-      width: 340,
-      child: _Owned<TextEditingController>(
-        create: () => TextEditingController(text: 'glass'),
-        dispose: (controller) => controller.dispose(),
-        builder: (context, controller) => GlassSearchField(
-          controller: controller,
-          enabled: enabled,
-          onChanged: (text) => probe.add('text $text'),
-        ),
+    width: 340,
+    bounded: _fieldWidth,
+    build: (probe, {required enabled}) => _Owned<TextEditingController>(
+      create: () => TextEditingController(text: 'glass'),
+      dispose: (controller) => controller.dispose(),
+      builder: (context, controller) => GlassSearchField(
+        controller: controller,
+        enabled: enabled,
+        onChanged: (text) => probe.add('text $text'),
       ),
     ),
   ),
@@ -722,23 +714,22 @@ final List<Entry> registry = [
     covers: const ['RawGlassSearchField'],
     look: Look.builder,
     kind: Kind.textInput,
-    build: (probe, {required enabled}) => SizedBox(
-      width: 340,
-      height: 44,
-      child: RawGlassSearchField(
-        enabled: enabled,
-        semanticLabel: 'Search',
-        onChanged: (text) => probe.add('text $text'),
-        builder: (context, details) {
-          probe.states = details.states;
-          return details.text(
-            style: const TextStyle(fontSize: 17, color: Color(0xFF000000)),
-            cursorColor: const Color(0xFF0000FF),
-            backgroundCursorColor: const Color(0xFF808080),
-            scale: GlassTextScale.of(context),
-          );
-        },
-      ),
+    width: 340,
+    height: 44,
+    bounded: _fieldWidth,
+    build: (probe, {required enabled}) => RawGlassSearchField(
+      enabled: enabled,
+      semanticLabel: 'Search',
+      onChanged: (text) => probe.add('text $text'),
+      builder: (context, details) {
+        probe.states = details.states;
+        return details.text(
+          style: const TextStyle(fontSize: 17, color: Color(0xFF000000)),
+          cursorColor: const Color(0xFF0000FF),
+          backgroundCursorColor: const Color(0xFF808080),
+          scale: GlassTextScale.of(context),
+        );
+      },
     ),
   ),
   Entry(
@@ -761,13 +752,12 @@ final List<Entry> registry = [
       ),
     },
     kind: Kind.textInput,
-    build: (probe, {required enabled}) => SizedBox(
-      width: 340,
-      child: GlassTextField(
-        enabled: enabled,
-        semanticLabel: 'Name',
-        onChanged: (text) => probe.add('text $text'),
-      ),
+    width: 340,
+    bounded: _fieldWidth,
+    build: (probe, {required enabled}) => GlassTextField(
+      enabled: enabled,
+      semanticLabel: 'Name',
+      onChanged: (text) => probe.add('text $text'),
     ),
   ),
   Entry(
@@ -790,14 +780,13 @@ final List<Entry> registry = [
       ),
     },
     kind: Kind.textInput,
-    build: (probe, {required enabled}) => SizedBox(
-      width: 340,
-      height: 120,
-      child: GlassTextView(
-        enabled: enabled,
-        semanticLabel: 'Notes',
-        onChanged: (text) => probe.add('text $text'),
-      ),
+    width: 340,
+    height: 120,
+    bounded: _fieldWidth,
+    build: (probe, {required enabled}) => GlassTextView(
+      enabled: enabled,
+      semanticLabel: 'Notes',
+      onChanged: (text) => probe.add('text $text'),
     ),
   ),
   Entry(
@@ -805,23 +794,22 @@ final List<Entry> registry = [
     covers: const ['RawGlassTextField'],
     look: Look.builder,
     kind: Kind.textInput,
-    build: (probe, {required enabled}) => SizedBox(
-      width: 340,
-      height: 44,
-      child: RawGlassTextField(
-        enabled: enabled,
-        semanticLabel: 'Name',
-        onChanged: (text) => probe.add('text $text'),
-        builder: (context, details) {
-          probe.states = details.states;
-          return details.text(
-            style: const TextStyle(fontSize: 17, color: Color(0xFF000000)),
-            cursorColor: const Color(0xFF0000FF),
-            selectionColor: const Color(0x400000FF),
-            scale: GlassTextScale.of(context),
-          );
-        },
-      ),
+    width: 340,
+    height: 44,
+    bounded: _fieldWidth,
+    build: (probe, {required enabled}) => RawGlassTextField(
+      enabled: enabled,
+      semanticLabel: 'Name',
+      onChanged: (text) => probe.add('text $text'),
+      builder: (context, details) {
+        probe.states = details.states;
+        return details.text(
+          style: const TextStyle(fontSize: 17, color: Color(0xFF000000)),
+          cursorColor: const Color(0xFF0000FF),
+          selectionColor: const Color(0x400000FF),
+          scale: GlassTextScale.of(context),
+        );
+      },
     ),
   ),
   Entry(
@@ -830,19 +818,18 @@ final List<Entry> registry = [
     kind: Kind.pressable,
     part: find.text('General'),
     header: 'Settings',
-    build: (probe, {required enabled}) => SizedBox(
-      width: 402,
-      child: GlassListSection(
-        header: const Text('Settings'),
-        children: [
-          GlassListRow(
-            title: const Text('General'),
-            accessories: const [GlassListAccessory.disclosureIndicator()],
-            enabled: enabled,
-            onPressed: () => probe.add('pressed'),
-          ),
-        ],
-      ),
+    width: 402,
+    bounded: _rowWidth,
+    build: (probe, {required enabled}) => GlassListSection(
+      header: const Text('Settings'),
+      children: [
+        GlassListRow(
+          title: const Text('General'),
+          accessories: const [GlassListAccessory.disclosureIndicator()],
+          enabled: enabled,
+          onPressed: () => probe.add('pressed'),
+        ),
+      ],
     ),
   ),
   Entry(
@@ -853,19 +840,18 @@ final List<Entry> registry = [
       (widget) =>
           widget is InputRegion && widget.semantics?.label == 'More info',
     ),
-    build: (probe, {required enabled}) => SizedBox(
-      width: 402,
-      child: GlassListSection(
-        children: [
-          GlassListRow(
-            title: const Text('Network'),
-            accessories: [
-              GlassListAccessory.detail(onPressed: () => probe.add('pressed')),
-            ],
-            enabled: enabled,
-          ),
-        ],
-      ),
+    width: 402,
+    bounded: _rowWidth,
+    build: (probe, {required enabled}) => GlassListSection(
+      children: [
+        GlassListRow(
+          title: const Text('Network'),
+          accessories: [
+            GlassListAccessory.detail(onPressed: () => probe.add('pressed')),
+          ],
+          enabled: enabled,
+        ),
+      ],
     ),
   ),
   Entry(
@@ -873,25 +859,23 @@ final List<Entry> registry = [
     covers: const ['RawGlassListRow'],
     look: Look.builder,
     kind: Kind.pressable,
-    build: (probe, {required enabled}) => SizedBox(
-      width: 402,
-      child: RawGlassListRow(
-        enabled: enabled,
-        onPressed: () => probe.add('pressed'),
-        builder: (context, details) {
-          probe.states = details.states;
-          return const SizedBox(
-            height: 53,
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-              child: GlassDefaultTextStyle(
-                role: GlassTextRole.body,
-                child: Text('General'),
-              ),
+    width: 402,
+    build: (probe, {required enabled}) => RawGlassListRow(
+      enabled: enabled,
+      onPressed: () => probe.add('pressed'),
+      builder: (context, details) {
+        probe.states = details.states;
+        return const SizedBox(
+          height: 53,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            child: GlassDefaultTextStyle(
+              role: GlassTextRole.body,
+              child: Text('General'),
             ),
-          );
-        },
-      ),
+          ),
+        );
+      },
     ),
   ),
   Entry(
@@ -902,24 +886,23 @@ final List<Entry> registry = [
         'a swipe action has no disabled state, as UIContextualAction '
         'has none; a row that cannot be used offers no actions, as '
         'GlassSwipeActions.row does',
-    build: (probe, {required enabled}) => SizedBox(
-      width: 402,
-      child: GlassSwipeActions(
-        trailing: [
-          GlassSwipeAction(
-            title: 'Flag',
-            onPressed: () => probe.add('Flag'),
-          ),
-          GlassSwipeAction(
-            title: 'Delete',
-            destructive: true,
-            onPressed: () => probe.add('Delete'),
-          ),
-        ],
-        child: GlassListRow(
-          title: const Text('Message'),
-          onPressed: () => probe.add('Message'),
+    width: 402,
+    bounded: _rowWidth,
+    build: (probe, {required enabled}) => GlassSwipeActions(
+      trailing: [
+        GlassSwipeAction(
+          title: 'Flag',
+          onPressed: () => probe.add('Flag'),
         ),
+        GlassSwipeAction(
+          title: 'Delete',
+          destructive: true,
+          onPressed: () => probe.add('Delete'),
+        ),
+      ],
+      child: GlassListRow(
+        title: const Text('Message'),
+        onPressed: () => probe.add('Message'),
       ),
     ),
   ),
@@ -932,30 +915,28 @@ final List<Entry> registry = [
         'a swipe action has no disabled state, as UIContextualAction '
         'has none; a row that cannot be used offers no actions, as '
         'GlassSwipeActions.row does',
-    build: (probe, {required enabled}) => SizedBox(
-      width: 402,
-      child: RawGlassSwipeActions(
-        trailing: [
-          GlassSwipeAction(title: 'Flag', onPressed: () => probe.add('Flag')),
-          GlassSwipeAction(
-            title: 'Delete',
-            onPressed: () => probe.add('Delete'),
-          ),
-        ],
-        actionBuilder: (context, details) => const SizedBox(
-          width: 74,
-          child: ColoredBox(color: Color(0xFF8E8E93)),
+    width: 402,
+    build: (probe, {required enabled}) => RawGlassSwipeActions(
+      trailing: [
+        GlassSwipeAction(title: 'Flag', onPressed: () => probe.add('Flag')),
+        GlassSwipeAction(
+          title: 'Delete',
+          onPressed: () => probe.add('Delete'),
         ),
-        child: RawGlassButton(
-          onPressed: () => probe.add('Message'),
-          builder: (context, details) {
-            probe.states = details.states;
-            return GlassSurface.live(frame: details.body, child: details.label);
-          },
-          child: const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Text('Message'),
-          ),
+      ],
+      actionBuilder: (context, details) => const SizedBox(
+        width: 74,
+        child: ColoredBox(color: Color(0xFF8E8E93)),
+      ),
+      child: RawGlassButton(
+        onPressed: () => probe.add('Message'),
+        builder: (context, details) {
+          probe.states = details.states;
+          return GlassSurface.live(frame: details.body, child: details.label);
+        },
+        child: const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Text('Message'),
         ),
       ),
     ),
@@ -965,23 +946,22 @@ final List<Entry> registry = [
     covers: const [],
     kind: Kind.pressable,
     part: find.text('Message'),
-    build: (probe, {required enabled}) => SizedBox(
-      width: 402,
-      // A row that cannot be used offers no actions, as UIKit's table view
-      // has a row return no swipe configuration.
-      child: GlassSwipeActions(
-        trailing: [
-          if (enabled)
-            GlassSwipeAction(
-              title: 'Delete',
-              onPressed: () => probe.add('Delete'),
-            ),
-        ],
-        child: GlassListRow(
-          title: const Text('Message'),
-          enabled: enabled,
-          onPressed: () => probe.add('pressed'),
-        ),
+    width: 402,
+    // A row that cannot be used offers no actions, as UIKit's table view has
+    // a row return no swipe configuration.
+    bounded: _rowWidth,
+    build: (probe, {required enabled}) => GlassSwipeActions(
+      trailing: [
+        if (enabled)
+          GlassSwipeAction(
+            title: 'Delete',
+            onPressed: () => probe.add('Delete'),
+          ),
+      ],
+      child: GlassListRow(
+        title: const Text('Message'),
+        enabled: enabled,
+        onPressed: () => probe.add('pressed'),
       ),
     ),
   ),
@@ -991,25 +971,24 @@ final List<Entry> registry = [
     kind: Kind.toggle,
     focusStops: 2,
     part: find.byType(GlassSwitch),
-    build: (probe, {required enabled}) => SizedBox(
-      width: 402,
-      child: Held<bool>(
-        probe: probe,
-        initial: false,
-        builder: (context, value, set) => GlassListRow(
-          title: const Text('Wi-Fi'),
-          enabled: enabled,
-          onPressed: () {},
-          accessories: [
-            GlassListAccessory.custom(
-              GlassSwitch(
-                value: value,
-                semanticLabel: 'Wi-Fi',
-                onChanged: enabled ? set : null,
-              ),
+    width: 402,
+    bounded: _rowWidth,
+    build: (probe, {required enabled}) => Held<bool>(
+      probe: probe,
+      initial: false,
+      builder: (context, value, set) => GlassListRow(
+        title: const Text('Wi-Fi'),
+        enabled: enabled,
+        onPressed: () {},
+        accessories: [
+          GlassListAccessory.custom(
+            GlassSwitch(
+              value: value,
+              semanticLabel: 'Wi-Fi',
+              onChanged: enabled ? set : null,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   ),
@@ -1096,30 +1075,28 @@ final List<Entry> registry = [
     covers: const ['GlassPicker', 'GlassPickerColumn', 'GlassPickerStyle'],
     kind: Kind.value,
     wheel: true,
-    build: (probe, {required enabled}) => SizedBox(
-      width: 320,
-      child: Held<int>(
-        probe: probe,
-        initial: 4,
-        builder: (context, value, set) => GlassPicker(
-          columns: [
-            GlassPickerColumn(
-              titles: const [
-                'Zero',
-                'One',
-                'Two',
-                'Three',
-                'Four',
-                'Five',
-                'Six',
-                'Seven',
-              ],
-              value: value,
-              semanticLabel: 'Size',
-              onChanged: enabled ? set : null,
-            ),
-          ],
-        ),
+    width: 320,
+    build: (probe, {required enabled}) => Held<int>(
+      probe: probe,
+      initial: 4,
+      builder: (context, value, set) => GlassPicker(
+        columns: [
+          GlassPickerColumn(
+            titles: const [
+              'Zero',
+              'One',
+              'Two',
+              'Three',
+              'Four',
+              'Five',
+              'Six',
+              'Seven',
+            ],
+            value: value,
+            semanticLabel: 'Size',
+            onChanged: enabled ? set : null,
+          ),
+        ],
       ),
     ),
   ),
@@ -1129,26 +1106,25 @@ final List<Entry> registry = [
     look: Look.builder,
     kind: Kind.value,
     wheel: true,
-    build: (probe, {required enabled}) => SizedBox(
-      width: 100,
-      height: 200,
-      child: Held<int>(
-        probe: probe,
-        initial: 4,
-        builder: (context, value, set) => RawGlassWheel(
-          count: 12,
-          value: value,
-          semanticLabel: 'Hour',
-          rowLabel: (row) => '$row',
-          onChanged: enabled ? set : null,
-          rowBuilder: (context, row) => Center(child: Text('$row')),
-          selectionBuilder: (context, selection) => ListenableBuilder(
-            listenable: selection.statesListenable,
-            builder: (context, _) {
-              probe.states = selection.statesListenable.value;
-              return const SizedBox.expand();
-            },
-          ),
+    width: 100,
+    height: 200,
+    bounded: _wheelBounds,
+    build: (probe, {required enabled}) => Held<int>(
+      probe: probe,
+      initial: 4,
+      builder: (context, value, set) => RawGlassWheel(
+        count: 12,
+        value: value,
+        semanticLabel: 'Hour',
+        rowLabel: (row) => '$row',
+        onChanged: enabled ? set : null,
+        rowBuilder: (context, row) => Center(child: Text('$row')),
+        selectionBuilder: (context, selection) => ListenableBuilder(
+          listenable: selection.statesListenable,
+          builder: (context, _) {
+            probe.states = selection.statesListenable.value;
+            return const SizedBox.expand();
+          },
         ),
       ),
     ),
@@ -1200,28 +1176,27 @@ final List<Entry> registry = [
     focusStops: 2,
     header: 'Inbox',
     part: find.text('Edit'),
-    build: (probe, {required enabled}) => SizedBox(
-      width: 402,
-      height: 200,
-      child: GlassPageScaffold(
-        navigationBar: GlassNavigationBar(
-          title: const Text('Inbox'),
-          leading: [
-            GlassBarItem(
-              label: const Text('Edit'),
-              onPressed: enabled ? () => probe.add('pressed') : null,
-            ),
-          ],
-          trailing: [
-            GlassBarItem(
-              icon: const SizedBox.square(dimension: 22),
-              semanticLabel: 'Compose',
-              onPressed: enabled ? () => probe.add('compose') : null,
-            ),
-          ],
-        ),
-        child: const SizedBox.expand(),
+    width: 402,
+    height: 200,
+    bounded: _page,
+    build: (probe, {required enabled}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: const Text('Inbox'),
+        leading: [
+          GlassBarItem(
+            label: const Text('Edit'),
+            onPressed: enabled ? () => probe.add('pressed') : null,
+          ),
+        ],
+        trailing: [
+          GlassBarItem(
+            icon: const SizedBox.square(dimension: 22),
+            semanticLabel: 'Compose',
+            onPressed: enabled ? () => probe.add('compose') : null,
+          ),
+        ],
       ),
+      child: const SizedBox.expand(),
     ),
   ),
   Entry(
@@ -1229,19 +1204,18 @@ final List<Entry> registry = [
     covers: const [],
     kind: Kind.pressable,
     part: find.text('Thread'),
-    build: (probe, {required enabled}) => SizedBox(
-      width: 402,
-      height: 200,
-      child: GlassPageScaffold(
-        navigationBar: GlassNavigationBar(
-          title: const Text('Inbox'),
-          titleItem: GlassBarItem(
-            label: const Text('Thread'),
-            onPressed: enabled ? () => probe.add('pressed') : null,
-          ),
+    width: 402,
+    height: 200,
+    bounded: _page,
+    build: (probe, {required enabled}) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: const Text('Inbox'),
+        titleItem: GlassBarItem(
+          label: const Text('Thread'),
+          onPressed: enabled ? () => probe.add('pressed') : null,
         ),
-        child: const SizedBox.expand(),
       ),
+      child: const SizedBox.expand(),
     ),
   ),
   Entry(
@@ -1253,25 +1227,24 @@ final List<Entry> registry = [
     kind: Kind.pressable,
     focusStops: 2,
     part: find.text('Edit'),
-    build: (probe, {required enabled}) => SizedBox(
-      width: 402,
-      height: 200,
-      child: GlassPageScaffold(
-        toolbar: GlassToolbar(
-          items: [
-            GlassBarItem(
-              label: const Text('Edit'),
-              onPressed: enabled ? () => probe.add('pressed') : null,
-            ),
-            const GlassBarSpacer.flexible(),
-            GlassBarItem.prominent(
-              label: const Text('Done'),
-              onPressed: enabled ? () => probe.add('done') : null,
-            ),
-          ],
-        ),
-        child: const SizedBox.expand(),
+    width: 402,
+    height: 200,
+    bounded: _page,
+    build: (probe, {required enabled}) => GlassPageScaffold(
+      toolbar: GlassToolbar(
+        items: [
+          GlassBarItem(
+            label: const Text('Edit'),
+            onPressed: enabled ? () => probe.add('pressed') : null,
+          ),
+          const GlassBarSpacer.flexible(),
+          GlassBarItem.prominent(
+            label: const Text('Done'),
+            onPressed: enabled ? () => probe.add('done') : null,
+          ),
+        ],
       ),
+      child: const SizedBox.expand(),
     ),
   ),
   Entry(
@@ -1291,20 +1264,19 @@ final List<Entry> registry = [
     part: find.text('Sort'),
     marker: find.text('First item'),
     inside: find.text('First item'),
-    build: (probe, {required enabled}) => SizedBox(
-      width: 402,
-      height: 200,
-      child: GlassPageScaffold(
-        toolbar: GlassToolbar(
-          items: [
-            GlassBarItem(
-              label: const Text('Sort'),
-              menuChildren: enabled ? _menu(probe) : null,
-            ),
-          ],
-        ),
-        child: const SizedBox.expand(),
+    width: 402,
+    height: 200,
+    bounded: _page,
+    build: (probe, {required enabled}) => GlassPageScaffold(
+      toolbar: GlassToolbar(
+        items: [
+          GlassBarItem(
+            label: const Text('Sort'),
+            menuChildren: enabled ? _menu(probe) : null,
+          ),
+        ],
       ),
+      child: const SizedBox.expand(),
     ),
   ),
   Entry(
@@ -1381,6 +1353,8 @@ final List<Entry> registry = [
         'the column divider has no disabled state; an app fixes the '
         'columns (resizable: false)',
     part: _divider,
+    height: 400,
+    bounded: _page,
     build: (probe, {required enabled}) => _resizableSplit(probe),
   ),
   Entry(
@@ -1392,6 +1366,8 @@ final List<Entry> registry = [
         'the column divider has no disabled state; an app fixes the '
         'columns (resizable: false)',
     part: _divider,
+    height: 400,
+    bounded: _page,
     build: (probe, {required enabled}) => _resizableSplit(
       probe,
       style: const GlassSplitViewStyle(
@@ -1412,6 +1388,8 @@ final List<Entry> registry = [
         "UISplitViewController's display mode button has none; an app "
         'hides it (showsSidebarButton: false)',
     part: _sidebarButton,
+    height: 400,
+    bounded: _page,
     build: (probe, {required enabled}) =>
         _splitOf(probe, mode: GlassSplitViewMode.beside),
   ),
@@ -1424,6 +1402,8 @@ final List<Entry> registry = [
         "UISplitViewController's display mode button has none; an app "
         'hides it (showsSidebarButton: false)',
     part: _sidebarButton,
+    height: 400,
+    bounded: _page,
     build: (probe, {required enabled}) =>
         _splitOf(probe, mode: GlassSplitViewMode.secondaryOnly),
   ),
@@ -1432,6 +1412,8 @@ final List<Entry> registry = [
     covers: const [],
     kind: Kind.pressable,
     part: find.byKey(const Key('own sidebar button')),
+    height: 400,
+    bounded: _page,
     build: (probe, {required enabled}) => _splitOf(
       probe,
       mode: GlassSplitViewMode.beside,
@@ -1454,6 +1436,8 @@ final List<Entry> registry = [
           widget is CustomPaint &&
           '${widget.painter.runtimeType}' == 'GlassChevronPainter',
     ),
+    height: 400,
+    bounded: _page,
     build: (probe, {required enabled}) =>
         _splitOf(probe, mode: GlassSplitViewMode.stacked),
   ),
@@ -1594,16 +1578,20 @@ const Map<String, String> nonInteractive = {
       "a part of a menu's look, drawn from its details inside the row's "
       'semantics and zone; it takes no input',
   'GlassMenuHighlight':
-      "a part of a menu's look, painted from its details; it takes no input",
+      "a part of a menu's look, painted from its details; it takes no "
+      "input",
   'GlassMenuCheckmark': "a row's selection mark; it draws and takes no input",
   'GlassSheetBackground':
-      "a part of a sheet's look, drawn from its details under the content; it "
+      "a part of a sheet's look, drawn from its details under the "
+      "content; it "
       'takes no input',
   'GlassSheetGrabber':
-      "a part of a sheet's look, drawn inside the grabber band, whose target, "
+      "a part of a sheet's look, drawn inside the grabber band, whose "
+      "target, "
       "semantics and steps stay the sheet's; it takes no input",
   'GlassMenuRowDetails':
-      "what a menu's row builder takes; the menu entries' entries check the "
+      "what a menu's row builder takes; the menu entries' entries check "
+      "the "
       'rows',
   'GlassSwipeActionButton':
       "an action's look inside a swiped row, whose zone takes its input; "
@@ -1621,7 +1609,8 @@ const Map<String, String> nonInteractive = {
       'spokes that turn while a task runs; activity_indicator_test holds '
       'its sizes, its stop and its reading',
   'GlassActivityIndicatorSpokes':
-      "a part of an activity indicator's look, drawn from its details; it "
+      "a part of an activity indicator's look, drawn from its details; it"
+      " "
       'takes no input',
   'GlassAlertTextField':
       "describes a field of an alert; alert_test holds the fields' input "
@@ -1636,7 +1625,8 @@ const Map<String, String> nonInteractive = {
       'a bar entry holding custom content, which takes its own input',
   'GlassBarEntry': 'the sealed base of GlassBarItem and GlassBarSpacer',
   'GlassBarSearchItem':
-      "a toolbar's search entry; its GlassSearchField and close GlassButton "
+      "a toolbar's search entry; its GlassSearchField and close "
+      "GlassButton "
       'take the input',
   'GlassClip': 'clips its child to a glass shape',
   'GlassSearchScope':
@@ -1656,16 +1646,19 @@ const Map<String, String> nonInteractive = {
       'gives its subtree what the app knows about the window',
   'GlassGroup': 'merges the glass of its children',
   'GlassSelectorBody':
-      "a part of a selector's look, drawn from the raw selector's details; "
+      "a part of a selector's look, drawn from the raw selector's "
+      "details; "
       'the selector takes the input',
   'GlassSelectorLens':
-      "a part of a selector's look, drawn from the raw selector's details; "
+      "a part of a selector's look, drawn from the raw selector's "
+      "details; "
       'the selector takes the input',
   'GlassButtonFill':
       "a part of a button's look, the fill under its label; the button "
       'takes the input',
   'GlassButtonLabel':
-      "a part of a button's look, the layout of its label; the button takes "
+      "a part of a button's look, the layout of its label; the button "
+      "takes "
       'the input',
   'GlassDatePickerArrowChevron':
       "a part of a date picker's look, drawn from the raw date picker's "
@@ -1677,19 +1670,24 @@ const Map<String, String> nonInteractive = {
       "a part of a date picker's look, drawn from the raw date picker's "
       'details; the title around it takes the input',
   'GlassListRowBody':
-      "a part of a list row's look, drawn from the row's body details; the "
+      "a part of a list row's look, drawn from the row's body details; "
+      "the "
       'raw row around it takes the input',
   'GlassListRowMark':
-      "a part of a list row's look, the glyph of its accessory; the row and "
+      "a part of a list row's look, the glyph of its accessory; the row "
+      "and "
       'its info button take the input',
   'GlassPageControlIndicators':
-      "a part of a page control's look, drawn from the raw page control's "
+      "a part of a page control's look, drawn from the raw page control's"
+      " "
       'details; the page control takes the input',
   'GlassSliderThumb':
-      "a part of a slider's look, drawn from the raw slider's details; the "
+      "a part of a slider's look, drawn from the raw slider's details; "
+      "the "
       'slider takes the input',
   'GlassSliderTrack':
-      "a part of a slider's look, drawn from the raw slider's details; the "
+      "a part of a slider's look, drawn from the raw slider's details; "
+      "the "
       'slider takes the input',
   'GlassTextFieldRow':
       'a list row holding a text field; the field takes the input',
@@ -1697,19 +1695,24 @@ const Map<String, String> nonInteractive = {
       'the loupe a text field raises over its caret; it draws and takes no '
       'input, text_loupe_test holds its parts and the fields that raise it',
   'GlassStepperPlatter':
-      "a part of a stepper's look, drawn from the raw stepper's details; the "
+      "a part of a stepper's look, drawn from the raw stepper's details; "
+      "the "
       'stepper takes the input',
   'GlassStepperSign':
-      "a part of a stepper's look, drawn from the raw stepper's details; the "
+      "a part of a stepper's look, drawn from the raw stepper's details; "
+      "the "
       'stepper takes the input',
   'GlassSwitchKnob':
-      "a part of a switch's look, drawn from the raw switch's details; the "
+      "a part of a switch's look, drawn from the raw switch's details; "
+      "the "
       'switch takes the input',
   'GlassSwitchLabels':
-      "a part of a switch's look, drawn from the raw switch's details; the "
+      "a part of a switch's look, drawn from the raw switch's details; "
+      "the "
       'switch takes the input',
   'GlassSwitchTrack':
-      "a part of a switch's look, drawn from the raw switch's details; the "
+      "a part of a switch's look, drawn from the raw switch's details; "
+      "the "
       'switch takes the input',
   'GlassContainer':
       'groups glass islands and draws the glass of one that leaves; the '
@@ -1722,22 +1725,26 @@ const Map<String, String> nonInteractive = {
   'GlassHighlightPaint':
       'paints the focus ring and hover on a part of a control',
   'FlatGlassSurface':
-      "the flat body of a glass surface, for a renderer's own; the surface's "
+      "the flat body of a glass surface, for a renderer's own; the "
+      "surface's "
       'content takes the input',
   'GlassLensShadows':
       "the shadows over a lifted lens's glass, for a renderer's own; the "
       'control that lifts the lens takes the input',
   'LiquidLensContent':
-      "bends what a lifted lens selects, for a renderer's own; the control "
+      "bends what a lifted lens selects, for a renderer's own; the "
+      "control "
       'that lifts the lens takes the input; lens_content_test holds it',
   'GlassKeyboardDismissRegion':
       'tells the platform where touches on its child land, which go on to '
       'the child; keyboard_test holds it',
   'GlassKeyboardBar':
-      "lays out an app's bar on the keyboard over the content; the bar and "
+      "lays out an app's bar on the keyboard over the content; the bar "
+      "and "
       'the content take the input; keyboard_bar_test holds its place',
   'GlassKeyboardInsets':
-      "writes the keyboard's height and rest height for its subtree; what is "
+      "writes the keyboard's height and rest height for its subtree; what"
+      " is "
       'below takes the input; keyboard_test holds it',
   'GlassListBackground': 'paints the grouped background behind sections',
   'GlassListContextMenu':
@@ -1768,7 +1775,8 @@ const Map<String, String> nonInteractive = {
       'a bar that shows how far a task has come; progress_view_test holds '
       'its sizes, its motion and its reading',
   'GlassProgressBar':
-      "a part of a progress view's look, drawn from its details; it takes "
+      "a part of a progress view's look, drawn from its details; it takes"
+      " "
       'no input',
   'GlassRendererScope': 'provides the renderer to its subtree',
   'GlassWheelFrame':
@@ -1872,21 +1880,65 @@ Widget _sidebar(
   required bool enabled,
   GlassTabBarAction? action,
   GlassTabSidebarRowBuilder? rowBuilder,
-}) => SizedBox(
-  width: 280,
-  height: 400,
-  child: Held<int>(
-    probe: probe,
-    initial: 1,
-    builder: (context, value, set) => GlassTabSidebar(
-      selectedIndex: value,
-      onDestinationSelected: enabled ? set : null,
-      destinations: _tabs,
-      action: action,
-      rowBuilder: rowBuilder,
-    ),
+}) => Held<int>(
+  probe: probe,
+  initial: 1,
+  builder: (context, value, set) => GlassTabSidebar(
+    selectedIndex: value,
+    onDestinationSelected: enabled ? set : null,
+    destinations: _tabs,
+    action: action,
+    rowBuilder: rowBuilder,
   ),
 );
+
+const _rowWidth = {
+  Axis.horizontal:
+      "a row spans its list, as Flutter's ListTile needs a bounded width",
+};
+
+const _fieldWidth = {
+  Axis.horizontal:
+      "a text field spans the width it is given, as Flutter's TextField "
+      "needs a bounded width",
+};
+
+const _page = {
+  Axis.horizontal:
+      "a page fills its route, as Flutter's Scaffold needs bounded "
+      "constraints",
+  Axis.vertical:
+      "a page fills its route, as Flutter's Scaffold needs bounded "
+      "constraints",
+};
+
+const _sidebarBounds = {
+  Axis.horizontal:
+      "the sidebar is a scrolling column, as Flutter's ListView needs a "
+      "bounded width",
+  Axis.vertical:
+      "the sidebar is a scrolling column, as Flutter's ListView needs a "
+      "bounded height",
+};
+
+const _wheelBounds = {
+  Axis.horizontal:
+      "a wheel is a scrolling viewport, as Flutter's ListWheelScrollView "
+      "needs bounded constraints",
+  Axis.vertical:
+      "a wheel is a scrolling viewport, as Flutter's ListWheelScrollView "
+      "needs bounded constraints",
+};
+
+const _searchTabBounds = {
+  Axis.horizontal:
+      "the bar with a search tab lays its tabs, search and accessory "
+      "across the room the scaffold gives it, as Flutter's NavigationBar "
+      "needs a bounded width",
+  Axis.vertical:
+      "the bar with a search tab centres its group in the room the "
+      "scaffold gives it above the bottom inset",
+};
 
 const _tabs = [
   GlassTabDestination(
@@ -1970,35 +2022,33 @@ final _sidebarButton = find.byWidgetPredicate(
   (widget) => '${widget.runtimeType}' == 'GlassSidebarGlyph',
 );
 
-Widget _resizableSplit(Probe probe, {GlassSplitViewStyle? style}) => SizedBox(
-  height: 400,
-  child: _Owned<GlassSplitViewController>(
-    create: () {
-      final controller = GlassSplitViewController(primaryWidth: 160);
-      probe.value = controller.primaryWidth;
-      controller.addListener(() {
+Widget _resizableSplit(Probe probe, {GlassSplitViewStyle? style}) =>
+    _Owned<GlassSplitViewController>(
+      create: () {
+        final controller = GlassSplitViewController(primaryWidth: 160);
         probe.value = controller.primaryWidth;
-        probe.add('value ${controller.primaryWidth}');
-      });
-      return controller;
-    },
-    dispose: (controller) => controller.dispose(),
-    builder: (context, controller) => GlassSplitView(
-      controller: controller,
-      mode: GlassSplitViewMode.beside,
-      primaryWidth: const GlassWidthRange(
-        minimum: 0,
-        preferred: 160,
-        maximum: 400,
+        controller.addListener(() {
+          probe.value = controller.primaryWidth;
+          probe.add('value ${controller.primaryWidth}');
+        });
+        return controller;
+      },
+      dispose: (controller) => controller.dispose(),
+      builder: (context, controller) => GlassSplitView(
+        controller: controller,
+        mode: GlassSplitViewMode.beside,
+        primaryWidth: const GlassWidthRange(
+          minimum: 0,
+          preferred: 160,
+          maximum: 400,
+        ),
+        minimumSecondaryWidth: 160,
+        resizable: true,
+        style: style,
+        primary: const SizedBox.expand(),
+        secondary: const SizedBox.expand(),
       ),
-      minimumSecondaryWidth: 160,
-      resizable: true,
-      style: style,
-      primary: const SizedBox.expand(),
-      secondary: const SizedBox.expand(),
-    ),
-  ),
-);
+    );
 
 // A split whose columns are pages with bars, its controller telling [probe]
 // what the view's buttons show and hide.
@@ -2006,23 +2056,20 @@ Widget _splitOf(
   Probe probe, {
   required GlassSplitViewMode mode,
   GlassSidebarButtonBuilder? builder,
-}) => SizedBox(
-  height: 400,
-  child: _Owned<GlassSplitViewController>(
-    create: () => _ToldSplit(probe),
-    dispose: (controller) => controller.dispose(),
-    builder: (context, controller) => GlassSplitView(
-      controller: controller,
-      mode: mode,
-      sidebarButtonBuilder: builder,
-      primary: const GlassPageScaffold(
-        navigationBar: GlassNavigationBar(title: Text('List')),
-        child: SizedBox.expand(),
-      ),
-      secondary: const GlassPageScaffold(
-        navigationBar: GlassNavigationBar(title: Text('Detail')),
-        child: SizedBox.expand(),
-      ),
+}) => _Owned<GlassSplitViewController>(
+  create: () => _ToldSplit(probe),
+  dispose: (controller) => controller.dispose(),
+  builder: (context, controller) => GlassSplitView(
+    controller: controller,
+    mode: mode,
+    sidebarButtonBuilder: builder,
+    primary: const GlassPageScaffold(
+      navigationBar: GlassNavigationBar(title: Text('List')),
+      child: SizedBox.expand(),
+    ),
+    secondary: const GlassPageScaffold(
+      navigationBar: GlassNavigationBar(title: Text('Detail')),
+      child: SizedBox.expand(),
     ),
   ),
 );

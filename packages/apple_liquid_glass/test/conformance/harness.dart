@@ -81,6 +81,19 @@ final class const Entry(
   /// Builds the subject in its smallest sensible form.
   required final Widget Function(Probe probe, {required bool enabled}) build,
 
+  /// The width the checks lay the subject out in, when it takes its width
+  /// from its parent; the `unbounded` check lays it out without.
+  final double? width,
+
+  /// The height the checks lay the subject out in, likewise.
+  final double? height,
+
+  /// The axes along which the subject needs its parent to bound it, by
+  /// contract, each with the reason, as Flutter's `TextField` needs a
+  /// bounded width; along the others the `unbounded` check lays it out
+  /// unbounded.
+  final Map<Axis, String> bounded = const {},
+
   /// Why the subject has no disabled form, when it has none: its UIKit
   /// counterpart has no disabled state, and an app leaves it out instead.
   /// Every other entry builds its disabled form from `enabled: false`.
@@ -234,7 +247,9 @@ void usePhone(WidgetTester tester) {
 }
 
 /// Builds [entry] on the conformance root; [wrap], such as an accessibility
-/// setting's, wraps the navigator under the root.
+/// setting's, wraps the navigator under the root. The subject takes the
+/// entry's width and height, or [box]; with [unbounded] it takes neither and
+/// lies in a row or a column that leaves it unbounded along that axis.
 Widget app(
   Entry entry,
   Probe probe, {
@@ -244,14 +259,23 @@ Widget app(
   double textScale = 1,
   Map<ShortcutActivator, Intent>? shortcuts,
   Size? box,
+  Axis? unbounded,
   GlassTraitsOverrideData traits = const GlassTraitsOverrideData(),
   GlassRenderer renderer = const FlatGlassRenderer(),
   Widget Function(Widget child)? wrap,
 }) {
+  final built = entry.build(probe, enabled: enabled);
   final body = KeyedSubtree(
     key: subjectKey,
-    child: entry.build(probe, enabled: enabled),
+    child: unbounded != null || (entry.width == null && entry.height == null)
+        ? built
+        : SizedBox(width: entry.width, height: entry.height, child: built),
   );
+  final placed = switch (unbounded) {
+    null => box == null ? body : SizedBox.fromSize(size: box, child: body),
+    Axis.horizontal => Row(mainAxisSize: MainAxisSize.min, children: [body]),
+    Axis.vertical => Column(mainAxisSize: MainAxisSize.min, children: [body]),
+  };
   return RepaintBoundary(
     key: _screenKey,
     child: WidgetsApp(
@@ -290,13 +314,7 @@ Widget app(
                 child: const SizedBox(width: 4, height: 4),
               ),
             ),
-            Positioned.fill(
-              child: Center(
-                child: box == null
-                    ? body
-                    : SizedBox.fromSize(size: box, child: body),
-              ),
-            ),
+            Positioned.fill(child: Center(child: placed)),
           ],
         ),
       ),
@@ -334,6 +352,7 @@ Future<Probe> pumpEntry(
   GlassTraitsOverrideData traits = const GlassTraitsOverrideData(),
   GlassRenderer renderer = const FlatGlassRenderer(),
   Widget Function(Widget child)? wrap,
+  Axis? unbounded,
 }) async {
   usePhone(tester);
   final probe = Probe();
@@ -349,6 +368,7 @@ Future<Probe> pumpEntry(
       traits: traits,
       renderer: renderer,
       wrap: wrap,
+      unbounded: unbounded,
     ),
   );
   await settle(tester);

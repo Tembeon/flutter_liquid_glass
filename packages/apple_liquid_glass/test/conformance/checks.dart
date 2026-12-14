@@ -38,6 +38,7 @@ const List<Check> checks = [
   Check('tap-target', _all, _tapTarget),
   Check('focus-disabled', _disables, _focusDisabled),
   Check('disabled-input', _disables, _disabledInput),
+  Check('unbounded', _inline, _unbounded),
   Check('tab-stops', _inline, _tabStops),
   Check('focus-indicator', _inline, _focusIndicator),
   Check('key-activate', _keyActivates, _keyActivate),
@@ -444,6 +445,28 @@ Future<void> _disabled(WidgetTester tester, Entry entry) async {
         d.hasAction(SemanticsAction.decrease)) {
       throw TestFailure('"${d.label}" still offers an action when disabled');
     }
+  }
+}
+
+// Where its parent leaves it unbounded, in a row or a column, the subject
+// takes a finite size with no error, as Flutter's `Slider` does; an entry
+// bounded by contract along an axis says why.
+Future<void> _unbounded(WidgetTester tester, Entry entry) async {
+  for (final axis in Axis.values) {
+    if (entry.bounded.containsKey(axis)) continue;
+    final errors = <String>[];
+    final previous = FlutterError.onError;
+    FlutterError.onError = (details) => errors.add(reasonOf(details.exception));
+    try {
+      await tester.pumpWidget(const SizedBox());
+      await pumpEntry(tester, entry, unbounded: axis);
+    } finally {
+      FlutterError.onError = previous;
+    }
+    final where = axis == Axis.horizontal ? 'in a Row' : 'in a Column';
+    if (errors.isNotEmpty) throw TestFailure('$where: ${errors.first}');
+    final size = tester.getSize(subject);
+    if (!size.isFinite) throw TestFailure('$where it is $size');
   }
 }
 

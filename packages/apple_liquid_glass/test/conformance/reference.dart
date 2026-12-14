@@ -140,11 +140,13 @@ final List<Entry> references = [
       'semantics-label':
           'expected tappable node to have semantic label, but none was found',
       'semantics-role': 'no node has a value with increase and decrease',
+      'unbounded': 'in a Row: BoxConstraints forces an infinite width.',
       'tap-target':
           'expected tap target size of at least Size(44.0, 44.0), but found '
           'Size(300.0, 20.0)',
     },
     kind: Kind.value,
+    width: 300,
     build: (probe, {required enabled}) => Held<double>(
       probe: probe,
       initial: 0.5,
@@ -646,7 +648,7 @@ class const _BadSlider({
             excludeFromSemantics: true,
             onTap: () => onChanged?.call(1),
             child: SizedBox(
-              width: 300,
+              width: double.infinity,
               height: 20,
               child: Align(
                 alignment: AlignmentDirectional(value * 2 - 1, 0),
