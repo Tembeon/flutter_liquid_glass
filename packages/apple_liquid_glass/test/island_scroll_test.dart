@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 /// A page that scrolls a container of islands in a row, the islands named
 /// in [union] in one union, all of them in a MotionLayout when [layout], the
 /// container in a repaint boundary of its own, as a row of a ListView is,
