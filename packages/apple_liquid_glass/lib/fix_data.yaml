@@ -401,3 +401,31 @@ transforms:
       - kind: 'renameParameter'
         oldName: 'states'
         newName: 'statesListenable'
+
+  - title: 'Use GlassSplitViewState'
+    date: 2026-12-14
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassTabListState'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'width'
+        newName: 'primaryWidth'
+      - kind: 'renameParameter'
+        oldName: 'shown'
+        newName: 'showsPrimary'
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['widgets.dart', 'apple_liquid_glass.dart']
+          constructor: ''
+          inClass: 'GlassSplitViewState'
+
+  - title: 'Rename to GlassSplitViewState'
+    date: 2026-12-14
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      class: 'GlassTabListState'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassSplitViewState'

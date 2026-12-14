@@ -6,3 +6,7 @@ BorderRadius fieldCorners() => BorderRadius.circular(GlassTextField.radius);
 double fieldHeight() => GlassTextField.height;
 
 Widget toaster(Widget app) => GlassToaster(maxShownCount: 2, child: app);
+
+Object listState() => GlassTabListState(width: 300, shown: false);
+
+GlassTabListState? noListState() => null;
