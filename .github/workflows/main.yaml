@@ -6,7 +6,7 @@ name: CI
 #
 # | tier | workflow     | runs                                        | proves                                                                                             |
 # |------|--------------|---------------------------------------------|----------------------------------------------------------------------------------------------------|
-# | 2    | main.yaml    | every push to main and every PR             | analysis on the pinned Flutter and on 3.47 (the floor), dart fix data, the tests, generated code, web builds |
+# | 2    | main.yaml    | every push to main and every PR             | analysis on the pinned Flutter and on 3.47 (the floor), formatting, dart fix data, the tests, generated code, web builds |
 # | 3    | full.yaml    | nightly, weekly, by hand, `full-ci` label   | every package's tests on 3.47 and latest stable, coverage, the renderer without the composer, the OpenGL ES tour, the renderer's macOS device tests |
 # | 4    | goldens.yaml | every push to main, `goldens` label         | goldens and the macOS pixel tests on macOS 27, the renderer without the composer there             |
 #
@@ -44,7 +44,7 @@ jobs:
 
   analyze:
     name: Analyze
-    # Analysis and dart fix data on the Flutter .fvmrc pins.
+    # Analysis, formatting and dart fix data on the Flutter .fvmrc pins.
     needs: changes
     if: needs.changes.outputs.packages != ''
     runs-on: ubuntu-latest
@@ -66,6 +66,11 @@ jobs:
         env:
           MELOS_PACKAGES: ${{ needs.changes.outputs.packages }}
         run: melos run analyze
+
+      - name: Check formatting
+        env:
+          MELOS_PACKAGES: ${{ needs.changes.outputs.packages }}
+        run: melos run format:check
 
       - name: Check dart fix data
         if: needs.changes.outputs.fix_data == 'true'
