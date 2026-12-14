@@ -7,6 +7,8 @@
 library;
 
 export 'src/diff.dart' show lineDiff;
+export 'src/doc_samples.dart'
+    show DocSampleReport, analyzeDocSamples, docSampleAssumptions;
 export 'src/listing.dart' show ApiListing, listApi;
 export 'src/snapshot.dart'
     show checkAllowlist, checkSnapshot, regenerateCommand, updateRequested;

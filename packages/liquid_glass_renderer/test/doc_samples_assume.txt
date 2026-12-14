@@ -1,0 +1,8 @@
+# The names the dartdoc samples of lib assume (see analyzeDocSamples in
+# tool/api_listing). The lines before the first "# lib/..." header are every
+# sample's; the lines under a header only that file's samples'.
+import 'package:flutter/widgets.dart';
+
+# lib/src/widgets/liquid_glass_theme.dart
+late ({double glassSlider, bool reduceTransparency}) settings;
+late Widget app;

@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
@@ -6,6 +5,8 @@ import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/analysis/session.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
+
+import 'package:api_listing/src/package.dart';
 
 /// The public API of one package, as the texts its snapshot files hold.
 final class ApiListing {
@@ -43,20 +44,11 @@ final class ApiListing {
 /// SDK to analyze against; by default it is the one of the Flutter checkout
 /// that resolved the package, or of the running VM for a pure Dart package.
 Future<ApiListing> listApi(Directory root, {String? sdkPath}) async {
-  final packages = _packageConfig(root);
-  final own = packages.entries
-      .firstWhere(
-        (entry) => _samePath(entry.value.root, root.absolute.path),
-        orElse: () => throw StateError(
-          'No package of ${root.path}/.dart_tool/package_config.json is '
-          'rooted at ${root.path}; run pub get there.',
-        ),
-      )
-      .key;
+  final (:own, :packages) = resolvedPackage(root);
   final lib = packages[own]!.lib;
   final collection = AnalysisContextCollection(
     includedPaths: [lib],
-    sdkPath: sdkPath ?? _dartSdk(packages),
+    sdkPath: sdkPath ?? dartSdk(packages),
   );
   try {
     final session = collection.contextFor(lib).currentSession;
@@ -66,81 +58,6 @@ Future<ApiListing> listApi(Directory root, {String? sdkPath}) async {
   }
 }
 
-typedef _Package = ({String root, String lib});
-
-Map<String, _Package> _packageConfig(Directory root) {
-  final file = File.fromUri(
-    root.absolute.uri.resolve('.dart_tool/package_config.json'),
-  );
-  if (!file.existsSync()) {
-    throw StateError('${file.path} is missing; run pub get in ${root.path}.');
-  }
-  final packages = <String, _Package>{};
-  if (jsonDecode(file.readAsStringSync()) case {
-    'packages': final List<Object?> entries,
-  }) {
-    for (final entry in entries) {
-      if (entry case {
-        'name': final String name,
-        'rootUri': final String rootUri,
-      }) {
-        final packageRoot = file.uri.resolve(
-          rootUri.endsWith('/') ? rootUri : '$rootUri/',
-        );
-        final packageUri = switch (entry['packageUri']) {
-          final String uri => uri,
-          _ => 'lib/',
-        };
-        packages[name] = (
-          root: _path(packageRoot),
-          lib: _path(packageRoot.resolve(packageUri)),
-        );
-      }
-    }
-  }
-  return packages;
-}
-
-String _path(Uri directory) {
-  final path = directory.normalizePath().toFilePath();
-  return path.length > 1 && path.endsWith('/')
-      ? path.substring(0, path.length - 1)
-      : path;
-}
-
-bool _samePath(String a, String b) =>
-    Directory(a).absolute.uri.normalizePath() ==
-    Directory(b).absolute.uri.normalizePath();
-
-// Under `flutter test` the running executable is the Flutter tester, not the
-// Dart VM, so the analyzer cannot find the SDK by itself.
-String? _dartSdk(Map<String, _Package> packages) {
-  final flutter = packages['flutter'];
-  final flutterRoot = flutter != null
-      ? Directory(flutter.root).parent.parent.path
-      : Platform.environment['FLUTTER_ROOT'];
-  if (flutterRoot == null) return null;
-  final sdk = Directory('$flutterRoot/bin/cache/dart-sdk');
-  return sdk.existsSync() ? sdk.absolute.path : null;
-}
-
-/// The Dart files under [lib] outside `src/`, as paths relative to [lib],
-/// sorted.
-List<String> _publicLibraries(String lib) {
-  final dir = Directory(lib);
-  if (!dir.existsSync()) return const [];
-  final base = dir.absolute.uri;
-  final paths = [
-    for (final entity in dir.listSync(recursive: true))
-      if (entity is File && entity.path.endsWith('.dart'))
-        Uri.decodeComponent(
-          entity.absolute.uri.path.substring(base.path.length),
-        ),
-  ].where((path) => !path.startsWith('src/')).toList();
-  paths.sort();
-  return paths;
-}
-
 String _key(Element element) => '${element.library?.uri}::${element.name}';
 
 final class _Lister {
@@ -148,7 +65,7 @@ final class _Lister {
 
   final AnalysisSession session;
   final String own;
-  final Map<String, _Package> packages;
+  final Map<String, Package> packages;
 
   final _exported = <String, Set<String>>{};
   final _leaks = <String>{};
@@ -156,7 +73,7 @@ final class _Lister {
 
   Future<ApiListing> run() async {
     final libraries = [
-      for (final path in _publicLibraries(packages[own]!.lib))
+      for (final path in publicLibraries(packages[own]!.lib))
         'package:$own/$path',
     ];
     final namespaces = <String, List<Element>>{};
@@ -271,7 +188,7 @@ final class _Lister {
     final keys = <String>{};
     final entry = packages[package];
     if (entry != null) {
-      for (final path in _publicLibraries(entry.lib)) {
+      for (final path in publicLibraries(entry.lib)) {
         final result = await session.getLibraryByUri('package:$package/$path');
         if (result is! LibraryElementResult) continue;
         for (final element in _visible(result.element)) {
