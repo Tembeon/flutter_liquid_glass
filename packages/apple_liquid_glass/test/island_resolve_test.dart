@@ -81,7 +81,6 @@ _SceneState _scene(WidgetTester tester) =>
 GlassFrame _frameOf(WidgetTester tester, String id) =>
     tester.probeGlassContainer().island(_island(id))!.frame;
 
-// The island whose Positioned is keyed [id].
 Finder _island(String id) => find.descendant(
   of: find.byKey(ValueKey(id)),
   matching: find.byType(GlassIsland),

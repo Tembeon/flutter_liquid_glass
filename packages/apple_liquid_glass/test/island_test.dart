@@ -112,7 +112,6 @@ const _red = Color(0xCCFF3B30);
 GlassFrame _frameOf(WidgetTester tester, String id) =>
     tester.probeGlassContainer().island(_island(id))!.frame;
 
-// The island keyed [id], or the one under the widget keyed [id].
 Finder _island(String id) => find.descendant(
   of: find.byKey(ValueKey(id)),
   matching: find.byType(GlassIsland),
@@ -130,12 +129,10 @@ List<GlassFrame> _ghosts(WidgetTester tester) => [
 
 GlassFrame _ghost(WidgetTester tester) => _ghosts(tester).single;
 
-// The surface that draws [frame], to reach the glass it paints.
 GlassSurface _surfaceDrawing(WidgetTester tester, GlassFrame frame) => tester
     .widgetList<GlassSurface>(find.byType(GlassSurface))
     .firstWhere((surface) => identical(surface.frame?.value, frame));
 
-// The liquid glass shape drawn first under [finder].
 /// The blend groups that gather the glass of the island [id]: an island that
 /// fuses with none of its neighbours shares none of theirs.
 Set<RenderLiquidGlassBlendGroup> _gathering(WidgetTester tester, String id) {
@@ -147,6 +144,7 @@ Set<RenderLiquidGlassBlendGroup> _gathering(WidgetTester tester, String id) {
   };
 }
 
+// The liquid glass shape drawn first under [finder].
 RenderLiquidGlass _shapeIn(WidgetTester tester, Finder finder) {
   RenderLiquidGlass? found;
   void visit(RenderObject node) {
