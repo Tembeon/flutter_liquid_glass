@@ -98,7 +98,6 @@ void main() {
     testWidgets('glass in a flying Matched reads where it is drawn: $name', (
       tester,
     ) async {
-      if (!ui.ImageFilter.isShaderFilterSupported) return;
       await tester.runAsync(precacheGlass);
       tester.view.physicalSize = const Size(402, 600) * 2;
       tester.view.devicePixelRatio = 2;
@@ -134,6 +133,6 @@ void main() {
       final read = last!.reads.single.footprint;
       expect(read.contains(drawn.center), isTrue, reason: '$read, $drawn');
       expect(read.contains(rest.center), isFalse, reason: '$read, $rest');
-    });
+    }, skip: !ui.ImageFilter.isShaderFilterSupported);
   }
 }

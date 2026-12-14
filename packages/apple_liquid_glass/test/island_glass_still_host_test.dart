@@ -140,7 +140,6 @@ void main() {
   testWidgets('islands far from one that grows in or leaves stay still', (
     tester,
   ) async {
-    if (!ui.ImageFilter.isShaderFilterSupported) return;
     MotionClock.debugReset();
     final view = _CapturingView(tester);
     addTearDown(view.reset);
@@ -164,5 +163,5 @@ void main() {
     // looks part, as a shape shows less than the others.
     expect(await change(4), everyElement(lessThanOrEqualTo(1)));
     expect(await change(3), everyElement(lessThanOrEqualTo(1)));
-  });
+  }, skip: !ui.ImageFilter.isShaderFilterSupported);
 }
