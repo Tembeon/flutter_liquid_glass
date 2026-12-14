@@ -9,6 +9,7 @@ import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
 
 import 'conformance/harness.dart' show globalRect;
 import 'presentations/support.dart' show focusedLabel;
+import 'support/bar_items.dart';
 
 Future<void> _settle(WidgetTester tester, [int frames = 90]) async {
   for (var i = 0; i < frames; i++) {
@@ -45,10 +46,9 @@ Widget _app(
 
 final _presses = <String>[];
 
-GlassBarItem _item(String label) => GlassBarItem(
+GlassBarItem _item(String label) => barIcon(
+  label,
   key: ValueKey(label),
-  icon: SizedBox.square(key: Key(label), dimension: 22),
-  semanticLabel: label,
   onPressed: () => _presses.add(label),
 );
 

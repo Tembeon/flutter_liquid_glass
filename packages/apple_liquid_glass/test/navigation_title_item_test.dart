@@ -5,6 +5,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/bar_items.dart';
+
 Widget _app(
   GlobalKey<NavigatorState> navigator,
   Widget home, {
@@ -41,12 +43,6 @@ Widget _page(
     style: style,
   ),
   child: const ColoredBox(color: Color(0xFFFFFFFF)),
-);
-
-GlassBarItem _icon(String name) => GlassBarItem(
-  icon: SizedBox(key: Key(name), width: 22, height: 22),
-  semanticLabel: name,
-  onPressed: () {},
 );
 
 const _content = Key('content');
@@ -105,7 +101,7 @@ void main() {
         _page(
           'Thread',
           titleItem: _custom(),
-          trailing: [_icon('a'), _icon('b')],
+          trailing: [barIcon('a'), barIcon('b')],
         ),
       );
       final title = _capsuleAt(tester, find.byKey(_content));
@@ -147,7 +143,7 @@ void main() {
             label: const Text('Thread', key: Key('label')),
             onPressed: () {},
           ),
-          trailing: [_icon('a')],
+          trailing: [barIcon('a')],
         ),
       ),
     );
@@ -210,9 +206,9 @@ void main() {
         _page(
           'Home',
           titleItem: _custom(),
-          leading: [_icon('x')],
+          leading: [barIcon('x')],
           trailing: [
-            for (final name in ['a', 'b', 'c', 'd']) _icon(name),
+            for (final name in ['a', 'b', 'c', 'd']) barIcon(name),
           ],
           style: GlassNavigationBarStyle(metrics: metrics),
         ),

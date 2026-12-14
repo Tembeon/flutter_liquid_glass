@@ -3,6 +3,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/bar_items.dart';
+
 Widget _app(Widget child, {GlassThemeData theme = const GlassThemeData()}) =>
     MediaQuery(
       data: const MediaQueryData(
@@ -41,12 +43,6 @@ List<Rect> _capsules(WidgetTester tester) => [
       frame.rect!,
 ];
 
-GlassBarItem _icon(String key) => GlassBarItem(
-  icon: SizedBox.square(key: Key(key), dimension: 22),
-  semanticLabel: key,
-  onPressed: () {},
-);
-
 // Two icons share a capsule: its padding at each end, two buttons as wide
 // as a lone icon's, and the gap between them.
 Size _twoIcons(GlassBarMetrics metrics) => Size(
@@ -68,7 +64,7 @@ void main() {
       GlassPageScaffold(
         navigationBar: GlassNavigationBar(
           title: const Text('Title'),
-          trailing: [_icon('a'), _icon('b')],
+          trailing: [barIcon('a'), barIcon('b')],
         ),
         child: const SizedBox.expand(),
       ),
@@ -100,7 +96,7 @@ void main() {
     await _phone(tester);
     Widget page(GlassThemeData theme) => _app(
       GlassPageScaffold(
-        toolbar: GlassToolbar(items: [_icon('a'), _icon('b')]),
+        toolbar: GlassToolbar(items: [barIcon('a'), barIcon('b')]),
         child: const SizedBox.expand(),
       ),
       theme: theme,

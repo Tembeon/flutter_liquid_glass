@@ -5,6 +5,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/bar_items.dart';
+
 // The Duo's status cluster as UIKit reports it: in its column, and in the
 // top row without the column (duo report, glass-lab spec/fold.md).
 const _coverColumnCluster = Rect.fromLTWH(382, 0, 84, 174);
@@ -100,11 +102,8 @@ Widget _app(
 
 final _presses = <String>[];
 
-GlassBarItem _icon(String name) => GlassBarItem(
-  icon: SizedBox.square(key: Key(name), dimension: 22),
-  semanticLabel: name,
-  onPressed: () => _presses.add(name),
-);
+GlassBarItem _icon(String name) =>
+    barIcon(name, onPressed: () => _presses.add(name));
 
 Widget _page({String? title = 'Page', Widget? body, String name = ''}) =>
     GlassPageScaffold(

@@ -10,6 +10,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/bar_items.dart';
+
 // The centers of the pushed page's capsules, left to right, on the 402 pt
 // screen.
 const _archive = 52.0;
@@ -20,12 +22,8 @@ const _compose = 350.0;
 Rect _capsule(double cx) =>
     Rect.fromCenter(center: Offset(cx, 24), width: 48, height: 48);
 
-GlassBarItem _item(String name) => GlassBarItem(
-  key: ValueKey(name),
-  icon: const SizedBox.square(dimension: 22),
-  semanticLabel: name,
-  onPressed: () {},
-);
+GlassBarItem _item(String name) =>
+    barIcon(name, key: ValueKey(name), keyGlyph: false);
 
 Widget _page(List<GlassBarEntry> items) => GlassPageScaffold(
   toolbar: GlassToolbar(items: items),
