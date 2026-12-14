@@ -70,6 +70,25 @@ Widget _page({
   ),
 );
 
+List<Rect> _capsules(WidgetTester tester) => [
+  for (final surface in tester.widgetList<GlassSurface>(
+    find.byType(GlassSurface),
+  ))
+    if (surface.frame?.value case final frame?
+        when frame.rect != null && frame.rect != Rect.zero && frame.opacity > 0)
+      frame.rect!,
+];
+
+List<int?> _tints(WidgetTester tester) => [
+  for (final surface in tester.widgetList<GlassSurface>(
+    find.byType(GlassSurface),
+  ))
+    surface.frame?.value.tint?.toARGB32(),
+];
+
+Color? _labelColor(WidgetTester tester, String text) =>
+    DefaultTextStyle.of(tester.element(find.text(text))).style.color;
+
 void main() {
   testWidgets('a toolbar with more items than fit folds the rest into a '
       'More button at its end, nothing overlapping', (tester) async {
@@ -323,16 +342,7 @@ void main() {
         ),
       );
       await tester.pump();
-      final glass = [
-        for (final surface in tester.widgetList<GlassSurface>(
-          find.byType(GlassSurface),
-        ))
-          if (surface.frame?.value case final frame?
-              when frame.rect != null &&
-                  frame.rect != Rect.zero &&
-                  frame.opacity > 0)
-            frame.rect!,
-      ];
+      final glass = _capsules(tester);
       final first = tester.getRect(find.byKey(const Key('first')));
       return (glass.first.height, size.height - first.center.dy);
     }
@@ -378,16 +388,6 @@ void main() {
         child: const SizedBox.expand(),
       ),
     );
-    List<Rect> capsules() => [
-      for (final surface in tester.widgetList<GlassSurface>(
-        find.byType(GlassSurface),
-      ))
-        if (surface.frame?.value case final frame?
-            when frame.rect != null &&
-                frame.rect != Rect.zero &&
-                frame.opacity > 0)
-          frame.rect!,
-    ];
     // The capsules lie in the bar's box, which starts at the screen's left.
     int under(List<Rect> capsules, String label) {
       final x = tester.getCenter(find.text(label)).dx;
@@ -396,11 +396,11 @@ void main() {
 
     await tester.pumpWidget(page(shares: true));
     await tester.pump();
-    final shared = capsules();
+    final shared = _capsules(tester);
     expect(shared, hasLength(1));
     await tester.pumpWidget(page(shares: false));
     await tester.settleMotion();
-    final split = capsules();
+    final split = _capsules(tester);
     expect(split, hasLength(2));
     expect(under(split, 'One'), 1);
     expect(under(split, 'Two'), 0);
@@ -424,19 +424,13 @@ void main() {
         child: const SizedBox.expand(),
       ),
     );
-    List<int?> tints() => [
-      for (final surface in tester.widgetList<GlassSurface>(
-        find.byType(GlassSurface),
-      ))
-        surface.frame?.value.tint?.toARGB32(),
-    ];
     await tester.pumpWidget(page());
     await tester.pump();
-    expect(tints(), contains(0xFFD1D1D6));
+    expect(_tints(tester), contains(0xFFD1D1D6));
     await tester.pumpWidget(page(onDone: () {}));
     await tester.pump();
-    expect(tints(), contains(0xFF0088FF));
-    expect(tints(), isNot(contains(0xFFD1D1D6)));
+    expect(_tints(tester), contains(0xFF0088FF));
+    expect(_tints(tester), isNot(contains(0xFFD1D1D6)));
   });
 
   testWidgets("a prominent button's own tint dims on its capsule as the "
@@ -464,12 +458,7 @@ void main() {
       ),
     );
     await tester.pump();
-    final tints = [
-      for (final surface in tester.widgetList<GlassSurface>(
-        find.byType(GlassSurface),
-      ))
-        surface.frame?.value.tint?.toARGB32(),
-    ];
+    final tints = _tints(tester);
     expect(tints, contains(GlassTintAdjustment.dim(red).toARGB32()));
     expect(tints, isNot(contains(red.toARGB32())));
   });
@@ -572,20 +561,14 @@ void main() {
         child: const SizedBox.expand(),
       ),
     );
-    List<int?> tints() => [
-      for (final surface in tester.widgetList<GlassSurface>(
-        find.byType(GlassSurface),
-      ))
-        surface.frame?.value.tint?.toARGB32(),
-    ];
     await tester.pumpWidget(page(const Color(0x3300FF00)));
     await tester.pump();
-    expect(tints(), hasLength(3));
-    expect(tints().where((tint) => tint == 0x3300FF00), hasLength(2));
-    expect(tints().where((tint) => tint == 0xFF0088FF), hasLength(1));
+    expect(_tints(tester), hasLength(3));
+    expect(_tints(tester).where((tint) => tint == 0x3300FF00), hasLength(2));
+    expect(_tints(tester).where((tint) => tint == 0xFF0088FF), hasLength(1));
     await tester.pumpWidget(page(const Color(0x33FF0000)));
     await tester.pump();
-    expect(tints().where((tint) => tint == 0x33FF0000), hasLength(2));
+    expect(_tints(tester).where((tint) => tint == 0x33FF0000), hasLength(2));
   });
 
   testWidgets("a selected item's indicator and a badge stand where the "
@@ -717,17 +700,9 @@ void main() {
       ),
     );
     await tester.pump();
-    Color? color(String text) =>
-        DefaultTextStyle.of(tester.element(find.text(text))).style.color;
-    expect(color('Edit'), const Color(0xFF00AA00));
-    expect(color('Off'), const Color(0xFFAA0000));
-    final tints = [
-      for (final surface in tester.widgetList<GlassSurface>(
-        find.byType(GlassSurface),
-      ))
-        surface.frame?.value.tint,
-    ];
-    expect(tints, contains(const Color(0xFF0000AA)));
+    expect(_labelColor(tester, 'Edit'), const Color(0xFF00AA00));
+    expect(_labelColor(tester, 'Off'), const Color(0xFFAA0000));
+    expect(_tints(tester), contains(0xFF0000AA));
   });
 
   testWidgets('a disabled item dims its label far more than its icon, and a '
@@ -785,16 +760,9 @@ void main() {
         IconTheme.of(tester.element(find.byKey(const Key('icon')))).color,
         isSameColorAs(iconColor),
       );
-      Color? color(String text) =>
-          DefaultTextStyle.of(tester.element(find.text(text))).style.color;
-      expect(color('Off'), isSameColorAs(labelColor));
-      expect(color('Go'), isSameColorAs(iconColor));
-      final tints = [
-        for (final surface in tester.widgetList<GlassSurface>(
-          find.byType(GlassSurface),
-        ))
-          ?surface.frame?.value.tint?.toARGB32(),
-      ];
+      expect(_labelColor(tester, 'Off'), isSameColorAs(labelColor));
+      expect(_labelColor(tester, 'Go'), isSameColorAs(iconColor));
+      final tints = _tints(tester);
       expect(
         tints,
         contains(switch ((dark, contrast)) {
