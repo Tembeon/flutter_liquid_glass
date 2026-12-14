@@ -3,6 +3,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/windows.dart';
+
 Widget _app(Widget child, {TextScaler textScaler = TextScaler.noScaling}) =>
     MediaQuery(
       data: MediaQueryData(
@@ -50,16 +52,9 @@ List<GlassScrollEdgeDetails> _edges(WidgetTester tester) => [
 GlassScrollEdgeDetails _edge(WidgetTester tester, AxisDirection edge) =>
     _edges(tester).firstWhere((details) => details.edge == edge);
 
-// The phone's window without its safe area, which these tests' positions
-// leave out.
-const _phoneBare = GlassTestWindow(
-  'iPhone portrait, no safe area',
-  size: Size(402, 874),
-);
-
 void main() {
   Future<void> phone(WidgetTester tester) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
   }
 
   testWidgets('a bar under the navigation bar stands at its far edge; the '

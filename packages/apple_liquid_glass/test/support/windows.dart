@@ -10,3 +10,10 @@ const duoInnerSplitViewLeft = GlassTestWindow(
   padding: EdgeInsets.only(bottom: 34),
   display: Size(951, 669),
 );
+
+/// An iPhone's portrait window ([GlassTestWindows.iPhone]) without its safe
+/// area, for tests whose positions leave the safe area out.
+const iPhoneWithoutSafeArea = GlassTestWindow(
+  'iPhone portrait, no safe area',
+  size: Size(402, 874),
+);

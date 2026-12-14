@@ -6,12 +6,7 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// The positions and paddings these tests hold are laid out without the
-// iPhone's safe area.
-const _phoneWithoutSafeArea = GlassTestWindow(
-  '402 x 874',
-  size: Size(402, 874),
-);
+import 'support/windows.dart';
 
 const _card = Key('card');
 const _container = Key('container');
@@ -134,7 +129,7 @@ void main() {
     bool title = false,
     MotionTraits? traits,
   }) async {
-    _phoneWithoutSafeArea.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(
       WidgetsApp(
         color: const Color(0xFF000000),

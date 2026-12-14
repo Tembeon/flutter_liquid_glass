@@ -3,6 +3,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/windows.dart';
+
 Widget _app(Widget child) => MediaQuery(
   data: const MediaQueryData(size: Size(402, 874)),
   child: Directionality(
@@ -11,17 +13,10 @@ Widget _app(Widget child) => MediaQuery(
   ),
 );
 
-// The phone's window without its safe area, which these tests' positions
-// leave out.
-const _phoneBare = GlassTestWindow(
-  'iPhone portrait, no safe area',
-  size: Size(402, 874),
-);
-
 void main() {
   testWidgets('a page control across the foot follows the pages and turns '
       'them', (tester) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final shown = <int>[];
     await tester.pumpWidget(
       _app(
@@ -73,7 +68,7 @@ void main() {
   testWidgets('pages stand the spacing apart, each as wide as the view', (
     tester,
   ) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final controller = PageController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -99,7 +94,7 @@ void main() {
 
   testWidgets('a drag starts moving the pages 10 points in, then follows '
       'the finger', (tester) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(
       _app(
         const GlassPageView(

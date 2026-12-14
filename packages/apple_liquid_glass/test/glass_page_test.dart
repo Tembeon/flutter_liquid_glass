@@ -7,15 +7,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/page_zoom.dart';
+import 'support/windows.dart';
 
 const _detail = Key('detail');
-
-// The phone's window without its safe area, which these tests' positions
-// leave out.
-const _phoneBare = GlassTestWindow(
-  'iPhone portrait, no safe area',
-  size: Size(402, 874),
-);
 
 typedef _Pages = ValueNotifier<List<Page<Object?>>>;
 
@@ -66,7 +60,7 @@ GlassPageRoute<Object?> _routeOf(WidgetTester tester, Finder finder) =>
 void main() {
   testWidgets('a page set on a navigator outside a tab slides in and pops '
       'through onDidRemovePage', (tester) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final pages = _Pages([_root]);
     addTearDown(pages.dispose);
     final removed = <Page<Object?>>[];
@@ -94,7 +88,7 @@ void main() {
   });
 
   testWidgets('a page with a source zooms out of it', (tester) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final link = MotionSource();
     final root = GlassPage<void>(
       key: const ValueKey('root'),
@@ -132,7 +126,7 @@ void main() {
 
   testWidgets('a page of an equal key with a new child shows the new child '
       'in the same route', (tester) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final pages = _Pages([
       _root,
       GlassPage<void>(key: const ValueKey('detail'), child: _page('One')),
@@ -153,7 +147,7 @@ void main() {
 
   testWidgets("a new page's dimming color reaches the zoom's dim, its new "
       'title does not reach the route', (tester) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final link = MotionSource();
     final root = GlassPage<void>(
       key: const ValueKey('root'),
@@ -188,7 +182,7 @@ void main() {
   testWidgets('a page that does not request focus leaves it where it was', (
     tester,
   ) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final node = FocusNode(debugLabel: 'root');
     addTearDown(node.dispose);
     final root = GlassPage<void>(
@@ -216,7 +210,7 @@ void main() {
 
   testWidgets('a page that stops traversal at its edges keeps Tab on its '
       'last focusable widget', (tester) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final first = FocusNode(debugLabel: 'first');
     final last = FocusNode(debugLabel: 'last');
     addTearDown(first.dispose);
@@ -254,7 +248,7 @@ void main() {
   testWidgets('state under a page with a restoration id is restored', (
     tester,
   ) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final pages = _Pages([
       _root,
       const GlassPage<void>(
@@ -277,7 +271,7 @@ void main() {
 
   testWidgets("a page wrap above a navigator wraps each page's child, "
       'and a page under none is shown as it is', (tester) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final pages = _Pages([
       _root,
       GlassPage<void>(

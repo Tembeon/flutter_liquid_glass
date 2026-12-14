@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/windows.dart';
+
 /// The root every entry is built under. The package's root widget is
 /// changing shape; this is the one place to adapt.
 Widget glassRoot(
@@ -245,10 +247,7 @@ const String overlayText = 'Overlay content';
 
 /// The phone the checks run on: an iPhone's window without its safe area,
 /// so an entry has the whole screen.
-const phone = GlassTestWindow(
-  'iPhone portrait, no safe area',
-  size: Size(402, 874),
-);
+const phone = iPhoneWithoutSafeArea;
 
 /// Builds [entry] on the conformance root; [wrap], such as an accessibility
 /// setting's, wraps the navigator under the root. The subject takes the

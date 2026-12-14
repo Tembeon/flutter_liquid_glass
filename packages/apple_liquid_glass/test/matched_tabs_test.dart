@@ -7,6 +7,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/windows.dart';
+
 Widget _app(Widget child) => MediaQuery(
   data: const MediaQueryData(
     size: Size(402, 874),
@@ -19,17 +21,10 @@ Widget _app(Widget child) => MediaQuery(
   ),
 );
 
-// The phone's window without its safe area, which these tests' positions
-// leave out.
-const _phoneBare = GlassTestWindow(
-  'iPhone portrait, no safe area',
-  size: Size(402, 874),
-);
-
 void main() {
   testWidgets('a matched identity shared by two tabs shows in the tab on '
       'screen, and a switch of tabs hands it over in place', (tester) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(
       _app(
         GlassTabScaffold(
@@ -91,7 +86,7 @@ void main() {
         );
 
     Future<void> pushed(WidgetTester tester) async {
-      _phoneBare.apply(tester);
+      iPhoneWithoutSafeArea.apply(tester);
       await tester.pumpWidget(
         GlassTestApp(
           navigatorKey: navigator,

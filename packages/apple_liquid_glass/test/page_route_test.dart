@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/device_time.dart';
 import 'support/fixtures.dart';
+import 'support/windows.dart';
 
 Widget _app(
   GlobalKey<NavigatorState> navigator, {
@@ -39,13 +40,6 @@ Widget _app(
 Widget _page(String text) => ColoredBox(
   color: const Color(0xFFEEEEEE),
   child: Center(child: Text(text)),
-);
-
-// The phone's window without its safe area, which these tests' positions
-// leave out.
-const _phoneBare = GlassTestWindow(
-  'iPhone portrait, no safe area',
-  size: Size(402, 874),
 );
 
 Future<void> _swipe(
@@ -160,7 +154,7 @@ double _x(WidgetTester tester, String text) =>
 void main() {
   testWidgets('a push slides the page in over the page below, which moves '
       'aside by the width less 0.7 of it', (tester) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     var pushed = false;
@@ -184,7 +178,7 @@ void main() {
 
   testWidgets('the page below sits 121 points aside under a page that '
       'covers it', (tester) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     final route = GlassPageRoute<void>(builder: (_) => _page('Next'));
@@ -199,7 +193,7 @@ void main() {
 
   testWidgets('the page below keeps its state under a pushed page and '
       'after the pop', (tester) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     final home = tester.element(find.text('Home'));
@@ -218,7 +212,7 @@ void main() {
   testWidgets('a pop without a finger slides the page out, then it goes', (
     tester,
   ) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     String? result;
@@ -242,7 +236,7 @@ void main() {
 
   testWidgets('a flick from the leading edge pops the page; held still '
       'before the release it returns', (tester) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     unawaited(
@@ -443,7 +437,7 @@ void main() {
 
   testWidgets('a pop asked for under a finger or while the page returns '
       'takes the page out', (tester) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     unawaited(
@@ -492,7 +486,7 @@ void main() {
 
   testWidgets('a swipe along the page pops it from anywhere; a steep or '
       'backward one does not', (tester) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     unawaited(
@@ -514,7 +508,7 @@ void main() {
 
   testWidgets('the page keeps its taps, and its vertical list keeps drags '
       'steeper than its slop allows', (tester) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     var taps = 0;
@@ -556,7 +550,7 @@ void main() {
   testWidgets('under Reduce Motion a push cross-fades instead of sliding', (
     tester,
   ) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator, reduceMotion: true));
     unawaited(
@@ -581,7 +575,7 @@ void main() {
   testWidgets('the page builds in the build phase, outside any layout', (
     tester,
   ) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     var underLayout = true;
@@ -627,7 +621,7 @@ void main() {
   testWidgets('right to left, the page slides in from the left', (
     tester,
   ) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator, direction: TextDirection.rtl));
     unawaited(
@@ -646,7 +640,7 @@ void main() {
 
   testWidgets('right to left, a flick from the right edge pops the page and '
       'a swipe along the page pops it leftward only', (tester) async {
-    _phoneBare.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator, direction: TextDirection.rtl));
     unawaited(
@@ -694,7 +688,7 @@ void main() {
       double inset = 40,
       ScrollController? scroll,
     }) async {
-      _phoneBare.apply(tester);
+      iPhoneWithoutSafeArea.apply(tester);
       final navigator = GlobalKey<NavigatorState>();
       await tester.pumpWidget(_app(navigator));
       unawaited(
