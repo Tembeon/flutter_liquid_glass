@@ -32,7 +32,9 @@ final _overInPortrait = GlassTabLayoutPolicy.custom((environment, size) {
   }
   return GlassTabLayout.sidebar(
     beside: size.width >= 1024 && size.width >= size.height,
-    list: size.width >= 728 ? GlassTabListMode.beside : GlassTabListMode.hidden,
+    list: size.width >= 728
+        ? GlassSplitViewMode.beside
+        : GlassSplitViewMode.secondaryOnly,
   );
 });
 
@@ -695,7 +697,10 @@ void main() {
 
   testWidgets("a page open beside a list tab's list knows it stands "
       'beside it, and not while the list is hidden', (tester) async {
-    for (final list in [GlassTabListMode.beside, GlassTabListMode.hidden]) {
+    for (final list in [
+      GlassSplitViewMode.beside,
+      GlassSplitViewMode.secondaryOnly,
+    ]) {
       final controller = GlassTabController();
       addTearDown(controller.dispose);
       await _pump(
@@ -714,7 +719,7 @@ void main() {
       await _settle(tester);
       expect(
         _beside['One.next'],
-        list == GlassTabListMode.beside,
+        list == GlassSplitViewMode.beside,
         reason: '$list',
       );
     }

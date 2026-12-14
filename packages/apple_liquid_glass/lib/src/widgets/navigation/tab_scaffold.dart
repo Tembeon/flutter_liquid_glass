@@ -22,6 +22,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/floating_tab_bar.dart'
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/pane.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/sidebar_glyph.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/split_view.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/tab_bar.dart';
@@ -648,14 +649,16 @@ class _GlassTabScaffoldState()
   // Whether the list of the tab at [index] shows beside its pages in
   // [layout] until a hand or code shows or hides it: always without its
   // button.
-  bool _listByDefault(int index, GlassTabLayout layout) =>
-      layout.list == GlassTabListMode.beside ||
-      !widget.tabs[index].showsListButton;
+  bool _listByDefault(int index, GlassTabLayout layout) => glassSplitShown(
+    layout.list,
+    showsPrimary: null,
+    showsSidebarButton: widget.tabs[index].showsListButton,
+  ).$2;
 
   // Whether the tab at [index] stands its list beside its pages in
   // [layout], as a split view, rather than as one stack.
   bool _split(int index, GlassTabLayout layout) =>
-      layout.list != GlassTabListMode.stacked &&
+      layout.list != GlassSplitViewMode.stacked &&
       widget.tabs[index].detailPlaceholder != null;
 
   // What the sidebar button of the list column of the tab at [index] does
@@ -797,9 +800,7 @@ class _GlassTabScaffoldState()
       live: live,
       child: GlassSplitView(
         controller: controller.splitOf(id),
-        mode: layout.list == GlassTabListMode.beside
-            ? GlassSplitViewMode.beside
-            : GlassSplitViewMode.secondaryOnly,
+        mode: layout.list,
         primaryWidth: layout.listWidth,
         leadingInset: inset,
         resizable: widget.resizable,

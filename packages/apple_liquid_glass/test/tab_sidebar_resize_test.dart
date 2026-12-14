@@ -81,7 +81,9 @@ GlassTabLayoutPolicy _overInPortrait({
   return GlassTabLayout.sidebar(
     beside: size.width >= 1024 && size.width >= size.height,
     sidebarPanel: panel,
-    list: size.width >= 728 ? GlassTabListMode.beside : GlassTabListMode.hidden,
+    list: size.width >= 728
+        ? GlassSplitViewMode.beside
+        : GlassSplitViewMode.secondaryOnly,
   );
 });
 

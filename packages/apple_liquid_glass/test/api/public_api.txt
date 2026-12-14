@@ -5791,7 +5791,7 @@ base class GlassTabDestination
   final String? semanticLabel
 final class GlassTabLayout
   const GlassTabLayout.bottom({
-    GlassTabListMode list = ...,
+    GlassSplitViewMode list = ...,
     GlassWidthRange listWidth = ...,
   })
   const GlassTabLayout.sidebar({
@@ -5803,7 +5803,7 @@ final class GlassTabLayout
     double minimumContentWidth = ...,
     GlassTabSidebarPanel sidebarPanel = ...,
     double sidebarMargin = ...,
-    GlassTabListMode list = ...,
+    GlassSplitViewMode list = ...,
     GlassWidthRange listWidth = ...,
   })
   static const GlassWidthRange defaultListWidth
@@ -5811,7 +5811,7 @@ final class GlassTabLayout
   static const double defaultRailWidth
   static const double defaultSidebarMargin
   static const GlassWidthRange defaultSidebarWidth
-  final GlassTabListMode list
+  final GlassSplitViewMode list
   final GlassWidthRange listWidth
   final double minimumContentWidth
   final GlassTabPlacement placement
@@ -5826,7 +5826,7 @@ final class GlassTabLayout
 abstract class GlassTabLayoutPolicy
   const factory GlassTabLayoutPolicy.automatic({
     double sidebarBesideFrom,
-    double listBesideFrom,
+    double? listBesideFrom,
     GlassWidthRange sidebarWidth,
     double railWidth,
     double minimumContentWidth,
@@ -5866,10 +5866,6 @@ final class GlassTabLayoutState
   final double? sidebarWidth
   Map<String, Object?> toJson()
   overrides: ==, hashCode, toString
-enum GlassTabListMode
-  stacked,
-  hidden,
-  beside,
 enum GlassTabPlacement
   bottom,
   sidebar,
@@ -12328,7 +12324,6 @@ class GlassTabDestination (see package:apple_liquid_glass/apple_liquid_glass.dar
 class GlassTabLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabLayoutPolicy (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabLayoutState (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum GlassTabListMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTabPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabScaffold (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabSidebar (see package:apple_liquid_glass/apple_liquid_glass.dart)

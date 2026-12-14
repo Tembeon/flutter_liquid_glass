@@ -451,3 +451,12 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'GlassPage'
+
+  - title: 'Rename to GlassSplitViewMode'
+    date: 2026-12-14
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      enum: 'GlassTabListMode'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassSplitViewMode'

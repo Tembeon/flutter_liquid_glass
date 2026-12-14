@@ -41,19 +41,6 @@ enum GlassTabSidebarPanel() {
   floating,
 }
 
-/// How a tab with a [GlassTab.detailPlaceholder] shows its root page, the
-/// list, beside the pages it opens.
-enum GlassTabListMode() {
-  /// One stack: the pages cover the list.
-  stacked,
-
-  /// Side by side, the list hidden until its button shows it.
-  hidden,
-
-  /// Side by side, the list showing.
-  beside,
-}
-
 /// How a [GlassTabScaffold] lays its tabs out at one size, as a
 /// [GlassTabLayoutPolicy] resolves it.
 ///
@@ -73,7 +60,7 @@ final class GlassTabLayout {
   /// A tab bar over the bottom; a list tab shows its list as [list] says,
   /// [listWidth] wide while it stands beside its pages.
   const GlassTabLayout.bottom({
-    this.list = GlassTabListMode.stacked,
+    this.list = GlassSplitViewMode.stacked,
     this.listWidth = defaultListWidth,
   }) : placement = GlassTabPlacement.bottom,
        sidebarBeside = false,
@@ -106,7 +93,7 @@ final class GlassTabLayout {
     this.minimumContentWidth = defaultMinimumContentWidth,
     this.sidebarPanel = GlassTabSidebarPanel.glass,
     this.sidebarMargin = defaultSidebarMargin,
-    this.list = GlassTabListMode.beside,
+    this.list = GlassSplitViewMode.beside,
     this.listWidth = defaultListWidth,
   }) : assert(beside || hides, 'a sidebar over the content hides'),
        placement = GlassTabPlacement.sidebar,
@@ -137,14 +124,9 @@ final class GlassTabLayout {
   /// package's own.
   static const double defaultSidebarMargin = 8;
 
-  /// A list's widths beside its pages: preferred as UIKit's split view
-  /// ([GlassSplitView.defaultPrimaryWidth]), a hand dragging it between
-  /// the package's own minimum and maximum.
-  static const defaultListWidth = GlassWidthRange(
-    minimum: 240,
-    preferred: 320,
-    maximum: 400,
-  );
+  /// A list's widths beside its pages: UIKit's split view's
+  /// ([GlassSplitView.defaultPrimaryWidth]).
+  static const defaultListWidth = GlassSplitView.defaultPrimaryWidth;
 
   /// Where the tabs go.
   final GlassTabPlacement placement;
@@ -175,8 +157,10 @@ final class GlassTabLayout {
   /// between it and the content beside it.
   final double sidebarMargin;
 
-  /// How a list tab shows its list beside its pages.
-  final GlassTabListMode list;
+  /// How a tab with a [GlassTab.detailPlaceholder] shows its root page, the
+  /// list, beside the pages it opens: as one stack where its pages cover
+  /// it, or as a split view's primary column.
+  final GlassSplitViewMode list;
 
   /// A list's widths beside its pages.
   final GlassWidthRange listWidth;
@@ -253,8 +237,10 @@ abstract class const GlassTabLayoutPolicy() {
   /// content, where UIKit puts the bar at the top: the bar then lays out
   /// wide (`GlassTabBar.metricsOf`). From `sidebarBesideFrom` points wide in
   /// landscape the tabs are a sidebar beside the content, which hides into
-  /// its button alone. A list tab stands its list beside its pages from
-  /// `listBesideFrom` points wide and hides it narrower, where its button
+  /// its button alone. A list tab stands its list beside its pages where a
+  /// split view as wide as the content beside a sidebar would
+  /// ([GlassSplitViewMode.automatic]), or from `listBesideFrom` points of
+  /// the window when it is given, and hides it narrower, where its button
   /// shows it.
   ///
   /// A sidebar the buttons showed or hid follows the width again on a change
@@ -265,7 +251,7 @@ abstract class const GlassTabLayoutPolicy() {
   /// given.
   const factory GlassTabLayoutPolicy.automatic({
     double sidebarBesideFrom,
-    double listBesideFrom,
+    double? listBesideFrom,
     GlassWidthRange sidebarWidth,
     double railWidth,
     double minimumContentWidth,
@@ -319,7 +305,7 @@ abstract class const GlassTabLayoutPolicy() {
 
 final class const _AutomaticTabLayoutPolicy({
   final double sidebarBesideFrom = _sidebarBesideFrom,
-  final double listBesideFrom = _listBesideFrom,
+  final double? listBesideFrom,
   final GlassWidthRange sidebarWidth = GlassTabLayout.defaultSidebarWidth,
   final double railWidth = GlassTabLayout.defaultRailWidth,
   final double minimumContentWidth = GlassTabLayout.defaultMinimumContentWidth,
@@ -331,26 +317,29 @@ final class const _AutomaticTabLayoutPolicy({
   /// the content: about 1024 points wide (iPad window passport).
   static const double _sidebarBesideFrom = 1024;
 
-  /// Where UIKit's split view stands its primary column beside the
-  /// secondary in an iPad window: once the primary keeps its minimum of
-  /// 280 points beside the secondary's
-  /// [GlassSplitView.defaultMinimumSecondaryWidth] (iPad window passport).
-  static const double _listBesideFrom =
-      280 + GlassSplitView.defaultMinimumSecondaryWidth;
-
   @override
   GlassTabLayout resolve(GlassEnvironment environment, Size size) {
     final regular = environment.isRegularWidth;
     if (environment.formFactor == GlassFormFactor.phone || !regular) {
       return GlassTabLayout.bottom(
-        list: regular ? GlassTabListMode.beside : GlassTabListMode.stacked,
+        list: regular ? GlassSplitViewMode.beside : GlassSplitViewMode.stacked,
         listWidth: listWidth,
       );
     }
-    final list = size.width >= listBesideFrom
-        ? GlassTabListMode.beside
-        : GlassTabListMode.hidden;
-    if (size.width < sidebarBesideFrom || size.width < size.height) {
+    final sidebar =
+        size.width >= sidebarBesideFrom && size.width >= size.height;
+    final list = switch (listBesideFrom) {
+      final from? =>
+        size.width >= from
+            ? GlassSplitViewMode.beside
+            : GlassSplitViewMode.secondaryOnly,
+      null => GlassSplitViewMode.automatic(
+        environment,
+        size.width - (sidebar ? sidebarWidth.preferredIn(size.width) : 0),
+        primaryWidth: listWidth,
+      ),
+    };
+    if (!sidebar) {
       return GlassTabLayout.bottom(list: list, listWidth: listWidth);
     }
     return GlassTabLayout.sidebar(
@@ -399,8 +388,8 @@ final class const _DesktopTabLayoutPolicy({
       sidebarPanel: sidebarPanel,
       sidebarMargin: sidebarMargin,
       list: size.width >= listFrom
-          ? GlassTabListMode.beside
-          : GlassTabListMode.stacked,
+          ? GlassSplitViewMode.beside
+          : GlassSplitViewMode.stacked,
       listWidth: listWidth,
     );
   }

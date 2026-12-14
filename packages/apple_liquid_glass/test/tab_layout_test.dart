@@ -16,16 +16,16 @@ GlassEnvironment _environment(
 ) => GlassEnvironment(formFactor: formFactor, horizontalSizeClass: horizontal);
 
 // Where the tabs go, whether the sidebar stands beside, and the list.
-typedef _Row = (GlassTabPlacement, bool, GlassTabListMode);
+typedef _Row = (GlassTabPlacement, bool, GlassSplitViewMode);
 
 _Row _rowOf(GlassTabLayout layout) =>
     (layout.placement, layout.sidebarBeside, layout.list);
 
 const _bottom = GlassTabPlacement.bottom;
 const _sidebar = GlassTabPlacement.sidebar;
-const _stacked = GlassTabListMode.stacked;
-const _hidden = GlassTabListMode.hidden;
-const _beside = GlassTabListMode.beside;
+const _stacked = GlassSplitViewMode.stacked;
+const _secondaryOnly = GlassSplitViewMode.secondaryOnly;
+const _beside = GlassSplitViewMode.beside;
 
 void main() {
   test('a fraction range starts at its share of the width, within its '
@@ -98,7 +98,7 @@ void main() {
         'iPad window, regular and narrow',
         _environment(_tablet, _regular),
         const Size(700, 834),
-        (_bottom, false, _hidden),
+        (_bottom, false, _secondaryOnly),
       ),
       (
         'iPad window, short',
@@ -122,6 +122,13 @@ void main() {
         'a desktop window as an iPad window',
         _environment(_desktop, _regular),
         const Size(1024, 600),
+        (_sidebar, true, _beside),
+      ),
+      (
+        'iPad landscape at 1024, the list beside in the 744 the sidebar '
+            'leaves',
+        _environment(_tablet, _regular),
+        const Size(1024, 768),
         (_sidebar, true, _beside),
       ),
     ];
@@ -150,7 +157,31 @@ void main() {
     expect(wide.listWidth, range);
     expect(
       _rowOf(policy.resolve(environment, const Size(799, 700))),
-      (_bottom, false, _hidden),
+      (_bottom, false, _secondaryOnly),
+    );
+  });
+
+  test("without listBesideFrom a list stands beside where a split view as "
+      'wide as the content beside the sidebar would', () {
+    const policy = GlassTabLayoutPolicy.automatic(sidebarBesideFrom: 800);
+    final environment = _environment(_tablet, _regular);
+    expect(
+      _rowOf(policy.resolve(environment, const Size(800, 600))),
+      (_sidebar, true, _secondaryOnly),
+      reason: 'the sidebar leaves 520, under the 280 and 448 of a split',
+    );
+    expect(
+      _rowOf(policy.resolve(environment, const Size(1008, 600))),
+      (_sidebar, true, _beside),
+    );
+    expect(
+      _rowOf(policy.resolve(environment, const Size(1007, 600))),
+      (_sidebar, true, _secondaryOnly),
+    );
+    expect(
+      _rowOf(policy.resolve(environment, const Size(728, 834))),
+      (_bottom, false, _beside),
+      reason: 'with no sidebar beside, the window is the split',
     );
   });
 
@@ -167,12 +198,12 @@ void main() {
     expect(_rowOf(narrow), (_sidebar, true, _stacked));
     expect(narrow.sidebarHides, isFalse);
     expect(narrow.sidebarFolds, isTrue);
-    // The sidebar's 280, the list's 240 and the detail's 448.
+    // The sidebar's 280, the list's 280 and the detail's 448.
     expect(
-      policy.resolve(environment, const Size(967, 800)).list,
+      policy.resolve(environment, const Size(1007, 800)).list,
       _stacked,
     );
-    expect(policy.resolve(environment, const Size(968, 800)).list, _beside);
+    expect(policy.resolve(environment, const Size(1008, 800)).list, _beside);
 
     const tuned = GlassTabLayoutPolicy.desktop(
       sidebarFrom: 600,

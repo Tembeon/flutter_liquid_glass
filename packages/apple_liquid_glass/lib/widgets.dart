@@ -200,7 +200,6 @@ export 'src/widgets/navigation/tab_layout.dart'
         GlassTabLayout,
         GlassTabLayoutPolicy,
         GlassTabLayoutState,
-        GlassTabListMode,
         GlassTabPlacement,
         GlassTabSidebarPanel;
 export 'src/widgets/navigation/tab_scaffold.dart'

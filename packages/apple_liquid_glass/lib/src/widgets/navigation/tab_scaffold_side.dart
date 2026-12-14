@@ -298,20 +298,8 @@ class _InsetShift(
 class const _Beside({required final double inset, required final Widget child})
     extends StatelessWidget {
   @override
-  Widget build(BuildContext context) {
-    final media = MediaQuery.of(context);
-    final padding = media.padding;
-    final ltr = Directionality.of(context) == TextDirection.ltr;
-    return MediaQuery(
-      data: inset == 0
-          ? media
-          : media.copyWith(
-              padding: padding.copyWith(
-                left: ltr ? math.max(padding.left, inset) : null,
-                right: ltr ? null : math.max(padding.right, inset),
-              ),
-            ),
-      child: GlassBarInset(leading: inset, child: child),
-    );
-  }
+  Widget build(BuildContext context) => GlassPane(
+    covered: EdgeInsetsDirectional.only(start: inset),
+    child: child,
+  );
 }

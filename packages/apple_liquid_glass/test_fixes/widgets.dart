@@ -14,3 +14,7 @@ GlassTabListState? noListState() => null;
 Object tabPage() => GlassTabPage(title: 'About', child: const SizedBox());
 
 List<GlassTabPage> tabPages() => [];
+
+GlassTabListMode listMode() => GlassTabListMode.stacked;
+
+Object besideMode() => GlassTabListMode.beside;

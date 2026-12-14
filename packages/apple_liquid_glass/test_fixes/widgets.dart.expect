@@ -14,3 +14,7 @@ GlassSplitViewState? noListState() => null;
 Object tabPage() => GlassPage(title: 'About', child: const SizedBox());
 
 List<GlassPage> tabPages() => [];
+
+GlassSplitViewMode listMode() => GlassSplitViewMode.stacked;
+
+Object besideMode() => GlassSplitViewMode.beside;
