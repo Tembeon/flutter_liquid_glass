@@ -2,10 +2,11 @@ import 'dart:async';
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/sidebar_glyph.dart'
+    show GlassSidebarGlyph;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-
 
 // The iPhone Duo's inner display half open as a book: a band 40 wide
 // centered on the crease at 475.5 (glass-lab spec/fold.md).
@@ -76,9 +77,7 @@ Rect _column(WidgetTester tester, String title) =>
 MediaQueryData _media(WidgetTester tester, String title) =>
     MediaQuery.of(tester.element(find.byKey(Key(title))));
 
-final _sidebarIcon = find.byWidgetPredicate(
-  (widget) => '${widget.runtimeType}' == 'GlassSidebarGlyph',
-);
+final _sidebarGlyph = find.byType(GlassSidebarGlyph);
 
 final _divider = find.byWidgetPredicate(
   (widget) => '${widget.runtimeType}' == 'GlassColumnDivider',
@@ -126,8 +125,8 @@ void main() {
         );
         expect(
           ltr
-              ? tester.getRect(_sidebarIcon).right
-              : tester.getRect(_sidebarIcon).left,
+              ? tester.getRect(_sidebarGlyph).right
+              : tester.getRect(_sidebarGlyph).left,
           ltr ? 475.5 - 20 - 20 - 11.5 : 475.5 + 20 + 20 + 11.5,
           reason:
               "the primary's items stand past its half of the band, 20 in "

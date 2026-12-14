@@ -1,6 +1,10 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/chevron.dart'
+    show GlassChevronPainter;
+import 'package:apple_liquid_glass/src/widgets/navigation/sidebar_glyph.dart'
+    show GlassSidebarGlyph;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -8,7 +12,6 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-
 
 // The test window is a tablet's, regular across: its bar items stand 10
 // points in from each column's sides, as an iPad's (iOS 27.2 simulator,
@@ -68,14 +71,13 @@ Widget _split({
   secondary: secondary ?? _page('Secondary'),
 );
 
-final _sidebarIcon = find.byWidgetPredicate(
-  (widget) => '${widget.runtimeType}' == 'GlassSidebarGlyph',
-);
+final _sidebarGlyph = find.byType(GlassSidebarGlyph);
 
-final _backChevron = find.byWidgetPredicate(
-  (widget) =>
-      widget is CustomPaint &&
-      '${widget.painter.runtimeType}' == 'GlassChevronPainter',
+final _backChevron = find.descendant(
+  of: find.backButton(),
+  matching: find.byWidgetPredicate(
+    (widget) => widget is CustomPaint && widget.painter is GlassChevronPainter,
+  ),
 );
 
 Rect _column(WidgetTester tester, String title) =>
@@ -142,8 +144,8 @@ void main() {
     );
     expect(tester.getCenter(find.text('Primary')).dx, 160);
     expect(tester.getCenter(find.text('Secondary')).dx, (320 + 867) / 2);
-    expect(_sidebarIcon, findsOneWidget);
-    expect(tester.getRect(_sidebarIcon).right, 320 - _side - _glyphInset);
+    expect(find.glassSidebarButton(), findsOneWidget);
+    expect(tester.getRect(_sidebarGlyph).right, 320 - _side - _glyphInset);
   });
 
   testWidgets('a column knows where it stands: beside the other while '
@@ -335,7 +337,7 @@ void main() {
     _window(tester);
     const red = Color(0xFFDD0000);
     await tester.pumpWidget(_app(_split()));
-    final label = IconTheme.of(tester.element(_sidebarIcon)).color;
+    final label = IconTheme.of(tester.element(_sidebarGlyph)).color;
     expect(label, isNot(red));
     await tester.pumpWidget(
       _app(
@@ -347,7 +349,7 @@ void main() {
       ),
     );
     await _settle(tester);
-    expect(IconTheme.of(tester.element(_sidebarIcon)).color, red);
+    expect(IconTheme.of(tester.element(_sidebarGlyph)).color, red);
   });
 
   testWidgets("a style's divider style reaches the divider, the view's over "
@@ -405,7 +407,7 @@ void main() {
     final strings = GlassLocalizations.of(
       tester.element(find.byType(GlassSplitView)),
     );
-    expect(_sidebarIcon, findsNothing);
+    expect(_sidebarGlyph, findsNothing);
     expect(find.byKey(const Key('own button')), findsOneWidget);
     expect(last.shown, isTrue);
     expect(last.semanticLabel, strings.hideSidebarLabel);
@@ -481,7 +483,7 @@ void main() {
     final controller = GlassSplitViewController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(_app(_split(controller: controller)));
-    await tester.tap(_sidebarIcon);
+    await tester.tap(find.glassSidebarButton());
     expect(controller.isShowing(GlassSplitViewColumn.primary), isFalse);
     await tester.pump();
     await tester.pump(glassPumpStep * 4);
@@ -491,13 +493,13 @@ void main() {
     expect(_column(tester, 'Secondary'), const Rect.fromLTWH(0, 0, 867, 500));
     expect(find.text('Primary').hitTestable(), findsNothing);
     expect(tester.getCenter(find.text('Secondary')).dx, 867 / 2);
-    expect(_sidebarIcon, findsOneWidget);
-    expect(tester.getRect(_sidebarIcon).left, _side + _glyphInset);
-    await tester.tap(_sidebarIcon);
+    expect(find.glassSidebarButton(), findsOneWidget);
+    expect(tester.getRect(_sidebarGlyph).left, _side + _glyphInset);
+    await tester.tap(find.glassSidebarButton());
     await _settle(tester);
     expect(controller.isShowing(GlassSplitViewColumn.primary), isTrue);
     expect(_column(tester, 'Primary'), const Rect.fromLTWH(0, 0, 320, 500));
-    expect(tester.getRect(_sidebarIcon).right, 320 - _side - _glyphInset);
+    expect(tester.getRect(_sidebarGlyph).right, 320 - _side - _glyphInset);
   });
 
   testWidgets('the sidebar button leaves the leading items of the secondary '
@@ -524,10 +526,10 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(tester.getRect(_sidebarIcon).left, _side + _glyphInset);
+    expect(tester.getRect(_sidebarGlyph).left, _side + _glyphInset);
     expect(
       tester.getRect(find.byKey(const Key('edit'))).left,
-      greaterThan(tester.getRect(_sidebarIcon).right + 11),
+      greaterThan(tester.getRect(_sidebarGlyph).right + 11),
     );
     await tester.pumpWidget(
       _app(
@@ -540,7 +542,7 @@ void main() {
       ),
     );
     await _settle(tester);
-    expect(_sidebarIcon, findsNothing);
+    expect(find.glassSidebarButton(), findsNothing);
   });
 
   testWidgets('a touch at the top of a column goes to the page at rest on '
@@ -660,7 +662,7 @@ void main() {
       moreOrLessEquals((280 + 600) / 2, epsilon: 0.5),
       reason: 'the title centers on the part the inset leaves',
     );
-    expect(tester.getRect(_sidebarIcon).right, 600 - _side - _glyphInset);
+    expect(tester.getRect(_sidebarGlyph).right, 600 - _side - _glyphInset);
 
     await tester.pumpWidget(split(fraction: 0.5));
     await _settle(tester);
@@ -677,7 +679,7 @@ void main() {
     await _settle(tester);
     expect(_column(tester, 'Secondary'), const Rect.fromLTWH(0, 0, 1210, 834));
     expect(media('Secondary').padding.left, 280);
-    expect(tester.getRect(_sidebarIcon).left, 280 + _side + _glyphInset);
+    expect(tester.getRect(_sidebarGlyph).left, 280 + _side + _glyphInset);
     expect(
       tester.getCenter(find.text('Secondary')).dx,
       moreOrLessEquals((280 + 1210) / 2, epsilon: 0.5),
@@ -720,8 +722,8 @@ void main() {
       );
       expect(
         ltr
-            ? tester.getRect(_sidebarIcon).right
-            : tester.getRect(_sidebarIcon).left,
+            ? tester.getRect(_sidebarGlyph).right
+            : tester.getRect(_sidebarGlyph).left,
         x(600 - _side - _glyphInset),
       );
 
@@ -733,8 +735,8 @@ void main() {
       );
       expect(
         ltr
-            ? tester.getRect(_sidebarIcon).left
-            : tester.getRect(_sidebarIcon).right,
+            ? tester.getRect(_sidebarGlyph).left
+            : tester.getRect(_sidebarGlyph).right,
         x(280 + _side + _glyphInset),
       );
     });
@@ -803,7 +805,7 @@ void main() {
       const Rect.fromLTWH(867 - 320, 0, 320, 500),
     );
     expect(_column(tester, 'Secondary'), const Rect.fromLTWH(0, 0, 547, 500));
-    expect(tester.getRect(_sidebarIcon).left, 867 - 320 + _side + _glyphInset);
+    expect(tester.getRect(_sidebarGlyph).left, 867 - 320 + _side + _glyphInset);
   });
 
   testWidgets('a drag of the divider resizes the columns, stops at the '
@@ -1136,10 +1138,10 @@ void main() {
     expect(find.bySemanticsLabel('Secondary'), findsWidgets);
     controller.hide(GlassSplitViewColumn.primary);
     await _settle(tester);
-    expect(tester.getRect(_sidebarIcon).left, _side + _glyphInset);
+    expect(tester.getRect(_sidebarGlyph).left, _side + _glyphInset);
     expect(
       tester.getRect(_backChevron).left,
-      greaterThan(tester.getRect(_sidebarIcon).right + 11 + 12),
+      greaterThan(tester.getRect(_sidebarGlyph).right + 11 + 12),
     );
     unawaited(
       navigator.currentState!.push(
@@ -1148,16 +1150,16 @@ void main() {
     );
     for (var i = 0; i < 90; i++) {
       await tester.pump(glassPumpStep);
-      expect(tester.getRect(_sidebarIcon).left, _side + _glyphInset);
+      expect(tester.getRect(_sidebarGlyph).left, _side + _glyphInset);
     }
-    expect(_backChevron, findsOneWidget);
+    expect(find.backButton(), findsOneWidget);
     navigator.currentState!.pop();
     await _settle(tester);
     navigator.currentState!.pop();
     await _settle(tester);
-    expect(tester.getRect(_sidebarIcon).left, _side + _glyphInset);
-    expect(_backChevron, findsNothing);
-    await tester.tap(_sidebarIcon);
+    expect(tester.getRect(_sidebarGlyph).left, _side + _glyphInset);
+    expect(find.backButton(), findsNothing);
+    await tester.tap(find.glassSidebarButton());
     await _settle(tester);
     expect(_column(tester, 'Primary'), const Rect.fromLTWH(0, 0, 320, 500));
   });
@@ -1177,7 +1179,7 @@ void main() {
     expect(find.text('Primary'), findsOneWidget);
     expect(find.text('Secondary'), findsOneWidget);
     expect(find.text('Outer'), findsOneWidget);
-    expect(tester.getRect(_sidebarIcon).right, 320 - _side - _glyphInset);
+    expect(tester.getRect(_sidebarGlyph).right, 320 - _side - _glyphInset);
   });
 
   testWidgets('narrower than collapseBelow the columns collapse into one '
@@ -1198,7 +1200,7 @@ void main() {
     expect(controller.isShowing(GlassSplitViewColumn.primary), isFalse);
     expect(_column(tester, 'Secondary'), const Rect.fromLTWH(0, 0, 402, 874));
     expect(find.byKey(const Key('Primary')), findsNothing);
-    expect(_sidebarIcon, findsNothing);
+    expect(find.glassSidebarButton(), findsNothing);
     await _settle(tester);
     final back = find.bySemanticsLabel('Primary');
     expect(back, findsOneWidget);
@@ -1254,7 +1256,7 @@ void main() {
     expect(controller.mode, GlassSplitViewMode.beside);
     expect(find.text('2'), findsOneWidget);
     expect(_column(tester, 'Primary'), const Rect.fromLTWH(0, 0, 320, 500));
-    expect(tester.getRect(_sidebarIcon).right, 320 - _side - _glyphInset);
+    expect(tester.getRect(_sidebarGlyph).right, 320 - _side - _glyphInset);
     expect(tester.getCenter(find.text('Secondary')).dx, (320 + 867) / 2);
   });
 
@@ -1364,7 +1366,7 @@ void main() {
       );
       if (mode == GlassSplitViewMode.secondaryOnly) {
         expect(_column(tester, 'Secondary'), Rect.fromLTWH(0, 0, width, 834));
-        expect(tester.getRect(_sidebarIcon).left, _side + _glyphInset);
+        expect(tester.getRect(_sidebarGlyph).left, _side + _glyphInset);
       }
       if (primary != null) {
         expect(_column(tester, 'Primary').width, primary, reason: 'at $width');
@@ -1581,7 +1583,7 @@ void main() {
     expect(controller.isShowing(GlassSplitViewColumn.primary), isTrue);
     expect(_column(tester, 'Primary').left, 0);
     expect(_column(tester, 'Secondary').right, 700);
-    expect(_sidebarIcon, findsNothing);
+    expect(find.glassSidebarButton(), findsNothing);
   });
 
   testWidgets('side by side the bar column of a window stays with the column '

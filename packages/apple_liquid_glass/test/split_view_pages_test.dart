@@ -9,18 +9,11 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
-final _backChevron = find.byWidgetPredicate(
-  (widget) =>
-      widget is CustomPaint &&
-      '${widget.painter.runtimeType}' == 'GlassChevronPainter',
-);
-
 Widget _app(Widget home) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) =>
       GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, child) =>
-      GlassTestScope(child: child!),
+  builder: (context, child) => GlassTestScope(child: child!),
   home: home,
 );
 
@@ -105,7 +98,7 @@ void main() {
     await _settle(tester);
     expect(split.removed, ['B']);
     expect(find.text('A count 0'), findsOneWidget);
-    expect(_backChevron, findsOneWidget);
+    expect(find.backButton(), findsOneWidget);
 
     await tester.binding.handlePopRoute();
     await _settle(tester);
