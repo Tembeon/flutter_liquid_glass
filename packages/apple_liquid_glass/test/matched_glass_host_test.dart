@@ -83,7 +83,6 @@ Future<void> _frame(WidgetTester tester) async {
 
 void main() {
   setUp(() {
-    MotionClock.debugReset();
     debugLiquidGlassReadsCopies = true;
   });
 

@@ -127,10 +127,7 @@ Future<double> _iconOffset(WidgetTester tester) async {
 }
 
 void main() {
-  setUp(() {
-    MotionClock.debugReset();
-    _presses.clear();
-  });
+  setUp(_presses.clear);
 
   testWidgets('a navigation bar on a phone stands 20 points in from a box '
       'wider than 402 without a safe area at both sides, 16 otherwise; '

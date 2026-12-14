@@ -102,8 +102,6 @@ Future<RgbaPixels> _scrolled(
   return pixels;
 }
 
-// The largest channel difference, alpha too, between [a] and [b] over their
-// first [columns] and [rows].
 int _difference(RgbaPixels a, RgbaPixels b, {required int columns, int? rows}) {
   var largest = 0;
   for (var i = 0; i < a.bytes.length; i++) {
@@ -117,7 +115,6 @@ int _difference(RgbaPixels a, RgbaPixels b, {required int columns, int? rows}) {
 
 void main() {
   setUp(() {
-    MotionClock.debugReset();
     debugLiquidGlassReadsCopies = true;
   });
 

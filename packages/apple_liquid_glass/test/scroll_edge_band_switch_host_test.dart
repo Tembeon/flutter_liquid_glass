@@ -90,7 +90,6 @@ Future<RgbaPixels> _fresh(
 
 void main() {
   setUp(() {
-    MotionClock.debugReset();
     final copies = debugLiquidGlassReadsCopies;
     addTearDown(() => debugLiquidGlassReadsCopies = copies);
   });

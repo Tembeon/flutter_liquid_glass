@@ -142,7 +142,6 @@ void main() {
   testWidgets('islands far from one that grows in or leaves stay still', (
     tester,
   ) async {
-    MotionClock.debugReset();
     final view = _CapturingView(tester);
     addTearDown(view.reset);
 

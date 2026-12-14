@@ -244,7 +244,6 @@ void _expectRising(List<List<double>> profile) {
 
 void main() {
   setUp(() {
-    MotionClock.debugReset();
     final copies = debugLiquidGlassReadsCopies;
     debugLiquidGlassReadsCopies = true;
     addTearDown(() => debugLiquidGlassReadsCopies = copies);
