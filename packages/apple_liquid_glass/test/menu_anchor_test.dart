@@ -6,38 +6,61 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 import 'menu/menu_stage.dart';
 import 'paint_probe.dart';
 
+const _titles = ['Copy', 'Share', 'Rename', 'Move', 'Delete'];
+
 Widget _app(
   Widget anchor, {
   Alignment alignment = const Alignment(0, -0.6),
+  VoidCallback? onPage,
   GlassRenderer renderer = const FlatGlassRenderer(),
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) =>
       GlassPageRoute<T>(builder: builder, settings: settings),
   builder: (context, child) => GlassScope(renderer: renderer, child: child!),
-  home: Align(alignment: alignment, child: anchor),
+  home: Stack(
+    children: [
+      Positioned.fill(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onPage,
+          child: const ColoredBox(color: Color(0xFFF2F2F7)),
+        ),
+      ),
+      Align(alignment: alignment, child: anchor),
+    ],
+  ),
 );
 
-List<GlassMenuEntry> _entries(List<String> log) => [
-  for (final title in ['Copy', 'Share'])
+List<GlassMenuEntry> _entries(List<String> log, {int count = 2}) => [
+  for (final title in _titles.take(count))
     GlassMenuItem(title: title, onPressed: () => log.add(title)),
 ];
 
-void _phone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
-}
+// A GlassButton labelled More whose menu holds the first [count] titles,
+// each logging itself to [log].
+Widget _button(
+  List<String> log, {
+  int count = 3,
+  VoidCallback? onPressed,
+  GlassMenuController? controller,
+}) => GlassMenuAnchor(
+  controller: controller,
+  menuChildren: _entries(log, count: count),
+  builder: (context, controller, child) => GlassButton(
+    key: const Key('button'),
+    onPressed: onPressed ?? controller.open,
+    semanticLabel: 'More',
+    child: const Text('More'),
+  ),
+);
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 120; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
+final _source = find.byKey(const Key('button'));
 
 // The layer the anchor puts its control on.
 RenderBox _controlLayer(WidgetTester tester) => tester.renderObject(
@@ -106,8 +129,11 @@ void main() {
         lineCenter: 28,
       ),
     ]) {
-      _phone(tester);
-      tester.view.padding = const FakeViewPadding(top: 52 * 3);
+      const GlassTestWindow(
+        '402 x 874, 52 points of padding on top',
+        size: Size(402, 874),
+        padding: EdgeInsets.only(top: 52),
+      ).apply(tester);
       final controller = GlassMenuController();
       await tester.pumpWidget(
         WidgetsApp(
@@ -135,7 +161,7 @@ void main() {
         ),
       );
       controller.open();
-      await _settle(tester);
+      await tester.settleMotion();
       expect(
         tester.getRect(find.text('Copy')).top,
         greaterThanOrEqualTo(52),
@@ -146,7 +172,7 @@ void main() {
 
   testWidgets("a menu lays out its inside by its style's metrics, grown "
       'with the text as the standard ones are', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     for (final (metrics, scale, width, pitch) in [
       (null, 1.0, 250.0, 42.0),
       (const MenuMetrics(width: 300, rowHeight: 50), 1.0, 300.0, 50.0),
@@ -181,7 +207,7 @@ void main() {
         ),
       );
       controller.open();
-      await _settle(tester);
+      await tester.settleMotion();
       final motion = menuLayerMotion(tester)!;
       expect(
         motion.menuRect.width,
@@ -201,7 +227,7 @@ void main() {
   testWidgets('what the menu grows out of leaves the screen while the menu '
       'is open and comes back when it closes, a button or not', (tester) async {
     for (final button in [true, false]) {
-      _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = GlassMenuController();
       var paints = 0;
       final label = SizedBox(
@@ -231,11 +257,11 @@ void main() {
 
       expect(await painted(), isTrue, reason: 'button $button');
       controller.open();
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('Copy'), findsOneWidget);
       expect(await painted(), isFalse, reason: 'button $button');
       controller.close();
-      await _settle(tester);
+      await tester.settleMotion();
       expect(await painted(), isTrue, reason: 'button $button');
       await tester.pumpWidget(const SizedBox());
     }
@@ -243,7 +269,7 @@ void main() {
 
   testWidgets('a title that takes the chosen item rides the closing menu '
       'live and lands where the control stands with it', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     const long = 'Date of the last watering';
     var sort = 'Name';
     await tester.pumpWidget(
@@ -268,7 +294,7 @@ void main() {
     );
     final before = tester.getRect(find.byType(GlassButton));
     await tester.tap(find.byType(GlassButton));
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tap(find.text(long));
     final title = find.text('Sort by $long');
     for (var i = 0; i < 4 && title.evaluate().isEmpty; i++) {
@@ -305,7 +331,7 @@ void main() {
       "control keeps the menu's glass whole, and a glass button's label "
       'rides it', (tester) async {
     for (final kind in ['text', 'raw', 'glass', 'undescribed']) {
-      _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = GlassMenuController();
       await tester.pumpWidget(
         _app(
@@ -359,7 +385,7 @@ void main() {
         final label = _drawn(tester, _layerAround(tester, find.text('More')));
         if (label != null && _moved(label, labelRest)) labelRode = true;
       }
-      await _settle(tester);
+      await tester.settleMotion();
       expect(_menuOpacity(tester), 1, reason: kind);
       expect(_drawn(tester, control), isNull, reason: kind);
       controller.close();
@@ -389,7 +415,7 @@ void main() {
   testWidgets('on the liquid renderer the control rides the morph from its '
       'own layer, glass or not', (tester) async {
     for (final glass in [false, true]) {
-      _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = GlassMenuController();
       await tester.pumpWidget(
         _app(
@@ -421,9 +447,9 @@ void main() {
         if (drawn != null && _moved(drawn, restOfRides)) rode = true;
       }
       expect(rode, isTrue, reason: 'glass $glass');
-      await _settle(tester);
+      await tester.settleMotion();
       controller.close();
-      await _settle(tester);
+      await tester.settleMotion();
       expect(_menuOpacity(tester), isNull, reason: 'glass $glass');
       expect(tester.getRect(find.text('More')), rest, reason: 'glass $glass');
       expect(
@@ -436,8 +462,9 @@ void main() {
   });
 
   testWidgets('a button whose action opens the menu opens it on a tap after '
-      'the measured delay, and the builder sees it open', (tester) async {
-    _phone(tester);
+      'the measured delay, and the builder sees it open; it comes to rest '
+      "with its first row no higher than the button's top", (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
     final open = <bool>[];
     await tester.pumpWidget(
       _app(
@@ -460,13 +487,18 @@ void main() {
     expect(find.text('Copy'), findsNothing);
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Copy'), findsOneWidget);
-    await _settle(tester);
+    expect(await tester.settleMotion(), lessThan(120));
     expect(open.last, isTrue);
+    expect(find.text('Share'), findsOneWidget);
+    expect(
+      tester.getRect(find.text('Copy')).top,
+      greaterThan(tester.getRect(_source).top - 1),
+    );
   });
 
   testWidgets('onOpen and onClose bracket the menu, and a menu that goes '
       'with its anchor reports it closed', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final calls = <String>[];
     final controller = GlassMenuController();
     await tester.pumpWidget(
@@ -484,20 +516,20 @@ void main() {
       ),
     );
     controller.open();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(calls, ['open']);
     controller.close();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(calls, ['open', 'close']);
     controller.open();
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.pumpWidget(const SizedBox());
     expect(calls, ['open', 'close', 'open', 'close']);
   });
 
   testWidgets('plain text in a raw button is a source: a tap opens the menu '
       'and a row closes it', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     await tester.pumpWidget(
       _app(
@@ -517,17 +549,17 @@ void main() {
       ),
     );
     await tester.tap(find.text('Sort'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Copy'), findsOneWidget);
     await tester.tap(find.text('Share'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['Share']);
     expect(find.text('Copy'), findsNothing);
   });
 
   testWidgets('a menu inside a presentation context stays inside it, and its '
       'rows take a tap there', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     const titles = ['Copy', 'Share', 'Rename', 'Move'];
     final controller = GlassMenuController();
@@ -564,20 +596,21 @@ void main() {
     );
     final frame = tester.getRect(find.byType(PresentationContext));
     controller.open();
-    await _settle(tester);
+    await tester.settleMotion();
     for (final title in titles) {
       final row = tester.getRect(find.text(title));
       expect(frame.contains(row.topLeft), isTrue, reason: '$title at $row');
       expect(frame.contains(row.bottomRight), isTrue, reason: '$title at $row');
     }
     await tester.tap(find.text('Share'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['Share']);
   });
 
   testWidgets('a button with an action of its own runs it on a tap, Space '
-      'and Enter, and a hold opens the menu', (tester) async {
-    _phone(tester);
+      'and Enter, and a hold opens the menu, which stays open when the finger '
+      'lifts on the button', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     final focus = FocusNode();
     addTearDown(focus.dispose);
@@ -595,29 +628,28 @@ void main() {
       ),
     );
     await tester.tap(find.byKey(const Key('button')));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['pressed']);
     focus.requestFocus();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['pressed', 'pressed']);
     expect(find.text('Copy'), findsNothing);
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(const Key('button'))),
     );
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(30);
     expect(find.text('Copy'), findsOneWidget);
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(log, ['pressed', 'pressed']);
+    expect(find.text('Copy'), findsOneWidget, reason: 'released on the button');
   });
 
   testWidgets('typed letters move the focus to the row they start, one '
       'letter again to the next such row', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final focus = FocusNode();
     addTearDown(focus.dispose);
     final log = <String>[];
@@ -639,14 +671,14 @@ void main() {
     focus.requestFocus();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await _settle(tester);
+    await tester.settleMotion();
     Future<String> choose(List<LogicalKeyboardKey> keys) async {
       for (final key in keys) {
         await tester.sendKeyEvent(key);
         await tester.pump(const Duration(milliseconds: 100));
       }
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-      await _settle(tester);
+      await tester.settleMotion();
       return log.last;
     }
 
@@ -657,7 +689,7 @@ void main() {
     focus.requestFocus();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       await choose([LogicalKeyboardKey.keyS, LogicalKeyboardKey.keyS]),
       'Share',
@@ -666,7 +698,7 @@ void main() {
 
   testWidgets('the control reads as an expandable button named by its label, '
       'and the focus comes back to it when the menu closes', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final handle = tester.ensureSemantics();
     final focus = FocusNode();
     addTearDown(focus.dispose);
@@ -691,11 +723,11 @@ void main() {
     focus.requestFocus();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Copy'), findsOneWidget);
     expect(focus.hasFocus, isFalse);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Copy'), findsNothing);
     expect(focus.hasFocus, isTrue);
     handle.dispose();
@@ -703,7 +735,7 @@ void main() {
 
   testWidgets('a menu its source does not name reads "Menu" over a barrier '
       'read as "Dismiss menu"', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(
       _app(
@@ -719,7 +751,7 @@ void main() {
       ),
     );
     await tester.tap(find.text('Sort'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.bySemanticsLabel('Menu'), findsOneWidget);
     expect(find.bySemanticsLabel('Dismiss menu'), findsOneWidget);
     handle.dispose();
@@ -728,7 +760,7 @@ void main() {
   testWidgets("an open submenu's bold title keeps the menu's own text size", (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = GlassMenuController();
     await tester.pumpWidget(
       _app(
@@ -747,9 +779,9 @@ void main() {
       ),
     );
     controller.open();
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tap(find.text('More'));
-    await _settle(tester);
+    await tester.settleMotion();
     final titles = tester.widgetList<Text>(find.text('More')).toList();
     expect(titles.length, greaterThanOrEqualTo(2));
     expect(
@@ -764,7 +796,7 @@ void main() {
 
   testWidgets('the root list of a menu takes no scroll while a submenu card '
       'covers it', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = GlassMenuController();
     await tester.pumpWidget(
       _app(
@@ -784,27 +816,27 @@ void main() {
       ),
     );
     controller.open();
-    await _settle(tester);
+    await tester.settleMotion();
     double offset() =>
         tester.state<ScrollableState>(find.byType(Scrollable)).position.pixels;
     await tester.drag(find.text('Row 3'), const Offset(0, -80));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(offset(), greaterThan(0));
     await tester.drag(find.text('Row 3'), const Offset(0, 400));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(offset(), 0);
     await tester.tap(find.text('More'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Inner'), findsOneWidget);
     await tester.drag(find.text('Row 5'), const Offset(0, -80));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(offset(), 0);
   });
 
   testWidgets("an app's anchor scales its control under a finger only with "
       'scalesOnPress', (tester) async {
     for (final scales in [true, false]) {
-      _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       await tester.pumpWidget(
         _app(
           GlassMenuAnchor(
@@ -832,7 +864,7 @@ void main() {
   testWidgets("an app's anchor grows its menu out of the source it names, in "
       'the look it gives, and hides its held source while the menu shows, '
       "as a bar item's menu", (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = GlassMenuController();
     final held = MotionSource(debugLabel: 'capsule');
     const capsule = Rect.fromLTWH(140, 200, 120, 44);
@@ -900,12 +932,12 @@ void main() {
       expect(drawn, moreOrLessEquals(given, epsilon: 0.5));
     }
     expect(find.byKey(const Key('look')), findsOneWidget);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Copy'), findsOneWidget);
     expect(held.isHidden, isTrue);
     expect(await painted(), isFalse);
     controller.close();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Copy'), findsNothing);
     expect(held.isHidden, isFalse);
     expect(await painted(), isTrue);
@@ -914,7 +946,7 @@ void main() {
   testWidgets('under Reduce Motion a first open from code fades the menu in '
       'at its frame while the button fades out on glass of its own, and the '
       'close runs the other way', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = GlassMenuController();
     await tester.pumpWidget(
       MotionTraitsOverride(
@@ -978,5 +1010,270 @@ void main() {
       expect(menus[i].opacity, lessThanOrEqualTo(menus[i - 1].opacity));
       expect(sources[i].rect, button);
     }
+  });
+
+  testWidgets('a row fires its action before the menu closes', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final log = <String>[];
+    await tester.pumpWidget(_app(_button(log)));
+    await tester.tap(_source);
+    await tester.settleMotion();
+    await tester.tapAt(tester.getCenter(find.text('Share')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(log, ['Share']);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Share'), findsOneWidget, reason: 'still closing');
+    expect(await tester.settleMotion(), lessThan(120));
+    expect(find.text('Share'), findsNothing);
+    expect(log, ['Share']);
+  });
+
+  testWidgets('a hold opens the menu under the finger, and the finger slides '
+      'to a row and chooses it on release', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final log = <String>[];
+    await tester.pumpWidget(_app(_button(log, count: 5)));
+    final gesture = await tester.startGesture(tester.getCenter(_source));
+    await tester.pumpMotionFrames(30);
+    expect(find.text('Rename'), findsOneWidget);
+    await gesture.moveTo(tester.getCenter(find.text('Rename')));
+    await tester.pump(glassPumpStep);
+    await gesture.up();
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(log, ['Rename']);
+    await tester.settleMotion();
+    expect(find.text('Rename'), findsNothing);
+  });
+
+  testWidgets('a tap outside closes the menu without an action and without '
+      'reaching the page', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final log = <String>[];
+    var page = 0;
+    await tester.pumpWidget(_app(_button(log), onPage: () => page++));
+    await tester.tap(_source);
+    await tester.settleMotion();
+    await tester.tapAt(const Offset(20, 800));
+    expect(await tester.settleMotion(), lessThan(120));
+    expect(find.text('Copy'), findsNothing);
+    expect(log, isEmpty);
+    expect(page, 0);
+    await tester.tapAt(const Offset(20, 800));
+    expect(page, 1, reason: 'a closed menu leaves the page its taps');
+  });
+
+  testWidgets('Escape and a pop close the menu, not the page', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(_app(_button(<String>[])));
+    await tester.tap(_source);
+    await tester.settleMotion();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.settleMotion();
+    expect(find.text('Copy'), findsNothing);
+
+    await tester.tap(_source);
+    await tester.settleMotion();
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    expect(await navigator.maybePop(), isTrue);
+    await tester.settleMotion();
+    expect(find.text('Copy'), findsNothing);
+    expect(_source, findsOneWidget);
+  });
+
+  testWidgets('a controller opens and closes the menu', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final controller = GlassMenuController();
+    await tester.pumpWidget(_app(_button(<String>[], controller: controller)));
+    expect(controller.isOpen, isFalse);
+    controller.open();
+    await tester.settleMotion();
+    expect(controller.isOpen, isTrue);
+    expect(find.text('Copy'), findsOneWidget);
+    controller.close();
+    await tester.settleMotion();
+    expect(controller.isOpen, isFalse);
+    expect(find.text('Copy'), findsNothing);
+  });
+
+  testWidgets('a menu below the middle opens up with its rows reversed', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      _app(_button(<String>[]), alignment: const Alignment(0, 0.7)),
+    );
+    await tester.tap(_source);
+    await tester.settleMotion();
+    final copy = tester.getRect(find.text('Copy'));
+    final share = tester.getRect(find.text('Share'));
+    expect(copy.top, greaterThan(share.top));
+    expect(copy.bottom, lessThan(tester.getRect(_source).bottom + 1));
+  });
+
+  testWidgets('screen readers see an expandable button, then a menu of '
+      'items in its place', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(_app(_button(<String>[])));
+    expect(
+      tester
+          .getSemantics(find.bySemanticsLabel('More'))
+          .flagsCollection
+          .isExpanded,
+      Tristate.isFalse,
+    );
+    await tester.tap(_source);
+    await tester.settleMotion();
+    expect(find.bySemanticsLabel('Copy'), findsOneWidget);
+    final menu = tester.getSemantics(find.bySemanticsLabel('More').last);
+    expect(menu.flagsCollection.scopesRoute, isTrue);
+    expect(menu.getSemanticsData().hasAction(SemanticsAction.dismiss), isTrue);
+    menu.owner!.performAction(menu.id, SemanticsAction.dismiss);
+    await tester.settleMotion();
+    expect(find.bySemanticsLabel('Copy'), findsNothing);
+    expect(
+      tester
+          .getSemantics(find.bySemanticsLabel('More'))
+          .flagsCollection
+          .isExpanded,
+      Tristate.isFalse,
+    );
+    handle.dispose();
+  });
+
+  testWidgets("a screen reader's long press on the button opens its menu", (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(_app(_button(<String>[])));
+    final button = tester.getSemantics(find.bySemanticsLabel('More'));
+    expect(
+      button.getSemanticsData().hasAction(SemanticsAction.longPress),
+      isTrue,
+    );
+    button.owner!.performAction(button.id, SemanticsAction.longPress);
+    await tester.settleMotion();
+    expect(find.bySemanticsLabel('Copy'), findsOneWidget);
+    handle.dispose();
+  });
+
+  testWidgets('on the liquid renderer the menu and the button are one glass '
+      'body while they part', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      _app(_button(<String>[]), renderer: const LiquidGlassRenderer()),
+    );
+    await tester.tap(_source);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 120));
+    final fields = <LiquidGlassField?>[];
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(glassPumpStep);
+      final layers = tester.widgetList<LiquidGlassLayer>(
+        find.byType(LiquidGlassLayer),
+      );
+      fields.addAll([for (final layer in layers) layer.frame?.value.field]);
+    }
+    expect(fields.whereType<LiquidGlassField>(), isNotEmpty);
+    await tester.settleMotion();
+    final layers = tester.widgetList<LiquidGlassLayer>(
+      find.byType(LiquidGlassLayer),
+    );
+    expect(
+      [for (final layer in layers) layer.frame?.value.field],
+      everyElement(isNull),
+      reason: 'at rest the menu is a rounded box',
+    );
+  });
+
+  testWidgets('a submenu row opens its card over the menu; a card row acts '
+      'and the header goes back', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final log = <String>[];
+    await tester.pumpWidget(
+      _app(
+        GlassMenuAnchor(
+          menuChildren: [
+            GlassMenuItem(title: 'Copy', onPressed: () => log.add('Copy')),
+            GlassSubmenu(
+              title: 'Sort By',
+              children: [
+                GlassMenuItem(title: 'Name', onPressed: () => log.add('Name')),
+                GlassMenuItem(title: 'Date', onPressed: () => log.add('Date')),
+              ],
+            ),
+          ],
+          builder: (context, controller, child) => GlassButton(
+            key: const Key('button'),
+            onPressed: controller.open,
+            child: const Text('More'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(_source);
+    await tester.settleMotion();
+    expect(find.text('Name'), findsNothing);
+    await tester.tapAt(tester.getCenter(find.text('Sort By')));
+    await tester.settleMotion();
+    expect(find.text('Name'), findsOneWidget);
+    expect(find.text('Date'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.settleMotion();
+    expect(find.text('Name'), findsNothing, reason: 'Escape goes back first');
+    expect(find.text('Copy'), findsOneWidget);
+    await tester.tapAt(tester.getCenter(find.text('Sort By')));
+    await tester.settleMotion();
+    await tester.tapAt(tester.getCenter(find.text('Date')));
+    await tester.settleMotion();
+    expect(log, ['Date']);
+    expect(find.text('Copy'), findsNothing);
+  });
+
+  testWidgets('a prominent button keeps its color on the glass at both '
+      'hand-offs and crosses it into the menu glass as its label fades', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      _app(
+        GlassMenuAnchor(
+          menuChildren: _entries(<String>[]),
+          builder: (context, controller, child) => GlassButton.prominent(
+            key: const Key('button'),
+            onPressed: controller.open,
+            child: const Text('Add'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(_source);
+    final opening = <double>[];
+    for (var i = 0; i < 30; i++) {
+      await tester.pump(glassPumpStep);
+      if (menuPanels(tester).firstOrNull case final frame?) {
+        expect(frame.tint, isNotNull);
+        opening.add(frame.tintAmount);
+      }
+    }
+    expect(opening.first, greaterThan(0.95));
+    await tester.settleMotion();
+    expect(menuPanels(tester).firstOrNull!.tintAmount, 0);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    double? last;
+    for (var i = 0; i < 120; i++) {
+      await tester.pump(glassPumpStep);
+      final frame = menuPanels(tester).firstOrNull;
+      if (frame == null) break;
+      last = frame.tintAmount;
+    }
+    expect(menuPanels(tester).firstOrNull, isNull);
+    expect(last, greaterThan(0.95));
   });
 }
