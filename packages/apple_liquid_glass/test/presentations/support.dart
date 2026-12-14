@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+export '../glass_shown.dart' show isShown;
+
 /// An app whose home holds an opener: a focusable box with [opener] as its
 /// node, that overlays are shown from and that focus returns to.
 Widget overlayApp(
@@ -135,17 +137,6 @@ Widget sheetOpener(
     ),
   ),
 );
-
-/// Whether [element] shows: no hidden [MotionVisibility] lies above it.
-bool isShown(Element element) {
-  var shown = true;
-  element.visitAncestorElements((ancestor) {
-    final widget = ancestor.widget;
-    if (widget is MotionVisibility && !widget.visible.value) shown = false;
-    return shown;
-  });
-  return shown;
-}
 
 /// The opacity of the black dim a presentation lays over the page.
 double pageDim(WidgetTester tester) => tester

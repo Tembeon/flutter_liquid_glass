@@ -4,6 +4,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 
+import 'capturing_view.dart';
+
 /// Whether a test of the copies glass reads skips: a flutter_tester without
 /// shader image filters draws glass that reads no copies.
 final bool skipWithoutCopies = !ui.ImageFilter.isShaderFilterSupported;
@@ -19,14 +21,11 @@ final class GlassReadsProbe() {
 
   LiquidGlassFrameReport? _last;
 
-  /// Pumps [count] frames, each followed by 30 ms of real time in which the
-  /// copies' raster work finishes.
+  /// Pumps [count] paced frames of [glassPumpStep] ([pacedFrame]), in which
+  /// the copies' raster work finishes.
   Future<void> pumpFrames(WidgetTester tester, int count) async {
     for (var i = 0; i < count; i++) {
-      await tester.pump(glassPumpStep);
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 30)),
-      );
+      await pacedFrame(tester, glassPumpStep);
     }
   }
 

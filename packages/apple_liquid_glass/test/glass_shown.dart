@@ -1,11 +1,16 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// The widgets of [type] that show: no hidden [MotionVisibility] lies above
-/// them. A lens's lifted glass stays built at rest and shows only while the
-/// lens is lifted.
-Finder findShown(Type type) => find.byElementPredicate((element) {
-  if (element.widget.runtimeType != type) return false;
+/// The widgets of [type] that show ([isShown]). A lens's lifted glass stays
+/// built at rest and shows only while the lens is lifted.
+Finder findShown(Type type) => find.byElementPredicate(
+  (element) => element.widget.runtimeType == type && isShown(element),
+  description: 'shown $type',
+);
+
+/// Whether [element] shows: no hidden [MotionVisibility] lies above it.
+bool isShown(Element element) {
   var shown = true;
   element.visitAncestorElements((ancestor) {
     final widget = ancestor.widget;
@@ -13,4 +18,4 @@ Finder findShown(Type type) => find.byElementPredicate((element) {
     return shown;
   });
   return shown;
-}, description: 'shown $type');
+}
