@@ -232,3 +232,15 @@ double criticalStep(double response, double t) {
   final omega = 2 * math.pi / response;
   return 1 - (1 + omega * t) * math.exp(-omega * t);
 }
+
+/// Seconds the segmented lens's travel step response needs to reach
+/// [progress].
+double segmentedTravelTime(double progress) {
+  final travel = SpringSimulation(
+    LensTuning.segmented.travelSpring.description,
+    0,
+    1,
+    0,
+  );
+  return timeToReach(travel.x, progress);
+}

@@ -175,29 +175,6 @@ int _nearest(List<LensSlot> slots, double x) {
   return best;
 }
 
-/// Seconds the travel step response needs to reach [progress].
-double _timeToReach(double progress) {
-  final spring = LensTuning.segmented.travelSpring;
-  final w0 = spring.omega;
-  final zeta = spring.dampingRatio;
-  final wd = w0 * math.sqrt(1 - zeta * zeta);
-  double step(double t) =>
-      1 -
-      math.exp(-zeta * w0 * t) *
-          (math.cos(wd * t) + zeta * w0 / wd * math.sin(wd * t));
-  var lo = 0.0;
-  var hi = 0.2;
-  for (var i = 0; i < 50; i++) {
-    final mid = (lo + hi) / 2;
-    if (step(mid) < progress) {
-      lo = mid;
-    } else {
-      hi = mid;
-    }
-  }
-  return lo;
-}
-
 /// Replays every gesture of the recording at [path] on the lens of
 /// [control], each on a fresh lens resting where the recorded one rests at
 /// its touch-down.
@@ -251,7 +228,7 @@ List<_Gesture> _replay(
         (f) => f.t > up.t && (f.x - rest.x).abs() > 0.05,
       );
       final progress = (moved.x - rest.x) / (frames.last.x - rest.x);
-      delay = math.max(0, moved.t - _timeToReach(progress) - up.t);
+      delay = math.max(0, moved.t - segmentedTravelTime(progress) - up.t);
     }
     final motion = LensMotionInternal.create(
       tuning: tuning,

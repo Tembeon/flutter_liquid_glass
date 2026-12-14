@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/src/motions/lens_motion.dart';
 import 'package:apple_liquid_glass/src/motions/lens_tuning.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/onset.dart';
 import 'support/trace.dart';
 
 const _dir = 'test/fixtures/ios27/lens';
@@ -59,7 +60,7 @@ List<_Tap> _taps(Trace trace, String control) {
   // first moving frame: the travel step response must reach its offset.
   final moved = clean.firstWhere((f) => (f.x - rest.x).abs() > 0.05);
   final progress = (moved.x - rest.x) / (settled.x - rest.x);
-  final start = moved.t - _timeToReach(progress);
+  final start = moved.t - segmentedTravelTime(progress);
   // Anchor the model on the real touch: the delay to the first moving
   // frame is input latency, and the landing counts from the touch.
   final touch = tuning.selectsOnPointerDown ? tap.down : tap.up;
@@ -118,29 +119,6 @@ List<_Tap> _taps(Trace trace, String control) {
   );
 }
 
-/// Seconds the travel step response needs to reach [progress].
-double _timeToReach(double progress) {
-  const spring = LensTuning.segmented;
-  final w0 = spring.travelSpring.omega;
-  final zeta = spring.travelSpring.dampingRatio;
-  final wd = w0 * math.sqrt(1 - zeta * zeta);
-  double step(double t) =>
-      1 -
-      math.exp(-zeta * w0 * t) *
-          (math.cos(wd * t) + zeta * w0 / wd * math.sin(wd * t));
-  var lo = 0.0;
-  var hi = 0.2;
-  for (var i = 0; i < 50; i++) {
-    final mid = (lo + hi) / 2;
-    if (step(mid) < progress) {
-      lo = mid;
-    } else {
-      hi = mid;
-    }
-  }
-  return lo;
-}
-
 /// Replays [tap] and returns rms errors of the undeformed frame: the
 /// travel center against the native center minus its drift, and the
 /// lifted bounds.
@@ -166,7 +144,7 @@ double _timeToReach(double progress) {
   final to = base(settled);
   final moved = clean.firstWhere((f) => (base(f) - from).abs() > 0.3);
   final progress = (base(moved) - from) / (to - from);
-  final trigger = moved.t - _timeToReach(progress) - tuning.startDelay;
+  final trigger = moved.t - segmentedTravelTime(progress) - tuning.startDelay;
   motion.advance(trigger - 0.2);
   motion.pointerDown(trigger, to);
   final release = trigger + (tap.up - tap.down);
