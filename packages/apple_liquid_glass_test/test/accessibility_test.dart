@@ -205,25 +205,36 @@ void main() {
     expect(light.colors.label, isNot(label));
   });
 
-  test('a setting equals another of the same fields', () {
-    const bold = GlassAccessibilitySetting(
-      name: 'Bold Text',
-      traits: GlassTraitsOverrideData(boldText: true),
+  test('a setting equals one built from its fields at run time, hash code '
+      'included, and no setting that differs in one field', () {
+    final bold = GlassAccessibilitySettings.traits.firstWhere(
+      (setting) => setting.name == 'Bold Text',
     );
-    expect(
-      bold,
-      const GlassAccessibilitySetting(
-        name: 'Bold Text',
-        traits: GlassTraitsOverrideData(boldText: true),
-      ),
+    expect(bold.traits.boldText, isTrue);
+    GlassAccessibilitySetting copy({
+      String? name,
+      double? textScale,
+      TextDirection? direction,
+      GlassTraitsOverrideData? traits,
+    }) => GlassAccessibilitySetting(
+      name: name ?? bold.name,
+      textScale: textScale ?? bold.textScale,
+      direction: direction ?? bold.direction,
+      traits: traits ?? bold.traits,
     );
-    expect(
-      bold.hashCode,
-      GlassAccessibilitySettings.traits
-          .firstWhere((setting) => setting.name == 'Bold Text')
-          .hashCode,
-    );
-    expect(bold, isNot(const GlassAccessibilitySetting(name: 'Bold Text')));
+
+    final built = copy();
+    expect(built, isNot(same(bold)));
+    expect(built, bold);
+    expect(built.hashCode, bold.hashCode);
+    for (final other in [
+      copy(name: 'Bold'),
+      copy(textScale: 2),
+      copy(direction: TextDirection.rtl),
+      copy(traits: const GlassTraitsOverrideData()),
+    ]) {
+      expect(other, isNot(bold));
+    }
     expect(bold.toString(), contains('Bold Text'));
   });
 }
