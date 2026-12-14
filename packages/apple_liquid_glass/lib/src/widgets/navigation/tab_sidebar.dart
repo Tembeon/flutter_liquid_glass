@@ -230,7 +230,8 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
   final _host = GlobalKey(debugLabel: 'sidebar rows');
   final _rows = <int, GlobalKey>{};
   final _presses = <int, List<Interaction>>{};
-  final _actionStates = WidgetStatesController();
+  // The action row's states where the action brings no controller.
+  WidgetStatesController? _ownActionStates;
   int? _revealed;
 
   @override
@@ -254,7 +255,7 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
     _zones.dispose();
     _scroll.dispose();
     _layouts.dispose();
-    _actionStates.dispose();
+    _ownActionStates?.dispose();
     super.dispose();
   }
 
@@ -399,12 +400,17 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
       child: child,
     );
     final action = widget.action;
+    final actionStates = action == null
+        ? null
+        : action.statesController ??
+              (_ownActionStates ??= WidgetStatesController());
     final actionRow = action == null
         ? null
         : RawGlassButton(
             onPressed: action.onPressed,
             semanticLabel: action.semanticLabel,
-            statesController: _actionStates,
+            statesController: actionStates,
+            focusNode: action.focusNode,
             builder: (context, details) => details.label,
             child: rowBuilder(
               context,
@@ -416,7 +422,7 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
                 index: null,
                 selected: false,
                 quietSelection: widget.quietSelection,
-                states: _actionStates,
+                states: actionStates!,
                 open: open,
                 openWidth: openWidth,
                 style: look,

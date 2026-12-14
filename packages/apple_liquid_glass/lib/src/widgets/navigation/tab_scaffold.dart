@@ -232,6 +232,15 @@ class const GlassTabScaffold({
   /// bar without one; a scaffold has a search or an [action], not both.
   final GlassSearchController? searchController,
 
+  /// The search field of the bar's search tab and of the page's search, such
+  /// as a `GlassSearchField` of [searchController] with the app's prompt,
+  /// focus node or `onSubmitted`, or null for a plain `GlassSearchField` of
+  /// [searchController] ([GlassTabBarSearch.field]).
+  ///
+  /// The scaffold shows it in one place at a time: in the bar's search tab
+  /// where the bar stands at the bottom, else above the search page.
+  final Widget? searchField,
+
   /// Builds the page of the search tab, shown while the search is open.
   ///
   /// The bar at the bottom holds the search field; under the bar at the top the
@@ -242,6 +251,10 @@ class const GlassTabScaffold({
   /// The content of the glass accessory above the bar
   /// ([GlassTabBar.bottomAccessory]), or null.
   final Widget? bottomAccessory,
+
+  /// Customizes the chrome and surface of [bottomAccessory] above the bar,
+  /// or null for the default glass capsule ([GlassTabBar.accessoryBuilder]).
+  final GlassTabBarAccessoryBuilder? accessoryBuilder,
 
   /// The action of a glass circle beside the bar, and of a row of the
   /// sidebar ([GlassTabBarAction]), or null.
@@ -279,6 +292,17 @@ class const GlassTabScaffold({
   /// What accessibility reads for the bar as a whole.
   final String? semanticLabel,
 
+  /// Where the bar writes its states, or null for its own
+  /// ([GlassTabBar.statesController]).
+  final WidgetStatesController? statesController,
+
+  /// The bar's focus node, or null for its own ([GlassTabBar.focusNode]).
+  ///
+  /// The scaffold takes no autofocus for its bar: the page of the tab shown
+  /// takes the focus as its route comes in. An app gives the bar the focus
+  /// through this node.
+  final FocusNode? focusNode,
+
   /// The background behind the tabs; [GlassColors.systemBackground] by
   /// default.
   final Color? backgroundColor,
@@ -309,6 +333,10 @@ class const GlassTabScaffold({
     : assert(
         searchController == null || action == null,
         'A tab scaffold has a search or an action, not both.',
+      ),
+      assert(
+        searchField == null || searchController != null,
+        "A tab scaffold's search field edits its searchController.",
       );
 
   /// The layout the nearest [GlassTabScaffold] chose for its size, as its
@@ -838,16 +866,30 @@ class _GlassTabScaffoldState()
       widget.backgroundColor ?? GlassColors.systemBackground,
       context,
     );
+    assert(
+      widget.searchField is! GlassSearchField ||
+          identical(
+            (widget.searchField! as GlassSearchField).controller,
+            widget.searchController,
+          ),
+      "A tab scaffold's GlassSearchField takes its searchController.",
+    );
     final bar = GlassTabBar(
       destinations: widget.tabs,
       selectedIndex: selected < 0 ? 0 : selected,
       onDestinationSelected: _select,
       style: widget.style,
+      statesController: widget.statesController,
+      focusNode: widget.focusNode,
       semanticLabel: widget.semanticLabel,
       minimizeBehavior: widget.minimizeBehavior,
       bottomAccessory: widget.bottomAccessory,
+      accessoryBuilder: widget.accessoryBuilder,
       trailing: switch (widget.searchController) {
-        final search? => GlassTabBarSearch(controller: search),
+        final search? => GlassTabBarSearch(
+          controller: search,
+          field: widget.searchField,
+        ),
         null => widget.action,
       },
     );
@@ -907,9 +949,10 @@ class _GlassTabScaffoldState()
                             inset: inset,
                             child: GlassSearchSupplement(
                               field: pageSearch
-                                  ? GlassSearchField(
-                                      controller: widget.searchController,
-                                    )
+                                  ? widget.searchField ??
+                                        GlassSearchField(
+                                          controller: widget.searchController,
+                                        )
                                   : null,
                               child: Builder(builder: searchBuilder),
                             ),

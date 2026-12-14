@@ -29,6 +29,7 @@ Future<void> _pump(
   Widget? badge,
   TextScaler textScaler = TextScaler.noScaling,
   bool besideContent = false,
+  GlassTabBarAction? action,
 }) async {
   await tester.pumpWidget(
     WidgetsApp(
@@ -86,12 +87,14 @@ Future<void> _pump(
                               child: Text('Account'),
                             )
                           : null),
-                  action: GlassTabBarAction(
-                    icon: const SizedBox.square(dimension: 24),
-                    semanticLabel: 'Compose',
-                    onPressed: () {},
-                    atSidebarStart: actionFirst,
-                  ),
+                  action:
+                      action ??
+                      GlassTabBarAction(
+                        icon: const SizedBox.square(dimension: 24),
+                        semanticLabel: 'Compose',
+                        onPressed: () {},
+                        atSidebarStart: actionFirst,
+                      ),
                   onToggle: onToggle,
                   besideContent: besideContent,
                   rowBuilder: rowBuilder,
@@ -790,5 +793,46 @@ void main() {
         reason: 'beside: $beside',
       );
     }
+  });
+
+  testWidgets("the action's row takes the action's focus node and writes "
+      'its states controller', (tester) async {
+    final focus = FocusNode(debugLabel: 'Compose');
+    addTearDown(focus.dispose);
+    final states = WidgetStatesController();
+    addTearDown(states.dispose);
+    await _pump(
+      tester,
+      width: 280,
+      action: GlassTabBarAction(
+        icon: const SizedBox.square(dimension: 24),
+        semanticLabel: 'Compose',
+        onPressed: () {},
+        statesController: states,
+        focusNode: focus,
+      ),
+    );
+    expect(states.value, isEmpty);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: const Offset(400, 400));
+    await mouse.moveTo(tester.getCenter(find.text('Compose')));
+    await tester.pump();
+    expect(states.value, {WidgetState.hovered});
+    await mouse.moveTo(const Offset(400, 400));
+    await tester.pump();
+    expect(states.value, isEmpty);
+
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    focus.requestFocus();
+    await tester.pump();
+    expect(focus.hasPrimaryFocus, isTrue);
+    expect(states.value, {WidgetState.focused});
   });
 }

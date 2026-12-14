@@ -5610,11 +5610,15 @@ final class GlassTabBarAction extends GlassTabBarTrailing
     required String semanticLabel,
     required void Function()? onPressed,
     bool atSidebarStart = ...,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
   })
   final bool atSidebarStart
+  final FocusNode? focusNode
   final Widget icon
   final void Function()? onPressed
   final String semanticLabel
+  final WidgetStatesController? statesController
 final class GlassTabBarCustomTrailing extends GlassTabBarTrailing
   const GlassTabBarCustomTrailing(
     Widget Function(BuildContext, GlassTabBarTrailingDetails) builder,
@@ -5725,8 +5729,12 @@ enum GlassTabBarMinimizeBehavior
   onScrollUp,
   bool get minimizes
 final class GlassTabBarSearch extends GlassTabBarTrailing
-  const GlassTabBarSearch({required GlassSearchController controller})
+  const GlassTabBarSearch({
+    required GlassSearchController controller,
+    Widget? field,
+  })
   final GlassSearchController controller
+  final Widget? field
 class GlassTabBarStyle extends GlassStyle<GlassTabBarStyle>
   const GlassTabBarStyle({
     WidgetStateProperty<Color?>? backgroundColor,
@@ -5893,8 +5901,10 @@ class GlassTabScaffold extends StatefulWidget
     GlassTabController? controller,
     String? restorationId,
     GlassSearchController? searchController,
+    Widget? searchField,
     Widget Function(BuildContext)? searchBuilder,
     Widget? bottomAccessory,
+    Widget Function(BuildContext, GlassTabBarAccessoryDetails)? accessoryBuilder,
     GlassTabBarAction? action,
     Widget? sidebarHeader,
     Widget? sidebarTopBackground,
@@ -5904,16 +5914,20 @@ class GlassTabScaffold extends StatefulWidget
     GlassTabBarMinimizeBehavior minimizeBehavior = ...,
     GlassTabBarStyle? style,
     String? semanticLabel,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
     Color? backgroundColor,
     bool resizable = ...,
     GlassTabLayoutPolicy layout = ...,
     Map<ShortcutActivator, Intent> shortcuts = ...,
     Key? key,
   })
+  final Widget Function(BuildContext, GlassTabBarAccessoryDetails)? accessoryBuilder
   final GlassTabBarAction? action
   final Color? backgroundColor
   final Widget? bottomAccessory
   final GlassTabController? controller
+  final FocusNode? focusNode
   final GlassTabLayoutPolicy layout
   static GlassTabLayout? layoutOf(BuildContext context)
   final GlassTabBarMinimizeBehavior minimizeBehavior
@@ -5921,6 +5935,7 @@ class GlassTabScaffold extends StatefulWidget
   final String? restorationId
   final Widget Function(BuildContext)? searchBuilder
   final GlassSearchController? searchController
+  final Widget? searchField
   final String? semanticLabel
   final Map<ShortcutActivator, Intent> shortcuts
   final Widget? sidebarFooter
@@ -5928,6 +5943,7 @@ class GlassTabScaffold extends StatefulWidget
   final Widget Function(BuildContext, GlassTabSidebarRowDetails)? sidebarRowBuilder
   final GlassTabSidebarStyle? sidebarStyle
   final Widget? sidebarTopBackground
+  final WidgetStatesController? statesController
   final GlassTabBarStyle? style
   final List<GlassTab> tabs
   overrides: createState
@@ -10170,6 +10186,7 @@ final class SearchTabMotion extends Motion
   bool get isOpen
   void keyboardRose(double t)
   double get morph
+  double get placeholder
   bool get resting
   bool get settled
   bool get tabTakesTaps

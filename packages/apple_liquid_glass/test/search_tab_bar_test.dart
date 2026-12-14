@@ -11,10 +11,12 @@ class const _Shell(
   final int tabs = 2,
   final bool minimizes = false,
   final bool accessory = false,
+  final Widget? field,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassTabScaffold(
     searchController: search,
+    searchField: field,
     minimizeBehavior: minimizes
         ? GlassTabBarMinimizeBehavior.onScrollDown
         : GlassTabBarMinimizeBehavior.automatic,
@@ -60,6 +62,7 @@ Widget _app(
   bool accessory = false,
   double textScale = 1,
   GlassTestKeyboard? keyboardReader,
+  Widget? field,
 }) => MediaQuery(
   data: MediaQueryData(
     size: landscape ? const Size(874, 402) : const Size(402, 874),
@@ -80,6 +83,7 @@ Widget _app(
         tabs: tabs,
         minimizes: minimizes,
         accessory: accessory,
+        field: field,
       ),
     ),
   ),
@@ -335,9 +339,7 @@ void main() {
     for (var i = 0; i < 12; i++) {
       await tester.pump(_frame);
     }
-    final focus = tester
-        .widget<GlassSearchField>(find.byType(GlassSearchField))
-        .focusNode!;
+    final focus = _fieldFocus(tester);
     expect(focus.hasFocus, isTrue);
     await tester.pumpWidget(_app(search, keyboard: 336));
     await _settle(tester);
@@ -378,6 +380,54 @@ void main() {
     expect(_inBar(), isFalse);
     expect(search.isOpen, isTrue);
     expect(find.text('Results'), findsOneWidget);
+  });
+
+  testWidgets("an app's field keeps its own node: it takes the focus 0.16 s "
+      'after the tap, shows its placeholder, submits on Return and lets Tab '
+      'leave it', (tester) async {
+    await _phone(tester);
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    final node = FocusNode(debugLabel: 'app field');
+    addTearDown(node.dispose);
+    final submitted = <String>[];
+    await tester.pumpWidget(
+      _keys(
+        _app(
+          search,
+          field: GlassSearchField(
+            controller: search,
+            focusNode: node,
+            placeholder: 'Find plants',
+            onSubmitted: submitted.add,
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.bySemanticsLabel('Search'));
+    await tester.pump();
+    for (var i = 0; i < 9; i++) {
+      await tester.pump(_frame);
+    }
+    expect(node.hasFocus, isFalse);
+    await tester.pump(_frame);
+    await tester.pump(_frame);
+    expect(node.hasPrimaryFocus, isTrue);
+    expect(_fieldFocus(tester), same(node));
+    await _settle(tester);
+    expect(find.text('Find plants'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(node.hasFocus, isFalse);
+    expect(_inBar(), isFalse);
+
+    node.requestFocus();
+    await tester.pump();
+    tester.testTextInput.enterText('fern');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pump();
+    expect(submitted, ['fern']);
   });
 
   testWidgets('the field rises to 8 points above where the keyboard comes '

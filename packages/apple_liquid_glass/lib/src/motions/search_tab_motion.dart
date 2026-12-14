@@ -54,6 +54,13 @@ final class SearchTabMotion({required var bool _open, super.clock})
   /// The morph: 0 a tab bar, 1 a search field.
   double get morph => _morph.valueAt(now);
 
+  /// How present the field's placeholder is, from 0 to 1: it waits for the
+  /// first 0.4 of the morph, then comes in over the rest.
+  ///
+  /// Not measured: the package's own, so the placeholder does not show in a
+  /// field still too narrow to hold it.
+  double get placeholder => ((morph - 0.4) / 0.6).clamp(0.0, 1.0);
+
   /// Opens or closes the search at time [t].
   void turn(double t, {required bool open}) {
     advance(t);

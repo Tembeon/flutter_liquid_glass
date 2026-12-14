@@ -42,6 +42,16 @@ part of 'tab_bar.dart';
 final class const GlassTabBarSearch({
   /// The search the tab opens and its field edits.
   required final GlassSearchController controller,
+
+  /// The search field, such as a `GlassSearchField` of [controller] with the
+  /// app's prompt, focus node or `onSubmitted`, or null for a plain
+  /// `GlassSearchField` of [controller]. A `GlassSearchField` given here
+  /// takes [controller] as its own.
+  ///
+  /// The bar gives the focus to the field's first focusable widget when the
+  /// search activates and takes it away when the search closes; the field
+  /// keeps its own focus node.
+  final Widget? field,
 }) extends GlassTabBarTrailing {
   /// Creates the search tab of [controller].
   this;
@@ -65,6 +75,7 @@ typedef _BarBuilder = Widget Function(
 /// [minimize].
 class const _SearchTabBar({
   required final GlassSearchController controller,
+  required final Widget? field,
   required final GlassTabBarMetrics metrics,
   required final _MinimizeFrames minimize,
   required final Widget? accessory,
@@ -142,15 +153,15 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
     clock: MotionClockScope.of(context),
   );
   late final _activated = _motion.select((m) => m.activated);
-  final _focus = FocusNode(debugLabel: 'GlassTabBar search');
+  // The group around the field, the app's or the bar's, whose first
+  // focusable widget the search gives the focus to.
+  final _field = FocusNode(debugLabel: 'GlassTabBar search');
   late final _q = _motion.select((m) => m.morph);
   late final _p = _motion.select((m) => m.focus.progress);
   late final _tabFade = _motion.select(
     (m) => (1 - m.focus.progress).clamp(0.0, 1.0),
   );
-  late final _placeholder = _motion.select(
-    (m) => ((m.morph - 0.4) / 0.6).clamp(0.0, 1.0),
-  );
+  late final _placeholder = _motion.select((m) => m.placeholder);
   late final _closeScale = _motion.select(
     (m) => SearchMotion.appearScaleFor(m.focus.progress),
   );
@@ -193,13 +204,13 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
   void dispose() {
     widget.controller.removeListener(_changed);
     _activated.removeListener(_activate);
-    _focus.dispose();
+    _field.dispose();
     super.dispose();
   }
 
   void _activate() {
-    if (mounted && _motion.activated && !_focus.hasFocus) {
-      _focus.requestFocus();
+    if (mounted && _motion.activated && !_field.hasFocus) {
+      _field.traversalDescendants.firstOrNull?.requestFocus();
     }
   }
 
@@ -208,7 +219,7 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
     if (open == _motion.isOpen) return;
     setState(() => _motion.turn(_now, open: open));
     if (!open) {
-      _focus.unfocus();
+      _field.unfocus();
       // The query clears after the frame that closed the search, as the
       // field turns back.
       _motion.afterFrame(_now, () {
@@ -237,6 +248,14 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
       ..rtl = rtl
       ..metrics = widget.metrics;
     final glyph = GlassTheme.colorsOf(context).label;
+    assert(
+      widget.field is! GlassSearchField ||
+          identical(
+            (widget.field! as GlassSearchField).controller,
+            widget.controller,
+          ),
+      "A search tab's GlassSearchField takes the tab's controller.",
+    );
     final open = _motion.isOpen;
     final metrics = widget.metrics;
     final bottomInset = BarRoom.bottomOf(context, inset: metrics.bottomInset);
@@ -246,10 +265,8 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
       motion: _motion,
       child: SearchHost(
         law: this,
-        field: GlassSearchField(
-          controller: widget.controller,
-          focusNode: _focus,
-        ),
+        fieldGroup: _field,
+        field: widget.field ?? GlassSearchField(controller: widget.controller),
         builder: (context, parts) => LayoutBuilder(
           builder: (context, constraints) => MotionTransition(
             scale: minimize.hint,

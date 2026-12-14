@@ -596,10 +596,12 @@ class _GreenhouseState() extends State<_Greenhouse> {
   ];
 
   final _search = GlassSearchController();
+  final _searchFocus = FocusNode(debugLabel: 'Plant search');
 
   @override
   void dispose() {
     _search.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -639,6 +641,13 @@ class _GreenhouseState() extends State<_Greenhouse> {
         : GlassTabBarMinimizeBehavior.automatic,
     bottomAccessory: widget.accessory ? const _Reminder() : null,
     searchController: widget.search ? _search : null,
+    searchField: widget.search
+        ? GlassSearchField(
+            controller: _search,
+            focusNode: _searchFocus,
+            placeholder: 'Find a plant',
+          )
+        : null,
     tabs: [
       for (final (index, (name, icon, selected)) in _tabs.indexed.take(
         widget.tabs,

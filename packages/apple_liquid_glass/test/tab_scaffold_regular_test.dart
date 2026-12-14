@@ -70,6 +70,7 @@ Future<void> _pump(
   Size size, {
   TextDirection direction = TextDirection.ltr,
   GlassSearchController? search,
+  Widget? searchField,
   Widget? accessory,
   GlassTabBarAction? action,
   bool list = false,
@@ -114,6 +115,7 @@ Future<void> _pump(
                 controller: controller,
                 layout: layout,
                 searchController: search,
+                searchField: searchField,
                 searchBuilder: search == null
                     ? null
                     : (context) => const _Page('Search'),
@@ -612,6 +614,39 @@ void main() {
     expect(search.isOpen, isFalse);
     expect(controller.selectedTab, 'one');
     expect(find.text('One page'), findsOneWidget);
+  });
+
+  testWidgets("the search page's bar holds the app's search field", (
+    tester,
+  ) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    final node = FocusNode(debugLabel: 'app field');
+    addTearDown(node.dispose);
+    await _pump(
+      tester,
+      controller,
+      _landscape,
+      search: search,
+      searchField: GlassSearchField(
+        controller: search,
+        focusNode: node,
+        placeholder: 'Find plants',
+      ),
+    );
+    await tester.tap(
+      find.descendant(of: _sidebar, matching: find.text('Search')),
+    );
+    await _settle(tester);
+    expect(find.text('Find plants'), findsOneWidget);
+    expect(
+      tester.widget<EditableText>(find.byType(EditableText)).focusNode,
+      same(node),
+    );
+    await tester.enterText(find.byType(EditableText), 'fern');
+    expect(search.text, 'fern');
   });
 
   group("the search page's stacked field", () {

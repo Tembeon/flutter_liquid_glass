@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -1153,14 +1154,26 @@ void main() {
     );
     final first = selector();
     expect(focus.hasFocus, isTrue);
-    for (final (name, change) in [
-      ('accessory', () => accessory = const Text('Playing')),
-      ('no accessory', () => accessory = null),
+    GlassSelectorCollapse? collapse() => tester
+        .widget<RawGlassSelector>(
+          find.byWidgetPredicate((widget) => widget is RawGlassSelector),
+        )
+        .collapse;
+    expect(collapse(), isNull);
+    GlassSelectorCollapse? minimizing;
+    for (final (name, change, host) in [
+      ('accessory', () => accessory = const Text('Playing'), 'minimizing'),
+      ('no accessory', () => accessory = null, 'alone'),
       (
         'minimizes',
         () => behavior = GlassTabBarMinimizeBehavior.onScrollDown,
+        'minimizing',
       ),
-      ('search', () => trailing = GlassTabBarSearch(controller: search)),
+      (
+        'search',
+        () => trailing = GlassTabBarSearch(controller: search),
+        'search',
+      ),
       (
         'action',
         () => trailing = GlassTabBarAction(
@@ -1168,20 +1181,38 @@ void main() {
           semanticLabel: 'Compose',
           onPressed: () {},
         ),
+        'minimizing',
       ),
       (
         'custom',
         () => trailing = GlassTabBarCustomTrailing(
           (context, details) => const SizedBox.square(dimension: 40),
         ),
+        'minimizing',
       ),
-      ('no trailing', () => trailing = null),
-      ('alone', () => behavior = GlassTabBarMinimizeBehavior.automatic),
+      ('no trailing', () => trailing = null, 'minimizing'),
+      (
+        'alone',
+        () => behavior = GlassTabBarMinimizeBehavior.automatic,
+        'alone',
+      ),
     ]) {
       rebuild(change);
       await tester.pump();
       expect(selector(), same(first), reason: name);
       expect(focus.hasFocus, isTrue, reason: name);
+      switch (host) {
+        case 'alone':
+          expect(collapse(), isNull, reason: name);
+          minimizing = null;
+        case 'minimizing':
+          expect(collapse(), isNotNull, reason: name);
+          minimizing ??= collapse();
+          expect(collapse(), same(minimizing), reason: name);
+        default:
+          expect(collapse(), isNotNull, reason: name);
+          expect(collapse(), isNot(same(minimizing)), reason: name);
+      }
       await _settle(tester);
       expect(selector(), same(first), reason: name);
       expect(focus.hasFocus, isTrue, reason: name);
@@ -1216,5 +1247,55 @@ void main() {
       GlassTabBar.accessoryPlacementOf(tester.element(find.text('Playing'))),
       GlassTabAccessoryPlacement.expanded,
     );
+  });
+
+  testWidgets("the action's circle takes the action's focus node and writes "
+      'its states controller', (tester) async {
+    tester.view.physicalSize = const Size(402, 874) * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final focus = FocusNode(debugLabel: 'Compose');
+    addTearDown(focus.dispose);
+    final states = WidgetStatesController();
+    addTearDown(states.dispose);
+    await tester.pumpWidget(
+      _keys(
+        GlassTabBar(
+          destinations: _tabs(3),
+          selectedIndex: 0,
+          onDestinationSelected: (_) {},
+          trailing: GlassTabBarAction(
+            icon: const SizedBox.square(dimension: 24),
+            semanticLabel: 'Compose',
+            onPressed: () {},
+            statesController: states,
+            focusNode: focus,
+          ),
+        ),
+      ),
+    );
+    await _settle(tester);
+    expect(states.value, isEmpty);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: const Offset(201, 100));
+    await mouse.moveTo(tester.getCenter(find.bySemanticsLabel('Compose')));
+    await tester.pump();
+    expect(states.value, {WidgetState.hovered});
+    await mouse.moveTo(const Offset(201, 100));
+    await tester.pump();
+    expect(states.value, isEmpty);
+
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    focus.requestFocus();
+    await tester.pump();
+    expect(focus.hasPrimaryFocus, isTrue);
+    expect(states.value, {WidgetState.focused});
   });
 }

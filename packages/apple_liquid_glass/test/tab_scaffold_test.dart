@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -882,5 +883,66 @@ void main() {
       expect(circle(tester).right, 600 - 21);
       expect(tester.getRect(find.byType(RawGlassSelector)).left, 21);
     });
+  });
+
+  testWidgets("the scaffold's bar takes the app's focus node, states "
+      'controller and accessory builder', (tester) async {
+    await _phone(tester);
+    final focus = FocusNode(debugLabel: 'app bar');
+    addTearDown(focus.dispose);
+    final states = WidgetStatesController();
+    addTearDown(states.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlassTabScaffold(
+          focusNode: focus,
+          statesController: states,
+          bottomAccessory: const Text('Playing'),
+          accessoryBuilder: (context, details) => KeyedSubtree(
+            key: const Key('app accessory'),
+            child: details.child,
+          ),
+          tabs: [
+            for (final name in ['One', 'Two'])
+              GlassTab(
+                id: name,
+                icon: const SizedBox.square(dimension: 24),
+                label: Text(name),
+                builder: (context) => Center(child: Text('Page $name')),
+              ),
+          ],
+        ),
+      ),
+    );
+    await _frames(tester);
+    expect(states.value, isEmpty);
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    focus.requestFocus();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(focus.hasFocus, isTrue);
+    expect(states.value, contains(WidgetState.focused));
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('app accessory')),
+        matching: find.text('Playing'),
+      ),
+      findsOneWidget,
+    );
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: const Offset(201, 300));
+    await mouse.moveTo(tester.getCenter(find.text('Two')));
+    await tester.pump();
+    expect(states.value, contains(WidgetState.hovered));
+    await mouse.moveTo(const Offset(201, 300));
+    await tester.pump();
+    expect(states.value, isNot(contains(WidgetState.hovered)));
   });
 }

@@ -36,6 +36,17 @@ final class const GlassTabBarAction({
   ///
   /// A tab bar keeps the action in its circle.
   final bool atSidebarStart = false,
+
+  /// Where the circle, or the sidebar's row, writes its states, or null for
+  /// its own.
+  ///
+  /// The bar's circle and the sidebar's row never show at once, so one
+  /// controller serves both.
+  final WidgetStatesController? statesController,
+
+  /// The focus node of the circle, or of the sidebar's row, or null for its
+  /// own.
+  final FocusNode? focusNode,
 }) extends GlassTabBarTrailing {
   /// Creates an action showing [icon] that calls [onPressed].
   this;
@@ -244,6 +255,8 @@ class const _ActionCircle({
     return RawGlassButton(
       onPressed: action.onPressed,
       semanticLabel: action.semanticLabel,
+      statesController: action.statesController,
+      focusNode: action.focusNode,
       builder: (context, details) => GlassSurface.live(
         frame: details.body,
         states: details.statesListenable,

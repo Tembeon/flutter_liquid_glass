@@ -105,6 +105,12 @@ class const SearchHost({
   /// The height of the field, or null for its own.
   final double? fieldHeight,
 
+  /// The node of the group around [field] whose focus the host hears, or
+  /// null for its own: a bar that gives the field the focus itself, as a
+  /// tab bar's search tab does, asks it of this node's first focusable
+  /// descendant, so the field keeps its own node.
+  final FocusNode? fieldGroup,
+
   /// How present the field's glass is when the bar draws a fill under it.
   final MotionValue<double>? fieldGlass,
 
@@ -264,6 +270,7 @@ class _SearchHostState() extends State<SearchHost> {
         glass: widget.fieldGlass,
         press: widget.fieldPress,
         child: Focus(
+          focusNode: widget.fieldGroup,
           canRequestFocus: false,
           skipTraversal: true,
           onFocusChange: _focusChanged,

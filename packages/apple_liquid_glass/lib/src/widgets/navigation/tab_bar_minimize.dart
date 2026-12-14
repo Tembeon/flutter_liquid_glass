@@ -81,6 +81,7 @@ class const _MinimizingBar({
   required final GlassTabBarMinimizeBehavior behavior,
   required final Widget? accessory,
   required final GlassSearchController? search,
+  required final Widget? searchField,
   required final GlassTabBarMetrics metrics,
   required final GlassTabBarStyle look,
   required final _BarBuilder bar,
@@ -291,6 +292,7 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
         motion: _body.motion,
         child: _SearchTabBar(
           controller: search,
+          field: widget.searchField,
           metrics: metrics,
           minimize: _body,
           accessory: accessory,
