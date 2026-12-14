@@ -177,4 +177,36 @@ void main() {
     motion.advance(0.5);
     expect(motion.position, closeTo(shown, 1e-9));
   });
+
+  test('a value set without a drag does not accelerate the flex loop', () {
+    final motion = SliderMotion(
+      width: 300,
+      value: 0.3,
+      clock: ManualMotionClock(frameRate: 120),
+    );
+    motion.advance(0);
+    motion.advance(0.1);
+    motion.setValue(0.1, 0.4);
+    for (var i = 1; i <= 40; i++) {
+      motion.advance(0.1 + i / 120);
+      expect(motion.lens.scaleX(motion.now), closeTo(1, 1e-10));
+      expect(motion.lens.scaleY(motion.now), closeTo(1, 1e-10));
+    }
+  });
+
+  test('a relayout does not accelerate the flex loop', () {
+    final motion = SliderMotion(
+      width: 300,
+      value: 0.3,
+      clock: ManualMotionClock(frameRate: 120),
+    );
+    motion.advance(0);
+    motion.advance(0.1);
+    motion.width = 600;
+    for (var i = 1; i <= 40; i++) {
+      motion.advance(0.1 + i / 120);
+      expect(motion.lens.scaleX(motion.now), closeTo(1, 1e-10));
+      expect(motion.lens.scaleY(motion.now), closeTo(1, 1e-10));
+    }
+  });
 }
