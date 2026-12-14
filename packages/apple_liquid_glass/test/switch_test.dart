@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 import 'glass_shown.dart';
+import 'kinesis/fixtures/work_meter.dart';
 import 'support/tap_extension.dart';
 
 Widget _app(
@@ -405,13 +406,14 @@ void main() {
       tester.getCenter(find.byType(GlassSwitch)),
     );
     await tester.pumpMotionFrames(4);
-    var layerBuilds = 0;
-    debugOnRebuildDirtyWidget = (element, builtOnce) {
-      if (element.widget is LiquidGlassLayer) layerBuilds++;
-    };
-    await tester.pumpMotionFrames(30);
-    debugOnRebuildDirtyWidget = null;
-    expect(layerBuilds, 0);
+    final meter = await WorkMeter.watch(() => tester.pumpMotionFrames(30));
+    expect(
+      [
+        for (final element in meter.built)
+          if (element.widget is LiquidGlassLayer) element,
+      ],
+      isEmpty,
+    );
     await gesture.up();
     await tester.settleMotion();
   });

@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'conformance/harness.dart' show globalRect;
+import 'kinesis/fixtures/work_meter.dart';
 import 'support/bar_items.dart';
 
 Widget _app(
@@ -989,22 +990,18 @@ void main() {
     }
 
     container.visitChildElements(below);
-    final rebuilt = <Element>[];
-    debugOnRebuildDirtyWidget = (element, _) {
-      if (glass.contains(element)) rebuilt.add(element);
-    };
-    addTearDown(() => debugOnRebuildDirtyWidget = null);
+    final meter = WorkMeter()..start();
     for (var i = 0; i < 12; i++) {
       await gesture.moveBy(const Offset(15, 0));
       await tester.pump(glassPumpStep);
-      expect(rebuilt, isEmpty, reason: 'frame $i');
+      expect(meter.rebuilt.where(glass.contains), isEmpty, reason: 'frame $i');
       expect(
         capsule().center.dx - items(),
         moreOrLessEquals(offset, epsilon: 0.01),
         reason: 'frame $i: the glass leans with its items',
       );
     }
-    debugOnRebuildDirtyWidget = null;
+    meter.stop();
     double fromLean(Rect leaned) => _barUnions(
       tester,
     ).map((rect) => (rect.center - leaned.center).distance).reduce(math.min);
