@@ -5,6 +5,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/windows.dart';
+
 const _header = 30.0;
 const _row = 50.0;
 const _rows = 20;
@@ -33,7 +35,7 @@ Widget _section() => GlassPinnedSection(
 
 void main() {
   Future<void> phone(WidgetTester tester) async {
-    const GlassTestWindow('402 x 874', size: Size(402, 874)).apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
   }
 
   testWidgets("an app's pinned section grows the bar's edge effect by its "

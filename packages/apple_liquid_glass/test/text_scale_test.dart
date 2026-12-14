@@ -6,6 +6,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/windows.dart';
+
 final _ios = TargetPlatformVariant.only(TargetPlatform.iOS);
 
 Widget _app(
@@ -25,7 +27,7 @@ Widget _app(
 );
 
 void _phone(WidgetTester tester, {double textScale = 3}) {
-  const GlassTestWindow('402 x 874', size: Size(402, 874)).apply(tester);
+  iPhoneWithoutSafeArea.apply(tester);
   tester.platformDispatcher.textScaleFactorTestValue = textScale;
   addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 }

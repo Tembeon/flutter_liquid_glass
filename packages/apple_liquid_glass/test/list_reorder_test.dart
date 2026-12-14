@@ -6,6 +6,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/windows.dart';
+
 class const _List({
   final bool editing = true,
   final bool reorders = true,
@@ -87,8 +89,6 @@ class _ListState() extends State<_List> {
   }
 }
 
-const _phone = GlassTestWindow('402 x 874', size: Size(402, 874));
-
 Finder _row(String id) => find.byKey(ValueKey(id));
 
 Finder _grip(String id) =>
@@ -112,7 +112,7 @@ PaintPattern get _lifted => paints
 void main() {
   testWidgets('in editing each row shows the grip 27 wide, its end 20 from '
       "the card's edge, and its value ends 8 before it", (tester) async {
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(const _List());
     final row = tester.getRect(_row('One'));
     final grip = tester.getRect(_grip('One'));
@@ -130,14 +130,14 @@ void main() {
 
   testWidgets('no grip out of editing, without onReorderItem, or on a row '
       'that hides it', (tester) async {
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(const _List(editing: false));
     expect(find.byType(RawGlassReorderHandle), findsNothing);
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(const _List(reorders: false));
     expect(find.byType(RawGlassReorderHandle), findsNothing);
     expect(tester.getRect(find.text('94').first).right, 386 - 20);
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(const _List(grips: false));
     expect(find.byType(RawGlassReorderHandle), findsNothing);
   });
@@ -145,7 +145,7 @@ void main() {
   testWidgets('a touch on the grip lifts the row at once; it follows the '
       'finger, and a row gives way on the table spring once the held '
       "row's center passes the edge it will stand on", (tester) async {
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(const _List());
     final one = tester.getRect(_row('One'));
     final two = tester.getRect(_row('Two'));
@@ -185,7 +185,7 @@ void main() {
   testWidgets('a box section with ids reorders as the sliver section does: '
       'the held row follows the finger, the row it passes gives way, and '
       'the drop reports the move', (tester) async {
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(const _List(box: true));
     final one = tester.getRect(_row('One'));
     final two = tester.getRect(_row('Two'));
@@ -208,7 +208,7 @@ void main() {
 
   testWidgets('a dropped row lands on a critically damped spring of 0.0085 s '
       'a point, its shadow falling with it', (tester) async {
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(const _List());
     final one = tester.getRect(_row('One'));
     final finger = await tester.startGesture(tester.getCenter(_grip('One')));
@@ -237,7 +237,7 @@ void main() {
 
   testWidgets('dragged down and back up past the same edge the row keeps '
       'its place and nothing is reordered', (tester) async {
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(const _List());
     final two = tester.getRect(_row('Two'));
     final finger = await tester.startGesture(tester.getCenter(_grip('Two')));
@@ -260,7 +260,7 @@ void main() {
   testWidgets('the grip holds the touch against the scroll around the list', (
     tester,
   ) async {
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(const _List());
     final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
     final finger = await tester.startGesture(tester.getCenter(_grip('One')));
@@ -275,14 +275,14 @@ void main() {
 
   testWidgets('leaving editing during a drag puts the rows back without a '
       'call', (tester) async {
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(const _List());
     final one = tester.getRect(_row('One'));
     final finger = await tester.startGesture(tester.getCenter(_grip('One')));
     await tester.pump();
     await finger.moveBy(const Offset(0, 60));
     await tester.pumpMotionFrames(30);
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(const _List(editing: false));
     await tester.pumpMotionFrames(40);
     await finger.up();
@@ -295,7 +295,7 @@ void main() {
   testWidgets('a screen reader reads Reorder on the row, with move up and '
       'move down actions', (tester) async {
     final semantics = tester.ensureSemantics();
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(const _List());
     final node = tester.getSemantics(_row('Two'));
     final data = node.getSemanticsData();
@@ -348,7 +348,7 @@ void main() {
 
   testWidgets('in a long lazy list a held row asks nothing of the rows out '
       'of view', (tester) async {
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(const _List(count: 100));
     final finger = await tester.startGesture(tester.getCenter(_grip('Row 3')));
     await tester.pump();
@@ -363,7 +363,7 @@ void main() {
 
   testWidgets('a grip inside a row that deletes drags with sideways drift '
       'and leaves the Delete strip shut', (tester) async {
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(const _List(deletes: true));
     final finger = await tester.startGesture(tester.getCenter(_grip('One')));
     await tester.pump();
@@ -381,7 +381,7 @@ void main() {
 
   testWidgets('a grip held still under a list context menu neither grows the '
       'row nor opens the menu', (tester) async {
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(const _List(menus: true));
     final rest = tester.getRect(_row('Two'));
     final finger = await tester.startGesture(tester.getCenter(_grip('Two')));

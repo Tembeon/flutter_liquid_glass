@@ -308,9 +308,7 @@ void main() {
       ),
     );
     await tester.tap(find.text('present'));
-    for (var i = 0; i < 90; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.settleMotion();
 
     final pane = _at(tester, 'pane');
     expect(MediaQuery.paddingOf(pane).top, lessThan(16));

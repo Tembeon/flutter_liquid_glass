@@ -3,7 +3,15 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/windows.dart';
+// The Duo's inner display with the app on the left of the system's Split
+// View, as duo_kit measured it on iOS 27.1: the app gets no room for the bar
+// column it is meant to have.
+const _duoInnerSplitViewLeft = GlassTestWindow(
+  'Duo inner, left of Split View',
+  size: Size(469, 669),
+  padding: EdgeInsets.only(bottom: 34),
+  display: Size(951, 669),
+);
 
 const _right84 = GlassBarColumn(
   side: GlassBarColumnSide.right,
@@ -76,7 +84,7 @@ void main() {
     ),
     (GlassTestWindows.duoInnerClassic, _expected(phone, regular, regular)),
     (GlassTestWindows.duoInnerPortrait, _expected(phone, compact, regular)),
-    (duoInnerSplitViewLeft, _expected(phone, compact, regular)),
+    (_duoInnerSplitViewLeft, _expected(phone, compact, regular)),
     (GlassTestWindows.iPadWindowSmallest, _expected(tablet, compact, regular)),
     (
       GlassTestWindows.iPadWindowCompactWidest,
@@ -218,7 +226,7 @@ void main() {
     'the left of the Split View takes the column the system wants with no '
     'room from an override, as a platform plugin reports it',
     (tester) async {
-      duoInnerSplitViewLeft.apply(tester);
+      _duoInnerSplitViewLeft.apply(tester);
       const wanted = GlassBarColumn(
         side: GlassBarColumnSide.left,
         reservedWidth: 0,

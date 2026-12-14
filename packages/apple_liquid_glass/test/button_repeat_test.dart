@@ -3,6 +3,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/windows.dart';
+
 Widget _app({required VoidCallback onPressed, required bool repeats}) =>
     WidgetsApp(
       color: const Color(0xFF000000),
@@ -65,7 +67,7 @@ void main() {
   testWidgets('a subtitle stands 1 point under the title in 13 point type, '
       "inside the medium button's 7 point insets (51 tall with UIKit's "
       'label heights, button passport)', (tester) async {
-    const GlassTestWindow('402 x 874', size: Size(402, 874)).apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(
       WidgetsApp(
         color: const Color(0xFF000000),
