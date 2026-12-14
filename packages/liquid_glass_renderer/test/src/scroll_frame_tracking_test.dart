@@ -1,6 +1,3 @@
-// This regression intentionally inspects the renderer's compositor counters.
-// ignore_for_file: invalid_use_of_internal_member
-
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
@@ -8,8 +5,8 @@ import 'package:liquid_glass_renderer/src/rendering/consolidated_fake_glass_laye
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/widgets/liquid_glass_render_scope.dart';
 
-import '../../test/src/submitted_scene_binding.dart';
-import 'support/scrolling_glass.dart';
+import 'scrolling_glass.dart';
+import 'submitted_scene_binding.dart';
 
 void main() {
   final binding = SubmittedSceneBinding();
