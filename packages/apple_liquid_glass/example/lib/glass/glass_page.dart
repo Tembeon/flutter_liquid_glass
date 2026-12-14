@@ -486,7 +486,8 @@ class _LayersState() extends State<_Layers> {
   );
 }
 
-/// The same controls drawn by the liquid renderer and by the flat one.
+/// The same controls drawn by the liquid renderer, the fake one and the flat
+/// one.
 class const _Renderers() extends StatefulWidget {
   @override
   State<_Renderers> createState() => _RenderersState();
@@ -500,7 +501,8 @@ class _RenderersState() extends State<_Renderers> {
   Widget build(BuildContext context) => _Stage(
     title: 'Glass, or flat',
     text:
-        'The same widgets and the same motion, drawn in liquid glass or '
+        'The same widgets and the same motion, drawn in liquid glass, in '
+        'fake glass made of blur where liquid glass is out of reach, or '
         'flat: one line in the theme, for an app or for its user to '
         'choose.',
     height: 250,
@@ -512,6 +514,7 @@ class _RenderersState() extends State<_Renderers> {
           children: [
             for (final (name, renderer) in const [
               ('Liquid', LiquidGlassRenderer()),
+              ('Fake', FakeGlassRenderer()),
               ('Flat', FlatGlassRenderer()),
             ])
               Expanded(
