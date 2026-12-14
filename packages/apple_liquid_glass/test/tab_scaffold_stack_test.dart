@@ -767,9 +767,7 @@ void main() {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
     await _pump(tester, controller, _phone);
-    // A page without a bar: a bar's back button keyed alike on the page
-    // leaving and the page coming is the bar's own case.
-    const page = GlassPage<Object?>(child: Center(child: _Counter('Again')));
+    const page = GlassPage<Object?>(child: _Opener('Again'));
     controller.push('mail', page);
     await _settle(tester);
     await tester.tap(find.text('Again 0'));
@@ -882,7 +880,7 @@ void main() {
         'its own', (tester) async {
       const page = GlassPage<Object?>(
         key: ValueKey('cached'),
-        child: Center(child: _Counter('Cached')),
+        child: _Opener('Cached'),
       );
       final pages = ValueNotifier<List<GlassPage<Object?>>>([page]);
       addTearDown(pages.dispose);
