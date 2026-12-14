@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -81,6 +82,51 @@ void main() {
       closeTo(_width - 20 - 2 * _actionWidth, 0.5),
     );
     expect(log, isEmpty);
+  });
+
+  testWidgets('a row with no actions takes no swipe, focus or action', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final states = WidgetStatesController();
+    addTearDown(states.dispose);
+    await tester.pumpWidget(
+      _app(
+        RawGlassSwipeActions(
+          trailing: const [],
+          statesController: states,
+          actionBuilder: (context, details) => const SizedBox(),
+          child: const SizedBox(
+            width: double.infinity,
+            height: 44,
+            child: Text('row'),
+          ),
+        ),
+      ),
+    );
+    await _swipe(tester, 'row', -_open);
+    expect(_left(tester, 'row'), 0);
+    expect(states.value, {WidgetState.disabled});
+    final owner = tester.binding.renderViews.first.owner!.semanticsOwner!;
+    final nodes = <SemanticsNode>[];
+    void visit(SemanticsNode node) {
+      nodes.add(node);
+      node.visitChildren((child) {
+        visit(child);
+        return true;
+      });
+    }
+
+    visit(owner.rootSemanticsNode!);
+    expect(
+      nodes.where(
+        (node) =>
+            node.getSemanticsData().hasAction(SemanticsAction.focus) ||
+            node.getSemanticsData().hasAction(SemanticsAction.customAction),
+      ),
+      isEmpty,
+    );
+    semantics.dispose();
   });
 
   testWidgets('a full swipe performs the first action', (tester) async {

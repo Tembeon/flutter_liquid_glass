@@ -92,6 +92,7 @@ final List<Entry> references = [
     'reference.bad.button',
     covers: const [],
     fails: const {
+      'disabled-input': 'a tap runs "pressed" while disabled',
       'focus-disabled': 'Tab reaches 1 parts while disabled',
       'focus-indicator': 'keyboard focus draws nothing',
       'haptics-gesture-only': 'assistive activation plays the gesture feedback',
@@ -123,6 +124,7 @@ final List<Entry> references = [
     fails: const {
       'key-activate':
           'Space changes it; a value control takes no Space or Enter',
+      'disabled-input': 'the semantic action focus focuses it while disabled',
       'focus-disabled': 'Tab reaches 1 parts while disabled',
       'focus-indicator': 'keyboard focus draws nothing',
       'key-arrows': 'Arrow Right does not step it forward',

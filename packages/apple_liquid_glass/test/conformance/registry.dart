@@ -314,7 +314,9 @@ final List<Entry> registry = [
     'GlassSectionIndex',
     covers: const ['GlassSectionIndex'],
     kind: Kind.value,
-    canDisable: false,
+    noDisabledForm:
+        'the section index has no disabled state in UIKit; a table '
+        'view with nothing to jump to shows none',
     arrowAxis: Axis.vertical,
     part: find.byType(InputRegion).last,
     exempt: const {
@@ -374,7 +376,9 @@ final List<Entry> registry = [
     ],
     look: Look.builder,
     kind: Kind.value,
-    canDisable: false,
+    noDisabledForm:
+        'the section index has no disabled state in UIKit; a table '
+        'view with nothing to jump to shows none',
     arrowAxis: Axis.vertical,
     part: find.byType(InputRegion).last,
     exempt: const {
@@ -518,7 +522,9 @@ final List<Entry> registry = [
       ),
     },
     kind: Kind.selection,
-    canDisable: false,
+    noDisabledForm:
+        'the search tab has no disabled state; an app that cannot '
+        'search leaves it out of the bar',
     focusStops: 2,
     part: find.text('Library'),
     build: (probe, {required enabled}) => SizedBox(
@@ -554,7 +560,6 @@ final List<Entry> registry = [
       ),
     },
     kind: Kind.selection,
-    canDisable: false,
     focusStops: 2,
     part: find.text('Library'),
     build: (probe, {required enabled}) => SizedBox(
@@ -569,7 +574,7 @@ final List<Entry> registry = [
           trailing: GlassTabBarAction(
             icon: const SizedBox.square(dimension: 22),
             semanticLabel: 'Compose',
-            onPressed: () => probe.add('compose'),
+            onPressed: enabled ? () => probe.add('compose') : null,
           ),
         ),
       ),
@@ -593,7 +598,6 @@ final List<Entry> registry = [
       ),
     },
     kind: Kind.selection,
-    canDisable: false,
     focusStops: 2,
     part: find.text('Library'),
     build: (probe, {required enabled}) => SizedBox(
@@ -607,7 +611,7 @@ final List<Entry> registry = [
           destinations: _tabs,
           trailing: GlassTabBarCustomTrailing(
             (context, details) => GlassButton(
-              onPressed: () => probe.add('profile'),
+              onPressed: enabled ? () => probe.add('profile') : null,
               child: const Text('Me'),
             ),
           ),
@@ -630,7 +634,6 @@ final List<Entry> registry = [
     exempt: _sidebarContrast,
     kind: Kind.selection,
     arrowAxis: Axis.vertical,
-    canDisable: false,
     focusStops: 2,
     part: find.text('Library'),
     build: (probe, {required enabled}) => _sidebar(
@@ -639,7 +642,7 @@ final List<Entry> registry = [
       action: GlassTabBarAction(
         icon: const SizedBox.square(dimension: 22),
         semanticLabel: 'Compose',
-        onPressed: () => probe.add('compose'),
+        onPressed: enabled ? () => probe.add('compose') : null,
       ),
     ),
   ),
@@ -696,7 +699,6 @@ final List<Entry> registry = [
     'GlassSearchField.clear',
     covers: const ['GlassClearButton'],
     kind: Kind.pressable,
-    canDisable: false,
     focusStops: 2,
     part: find.byWidgetPredicate(
       (widget) =>
@@ -709,6 +711,7 @@ final List<Entry> registry = [
         dispose: (controller) => controller.dispose(),
         builder: (context, controller) => GlassSearchField(
           controller: controller,
+          enabled: enabled,
           onChanged: (text) => probe.add('text $text'),
         ),
       ),
@@ -895,7 +898,10 @@ final List<Entry> registry = [
     'GlassSwipeActions',
     covers: const ['GlassSwipeActions', 'GlassSwipeAction'],
     kind: Kind.actions,
-    canDisable: false,
+    noDisabledForm:
+        'a swipe action has no disabled state, as UIContextualAction '
+        'has none; a row that cannot be used offers no actions, as '
+        'GlassSwipeActions.row does',
     build: (probe, {required enabled}) => SizedBox(
       width: 402,
       child: GlassSwipeActions(
@@ -922,7 +928,10 @@ final List<Entry> registry = [
     covers: const ['RawGlassSwipeActions'],
     look: Look.builder,
     kind: Kind.actions,
-    canDisable: false,
+    noDisabledForm:
+        'a swipe action has no disabled state, as UIContextualAction '
+        'has none; a row that cannot be used offers no actions, as '
+        'GlassSwipeActions.row does',
     build: (probe, {required enabled}) => SizedBox(
       width: 402,
       child: RawGlassSwipeActions(
@@ -958,12 +967,15 @@ final List<Entry> registry = [
     part: find.text('Message'),
     build: (probe, {required enabled}) => SizedBox(
       width: 402,
+      // A row that cannot be used offers no actions, as UIKit's table view
+      // has a row return no swipe configuration.
       child: GlassSwipeActions(
         trailing: [
-          GlassSwipeAction(
-            title: 'Delete',
-            onPressed: () => probe.add('Delete'),
-          ),
+          if (enabled)
+            GlassSwipeAction(
+              title: 'Delete',
+              onPressed: () => probe.add('Delete'),
+            ),
         ],
         child: GlassListRow(
           title: const Text('Message'),
@@ -1276,7 +1288,6 @@ final List<Entry> registry = [
       ),
     },
     kind: Kind.opener,
-    canDisable: false,
     part: find.text('Sort'),
     marker: find.text('First item'),
     inside: find.text('First item'),
@@ -1286,7 +1297,10 @@ final List<Entry> registry = [
       child: GlassPageScaffold(
         toolbar: GlassToolbar(
           items: [
-            GlassBarItem(label: const Text('Sort'), menuChildren: _menu(probe)),
+            GlassBarItem(
+              label: const Text('Sort'),
+              menuChildren: enabled ? _menu(probe) : null,
+            ),
           ],
         ),
         child: const SizedBox.expand(),
@@ -1363,7 +1377,9 @@ final List<Entry> registry = [
     ],
     exempt: _dividerExemptions,
     kind: Kind.value,
-    canDisable: false,
+    noDisabledForm:
+        'the column divider has no disabled state; an app fixes the '
+        'columns (resizable: false)',
     part: _divider,
     build: (probe, {required enabled}) => _resizableSplit(probe),
   ),
@@ -1372,7 +1388,9 @@ final List<Entry> registry = [
     covers: const [],
     exempt: _dividerExemptions,
     kind: Kind.value,
-    canDisable: false,
+    noDisabledForm:
+        'the column divider has no disabled state; an app fixes the '
+        'columns (resizable: false)',
     part: _divider,
     build: (probe, {required enabled}) => _resizableSplit(
       probe,
@@ -1389,7 +1407,10 @@ final List<Entry> registry = [
     'GlassSplitView.sidebarButton',
     covers: const [],
     kind: Kind.pressable,
-    canDisable: false,
+    noDisabledForm:
+        "the split view's sidebar button has no disabled state, as "
+        "UISplitViewController's display mode button has none; an app "
+        'hides it (showsSidebarButton: false)',
     part: _sidebarButton,
     build: (probe, {required enabled}) =>
         _splitOf(probe, mode: GlassSplitViewMode.beside),
@@ -1398,7 +1419,10 @@ final List<Entry> registry = [
     'GlassSplitView.secondaryOnly',
     covers: const [],
     kind: Kind.pressable,
-    canDisable: false,
+    noDisabledForm:
+        "the split view's sidebar button has no disabled state, as "
+        "UISplitViewController's display mode button has none; an app "
+        'hides it (showsSidebarButton: false)',
     part: _sidebarButton,
     build: (probe, {required enabled}) =>
         _splitOf(probe, mode: GlassSplitViewMode.secondaryOnly),
@@ -1407,14 +1431,13 @@ final List<Entry> registry = [
     'GlassSplitView.sidebarButtonBuilder',
     covers: const [],
     kind: Kind.pressable,
-    canDisable: false,
     part: find.byKey(const Key('own sidebar button')),
     build: (probe, {required enabled}) => _splitOf(
       probe,
       mode: GlassSplitViewMode.beside,
       builder: (context, details) => GlassButton(
         key: const Key('own sidebar button'),
-        onPressed: details.toggle,
+        onPressed: enabled ? details.toggle : null,
         child: Text(details.semanticLabel),
       ),
     ),
@@ -1423,7 +1446,9 @@ final List<Entry> registry = [
     'GlassSplitView.stacked',
     covers: const [],
     kind: Kind.pressable,
-    canDisable: false,
+    noDisabledForm:
+        "the stacked columns' back button has no disabled state, "
+        "as a navigation bar's back button has none",
     part: find.byWidgetPredicate(
       (widget) =>
           widget is CustomPaint &&

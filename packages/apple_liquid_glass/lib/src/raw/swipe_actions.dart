@@ -337,8 +337,9 @@ class const RawGlassSwipeActions({
 
   /// Where the row publishes its states, or null.
   ///
-  /// The row writes the state it keeps, dragged; a state another writer puts
-  /// there, such as an app's selected, stays, as on Flutter's buttons.
+  /// The row writes the states it keeps: dragged, and disabled while it has
+  /// no actions; a state another writer puts there, such as an app's
+  /// selected, stays, as on Flutter's buttons.
   final WidgetStatesController? statesController,
   super.key,
 }) extends StatefulWidget {
@@ -722,19 +723,25 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
           interactions: _pressOf((index: i, leading: leading)),
           semantics: SemanticsProperties(label: action.title, button: true),
         );
+    final actions = [...trailing, ...leading];
     // The row's region neither activates nor adjusts, so the actions'
-    // zones inside it keep their Space and Enter.
+    // zones inside it keep their Space and Enter. A row with no actions
+    // takes no swipe, focus or action, as UIKit's table view leaves a row
+    // that returns no swipe configuration.
     return MotionScope(
       motion: _motion,
       child: InputRegion(
+        enabled: actions.isNotEmpty,
         interactions: _interactions,
         statesController: widget.statesController,
         semantics: SemanticsProperties(
-          customSemanticsActions: {
-            for (final action in [...trailing, ...leading])
-              CustomSemanticsAction(label: action.title): () =>
-                  _act(action, swept: false),
-          },
+          customSemanticsActions: actions.isEmpty
+              ? null
+              : {
+                  for (final action in actions)
+                    CustomSemanticsAction(label: action.title): () =>
+                        _act(action, swept: false),
+                },
         ),
         child: InputZones<_ActionId>(
           zones: [

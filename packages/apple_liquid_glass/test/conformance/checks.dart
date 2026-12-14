@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:ui' show Tristate;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -36,6 +37,7 @@ const List<Check> checks = [
   Check('semantics-actions', _acts, _actions),
   Check('tap-target', _all, _tapTarget),
   Check('focus-disabled', _disables, _focusDisabled),
+  Check('disabled-input', _disables, _disabledInput),
   Check('tab-stops', _inline, _tabStops),
   Check('focus-indicator', _inline, _focusIndicator),
   Check('key-activate', _keyActivates, _keyActivate),
@@ -444,6 +446,108 @@ Future<void> _disabled(WidgetTester tester, Entry entry) async {
     }
   }
 }
+
+// A disabled control takes nothing from a finger, a key or assistive
+// technology: no callback runs, the value stays, nothing opens, no haptic or
+// sound plays, and a tap or a semantic action does not focus it.
+Future<void> _disabledInput(WidgetTester tester, Entry entry) async {
+  final log = FeedbackLog(tester);
+  try {
+    final probe = await _fresh(tester, entry, enabled: false);
+    final value = '${probe.value}';
+    Future<void> after(
+      String input, {
+      int frames = 30,
+      bool focus = false,
+    }) async {
+      await settle(tester, frames);
+      final event = probe.events.firstOrNull;
+      if (event != null) {
+        throw TestFailure('$input runs "$event" while disabled');
+      }
+      if ('${probe.value}' != value) {
+        throw TestFailure(
+          '$input changes the value from $value to ${probe.value} while '
+          'disabled',
+        );
+      }
+      if (entry.marker?.evaluate().isNotEmpty ?? false) {
+        throw TestFailure('$input opens it while disabled');
+      }
+      if (log.count > 0) {
+        throw TestFailure('$input plays feedback while disabled');
+      }
+      if (focus &&
+          isInside(FocusManager.instance.primaryFocus?.context, subject)) {
+        throw TestFailure('$input focuses it while disabled');
+      }
+    }
+
+    await tester.tapAt(_aim(tester, entry));
+    await after('a tap', focus: true);
+    await hold(tester, _aim(tester, entry));
+    await after('a long press');
+    for (final by in [150.0, -150.0]) {
+      await tester.dragFrom(
+        _aim(tester, entry),
+        entry.arrowAxis == Axis.vertical ? Offset(0, by) : Offset(by, 0),
+      );
+      await after('a drag');
+    }
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    for (final (key, name) in [
+      (LogicalKeyboardKey.space, 'Space'),
+      (LogicalKeyboardKey.enter, 'Enter'),
+      (LogicalKeyboardKey.arrowRight, 'Arrow Right'),
+      (LogicalKeyboardKey.arrowLeft, 'Arrow Left'),
+      (LogicalKeyboardKey.arrowUp, 'Arrow Up'),
+      (LogicalKeyboardKey.arrowDown, 'Arrow Down'),
+    ]) {
+      await tester.sendKeyEvent(key);
+      await after(name, frames: 10);
+    }
+    FocusManager.instance.primaryFocus?.unfocus();
+    await settle(tester, 10);
+    final owner = tester.binding.renderViews.first.owner!.semanticsOwner!;
+    final asked = [
+      for (final node in subjectNodes(tester))
+        for (final action in SemanticsAction.values)
+          if (node.getSemanticsData().hasAction(action) &&
+              !_noInput.contains(action))
+            if (action == SemanticsAction.customAction)
+              for (final custom
+                  in node.getSemanticsData().customSemanticsActionIds ??
+                      const <int>[])
+                (node.id, action, custom)
+            else
+              (node.id, action, _argumentOf(action)),
+    ];
+    for (final (id, action, argument) in asked) {
+      owner.performAction(id, action, argument);
+      await after('the semantic action ${action.name}', focus: true);
+    }
+  } finally {
+    log.dispose();
+  }
+}
+
+// Semantic actions that move assistive technology, not the control.
+const _noInput = {
+  SemanticsAction.showOnScreen,
+  SemanticsAction.didGainAccessibilityFocus,
+  SemanticsAction.didLoseAccessibilityFocus,
+};
+
+Object? _argumentOf(SemanticsAction action) => switch (action) {
+  SemanticsAction.moveCursorForwardByCharacter ||
+  SemanticsAction.moveCursorBackwardByCharacter ||
+  SemanticsAction.moveCursorForwardByWord ||
+  SemanticsAction.moveCursorBackwardByWord => false,
+  SemanticsAction.setSelection => const {'base': 0, 'extent': 1},
+  SemanticsAction.setText => 'x',
+  SemanticsAction.scrollToOffset => Float64List.fromList([0, 0]),
+  _ => null,
+};
 
 Future<void> _actions(WidgetTester tester, Entry entry) async {
   switch (entry.kind) {

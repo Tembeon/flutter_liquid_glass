@@ -81,8 +81,10 @@ final class const Entry(
   /// Builds the subject in its smallest sensible form.
   required final Widget Function(Probe probe, {required bool enabled}) build,
 
-  /// Whether the subject has a disabled form.
-  final bool canDisable = true,
+  /// Why the subject has no disabled form, when it has none: its UIKit
+  /// counterpart has no disabled state, and an app leaves it out instead.
+  /// Every other entry builds its disabled form from `enabled: false`.
+  final String? noDisabledForm,
 
   /// How many Tab stops the subject should take when enabled.
   final int focusStops = 1,
@@ -145,6 +147,9 @@ final class const Entry(
 }) {
   /// An entry named [id] standing for the public names in [covers].
   this;
+
+  /// Whether the subject has a disabled form.
+  bool get canDisable => noDisabledForm == null;
 
   /// Whether the subject presents an overlay.
   bool get presents => kind == Kind.overlay || kind == Kind.opener;
