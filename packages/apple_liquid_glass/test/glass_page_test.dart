@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/page_zoom.dart';
+
 const _detail = Key('detail');
 
 void _phone(WidgetTester tester) {
@@ -184,17 +186,7 @@ void main() {
     const dim = Color(0x40FF0000);
     pages.value = [root, detail('Second', dim)];
     await tester.pump();
-    expect(
-      tester.allRenderObjects.firstWhere(
-        (object) => object.runtimeType.toString() == '_RenderZoom',
-      ),
-      paints..something((method, arguments) {
-        if (method != #drawRect) return false;
-        final color = (arguments[1]! as Paint).color;
-        return (arguments[0]! as Rect).size == const Size(402, 874) &&
-            color.withValues(alpha: dim.a) == dim;
-      }),
-    );
+    expect(find.byType(Navigator), dimsThePageBelow(dim));
     expect(_routeOf(tester, find.byKey(_detail)).title, 'First');
   });
 

@@ -6,6 +6,8 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/page_zoom.dart';
+
 const _card = Key('card');
 const _page = Key('page');
 
@@ -58,11 +60,6 @@ Route<void> _route(MotionSource link) => GlassPageRoute<void>(
     color: Color(0xFFFFFFFF),
     child: Center(child: Text('Detail')),
   ),
-);
-
-// The zoom's own render object, which paints the dimming.
-RenderObject _zoom(WidgetTester tester) => tester.allRenderObjects.firstWhere(
-  (object) => object.runtimeType.toString() == '_RenderZoom',
 );
 
 void main() {
@@ -307,13 +304,14 @@ void _cases() {
     expect(find.byKey(_page), findsNothing);
   });
 
-  testWidgets('a gate that refuses keeps the page under a drag, and a '
-      'dimming color of its own dims the page below', (tester) async {
-    _phone(tester);
+  Future<GlobalKey<NavigatorState>> pushRefused(
+    WidgetTester tester, {
+    Color? dim,
+  }) async {
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     await tester.pumpWidget(_app(navigator, link));
-    const dim = Color(0x40FF0000);
     navigator.currentState!.push(
       GlassPageRoute<void>(
         source: link,
@@ -326,24 +324,32 @@ void _cases() {
         ),
       ),
     );
-    await _frames(tester, 20);
-    expect(
-      _zoom(tester),
-      paints..something((method, arguments) {
-        if (method != #drawRect) return false;
-        final color = (arguments[1]! as Paint).color;
-        return (arguments[0]! as Rect).size == const Size(402, 874) &&
-            color.withValues(alpha: dim.a) == dim &&
-            color.a > dim.a * 0.9;
-      }),
-      reason: 'the dimming color of its own, near full strength',
-    );
-    await _frames(tester, 90);
+    return navigator;
+  }
+
+  testWidgets('a gate that refuses keeps the page under a drag', (
+    tester,
+  ) async {
+    await pushRefused(tester);
+    await tester.settleMotion();
     await tester.flingFrom(const Offset(200, 300), const Offset(0, 300), 1500);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(
       tester.getRect(find.byKey(_page)),
       const Rect.fromLTWH(0, 0, 402, 874),
+    );
+  });
+
+  testWidgets("a route's own dimming color dims the page below", (
+    tester,
+  ) async {
+    const dim = Color(0x40FF0000);
+    await pushRefused(tester, dim: dim);
+    await tester.pumpMotionFrames(20);
+    expect(
+      find.byType(Navigator),
+      dimsThePageBelow(dim, strength: 0.9),
+      reason: 'the dimming color of its own, near full strength',
     );
   });
 
