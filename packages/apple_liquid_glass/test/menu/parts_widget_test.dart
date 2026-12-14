@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../presentations/support.dart' show isFocusedLabel, pressKey;
+
 // What the builders of one test saw.
 class _Seen() {
   int rows = 0;
@@ -71,8 +73,7 @@ Widget _app(Widget home) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) =>
       GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, child) =>
-      GlassTestScope(child: child!),
+  builder: (context, child) => GlassTestScope(child: child!),
   home: Align(alignment: const Alignment(0, -0.6), child: home),
 );
 
@@ -116,20 +117,6 @@ Future<void> _frames(WidgetTester tester, int count) async {
     await tester.pump(glassPumpStep);
   }
 }
-
-Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
-  await tester.sendKeyEvent(key);
-  await tester.pump();
-  await tester.pump(glassPumpStep);
-}
-
-bool _focused(WidgetTester tester, String label) =>
-    tester
-        .getSemantics(find.bySemanticsLabel(label))
-        .getSemanticsData()
-        .flagsCollection
-        .isFocused ==
-    Tristate.isTrue;
 
 Finder get _defaultHighlight => find.byWidgetPredicate(
   (widget) =>
@@ -179,17 +166,17 @@ void main() {
     expect(_defaultHighlight, findsNothing);
     expect(_seen.highlights, 1);
 
-    expect(_focused(tester, 'Copy'), isTrue);
-    await _key(tester, LogicalKeyboardKey.arrowDown);
-    expect(_focused(tester, 'Share'), isTrue);
+    expect(isFocusedLabel(tester, 'Copy'), isTrue);
+    await pressKey(tester, LogicalKeyboardKey.arrowDown);
+    expect(isFocusedLabel(tester, 'Share'), isTrue);
     expect(_seen.highlightRects.last, isNotNull);
     expect(_seen.lit, ['Copy', 'Share']);
-    await _key(tester, LogicalKeyboardKey.end);
-    await _key(tester, LogicalKeyboardKey.arrowRight);
+    await pressKey(tester, LogicalKeyboardKey.end);
+    await pressKey(tester, LogicalKeyboardKey.arrowRight);
     await _frames(tester, 90);
     expect(find.text('drawn Name'), findsOneWidget);
-    expect(_focused(tester, 'Name'), isTrue);
-    await _key(tester, LogicalKeyboardKey.enter);
+    expect(isFocusedLabel(tester, 'Name'), isTrue);
+    await pressKey(tester, LogicalKeyboardKey.enter);
     await _frames(tester, 90);
     expect(log, ['Name']);
 

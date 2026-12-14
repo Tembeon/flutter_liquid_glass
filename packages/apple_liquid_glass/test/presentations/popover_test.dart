@@ -6,9 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support.dart' show screenWindow;
-
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+
+import 'support.dart' show screenWindow;
 
 const _source = Key('source');
 

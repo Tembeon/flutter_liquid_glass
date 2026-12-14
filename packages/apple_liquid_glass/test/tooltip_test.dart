@@ -56,8 +56,9 @@ Widget _app({
   );
 }
 
-// Longer than GlassTooltip.waitDuration: a hint that was to show has shown.
-const _pastTheWait = Duration(milliseconds: 600);
+// Past GlassTooltip.waitDuration: a hint that was to show has shown.
+final _pastTheWait =
+    GlassTooltip.waitDuration + const Duration(milliseconds: 100);
 
 // Pumps frames for [span] with the mouse where it is: the tooltip's wait is
 // a timer, which a settle would not wait out.

@@ -12,13 +12,12 @@ final bool skipWithoutCopies = !ui.ImageFilter.isShaderFilterSupported;
 final class GlassReadsProbe() {
   /// Listens to [LiquidGlassFrameReports] until the test ends.
   this {
-    LiquidGlassFrameReports.addListener(_listen);
-    addTearDown(() => LiquidGlassFrameReports.removeListener(_listen));
+    void listen(LiquidGlassFrameReport report) => _last = report;
+    LiquidGlassFrameReports.addListener(listen);
+    addTearDown(() => LiquidGlassFrameReports.removeListener(listen));
   }
 
   LiquidGlassFrameReport? _last;
-
-  void _listen(LiquidGlassFrameReport report) => _last = report;
 
   /// Pumps [count] frames, each followed by 30 ms of real time in which the
   /// copies' raster work finishes.

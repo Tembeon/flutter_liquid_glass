@@ -2567,11 +2567,12 @@ void main() {
         }, identifier: 'quarter'),
       ],
     );
-    // As UIKit's, the height a detent resolves leaves out the bottom safe
-    // area, which the sheet's content runs under.
+    // The height a detent resolves leaves out the bottom safe area, which
+    // the content runs under, as sheet_detents_test's custom detents hold.
+    final bottom = GlassTestWindows.iPhone.padding.bottom;
     expect(
       sheetRect(tester).height,
-      moreOrLessEquals((maximum * 0.25 + 34) * 386 / 402, epsilon: 0.01),
+      moreOrLessEquals((maximum * 0.25 + bottom) * 386 / 402, epsilon: 0.01),
     );
   });
 

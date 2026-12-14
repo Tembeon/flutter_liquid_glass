@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../presentations/support.dart' show isFocusedLabel, pressKey;
+
 Widget _app(
   Widget home, {
   TextDirection direction = TextDirection.ltr,
@@ -68,15 +70,6 @@ Future<void> _settle(WidgetTester tester) async {
 SemanticsData _row(WidgetTester tester, String label) =>
     tester.getSemantics(find.bySemanticsLabel(label)).getSemanticsData();
 
-bool _focused(WidgetTester tester, String label) =>
-    _row(tester, label).flagsCollection.isFocused == Tristate.isTrue;
-
-Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
-  await tester.sendKeyEvent(key);
-  await tester.pump();
-  await tester.pump(glassPumpStep);
-}
-
 Future<void> _openByKeys(WidgetTester tester) async {
   await tester.sendKeyEvent(LogicalKeyboardKey.tab);
   await tester.pump();
@@ -92,14 +85,14 @@ void main() {
     await tester.pumpWidget(_app(_menu([])));
     await _openByKeys(tester);
     final opener = FocusManager.instance.primaryFocus;
-    await _key(tester, LogicalKeyboardKey.arrowDown);
-    expect(_focused(tester, 'Pin'), isTrue);
-    await _key(tester, LogicalKeyboardKey.escape);
+    await pressKey(tester, LogicalKeyboardKey.arrowDown);
+    expect(isFocusedLabel(tester, 'Pin'), isTrue);
+    await pressKey(tester, LogicalKeyboardKey.escape);
     expect(FocusManager.instance.primaryFocus, isNot(opener));
-    await _key(tester, LogicalKeyboardKey.space);
+    await pressKey(tester, LogicalKeyboardKey.space);
     await _settle(tester);
     expect(find.text('Copy'), findsOneWidget);
-    expect(_focused(tester, 'Pin'), isTrue);
+    expect(isFocusedLabel(tester, 'Pin'), isTrue);
     handle.dispose();
   });
 
@@ -112,30 +105,38 @@ void main() {
     await _openByKeys(tester);
     final opener = FocusManager.instance.primaryFocus;
     expect(find.text('Copy'), findsOneWidget);
-    expect(_focused(tester, 'Copy'), isTrue);
-    await _key(tester, LogicalKeyboardKey.arrowDown);
-    expect(_focused(tester, 'Pin'), isTrue);
-    await _key(tester, LogicalKeyboardKey.end);
-    expect(_focused(tester, 'Sort By'), isTrue);
-    await _key(tester, LogicalKeyboardKey.home);
-    expect(_focused(tester, 'Copy'), isTrue);
-    await _key(tester, LogicalKeyboardKey.arrowUp);
-    expect(_focused(tester, 'Copy'), isTrue, reason: 'the first row stays');
-    await _key(tester, LogicalKeyboardKey.end);
-    await _key(tester, LogicalKeyboardKey.arrowRight);
+    expect(isFocusedLabel(tester, 'Copy'), isTrue);
+    await pressKey(tester, LogicalKeyboardKey.arrowDown);
+    expect(isFocusedLabel(tester, 'Pin'), isTrue);
+    await pressKey(tester, LogicalKeyboardKey.end);
+    expect(isFocusedLabel(tester, 'Sort By'), isTrue);
+    await pressKey(tester, LogicalKeyboardKey.home);
+    expect(isFocusedLabel(tester, 'Copy'), isTrue);
+    await pressKey(tester, LogicalKeyboardKey.arrowUp);
+    expect(
+      isFocusedLabel(tester, 'Copy'),
+      isTrue,
+      reason: 'the first row stays',
+    );
+    await pressKey(tester, LogicalKeyboardKey.end);
+    await pressKey(tester, LogicalKeyboardKey.arrowRight);
     await _settle(tester);
     expect(find.text('Name'), findsOneWidget);
-    expect(_focused(tester, 'Name'), isTrue);
-    await _key(tester, LogicalKeyboardKey.arrowLeft);
+    expect(isFocusedLabel(tester, 'Name'), isTrue);
+    await pressKey(tester, LogicalKeyboardKey.arrowLeft);
     await _settle(tester);
     expect(find.text('Name'), findsNothing);
-    expect(_focused(tester, 'Sort By'), isTrue, reason: 'back on its row');
-    await _key(tester, LogicalKeyboardKey.enter);
+    expect(
+      isFocusedLabel(tester, 'Sort By'),
+      isTrue,
+      reason: 'back on its row',
+    );
+    await pressKey(tester, LogicalKeyboardKey.enter);
     await _settle(tester);
-    expect(_focused(tester, 'Name'), isTrue);
-    await _key(tester, LogicalKeyboardKey.arrowDown);
-    expect(_focused(tester, 'Date'), isTrue);
-    await _key(tester, LogicalKeyboardKey.space);
+    expect(isFocusedLabel(tester, 'Name'), isTrue);
+    await pressKey(tester, LogicalKeyboardKey.arrowDown);
+    expect(isFocusedLabel(tester, 'Date'), isTrue);
+    await pressKey(tester, LogicalKeyboardKey.space);
     await _settle(tester);
     expect(log, ['Date']);
     expect(find.text('Copy'), findsNothing);
@@ -164,15 +165,15 @@ void main() {
     final log = <String>[];
     await tester.pumpWidget(_app(_menu(log)));
     await _openByKeys(tester);
-    await _key(tester, LogicalKeyboardKey.end);
-    await _key(tester, LogicalKeyboardKey.arrowRight);
+    await pressKey(tester, LogicalKeyboardKey.end);
+    await pressKey(tester, LogicalKeyboardKey.arrowRight);
     await _settle(tester);
     expect(find.text('Name'), findsOneWidget);
-    await _key(tester, LogicalKeyboardKey.escape);
+    await pressKey(tester, LogicalKeyboardKey.escape);
     await _settle(tester);
     expect(find.text('Name'), findsNothing);
     expect(find.text('Copy'), findsOneWidget);
-    await _key(tester, LogicalKeyboardKey.escape);
+    await pressKey(tester, LogicalKeyboardKey.escape);
     await _settle(tester);
     expect(find.text('Copy'), findsNothing);
     expect(log, isEmpty);
@@ -190,9 +191,9 @@ void main() {
     addTearDown(mouse.removePointer);
     await mouse.moveTo(tester.getCenter(find.text('Sort By')));
     await _settle(tester);
-    await _key(tester, LogicalKeyboardKey.escape);
+    await pressKey(tester, LogicalKeyboardKey.escape);
     await _settle(tester);
-    await _key(tester, LogicalKeyboardKey.escape);
+    await pressKey(tester, LogicalKeyboardKey.escape);
     await _settle(tester);
     expect(find.text('Copy'), findsNothing, reason: 'the menu closed');
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
@@ -212,14 +213,14 @@ void main() {
       _app(_menu(log), direction: TextDirection.rtl),
     );
     await _openByKeys(tester);
-    await _key(tester, LogicalKeyboardKey.end);
-    await _key(tester, LogicalKeyboardKey.arrowRight);
+    await pressKey(tester, LogicalKeyboardKey.end);
+    await pressKey(tester, LogicalKeyboardKey.arrowRight);
     await _settle(tester);
     expect(find.text('Name'), findsNothing, reason: 'right leads out');
-    await _key(tester, LogicalKeyboardKey.arrowLeft);
+    await pressKey(tester, LogicalKeyboardKey.arrowLeft);
     await _settle(tester);
     expect(find.text('Name'), findsOneWidget);
-    await _key(tester, LogicalKeyboardKey.arrowRight);
+    await pressKey(tester, LogicalKeyboardKey.arrowRight);
     await _settle(tester);
     expect(find.text('Name'), findsNothing);
     handle.dispose();
@@ -246,13 +247,13 @@ void main() {
       ),
     );
     await _openByKeys(tester);
-    await _key(tester, LogicalKeyboardKey.keyJ);
-    expect(_focused(tester, 'Pin'), isTrue);
-    await _key(tester, LogicalKeyboardKey.keyJ);
-    await _key(tester, LogicalKeyboardKey.keyL);
+    await pressKey(tester, LogicalKeyboardKey.keyJ);
+    expect(isFocusedLabel(tester, 'Pin'), isTrue);
+    await pressKey(tester, LogicalKeyboardKey.keyJ);
+    await pressKey(tester, LogicalKeyboardKey.keyL);
     await _settle(tester);
-    expect(_focused(tester, 'Name'), isTrue);
-    await _key(tester, LogicalKeyboardKey.keyO);
+    expect(isFocusedLabel(tester, 'Name'), isTrue);
+    await pressKey(tester, LogicalKeyboardKey.keyO);
     await _settle(tester);
     expect(log, ['Name']);
     handle.dispose();
@@ -305,13 +306,13 @@ void main() {
     addTearDown(mouse.removePointer);
     await mouse.moveTo(tester.getCenter(find.text('Pin')));
     await tester.pump();
-    expect(_focused(tester, 'Pin'), isTrue);
+    expect(isFocusedLabel(tester, 'Pin'), isTrue);
     await mouse.moveTo(tester.getCenter(find.text('Copy')));
     await tester.pump();
-    expect(_focused(tester, 'Copy'), isTrue);
+    expect(isFocusedLabel(tester, 'Copy'), isTrue);
     await mouse.moveTo(tester.getCenter(find.text('Sort By')));
     await _settle(tester);
-    expect(_focused(tester, 'Sort By'), isTrue);
+    expect(isFocusedLabel(tester, 'Sort By'), isTrue);
     expect(find.text('Name'), findsNothing, reason: 'resting opens nothing');
     await mouse.down(tester.getCenter(find.text('Sort By')));
     await mouse.up();
@@ -349,7 +350,7 @@ void main() {
       LogicalKeyboardKey.arrowUp,
       LogicalKeyboardKey.home,
     ]) {
-      await _key(tester, key);
+      await pressKey(tester, key);
       await _settle(tester);
     }
     expect(builds, 0);
@@ -429,15 +430,15 @@ void main() {
 
     await mouse.moveTo(tester.getCenter(find.text('Pin')));
     await tester.pump();
-    expect(_focused(tester, 'Pin'), isTrue);
+    expect(isFocusedLabel(tester, 'Pin'), isTrue);
 
     // Moving the pointer outside the menu clears the row focus/highlight.
     await mouse.moveTo(const Offset(5, 5));
     await tester.pump();
-    expect(_focused(tester, 'Pin'), isFalse);
+    expect(isFocusedLabel(tester, 'Pin'), isFalse);
 
     // Escape still closes the menu because focus returned to the menu node.
-    await _key(tester, LogicalKeyboardKey.escape);
+    await pressKey(tester, LogicalKeyboardKey.escape);
     await _settle(tester);
     expect(find.text('Pin'), findsNothing);
     handle.dispose();
@@ -569,7 +570,7 @@ void main() {
     heard.clear();
     await _openByKeys(tester);
     expect(heard, [true]);
-    await _key(tester, LogicalKeyboardKey.escape);
+    await pressKey(tester, LogicalKeyboardKey.escape);
     await _settle(tester);
     expect(find.text('Copy'), findsNothing);
     expect(heard.last, isFalse, reason: '$heard');
