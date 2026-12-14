@@ -6,7 +6,6 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Optional: glass then reads copies of what lies under it and nearby glass
   // shares one read, which costs the GPU far less than reading the screen.
-  // Installed before the precache, the warm-up covers the copies too.
   installLiquidGlassComposer();
   // So the first glass is real glass, not fake glass while shaders load.
   await precacheLiquidGlass();
