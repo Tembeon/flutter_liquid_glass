@@ -61,7 +61,7 @@ void main() {
     '',
   ].join('\n');
 
-  test('a sample compiles as declarations, members, statements or an '
+  test('a sample compiles as members, declarations, statements or an '
       'expression', () async {
     write(
       'lib/src/shapes.dart',
@@ -113,8 +113,8 @@ void main() {
     final report = await analyzeDocSamples(docs);
     expect(
       report.failures.join('\n'),
-      'lib/src/broken.dart:2: the sample parses neither as declarations, '
-      'members, statements nor an expression.',
+      'lib/src/broken.dart:2: the sample parses neither as members, '
+      'declarations, statements nor an expression.',
     );
   });
 }

@@ -30,13 +30,14 @@ final class DocSampleReport {
 /// A sample is wrapped in the first of these shapes it parses as, with no
 /// syntax error:
 ///
-/// 1. top-level declarations, as written;
-/// 2. members of `abstract class DocSample extends State<StatefulWidget>`;
+/// 1. members of `abstract class DocSample extends State<StatefulWidget>`;
+/// 2. top-level declarations, as written (a class, say, which cannot be a
+///    member);
 /// 3. the statements of an `async` method of that class;
 /// 4. the expression an arrow method of that class returns, after dropping
 ///    a leading `name:` label and a trailing comma (a named argument).
 ///
-/// In shapes 2 to 4 the sample sees `context`, `setState`, `widget` and
+/// Outside shape 2 the sample sees `context`, `setState`, `widget` and
 /// `mounted`. A line that holds only `...` elides code and is read as a
 /// comment.
 ///
@@ -86,7 +87,7 @@ Future<DocSampleReport> analyzeDocSamples(
     if (generated == null) {
       failures.add(
         '${sample.file}:${sample.line}: the sample parses neither as '
-        'declarations, members, statements nor an expression.',
+        'members, declarations, statements nor an expression.',
       );
       continue;
     }
@@ -272,8 +273,8 @@ final class _Generated {
     List<String> lines,
   ) {
     final shapes = [
-      (before: <String>[], body: lines, after: <String>[]),
       (before: [_head], body: lines, after: ['}']),
+      (before: <String>[], body: lines, after: <String>[]),
       (
         before: [_head, 'Future<void> sample() async {'],
         body: lines,
