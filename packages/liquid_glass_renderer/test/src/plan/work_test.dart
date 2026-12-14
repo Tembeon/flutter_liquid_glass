@@ -6,60 +6,15 @@ library;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
-import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
-import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'package:liquid_glass_test/liquid_glass_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../shared.dart';
-
-const _row = 44.0;
-
-Widget _button(double left, double top, GlassOptics settings) => Positioned(
-  left: left,
-  top: top,
-  width: 44,
-  height: 44,
-  child: RawGlassLayer(
-    settings: settings,
-    child: const RawGlass(
-      shape: LiquidRoundedSuperellipse(radius: 22),
-      child: SizedBox.expand(),
-    ),
-  ),
-);
-
-// A list scrolling under chrome: five buttons along the bottom over a list
-// with [rows] rows, each its own colour.
-Widget _screen(ScrollController controller, {int buttons = 5, int rows = 80}) {
-  const settings = GlassOptics.ios27Regular();
-  return Directionality(
-    textDirection: TextDirection.ltr,
-    child: MediaQuery(
-      data: const MediaQueryData(size: Size(400, 800)),
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: ListView.builder(
-              controller: controller,
-              itemCount: rows,
-              itemExtent: _row,
-              itemBuilder: (_, i) => ColoredBox(
-                color: Color(0xFF000000 | (i * 2654435761) & 0x7F7F7F),
-              ),
-            ),
-          ),
-          for (var i = 0; i < buttons; i++)
-            _button(8 + i * 76.0, 700, settings),
-        ],
-      ),
-    ),
-  );
-}
+import 'scroll_under_chrome.dart';
 
 const _tiles = 12;
 
@@ -105,9 +60,9 @@ Widget _overCard(ValueNotifier<double> top, ValueNotifier<double> bottom) {
           ),
         ),
         mark(top, 60),
-        _button(8, 50, settings),
+        chromeButton(8, 50, settings),
         mark(bottom, 710),
-        _button(8, 700, settings),
+        chromeButton(8, 700, settings),
       ],
     ),
   );
@@ -143,7 +98,7 @@ void main() {
       addTearDown(tester.view.reset);
       final controller = ScrollController();
       addTearDown(controller.dispose);
-      await tester.pumpWidget(_screen(controller));
+      await tester.pumpWidget(scrollUnderChrome(controller));
       for (var i = 0; i < 90; i++) {
         await tester.pump(const Duration(milliseconds: 16));
       }
@@ -173,7 +128,7 @@ void main() {
       tester.view.physicalSize = const Size(400, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(_screen(controller));
+      await tester.pumpWidget(scrollUnderChrome(controller));
       for (var i = 0; i < 90; i++) {
         tester.binding.scheduleFrame();
         await tester.pump(const Duration(milliseconds: 16));
@@ -192,7 +147,7 @@ void main() {
       debugGlassPolicy = const PlanPolicy(imagePasses: 30);
       final controller = ScrollController();
       addTearDown(controller.dispose);
-      await tester.pumpWidget(_screen(controller));
+      await tester.pumpWidget(scrollUnderChrome(controller));
       final reports = <LiquidGlassFrameReport>[];
       for (var i = 0; i < 120; i++) {
         reports.add(await expectGlassBudget(tester));
@@ -270,7 +225,7 @@ void main() {
       final controller = ScrollController();
       addTearDown(controller.dispose);
       await settled(tester, controller);
-      await tester.pumpWidget(_screen(controller, buttons: 4));
+      await tester.pumpWidget(scrollUnderChrome(controller, buttons: 4));
       final report = await expectGlassBudget(tester);
       expect(report.reads.first.glassCount, 4, reason: '$report');
     }, skip: skipProperGlassTests);
@@ -285,7 +240,7 @@ void main() {
       addTearDown(tester.view.reset);
       final controller = ScrollController();
       addTearDown(controller.dispose);
-      await tester.pumpWidget(_screen(controller));
+      await tester.pumpWidget(scrollUnderChrome(controller));
       for (var i = 0; i < 30; i++) {
         controller.jumpTo(i * 3);
         await tester.pump(const Duration(milliseconds: 16));
@@ -313,7 +268,7 @@ void main() {
         final controller = ScrollController();
         addTearDown(controller.dispose);
         await tester.pumpWidget(const SizedBox());
-        await tester.pumpWidget(_screen(controller, rows: rows));
+        await tester.pumpWidget(scrollUnderChrome(controller, rows: rows));
         for (var i = 0; i < 12; i++) {
           controller.jumpTo(i * 3);
           await tester.pump(const Duration(milliseconds: 16));
@@ -370,7 +325,7 @@ void main() {
           child: Stack(
             children: [
               const Positioned.fill(child: Texture(textureId: 1)),
-              _button(
+              chromeButton(
                 8,
                 100,
                 const GlassOptics.ios27Regular(),
@@ -385,148 +340,4 @@ void main() {
     expect(report.reads.single.source, LiquidGlassReadSource.scene);
     expect(report.reads.single.changed, isTrue);
   }, skip: skipProperGlassTests);
-
-  group('the report', () {
-    testWidgets('says what the frame read and made', (tester) async {
-      tester.view.physicalSize = const Size(400, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final controller = ScrollController();
-      addTearDown(controller.dispose);
-      await tester.pumpWidget(_screen(controller));
-      await tester.pump();
-
-      final report = await expectGlassBudget(tester);
-      final text = '$report';
-      expect(report.reads, isNotEmpty);
-      expect(text, contains('reads ${report.reads.length}'));
-      expect(text, contains('R0 '));
-      expect(report.walkDuration, isNot(Duration.zero));
-    }, skip: skipProperGlassTests);
-
-    testWidgets('names a layer type nobody registered', (tester) async {
-      tester.view.physicalSize = const Size(400, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      const settings = GlassOptics.ios27Regular();
-      await tester.pumpWidget(
-        Directionality(
-          textDirection: TextDirection.ltr,
-          child: MediaQuery(
-            data: const MediaQueryData(size: Size(400, 800)),
-            child: Stack(
-              children: [
-                const Positioned.fill(child: _Foreign()),
-                _button(8, 100, settings),
-              ],
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-      final report = await expectGlassBudget(tester, backdropReads: 1);
-      expect(
-        report.notes.join('\n'),
-        allOf(
-          contains('_ForeignLayer (unregistered)'),
-          contains('LiquidGlassUnderlay.registerLayer'),
-        ),
-      );
-    }, skip: skipProperGlassTests);
-
-    testWidgets('stops when nobody listens', (tester) async {
-      final seen = <LiquidGlassFrameReport>[];
-      void note(LiquidGlassFrameReport report) => seen.add(report);
-      LiquidGlassFrameReports.addListener(note);
-      LiquidGlassFrameReports.removeListener(note);
-      final controller = ScrollController();
-      addTearDown(controller.dispose);
-      await tester.pumpWidget(_screen(controller));
-      await tester.pump();
-      expect(seen, isEmpty);
-    });
-
-    testWidgets('prints every frame while the switch is on', (tester) async {
-      final printed = <String>[];
-      final print = debugPrint;
-      debugPrint = (message, {wrapWidth}) => printed.add(message ?? '');
-      debugPrintLiquidGlassFrameReports = true;
-      try {
-        final controller = ScrollController();
-        addTearDown(controller.dispose);
-        await tester.pumpWidget(_screen(controller));
-        await tester.pump();
-        expect(printed.where((line) => line.startsWith('view ')), isNotEmpty);
-        debugPrintLiquidGlassFrameReports = false;
-        printed.clear();
-        tester.binding.scheduleFrame();
-        await tester.pump();
-        expect(printed, isEmpty);
-      } finally {
-        debugPrintLiquidGlassFrameReports = false;
-        debugPrint = print;
-      }
-    }, skip: skipProperGlassTests);
-
-    testWidgets('shows over the app in an overlay', (tester) async {
-      tester.view.physicalSize = const Size(400, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final controller = ScrollController();
-      addTearDown(controller.dispose);
-      await tester.pumpWidget(
-        LiquidGlassReportOverlay(child: _screen(controller)),
-      );
-      await tester.pump();
-      await tester.pump();
-      expect(find.textContaining('reads '), findsOneWidget);
-    }, skip: skipProperGlassTests);
-
-    testWidgets('places itself by the directionality above it', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(400, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final controller = ScrollController();
-      addTearDown(controller.dispose);
-      await tester.pumpWidget(
-        Directionality(
-          textDirection: TextDirection.rtl,
-          child: LiquidGlassReportOverlay(
-            alignment: AlignmentDirectional.topStart,
-            padding: const EdgeInsetsDirectional.only(start: 20),
-            child: _screen(controller),
-          ),
-        ),
-      );
-      await tester.pump();
-      await tester.pump();
-      final report = tester.getRect(find.textContaining('reads '));
-      expect(report.right, 380);
-    }, skip: skipProperGlassTests);
-  });
-}
-
-class _ForeignLayer extends ContainerLayer {}
-
-class _Foreign extends LeafRenderObjectWidget {
-  const _Foreign();
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderForeign();
-}
-
-class _RenderForeign extends RenderBox {
-  @override
-  bool get sizedByParent => true;
-
-  @override
-  Size computeDryLayout(covariant BoxConstraints constraints) =>
-      constraints.biggest;
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    context.pushLayer(_ForeignLayer(), (context, offset) {}, offset);
-  }
 }
