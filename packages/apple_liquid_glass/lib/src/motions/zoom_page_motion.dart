@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/kinesis/input.dart' show PanVelocityTracker;
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/navigation_motion.dart';
 import 'package:apple_liquid_glass/src/motions/sheet_tuning.dart';
+import 'package:apple_liquid_glass/src/motions/zoom_frame.dart';
 import 'package:flutter/animation.dart' show Curves;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart'
@@ -48,7 +49,7 @@ abstract final class ZoomPageTuning() {
   /// page is popped without a finger: iOS's zoom-out spring.
   ///
   /// From UIKit's code (sheets passport, "Spec - zoom from a source").
-  static const Spring closeSpring = _zoomOutSpring;
+  static const Spring closeSpring = ZoomTuning.zoomOut;
 
   /// The spring the container's center and width travel on back into the
   /// source after a drag dismissed the page.
@@ -88,12 +89,12 @@ abstract final class ZoomPageTuning() {
   /// The spring the dimming rises on: UIKit's zoom-in spring.
   ///
   /// From UIKit's code (sheets passport, "Spec - zoom from a source").
-  static const Spring openDimmingSpring = _zoomInSpring;
+  static const Spring openDimmingSpring = ZoomTuning.zoomIn;
 
   /// The spring the dimming falls on: UIKit's zoom-out spring.
   ///
   /// From UIKit's code (sheets passport, "Spec - zoom from a source").
-  static const Spring closeDimmingSpring = _zoomOutSpring;
+  static const Spring closeDimmingSpring = ZoomTuning.zoomOut;
 
   /// The spring the dimming falls on, and the page underneath comes back
   /// on, after a drag dismissed the page: critically damped, response 0.4.
@@ -106,8 +107,8 @@ abstract final class ZoomPageTuning() {
   /// and zoom-out springs.
   ///
   /// From UIKit's code (sheets passport, "Spec - zoom from a source").
-  static const Spring reducedOpenSpring = _zoomInSpring;
-  static const Spring reducedCloseSpring = _zoomOutSpring;
+  static const Spring reducedOpenSpring = ZoomTuning.zoomIn;
+  static const Spring reducedCloseSpring = ZoomTuning.zoomOut;
 
   /// How far, in radians, a drag may lean off straight down, or off level
   /// toward the trailing edge and down, and still move the page: 22.5 degrees,
@@ -879,21 +880,13 @@ final class ZoomPageMotion({
   /// How far the container's frame has come from the source toward the
   /// page: the mean of its width's and its height's share, 0
   /// at the source and 1 at the page.
-  double get reach {
-    final r = rect;
-    final page = _page;
-    double share(double v, double a, double b) =>
-        (b - a).abs() < 1e-6 ? 1 : ((v - a) / (b - a)).clamp(0.0, 1.0);
-    return (share(r.width, _source.width, page.width) +
-            share(r.height, _source.height, page.height)) /
-        2;
-  }
+  double get reach => ZoomFrame.reach(rect, _source.size, _page.size);
 
   /// The container's corner radius, from the source's to [displayRadius]
   /// by [reach].
   ///
   /// NEAR: 0.6 points off the device along its pushes.
-  double get radius => lerpDouble(_sourceRadius, displayRadius, reach)!;
+  double get radius => ZoomFrame.radius(_sourceRadius, displayRadius, reach);
 
   /// Where the page's content is drawn in the container, as a uniform
   /// scale and the shift of its top left: the container's width over the
@@ -907,8 +900,9 @@ final class ZoomPageMotion({
 
   (double, Offset) _placed(Size size) {
     final r = rect;
-    if (size.width <= 0 || size.height <= 0) return (1, Offset.zero);
-    if (!_committing) return (r.width / size.width, Offset.zero);
+    if (!_committing || size.width <= 0 || size.height <= 0) {
+      return ZoomFrame.placement(r, size);
+    }
     final scale = math.max(r.width / size.width, r.height / size.height);
     return (
       scale,
@@ -943,9 +937,3 @@ final class ZoomPageMotion({
   @override
   double get recede => dimming;
 }
-
-/// iOS's zoom-in spring: the dimming rises on it.
-const _zoomInSpring = Spring.response(0.34);
-
-/// iOS's zoom-out spring.
-const _zoomOutSpring = Spring.response(0.34, dampingRatio: 0.92);
