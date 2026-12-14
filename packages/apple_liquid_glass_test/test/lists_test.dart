@@ -3,6 +3,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/glass_failure.dart';
+
 Widget _app(Widget child) => WidgetsApp(
   color: const Color(0xFF000000),
   builder: (context, _) => Directionality(
@@ -60,7 +62,7 @@ void main() {
     );
     await expectLater(
       tester.deleteGlassRow(find.glassListRow('One')),
-      throwsA(isA<FlutterError>()),
+      throwsGlassFailure('The row shows no delete control'),
     );
   });
 
@@ -105,7 +107,7 @@ void main() {
     await tester.pumpWidget(list(selects: false));
     await expectLater(
       tester.selectGlassRow(find.glassListRow('a')),
-      throwsA(isA<FlutterError>()),
+      throwsGlassFailure("The row's list does not edit and select"),
     );
   });
 
@@ -160,7 +162,7 @@ void main() {
     );
     await expectLater(
       tester.reorderGlassRow(find.glassListRow('One'), 40),
-      throwsA(isA<FlutterError>()),
+      throwsGlassFailure('The row shows no reorder control that drags'),
     );
   });
 
@@ -192,7 +194,7 @@ void main() {
     expect(expanded, isFalse);
     await expectLater(
       tester.tapGlassRowDetail(find.glassListRow('Folder')),
-      throwsA(isA<FlutterError>()),
+      throwsGlassFailure('The row shows an outline chevron'),
     );
   });
 

@@ -5,6 +5,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/glass_failure.dart';
+
 Widget _app(Widget home, {GlobalKey<NavigatorState>? navigator}) => WidgetsApp(
   navigatorKey: navigator,
   color: const Color(0xFF000000),
@@ -396,7 +398,10 @@ void main() {
       expect(find.text('Next page'), findsNothing);
       expect(find.text('Home page'), findsOneWidget);
       expect(tester.binding.hasScheduledFrame, isFalse);
-      await expectLater(tester.popGlassPage(), throwsFlutterError);
+      await expectLater(
+        tester.popGlassPage(),
+        throwsGlassFailure('No navigation bar shows a back button.'),
+      );
     });
 
     testWidgets('swipeGlassPageBack pops the page from its leading edge', (

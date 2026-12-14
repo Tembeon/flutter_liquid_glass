@@ -5,6 +5,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/glass_failure.dart';
+
 final _navigator = GlobalKey<NavigatorState>();
 
 BuildContext get _context => _navigator.currentContext!;
@@ -710,7 +712,7 @@ void main() {
     await tester.settleMotion();
     await expectLater(
       tester.dragGlassZoomClosed(find.text('Detail')),
-      throwsA(isA<FlutterError>()),
+      throwsGlassFailure('The finder finds nothing on a page or a sheet'),
     );
     Navigator.of(_context).pop();
     await tester.settleMotion();
@@ -719,7 +721,7 @@ void main() {
     await tester.settleMotion();
     await expectLater(
       tester.dragGlassZoomClosed(find.text('Detail')),
-      throwsA(isA<FlutterError>()),
+      throwsGlassFailure('It never followed the finger'),
     );
     expect(find.text('Detail'), findsOneWidget);
   });
@@ -773,7 +775,7 @@ void main() {
     await show();
     await expectLater(
       tester.dragGlassZoomClosed(find.text('Plant')),
-      throwsA(isA<FlutterError>()),
+      throwsGlassFailure('The finder finds nothing on a page or a sheet'),
     );
     expect(find.text('Plant'), findsOneWidget);
   });
@@ -820,7 +822,7 @@ void main() {
     await show(isDismissible: false);
     await expectLater(
       tester.dragGlassZoomClosed(find.text('Plant')),
-      throwsA(isA<FlutterError>()),
+      throwsGlassFailure('It never followed the finger'),
     );
     expect(find.text('Plant'), findsOneWidget);
   });
