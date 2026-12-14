@@ -108,11 +108,16 @@ void main() {
     expect(_shows('Results'), isTrue);
     await tester.enterGlassText(find.byType(GlassSearchField), 'fern');
     await tester.closeGlassSearch();
-    expect(_shows('Results'), isTrue, reason: 'a tab bar ends the typing');
-    search.closeView();
-    await tester.settleMotion();
+    expect(search.isOpen, isFalse);
     expect(_shows('Results'), isFalse);
     expect(_shows('Inbox row 0'), isTrue, reason: 'back on the tab it left');
+
+    await tester.openGlassSearch();
+    expect(_shows('Results'), isTrue);
+    search.closeView();
+    await tester.settleMotion();
+    expect(_shows('Results'), isFalse, reason: 'the app closes it too');
+    expect(_shows('Inbox row 0'), isTrue);
 
     await tester.selectGlassTab('Plants');
     order = ['Inbox', 'Settings', 'Plants'];
