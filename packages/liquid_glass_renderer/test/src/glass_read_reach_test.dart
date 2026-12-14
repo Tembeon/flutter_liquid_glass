@@ -13,7 +13,6 @@ import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
-import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 
@@ -53,7 +52,7 @@ Future<SiteAsk> _askOf(
   await tester.pump();
   await tester.pump();
   return GlassPlanSite.of(
-    tester.allRenderObjects.whereType<RenderLiquidGlassLayer>().toSet().single,
+    glassLayerOf(tester),
   ).ask(const ViewPixels(_dpr));
 }
 

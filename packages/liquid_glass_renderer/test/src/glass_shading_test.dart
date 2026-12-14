@@ -116,10 +116,7 @@ void main() {
       () => Future<void>.delayed(const Duration(milliseconds: 500)),
     );
     await tester.pump();
-    final layer = tester.allRenderObjects
-        .whereType<RenderLiquidGlassLayer>()
-        .toSet()
-        .single;
+    final layer = glassLayerOf(tester);
     final live = layer.debugBackdropDraw;
     GlassDraw tinted(Color tint) => GlassDraw(
       variant: live.variant,

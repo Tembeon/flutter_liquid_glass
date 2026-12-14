@@ -6,7 +6,6 @@ import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/rendering/debug.dart';
 import 'package:liquid_glass_renderer/src/rendering/final_shader_variant.dart';
-import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
@@ -52,9 +51,6 @@ Widget _scene(List<GlassAppearance?> appearances) => Directionality(
     ),
   ),
 );
-
-RenderLiquidGlassLayer _layer(WidgetTester tester) =>
-    tester.allRenderObjects.whereType<RenderLiquidGlassLayer>().toSet().single;
 
 void main() {
   test('every kind but material has a variant per model family', () {
@@ -166,7 +162,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(_scene(appearances));
       await tester.pump();
-      final layer = _layer(tester);
+      final layer = glassLayerOf(tester);
       final kind = appearances.toSet().length > 1
           ? FinalShaderKind.material
           : FinalShaderKind.single;

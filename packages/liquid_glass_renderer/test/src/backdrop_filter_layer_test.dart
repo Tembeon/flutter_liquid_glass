@@ -193,10 +193,7 @@ void main() {
       tester.view.physicalSize = const Size(260, 200);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      RenderLiquidGlassLayer glass() => tester.allRenderObjects
-          .whereType<RenderLiquidGlassLayer>()
-          .toSet()
-          .single;
+      RenderLiquidGlassLayer glass() => glassLayerOf(tester);
 
       await tester.pumpWidget(_scene(glass: true, glassTop: 140, shift: 0.3));
       final drawn = GlassWork.images;
@@ -219,10 +216,7 @@ void main() {
       tester.view.physicalSize = const Size(260, 200);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      RenderLiquidGlassLayer glass() => tester.allRenderObjects
-          .whereType<RenderLiquidGlassLayer>()
-          .toSet()
-          .single;
+      RenderLiquidGlassLayer glass() => glassLayerOf(tester);
 
       await tester.pumpWidget(_scene(glass: true, glassTop: 30, shift: 0.3));
       var drawn = GlassWork.images;
@@ -248,10 +242,7 @@ void main() {
       tester.view.physicalSize = const Size(260, 200);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      RenderLiquidGlassLayer glass() => tester.allRenderObjects
-          .whereType<RenderLiquidGlassLayer>()
-          .toSet()
-          .single;
+      RenderLiquidGlassLayer glass() => glassLayerOf(tester);
 
       await tester.pumpWidget(_scene(glass: true));
       expect(_band(tester).serves, isTrue);

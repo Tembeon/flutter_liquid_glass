@@ -51,9 +51,6 @@ Widget _scene(Offset drift, {Key? key}) {
   );
 }
 
-RenderLiquidGlassLayer _layer(WidgetTester tester) =>
-    tester.allRenderObjects.whereType<RenderLiquidGlassLayer>().last;
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -68,11 +65,11 @@ void main() {
       // A tenth of a logical pixel a frame: 0.3 device pixels.
       Offset at(int frame) => Offset(frame * 0.1, frame * 0.05);
       await tester.pumpWidget(_scene(at(0)));
-      final renderer = _layer(tester).gpuGeometryRenderer;
-      final tilings = <Tiling>[_layer(tester).debugTiling!];
+      final renderer = glassLayerOf(tester).gpuGeometryRenderer;
+      final tilings = <Tiling>[glassLayerOf(tester).debugTiling!];
       for (var frame = 1; frame <= 30; frame++) {
         await tester.pumpWidget(_scene(at(frame)));
-        tilings.add(_layer(tester).debugTiling!);
+        tilings.add(glassLayerOf(tester).debugTiling!);
       }
       expect(renderer.debugRenderCount, 31, reason: 'every frame draws');
       // The first moves are tiled as they come; then a tiling serves its
@@ -88,13 +85,13 @@ void main() {
 
       // The held atlas holds the shapes where they are: within NEAR of the
       // atlas a new layer draws of them, wherever both hold texels.
-      final layer = _layer(tester);
+      final layer = glassLayerOf(tester);
       final held = layer.debugPageImage!.clone();
       addTearDown(held.dispose);
       final heldPlace = layer.debugAtlasPlace;
       final heldBounds = layer.debugBufferBounds;
       await tester.pumpWidget(_scene(at(30), key: UniqueKey()));
-      final fresh = _layer(tester);
+      final fresh = glassLayerOf(tester);
       expect(fresh.debugTiling!.slack, 0);
       final freshBounds = fresh.debugBufferBounds;
       final a = (await tester.runAsync(
@@ -139,7 +136,7 @@ void main() {
         ..devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(_scene(Offset.zero));
-      final layer = _layer(tester);
+      final layer = glassLayerOf(tester);
       final bounds = layer.debugBufferBounds;
       final renders = layer.gpuGeometryRenderer.debugRenderCount;
       for (var frame = 1; frame <= 4; frame++) {
@@ -165,7 +162,11 @@ void main() {
       addTearDown(tester.view.reset);
       for (var frame = 0; frame <= 6; frame++) {
         await tester.pumpWidget(_scene(Offset(frame * 2.0, 0)));
-        expect(_layer(tester).debugTiling!.slack, 0, reason: 'frame $frame');
+        expect(
+          glassLayerOf(tester).debugTiling!.slack,
+          0,
+          reason: 'frame $frame',
+        );
       }
     },
     skip: skipProperGlassTests,

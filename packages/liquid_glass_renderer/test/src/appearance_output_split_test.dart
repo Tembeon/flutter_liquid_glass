@@ -128,9 +128,7 @@ void runAppearanceOutputSplitTests(TestWidgetsFlutterBinding binding) {
             ),
           );
           await tester.pumpAndSettle();
-          final layer = tester.allRenderObjects
-              .whereType<RenderLiquidGlassLayer>()
-              .last;
+          final layer = glassLayerOf(tester);
           final renderer = layer.gpuGeometryRenderer;
 
           List<int> revisions() => [

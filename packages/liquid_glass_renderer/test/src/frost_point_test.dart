@@ -5,7 +5,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
-import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'package:material_ui/material_ui.dart';
@@ -64,10 +63,7 @@ void main() {
       copyIntoImages();
       await tester.pumpWidget(_scene(frost));
       await tester.pump();
-      final glass = tester.allRenderObjects
-          .whereType<RenderLiquidGlassLayer>()
-          .toSet()
-          .single;
+      final glass = glassLayerOf(tester);
       expect(glass.debugDrewOverCopy, isTrue);
 
       final image = await boundaryImage(tester, find.byKey(_key));

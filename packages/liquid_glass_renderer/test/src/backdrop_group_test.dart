@@ -11,6 +11,8 @@ import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 
+import 'shared.dart';
+
 void main() {
   group('glass reading its backdrop directly', () {
     setUp(() {
@@ -24,11 +26,8 @@ void main() {
       ),
     );
 
-    BackdropKey? keyOf(WidgetTester tester) => tester.allRenderObjects
-        .whereType<RenderLiquidGlassLayer>()
-        .last
-        .debugBackdropFilterLayer!
-        .backdropKey;
+    BackdropKey? keyOf(WidgetTester tester) =>
+        glassLayerOf(tester).debugBackdropFilterLayer!.backdropKey;
 
     testWidgets('shares the backdrop of the nearest BackdropGroup', (
       tester,

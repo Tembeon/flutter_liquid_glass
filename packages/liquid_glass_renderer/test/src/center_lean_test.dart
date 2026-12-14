@@ -6,9 +6,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/geometry_kind.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
-import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
+
+import 'shared.dart';
 
 Widget _scene(GlassOptics settings, Size size) => Directionality(
   textDirection: TextDirection.ltr,
@@ -33,12 +34,7 @@ Future<bool> _leans(
 ) async {
   await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(_scene(settings, size));
-  return tester.allRenderObjects
-          .whereType<RenderLiquidGlassLayer>()
-          .toSet()
-          .single
-          .debugPageImage !=
-      null;
+  return glassLayerOf(tester).debugPageImage != null;
 }
 
 void main() {

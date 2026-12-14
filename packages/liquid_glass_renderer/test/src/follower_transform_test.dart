@@ -2,7 +2,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
-import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/transform_tracking_render_object_mixin.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
@@ -92,9 +91,7 @@ void main() {
         ),
       );
       await tester.pump();
-      final layer = tester.allRenderObjects
-          .whereType<RenderLiquidGlassLayer>()
-          .last;
+      final layer = glassLayerOf(tester);
       Offset placed() =>
           // ignore: invalid_use_of_protected_member
           layer.encodedGeometryBounds!.topLeft +

@@ -480,10 +480,7 @@ void main() {
           tester.binding.scheduleFrame();
           await tester.pump();
         }
-        final glass = tester.allRenderObjects
-            .whereType<RenderLiquidGlassLayer>()
-            .toSet()
-            .single;
+        final glass = glassLayerOf(tester);
         expect(glass.debugDrewOverCopy, isTrue);
         expect(_layer(tester).serves, isTrue);
         expect(

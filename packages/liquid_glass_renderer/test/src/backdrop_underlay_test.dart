@@ -281,9 +281,6 @@ Widget _scene({
   ),
 );
 
-RenderLiquidGlassLayer _glass(WidgetTester tester) =>
-    tester.allRenderObjects.whereType<RenderLiquidGlassLayer>().toSet().single;
-
 Iterable<BackdropFilterLayer> _backdropFilters(WidgetTester tester) => tester
     .layers
     .whereType<BackdropFilterLayer>()
@@ -318,9 +315,9 @@ void main() {
     debugLiquidGlassReadsCopies = true;
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(_scene(shift: 0.3));
-    expect(_glass(tester).debugDrewOverCopy, isTrue);
+    expect(glassLayerOf(tester).debugDrewOverCopy, isTrue);
     await tester.pumpWidget(_scene());
-    expect(_glass(tester).debugDrewOverCopy, isTrue);
+    expect(glassLayerOf(tester).debugDrewOverCopy, isTrue);
     expect(_backdropFilters(tester), isEmpty);
     expect(
       largestDifference(
@@ -338,7 +335,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(_scene(platformView: true));
-    expect(_glass(tester).debugDrewOverCopy, isFalse);
+    expect(glassLayerOf(tester).debugDrewOverCopy, isFalse);
     expect(_backdropFilters(tester), isNotEmpty);
   }, skip: skipProperGlassTests);
 
@@ -357,7 +354,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(_scene(follower: true, dot: 1));
     await tester.pumpWidget(_scene(follower: true));
-    expect(_glass(tester).debugDrewOverCopy, isTrue);
+    expect(glassLayerOf(tester).debugDrewOverCopy, isTrue);
     expect(_backdropFilters(tester), isEmpty);
     expect(
       largestDifference(
@@ -384,12 +381,12 @@ void main() {
     final watch = PlanWatch();
     await tester.pumpWidget(_scene(follower: true, dot: 1));
     await tester.pumpWidget(_scene(follower: true));
-    final captures = watch.changes(_glass(tester));
+    final captures = watch.changes(glassLayerOf(tester));
     // One frame: the leader moves and the copy is taken under the follower
     // where it lands.
     await tester.pumpWidget(_scene(follower: true, leader: 70));
-    expect(watch.changes(_glass(tester)), captures + 1);
-    expect(_glass(tester).debugDrewOverCopy, isTrue);
+    expect(watch.changes(glassLayerOf(tester)), captures + 1);
+    expect(glassLayerOf(tester).debugDrewOverCopy, isTrue);
     expect(
       largestDifference(
         reading,
@@ -416,11 +413,11 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(_scene(follower: true, glassFollows: true, dot: 1));
     await tester.pumpWidget(_scene(follower: true, glassFollows: true));
-    expect(_glass(tester).debugDrewOverCopy, isTrue);
+    expect(glassLayerOf(tester).debugDrewOverCopy, isTrue);
     await tester.pumpWidget(
       _scene(follower: true, glassFollows: true, leader: 40),
     );
-    expect(_glass(tester).debugDrewOverCopy, isTrue);
+    expect(glassLayerOf(tester).debugDrewOverCopy, isTrue);
     // Two roundings of correct paths meet on this glass's rim. The text's
     // edges lie on pixel rows, and the copy's target rasterizes them a level
     // from the screen in places; this glass leans to its center, so a rim
@@ -444,11 +441,11 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(_scene(opacity: 0.6));
-    expect(_glass(tester).debugDrewOverCopy, isTrue);
+    expect(glassLayerOf(tester).debugDrewOverCopy, isTrue);
     expect(_backdropFilters(tester), isEmpty);
 
     await tester.pumpWidget(_scene(opacity: 0.6, platformView: true));
-    expect(_glass(tester).debugDrewOverCopy, isFalse);
+    expect(glassLayerOf(tester).debugDrewOverCopy, isFalse);
     expect(
       tester.layers.whereType<OpacitySeedLayer>().single.seeded,
       isTrue,
@@ -463,12 +460,12 @@ void main() {
     final watch = PlanWatch();
     await tester.pumpWidget(_scene());
     await _settle(tester);
-    final captures = watch.changes(_glass(tester));
+    final captures = watch.changes(glassLayerOf(tester));
     for (var i = 0; i < 10; i++) {
       await tester.pumpWidget(_scene(dot: 20.0 + i));
-      expect(_glass(tester).debugDrewOverCopy, isTrue);
+      expect(glassLayerOf(tester).debugDrewOverCopy, isTrue);
     }
-    expect(watch.changes(_glass(tester)), captures);
+    expect(watch.changes(glassLayerOf(tester)), captures);
   }, skip: skipProperGlassTests);
 
   testWidgets('glass draws over its copy above a shader mask', (
@@ -479,7 +476,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(_scene(mask: true));
     await tester.pumpWidget(_scene(mask: true, shift: 0.3));
-    expect(_glass(tester).debugDrewOverCopy, isTrue);
+    expect(glassLayerOf(tester).debugDrewOverCopy, isTrue);
     expect(_backdropFilters(tester), isEmpty);
   }, skip: skipProperGlassTests);
 
@@ -493,7 +490,7 @@ void main() {
     await tester.pumpWidget(
       _scene(frost: 6, scaleX: 1.2, scaleY: 0.8, shift: 0.3),
     );
-    expect(_glass(tester).debugDrewOverCopy, isTrue);
+    expect(glassLayerOf(tester).debugDrewOverCopy, isTrue);
     expect(_backdropFilters(tester), isEmpty);
   }, skip: skipProperGlassTests);
 
@@ -503,7 +500,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(_scene(frost: 6, scaleX: -1));
     await tester.pumpWidget(_scene(frost: 6, scaleX: -1, shift: 0.3));
-    expect(_glass(tester).debugDrewOverCopy, isFalse);
+    expect(glassLayerOf(tester).debugDrewOverCopy, isFalse);
     expect(_backdropFilters(tester), isNotEmpty);
   }, skip: skipProperGlassTests);
 
@@ -515,7 +512,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(_scene(clipped: true));
     await tester.pumpWidget(_scene(clipped: true, shift: 0.3));
-    expect(_glass(tester).debugDrewOverCopy, isTrue);
+    expect(glassLayerOf(tester).debugDrewOverCopy, isTrue);
     expect(_backdropFilters(tester), isEmpty);
   }, skip: skipProperGlassTests);
 
@@ -558,7 +555,7 @@ void main() {
         ),
       ),
     );
-    expect(_glass(tester).debugFate, isA<HiddenFate>());
+    expect(glassLayerOf(tester).debugFate, isA<HiddenFate>());
     expect(_backdropFilters(tester), isEmpty);
   }, skip: skipProperGlassTests);
 

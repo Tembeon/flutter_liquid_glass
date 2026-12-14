@@ -21,7 +21,7 @@ void main() {
     });
 
     RenderLiquidGlassLayer findLayer(WidgetTester tester) {
-      return tester.allRenderObjects.whereType<RenderLiquidGlassLayer>().last;
+      return glassLayerOf(tester);
     }
 
     Widget glass({
