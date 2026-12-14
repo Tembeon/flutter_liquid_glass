@@ -94,10 +94,6 @@ class const _Placement() extends StatelessWidget {
       Text(GlassTabBar.accessoryPlacementOf(context).name);
 }
 
-Future<void> _phone(WidgetTester tester) async {
-  GlassTestWindows.iPhone.apply(tester);
-}
-
 Rect _field(WidgetTester tester) =>
     tester.getRect(find.byType(GlassSearchField));
 
@@ -126,7 +122,7 @@ FocusNode _fieldFocus(WidgetTester tester) => tester
 void main() {
   testWidgets('at rest the bar and the search circle stand 21 points from '
       'the sides and the bottom', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final search = GlassSearchController();
     addTearDown(search.dispose);
     await tester.pumpWidget(_app(search));
@@ -159,7 +155,7 @@ void main() {
   testWidgets('an accessory stands across the group above the bar at rest, '
       'and above the tab circle while searching, 28 from the sides (iOS '
       '27.2 simulator)', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final search = GlassSearchController();
     addTearDown(search.dispose);
     await tester.pumpWidget(_app(search, accessory: true));
@@ -187,7 +183,7 @@ void main() {
   testWidgets('a search tab bar minimizes to two 48 point circles with the '
       'accessory between them, and a search opened from there leaves the '
       'tab circle in place', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final search = GlassSearchController();
     addTearDown(search.dispose);
     await tester.pumpWidget(_app(search, minimizes: true, accessory: true));
@@ -221,7 +217,7 @@ void main() {
 
   testWidgets('the search circle lifts under a finger as a glass button '
       'does', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final search = GlassSearchController();
     addTearDown(search.dispose);
     await tester.pumpWidget(_app(search));
@@ -249,7 +245,7 @@ void main() {
   testWidgets('four tabs narrow to fit beside the search circle', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final search = GlassSearchController();
     addTearDown(search.dispose);
     await tester.pumpWidget(_app(search, tabs: 4));
@@ -266,7 +262,7 @@ void main() {
   for (final direction in TextDirection.values) {
     testWidgets('two tabs keep their own width at the leading side of the '
         'search circle (${direction.name})', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final search = GlassSearchController();
       addTearDown(search.dispose);
       await tester.pumpWidget(_app(search, direction: direction));
@@ -287,7 +283,7 @@ void main() {
       'circle and the field takes the focus and rises over the keyboard', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final search = GlassSearchController();
     addTearDown(search.dispose);
     await tester.pumpWidget(_app(search));
@@ -323,7 +319,7 @@ void main() {
   testWidgets('Tab from the field leaves the bar for the search page: the '
       "close button, which the field's blur would take back from, takes no "
       'focus', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final search = GlassSearchController();
     addTearDown(search.dispose);
     await tester.pumpWidget(_keys(_app(search)));
@@ -343,7 +339,7 @@ void main() {
   testWidgets("an app's field keeps its own node: it takes the focus 0.16 s "
       'after the tap, shows its placeholder, submits on Return and lets Tab '
       'leave it', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final search = GlassSearchController();
     addTearDown(search.dispose);
     final node = FocusNode(debugLabel: 'app field');
@@ -390,7 +386,7 @@ void main() {
       'to rest as the platform announces it, ahead of the view inset', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final reader = GlassTestKeyboard();
     final search = GlassSearchController();
     addTearDown(search.dispose);
@@ -412,7 +408,7 @@ void main() {
 
   testWidgets('with an early keyboard the field rises with the morph, one '
       'shape from its first frame', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final search = GlassSearchController();
     addTearDown(search.dispose);
     await tester.pumpWidget(_app(search));
@@ -433,7 +429,7 @@ void main() {
   testWidgets('the tab circle closes the search and clears the query', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final search = GlassSearchController();
     addTearDown(search.dispose);
     await tester.pumpWidget(_app(search));
@@ -476,7 +472,7 @@ void main() {
 
   testWidgets('a finger on the tab circle while searching lifts it and drags '
       'into tab scrubbing just like a minimized bar', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final search = GlassSearchController();
     addTearDown(search.dispose);
     await tester.pumpWidget(_app(search, tabs: 3));

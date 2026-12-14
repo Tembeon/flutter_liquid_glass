@@ -22,10 +22,6 @@ Widget _app(Widget child, {GlassThemeData theme = const GlassThemeData()}) =>
       ),
     );
 
-Future<void> _phone(WidgetTester tester) async {
-  GlassTestWindows.iPhone.apply(tester);
-}
-
 List<Rect> _capsules(WidgetTester tester) => [
   for (final surface in tester.widgetList<GlassSurface>(
     find.byType(GlassSurface),
@@ -45,7 +41,7 @@ Size _twoIcons(GlassBarMetrics metrics) => Size(
 void main() {
   testWidgets("a navigation bar's capsules and buttons follow the theme's "
       "metrics; without them the window picks iOS 27's", (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final custom = GlassBarMetrics.navigation.copyWith(
       capsuleHeight: 40,
       buttonHeight: 32,
@@ -85,7 +81,7 @@ void main() {
 
   testWidgets("a toolbar's buttons follow the theme's metrics, and the "
       'toolbar is as tall as their capsules', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     Widget page(GlassThemeData theme) => _app(
       GlassPageScaffold(
         toolbar: GlassToolbar(items: [barIcon('a'), barIcon('b')]),
@@ -138,7 +134,7 @@ void main() {
   testWidgets("a floating tab bar lays itself and the page out by its own "
       "style's metrics, and its lens rests on their buttons and lifts over "
       "them as iOS's does", (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final custom = GlassTabBarMetrics.compact.copyWith(
       height: 70,
       bottomInset: 30,

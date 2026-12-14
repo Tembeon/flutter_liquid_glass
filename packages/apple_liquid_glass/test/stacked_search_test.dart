@@ -47,10 +47,6 @@ Widget _app(
   ),
 );
 
-Future<void> _phone(WidgetTester tester) async {
-  GlassTestWindows.iPhone.apply(tester);
-}
-
 Rect _field(WidgetTester tester) =>
     tester.getRect(find.byKey(const Key('field')));
 
@@ -95,7 +91,7 @@ Future<List<double>> _fadeAgainstLift(
 void main() {
   testWidgets('at rest the field stands under the large title, 44 points '
       'tall, 16 from the sides and 10 above the content', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final search = TextEditingController();
     final scroll = ScrollController();
     addTearDown(search.dispose);
@@ -108,7 +104,7 @@ void main() {
 
   testWidgets('the field keeps its placeholder out of its glass, which a '
       'surface fades with its content', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final search = TextEditingController();
     final scroll = ScrollController();
     addTearDown(search.dispose);
@@ -129,7 +125,7 @@ void main() {
   testWidgets('a scroll folds the field away before the large title moves', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final search = TextEditingController();
     final scroll = ScrollController();
     addTearDown(search.dispose);
@@ -157,7 +153,7 @@ void main() {
       'bar, the field narrows and the close button ends the search', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final search = TextEditingController();
     final scroll = ScrollController();
     addTearDown(search.dispose);
@@ -182,7 +178,7 @@ void main() {
     'the search controller of its field opens and closes it, and hears '
     'the focus and the close button',
     (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final search = GlassSearchController();
       final scroll = ScrollController();
       addTearDown(search.dispose);
@@ -210,7 +206,7 @@ void main() {
 
   testWidgets('the close button stands at its place from the start and rises '
       'with the field', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final search = TextEditingController();
     final scroll = ScrollController();
     addTearDown(search.dispose);
@@ -230,7 +226,7 @@ void main() {
 
   testWidgets('the large title fades in time, on the way up and on the way '
       'back, as the layers of an iPhone 16 Pro do', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final search = TextEditingController();
     final scroll = ScrollController();
     addTearDown(search.dispose);
@@ -262,7 +258,7 @@ void main() {
 
   testWidgets('the bar item stays where it is and fades while the field rises '
       'through its spot, and takes no touch once it has faded', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final search = TextEditingController();
     final scroll = ScrollController();
     addTearDown(search.dispose);
@@ -294,7 +290,7 @@ void main() {
   testWidgets('an open search that goes away leaves the bar shown', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final search = TextEditingController();
     final scroll = ScrollController();
     addTearDown(search.dispose);

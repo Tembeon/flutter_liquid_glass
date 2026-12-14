@@ -33,10 +33,6 @@ Widget _toolbar(List<GlassBarEntry> items) => _app(
   ),
 );
 
-Future<void> _phone(WidgetTester tester) async {
-  GlassTestWindows.iPhone.apply(tester);
-}
-
 // The tint of every glass body the bars draw now.
 List<int?> _tints(WidgetTester tester) => [
   for (final probe in tester.probeGlassContainers())
@@ -48,7 +44,7 @@ void main() {
   testWidgets('a prominent button takes a menu, a badge, a selection and a '
       'tint of its own: its capsule wears the tint, it draws the badge, and a '
       'tap opens its menu', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       _toolbar([
         const GlassBarSpacer.flexible(),
@@ -73,7 +69,7 @@ void main() {
 
   testWidgets("screen readers hear a bar button's selection and its badge's "
       'count on the button', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(
       _toolbar([
@@ -105,7 +101,7 @@ void main() {
 
   testWidgets("a bar button's states controller follows its press, its "
       'selection and its action, and outlives the bar', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final states = WidgetStatesController();
     addTearDown(states.dispose);
     Widget bar({bool selected = false, bool enabled = true}) => _toolbar([
@@ -142,7 +138,7 @@ void main() {
 
   testWidgets("a bar button's states controller follows its row in the "
       'overflow menu once it overflows', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final states = WidgetStatesController();
     addTearDown(states.dispose);
     await tester.pumpWidget(
@@ -181,7 +177,7 @@ void main() {
   testWidgets('a bar button takes focus with the node it is given', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final node = FocusNode();
     addTearDown(node.dispose);
     await tester.pumpWidget(
@@ -205,7 +201,7 @@ void main() {
   testWidgets("an item builder draws a button's content in its place, from "
       "its states and color, and the bar keeps the button's input, menu and "
       'what screen readers hear', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final semantics = tester.ensureSemantics();
     final heard = <String, Set<WidgetState>>{};
     var shared = 0;
@@ -276,7 +272,7 @@ void main() {
 
   testWidgets("a navigation bar's item builder draws its buttons' content, "
       'and the bar draws its own once the builder goes', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     Widget page({GlassBarItemBuilder? itemBuilder}) => _app(
       GlassPageScaffold(
         navigationBar: GlassNavigationBar(

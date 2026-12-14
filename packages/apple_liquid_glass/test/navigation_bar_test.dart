@@ -45,10 +45,6 @@ Widget _page({
   ),
 );
 
-Future<void> _phone(WidgetTester tester) async {
-  GlassTestWindows.iPhone.apply(tester);
-}
-
 MotionPose _titleLook(WidgetTester tester) => tester
     .widgetList<MotionTransition>(find.byType(MotionTransition))
     .firstWhere((transition) => transition.pose != null)
@@ -60,7 +56,7 @@ double _titleOpacity(WidgetTester tester) => _titleLook(tester).opacity;
 void main() {
   testWidgets('a title of text lets a hit through to what lies under the '
       'bar, and a title that takes input keeps it', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(_app(_page(title: const Text('Notes'))));
     await tester.pump();
     final paragraph = tester.renderObject(find.text('Notes'));
@@ -106,7 +102,7 @@ void main() {
 
   testWidgets('the title is a heading node of its own, read after the '
       'leading side and before the page', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(
       _app(
@@ -133,7 +129,7 @@ void main() {
 
   testWidgets('a pushed page reads its back button and title before its '
       'rows', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final semantics = tester.ensureSemantics();
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
@@ -173,7 +169,7 @@ void main() {
 
   testWidgets("the item padding is where the bar's outer items stand, "
       'after the window buttons on the same gap', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     late EdgeInsets padding;
     const lead = Key('lead');
     const trail = Key('trail');
@@ -209,7 +205,7 @@ void main() {
   testWidgets('a pushed page reads its toolbar after its rows', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final semantics = tester.ensureSemantics();
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
@@ -255,7 +251,7 @@ void main() {
 
   testWidgets('a subtitle turns the title 15 semibold over 12 regular, the '
       'lines touching, centered where the title alone stands', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       _app(
         const GlassPageScaffold(
@@ -288,7 +284,7 @@ void main() {
 
   testWidgets('the title and its subtitle take none of the ambient text '
       'style', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     Future<void> pumpUnder(GlassNavigationBar bar) => tester.pumpWidget(
       _app(
         DefaultTextStyle(
@@ -385,7 +381,7 @@ void main() {
       'from the leading side, 11.67 down, with no area under the row', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       _app(
         GlassPageScaffold(
@@ -428,7 +424,7 @@ void main() {
 
   testWidgets('a large subtitle stands 38.33 under the large title in 11 '
       'point medium, and the bar grows to 125.33', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       _app(
         const GlassPageScaffold(
@@ -463,7 +459,7 @@ void main() {
 
   testWidgets('the inline title sits on the center when it fits, else from '
       'the leading side, level with the capsules', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     const side = SizedBox(width: 36, height: 36);
     await tester.pumpWidget(
       _app(_page(title: const Text('Title'), leading: side, trailing: side)),
@@ -492,7 +488,7 @@ void main() {
       'narrower, and a narrower one truncates down to nothing', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final semantics = tester.ensureSemantics();
     Future<bool> shown(String text, {required double room}) async {
       await tester.pumpWidget(
@@ -527,7 +523,7 @@ void main() {
 
   testWidgets('a finger on a bar button lifts its capsule at once, and the '
       'tap presses the button', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     var pressed = 0;
     await tester.pumpWidget(
       _app(
@@ -569,7 +565,7 @@ void main() {
   testWidgets('right to left, the leading capsule stands at the right', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       _app(
         _page(
@@ -588,7 +584,7 @@ void main() {
 
   testWidgets('a large title scrolls away with the content, then the '
       'inline title rises in', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -623,7 +619,7 @@ void main() {
 
   testWidgets('under Reduce Motion from the tree the inline title switches '
       'in the frame the content passes it, without a rise', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       MotionTraitsOverride(
         reduceMotion: true,
@@ -643,7 +639,7 @@ void main() {
 
   testWidgets('a scroll left with the large title partly away springs to '
       'the nearer end', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -668,7 +664,7 @@ void main() {
 
   testWidgets('the edge under a large title bar is hard and covers only the '
       'row, once the title has gone', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -691,7 +687,7 @@ void main() {
   });
 
   testWidgets('the theme colors the titles', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       _app(
         GlassTheme(
@@ -713,7 +709,7 @@ void main() {
 
   testWidgets('a tab scaffold that rebuilds leaves the page its scroll view: '
       'the large title stays away', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     late StateSetter rebuild;
     await tester.pumpWidget(
       _app(
@@ -755,7 +751,7 @@ void main() {
 
   testWidgets('the title takes the bar style, then the theme style, then '
       'label', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     Color? title() =>
         DefaultTextStyle.of(tester.element(find.text('Title'))).style.color;
     Widget page({GlassNavigationBarStyle? style}) => GlassPageScaffold(

@@ -70,14 +70,10 @@ Widget _page({
   ),
 );
 
-Future<void> _phone(WidgetTester tester) async {
-  GlassTestWindows.iPhone.apply(tester);
-}
-
 void main() {
   testWidgets('a toolbar with more items than fit folds the rest into a '
       'More button at its end, nothing overlapping', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       _app(
         GlassPageScaffold(
@@ -117,7 +113,7 @@ void main() {
 
   testWidgets('a fixed spacer leaves its width between two capsules on top '
       'of the gap', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     Future<double> gapWith(GlassBarEntry between) async {
       await tester.pumpWidget(
         _app(
@@ -152,7 +148,7 @@ void main() {
 
   testWidgets('the items float 28 points from the sides and the bottom of '
       'the screen', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(_app(_page()));
     await tester.pump();
     final first = tester.getRect(find.byKey(const Key('first')));
@@ -164,7 +160,7 @@ void main() {
 
   testWidgets("the items stand clear of Android's navigation buttons, "
       'where the system takes the touches first', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(_app(_page(), systemNavigation: 48));
     await tester.pump();
     final first = tester.getRect(find.byKey(const Key('first')));
@@ -173,7 +169,7 @@ void main() {
 
   testWidgets('in a box that ends above the system band, the items keep '
       'their 28 points', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       _app(
         Builder(
@@ -193,7 +189,7 @@ void main() {
   testWidgets('with a keyboard up the items stay at the bottom under it, '
       "as UIKit's navigation controller toolbar does (toolbar passport, "
       'which height when)', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(_app(_page(), keyboard: 336));
     await tester.pump();
     final first = tester.getRect(find.byKey(const Key('first')));
@@ -202,7 +198,7 @@ void main() {
 
   testWidgets('as the platform announces the keyboard and while it moves, '
       'the items stay where they stand', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final reader = GlassTestKeyboard();
     await tester.pumpWidget(_app(_page(), keyboardReader: reader));
     await tester.pump();
@@ -235,7 +231,7 @@ void main() {
   testWidgets('with a keyboard the content ends at its top, the toolbar '
       'under the keyboard; a page that does not resize keeps the keyboard '
       'in its insets', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     Future<EdgeInsets> lastRow({
@@ -349,7 +345,7 @@ void main() {
 
   testWidgets('the content scrolls clear of the toolbar, and no automatic '
       'edge effect lies under it', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(_app(_page(controller: controller)));
@@ -365,7 +361,7 @@ void main() {
   testWidgets('an item that does not share the background stands alone with '
       'no glass and splits the capsule around it (UIKit '
       'hidesSharedBackground)', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     Widget page({required bool shares}) => _app(
       GlassPageScaffold(
         toolbar: GlassToolbar(
@@ -413,7 +409,7 @@ void main() {
 
   testWidgets('a prominent capsule takes its tint back once its button '
       'gets an action', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     Widget page({VoidCallback? onDone}) => _app(
       GlassPageScaffold(
         toolbar: GlassToolbar(
@@ -445,7 +441,7 @@ void main() {
 
   testWidgets("a prominent button's own tint dims on its capsule as the "
       "theme's does", (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     const red = Color(0xFFFF2D55);
     await tester.pumpWidget(
       _app(
@@ -480,7 +476,7 @@ void main() {
 
   testWidgets('a hard edge effect over the toolbar reaches 10 points past '
       'its glass and blurs as its height says', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       _app(
         _page(
@@ -520,7 +516,7 @@ void main() {
 
   testWidgets('a hard edge effect over a custom bottom bar is as tall as '
       'the bar', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       _app(
         GlassPageScaffold(
@@ -557,7 +553,7 @@ void main() {
       'capsule keeps its own tint on it, and a new glass restyles them', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     Widget page(Color tint) => _app(
       GlassPageScaffold(
         toolbar: GlassToolbar(
@@ -594,7 +590,7 @@ void main() {
 
   testWidgets("a selected item's indicator and a badge stand where the "
       "toolbar's metrics put them", (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       _app(
         GlassPageScaffold(
@@ -678,7 +674,7 @@ void main() {
 
   testWidgets('a toolbar style on the theme colors the items by state and '
       'tints a prominent capsule', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     const style = GlassToolbarStyle(
       itemStyle: GlassBarItemStyle(
         foregroundColor: WidgetStateMapper({
@@ -737,7 +733,7 @@ void main() {
   testWidgets('a disabled item dims its label far more than its icon, and a '
       'disabled prominent capsule turns systemGray4 with the glyph of a '
       'disabled icon; Increase Contrast dims them less', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     for (final (dark, contrast) in [
       (false, false),
       (true, false),
@@ -863,7 +859,7 @@ void main() {
         tester.getRect(find.byKey(const Key('field')));
 
     testWidgets('fills the room between the items at rest', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = GlassSearchController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(search(controller));
@@ -886,7 +882,7 @@ void main() {
 
     testWidgets('focused, it widens and rises above the keyboard; the close '
         'button ends the search', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = GlassSearchController(text: 'glass');
       final focus = FocusNode();
       addTearDown(controller.dispose);
@@ -924,7 +920,7 @@ void main() {
         'on its own spring straight to 10 points above where the keyboard '
         'comes to rest, ahead of the view inset, and returns straight from '
         'there as the keyboard leaves', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final reader = GlassTestKeyboard();
       final controller = GlassSearchController(text: 'glass');
       final focus = FocusNode();
@@ -992,7 +988,7 @@ void main() {
 
     testWidgets('focused, it has the navigation bar rise out of the way with '
         'the page; a cancel stands the bar back at once', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = GlassSearchController();
       final focus = FocusNode();
       addTearDown(controller.dispose);
@@ -1015,7 +1011,7 @@ void main() {
 
     testWidgets('focused, its item taken out of the toolbar lets the '
         'navigation bar back down', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = GlassSearchController();
       final focus = FocusNode();
       addTearDown(controller.dispose);
@@ -1047,7 +1043,7 @@ void main() {
     testWidgets('without a keyboard the search starts after 0.3 s anyway', (
       tester,
     ) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = GlassSearchController();
       final focus = FocusNode();
       addTearDown(controller.dispose);
@@ -1102,7 +1098,7 @@ void main() {
     testWidgets('its glass moves with the field in every frame; the close '
         'button comes from the end of the row at rest, and the items come '
         'back from where they would stand over no keyboard', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = GlassSearchController();
       final focus = FocusNode();
       addTearDown(controller.dispose);
@@ -1174,7 +1170,7 @@ void main() {
 
     testWidgets('under Reduce Motion the close button and the items come '
         'with their glass in every frame', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = GlassSearchController();
       final focus = FocusNode();
       addTearDown(controller.dispose);
@@ -1237,7 +1233,7 @@ void main() {
 
     testWidgets('where the keyboard is not announced, the focused field '
         'follows its height frame by frame, up and back down', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = GlassSearchController();
       final focus = FocusNode();
       addTearDown(controller.dispose);
@@ -1271,7 +1267,7 @@ void main() {
 
     testWidgets('in a glass page route the field follows a keyboard that is '
         'not announced on its glass, frame by frame', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = GlassSearchController();
       final focus = FocusNode();
       addTearDown(controller.dispose);
@@ -1299,7 +1295,7 @@ void main() {
 
     testWidgets('with flexible space around it, focused it still stands 8 '
         'points from the sides beside its close button', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = GlassSearchController();
       final focus = FocusNode();
       addTearDown(controller.dispose);
@@ -1350,7 +1346,7 @@ void main() {
 
     testWidgets('a push between pages carries the field in the one bar '
         'like any item, and a pop brings it back on its glass', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final navigator = GlobalKey<NavigatorState>();
       final controller = GlassSearchController();
       addTearDown(controller.dispose);
@@ -1449,7 +1445,7 @@ void main() {
         'search as it was left from the first frame, with no turn again', (
       tester,
     ) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final navigator = GlobalKey<NavigatorState>();
       final controller = GlassSearchController();
       final focus = FocusNode();
@@ -1499,7 +1495,7 @@ void main() {
 
     testWidgets('a search closed by its controller under a push stands at '
         'rest from the first frame of the pop', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final navigator = GlobalKey<NavigatorState>();
       final controller = GlassSearchController();
       final focus = FocusNode();
@@ -1539,7 +1535,7 @@ void main() {
         'frame and its close button coming in with the items', (
       tester,
     ) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final tabs = GlassTabController();
       final controller = GlassSearchController();
       final focus = FocusNode();
@@ -1595,7 +1591,7 @@ void main() {
         "the sheet, and the sheet's content above it still takes taps", (
       tester,
     ) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
       final controller = GlassSearchController();
       final focus = FocusNode();
@@ -1669,7 +1665,7 @@ void main() {
 
     testWidgets('the items beside it keep their menus, badges, selection '
         'and fixed spacers', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = GlassSearchController();
       addTearDown(controller.dispose);
       final states = WidgetStatesController();
@@ -1745,7 +1741,7 @@ void main() {
     testWidgets('a touch lifts the capsule the field stands on and a tap '
         'focuses it; the field keeps its element and its focus as the bar '
         'turns', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = GlassSearchController();
       final focus = FocusNode();
       addTearDown(controller.dispose);
@@ -1797,7 +1793,7 @@ void main() {
     for (final inRoute in [false, true]) {
       testWidgets('focused, the page under the bar still takes taps above the '
           'field${inRoute ? ', in a glass page route' : ''}', (tester) async {
-        await _phone(tester);
+        GlassTestWindows.iPhone.apply(tester);
         final controller = GlassSearchController();
         final focus = FocusNode();
         addTearDown(controller.dispose);
@@ -1843,7 +1839,7 @@ void main() {
 
     testWidgets('cancelled as an unannounced keyboard drops, its glass stays '
         'with the field in every frame', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = GlassSearchController();
       final focus = FocusNode();
       addTearDown(controller.dispose);
@@ -1876,7 +1872,7 @@ void main() {
 
     testWidgets('its controller opens the search without the focus, and '
         'closing it ends the search and clears the query', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = GlassSearchController(text: 'glass');
       final focus = FocusNode();
       addTearDown(controller.dispose);
@@ -1902,7 +1898,7 @@ void main() {
 
     testWidgets('its controller hears a focus open the search and the close '
         'button end it', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = GlassSearchController();
       final focus = FocusNode();
       addTearDown(controller.dispose);
@@ -1922,7 +1918,7 @@ void main() {
     });
 
     testWidgets('a controller open at mount opens the search', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = GlassSearchController()..openView();
       addTearDown(controller.dispose);
       await tester.pumpWidget(search(controller));
@@ -1934,7 +1930,7 @@ void main() {
 
     testWidgets('a controller swapped in opens or closes the search as it '
         'stands', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final closed = GlassSearchController();
       final open = GlassSearchController()..openView();
       addTearDown(closed.dispose);
@@ -1952,7 +1948,7 @@ void main() {
 
     testWidgets('closing the controller ends a focused search: the field '
         'lets the focus go and the query clears', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = GlassSearchController(text: 'glass');
       final focus = FocusNode();
       addTearDown(controller.dispose);
@@ -1974,7 +1970,7 @@ void main() {
     testWidgets('a search item asserts on a field of another controller, a '
         'second search item, a search field in a custom item and a search '
         'item in a navigation bar', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final a = GlassSearchController();
       final b = GlassSearchController();
       addTearDown(a.dispose);

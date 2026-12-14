@@ -105,10 +105,6 @@ Widget _app({
   ),
 );
 
-Future<void> _phone(WidgetTester tester) async {
-  GlassTestWindows.iPhone.apply(tester);
-}
-
 bool _expanded(WidgetTester tester) => tabBarBody(tester).width > 100;
 
 // Whether the bar's motion holds it minimized, set in the frame a scroll
@@ -164,7 +160,7 @@ Rect _localBody(WidgetTester tester) {
 
 void main() {
   testWidgets('a bar that does not opt in never minimizes', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       _app(behavior: GlassTabBarMinimizeBehavior.automatic),
     );
@@ -177,7 +173,7 @@ void main() {
     testWidgets("mid-morph the bar's content fades as 1 - p, blurs to 4p and "
         'scales toward 48 / 62 with its top left on the glass, '
         '${direction.name}', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       await tester.pumpWidget(
         _app(
           behavior: GlassTabBarMinimizeBehavior.onScrollDown,
@@ -213,7 +209,7 @@ void main() {
       "button's top to 2 below the circle's (iOS 27.2 simulator)", (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       _app(
         behavior: GlassTabBarMinimizeBehavior.onScrollDown,
@@ -260,7 +256,7 @@ void main() {
       "easing in and out, as UIKit's setBottomAccessory(animated:) does", (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     const behavior = GlassTabBarMinimizeBehavior.onScrollDown;
     await tester.pumpWidget(_app(behavior: behavior));
     await tester.pump();
@@ -289,7 +285,7 @@ void main() {
 
   testWidgets('a user scroll shrinks the bar into a circle 28 points from '
       'the screen corner; a tap on it expands the bar', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       _app(behavior: GlassTabBarMinimizeBehavior.onScrollDown),
     );
@@ -309,7 +305,7 @@ void main() {
   testWidgets('a scroll the app drives never minimizes the bar', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -326,7 +322,7 @@ void main() {
 
   testWidgets('content with less than 96 points to scroll never minimizes '
       'the bar', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       _app(behavior: GlassTabBarMinimizeBehavior.onScrollDown, rows: 16),
     );
@@ -339,7 +335,7 @@ void main() {
       'a tap on the status bar expands it in the frame of the tap', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -373,7 +369,7 @@ void main() {
 
   testWidgets('under onScrollUp a drag back to the start minimizes the bar, '
       'which stays minimized there', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -393,7 +389,7 @@ void main() {
 
   testWidgets('an accessory stands above the bar and beside the circle '
       'once the bar has minimized', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -481,7 +477,7 @@ void main() {
   testWidgets('a fling counts where the content will stop: the bar '
       'minimizes a frame into the glide, not where the content passes the '
       '64 points', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -513,7 +509,7 @@ void main() {
     'a fling into the top expands the minimized bar in the frame the content '
     'reaches the top, not at the release that aims it there',
     (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = ScrollController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(
@@ -554,7 +550,7 @@ void main() {
     'a fling into the top expands the minimized bar when the page rebuilds '
     'its content scroll with a new predicate as the content glides',
     (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = ScrollController();
       addTearDown(controller.dispose);
       final rebuilds = ValueNotifier(0);
@@ -593,7 +589,7 @@ void main() {
     'a swipe that carries the content into the top under the finger and '
     'lets go toward it expands the minimized bar',
     (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = ScrollController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(
@@ -625,7 +621,7 @@ void main() {
   testWidgets(
     'a fling let go within a frame of the top expands the minimized bar',
     (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = ScrollController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(
@@ -661,7 +657,7 @@ void main() {
     "a large title's snap that sets off away from the end it settles at "
     'reads as one glide bound for that end',
     (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = ScrollController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(
@@ -720,7 +716,7 @@ void main() {
       "an app's ${jumps ? 'jump' : 'scroll'} to the top in the middle of a "
       'glide down the list leaves the minimized bar minimized',
       (tester) async {
-        await _phone(tester);
+        GlassTestWindows.iPhone.apply(tester);
         final controller = ScrollController();
         addTearDown(controller.dispose);
         await tester.pumpWidget(
@@ -769,7 +765,7 @@ void main() {
   testWidgets(
     'a drag held past the top leaves the minimized bar minimized',
     (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final controller = ScrollController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(
@@ -806,7 +802,7 @@ void main() {
 
   testWidgets('the hint scales the accessory with the bar, as UIKit '
       'scales the whole group', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       _app(
         behavior: GlassTabBarMinimizeBehavior.onScrollDown,
@@ -836,7 +832,7 @@ void main() {
       'with no hint, and the next scroll minimizes it and a tap expands it', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final tabs = GlassTabController();
     addTearDown(tabs.dispose);
     await tester.pumpWidget(
@@ -868,7 +864,7 @@ void main() {
 
   testWidgets('a tab switched to starts its first scroll from its own '
       'offset, not the one the tab left was at', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final tabs = GlassTabController();
     addTearDown(tabs.dispose);
     await tester.pumpWidget(
@@ -907,7 +903,7 @@ void main() {
       List<String?>? selected,
       bool reduceMotion = false,
     }) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final tabs = GlassTabController(initialTab: 'One')
         ..setPages('One', [GlassPage(child: _scrolling())]);
       addTearDown(tabs.dispose);
@@ -993,7 +989,7 @@ void main() {
     });
 
     testWidgets('in a right-to-left bar stands at the right', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       await tester.pumpWidget(
         _app(
           behavior: GlassTabBarMinimizeBehavior.onScrollDown,
@@ -1024,7 +1020,7 @@ void main() {
 
   group('the morph', () {
     Future<void> scrolled(WidgetTester tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       await tester.pumpWidget(
         _app(behavior: GlassTabBarMinimizeBehavior.onScrollDown),
       );
@@ -1040,7 +1036,7 @@ void main() {
     testWidgets('keeps the selector and its state from start to end', (
       tester,
     ) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       await tester.pumpWidget(
         _app(behavior: GlassTabBarMinimizeBehavior.onScrollDown),
       );
@@ -1071,7 +1067,7 @@ void main() {
     testWidgets('carries the accessory content with its glass, and a touch '
         'beside the circle reaches the accessory', (tester) async {
       var taps = 0;
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       await tester.pumpWidget(
         _app(
           behavior: GlassTabBarMinimizeBehavior.onScrollDown,
@@ -1105,7 +1101,7 @@ void main() {
     });
 
     testWidgets('brings the lens back as the bar rests', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       await tester.pumpWidget(
         _app(behavior: GlassTabBarMinimizeBehavior.onScrollDown),
       );

@@ -100,13 +100,9 @@ List<GlassScrollEdgeDetails> _edges(WidgetTester tester) => [
 ];
 
 void main() {
-  Future<void> phone(WidgetTester tester) async {
-    GlassTestWindows.iPhone.apply(tester);
-  }
-
   testWidgets('the content starts under the navigation bar and scrolls '
       'clear of the toolbar', (tester) async {
-    await phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(_app(_page(controller: controller)));
@@ -119,7 +115,7 @@ void main() {
   testWidgets('a scaffold bar of its own pads the page by its extent, not '
       'its preferred size, and its edge shows once the content scrolls past '
       'what the bar scrolls away', (tester) async {
-    await phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -154,7 +150,7 @@ void main() {
 
   testWidgets("a floating scaffold bar of its own stands at the page's "
       'bottom edge and pads the page by its own extent', (tester) async {
-    await phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -180,7 +176,7 @@ void main() {
     tester,
   ) async {
     // A guard: its red is the bar not reading the supplement.
-    await phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     const field = SizedBox(key: ValueKey('field'), height: 36);
@@ -213,7 +209,7 @@ void main() {
 
   testWidgets('an edge effect fades in once content lies under its bar and '
       'out when it leaves', (tester) async {
-    await phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(_app(_page()));
     await tester.pump();
     final edges = _edges(tester);
@@ -235,7 +231,7 @@ void main() {
 
   testWidgets('a soft band reaches softReach past its bar, and covers the '
       'bar alone under Reduce Transparency', (tester) async {
-    await phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     const soft = GlassScrollEdgeEffects(
       top: GlassScrollEdgeEffect.soft,
       bottom: GlassScrollEdgeEffect.soft,
@@ -261,7 +257,7 @@ void main() {
       'content above it and the bottom edge for the content below it', (
     tester,
   ) async {
-    await phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(_app(_page(reverse: true)));
     await tester.pump();
     final edges = _edges(tester);
@@ -280,7 +276,7 @@ void main() {
 
   testWidgets('under Reduce Motion from the tree an edge switches in the '
       'frame content reaches its bar', (tester) async {
-    await phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       MotionTraitsOverride(
         reduceMotion: true,
@@ -460,7 +456,7 @@ void main() {
   testWidgets('a plain section header pins at the bar, grows the bar band '
       'by its height, and its section pushes it out, fading, until the next '
       'header reaches the bar', (tester) async {
-    await phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -544,7 +540,7 @@ void main() {
 
   testWidgets('under a large title a plain header pins at the bar as its '
       'far edge rises with the title scrolling away', (tester) async {
-    await phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(

@@ -41,10 +41,6 @@ Widget _page(String title, {List<GlassBarEntry> trailing = const []}) =>
       child: const ColoredBox(color: Color(0xFFFFFFFF)),
     );
 
-Future<void> _phone(WidgetTester tester) async {
-  GlassTestWindows.iPhone.apply(tester);
-}
-
 // The view of a navigator's navigation bar; its toolbar has a view of its
 // own.
 final _navigationBar = find.byWidgetPredicate(
@@ -93,7 +89,7 @@ void main() {
       '(toolbar passport, which height when)', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final reader = GlassTestKeyboard();
     await tester.pumpWidget(
       _app(
@@ -125,7 +121,7 @@ void main() {
 
   testWidgets('a navigator that starts with two glass pages shows the top '
       "page's bar with a back button to the one below", (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(
       WidgetsApp(
@@ -150,7 +146,7 @@ void main() {
 
   testWidgets('a large title in the bar of a page with a back button '
       'starts past the button', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(
       WidgetsApp(
@@ -182,7 +178,7 @@ void main() {
 
   testWidgets('leading items replace the back button, or follow it in a '
       'capsule of their own with leadingSupplementsBackButton', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final semantics = tester.ensureSemantics();
     Future<void> show({required bool supplements}) async {
       await tester.pumpWidget(
@@ -229,7 +225,7 @@ void main() {
   testWidgets("a page-based navigator shows the top page's bar with a back "
       'button to the page under it, from its first pages and after pages it '
       'adds or removes in one update', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final semantics = tester.ensureSemantics();
     final names = ValueNotifier<List<String>>(['Home', 'Inbox']);
     addTearDown(names.dispose);
@@ -270,7 +266,7 @@ void main() {
   testWidgets('pages share one bar: its capsules stay while the page '
       'slides, and the pushed page gets a back button named after the page '
       'below', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       _app(navigator, _page('Home', trailing: [barIcon('plus')])),
@@ -317,7 +313,7 @@ void main() {
   testWidgets('a pop in the same frame as the push waits for it: the page '
       'and the bar come in in full, then go back from rest, as iOS queues '
       'them', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       _app(navigator, _page('Home', trailing: [barIcon('plus')])),
@@ -369,7 +365,7 @@ void main() {
       'button that was leaving, in one place, named after the page below', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator, _page('Home')));
     unawaited(
@@ -409,7 +405,7 @@ void main() {
   testWidgets('a page without a bar slides the whole bar a width aside with '
       'it, out on its push and in on its pop; a page with one over it brings '
       'its bar in from the other side', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       _app(navigator, _page('Home', trailing: [barIcon('plus')])),
@@ -471,7 +467,7 @@ void main() {
   ]) {
     testWidgets('a ${mode.name} back button with ${given ?? 'no'} previous '
         'page title shows ${shown ?? 'the chevron alone'}', (tester) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final semantics = tester.ensureSemantics();
       final navigator = GlobalKey<NavigatorState>();
       await tester.pumpWidget(_app(navigator, _page('Home')));
@@ -522,7 +518,7 @@ void main() {
   testWidgets('a back title wider than 250 points leaves the chevron alone', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator, _page('Home')));
     for (final (given, shows) in [
@@ -553,7 +549,7 @@ void main() {
   });
 
   testWidgets('a back title fits in the style it is drawn in', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       GlassTheme(
@@ -590,7 +586,7 @@ void main() {
 
   testWidgets("a back button's title is drawn in the theme's font, as the "
       "bar's title is", (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       WidgetsApp(
@@ -632,7 +628,7 @@ void main() {
   testWidgets("a route's title names its page to assistive technology and "
       'names the back button of the page above when its bar shows no text '
       'title', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final semantics = tester.ensureSemantics();
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator, _page('Home')));
@@ -670,7 +666,7 @@ void main() {
   });
 
   testWidgets('a dialog pushed over a page covers its bar', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     var taps = 0;
     await tester.pumpWidget(
@@ -698,7 +694,7 @@ void main() {
 
   testWidgets('an item whose label changes leaves and the new one arrives in '
       'the same capsule', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final editing = ValueNotifier(false);
     addTearDown(editing.dispose);
@@ -738,7 +734,7 @@ void main() {
     const heart = IconData(0xe003);
     GlassBarItem item(IconData icon) =>
         GlassBarItem(icon: Icon(icon), onPressed: () {});
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       _app(navigator, _page('Home', trailing: [item(plus), item(share)])),
@@ -773,7 +769,7 @@ void main() {
     // The bodies the bar draws apart from its fused capsules mid-push: the
     // groups that come and go in place.
     Future<int> apartMidPush({required bool crossFades}) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final navigator = GlobalKey<NavigatorState>();
       await tester.pumpWidget(
         MotionTraitsOverride(
@@ -812,7 +808,7 @@ void main() {
       List<GlassBarEntry> to,
       Finder finder,
     ) async {
-      await _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final navigator = GlobalKey<NavigatorState>();
       await tester.pumpWidget(_app(navigator, _page('Home', trailing: from)));
       await tester.pump();
@@ -888,7 +884,7 @@ void main() {
 
   testWidgets('a navigation bar outside a glass page route draws its own '
       'capsules', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       MediaQuery(
         data: const MediaQueryData(
@@ -911,7 +907,7 @@ void main() {
 
   testWidgets('a swipe leans the capsules the page below has and pops on a '
       'fling', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       _app(navigator, _page('Home', trailing: [barIcon('plus')])),
@@ -948,7 +944,7 @@ void main() {
       'goes on from the lean as the finger lifts', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       _app(navigator, _page('Home', trailing: [barIcon('plus')])),
@@ -1043,7 +1039,7 @@ void main() {
 
   testWidgets('a zoomed page dragged short of dismissing returns, and the '
       "bar's glass slides home from where it leaned", (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     await tester.pumpWidget(
@@ -1100,7 +1096,7 @@ void main() {
 
   testWidgets("a press on one item lifts its capsule's glass and carries "
       'every item of the capsule with the glass', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       _app(navigator, _page('Home', trailing: [barIcon('a'), barIcon('b')])),
@@ -1144,7 +1140,7 @@ void main() {
 
   testWidgets("an open menu hides its capsule's glass in the frame the menu "
       'first shows', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       _app(
@@ -1186,7 +1182,7 @@ void main() {
 
   testWidgets('a navigation bar on a glass page route draws its capsules at '
       "its own style's metrics, and its title centres on them", (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator, _page('Home')));
     unawaited(
@@ -1226,7 +1222,7 @@ void main() {
       'leaves until it starts, and in the look of the next one after', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     const red = Color(0xFFFF0000);
     const blue = Color(0xFF0000FF);
@@ -1266,7 +1262,7 @@ void main() {
       "capsules and their band stand at them, as at the window's", (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     double? padding;
     Widget page(GlassToolbarStyle? style) => GlassPageScaffold(
@@ -1332,7 +1328,7 @@ void main() {
 
   testWidgets('a page put in place of the top one morphs the bar from it, '
       'without an empty frame', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       _app(navigator, _page('Home', trailing: [barIcon('plus')])),
@@ -1367,7 +1363,7 @@ void main() {
 
   testWidgets('a page that is not glass covers the bar, and the glass page '
       'under it shows its bar again when it goes', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       _app(navigator, _page('Home', trailing: [barIcon('plus')])),
@@ -1404,7 +1400,7 @@ void main() {
   });
 
   testWidgets('a pop the page vetoes mid-swipe keeps the bar', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       _app(navigator, _page('Home', trailing: [barIcon('plus')])),
@@ -1434,7 +1430,7 @@ void main() {
   });
 
   testWidgets('each navigator has a bar of its own', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       _app(
@@ -1462,7 +1458,7 @@ void main() {
 
   testWidgets("pages share one toolbar: its capsules stay and change into "
       "the next page's, and leave for a page without one", (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     Widget page(String title, List<GlassBarEntry>? toolbar) =>
         GlassPageScaffold(
@@ -1514,7 +1510,7 @@ void main() {
   testWidgets('a toolbar hidden on a push dematerializes each capsule where '
       'it stands, swelling and fading; the pop that brings it back shows its '
       'capsules at once at full size (iOS 27.2 simulator)', (tester) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     Widget page(String title, List<GlassBarEntry>? toolbar) =>
         GlassPageScaffold(
@@ -1584,7 +1580,7 @@ void main() {
       'and glyphs, where they stand, and they come back with its end', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final search = TextEditingController();
     addTearDown(search.dispose);
@@ -1631,7 +1627,7 @@ void main() {
   testWidgets('a prominent trailing item tints its own capsule', (
     tester,
   ) async {
-    await _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
       _app(

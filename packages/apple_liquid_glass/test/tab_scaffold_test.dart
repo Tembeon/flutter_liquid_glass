@@ -115,10 +115,6 @@ class _BareState() extends State<_Bare> {
   );
 }
 
-Future<void> _phone(WidgetTester tester) async {
-  _phoneWithoutSafeArea.apply(tester);
-}
-
 // What a tab's page keeps: a count, a scroll and the focus scope its tab
 // stands in, by the tab's name.
 class _Kept() {
@@ -219,7 +215,7 @@ void main() {
     // The tabs a, b and c, each built, c selected with a count of 1, a scroll
     // of 100 and a page pushed on it.
     Future<(GlassTabController, _Kept)> built(WidgetTester tester) async {
-      await _phone(tester);
+      _phoneWithoutSafeArea.apply(tester);
       final controller = GlassTabController();
       addTearDown(controller.dispose);
       final kept = _Kept();
@@ -305,7 +301,7 @@ void main() {
     testWidgets('a selection the scaffold does not have shows its first tab '
         'and stays as it is; a tap on that tab selects it, once, popping '
         'nothing', (tester) async {
-      await _phone(tester);
+      _phoneWithoutSafeArea.apply(tester);
       final controller = GlassTabController(initialTab: 'gone')
         ..push('a', const GlassPage(child: Text('a page')));
       addTearDown(controller.dispose);
@@ -330,7 +326,7 @@ void main() {
 
   testWidgets('the bar stands 21 points from the bottom and a tab is built '
       'when first selected', (tester) async {
-    await _phone(tester);
+    _phoneWithoutSafeArea.apply(tester);
     final built = <int>[];
     await tester.pumpWidget(_app(_Shell(built: built)));
     expect(built, [0]);
@@ -346,7 +342,7 @@ void main() {
 
   testWidgets('a tab without bars shows none of the tab it left, and the '
       'bars come back with their tab', (tester) async {
-    await _phone(tester);
+    _phoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(
       const GlassTestApp(
         home: _Bare(),
@@ -366,7 +362,7 @@ void main() {
   });
 
   testWidgets('a tab left keeps its state', (tester) async {
-    await _phone(tester);
+    _phoneWithoutSafeArea.apply(tester);
     final built = <int>[];
     await tester.pumpWidget(_app(_Shell(built: built)));
     await tester.tap(find.text('Tab 0 0'));
@@ -381,7 +377,7 @@ void main() {
 
   testWidgets('a page in a tab scrolls clear of the bar and draws no edge '
       'effect under it', (tester) async {
-    await _phone(tester);
+    _phoneWithoutSafeArea.apply(tester);
     final built = <int>[];
     await tester.pumpWidget(_app(_Shell(built: built)));
     await tester.pump();
@@ -405,7 +401,7 @@ void main() {
   testWidgets('a page that hides the tab bar fades it away while it shows, '
       'so its toolbar takes the taps; a page pushed on it and another tab '
       'bring the bar back', (tester) async {
-    await _phone(tester);
+    _phoneWithoutSafeArea.apply(tester);
     final tabs = GlassTabController();
     addTearDown(tabs.dispose);
     var shared = 0;
@@ -477,7 +473,7 @@ void main() {
   testWidgets('a shown page that starts hiding the tab bar fades it in '
       'place on a 0.3 s spring and takes its room back on the same curve '
       '(UIKit, iOS 27.2 simulator)', (tester) async {
-    await _phone(tester);
+    _phoneWithoutSafeArea.apply(tester);
     var hides = false;
     late StateSetter rebuild;
     var padding = -1.0;
@@ -543,7 +539,7 @@ void main() {
         if (pad) {
           GlassTestWindows.iPadPro11.apply(tester);
         } else {
-          await _phone(tester);
+          _phoneWithoutSafeArea.apply(tester);
         }
         final semantics = tester.ensureSemantics();
         await tester.pumpWidget(
@@ -629,7 +625,7 @@ void main() {
 
     testWidgets('gives its content the room under the bar and stands the bar '
         'where the scaffold does', (tester) async {
-      await _phone(tester);
+      _phoneWithoutSafeArea.apply(tester);
       double? bottom;
       await tester.pumpWidget(
         _app(
@@ -655,7 +651,7 @@ void main() {
         'takes the touches first, and gives the content room above it', (
       tester,
     ) async {
-      await _phone(tester);
+      _phoneWithoutSafeArea.apply(tester);
       double? bottom;
       await tester.pumpWidget(
         MediaQuery(
@@ -760,7 +756,7 @@ void main() {
 
     testWidgets('puts an action circle at the trailing end and the bar at the '
         'leading one, on one glass group', (tester) async {
-      await _phone(tester);
+      _phoneWithoutSafeArea.apply(tester);
       var pressed = 0;
       final action = GlassTabBarAction(
         icon: const SizedBox.square(key: icon, dimension: 24),
@@ -855,7 +851,7 @@ void main() {
 
   testWidgets("the scaffold's bar takes the app's focus node, states "
       'controller and accessory builder', (tester) async {
-    await _phone(tester);
+    _phoneWithoutSafeArea.apply(tester);
     final focus = FocusNode(debugLabel: 'app bar');
     addTearDown(focus.dispose);
     final states = WidgetStatesController();
