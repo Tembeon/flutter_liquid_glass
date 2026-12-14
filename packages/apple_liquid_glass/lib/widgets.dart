@@ -180,6 +180,7 @@ export 'src/widgets/navigation/split_view.dart'
         GlassSplitView,
         GlassSplitViewColumn,
         GlassSplitViewController,
+        GlassSplitViewMode,
         GlassSplitViewState,
         GlassToggleSidebarIntent,
         GlassWidthRange;

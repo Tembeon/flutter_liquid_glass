@@ -142,7 +142,7 @@ final class GlassTabLayout {
   /// the package's own minimum and maximum.
   static const defaultListWidth = GlassWidthRange(
     minimum: 240,
-    preferred: GlassSplitView.defaultPrimaryWidth,
+    preferred: 320,
     maximum: 400,
   );
 

@@ -1324,9 +1324,14 @@ final List<Entry> registry = [
         dispose: (controller) => controller.dispose(),
         builder: (context, controller) => GlassSplitView(
           controller: controller,
+          mode: GlassSplitViewMode.beside,
+          primaryWidth: const GlassWidthRange(
+            minimum: 0,
+            preferred: 160,
+            maximum: 400,
+          ),
           minimumSecondaryWidth: 160,
           resizable: true,
-          collapsed: false,
           primary: const SizedBox.expand(),
           secondary: const SizedBox.expand(),
         ),

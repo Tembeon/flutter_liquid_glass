@@ -15,6 +15,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplem
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pane.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/sidebar_glyph.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -61,6 +62,67 @@ enum GlassSplitViewColumn() {
   secondary,
 }
 
+/// How a [GlassSplitView] shows its columns until a hand or code shows or
+/// hides the primary column.
+///
+/// UIKit: `UISplitViewController.DisplayMode`'s `secondaryOnly` and
+/// `oneBesideSecondary`, and `isCollapsed`. SwiftUI:
+/// `NavigationSplitViewVisibility`. Flutter: none.
+///
+/// See also:
+///
+///  * [GlassSplitView.mode], the mode a view is asked for.
+///  * [GlassSplitViewController.mode], the mode of a view's last layout.
+enum GlassSplitViewMode() {
+  /// One stack of glass pages: the primary column at the bottom and the
+  /// secondary pushed on it.
+  stacked,
+
+  /// Side by side, the primary column hidden until the sidebar button shows
+  /// it.
+  secondaryOnly,
+
+  /// Side by side, the primary column showing.
+  beside;
+
+  /// UIKit's mode for a view [width] wide in [environment]: [stacked] where
+  /// the window is compact across, [beside] where the primary column keeps
+  /// [primaryWidth]'s minimum beside [minimumSecondaryWidth], and
+  /// [secondaryOnly] between.
+  ///
+  /// Measured on the iOS 27.2 simulator: an iPad window stands the primary
+  /// column beside the secondary once it keeps the primary's minimum of 280
+  /// beside the secondary's 448 (iPad window passport, "Thresholds by window
+  /// width").
+  static GlassSplitViewMode automatic(
+    GlassEnvironment environment,
+    double width, {
+    GlassWidthRange primaryWidth = GlassSplitView.defaultPrimaryWidth,
+    double minimumSecondaryWidth = GlassSplitView.defaultMinimumSecondaryWidth,
+  }) => !environment.isRegularWidth
+      ? stacked
+      : width - minimumSecondaryWidth >= primaryWidth.minimum
+      ? beside
+      : secondaryOnly;
+}
+
+/// The mode a split view asked for [mode] shows its columns in, and whether
+/// its primary column shows side by side: as a hand or code chose
+/// ([showsPrimary]), else in any mode but
+/// [GlassSplitViewMode.secondaryOnly], which without a sidebar button shows
+/// the primary column beside, as nothing could show it.
+@internal
+(GlassSplitViewMode, bool) glassSplitShown(
+  GlassSplitViewMode mode, {
+  required bool? showsPrimary,
+  required bool showsSidebarButton,
+}) {
+  final shown = mode == GlassSplitViewMode.secondaryOnly && !showsSidebarButton
+      ? GlassSplitViewMode.beside
+      : mode;
+  return (shown, showsPrimary ?? shown != GlassSplitViewMode.secondaryOnly);
+}
+
 /// A width a hand drags between [minimum] and [maximum], starting at
 /// [preferred] points or at the [fraction] of what holds it until it does.
 ///
@@ -70,7 +132,7 @@ enum GlassSplitViewColumn() {
 ///
 /// See also:
 ///
-///  * `GlassTabLayout.sidebarWidth` and
+///  * [GlassSplitView.primaryWidth], `GlassTabLayout.sidebarWidth` and
 ///    `GlassTabLayout.listWidth`, the widths given as ranges.
 @immutable
 final class GlassWidthRange {
@@ -138,8 +200,8 @@ final class GlassWidthRange {
 /// is.
 ///
 /// UIKit: `UISplitViewController`'s `show(_:)`, `hide(_:)`, `isShowing(_:)`,
-/// `isCollapsed` and `preferredPrimaryColumnWidth`. Flutter: a controller as
-/// `TabController` is one.
+/// `displayMode`, `isCollapsed` and `preferredPrimaryColumnWidth`. Flutter: a
+/// controller as `TabController` is one.
 ///
 /// The view is the controller's only reader: a change from code moves the
 /// view on a spring ([SplitViewMotion]) or pushes and pops its collapsed
@@ -157,13 +219,11 @@ class GlassSplitViewController({
   var bool? _showsPrimary,
 }) extends ChangeNotifier {
   /// Creates a controller whose primary column is `primaryWidth` wide, or
-  /// the view's preferred width when it is null, and shows when
-  /// `showsPrimary`, or as the view's [GlassSplitView.showsPrimaryByDefault]
-  /// says when it is null.
+  /// the view's preferred width when it is null, and shows side by side
+  /// when `showsPrimary`, or as the view's mode says when it is null.
   this;
 
-  bool _primaryByDefault = true;
-  bool _collapsed = false;
+  GlassSplitViewMode? _mode;
   bool _secondaryOnTop = true;
 
   /// The width a hand or code gave the primary column, or null for the
@@ -184,7 +244,8 @@ class GlassSplitViewController({
   void resetPrimaryWidth() => primaryWidth = null;
 
   /// Whether a hand or code showed the primary column side by side, or
-  /// null for [GlassSplitView.showsPrimaryByDefault].
+  /// null for the view's mode: it shows [GlassSplitViewMode.beside] and not
+  /// [GlassSplitViewMode.secondaryOnly].
   ///
   /// [show] and [hide] write here side by side; null gives the column back
   /// to the view, as an app restoring what the user chose does.
@@ -215,27 +276,35 @@ class GlassSplitViewController({
     notifyListeners();
   }
 
-  /// Whether the view shows its columns as one stack, as of its last
-  /// layout; the listeners hear a change after the frame it happened in.
-  bool get isCollapsed => _collapsed;
+  /// How the view showed its columns in its last layout, or null before
+  /// its first; the listeners hear a change after the frame it happened in.
+  GlassSplitViewMode? get mode => _mode;
 
-  /// Whether [column] shows: side by side the secondary always does;
-  /// collapsed, the column on top of the stack does.
+  /// Whether [column] shows: side by side the secondary always does, and
+  /// the primary as [showsPrimary] or the mode says, shown before the
+  /// view's first layout; stacked, the column on top of the stack does.
   bool isShowing(GlassSplitViewColumn column) => switch (column) {
     GlassSplitViewColumn.primary =>
-      _collapsed ? !_secondaryOnTop : _showsPrimary ?? _primaryByDefault,
-    GlassSplitViewColumn.secondary => !_collapsed || _secondaryOnTop,
+      _mode == GlassSplitViewMode.stacked
+          ? !_secondaryOnTop
+          : glassSplitShown(
+              _mode ?? GlassSplitViewMode.beside,
+              showsPrimary: _showsPrimary,
+              showsSidebarButton: true,
+            ).$2,
+    GlassSplitViewColumn.secondary =>
+      _mode != GlassSplitViewMode.stacked || _secondaryOnTop,
   };
 
   /// Shows [column]: side by side, the primary column slides in at the
-  /// leading side; collapsed, the stack pops to the primary column or
-  /// pushes the secondary.
+  /// leading side; stacked, the stack pops to the primary column or pushes
+  /// the secondary.
   ///
   /// An app shows the secondary column when its primary column chooses
-  /// what the secondary shows: collapsed, that pushes it; side by side it
+  /// what the secondary shows: stacked, that pushes it; side by side it
   /// already shows.
   void show(GlassSplitViewColumn column) {
-    if (_collapsed) {
+    if (_mode == GlassSplitViewMode.stacked) {
       _setTop(secondary: column == GlassSplitViewColumn.secondary);
     } else if (column == GlassSplitViewColumn.primary) {
       showsPrimary = true;
@@ -244,16 +313,16 @@ class GlassSplitViewController({
 
   /// Hides [column]: side by side, the primary column slides out and the
   /// secondary takes the whole width, and the secondary does not hide;
-  /// collapsed, the stack shows the other column.
+  /// stacked, the stack shows the other column.
   void hide(GlassSplitViewColumn column) {
-    if (_collapsed) {
+    if (_mode == GlassSplitViewMode.stacked) {
       _setTop(secondary: column == GlassSplitViewColumn.primary);
     } else if (column == GlassSplitViewColumn.primary) {
       showsPrimary = false;
     }
   }
 
-  void _collapsedChanged() => notifyListeners();
+  void _modeChanged() => notifyListeners();
 
   void _setTop({required bool secondary}) {
     if (secondary == _secondaryOnTop) return;
@@ -343,14 +412,21 @@ final class const GlassSplitViewState({
 /// pages pushed there the bars they share. The columns get media queries of
 /// their own: their own size, and of the safe area the sides they touch.
 ///
-/// The primary column is [preferredPrimaryWidth] wide, by default
-/// [defaultPrimaryWidth], or the [preferredPrimaryWidthFraction] of the
-/// view; it stays between [minimumPrimaryWidth] and [maximumPrimaryWidth],
-/// and leaves the secondary at least [minimumSecondaryWidth], by default
-/// [defaultMinimumSecondaryWidth]. A
+/// The primary column starts at [primaryWidth]'s preferred width, by default
+/// UIKit's 320 points between 280 and 400 ([defaultPrimaryWidth]), stays
+/// within that range, and leaves the secondary at least
+/// [minimumSecondaryWidth], by default [defaultMinimumSecondaryWidth]. A
 /// view too narrow for both minimums shares its width between the columns
 /// as their minimums do. A [GlassPageScaffold] in the primary column takes
 /// the sidebar's tint as its background.
+///
+/// [mode] says how the view shows its columns, by default as UIKit's does
+/// at the view's width past [leadingInset] ([GlassSplitViewMode.automatic]):
+/// one stack where the window is compact across, the primary column hidden
+/// until the sidebar button shows it where it would not keep its minimum
+/// beside the secondary's, and both columns beside each other wider. A
+/// change of mode moves the columns at once, as UIKit's do on a rotation;
+/// the [controller] reports the mode of the last layout.
 ///
 /// A sidebar button, a glass bar button with the sidebar glyph, shows and
 /// hides the primary column: it stands at the trailing end of the
@@ -368,7 +444,7 @@ final class const GlassSplitViewState({
 /// column by a twentieth of the view in whole points. A mouse over it
 /// shows a grabber, and focus from the keyboard rings the grabber. Where
 /// the hand lets go is written to the [controller], which keeps it, and a
-/// double tap forgets it. At [minimumPrimaryWidth] the divider stops while
+/// double tap forgets it. At [primaryWidth]'s minimum the divider stops while
 /// the hand goes on, and [ColumnFold.defaultDistance] further the primary
 /// column hides, as the sidebar button hides it; the same drag brings it
 /// back, at the width it had, and a step down from the minimum hides it
@@ -376,11 +452,10 @@ final class const GlassSplitViewState({
 /// nothing would show the column again. A touch cannot hide a column whose
 /// minimum lies closer than that distance to the screen's leading edge.
 ///
-/// Where the window is compact across ([GlassEnvironment.horizontalSizeClass]),
-/// or always with [collapsed] true, the view collapses its columns into one
-/// stack of glass pages: the primary column
-/// at the bottom and, as [topColumnWhenCollapsed] says, the secondary pushed
-/// on it, with a back button to the primary. Back, the back button and an
+/// Stacked ([GlassSplitViewMode.stacked]), the view shows its columns as one
+/// stack of glass pages: the primary column at the bottom and, as
+/// [topColumnWhenCollapsed] says, the secondary pushed on it, with a back
+/// button to the primary. Back, the back button and an
 /// edge swipe pop it, and the [controller] hears it; showing the secondary
 /// column from code pushes it again. Collapsed, the columns share one bar,
 /// the sidebar has no tint and there is no sidebar button. Each column
@@ -435,23 +510,14 @@ class const GlassSplitView({
   /// view's own.
   final GlassSplitViewController? controller,
 
-  /// The primary column's width while no hand or code gave it one, or null
-  /// for [preferredPrimaryWidthFraction] of the view, else
-  /// [defaultPrimaryWidth] (UIKit `preferredPrimaryColumnWidth`).
-  final double? preferredPrimaryWidth,
+  /// How the view shows its columns, or null for UIKit's mode at its width
+  /// past [leadingInset] ([GlassSplitViewMode.automatic]).
+  final GlassSplitViewMode? mode,
 
-  /// The primary column's share of the view while no hand or code gave it a
-  /// width and [preferredPrimaryWidth] is null (UIKit
-  /// `preferredPrimaryColumnWidthFraction`).
-  final double? preferredPrimaryWidthFraction,
-
-  /// The narrowest the primary column gets (UIKit
-  /// `minimumPrimaryColumnWidth`).
-  final double minimumPrimaryWidth = 0,
-
-  /// The widest the primary column gets, by default
-  /// [defaultMaximumPrimaryWidth] (UIKit `maximumPrimaryColumnWidth`).
-  final double maximumPrimaryWidth = defaultMaximumPrimaryWidth,
+  /// The primary column's widths: where it starts while no hand or code
+  /// gave it a width, a fixed width or a share of the view past
+  /// [leadingInset], and the narrowest and widest a hand makes it.
+  final GlassWidthRange primaryWidth = defaultPrimaryWidth,
 
   /// The width the secondary column keeps however wide the primary is
   /// asked to be.
@@ -464,11 +530,6 @@ class const GlassSplitView({
   /// `displayModeButtonVisibility`).
   final bool showsSidebarButton = true,
 
-  /// Whether the primary column shows side by side until a hand or code
-  /// shows or hides it ([GlassSplitViewController.showsPrimary]): UIKit
-  /// hides it on an iPad window too narrow for both columns.
-  final bool showsPrimaryByDefault = true,
-
   /// The background of the primary column's pages, or null for
   /// [sidebarColor].
   final Color? primaryBackgroundColor,
@@ -476,10 +537,6 @@ class const GlassSplitView({
   /// What a screen reader reads as the divider's value for the primary
   /// column's share of the view, 0 to 1, or null for a percentage.
   final String Function(double share)? semanticFormatterCallback,
-
-  /// Whether the columns collapse into one stack, or null to collapse where
-  /// the window is compact across.
-  final bool? collapsed,
 
   /// The column on top of the stack each time the view collapses (UIKit
   /// `topColumnForCollapsingToProposedTopColumn`, which proposes the
@@ -496,7 +553,7 @@ class const GlassSplitView({
   /// leading safe area, with its bars starting past it and its titles centered
   /// on the rest. UIKit's split view in a tab beside the tab sidebar reports a
   /// primary column 600 points wide: the sidebar's 280 and its own 320. A
-  /// collapsed view ignores it.
+  /// stacked view ignores it.
   ///
   /// Measured on the iOS 27.2 simulator (iPad window passport, "Tab sidebar in
   /// a window").
@@ -511,29 +568,21 @@ class const GlassSplitView({
   super.key,
 }) extends StatefulWidget {
   /// Creates a split view of [primary] beside [secondary].
-  this
-    : assert(
-        preferredPrimaryWidthFraction == null ||
-            (preferredPrimaryWidthFraction >= 0 &&
-                preferredPrimaryWidthFraction <= 1),
-        'a fraction of the view',
-      ),
-      assert(
-        minimumPrimaryWidth <= maximumPrimaryWidth,
-        'a minimum below the maximum',
-      );
+  this;
 
-  /// The primary column's width by default.
+  /// The primary column's widths by default: it starts 320 points wide and a
+  /// hand drags it between 280 and 400.
   ///
-  /// Measured on the iOS 27.2 simulator (split view passport, "Columns").
-  static const double defaultPrimaryWidth = 320;
-
-  /// The widest the primary column gets by default, where UIKit's divider stops
-  /// a hand.
-  ///
-  /// Measured on the iOS 27.2 simulator (iPad window passport, "Split view in a
-  /// window"; split view passport, "Columns").
-  static const double defaultMaximumPrimaryWidth = 400;
+  /// Measured on the iOS 27.2 simulator: the 320 (split view passport,
+  /// "Columns"), the 400 where UIKit's divider stops a hand (iPad window
+  /// passport, "Split view in a window"), and the 280 from which UIKit
+  /// stands the primary column beside the secondary (iPad window passport,
+  /// "Thresholds by window width").
+  static const defaultPrimaryWidth = GlassWidthRange(
+    minimum: 280,
+    preferred: 320,
+    maximum: 400,
+  );
 
   /// The width the secondary column keeps by default: UIKit clamps the primary
   /// column to the view's width less 448 points.
@@ -611,17 +660,13 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
   GlassSplitViewController get _controller =>
       widget.controller ?? (_own ??= GlassSplitViewController());
 
-  bool get _showsNow =>
-      _controller._showsPrimary ?? widget.showsPrimaryByDefault;
-
   @override
   void initState() {
     super.initState();
     final clock = MotionClockScope.of(context);
     final controller = _controller;
     _width = controller.primaryWidth;
-    controller._primaryByDefault = widget.showsPrimaryByDefault;
-    _shows = _showsNow;
+    _shows = controller.isShowing(GlassSplitViewColumn.primary);
     _reveal = MotionValue<double>(_shows ? 1 : 0, clock: clock);
     _share = MotionValue<double>(1, clock: clock);
     controller.addListener(_changed);
@@ -638,15 +683,6 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
       }
       _controller.addListener(_changed);
       _follow();
-    }
-    _controller._primaryByDefault = widget.showsPrimaryByDefault;
-    // A change of layout moves the column at once, as UIKit's does on a
-    // rotation.
-    final shows = _showsNow;
-    if (shows != _shows) {
-      _shows = shows;
-      withoutAnimation(() => _reveal.target = shows ? 1 : 0);
-      _keepFocus();
     }
   }
 
@@ -678,8 +714,8 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
 
   void _follow() {
     final controller = _controller;
-    final shows = _showsNow;
-    if (shows != _shows) {
+    final shows = controller.isShowing(GlassSplitViewColumn.primary);
+    if (controller._mode != GlassSplitViewMode.stacked && shows != _shows) {
       _shows = shows;
       SplitViewMotion.reveal(_reveal, shown: shows);
       _keepFocus();
@@ -765,16 +801,11 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
   // wide; the widest falls below the narrowest when the view is too narrow
   // for both minimums.
   (double, double) _limits(double width) => (
-    widget.minimumPrimaryWidth,
-    math.min(widget.maximumPrimaryWidth, width - widget.minimumSecondaryWidth),
+    widget.primaryWidth.minimum,
+    math.min(widget.primaryWidth.maximum, width - widget.minimumSecondaryWidth),
   );
 
-  double _preferred(double width) =>
-      widget.preferredPrimaryWidth ??
-      switch (widget.preferredPrimaryWidthFraction) {
-        final fraction? => fraction * width,
-        null => GlassSplitView.defaultPrimaryWidth,
-      };
+  double _preferred(double width) => widget.primaryWidth.preferredIn(width);
 
   // The primary column's width in a view [width] wide: [asked] within the
   // limits, or shared as the minimums share a view too narrow for both.
@@ -835,25 +866,42 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     onPressed: _toggle,
   );
 
-  // Whether the view collapses, where the window is [compact] across
-  // unless the widget says, telling the controller; the listeners hear a
-  // change after the frame.
-  bool _collapse({required bool compact}) {
-    final collapsed = widget.collapsed ?? compact;
+  // The mode of a layout [width] wide past the leading inset in
+  // [environment], told to the controller; its listeners hear a change
+  // after the frame, and the first layout's only where it changes which
+  // columns show.
+  GlassSplitViewMode _modeIn(GlassEnvironment environment, double width) {
+    final (mode, _) = glassSplitShown(
+      widget.mode ??
+          GlassSplitViewMode.automatic(
+            environment,
+            width,
+            primaryWidth: widget.primaryWidth,
+            minimumSecondaryWidth: widget.minimumSecondaryWidth,
+          ),
+      showsPrimary: null,
+      showsSidebarButton: widget.showsSidebarButton,
+    );
     final controller = _controller;
-    if (collapsed == controller._collapsed) return collapsed;
-    controller._collapsed = collapsed;
-    if (collapsed) {
+    final was = controller._mode;
+    if (mode == was) return mode;
+    (bool, bool) showing() => (
+      controller.isShowing(GlassSplitViewColumn.primary),
+      controller.isShowing(GlassSplitViewColumn.secondary),
+    );
+    final before = showing();
+    controller._mode = mode;
+    if (mode == GlassSplitViewMode.stacked) {
       controller._secondaryOnTop =
           widget.topColumnWhenCollapsed == GlassSplitViewColumn.secondary;
     }
-    // After the frame: a layout cannot notify the controller's listeners.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (identical(controller, _controller)) {
-        controller._collapsedChanged();
-      }
-    });
-    return collapsed;
+    if (was != null || showing() != before) {
+      // After the frame: a layout cannot notify the controller's listeners.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (identical(controller, _controller)) controller._modeChanged();
+      });
+    }
+    return mode;
   }
 
   Widget _collapsedStack(GlassLocalizations strings) {
@@ -911,26 +959,36 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     final strings = GlassLocalizations.of(context);
     final direction = Directionality.of(context);
     final media = MediaQuery.of(context);
-    final button = widget.showsSidebarButton ? _sidebarButton(strings) : null;
     final back = GlassBarSupplement.maybeOf(context)?.back;
     final background = GlassDynamicColor.resolve(
       widget.primaryBackgroundColor ?? GlassSplitView.sidebarColor,
       context,
     );
-    final compact = !GlassEnvironment.of(context).isRegularWidth;
+    final environment = GlassEnvironment.of(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final size = constraints.biggest;
         final width = size.width;
-        if (_collapse(compact: compact)) {
+        final inset = _inset(width);
+        final rest = width - inset;
+        if (_modeIn(environment, rest) == GlassSplitViewMode.stacked) {
           return InputCommands(
             shortcuts: widget.shortcuts,
             child: _collapsedStack(strings),
           );
         }
+        // A change of mode moves the primary column at once, as UIKit's
+        // does on a rotation, in the frame of the layout that changed it.
+        final shows = _controller.isShowing(GlassSplitViewColumn.primary);
+        if (shows != _shows) {
+          _shows = shows;
+          SplitViewMotion.jump(_reveal, shown: shows);
+          _keepFocus();
+        }
+        final button = widget.showsSidebarButton
+            ? _sidebarButton(strings)
+            : null;
         final ltr = direction == TextDirection.ltr;
-        final inset = _inset(width);
-        final rest = width - inset;
         final band = _bandIn(media, width, inset, ltr: ltr);
         _bandWidth = band == null
             ? null

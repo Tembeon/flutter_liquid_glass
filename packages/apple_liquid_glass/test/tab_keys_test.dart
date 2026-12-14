@@ -438,7 +438,7 @@ void main() {
     await _toggle(tester);
     expect(controller.isShowing(GlassSplitViewColumn.primary), isTrue);
     await pump(_phone);
-    expect(controller.isCollapsed, isTrue);
+    expect(controller.mode, GlassSplitViewMode.stacked);
     await _toggle(tester);
     expect(heard, 1);
   });

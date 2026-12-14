@@ -16,6 +16,12 @@ abstract final class SplitViewMotion() {
   static void reveal(MotionValue<double> reveal, {required bool shown}) =>
       withSpring(_toggle, () => reveal.target = shown ? 1 : 0);
 
+  /// Puts [reveal] on [shown] at once, at its clock's time: a change of the
+  /// view's mode moves the primary column as UIKit's moves on a rotation,
+  /// and leaves the springs that other changes of the frame start.
+  static void jump(MotionValue<double> reveal, {required bool shown}) =>
+      reveal.snap(reveal.clock.now, shown ? 1 : 0);
+
   /// Starts [share], how far the columns have moved from their last widths
   /// to new ones given from code, from 0 and moves it to 1: a return to the
   /// preferred width or a step of the keyboard.

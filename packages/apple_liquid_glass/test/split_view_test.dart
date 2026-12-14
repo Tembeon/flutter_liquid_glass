@@ -38,27 +38,24 @@ Widget _page(String title, {List<GlassBarEntry> leading = const []}) =>
       child: SizedBox.expand(key: Key(title)),
     );
 
+// A primary column a hand drags down to 200, below UIKit's 280.
+const _from200 = GlassWidthRange(minimum: 200, preferred: 320, maximum: 400);
+
 Widget _split({
   GlassSplitViewController? controller,
-  double? preferredPrimaryWidth,
-  double? preferredPrimaryWidthFraction,
-  double minimumPrimaryWidth = 0,
-  double maximumPrimaryWidth = GlassSplitView.defaultMaximumPrimaryWidth,
+  GlassSplitViewMode? mode,
+  GlassWidthRange primaryWidth = GlassSplitView.defaultPrimaryWidth,
   double minimumSecondaryWidth = GlassSplitView.defaultMinimumSecondaryWidth,
   bool resizable = false,
   bool showsSidebarButton = true,
-  bool? collapsed,
   GlassSplitViewColumn topColumnWhenCollapsed = GlassSplitViewColumn.secondary,
   Widget? primary,
   Widget? secondary,
 }) => GlassSplitView(
-  collapsed: collapsed,
+  mode: mode,
   topColumnWhenCollapsed: topColumnWhenCollapsed,
   controller: controller,
-  preferredPrimaryWidth: preferredPrimaryWidth,
-  preferredPrimaryWidthFraction: preferredPrimaryWidthFraction,
-  minimumPrimaryWidth: minimumPrimaryWidth,
-  maximumPrimaryWidth: maximumPrimaryWidth,
+  primaryWidth: primaryWidth,
   minimumSecondaryWidth: minimumSecondaryWidth,
   resizable: resizable,
   showsSidebarButton: showsSidebarButton,
@@ -161,10 +158,10 @@ void main() {
         return _page(title);
       },
     );
-    Widget split({bool? collapsed}) => _app(
+    Widget split({GlassSplitViewMode? mode}) => _app(
       _split(
         controller: controller,
-        collapsed: collapsed,
+        mode: mode,
         primary: page('Primary'),
         secondary: page('Secondary'),
       ),
@@ -182,7 +179,7 @@ void main() {
     await _settle(tester);
     expect(read['Secondary'], (GlassSplitViewColumn.secondary, true));
 
-    await tester.pumpWidget(split(collapsed: true));
+    await tester.pumpWidget(split(mode: GlassSplitViewMode.stacked));
     await _settle(tester);
     expect(read['Secondary'], (GlassSplitViewColumn.secondary, false));
     expect(read['Primary']?.$2, isFalse);
@@ -190,24 +187,46 @@ void main() {
 
   testWidgets('the primary column keeps the secondary 448 wide, and takes '
       'its preferred width, fraction and maximum', (tester) async {
-    for (final (width, fraction, preferred, maximum, expected) in [
-      (867.0, 0.25, null, double.infinity, 216.75),
-      (867.0, 0.5, null, double.infinity, 419.0),
-      (834.0, 0.5, null, double.infinity, 386.0),
-      (834.0, 0.5, 250.0, double.infinity, 250.0),
-      (867.0, null, 400.0, double.infinity, 400.0),
-      (867.0, null, null, 300.0, 300.0),
+    for (final (width, range, expected) in [
+      (
+        867.0,
+        const GlassWidthRange.fraction(0.25, minimum: 0, maximum: 1000),
+        216.75,
+      ),
+      (
+        867.0,
+        const GlassWidthRange.fraction(0.5, minimum: 0, maximum: 1000),
+        419.0,
+      ),
+      (
+        834.0,
+        const GlassWidthRange.fraction(0.5, minimum: 0, maximum: 1000),
+        386.0,
+      ),
+      (
+        834.0,
+        const GlassWidthRange(minimum: 0, preferred: 250, maximum: 1000),
+        250.0,
+      ),
+      (
+        867.0,
+        const GlassWidthRange(minimum: 0, preferred: 400, maximum: 1000),
+        400.0,
+      ),
+      (
+        867.0,
+        const GlassWidthRange.fraction(0.5, minimum: 0, maximum: 300),
+        300.0,
+      ),
+      (867.0, GlassSplitView.defaultPrimaryWidth, 320.0),
+      (
+        1180.0,
+        const GlassWidthRange.fraction(0.5, minimum: 220, maximum: 400),
+        400.0,
+      ),
     ]) {
       _window(tester, width: width);
-      await tester.pumpWidget(
-        _app(
-          _split(
-            preferredPrimaryWidthFraction: fraction,
-            preferredPrimaryWidth: preferred,
-            maximumPrimaryWidth: maximum,
-          ),
-        ),
-      );
+      await tester.pumpWidget(_app(_split(primaryWidth: range)));
       expect(_column(tester, 'Primary').width, expected);
       expect(_column(tester, 'Secondary').left, expected);
     }
@@ -219,9 +238,8 @@ void main() {
     await tester.pumpWidget(
       _app(
         _split(
-          minimumPrimaryWidth: 280,
           minimumSecondaryWidth: 280,
-          collapsed: false,
+          mode: GlassSplitViewMode.beside,
         ),
       ),
     );
@@ -411,7 +429,9 @@ void main() {
       GlassSplitView(
         controller: controller,
         leadingInset: 280,
-        preferredPrimaryWidthFraction: fraction,
+        primaryWidth: fraction == null
+            ? GlassSplitView.defaultPrimaryWidth
+            : GlassWidthRange.fraction(fraction, minimum: 280, maximum: 400),
         primary: _page('Primary'),
         secondary: _page('Secondary'),
       ),
@@ -438,7 +458,7 @@ void main() {
     await _settle(tester);
     expect(
       _column(tester, 'Primary').width,
-      280 + GlassSplitView.defaultMaximumPrimaryWidth,
+      280 + GlassSplitView.defaultPrimaryWidth.maximum,
       reason:
           'the width rule takes the view beside the inset, half of it '
           'past the widest a column gets',
@@ -590,7 +610,7 @@ void main() {
         _split(
           controller: controller,
           resizable: true,
-          minimumPrimaryWidth: 200,
+          primaryWidth: _from200,
         ),
       ),
     );
@@ -684,7 +704,7 @@ void main() {
         _split(
           controller: controller,
           resizable: true,
-          minimumPrimaryWidth: 200,
+          primaryWidth: _from200,
         ),
       ),
     );
@@ -739,7 +759,7 @@ void main() {
         _split(
           controller: controller,
           resizable: true,
-          minimumPrimaryWidth: 200,
+          primaryWidth: _from200,
           showsSidebarButton: false,
         ),
       ),
@@ -849,7 +869,7 @@ void main() {
         _split(
           controller: controller,
           resizable: true,
-          minimumPrimaryWidth: 200,
+          primaryWidth: _from200,
         ),
       ),
     );
@@ -960,12 +980,12 @@ void main() {
     final semantics = tester.ensureSemantics();
     final controller = GlassSplitViewController();
     addTearDown(controller.dispose);
-    final heard = <bool>[];
-    controller.addListener(() => heard.add(controller.isCollapsed));
+    final heard = <GlassSplitViewMode?>[];
+    controller.addListener(() => heard.add(controller.mode));
     await tester.pumpWidget(_app(_split(controller: controller)));
     await tester.pump();
-    expect(controller.isCollapsed, isTrue);
-    expect(heard, [true]);
+    expect(controller.mode, GlassSplitViewMode.stacked);
+    expect(heard, [GlassSplitViewMode.stacked]);
     expect(controller.isShowing(GlassSplitViewColumn.secondary), isTrue);
     expect(controller.isShowing(GlassSplitViewColumn.primary), isFalse);
     expect(_column(tester, 'Secondary'), const Rect.fromLTWH(0, 0, 402, 874));
@@ -1015,7 +1035,7 @@ void main() {
     expect(find.text('1'), findsOneWidget);
     _window(tester, width: 402, height: 874);
     await _settle(tester);
-    expect(controller.isCollapsed, isTrue);
+    expect(controller.mode, GlassSplitViewMode.stacked);
     expect(find.text('1'), findsOneWidget);
     expect(_column(tester, 'Secondary'), const Rect.fromLTWH(0, 0, 402, 874));
     await tester.tap(find.byKey(const Key('Secondary')));
@@ -1023,7 +1043,7 @@ void main() {
     expect(find.text('2'), findsOneWidget);
     _window(tester);
     await _settle(tester);
-    expect(controller.isCollapsed, isFalse);
+    expect(controller.mode, GlassSplitViewMode.beside);
     expect(find.text('2'), findsOneWidget);
     expect(_column(tester, 'Primary'), const Rect.fromLTWH(0, 0, 320, 500));
     expect(tester.getRect(_sidebarIcon).right, 320 - _side - _glyphInset);
@@ -1092,16 +1112,18 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('collapsed false keeps the columns side by side, and '
-      'topColumnWhenCollapsed puts the primary on top', (tester) async {
+  testWidgets('mode beside keeps the columns side by side in a compact '
+      'window, and topColumnWhenCollapsed puts the primary on top', (
+    tester,
+  ) async {
     _window(tester, width: 402, height: 874);
-    await tester.pumpWidget(_app(_split(collapsed: false)));
+    await tester.pumpWidget(_app(_split(mode: GlassSplitViewMode.beside)));
     expect(_column(tester, 'Primary').left, 0);
     expect(_column(tester, 'Secondary').right, 402);
     await tester.pumpWidget(
       _app(
         _split(
-          collapsed: true,
+          mode: GlassSplitViewMode.stacked,
           topColumnWhenCollapsed: GlassSplitViewColumn.primary,
         ),
       ),
@@ -1109,6 +1131,180 @@ void main() {
     await _settle(tester);
     expect(_column(tester, 'Primary'), const Rect.fromLTWH(0, 0, 402, 874));
     expect(find.byKey(const Key('Secondary')), findsNothing);
+  });
+
+  testWidgets("by default the view takes UIKit's mode at its width: one "
+      'stack where compact, the primary hidden until its button shows it '
+      'below 728, and the primary beside at 280 from 728', (tester) async {
+    for (final (width, mode, primary) in [
+      (667.0, GlassSplitViewMode.stacked, null),
+      (700.0, GlassSplitViewMode.secondaryOnly, null),
+      (727.0, GlassSplitViewMode.secondaryOnly, null),
+      (728.0, GlassSplitViewMode.beside, 280.0),
+      (867.0, GlassSplitViewMode.beside, 320.0),
+    ]) {
+      _window(tester, width: width, height: 834);
+      final controller = GlassSplitViewController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(_split(controller: controller)));
+      await _settle(tester);
+      expect(controller.mode, mode, reason: 'at $width');
+      expect(
+        controller.isShowing(GlassSplitViewColumn.primary),
+        primary != null,
+        reason: 'at $width',
+      );
+      if (mode == GlassSplitViewMode.secondaryOnly) {
+        expect(_column(tester, 'Secondary'), Rect.fromLTWH(0, 0, width, 834));
+        expect(tester.getRect(_sidebarIcon).left, _side + _glyphInset);
+      }
+      if (primary != null) {
+        expect(_column(tester, 'Primary').width, primary, reason: 'at $width');
+        expect(_column(tester, 'Secondary').left, primary);
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets('the mode follows the width the view is given, not the '
+      "window's", (tester) async {
+    _window(tester, width: 1200, height: 834);
+    final controller = GlassSplitViewController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(
+        Align(
+          alignment: Alignment.centerLeft,
+          child: SizedBox(width: 700, child: _split(controller: controller)),
+        ),
+      ),
+    );
+    await _settle(tester);
+    expect(controller.mode, GlassSplitViewMode.secondaryOnly);
+    expect(_column(tester, 'Secondary'), const Rect.fromLTWH(0, 0, 700, 834));
+  });
+
+  testWidgets('a view widened past 728 shows its primary column in that '
+      'frame, with no slide, and its button comes to say it hides it', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    _window(tester, width: 727, height: 834);
+    final controller = GlassSplitViewController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(_app(_split(controller: controller)));
+    await _settle(tester);
+    expect(find.bySemanticsLabel('Show Sidebar'), findsOneWidget);
+    _window(tester, width: 728, height: 834);
+    await tester.pump();
+    for (var frame = 0; frame < 2; frame++) {
+      expect(_column(tester, 'Primary'), const Rect.fromLTWH(0, 0, 280, 834));
+      expect(
+        _column(tester, 'Secondary'),
+        const Rect.fromLTWH(280, 0, 448, 834),
+      );
+      await tester.pump(_frame);
+    }
+    await _settle(tester);
+    expect(find.bySemanticsLabel('Hide Sidebar'), findsOneWidget);
+    expect(find.bySemanticsLabel('Show Sidebar'), findsNothing);
+    _window(tester, width: 727, height: 834);
+    await tester.pump();
+    expect(_column(tester, 'Secondary'), const Rect.fromLTWH(0, 0, 727, 834));
+    await _settle(tester);
+    expect(find.bySemanticsLabel('Show Sidebar'), findsOneWidget);
+    expect(find.bySemanticsLabel('Hide Sidebar'), findsNothing);
+    semantics.dispose();
+  });
+
+  testWidgets('the listeners hear each change of mode once, after its '
+      'frame, and the first layout only where it hides a column', (
+    tester,
+  ) async {
+    for (final (start, first) in [
+      (1180.0, <GlassSplitViewMode?>[]),
+      (700.0, [GlassSplitViewMode.secondaryOnly]),
+    ]) {
+      _window(tester, width: start, height: 834);
+      final controller = GlassSplitViewController();
+      addTearDown(controller.dispose);
+      final heard = <GlassSplitViewMode?>[];
+      controller.addListener(() => heard.add(controller.mode));
+      await tester.pumpWidget(_app(_split(controller: controller)));
+      await _settle(tester);
+      expect(heard, first, reason: 'from $start');
+      for (final (width, mode) in [
+        (667.0, GlassSplitViewMode.stacked),
+        (1180.0, GlassSplitViewMode.beside),
+        (700.0, GlassSplitViewMode.secondaryOnly),
+        (1180.0, GlassSplitViewMode.beside),
+      ]) {
+        heard.clear();
+        _window(tester, width: width, height: 834);
+        await _settle(tester);
+        expect(heard, [mode], reason: 'from $start to $width');
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
+  testWidgets("a layout that springs in the frame of a change of mode keeps "
+      'its spring', (tester) async {
+    _window(tester, width: 727, height: 834);
+    final ids = ValueNotifier(['a', 'b']);
+    addTearDown(ids.dispose);
+    await tester.pumpWidget(
+      _app(
+        _split(
+          secondary: GlassPageScaffold(
+            child: ValueListenableBuilder(
+              valueListenable: ids,
+              builder: (context, ids, _) => Align(
+                alignment: Alignment.topLeft,
+                child: MotionLayout(
+                  layoutBuilder: (context, children) => Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: children,
+                  ),
+                  children: [
+                    for (final id in ids)
+                      SizedBox(key: ValueKey(id), width: 100, height: 40),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await _settle(tester);
+    double top() => tester.getTopLeft(find.byKey(const ValueKey('b'))).dy;
+    final from = top();
+    _window(tester, width: 728, height: 834);
+    withSpring(Spring.smooth, () => ids.value = ids.value.reversed.toList());
+    await tester.pump();
+    await tester.pump(_frame);
+    expect(top(), greaterThan(from - 40 + 4), reason: 'it did not jump');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(top(), lessThan(from - 4), reason: 'it moves');
+    await _settle(tester);
+    expect(top(), from - 40);
+  });
+
+  testWidgets('without the sidebar button a view too narrow for both '
+      'columns keeps its primary column beside', (tester) async {
+    _window(tester, width: 700, height: 834);
+    final controller = GlassSplitViewController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(_split(controller: controller, showsSidebarButton: false)),
+    );
+    await _settle(tester);
+    expect(controller.mode, GlassSplitViewMode.beside);
+    expect(controller.isShowing(GlassSplitViewColumn.primary), isTrue);
+    expect(_column(tester, 'Primary').left, 0);
+    expect(_column(tester, 'Secondary').right, 700);
+    expect(_sidebarIcon, findsNothing);
   });
 
   testWidgets('side by side the bar column of a window stays with the column '
@@ -1174,8 +1370,16 @@ void main() {
         ),
       );
       await _settle(tester);
-      expect(inPrimary.isCollapsed, isTrue, reason: 'reported: $reported');
-      expect(inSecondary.isCollapsed, isFalse, reason: 'reported: $reported');
+      expect(
+        inPrimary.mode,
+        GlassSplitViewMode.stacked,
+        reason: 'reported: $reported',
+      );
+      expect(
+        inSecondary.mode,
+        GlassSplitViewMode.beside,
+        reason: 'reported: $reported',
+      );
       await tester.pumpWidget(const SizedBox());
     }
   });

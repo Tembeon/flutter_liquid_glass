@@ -919,14 +919,14 @@ void main() {
     final split = controller.splitOf('one');
     GlassSplitView view() => tester.widget(find.byType(GlassSplitView));
     await _pump(tester, controller, const Size(700, 834), list: true);
-    expect(view().showsPrimaryByDefault, isFalse);
+    expect(view().mode, GlassSplitViewMode.secondaryOnly);
     expect(split.isShowing(GlassSplitViewColumn.primary), isFalse);
     split.show(GlassSplitViewColumn.primary);
     await _settle(tester);
     expect(split.isShowing(GlassSplitViewColumn.primary), isTrue);
 
     await _pump(tester, controller, _landscape, list: true);
-    expect(view().showsPrimaryByDefault, isTrue);
+    expect(view().mode, GlassSplitViewMode.beside);
     split
       ..primaryWidth = 300
       ..hide(GlassSplitViewColumn.primary);

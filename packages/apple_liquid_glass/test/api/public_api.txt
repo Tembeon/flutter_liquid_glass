@@ -4905,43 +4905,34 @@ class GlassSplitView extends StatefulWidget
     required Widget primary,
     required Widget secondary,
     GlassSplitViewController? controller,
-    double? preferredPrimaryWidth,
-    double? preferredPrimaryWidthFraction,
-    double minimumPrimaryWidth = ...,
-    double maximumPrimaryWidth = ...,
+    GlassSplitViewMode? mode,
+    GlassWidthRange primaryWidth = ...,
     double minimumSecondaryWidth = ...,
     bool resizable = ...,
     bool showsSidebarButton = ...,
-    bool showsPrimaryByDefault = ...,
     Color? primaryBackgroundColor,
     String Function(double)? semanticFormatterCallback,
-    bool? collapsed,
     GlassSplitViewColumn topColumnWhenCollapsed = ...,
     double leadingInset = ...,
     Map<ShortcutActivator, Intent> shortcuts = ...,
     Key? key,
   })
   static bool besideOf(BuildContext context)
-  final bool? collapsed
   static GlassSplitViewColumn? columnOf(BuildContext context)
   final GlassSplitViewController? controller
-  static const double defaultMaximumPrimaryWidth
   static const double defaultMinimumSecondaryWidth
-  static const double defaultPrimaryWidth
+  static const GlassWidthRange defaultPrimaryWidth
   static const double dividerWidth
   final double leadingInset
-  final double maximumPrimaryWidth
-  final double minimumPrimaryWidth
   final double minimumSecondaryWidth
-  final double? preferredPrimaryWidth
-  final double? preferredPrimaryWidthFraction
+  final GlassSplitViewMode? mode
   final Widget primary
   final Color? primaryBackgroundColor
+  final GlassWidthRange primaryWidth
   final bool resizable
   final Widget secondary
   final String Function(double)? semanticFormatterCallback
   final Map<ShortcutActivator, Intent> shortcuts
-  final bool showsPrimaryByDefault
   final bool showsSidebarButton
   static const GlassDynamicColor sidebarColor
   final GlassSplitViewColumn topColumnWhenCollapsed
@@ -4952,8 +4943,8 @@ enum GlassSplitViewColumn
 class GlassSplitViewController extends ChangeNotifier
   GlassSplitViewController({double? primaryWidth, bool? showsPrimary})
   void hide(GlassSplitViewColumn column)
-  bool get isCollapsed
   bool isShowing(GlassSplitViewColumn column)
+  GlassSplitViewMode? get mode
   double? get primaryWidth
   set primaryWidth(double? value)
   void resetPrimaryWidth()
@@ -4962,6 +4953,16 @@ class GlassSplitViewController extends ChangeNotifier
   set showsPrimary(bool? value)
   GlassSplitViewState get state
   set state(GlassSplitViewState value)
+enum GlassSplitViewMode
+  stacked,
+  secondaryOnly,
+  beside,
+  static GlassSplitViewMode automatic(
+    GlassEnvironment environment,
+    double width, {
+    GlassWidthRange primaryWidth = ...,
+    double minimumSecondaryWidth = ...,
+  })
 final class GlassSplitViewState
   factory GlassSplitViewState.fromJson(Map<String, Object?> json)
   const GlassSplitViewState({double? primaryWidth, bool? showsPrimary})
@@ -10547,6 +10548,7 @@ base mixin Sourced on Motion
   abstract void sourceMoved(double t, SourceGeometry? geometry)
 abstract final class SplitViewMotion
   SplitViewMotion()
+  static void jump(MotionValue<double> reveal, {required bool shown})
   static void resize(MotionValue<double> share)
   static void reveal(MotionValue<double> reveal, {required bool shown})
 final class Spring extends MotionAnimation
@@ -12297,6 +12299,7 @@ class GlassSliverRefreshControl (see package:apple_liquid_glass/apple_liquid_gla
 class GlassSplitView (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassSplitViewColumn (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSplitViewController (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassSplitViewMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSplitViewState (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassStepper (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassStepperPlatter (see package:apple_liquid_glass/apple_liquid_glass.dart)

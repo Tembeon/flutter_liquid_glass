@@ -770,8 +770,9 @@ class _MailState() extends State<_Mail> {
   Widget build(BuildContext context) => GlassSplitView(
     controller: _controller,
     resizable: widget.resizable,
-    preferredPrimaryWidthFraction: widget.half ? 0.5 : null,
-    minimumPrimaryWidth: 220,
+    primaryWidth: widget.half
+        ? const GlassWidthRange.fraction(0.5, minimum: 220, maximum: 400)
+        : const GlassWidthRange(minimum: 220, preferred: 320, maximum: 400),
     minimumSecondaryWidth: widget.half
         ? 220
         : GlassSplitView.defaultMinimumSecondaryWidth,

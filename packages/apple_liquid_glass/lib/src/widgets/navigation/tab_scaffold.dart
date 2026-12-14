@@ -797,15 +797,14 @@ class _GlassTabScaffoldState()
       live: live,
       child: GlassSplitView(
         controller: controller.splitOf(id),
-        collapsed: false,
+        mode: layout.list == GlassTabListMode.beside
+            ? GlassSplitViewMode.beside
+            : GlassSplitViewMode.secondaryOnly,
+        primaryWidth: layout.listWidth,
         leadingInset: inset,
         resizable: widget.resizable,
         shortcuts: const {},
         showsSidebarButton: tab.showsListButton,
-        showsPrimaryByDefault: _listByDefault(index, layout),
-        preferredPrimaryWidth: layout.listWidth.preferred,
-        minimumPrimaryWidth: layout.listWidth.minimum,
-        maximumPrimaryWidth: layout.listWidth.maximum,
         primary: primary,
         secondary: secondary,
       ),

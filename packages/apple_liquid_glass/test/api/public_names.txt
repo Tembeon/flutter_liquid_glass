@@ -362,6 +362,7 @@ GlassSplitProperties
 GlassSplitView
 GlassSplitViewColumn
 GlassSplitViewController
+GlassSplitViewMode
 GlassSplitViewState
 GlassStackHost
 GlassStackedPresence
