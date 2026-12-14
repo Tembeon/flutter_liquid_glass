@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -10,10 +11,16 @@ import 'package:flutter_test/flutter_test.dart';
 
 const double _row = 40;
 
-Widget _app(Widget child) => WidgetsApp(
+Widget _app(Widget child, {MotionHapticPlayer? haptics}) => WidgetsApp(
   color: const Color(0xFF000000),
   builder: (context, _) => Center(
-    child: SizedBox(width: 100, height: 200, child: child),
+    child: SizedBox(
+      width: 100,
+      height: 200,
+      child: haptics == null
+          ? child
+          : MotionHapticScope(player: haptics, child: child),
+    ),
   ),
 );
 
@@ -83,26 +90,6 @@ FixedExtentScrollController _controller(WidgetTester tester) =>
 
 int _shownRow(WidgetTester tester) => _controller(tester).selectedItem;
 
-List<String> _recordHaptics(WidgetTester tester) {
-  final haptics = <String>[];
-  tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-    SystemChannels.platform,
-    (call) async {
-      if (call.method == 'HapticFeedback.vibrate') {
-        haptics.add('${call.arguments}');
-      }
-      return null;
-    },
-  );
-  addTearDown(
-    () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      null,
-    ),
-  );
-  return haptics;
-}
-
 Future<void> _drag(WidgetTester tester, int rows) async {
   await tester.timedDragFrom(
     tester.getCenter(find.byType(RawGlassWheel)),
@@ -149,7 +136,7 @@ void main() {
 
   testWidgets('a value the app sets animates without reporting the rows it '
       'passes or clicking for them', (tester) async {
-    final haptics = _recordHaptics(tester);
+    final haptics = MotionHapticRecorder();
     final reports = <int>[];
     Widget wheel(int value) => _app(
       RawGlassWheel(
@@ -161,29 +148,35 @@ void main() {
         onChanged: reports.add,
         rowBuilder: (context, row) => Text('$row'),
       ),
+      haptics: haptics,
     );
     await tester.pumpWidget(wheel(0));
     await tester.pumpWidget(wheel(6));
     await tester.pumpAndSettle();
     expect(_shownRow(tester), 6);
     expect(reports, isEmpty);
-    expect(haptics, isEmpty);
+    expect(haptics.played, isEmpty);
     await tester.pumpWidget(wheel(5));
     await tester.pumpAndSettle();
     await _drag(tester, 1);
     expect(reports, [6]);
-    expect(haptics, ['HapticFeedbackType.selectionClick']);
+    expect(haptics.played, [MotionHaptic.selection]);
   });
 
   testWidgets('a drag hears each row it crosses with a haptic and reports '
       'the row it rests on once', (tester) async {
-    final haptics = _recordHaptics(tester);
+    final haptics = MotionHapticRecorder();
     final reports = <int>[];
     final rows = <(int, int)>[];
-    await tester.pumpWidget(_app(_Host(reports: reports, rows: rows)));
+    await tester.pumpWidget(
+      _app(
+        _Host(reports: reports, rows: rows),
+        haptics: haptics,
+      ),
+    );
     await _drag(tester, 3);
     expect(rows, [(1, 0), (2, 0), (3, 0)]);
-    expect(haptics, List.filled(3, 'HapticFeedbackType.selectionClick'));
+    expect(haptics.played, List.filled(3, MotionHaptic.selection));
     expect(reports, [3]);
     expect(_shownRow(tester), 3);
   });
@@ -423,7 +416,7 @@ void main() {
 
   testWidgets("an app's moves on the controller it passes are silent, and a "
       'rebuild returns the wheel to its value', (tester) async {
-    final haptics = _recordHaptics(tester);
+    final haptics = MotionHapticRecorder();
     final reports = <int>[];
     final rows = <(int, int)>[];
     final rebuilds = ValueNotifier(0);
@@ -439,6 +432,7 @@ void main() {
           scrollController: controller,
           rebuilds: rebuilds,
         ),
+        haptics: haptics,
       ),
     );
     await tester.pump();
@@ -457,7 +451,7 @@ void main() {
     expect(controller.selectedItem, 4);
     expect(reports, isEmpty);
     expect(rows, isEmpty);
-    expect(haptics, isEmpty);
+    expect(haptics.played, isEmpty);
     rebuilds.value++;
     await tester.pumpAndSettle();
     expect(controller.selectedItem, 2);

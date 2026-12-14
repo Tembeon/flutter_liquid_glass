@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'kinesis/fixtures/work_meter.dart';
 
 Widget _app(Widget child, {BorderRadius? corners}) => MediaQuery(
   data: MediaQueryData(
@@ -233,19 +234,15 @@ void main() {
     await tester.pumpWidget(_app(_page()));
     final indicator = _indicator(tester);
     final gesture = await _scroll(tester, 100);
-    final rebuilt = <Widget>[];
-    debugOnRebuildDirtyWidget = (element, builtOnce) {
-      if (builtOnce) rebuilt.add(element.widget);
-    };
-    addTearDown(() => debugOnRebuildDirtyWidget = null);
     final before = indicator.thumb!.top;
-    for (var i = 0; i < 5; i++) {
-      await gesture.moveBy(const Offset(0, -10));
-      await tester.pump(glassPumpStep);
-    }
-    debugOnRebuildDirtyWidget = null;
+    final meter = await WorkMeter.watch(() async {
+      for (var i = 0; i < 5; i++) {
+        await gesture.moveBy(const Offset(0, -10));
+        await tester.pump(glassPumpStep);
+      }
+    });
     expect(indicator.thumb!.top, greaterThan(before));
-    expect(rebuilt, isEmpty);
+    expect([for (final element in meter.rebuilt) element.widget], isEmpty);
     await gesture.up();
   });
 

@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -331,40 +330,27 @@ void main() {
     tester,
   ) async {
     await _phone(tester);
-    final played = <Object?>[];
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-      SystemChannels.platform,
-      (call) async {
-        if (call.method == 'HapticFeedback.vibrate') played.add(call.arguments);
-        return null;
-      },
-    );
-    addTearDown(
-      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-        SystemChannels.platform,
-        null,
-      ),
-    );
+    final haptics = MotionHapticRecorder();
     final done = Completer<void>();
     var refreshes = 0;
     await tester.pumpWidget(
       _app(() {
         refreshes++;
         return done.future;
-      }),
+      }, player: haptics),
     );
     final gesture = await _pull(tester, 120);
-    expect(played, isEmpty);
+    expect(haptics.played, isEmpty);
     await gesture.moveBy(const Offset(0, 580));
     for (var i = 0; i < 4; i++) {
       await gesture.moveBy(const Offset(0, 20));
       await tester.pump(glassPumpStep);
     }
-    expect(played, ['HapticFeedbackType.lightImpact']);
+    expect(haptics.played, [MotionHaptic.lightImpact]);
     await gesture.up();
     done.complete();
     await _settle(tester);
-    expect(played, ['HapticFeedbackType.lightImpact']);
+    expect(haptics.played, [MotionHaptic.lightImpact]);
     expect(
       refreshes,
       1,
