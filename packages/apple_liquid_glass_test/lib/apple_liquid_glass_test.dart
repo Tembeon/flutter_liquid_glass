@@ -1,8 +1,12 @@
 /// Test helpers for apps built with `apple_liquid_glass`.
 ///
+/// - `GlassTestApp`: the shell a test pumps a screen in, every route a
+///   `GlassPageRoute`, under a `GlassTestScope`.
 /// - `GlassTester`: actions a user takes on the package's widgets, each
 ///   ending in `GlassTester.settleMotion`, the wait for the motion of the
-///   binding's clock to rest, which pumps by `glassPumpStep`.
+///   binding's clock to rest, which pumps by `glassPumpStep`;
+///   `GlassTester.pumpMotionFrames` pumps a count of frames, for motion
+///   read mid-flight.
 /// - `GlassFinders` and `GlassSemanticsFinders`: finders for what the
 ///   widgets draw and read to assistive technology.
 /// - `MotionClockTester`: frames of a `ManualMotionClock` a tree moves on,
@@ -19,6 +23,9 @@
 ///   Dynamic Type sizes and accessibility traits iOS offers, one row each,
 ///   and `GlassAccessibilitySetting.wrap`, which applies one inside the
 ///   shell a test pumps.
+/// - `GlassTestWindow` and `GlassTestWindows`: the windows of an iPhone, an
+///   iPhone Duo and an iPad, safe areas included, which
+///   `GlassTestWindow.apply` lays the test's view out as.
 ///
 /// Add it to `dev_dependencies` beside `flutter_test`. The motion clock is
 /// the process's: reset it before each test, or values still moving and
@@ -28,15 +35,8 @@
 /// setUp(MotionClock.debugReset);
 ///
 /// testWidgets('the alarm turns on', (tester) async {
-///   await tester.pumpWidget(
-///     WidgetsApp(
-///       color: const Color(0xFF000000),
-///       pageRouteBuilder: <T>(settings, builder) =>
-///           GlassPageRoute<T>(builder: builder, settings: settings),
-///       builder: (context, page) => GlassTestScope(child: page!),
-///       home: const AlarmPage(),
-///     ),
-///   );
+///   GlassTestWindows.iPhone.apply(tester);
+///   await tester.pumpWidget(const GlassTestApp(home: AlarmPage()));
 ///   await tester.selectGlassTab('Alarms');
 ///   await tester.toggleGlassSwitch(find.byType(GlassSwitch));
 ///   await tester.pickGlassMenuItem(find.text('Repeat'), 'Weekdays');
@@ -54,6 +54,7 @@ export 'package:apple_liquid_glass/kinesis/testing.dart'
 
 export 'src/accessibility.dart'
     show GlassAccessibilitySetting, GlassAccessibilitySettings;
+export 'src/app.dart' show GlassTestApp;
 export 'src/finders.dart' show GlassFinders, GlassSemanticsFinders;
 export 'src/island_probe.dart'
     show
@@ -65,3 +66,4 @@ export 'src/keyboard.dart' show GlassKeyboardTester, GlassTestKeyboard;
 export 'src/motion_clock.dart' show MotionClockTester;
 export 'src/test_scope.dart' show GlassTestScope;
 export 'src/tester.dart' show GlassTester, glassPumpStep;
+export 'src/windows.dart' show GlassTestWindow, GlassTestWindows;

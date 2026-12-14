@@ -136,7 +136,7 @@ export 'src/widgets/controls/wheel_frame.dart'
     show GlassWheelFade, GlassWheelFrame;
 export 'src/widgets/navigation/arrangement.dart' show GlassArrangement;
 export 'src/widgets/navigation/bar.dart'
-    show GlassBackChevron, debugIsGlassBackButton, debugIsGlassBarItem;
+    show GlassBackChevron, debugIsGlassBarItem;
 export 'src/widgets/navigation/bar_entry.dart'
     show
         GlassBackButtonDisplayMode,

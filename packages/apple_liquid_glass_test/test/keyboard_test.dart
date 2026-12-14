@@ -54,4 +54,37 @@ void main() {
     expect(phase, GlassKeyboardPhase.hidden);
     expect(bottom(), 874 - 34);
   });
+
+  testWidgets('setGlassKeyboardInset sets the inset and takes it out of the '
+      'bottom padding, as the engine does', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    late MediaQueryData media;
+    await tester.pumpWidget(
+      MediaQuery.fromView(
+        view: tester.view,
+        child: Builder(
+          builder: (context) {
+            media = MediaQuery.of(context);
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    tester.setGlassKeyboardInset(20);
+    await tester.pump();
+    expect(media.viewInsets.bottom, 20);
+    expect(media.padding.bottom, 14);
+    expect(media.padding.top, 62);
+    expect(media.viewPadding.bottom, 34);
+
+    tester.setGlassKeyboardInset(336);
+    await tester.pump();
+    expect(media.viewInsets.bottom, 336);
+    expect(media.padding.bottom, 0);
+
+    tester.setGlassKeyboardInset(0);
+    await tester.pump();
+    expect(media.viewInsets.bottom, 0);
+    expect(media.padding.bottom, 34);
+  });
 }

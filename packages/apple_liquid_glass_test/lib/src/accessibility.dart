@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/src/app.dart';
 import 'package:apple_liquid_glass_test/src/test_scope.dart';
 import 'package:flutter/widgets.dart';
 
@@ -6,20 +7,17 @@ import 'package:flutter/widgets.dart';
 /// direction and the traits a [GlassTraitsOverride] sets, dark among them.
 ///
 /// [wrap] applies it inside whatever shell the test pumps, typically in
-/// `WidgetsApp.builder` under the app's [GlassScope] or [GlassTestScope],
-/// above the navigator, so what the screen presents takes it too. A test per
-/// setting keeps each setting's result its own:
+/// [GlassTestApp.builder] or `WidgetsApp.builder`, under the app's
+/// [GlassScope] or [GlassTestScope] and above the navigator, so what the
+/// screen presents takes it too. A test per setting keeps each setting's
+/// result its own:
 ///
 /// ```dart
 /// for (final setting in GlassAccessibilitySettings.all) {
 ///   testWidgets('checkout @ ${setting.name}', (tester) async {
 ///     await tester.pumpWidget(
-///       WidgetsApp(
-///         color: const Color(0xFF000000),
-///         pageRouteBuilder: <T>(settings, builder) =>
-///             GlassPageRoute<T>(builder: builder, settings: settings),
-///         builder: (context, page) =>
-///             GlassTestScope(child: setting.wrap(page!)),
+///       GlassTestApp(
+///         builder: (context, page) => setting.wrap(page!),
 ///         home: const CheckoutPage(),
 ///       ),
 ///     );

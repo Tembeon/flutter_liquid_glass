@@ -79,6 +79,25 @@ extension GlassTester on WidgetTester {
     return frames;
   }
 
+  /// Pumps [count] frames of [step] and returns, whether or not anything
+  /// still moves: how a test samples motion mid-flight, such as six frames
+  /// into a sheet's rise.
+  ///
+  /// To wait until the motion rests, use [settleMotion]. A tree on the
+  /// `ManualMotionClock` of a `MotionClockScope` moves only as
+  /// `MotionClockTester.runMotionClock` runs it. flutter_test's `pumpFrames`
+  /// is another thing: it attaches a widget as the root anew and pumps for a
+  /// duration.
+  Future<void> pumpMotionFrames(
+    int count, {
+    Duration step = glassPumpStep,
+  }) async {
+    assert(count >= 0, 'pumps a count of frames, $count is none');
+    for (var i = 0; i < count; i++) {
+      await pump(step);
+    }
+  }
+
   /// Taps the switch [glassSwitch] finds and waits for its knob to rest.
   Future<void> toggleGlassSwitch(Finder glassSwitch) async {
     await tap(glassSwitch);
@@ -165,11 +184,6 @@ extension GlassTester on WidgetTester {
   Future<void> toggleGlassSidebar([Finder? shell]) async {
     final semantics = ensureSemantics();
     try {
-      final strings = _strings();
-      final label = RegExp(
-        '^(${RegExp.escape(strings.showSidebarLabel)}|'
-        '${RegExp.escape(strings.hideSidebarLabel)})\$',
-      );
       final owner = shell == null
           ? null
           : element(
@@ -181,10 +195,9 @@ extension GlassTester on WidgetTester {
                   )
                   .first,
             );
-      final buttons = find
-          .bySemanticsLabel(label)
-          .evaluate()
-          .where((button) => owner == null || _shellOf(button) == owner);
+      final buttons = find.glassSidebarButton().evaluate().where(
+        (button) => owner == null || _shellOf(button) == owner,
+      );
       if (buttons.isEmpty) {
         throw FlutterError('No sidebar button shows on screen.');
       }
@@ -979,23 +992,20 @@ extension GlassTester on WidgetTester {
     await settleMotion();
   }
 
-  /// Taps the back button of the navigation bar on screen and waits for the
-  /// page under it to come to rest, as flutter_test's `pageBack` does with
+  /// Taps the back button of the navigation bar on screen, which
+  /// `find.backButton()` finds as it finds Flutter's, and waits for the page
+  /// under it to come to rest, as flutter_test's `pageBack` does with
   /// Flutter's back buttons.
   ///
-  /// It fails unless exactly one navigation bar shows a back button.
+  /// It fails unless exactly one back button shows.
   Future<void> popGlassPage() async {
-    final back = find.byWidgetPredicate(
-      debugIsGlassBackButton,
-      description: 'the back button of a navigation bar',
-    );
+    final back = find.backButton();
     final shown = back.evaluate().length;
     if (shown != 1) {
       throw FlutterError(
         shown == 0
             ? 'No navigation bar shows a back button.'
-            : '$shown navigation bars show a back button: popGlassPage taps '
-                  'one.',
+            : '$shown back buttons show: popGlassPage taps one.',
       );
     }
     await tapAt(getCenter(back));

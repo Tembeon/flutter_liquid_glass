@@ -17,22 +17,30 @@ Widget _scoped(Widget container) => Directionality(
   ),
 );
 
-Widget _app(Set<String> shown) => _scoped(
-  GlassContainer(
-    spacing: 12,
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _island('alone'),
-        const SizedBox(width: 40),
-        if (shown.contains('b')) _island('b', union: #pair),
-        if (shown.contains('c')) _island('c', union: #pair),
-        const SizedBox(width: 40),
-        if (shown.contains('gone')) _island('gone'),
-      ],
+Widget _app(Set<String> shown, {double scale = 1}) => _scoped(
+  Transform.scale(
+    scale: scale,
+    alignment: Alignment.topLeft,
+    child: GlassContainer(
+      spacing: 12,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _island('alone'),
+          const SizedBox(width: 40),
+          if (shown.contains('b')) _island('b', union: #pair),
+          if (shown.contains('c')) _island('c', union: #pair),
+          const SizedBox(width: 40),
+          if (shown.contains('gone')) _island('gone'),
+        ],
+      ),
     ),
   ),
 );
+
+Rect _unionOf(WidgetTester tester) => tester
+    .getRect(find.byKey(const ValueKey('b')))
+    .expandToInclude(tester.getRect(find.byKey(const ValueKey('c'))));
 
 void main() {
   setUp(MotionClock.debugReset);
@@ -81,12 +89,7 @@ void main() {
     );
     final union = rest.unions.single;
     expect(union.kind, GlassContainerBodyKind.union);
-    expect(
-      union.rect,
-      tester
-          .getRect(find.byKey(const ValueKey('b')))
-          .expandToInclude(tester.getRect(find.byKey(const ValueKey('c')))),
-    );
+    expect(union.rect, _unionOf(tester));
     expect(union.opacity, 1);
     expect(rest.shownByContainer, [union]);
 
@@ -126,5 +129,89 @@ void main() {
       find.byKey(const ValueKey('outer')),
     );
     expect(outer.islands.map((body) => body.id), ['own']);
+    expect(
+      () => outer.island(find.byKey(const ValueKey('inner'))),
+      throwsA(
+        isA<FlutterError>().having(
+          (error) => error.message,
+          'message',
+          contains("is not one of the probed container's"),
+        ),
+      ),
+    );
+    expect(
+      tester.probeGlassContainers().map(
+        (probe) => probe.islands.map((body) => body.id).single,
+      ),
+      ['own', 'inner'],
+    );
+  });
+
+  testWidgets('island fails on a finder of anything but the island', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app({'b', 'c'}));
+    await tester.settleMotion();
+    expect(
+      () => tester.probeGlassContainer().island(find.byType(Row)),
+      throwsA(
+        isA<FlutterError>().having(
+          (error) => error.message,
+          'message',
+          contains('needs a finder of the GlassIsland itself'),
+        ),
+      ),
+    );
+  });
+
+  testWidgets('probeGlassContainers fails where it finds no container', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_scoped(_island('alone')));
+    expect(
+      tester.probeGlassContainers,
+      throwsA(
+        isA<FlutterError>().having(
+          (error) => error.message,
+          'message',
+          startsWith('probeGlassContainers found no container'),
+        ),
+      ),
+    );
+  });
+
+  testWidgets('bodies are where they show under a scaling ancestor', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_app({'b', 'c'}, scale: 0.5));
+    await tester.settleMotion();
+    final probe = tester.probeGlassContainer();
+    expect(
+      probe.island(find.byKey(const ValueKey('alone')))!.rect,
+      const Rect.fromLTWH(0, 0, 22, 22),
+    );
+    expect(probe.unions.single.rect, _unionOf(tester));
+  });
+
+  test('a body shows at its scale about its center while its opacity is '
+      'above 0', () {
+    const rect = Rect.fromLTWH(10, 20, 100, 40);
+    const body = GlassContainerBody(
+      kind: GlassContainerBodyKind.island,
+      frame: GlassFrame(scaleX: 1.5, scaleY: 0.5),
+      rect: rect,
+    );
+    expect(
+      body.scaledRect,
+      Rect.fromCenter(center: rect.center, width: 150, height: 20),
+    );
+    expect(body.isShown, isTrue);
+    const faded = GlassContainerBody(
+      kind: GlassContainerBodyKind.leaving,
+      frame: GlassFrame(opacity: 0),
+      rect: rect,
+    );
+    expect(faded.isShown, isFalse);
+    expect(faded.scaledRect, rect);
   });
 }

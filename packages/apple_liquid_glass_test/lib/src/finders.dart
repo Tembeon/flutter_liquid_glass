@@ -64,6 +64,37 @@ extension GlassFinders on CommonFinders {
     skipOffstage: skipOffstage,
   );
 
+  /// Finds the button that shows or hides a sidebar: the tab sidebar's of a
+  /// `GlassTabScaffold` or a `GlassTabSidebar`, or the list column's of a
+  /// `GlassSplitView`.
+  ///
+  /// It finds the button by what a screen reader reads for it, Show Sidebar
+  /// or Hide Sidebar in the app's `GlassLocalizations`, so like
+  /// `find.bySemanticsLabel` it needs semantics on
+  /// (`tester.ensureSemantics()`) and finds a button only while it is in the
+  /// semantics tree. Where several shells show one, scope it:
+  /// `find.descendant(of: shell, matching: find.glassSidebarButton())`.
+  Finder glassSidebarButton({bool skipOffstage = true}) {
+    if (!SemanticsBinding.instance.semanticsEnabled) {
+      throw StateError(
+        'Semantics are not enabled: call tester.ensureSemantics() before '
+        'find.glassSidebarButton, and dispose its handle after.',
+      );
+    }
+    return byElementPredicate(
+      (element) {
+        if (element is! RenderObjectElement) return false;
+        final label = element.renderObject.debugSemantics?.label;
+        if (label == null || label.isEmpty) return false;
+        final strings = GlassLocalizations.of(element);
+        return label == strings.showSidebarLabel ||
+            label == strings.hideSidebarLabel;
+      },
+      description: 'the sidebar button',
+      skipOffstage: skipOffstage,
+    );
+  }
+
   /// Finds the list row of [row]: its id (its section's, else its own
   /// `GlassListRow.id`), or the text of its title (of its child for a row
   /// without one). An id equal to another row's title finds both rows.

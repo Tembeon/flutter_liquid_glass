@@ -230,6 +230,35 @@ void main() {
     expect(listRight(), greaterThan(0));
   });
 
+  testWidgets(
+    'find.glassSidebarButton needs semantics on',
+    semanticsEnabled: false,
+    (tester) async {
+      expect(find.glassSidebarButton, throwsStateError);
+    },
+  );
+
+  testWidgets('find.glassSidebarButton finds the sidebar button shown or '
+      'hidden', (tester) async {
+    _window(tester, const Size(1210, 834));
+    final controller = GlassSplitViewController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlassSplitView(
+          controller: controller,
+          primary: _page('List'),
+          secondary: _page('Detail'),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    expect(find.glassSidebarButton(), findsOneWidget);
+    controller.showsPrimary = false;
+    await tester.settleMotion();
+    expect(find.glassSidebarButton(), findsOneWidget);
+  });
+
   testWidgets('toggleGlassSidebar tells the tab sidebar from the list '
       "column of a tab's split view by the shell", (tester) async {
     _window(tester, const Size(1032, 1376), top: 32);
@@ -360,7 +389,9 @@ void main() {
     testWidgets('popGlassPage taps the back button and waits for the page '
         'to go', (tester) async {
       final navigator = await pushed(tester);
+      expect(find.backButton(), findsOneWidget);
       await tester.popGlassPage();
+      expect(find.backButton(), findsNothing);
       expect(navigator.currentState!.canPop(), isFalse);
       expect(find.text('Next page'), findsNothing);
       expect(find.text('Home page'), findsOneWidget);

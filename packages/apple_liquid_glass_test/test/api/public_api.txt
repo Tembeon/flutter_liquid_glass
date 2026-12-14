@@ -26,11 +26,13 @@ final class GlassContainerBody
   })
   final GlassFrame frame
   final Object? id
+  bool get isShown
   final GlassContainerBodyKind kind
   double get opacity
   final Rect rect
   double get scaleX
   double get scaleY
+  Rect get scaledRect
   double get swell
   overrides: ==, hashCode, toString
 enum GlassContainerBodyKind
@@ -46,9 +48,11 @@ final class GlassContainerProbe
   List<GlassContainerBody> get unions
 extension GlassContainerProbing on WidgetTester
   GlassContainerProbe probeGlassContainer([Finder? container])
+  List<GlassContainerProbe> probeGlassContainers([Finder? containers])
 extension GlassFinders on CommonFinders
   Finder glassBarItem(LocalKey key, {bool skipOffstage = ...})
   Finder glassListRow(Object row, {bool skipOffstage = ...})
+  Finder glassSidebarButton({bool skipOffstage = ...})
   Finder glassTab(Object tab, {bool skipOffstage = ...})
 extension GlassKeyboardTester on WidgetTester
   Future<void> dragGlassKeyboard(
@@ -64,8 +68,28 @@ extension GlassKeyboardTester on WidgetTester
     required double height,
     Duration duration = ...,
   })
+  void setGlassKeyboardInset(double height)
 extension GlassSemanticsFinders on CommonSemanticsFinders
   FinderBase<SemanticsNode> glassMenuItem(String title, {FlutterView? view})
+class GlassTestApp extends StatelessWidget
+  const GlassTestApp({
+    required Widget home,
+    GlobalKey<NavigatorState>? navigatorKey,
+    GlassThemeData theme = ...,
+    GlassTraitsOverrideData traits = ...,
+    GlassKeyboardReader? keyboardReader,
+    TextDirection textDirection = ...,
+    Widget Function(BuildContext, Widget?)? builder,
+    Key? key,
+  })
+  final Widget Function(BuildContext, Widget?)? builder
+  final Widget home
+  final GlassKeyboardReader? keyboardReader
+  final GlobalKey<NavigatorState>? navigatorKey
+  final TextDirection textDirection
+  final GlassThemeData theme
+  final GlassTraitsOverrideData traits
+  overrides: build
 final class GlassTestKeyboard extends ChangeNotifier implements GlassKeyboardReader
   GlassTestKeyboard({bool tracks = ...})
   void announce(GlassKeyboard keyboard)
@@ -85,6 +109,41 @@ class GlassTestScope extends GlassScope
     GlassKeyboardReader? keyboardReader,
     Key? key,
   })
+final class GlassTestWindow
+  const GlassTestWindow(
+    String name, {
+    required Size size,
+    EdgeInsets padding = ...,
+    Size? display,
+    double devicePixelRatio = ...,
+    List<DisplayFeature> displayFeatures = ...,
+  })
+  void apply(WidgetTester tester)
+  final double devicePixelRatio
+  final Size display
+  final List<DisplayFeature> displayFeatures
+  final String name
+  final EdgeInsets padding
+  final Size size
+  overrides: ==, hashCode, toString
+abstract final class GlassTestWindows
+  GlassTestWindows()
+  static const List<GlassTestWindow> all
+  static const GlassTestWindow duoCover
+  static const GlassTestWindow duoCoverClassic
+  static const GlassTestWindow duoCoverLandscapeCameraLeft
+  static const GlassTestWindow duoInner
+  static const GlassTestWindow duoInnerClassic
+  static const GlassTestWindow duoInnerHalfOpen
+  static const GlassTestWindow duoInnerPortrait
+  static const GlassTestWindow iPadFull
+  static const GlassTestWindow iPadPro11
+  static const GlassTestWindow iPadWindowCompactWidest
+  static const GlassTestWindow iPadWindowShortRegular
+  static const GlassTestWindow iPadWindowSmallest
+  static const GlassTestWindow iPhone
+  static const GlassTestWindow iPhoneLandscape
+  static const GlassTestWindow iPhoneProMaxLandscape
 extension GlassTester on WidgetTester
   Future<void> clearGlassField(Finder field)
   Future<void> closeGlassFullScreen()
@@ -125,6 +184,7 @@ extension GlassTester on WidgetTester
   })
   Future<void> popGlassPage()
   Future<void> pullGlassRefresh(Finder scrollView, {Duration timeout = ...})
+  Future<void> pumpMotionFrames(int count, {Duration step = ...})
   Future<TestGesture> raiseGlassLoupe(Finder field)
   Future<void> reorderGlassRow(Finder row, double by)
   Future<void> scrollGlassContent(Finder scrollView, double by)

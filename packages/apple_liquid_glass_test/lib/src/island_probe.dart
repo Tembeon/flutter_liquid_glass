@@ -57,6 +57,17 @@ final class const GlassContainerBody({
   /// The larger of [scaleX] and [scaleY].
   double get swell => scaleX > scaleY ? scaleX : scaleY;
 
+  /// Where the body shows: [rect] scaled by [scaleX] and [scaleY] about its
+  /// center.
+  Rect get scaledRect => Rect.fromCenter(
+    center: rect.center,
+    width: rect.width * scaleX,
+    height: rect.height * scaleY,
+  );
+
+  /// Whether the body shows at all: its [opacity] is above 0.
+  bool get isShown => opacity > 0;
+
   @override
   bool operator ==(Object other) =>
       other is GlassContainerBody &&
@@ -83,7 +94,9 @@ final class const GlassContainerBody({
 /// surfaces the container built.
 ///
 /// A probe is the container as it drew when it was made; make another after
-/// a pump.
+/// a pump. It reads the container's record of what it draws, not pixels: an
+/// ancestor's opacity, a clip or a widget that covers the glass is not in
+/// it.
 ///
 /// ```dart
 /// final probe = tester.probeGlassContainer();
@@ -98,7 +111,7 @@ final class const GlassContainerProbe._(
   /// Every body the container draws now: islands that draw their own glass,
   /// then unions, then islands leaving, whatever their opacity.
   final List<GlassContainerBody> bodies,
-  final Map<Element, GlassContainerBody> _ofIsland,
+  final Map<Element, GlassContainerBody?> _ofIsland,
 ) {
   /// The bodies of the islands that draw glass of their own.
   List<GlassContainerBody> get islands => _of(GlassContainerBodyKind.island);
@@ -114,13 +127,32 @@ final class const GlassContainerProbe._(
   /// islands' own bodies are in [islands].
   List<GlassContainerBody> get shownByContainer => [
     for (final body in bodies)
-      if (body.kind != GlassContainerBodyKind.island && body.opacity > 0) body,
+      if (body.kind != GlassContainerBodyKind.island && body.isShown) body,
   ];
 
   /// The body of the island [finder] finds, or null while it draws none: it
   /// belongs to a union, or has not drawn yet.
-  GlassContainerBody? island(Finder finder) =>
-      _ofIsland[_single(finder, 'GlassContainerProbe.island')];
+  ///
+  /// [finder] finds the [GlassIsland] itself, one of this container's; it
+  /// fails on anything else, such as a widget around an island.
+  GlassContainerBody? island(Finder finder) {
+    final element = _single(finder, 'GlassContainerProbe.island');
+    if (element.widget is! GlassIsland) {
+      throw FlutterError(
+        'GlassContainerProbe.island needs a finder of the GlassIsland itself, '
+        'but ${finder.toString(describeSelf: true)} found a '
+        '${element.widget.runtimeType}.',
+      );
+    }
+    if (!_ofIsland.containsKey(element)) {
+      throw FlutterError(
+        'GlassContainerProbe.island: the island '
+        '${finder.toString(describeSelf: true)} found is not one of the '
+        "probed container's.",
+      );
+    }
+    return _ofIsland[element];
+  }
 
   List<GlassContainerBody> _of(GlassContainerBodyKind kind) => [
     for (final body in bodies)
@@ -135,32 +167,47 @@ extension GlassContainerProbing on WidgetTester {
   ///
   /// Islands a union holds draw no body of their own, so they are not in
   /// [GlassContainerProbe.islands]: the union's is in
-  /// [GlassContainerProbe.unions]. Bodies are in global coordinates.
-  GlassContainerProbe probeGlassContainer([Finder? container]) {
-    final element = _single(
-      container ?? find.byType(GlassContainer),
-      'probeGlassContainer',
-    );
-    Finder at(Element e) => find.byElementPredicate((it) => it == e);
-    final box = getRect(at(element));
+  /// [GlassContainerProbe.unions]. Bodies are in global coordinates, through
+  /// every transform above them.
+  GlassContainerProbe probeGlassContainer([Finder? container]) => _probe(
+    _single(container ?? find.byType(GlassContainer), 'probeGlassContainer'),
+  );
+
+  /// What each container [containers] finds draws now, in the order it finds
+  /// them, or every [GlassContainer] there is: one [probeGlassContainer] a
+  /// container. It fails when it finds none.
+  List<GlassContainerProbe> probeGlassContainers([Finder? containers]) {
+    final finder = containers ?? find.byType(GlassContainer);
+    final found = finder.evaluate();
+    if (found.isEmpty) {
+      throw FlutterError(
+        'probeGlassContainers found no container: '
+        '${finder.toString(describeSelf: true)}.',
+      );
+    }
+    return [for (final element in found) _probe(element)];
+  }
+
+  GlassContainerProbe _probe(Element element) {
     final drawn = GlassContainer.debugDrawn(element);
     final islands = <GlassContainerBody>[];
-    final ofIsland = <Element, GlassContainerBody>{};
+    final ofIsland = <Element, GlassContainerBody?>{};
     final islandElements = find
         .descendant(
-          of: at(element),
+          of: find.byElementPredicate((it) => it == element),
           matching: find.byType(GlassIsland),
         )
         .evaluate();
     for (final island in islandElements) {
+      if (_containerOf(island) != element) continue;
       final frame = drawn.islands[island];
+      ofIsland[island] = null;
       if (frame == null) continue;
-      final own = getRect(at(island));
       final body = GlassContainerBody(
         kind: GlassContainerBodyKind.island,
         id: (island.widget as GlassIsland).id,
         frame: frame,
-        rect: frame.rect?.shift(own.topLeft) ?? own,
+        rect: _onScreen(island, frame.rect),
       );
       islands.add(body);
       ofIsland[island] = body;
@@ -169,7 +216,7 @@ extension GlassContainerProbing on WidgetTester {
         GlassContainerBody(
           kind: kind,
           frame: frame,
-          rect: frame.rect?.shift(box.topLeft) ?? box,
+          rect: _onScreen(element, frame.rect),
         );
     return GlassContainerProbe._([
       ...islands,
@@ -179,6 +226,27 @@ extension GlassContainerProbing on WidgetTester {
         drawnBy(GlassContainerBodyKind.leaving, frame),
     ], ofIsland);
   }
+}
+
+// The container whose island [island] is: the nearest one above it.
+Element? _containerOf(Element island) {
+  Element? container;
+  island.visitAncestorElements((ancestor) {
+    if (ancestor.widget is! GlassContainer) return true;
+    container = ancestor;
+    return false;
+  });
+  return container;
+}
+
+// [local] in the box of what [element] builds, or that box where it is
+// null, in global coordinates through every transform above it.
+Rect _onScreen(Element element, Rect? local) {
+  final box = element.findRenderObject()! as RenderBox;
+  return MatrixUtils.transformRect(
+    box.getTransformTo(null),
+    local ?? Offset.zero & box.size,
+  );
 }
 
 Element _single(Finder finder, String call) {

@@ -818,7 +818,11 @@ class const _BarItem({
       case _:
     }
     final item = button.item;
-    final glyph = ExcludeSemantics(child: _glyphOf(context, id, button));
+    final drawn = ExcludeSemantics(child: _glyphOf(context, id, button));
+    // Keyed as Flutter's back buttons are, so `find.backButton()` finds it.
+    final glyph = button.back == null
+        ? drawn
+        : KeyedSubtree(key: StandardComponentType.backButton.key, child: drawn);
     final zoom = item is GlassBarButton ? item.zoomSource : null;
     final content = zoom == null
         ? glyph

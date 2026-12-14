@@ -121,7 +121,7 @@ extension GlassKeyboardTester on WidgetTester {
           duration: duration,
         ),
       );
-    _setInset(height);
+    setGlassKeyboardInset(height);
     await settleMotion();
     keyboard.announce(
       GlassKeyboard(phase: GlassKeyboardPhase.shown, restHeight: height),
@@ -144,7 +144,7 @@ extension GlassKeyboardTester on WidgetTester {
         duration: duration,
       ),
     );
-    _setInset(0);
+    setGlassKeyboardInset(0);
     await settleMotion();
     keyboard.announce(GlassKeyboard.hidden);
     await settleMotion();
@@ -174,7 +174,19 @@ extension GlassKeyboardTester on WidgetTester {
     }
   }
 
-  void _setInset(double height) {
+  /// Sets the view's bottom inset to [height] points, as Flutter's engine
+  /// sets it frame by frame while the system keyboard moves, and takes the
+  /// inset out of the view's bottom padding, as the engine does: one frame
+  /// of the engine's keyboard curve.
+  ///
+  /// It is the only sign of the keyboard where nothing reads iOS's
+  /// notifications, as on Android, or where a scope's [GlassTestKeyboard]
+  /// does not track: while a tracking keyboard moves, the scope follows its
+  /// frames and the inset alone moves nothing. It announces nothing and
+  /// pumps nothing: pump to see it. It works under any window, as it reads
+  /// the view's view padding. The view's insets and padding reset at the
+  /// test's end.
+  void setGlassKeyboardInset(double height) {
     final inset = height * view.devicePixelRatio;
     final padding = view.padding;
     view
@@ -185,7 +197,14 @@ extension GlassKeyboardTester on WidgetTester {
         right: padding.right,
         bottom: math.max(0, view.viewPadding.bottom - inset),
       );
-    addTearDown(view.resetViewInsets);
-    addTearDown(view.resetPadding);
+    if (_insetResets[this] == null) {
+      _insetResets[this] = true;
+      addTearDown(view.resetViewInsets);
+      addTearDown(view.resetPadding);
+    }
   }
 }
+
+// Whether a test's tester has registered the resets of the keyboard inset,
+// which the frames of a keyboard's curve would otherwise add once each.
+final _insetResets = Expando<bool>();

@@ -7,8 +7,11 @@ GlassContainerProbing
 GlassFinders
 GlassKeyboardTester
 GlassSemanticsFinders
+GlassTestApp
 GlassTestKeyboard
 GlassTestScope
+GlassTestWindow
+GlassTestWindows
 GlassTester
 ManualMotionClock
 MotionClockTester
