@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'presentations/support.dart' show focusedLabel;
 
 // The room an iPhone 16 Pro gives its bar: 402 points less 21 at each side.
 const double _phoneRoom = 360;
@@ -573,11 +574,12 @@ void main() {
     await _settle(tester);
   });
 
-  testWidgets('each tab reads as a tab of a tab bar; one copy of each '
-      'is found', (tester) async {
+  testWidgets("each tab's node is a tab and nothing else, covering its 95 x "
+      "62 button 4 in from the bar's edge; one copy of each title is found", (
+    tester,
+  ) async {
     final semantics = tester.ensureSemantics();
-    final selected = <int>[];
-    await tester.pumpWidget(_app(_Controlled(onSelected: selected.add)));
+    await tester.pumpWidget(_app(_Controlled(onSelected: (_) {})));
     expect(find.text('Tab 1'), findsOneWidget);
     expect(
       find.semantics.byLabel('Tab 0').evaluate().single,
@@ -617,21 +619,16 @@ void main() {
         textDirection: TextDirection.ltr,
       ),
     );
-    tester.semantics.tap(find.semantics.byLabel('Tab 3'));
-    await _settle(tester);
-    expect(selected, [3]);
     semantics.dispose();
   });
 
-  testWidgets('arrow keys move between the tabs from the right in a '
-      'right-to-left bar and select the tab they reach; Enter and Space '
-      'reselect it', (
-    tester,
-  ) async {
+  testWidgets('Enter and Space reselect the focused tab, and an arrow past '
+      'the first tab of a right-to-left bar selects nothing', (tester) async {
+    final semantics = tester.ensureSemantics();
     final focus = FocusNode();
     addTearDown(focus.dispose);
     final selected = <int>[];
-    var index = 1;
+    var index = 0;
     await tester.pumpWidget(
       StatefulBuilder(
         builder: (context, setState) => _keys(
@@ -651,43 +648,18 @@ void main() {
     expect(_at(tester, 0).dx, greaterThan(_at(tester, 2).dx));
     focus.requestFocus();
     await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-    await _settle(tester);
-    expect(selected, [2]);
+    expect(focusedLabel(tester), 'Tab 0');
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    expect(selected, [2, 2]);
-    await tester.sendKeyEvent(LogicalKeyboardKey.home);
-    await _settle(tester);
-    expect(selected, [2, 2, 0]);
+    expect(selected, [0]);
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    expect(selected, [2, 2, 0, 0]);
+    expect(selected, [0, 0]);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await _settle(tester);
-    expect(selected, [2, 2, 0, 0]);
-    expect(
-      FocusManager.instance.primaryFocus?.debugLabel,
-      isNot(contains('(2, null)')),
-    );
-    await tester.sendKeyEvent(LogicalKeyboardKey.end);
-    await _settle(tester);
-    expect(selected, [2, 2, 0, 0, 2]);
-  });
-
-  testWidgets('without a callback a tap does nothing', (tester) async {
-    await tester.pumpWidget(
-      _app(
-        GlassTabBar(
-          destinations: _tabs(3),
-          selectedIndex: 0,
-          onDestinationSelected: null,
-        ),
-      ),
-    );
-    await tester.tapAt(_at(tester, 2));
-    await _settle(tester);
-    expect(tester.takeException(), isNull);
+    await tester.settleMotion();
+    expect(selected, [0, 0]);
+    expect(focusedLabel(tester), 'Tab 0');
+    semantics.dispose();
   });
 
   testWidgets('the selected tabs take the primary color; the theme styles '

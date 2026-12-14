@@ -680,6 +680,142 @@ void main() {
     expect(a.lerp(b, 0.5).glass!.isClear, isFalse);
   });
 
+  testWidgets('a toolbar style on the theme colors the items by state and '
+      'tints a prominent capsule', (tester) async {
+    await _phone(tester);
+    const style = GlassToolbarStyle(
+      itemStyle: GlassBarItemStyle(
+        foregroundColor: WidgetStateMapper({
+          WidgetState.disabled: Color(0xFFAA0000),
+          WidgetState.any: Color(0xFF00AA00),
+        }),
+        prominentColor: Color(0xFF0000AA),
+      ),
+    );
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(
+          size: Size(402, 874),
+          devicePixelRatio: 3,
+          padding: EdgeInsets.only(top: 62, bottom: 34),
+        ),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: GlassTestScope(
+            theme: const GlassThemeData(
+              styles: [style],
+            ),
+            child: GlassPageScaffold(
+              toolbar: GlassToolbar(
+                items: [
+                  GlassBarItem(label: const Text('Edit'), onPressed: () {}),
+                  const GlassBarSpacer.flexible(),
+                  const GlassBarItem(label: Text('Off')),
+                  const GlassBarSpacer.flexible(),
+                  GlassBarItem.prominent(
+                    label: const Text('Go'),
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    Color? color(String text) =>
+        DefaultTextStyle.of(tester.element(find.text(text))).style.color;
+    expect(color('Edit'), const Color(0xFF00AA00));
+    expect(color('Off'), const Color(0xFFAA0000));
+    final tints = [
+      for (final surface in tester.widgetList<GlassSurface>(
+        find.byType(GlassSurface),
+      ))
+        surface.frame?.value.tint,
+    ];
+    expect(tints, contains(const Color(0xFF0000AA)));
+  });
+
+  testWidgets('a disabled item dims its label far more than its icon, and a '
+      'disabled prominent capsule turns systemGray4 with the glyph of a '
+      'disabled icon; Increase Contrast dims them less', (tester) async {
+    await _phone(tester);
+    for (final (dark, contrast) in [
+      (false, false),
+      (true, false),
+      (false, true),
+      (true, true),
+    ]) {
+      final iconColor = switch ((dark, contrast)) {
+        (false, false) => const Color(0x55000000),
+        (true, false) => const Color(0x3CFFFFFF),
+        (false, true) => const Color(0x8A000000),
+        (true, true) => const Color(0x7FFFFFFF),
+      };
+      final labelColor = switch ((dark, contrast)) {
+        (false, false) => const Color(0x19000000),
+        (true, false) => const Color(0x12FFFFFF),
+        (false, true) => const Color(0x4D000000),
+        (true, true) => const Color(0x31FFFFFF),
+      };
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(
+            size: const Size(402, 874),
+            devicePixelRatio: 3,
+            padding: const EdgeInsets.only(top: 62, bottom: 34),
+            platformBrightness: dark ? Brightness.dark : Brightness.light,
+            highContrast: contrast,
+          ),
+          child: const Directionality(
+            textDirection: TextDirection.ltr,
+            child: GlassTestScope(
+              child: GlassPageScaffold(
+                toolbar: GlassToolbar(
+                  items: [
+                    GlassBarItem(icon: SizedBox(key: Key('icon'))),
+                    GlassBarSpacer.flexible(),
+                    GlassBarItem(label: Text('Off')),
+                    GlassBarSpacer.flexible(),
+                    GlassBarItem.prominent(label: Text('Go')),
+                  ],
+                ),
+                child: SizedBox.expand(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(
+        IconTheme.of(tester.element(find.byKey(const Key('icon')))).color,
+        isSameColorAs(iconColor),
+      );
+      Color? color(String text) =>
+          DefaultTextStyle.of(tester.element(find.text(text))).style.color;
+      expect(color('Off'), isSameColorAs(labelColor));
+      expect(color('Go'), isSameColorAs(iconColor));
+      final tints = [
+        for (final surface in tester.widgetList<GlassSurface>(
+          find.byType(GlassSurface),
+        ))
+          ?surface.frame?.value.tint?.toARGB32(),
+      ];
+      expect(
+        tints,
+        contains(switch ((dark, contrast)) {
+          (false, false) => 0xFFD1D1D6,
+          (true, false) => 0xFF3A3A3C,
+          (false, true) => 0xFFBCBCC0,
+          (true, true) => 0xFF444446,
+        }),
+      );
+      expect(tints, isNot(contains(0xFF0088FF)));
+    }
+  });
+
   group('a search field in the toolbar', () {
     Widget page(
       GlassSearchController controller, {
@@ -1911,141 +2047,5 @@ void main() {
         ),
       );
     });
-  });
-
-  testWidgets('a toolbar style on the theme colors the items by state and '
-      'tints a prominent capsule', (tester) async {
-    await _phone(tester);
-    const style = GlassToolbarStyle(
-      itemStyle: GlassBarItemStyle(
-        foregroundColor: WidgetStateMapper({
-          WidgetState.disabled: Color(0xFFAA0000),
-          WidgetState.any: Color(0xFF00AA00),
-        }),
-        prominentColor: Color(0xFF0000AA),
-      ),
-    );
-    await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(
-          size: Size(402, 874),
-          devicePixelRatio: 3,
-          padding: EdgeInsets.only(top: 62, bottom: 34),
-        ),
-        child: Directionality(
-          textDirection: TextDirection.ltr,
-          child: GlassTestScope(
-            theme: const GlassThemeData(
-              styles: [style],
-            ),
-            child: GlassPageScaffold(
-              toolbar: GlassToolbar(
-                items: [
-                  GlassBarItem(label: const Text('Edit'), onPressed: () {}),
-                  const GlassBarSpacer.flexible(),
-                  const GlassBarItem(label: Text('Off')),
-                  const GlassBarSpacer.flexible(),
-                  GlassBarItem.prominent(
-                    label: const Text('Go'),
-                    onPressed: () {},
-                  ),
-                ],
-              ),
-              child: const SizedBox.expand(),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pump();
-    Color? color(String text) =>
-        DefaultTextStyle.of(tester.element(find.text(text))).style.color;
-    expect(color('Edit'), const Color(0xFF00AA00));
-    expect(color('Off'), const Color(0xFFAA0000));
-    final tints = [
-      for (final surface in tester.widgetList<GlassSurface>(
-        find.byType(GlassSurface),
-      ))
-        surface.frame?.value.tint,
-    ];
-    expect(tints, contains(const Color(0xFF0000AA)));
-  });
-
-  testWidgets('a disabled item dims its label far more than its icon, and a '
-      'disabled prominent capsule turns systemGray4 with the glyph of a '
-      'disabled icon; Increase Contrast dims them less', (tester) async {
-    await _phone(tester);
-    for (final (dark, contrast) in [
-      (false, false),
-      (true, false),
-      (false, true),
-      (true, true),
-    ]) {
-      final iconColor = switch ((dark, contrast)) {
-        (false, false) => const Color(0x55000000),
-        (true, false) => const Color(0x3CFFFFFF),
-        (false, true) => const Color(0x8A000000),
-        (true, true) => const Color(0x7FFFFFFF),
-      };
-      final labelColor = switch ((dark, contrast)) {
-        (false, false) => const Color(0x19000000),
-        (true, false) => const Color(0x12FFFFFF),
-        (false, true) => const Color(0x4D000000),
-        (true, true) => const Color(0x31FFFFFF),
-      };
-      await tester.pumpWidget(
-        MediaQuery(
-          data: MediaQueryData(
-            size: const Size(402, 874),
-            devicePixelRatio: 3,
-            padding: const EdgeInsets.only(top: 62, bottom: 34),
-            platformBrightness: dark ? Brightness.dark : Brightness.light,
-            highContrast: contrast,
-          ),
-          child: const Directionality(
-            textDirection: TextDirection.ltr,
-            child: GlassTestScope(
-              child: GlassPageScaffold(
-                toolbar: GlassToolbar(
-                  items: [
-                    GlassBarItem(icon: SizedBox(key: Key('icon'))),
-                    GlassBarSpacer.flexible(),
-                    GlassBarItem(label: Text('Off')),
-                    GlassBarSpacer.flexible(),
-                    GlassBarItem.prominent(label: Text('Go')),
-                  ],
-                ),
-                child: SizedBox.expand(),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pump();
-      expect(
-        IconTheme.of(tester.element(find.byKey(const Key('icon')))).color,
-        isSameColorAs(iconColor),
-      );
-      Color? color(String text) =>
-          DefaultTextStyle.of(tester.element(find.text(text))).style.color;
-      expect(color('Off'), isSameColorAs(labelColor));
-      expect(color('Go'), isSameColorAs(iconColor));
-      final tints = [
-        for (final surface in tester.widgetList<GlassSurface>(
-          find.byType(GlassSurface),
-        ))
-          ?surface.frame?.value.tint?.toARGB32(),
-      ];
-      expect(
-        tints,
-        contains(switch ((dark, contrast)) {
-          (false, false) => 0xFFD1D1D6,
-          (true, false) => 0xFF3A3A3C,
-          (false, true) => 0xFFBCBCC0,
-          (true, true) => 0xFF444446,
-        }),
-      );
-      expect(tints, isNot(contains(0xFF0088FF)));
-    }
   });
 }

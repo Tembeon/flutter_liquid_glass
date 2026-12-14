@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/tab_bar.dart';
+
 // The tab sidebar passport: an 11 inch iPad Pro on iOS 27.2, its window's
 // safe area 32 at the top and 20 at the bottom.
 const _portrait = Size(1032, 1376);
@@ -162,7 +164,6 @@ Future<void> _settle(WidgetTester tester) async {
 Finder _private(String type) =>
     find.byWidgetPredicate((widget) => '${widget.runtimeType}' == type);
 
-Finder get _alone => _private('_SidebarButton');
 Finder get _sidebar => find.byType(GlassTabSidebar);
 Finder get _rows => find.byType(GlassTabSidebarRow);
 
@@ -228,7 +229,7 @@ void main() {
     await _pump(tester, controller, _portrait);
     expect(find.byType(GlassFloatingTabBar), findsOneWidget);
     expect(_sidebar, findsNothing);
-    expect(_alone, findsNothing);
+    expect(scaffoldSidebarButton, findsNothing);
     final bar = tester.getRect(find.byType(RawGlassSelector));
     expect(bar.height, 44);
     expect(bar.bottom, _portrait.height - 20);
@@ -271,7 +272,7 @@ void main() {
     await _settle(tester);
     expect(controller.sidebarShown, isTrue);
     expect(heard, 1);
-    expect(_alone, findsNothing);
+    expect(scaffoldSidebarButton, findsNothing);
     expect(
       tester.getRect(_sidebar),
       const Rect.fromLTWH(0, 0, 280, 1376),
@@ -290,7 +291,7 @@ void main() {
     await _settle(tester);
     expect(controller.sidebarShown, isFalse);
     expect(_sidebar, findsNothing);
-    expect(_alone, findsOneWidget);
+    expect(scaffoldSidebarButton, findsOneWidget);
     semantics.dispose();
   });
 
@@ -488,7 +489,7 @@ void main() {
       layout: _overInPortrait,
       sidebarTopBackground: background,
     );
-    await tester.tap(_alone);
+    await tester.tap(scaffoldSidebarButton);
     await _settle(tester);
     probe('over the content');
   });
@@ -510,7 +511,7 @@ void main() {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
     await _pump(tester, controller, _landscape);
-    expect(_alone, findsNothing);
+    expect(scaffoldSidebarButton, findsNothing);
     expect(find.semantics.byLabel('Hide Sidebar'), findsOneWidget);
     expect(tester.getRect(_sidebar), const Rect.fromLTWH(0, 0, 280, 834));
     expect(_padding['One']!.left, 280);
@@ -525,7 +526,7 @@ void main() {
     await _settle(tester);
     expect(controller.sidebarShown, isFalse);
     expect(_sidebar, findsNothing);
-    expect(_alone, findsOneWidget);
+    expect(scaffoldSidebarButton, findsOneWidget);
     expect(_padding['One']!.left, 0);
     expect(_padding['One']!.top, _top);
     semantics.dispose();
@@ -1034,7 +1035,7 @@ void main() {
     await tester.runMotionClock(clock, const Duration(seconds: 1));
     controller.sidebarShown = false;
     await tester.runMotionClock(clock, const Duration(seconds: 1));
-    expect(_glass(tester), tester.getRect(_alone));
+    expect(_glass(tester), tester.getRect(scaffoldSidebarButton));
     expect(clock.reads, isEmpty);
   });
 
@@ -1044,7 +1045,7 @@ void main() {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
     await _pump(tester, controller, _portrait, layout: _overInPortrait);
-    final bar = tester.getRect(_alone);
+    final bar = tester.getRect(scaffoldSidebarButton);
     expect(_glass(tester), bar);
     const sidebar = Rect.fromLTWH(0, 0, 280, 1376);
 
@@ -1056,7 +1057,11 @@ void main() {
     expect(now.width, isNot(bar.width));
     expect(now.top, bar.top, reason: 'down waits 0.105 s');
     expect(now.height, bar.height);
-    expect(_alone, findsOneWidget, reason: 'both stand while it moves');
+    expect(
+      scaffoldSidebarButton,
+      findsOneWidget,
+      reason: 'both stand while it moves',
+    );
     expect(_sidebar, findsOneWidget);
 
     await tester.pump(const Duration(milliseconds: 140));
@@ -1065,7 +1070,7 @@ void main() {
     expect(now.height, inExclusiveRange(bar.height, sidebar.height));
     await _settle(tester);
     expect(_glass(tester), sidebar);
-    expect(_alone, findsNothing);
+    expect(scaffoldSidebarButton, findsNothing);
 
     controller.sidebarShown = false;
     await tester.pump();
@@ -1087,7 +1092,7 @@ void main() {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
     await _pump(tester, controller, _portrait, layout: _overInPortrait);
-    final bar = tester.getRect(_alone);
+    final bar = tester.getRect(scaffoldSidebarButton);
     controller.sidebarShown = true;
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
@@ -1101,7 +1106,7 @@ void main() {
     expect(tallest, bar.height);
     expect(_glass(tester), bar);
     expect(_sidebar, findsNothing);
-    expect(_alone, findsOneWidget);
+    expect(scaffoldSidebarButton, findsOneWidget);
   });
 
   testWidgets("the search page keeps the bottom bar's field alone, and a "

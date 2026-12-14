@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/tab_bar.dart';
 
 class const _Placement() extends StatelessWidget {
   @override
@@ -116,36 +117,7 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
-Future<void> _dragUp(
-  WidgetTester tester,
-  double distance, {
-  Offset from = const Offset(201, 400),
-}) async {
-  final gesture = await tester.startGesture(from);
-  for (var i = 0; i < 20; i++) {
-    await gesture.moveBy(Offset(0, -distance / 20));
-    await tester.pump(glassPumpStep);
-  }
-  await tester.pump(const Duration(milliseconds: 200));
-  await gesture.up();
-  await _settle(tester);
-}
-
-// The bar's own glass, in screen coordinates.
-Rect _body(WidgetTester tester) {
-  final body = find
-      .descendant(
-        of: find.byType(RawGlassSelector),
-        matching: find.byType(GlassSurface),
-      )
-      .first;
-  final rect =
-      tester.widget<GlassSurface>(body).frame!.value.rect ??
-      Offset.zero & tester.getSize(body);
-  return rect.shift(tester.getTopLeft(body));
-}
-
-bool _expanded(WidgetTester tester) => _body(tester).width > 100;
+bool _expanded(WidgetTester tester) => tabBarBody(tester).width > 100;
 
 // Whether the bar's motion holds it minimized, set in the frame a scroll
 // decides it, before the morph moves anything.
@@ -205,7 +177,7 @@ void main() {
       _app(behavior: GlassTabBarMinimizeBehavior.automatic),
     );
     await tester.pump();
-    await _dragUp(tester, 300);
+    await dragContentUp(tester, 300);
     expect(_expanded(tester), isTrue);
   });
 
@@ -286,7 +258,7 @@ void main() {
 
     expect(badgeFromGlyph().dx, closeTo(24 - 5, 0.01));
     expect(badgeFromGlyph().dy, closeTo((4 + 2) - (24 - 12), 0.01));
-    await _dragUp(tester, 200);
+    await dragContentUp(tester, 200);
     expect(_expanded(tester), isFalse);
     expect(badgeFromGlyph().dx, closeTo(24 - 7, 0.01));
     expect(badgeFromGlyph().dy, closeTo(2 - (24 - 12), 0.01));
@@ -331,9 +303,9 @@ void main() {
     );
     await tester.pump();
     expect(_expanded(tester), isTrue);
-    await _dragUp(tester, 200);
+    await dragContentUp(tester, 200);
     expect(_expanded(tester), isFalse);
-    final circle = _body(tester);
+    final circle = tabBarBody(tester);
     expect(circle.left, closeTo(28, 0.5));
     expect(circle.bottom, closeTo(874 - 28, 0.5));
     expect(circle.width, closeTo(48, 0.5));
@@ -367,7 +339,7 @@ void main() {
       _app(behavior: GlassTabBarMinimizeBehavior.onScrollDown, rows: 16),
     );
     await tester.pump();
-    await _dragUp(tester, 200);
+    await dragContentUp(tester, 200);
     expect(_expanded(tester), isTrue);
   });
 
@@ -385,7 +357,7 @@ void main() {
       ),
     );
     await tester.pump();
-    await _dragUp(tester, 200);
+    await dragContentUp(tester, 200);
     expect(_expanded(tester), isFalse);
     controller.jumpTo(0);
     await _settle(tester);
@@ -403,7 +375,7 @@ void main() {
       await tester.pump(glassPumpStep);
     }
     expect(controller.offset, greaterThan(50));
-    expect(_body(tester).width, greaterThan(60));
+    expect(tabBarBody(tester).width, greaterThan(60));
     await _settle(tester);
     expect(_expanded(tester), isTrue);
     expect(controller.offset, 0);
@@ -424,7 +396,7 @@ void main() {
     controller.jumpTo(300);
     await _settle(tester);
     expect(_expanded(tester), isTrue);
-    await _dragUp(tester, -400);
+    await dragContentUp(tester, -400);
     expect(controller.offset, 0);
     expect(_expanded(tester), isFalse);
   });
@@ -459,7 +431,7 @@ void main() {
     expect(bottom, closeTo(874 - 21 - 62 - 8 - 48, 0.5));
     controller.jumpTo(0);
     await tester.pump();
-    await _dragUp(tester, 200);
+    await dragContentUp(tester, 200);
     expect(find.text('inline'), findsOneWidget);
     final inline = tester.getRect(find.byKey(const Key('accessory')));
     expect(inline.left, closeTo(21 + 7 + 48 + 14 + 16, 0.5));
@@ -485,14 +457,14 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(_body(tester), const Rect.fromLTWH(117, 338, 640, 44));
+    expect(tabBarBody(tester), const Rect.fromLTWH(117, 338, 640, 44));
     expect(
       tester.getRect(find.byKey(const Key('accessory'))),
       const Rect.fromLTWH(117 + 16, 282 + 8, 640 - 32, 48 - 16),
     );
-    await _dragUp(tester, 200, from: const Offset(437, 200));
+    await dragContentUp(tester, 200, from: const Offset(437, 200));
     expect(find.text('inline'), findsOneWidget);
-    expect(_body(tester), const Rect.fromLTWH(117, 338, 44, 44));
+    expect(tabBarBody(tester), const Rect.fromLTWH(117, 338, 44, 44));
     final inline = tester.getRect(find.byKey(const Key('accessory')));
     expect(inline.left, closeTo(117 + 44 + 14 + 16, 0.5));
     expect(inline.right, closeTo(757 - 16, 0.5));
@@ -513,11 +485,11 @@ void main() {
       ),
     );
     await tester.pump();
-    final expanded = _body(tester);
+    final expanded = tabBarBody(tester);
     expect(expanded.height, 44);
     expect(expanded.center.dx, 437);
-    await _dragUp(tester, 200, from: const Offset(437, 200));
-    expect(_body(tester), const Rect.fromLTWH(38, 338, 44, 44));
+    await dragContentUp(tester, 200, from: const Offset(437, 200));
+    expect(tabBarBody(tester), const Rect.fromLTWH(38, 338, 44, 44));
   });
 
   testWidgets('a fling counts where the content will stop: the bar '
@@ -565,7 +537,7 @@ void main() {
         ),
       );
       await tester.pump();
-      await _dragUp(tester, 300);
+      await dragContentUp(tester, 300);
       expect(_minimized(tester), isTrue);
       await tester.timedDragFrom(
         const Offset(201, 300),
@@ -609,7 +581,7 @@ void main() {
         ),
       );
       await tester.pump();
-      await _dragUp(tester, 300);
+      await dragContentUp(tester, 300);
       expect(_minimized(tester), isTrue);
       await tester.timedDragFrom(
         const Offset(201, 300),
@@ -645,7 +617,7 @@ void main() {
         ),
       );
       await tester.pump();
-      await _dragUp(tester, 200);
+      await dragContentUp(tester, 200);
       expect(_minimized(tester), isTrue);
       await tester.timedDragFrom(
         const Offset(201, 300),
@@ -679,7 +651,7 @@ void main() {
         ),
       );
       await tester.pump();
-      await _dragUp(tester, 200);
+      await dragContentUp(tester, 200);
       expect(_minimized(tester), isTrue);
       final start = controller.offset;
       await tester.timedDragFrom(
@@ -776,7 +748,7 @@ void main() {
           ),
         );
         await tester.pump();
-        await _dragUp(tester, 200);
+        await dragContentUp(tester, 200);
         expect(_minimized(tester), isTrue);
         await tester.timedDragFrom(
           const Offset(201, 600),
@@ -827,7 +799,7 @@ void main() {
         ),
       );
       await tester.pump();
-      await _dragUp(tester, 200);
+      await dragContentUp(tester, 200);
       expect(_minimized(tester), isTrue);
       final gesture = await tester.startGesture(const Offset(201, 300));
       // The list's drag starts at the touch, so this frame hears a drag
@@ -909,9 +881,9 @@ void main() {
     await _settle(tester);
     expect(tester.getRect(bar).width, closeTo(rest, 1e-6));
 
-    await _dragUp(tester, 200);
+    await dragContentUp(tester, 200);
     expect(_expanded(tester), isFalse);
-    await tester.tapAt(_body(tester).center);
+    await tester.tapAt(tabBarBody(tester).center);
     await _settle(tester);
     expect(_expanded(tester), isTrue);
   });
@@ -927,9 +899,9 @@ void main() {
     await tester.pump();
     tabs.selectedTab = 'Two';
     await _settle(tester);
-    await _dragUp(tester, 600);
+    await dragContentUp(tester, 600);
     expect(_expanded(tester), isFalse);
-    await tester.tapAt(_body(tester).center);
+    await tester.tapAt(tabBarBody(tester).center);
     await _settle(tester);
     expect(_expanded(tester), isTrue);
 
@@ -945,7 +917,7 @@ void main() {
     await gesture.up();
     await _settle(tester);
 
-    await _dragUp(tester, -30);
+    await dragContentUp(tester, -30);
     expect(_expanded(tester), isTrue, reason: 'a scroll toward the start');
   });
 
@@ -975,8 +947,8 @@ void main() {
         ),
       );
       await tester.pump();
-      await _dragUp(tester, 200);
-      return (_body(tester), tabs);
+      await dragContentUp(tester, 200);
+      return (tabBarBody(tester), tabs);
     }
 
     testWidgets('lifts it to 64 points, and however long it stays, the lift '
@@ -987,7 +959,7 @@ void main() {
       await _settle(tester);
       await tester.pump(const Duration(seconds: 2));
       await _settle(tester);
-      expect(_body(tester).width, closeTo(64, 0.5));
+      expect(tabBarBody(tester).width, closeTo(64, 0.5));
       await gesture.up();
       await _settle(tester);
       expect(_expanded(tester), isTrue);
@@ -1000,7 +972,7 @@ void main() {
       final (circle, _) = await minimized(tester, reduceMotion: true);
       final gesture = await tester.startGesture(circle.center);
       await _settle(tester);
-      expect(_body(tester).width, closeTo(circle.width, 0.5));
+      expect(tabBarBody(tester).width, closeTo(circle.width, 0.5));
       await gesture.up();
       await _settle(tester);
       expect(_expanded(tester), isTrue);
@@ -1027,14 +999,14 @@ void main() {
       await gesture.moveBy(const Offset(4, 0));
       await tester.pump(glassPumpStep);
       await tester.pump(glassPumpStep);
-      final early = _body(tester).width;
+      final early = tabBarBody(tester).width;
       expect(early, lessThan(200));
       for (var i = 0; i < 20; i++) {
         await gesture.moveBy(const Offset(7, 0));
         await tester.pump(glassPumpStep);
       }
       await _settle(tester);
-      expect(_body(tester).width, closeTo(274, 8));
+      expect(tabBarBody(tester).width, closeTo(274, 8));
       expect(selected, isEmpty);
       await gesture.up();
       await _settle(tester);
@@ -1051,8 +1023,8 @@ void main() {
         ),
       );
       await tester.pump();
-      await _dragUp(tester, 200);
-      final circle = _body(tester);
+      await dragContentUp(tester, 200);
+      final circle = tabBarBody(tester);
       expect(circle.right, closeTo(402 - 28, 0.5));
       expect(circle.width, closeTo(48, 0.5));
     });
@@ -1096,9 +1068,9 @@ void main() {
       );
       await tester.pump();
       final before = tester.state(find.byType(RawGlassSelector));
-      await _dragUp(tester, 200);
+      await dragContentUp(tester, 200);
       expect(tester.state(find.byType(RawGlassSelector)), same(before));
-      await tester.tapAt(_body(tester).center);
+      await tester.tapAt(tabBarBody(tester).center);
       await _settle(tester);
       expect(tester.state(find.byType(RawGlassSelector)), same(before));
     });
@@ -1114,7 +1086,7 @@ void main() {
         expect((now - last).distance, lessThan(30));
         last = now;
       }
-      final circle = _body(tester);
+      final circle = tabBarBody(tester);
       expect((last - circle.center).distance, lessThan(0.5));
     });
 
@@ -1172,9 +1144,9 @@ void main() {
           .frame!
           .value;
       expect(lens().opacity, 1);
-      await _dragUp(tester, 200);
+      await dragContentUp(tester, 200);
       expect(lens().opacity, 0);
-      await tester.tapAt(_body(tester).center);
+      await tester.tapAt(tabBarBody(tester).center);
       await _settle(tester);
       expect(lens().opacity, 1);
     });

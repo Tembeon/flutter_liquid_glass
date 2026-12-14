@@ -1,12 +1,15 @@
 import 'dart:convert';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/sidebar_glyph.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/tab_bar.dart';
 
 // The tab sidebar passport's iPad: beside the content in landscape, over it
 // in portrait.
@@ -157,10 +160,6 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
-Finder _private(String type) =>
-    find.byWidgetPredicate((widget) => '${widget.runtimeType}' == type);
-
-Finder get _alone => _private('_SidebarButton');
 Finder get _sidebar => find.byType(GlassTabSidebar);
 
 Finder get _divider => find.byWidgetPredicate(
@@ -303,7 +302,7 @@ void main() {
     await _move(tester, hand, -50);
     expect(controller.sidebarShown, isFalse, reason: 'past the rail: hidden');
     await _settle(tester);
-    expect(_alone, findsOneWidget);
+    expect(scaffoldSidebarButton, findsOneWidget);
     expect(_padding['One']!.left, 0);
 
     await _move(tester, hand, 50);
@@ -402,7 +401,7 @@ void main() {
     await tester.tapAt(const Offset(700, 700));
     await _settle(tester);
     expect(controller.sidebarShown, isFalse);
-    expect(_alone, findsOneWidget);
+    expect(scaffoldSidebarButton, findsOneWidget);
   });
 
   testWidgets('the arrow keys and a screen reader step the edge, fold at the '
@@ -563,11 +562,11 @@ void main() {
     addTearDown(controller.dispose);
     const desktop = GlassTabLayoutPolicy.desktop();
     await _pump(tester, controller, const Size(700, 834), layout: desktop);
-    expect(_alone, findsNothing);
+    expect(scaffoldSidebarButton, findsNothing);
     expect(_glass(tester).right, 280);
     final button = find.descendant(
       of: _sidebar,
-      matching: _private('GlassSidebarGlyph'),
+      matching: find.byType(GlassSidebarGlyph),
     );
     await tester.tap(button);
     await _settle(tester);
@@ -629,7 +628,7 @@ void main() {
     expect(_padding['One']!.left, 336);
 
     await tester.tap(
-      find.descendant(of: _sidebar, matching: _private('GlassSidebarGlyph')),
+      find.descendant(of: _sidebar, matching: find.byType(GlassSidebarGlyph)),
     );
     await _settle(tester);
     expect(_glass(tester), Rect.fromLTWH(8, 8, 72, _landscape.height - 16));
@@ -681,23 +680,27 @@ void main() {
     expect(_padding['One']!.left, 280);
     await tester.tapAt(const Offset(700, 400));
     expect(_touches['One'], 1, reason: 'the panel takes no touch');
-    final element = tester.element(find.byType(GlassTabScaffold));
-    final (bytes, width) = (await tester.runAsync<(ByteData, int)>(() async {
-      final image = await captureImage(element);
-      final bytes = (await image.toByteData())!;
-      final width = image.width;
-      image.dispose();
-      return (bytes, width);
-    }))!;
-    int pixel(int x, int y) => bytes.getUint32((y * width + x) * 4);
+    Future<int Function(int x, int y)> capture() async {
+      final element = tester.element(find.byType(GlassTabScaffold));
+      final (bytes, width) = (await tester.runAsync<(ByteData, int)>(() async {
+        final image = await captureImage(element);
+        final bytes = (await image.toByteData())!;
+        final width = image.width;
+        image.dispose();
+        return (bytes, width);
+      }))!;
+      return (int x, int y) => bytes.getUint32((y * width + x) * 4);
+    }
+
+    bool hairline(int rgba) => rgba >> 16 & 0xFF > 0x60 && rgba >> 24 < 0x20;
+    var pixel = await capture();
     expect(pixel(100, 600), 0x101010FF);
     expect(pixel(278, 600), 0x101010FF);
-    expect(pixel(279, 600) >> 16 & 0xFF, greaterThan(0x60));
-    expect(pixel(279, 600) >> 24 & 0xFF, lessThan(0x20));
+    expect(hairline(pixel(279, 600)), isTrue);
 
     controller.sidebarShown = false;
     await _settle(tester);
-    expect(_glass(tester), tester.getRect(_alone));
+    expect(_glass(tester), tester.getRect(scaffoldSidebarButton));
     expect(_glassFrame(tester).opacity, 1);
 
     await _pump(
@@ -711,7 +714,9 @@ void main() {
     await _settle(tester);
     expect(_glass(tester), Rect.fromLTWH(8, 8, 280, _portrait.height - 16));
     expect(_glassFrame(tester).opacity, 1);
-    expect(_private('_FlushPanel'), findsNothing);
+    pixel = await capture();
+    final edge = _glass(tester).right.floor() - 1;
+    expect(hairline(pixel(edge, 600)), isFalse, reason: 'no flush panel');
   });
 
   testWidgets('a sidebar that hides into its button leaves the button '
@@ -737,7 +742,7 @@ void main() {
     }
 
     await pump();
-    final button = _private('_SidebarButton');
+    final button = scaffoldSidebarButton;
     expect(tester.getRect(button), const Rect.fromLTWH(92, 32, 44, 44));
     expect(_glass(tester), tester.getRect(button));
     expect(
@@ -898,11 +903,11 @@ void main() {
       expect(_edge(tester), 340);
       controller.sidebarShown = false;
       await _settle(tester);
-      expect(_alone, findsOneWidget);
+      expect(scaffoldSidebarButton, findsOneWidget);
       await _pump(tester, controller, const Size(834, 1194), layout: layout);
       await _pump(tester, controller, _landscape, layout: layout);
       expect(
-        _alone,
+        scaffoldSidebarButton,
         remembers ? findsOneWidget : findsNothing,
         reason: 'remembers: $remembers',
       );
@@ -913,7 +918,7 @@ void main() {
   });
 
   testWidgets('an iPad window too narrow for both columns hides the list '
-      'until its button shows it, and the list keeps what the hand chose '
+      'until its split view shows it, and the list keeps what the hand chose '
       'across a change of layout', (tester) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
@@ -960,7 +965,7 @@ void main() {
       );
     addTearDown(next.dispose);
     await _pump(tester, next, _landscape, list: true, layout: desktop);
-    expect(_alone, findsOneWidget);
+    expect(scaffoldSidebarButton, findsOneWidget);
     expect(next.splitOf('one').primaryWidth, 300);
     next.sidebarShown = true;
     await _settle(tester);

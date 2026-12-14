@@ -806,19 +806,23 @@ void main() {
       ),
     );
     await _settle(tester);
+    final source = tester.getRect(find.byType(GlassZoomSource));
     GlassTabStack.of(tester.element(find.byType(GlassZoomSource))).push(
       GlassPage(source: link, child: _page('Zoomed')),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
-    expect(
-      tester.allRenderObjects.where(
-        (object) => object.runtimeType.toString() == '_RenderZoom',
-      ),
-      isNotEmpty,
+    final page = find.ancestor(
+      of: find.text('Zoomed bar'),
+      matching: find.byType(GlassPageScaffold),
     );
+    final mid = tester.getRect(page);
+    expect(mid.width, inExclusiveRange(source.width, _phone.width));
+    expect(mid.height, inExclusiveRange(source.height, _phone.height));
+    expect(mid.center.dx, moreOrLessEquals(source.center.dx, epsilon: 1));
     await _settle(tester);
     expect(find.text('Zoomed 0'), findsOneWidget);
+    expect(tester.getRect(page), Offset.zero & _phone);
   });
 
   group("an app's own pages", () {

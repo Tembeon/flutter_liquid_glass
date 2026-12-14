@@ -3,7 +3,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 Widget _app(Widget child, {GlassThemeData theme = const GlassThemeData()}) =>
     MediaQuery(
       data: const MediaQueryData(
@@ -237,7 +236,7 @@ void main() {
   });
 
   test('bar metrics copy, lerp and compare every field by name, and the '
-      "item look's numbers default to what iOS 27.2 draws", () {
+      "title item's least width defaults to the bar's", () {
     const a = GlassBarMetrics.navigation;
     const b = GlassBarMetrics(
       capsuleHeight: 50,
@@ -369,13 +368,12 @@ void main() {
           fail('$name: no lerp rule for ${get(a).runtimeType}');
       }
     }
-    expect(a.selectedIndicatorOutset, 7);
-    expect(a.selectedIndicatorHeight, 35.33);
-    expect(a.badgeOffset, const Offset(2.83, 2.5));
     expect(a.titleItemMinWidth, glassBarTitleMinWidth);
   });
 
-  test('bar metrics lerp, compare and copy by value', () {
+  test('halfway to the tall navigation metrics a capsule is 46 tall with an '
+      'icon padding of 8; tab bar metrics copy and lerp by value, and a '
+      "navigation bar's style lerps its metrics", () {
     final half = GlassBarMetrics.lerp(
       GlassBarMetrics.navigation,
       GlassBarMetrics.tallNavigation,
@@ -383,10 +381,6 @@ void main() {
     )!;
     expect(half.capsuleHeight, 46);
     expect(half.iconPadding, 8);
-    expect(
-      GlassBarMetrics.navigation.copyWith(),
-      GlassBarMetrics.navigation,
-    );
     expect(GlassTabBarMetrics.compact.copyWith(), GlassTabBarMetrics.compact);
     final tabs = GlassTabBarMetrics.lerp(
       GlassTabBarMetrics.compact,

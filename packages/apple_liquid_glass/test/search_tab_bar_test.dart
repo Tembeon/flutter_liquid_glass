@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/tab_bar.dart';
 
 class const _Shell(
   final GlassSearchController search, {
@@ -91,31 +92,6 @@ class const _Placement() extends StatelessWidget {
   @override
   Widget build(BuildContext context) =>
       Text(GlassTabBar.accessoryPlacementOf(context).name);
-}
-
-// The bar's own glass, in screen coordinates.
-Rect _body(WidgetTester tester) {
-  final body = find
-      .descendant(
-        of: find.byType(RawGlassSelector),
-        matching: find.byType(GlassSurface),
-      )
-      .first;
-  final rect =
-      tester.widget<GlassSurface>(body).frame!.value.rect ??
-      Offset.zero & tester.getSize(body);
-  return rect.shift(tester.getTopLeft(body));
-}
-
-Future<void> _dragUp(WidgetTester tester) async {
-  final gesture = await tester.startGesture(const Offset(201, 400));
-  for (var i = 0; i < 20; i++) {
-    await gesture.moveBy(const Offset(0, -10));
-    await tester.pump(glassPumpStep);
-  }
-  await tester.pump(const Duration(milliseconds: 200));
-  await gesture.up();
-  await _settle(tester);
 }
 
 Future<void> _phone(WidgetTester tester) async {
@@ -226,9 +202,9 @@ void main() {
     addTearDown(search.dispose);
     await tester.pumpWidget(_app(search, minimizes: true, accessory: true));
     await _settle(tester);
-    await _dragUp(tester);
+    await dragContentUp(tester, 200);
     const tab = Rect.fromLTWH(28, 798, 48, 48);
-    expect(_body(tester), tab);
+    expect(tabBarBody(tester), tab);
     expect(
       tester.getRect(find.bySemanticsLabel('Search')),
       const Rect.fromLTWH(326, 798, 48, 48),
@@ -242,7 +218,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Search'));
     for (var i = 0; i < 30; i++) {
       await tester.pump(glassPumpStep);
-      expect(_body(tester), tab, reason: 'frame $i');
+      expect(tabBarBody(tester), tab, reason: 'frame $i');
     }
     await _settle(tester);
     expect(search.isOpen, isTrue);
@@ -531,7 +507,7 @@ void main() {
     expect(search.isOpen, isTrue);
 
     const circleCenter = Offset(28 + 24, 874 - 28 - 24);
-    final restWidth = _body(tester).width;
+    final restWidth = tabBarBody(tester).width;
     expect(restWidth, closeTo(48, 0.5));
 
     final gesture = await tester.startGesture(circleCenter);
@@ -539,7 +515,7 @@ void main() {
       await tester.pump(glassPumpStep);
     }
     // Circle lifts under finger just like minimized-with-accessory.
-    expect(_body(tester).width, greaterThan(restWidth + 2));
+    expect(tabBarBody(tester).width, greaterThan(restWidth + 2));
 
     // Drag right past 4 pt hysteresis across to the second tab ("Library").
     await gesture.moveTo(const Offset(180, 874 - 28 - 24));

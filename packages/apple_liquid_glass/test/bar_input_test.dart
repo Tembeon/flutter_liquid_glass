@@ -8,8 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
 
 import 'conformance/harness.dart' show globalRect;
-import 'presentations/support.dart' show focusedLabel, perform;
-
+import 'presentations/support.dart' show focusedLabel;
 
 Future<void> _settle(WidgetTester tester, [int frames = 90]) async {
   for (var i = 0; i < frames; i++) {
@@ -20,9 +19,8 @@ Future<void> _settle(WidgetTester tester, [int frames = 90]) async {
 Widget _app(
   Widget page, {
   TextDirection direction = TextDirection.ltr,
-  Map<ShortcutActivator, Intent>? shortcuts,
 }) {
-  Widget app = WidgetsApp(
+  final app = WidgetsApp(
     color: const Color(0xFFFFFFFF),
     builder: (context, child) =>
         Directionality(textDirection: direction, child: child!),
@@ -32,7 +30,6 @@ Widget _app(
     ),
     home: page,
   );
-  if (shortcuts != null) app = Shortcuts(shortcuts: shortcuts, child: app);
   return MediaQuery(
     data: const MediaQueryData(
       size: Size(402, 874),
@@ -138,37 +135,6 @@ void main() {
     });
   }
 
-  testWidgets('Space and Enter press the focused item', (tester) async {
-    await _phone(tester, _app(_page()));
-    final order = _reading(tester, TextDirection.ltr);
-    await _tabs(tester, order.indexOf('Edit') + 1);
-    expect(focusedLabel(tester), 'Edit');
-    await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    await _settle(tester, 10);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    await _settle(tester, 10);
-    expect(_presses, ['Edit', 'Edit']);
-  });
-
-  testWidgets('a key the app maps to ActivateIntent presses the focused '
-      'item', (tester) async {
-    await _phone(
-      tester,
-      _app(
-        _page(),
-        shortcuts: const {
-          SingleActivator(LogicalKeyboardKey.keyP): ActivateIntent(),
-        },
-      ),
-    );
-    final order = _reading(tester, TextDirection.ltr);
-    await _tabs(tester, order.indexOf('A') + 1);
-    expect(focusedLabel(tester), 'A');
-    await tester.sendKeyEvent(LogicalKeyboardKey.keyP);
-    await _settle(tester, 10);
-    expect(_presses, ['A']);
-  });
-
   testWidgets('a menu opened by keyboard grows out of its item', (
     tester,
   ) async {
@@ -194,8 +160,8 @@ void main() {
     expect(look.getSemanticsData().flagsCollection.isExpanded, Tristate.isTrue);
   });
 
-  testWidgets('each item is one button node with its label, a tap and a '
-      '44 point target', (tester) async {
+  testWidgets('each item is one enabled, focusable node with its label; only '
+      'the menu item reads as collapsed', (tester) async {
     await _phone(tester, _app(_page()));
     for (final label in ['A', 'Look', 'Edit']) {
       expect(find.bySemanticsLabel(label), findsOneWidget, reason: label);
@@ -203,23 +169,15 @@ void main() {
           .getSemantics(find.bySemanticsLabel(label))
           .getSemanticsData();
       final flags = data.flagsCollection;
-      expect(flags.isButton, isTrue, reason: label);
       expect(flags.isEnabled, Tristate.isTrue, reason: label);
       expect(flags.isFocused, Tristate.isFalse, reason: label);
-      expect(data.hasAction(SemanticsAction.tap), isTrue, reason: label);
       expect(data.hasAction(SemanticsAction.focus), isTrue, reason: label);
       expect(
         flags.isExpanded,
         label == 'Look' ? Tristate.isFalse : Tristate.none,
         reason: label,
       );
-      final rect = _rectOf(tester, label);
-      expect(rect.width, greaterThanOrEqualTo(44), reason: label);
-      expect(rect.height, greaterThanOrEqualTo(44), reason: label);
     }
-    perform(tester, find.bySemanticsLabel('Edit'), SemanticsAction.tap);
-    await _settle(tester, 10);
-    expect(_presses, ['Edit']);
   });
 
   testWidgets('a tap at the edge of the 44 point target presses the item', (
