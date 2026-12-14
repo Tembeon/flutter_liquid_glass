@@ -49,7 +49,10 @@ final class const GlassTab({
   /// or null for a tab that is one stack at every width.
   ///
   /// It stands on a page with an empty navigation bar, which holds the split
-  /// view's sidebar button while the root's column is hidden.
+  /// view's sidebar button while the root's column is hidden. A tab with one
+  /// is a [GlassSplitView] at every width, its root the primary column and its
+  /// pages the secondary column's ([GlassSplitView.secondaryPages]), so a
+  /// page keeps its state as the tab stacks them and stands them side by side.
   final WidgetBuilder? detailPlaceholder,
 
   /// Whether the list column beside the pages has its button, the split view's

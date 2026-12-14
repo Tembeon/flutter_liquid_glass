@@ -394,16 +394,10 @@ class _GlassTabScaffoldState()
   final _focus = <String, _TabFocus>{};
   final _roots = <String, GlobalKey>{};
   final _stacks = <String, GlobalKey<NavigatorState>>{};
-  final _columns = <String, GlobalKey<NavigatorState>>{};
-  final _details = <String, GlobalKey<NavigatorState>>{};
-  // The state of each page above a tab's root, by the tab and the page's key,
-  // or its place for a keyless page of an app's own list, so that a page
-  // keeps its state as it moves between the stack and the detail column.
-  final _pageKeys = <(String, Object), GlobalKey>{};
-  // Where the page of each route stood while the route was on its stack,
-  // for a route on its way out, which keeps its page's state and stack until
-  // it is gone, whatever page a new route shows.
-  final _placed = Expando<({int depth, GlobalKey key})>();
+  // How deep the page of each route stood while the route was on its stack,
+  // for a route on its way out, which keeps its stack until it is gone,
+  // whatever page a new route shows.
+  final _placed = Expando<int>();
   // The keyed pages a navigator shows for a keyless page the controller
   // holds, one for each time the page stands in its stack, so that each page
   // pushed is a route of its own, as each push is.
@@ -475,9 +469,6 @@ class _GlassTabScaffoldState()
     _built.removeWhere((id) => !live.contains(id));
     forget(_roots);
     forget(_stacks);
-    forget(_columns);
-    forget(_details);
-    _pageKeys.removeWhere((key, _) => !live.contains(key.$1));
     final gone = [
       for (final id in _focus.keys.where((id) => !live.contains(id)).toList())
         _focus.remove(id)!,
@@ -599,8 +590,8 @@ class _GlassTabScaffoldState()
     ];
   }
 
-  // Gives [tab]'s state key and stack to the child of a page it shows, or
-  // showed while its route is on its way out; other pages pass as they are.
+  // Gives [tab]'s stack to the child of a page it shows, or showed while its
+  // route is on its way out; other pages pass as they are.
   Widget _wrapPage(
     BuildContext context,
     GlassTab tab,
@@ -611,23 +602,13 @@ class _GlassTabScaffoldState()
     final route = ModalRoute.of(context);
     if (route == null) return child;
     final at = route.isActive ? shown.indexOf(page) : -1;
-    final placed = at < 0
-        ? _placed[route]
-        : _placed[route] = (
-            depth: at + 1,
-            key: _pageKeys[(tab.id, page.key ?? at + 1)] ??= GlobalKey(
-              debugLabel: 'tab ${tab.id} page ${at + 1}',
-            ),
-          );
-    if (placed == null) return child;
-    return KeyedSubtree(
-      key: placed.key,
-      child: _GlassTabStackScope(
-        scaffold: this,
-        tab: tab.id,
-        depth: placed.depth,
-        child: child,
-      ),
+    final depth = at < 0 ? _placed[route] : _placed[route] = at + 1;
+    if (depth == null) return child;
+    return _GlassTabStackScope(
+      scaffold: this,
+      tab: tab.id,
+      depth: depth,
+      child: child,
     );
   }
 
@@ -697,7 +678,7 @@ class _GlassTabScaffoldState()
   ).$2;
 
   // Whether the tab at [index] stands its list beside its pages in
-  // [layout], as a split view, rather than as one stack.
+  // [layout] rather than in one stack.
   bool _split(int index, GlassTabLayout layout) =>
       layout.list != GlassSplitViewMode.stacked &&
       widget.tabs[index].detailPlaceholder != null;
@@ -740,10 +721,6 @@ class _GlassTabScaffoldState()
     final id = _ids[index];
     final controller = _controller;
     final entries = _navigatorPages(tab);
-    final keys = {
-      for (final (at, page) in entries.indexed) page.key ?? at + 1,
-    };
-    _pageKeys.removeWhere((key, _) => key.$1 == id && !keys.contains(key.$2));
     final root = GlassMovableSubtree(
       key: _keyOf(_roots, id, () => GlobalKey(debugLabel: 'tab $id')),
       child: _GlassTabStackScope(
@@ -769,7 +746,7 @@ class _GlassTabScaffoldState()
     );
 
     final placeholder = tab.detailPlaceholder;
-    if (placeholder == null || !_split(index, layout)) {
+    if (placeholder == null) {
       final stack = _keyOf(
         _stacks,
         id,
@@ -799,58 +776,27 @@ class _GlassTabScaffoldState()
         child: _Beside(inset: inset, child: child),
       );
     }
-    final column = _keyOf(
-      _columns,
-      id,
-      () => GlobalKey<NavigatorState>(debugLabel: 'tab $id column'),
-    );
-    final detail = _keyOf(
-      _details,
-      id,
-      () => GlobalKey<NavigatorState>(debugLabel: 'tab $id detail'),
-    );
-    final primary = GlassNestedPop(
-      navigator: column,
-      active: entries.isEmpty,
-      child: Navigator(
-        key: column,
-        restorationScopeId: 'tab:$id:list',
-        pages: [
-          GlassPage<void>(key: _rootKey, restorationId: 'root', child: root),
-        ],
-        onDidRemovePage: removed,
-      ),
-    );
-    final secondary = entries.isEmpty
-        ? GlassPageScaffold(
-            navigationBar: const GlassNavigationBar(),
-            child: Builder(builder: placeholder),
-          )
-        : GlassNestedPop(
-            navigator: detail,
-            child: wrapped(
-              Navigator(
-                key: detail,
-                restorationScopeId: 'tab:$id:detail',
-                pages: entries,
-                transitionDelegate: const _DetailTransitions(),
-                onDidRemovePage: removed,
-              ),
-            ),
-          );
     return _TabInset(
       settled: inset,
       live: live,
-      child: GlassSplitView(
-        controller: controller.splitOf(id),
-        mode: layout.list,
-        primaryWidth: layout.listWidth,
-        leadingInset: inset,
-        resizable: widget.resizable,
-        shortcuts: const {},
-        showsSidebarButton: tab.showsListButton,
-        primary: primary,
-        secondary: secondary,
+      child: wrapped(
+        GlassSplitView(
+          controller: controller.splitOf(id),
+          mode: layout.list,
+          primaryWidth: layout.listWidth,
+          leadingInset: inset,
+          resizable: widget.resizable,
+          shortcuts: const {},
+          showsSidebarButton: tab.showsListButton,
+          restorationScopeId: 'tab:$id',
+          primary: root,
+          secondary: GlassPageScaffold(
+            navigationBar: const GlassNavigationBar(),
+            child: Builder(builder: placeholder),
+          ),
+          secondaryPages: entries,
+          onDidRemoveSecondaryPage: removed,
+        ),
       ),
     );
   }
@@ -1165,58 +1111,6 @@ class _GlassTabScaffoldState()
         child: content,
       ),
     );
-  }
-}
-
-// The detail column swaps the page standing first in it in place, as
-// UIKit's split view replaces its secondary column; a page pushed on that
-// page slides in and goes back as in any stack.
-class const _DetailTransitions() extends TransitionDelegate<void> {
-  static const _slides = DefaultTransitionDelegate<void>();
-
-  @override
-  Iterable<RouteTransitionRecord> resolve({
-    required List<RouteTransitionRecord> newPageRouteHistory,
-    required Map<RouteTransitionRecord?, RouteTransitionRecord>
-    locationToExitingPageRoute,
-    required Map<RouteTransitionRecord?, List<RouteTransitionRecord>>
-    pageRouteToPagelessRoutes,
-  }) {
-    final swaps =
-        newPageRouteHistory.isEmpty ||
-        newPageRouteHistory.first.isWaitingForEnteringDecision;
-    if (!swaps) {
-      return _slides.resolve(
-        newPageRouteHistory: newPageRouteHistory,
-        locationToExitingPageRoute: locationToExitingPageRoute,
-        pageRouteToPagelessRoutes: pageRouteToPagelessRoutes,
-      );
-    }
-    final results = <RouteTransitionRecord>[];
-    void leave(RouteTransitionRecord? location) {
-      final exiting = locationToExitingPageRoute[location];
-      if (exiting == null) return;
-      if (exiting.isWaitingForExitingDecision) {
-        exiting.markForComplete(exiting.route.currentResult);
-        for (final pageless
-            in pageRouteToPagelessRoutes[exiting] ??
-                const <RouteTransitionRecord>[]) {
-          if (pageless.isWaitingForExitingDecision) {
-            pageless.markForComplete(pageless.route.currentResult);
-          }
-        }
-      }
-      results.add(exiting);
-      leave(exiting);
-    }
-
-    leave(null);
-    for (final page in newPageRouteHistory) {
-      if (page.isWaitingForEnteringDecision) page.markForAdd();
-      results.add(page);
-      leave(page);
-    }
-    return results;
   }
 }
 
