@@ -312,7 +312,14 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   Offset origin = Offset.zero;
 
   SourceGeometry? _source;
+  // The zoom's frame: out of the source toward where the sheet rests, or
+  // back into the source from where the sheet stood.
   late final MotionRect _zoom = own(MotionRect(Rect.zero));
+  // How far the zoom has come out from under the screen's dimming: the
+  // shade starts where a drag left it, which the frame does not.
+  late final MotionValue<double> _zoomDim = own(
+    MotionValue<double>(0, converter: MotionConverter.opacity),
+  );
   late final MotionValue<double> _look = own(
     MotionValue<double>(0, converter: MotionConverter.opacity),
   );
@@ -324,13 +331,18 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
 
   Rect get _sourceRect => _source!.rect.shift(-origin);
 
+  // Where the sheet stands as it slides.
+  Rect get _sheetRect => _slidRect(_layout!.size.height);
+
   bool get _zooms => _source != null && !traits.reduceMotion && isLaidOut;
 
   // Whether the zoom draws the sheet: on its way back into the source, and
-  // on its way out until it rests where the sheet rests.
-  bool get _zoomDraws =>
-      _zooming == _ZoomPhase.closing ||
-      (_zooming == _ZoomPhase.opening && !_zoom.restsAt(now));
+  // on its way out until it and its shade rest where the sheet rests.
+  bool get _zoomDraws => switch (_zooming) {
+    _ZoomPhase.none => false,
+    _ZoomPhase.opening => !_zoom.restsAt(now) || !_zoomDim.restsAt(now),
+    _ZoomPhase.closing => true,
+  };
 
   /// The zoom out of the source or back into it, while it draws the sheet:
   /// the container's frame, in the container's coordinates; how far it has
@@ -340,13 +352,16 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   ({Rect rect, double reach, Size source, double sourceRadius, double look})?
   get zoom {
     if (!_zoomDraws) return null;
-    final rect = _zoom.valueAt(now);
+    final t = now;
+    final source = _sourceRect;
+    final rect = _zoom.valueAt(t);
+    final reach = ZoomFrame.reach(rect, source.size, _zoomSheet.size);
     return (
       rect: rect,
-      reach: ZoomFrame.reach(rect, _sourceRect.size, _zoomSheet.size),
-      source: _sourceRect.size,
+      reach: reach.clamp(0.0, 1.0),
+      source: source.size,
       sourceRadius: _source!.borderRadius.topLeft.x,
-      look: _look.valueAt(now).clamp(0.0, 1.0),
+      look: _look.valueAt(t).clamp(0.0, 1.0),
     );
   }
 
@@ -357,12 +372,12 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   /// follows it there; one gone keeps its last place.
   @override
   void sourceMoved(double t, SourceGeometry? geometry) {
-    if (geometry == null) return;
+    if (geometry == null || geometry == _source) return;
     advance(t);
     _source = geometry;
-    if (_zooming != _ZoomPhase.closing) return;
-    final to = _sourceRect;
-    if (_zoom.target != to) _zoom.retarget(t, to, animation: _zoomAnimation);
+    if (_zooming == _ZoomPhase.closing) {
+      _zoom.retarget(t, _sourceRect, animation: _zoomAnimation);
+    }
   }
 
   void _zoomIn(double t) {
@@ -370,12 +385,12 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     _drift.snap(t, 0);
     if (_zooming == _ZoomPhase.none) {
       _zoom.snap(t, _sourceRect);
+      _zoomDim.snap(t, 0);
       _look.snap(t, 1);
     }
     _zooming = _ZoomPhase.opening;
-    _zoomSheet = _slidRect(_layout!.size.height);
-    _zoomAnimation = const RectAnimation.all(ZoomTuning.zoomIn);
-    _zoom.retarget(t, _zoomSheet, animation: _zoomAnimation);
+    _zoomTo(t, _sheetRect);
+    _zoomDim.retarget(t, 1, spring: ZoomTuning.zoomIn);
     _look.retarget(
       t,
       0,
@@ -384,12 +399,22 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     );
   }
 
+  // The zoom in heads to where the sheet rests, from where it is.
+  void _zoomTo(double t, Rect sheet) {
+    _zoomSheet = sheet;
+    _zoomAnimation = const RectAnimation.all(ZoomTuning.zoomIn);
+    _zoom.retarget(t, sheet, animation: _zoomAnimation);
+  }
+
   void _zoomOut(double t, double velocity) {
+    if (_zooming == _ZoomPhase.closing) return;
+    final shown = entry;
     if (!_zoomDraws) {
-      _zoomSheet = _slidRect(_layout!.size.height);
+      _zoomSheet = _sheetRect;
       _zoom.snap(t, _zoomSheet);
       _look.snap(t, 0);
     }
+    _zoomDim.snap(t, shown);
     _zooming = _ZoomPhase.closing;
     _zoomAnimation = velocity == 0
         ? const RectAnimation.all(ZoomTuning.zoomOut)
@@ -402,6 +427,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
       _zoom.setVelocity(t, RectVelocity(center: Offset(0, velocity)));
     }
     _zoom.retarget(t, _sourceRect, animation: _zoomAnimation);
+    _zoomDim.retarget(t, 0, spring: ZoomTuning.zoomOut);
     _look.retarget(t, 1, spring: ZoomTuning.crossfade);
   }
 
@@ -522,7 +548,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   /// hidden or not laid out yet, 1 there.
   double get entry {
     if (!isLaidOut) return 0;
-    if (zoom case final zoom?) return zoom.reach;
+    if (_zoomDraws) return _zoomDim.valueAt(now).clamp(0.0, 1.0);
     final hidden = hiddenOffset;
     return hidden <= 0
         ? 1.0
@@ -982,6 +1008,9 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     Spring? spring,
     bool atOnce = false,
   }) {
+    // While the zoom opens it draws the sheet, which stands at its new
+    // detent at once, and the zoom heads there from where it is.
+    final opening = _zooming == _ZoomPhase.opening && _zoomDraws;
     final h = _height.valueAt(t);
     final d = _dockFor(h);
     final radius = _bottomRadiusAt(t);
@@ -1004,11 +1033,12 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
       _floating = h;
     }
     if (velocity != null) _height.setPresentation(t, h, velocity: velocity);
-    if (atOnce) {
+    if (atOnce || opening) {
       _height.snap(t, _heights[index]);
     } else {
       _height.retarget(t, _heights[index], spring: spring);
     }
+    if (opening) _zoomTo(t, _sheetRect);
     if (changed) _events.add(SheetDetentChanged(index, byUser: byUser));
   }
 

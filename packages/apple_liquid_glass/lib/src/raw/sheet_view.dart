@@ -72,20 +72,16 @@ class _SheetViewState()
   // The sheet's container, whose place on the screen a source the sheet
   // zooms out of is placed against.
   final _container = GlobalKey();
-  // The source's look while the sheet zooms: its size, how much the sheet's
-  // width scales it and how opaque it is.
+  // The source's look while the sheet zooms, stretched over the container:
+  // its size and how opaque it is, and the container in the sheet's
+  // coordinates.
   late final MotionSelection<_LookPose?> _look = widget.sheet.motion.select((
     m,
   ) {
     final zoom = m.zoom;
-    if (zoom == null) return null;
-    final source = zoom.source;
-    final width = m.lastLayout?.size.width ?? 0;
-    return (
-      size: source,
-      scale: source.width <= 0 ? 1.0 : width / source.width,
-      opacity: zoom.look,
-    );
+    final zoomed = _zoomed(m, Radius.zero, Radius.zero);
+    if (zoom == null || zoomed == null) return null;
+    return (size: zoom.source, over: zoomed.body.size, opacity: zoom.look);
   });
   // What is shown from inside the sheet stands on.
   late final _SheetStack _stack = _SheetStack(this);
@@ -131,21 +127,26 @@ class _SheetViewState()
       });
 
   // A sheet zooming out of its source or back into it, in its own
-  // coordinates: laid out at its size, it is drawn scaled by the
-  // container's width from the container's top, its body the container and
-  // its corners on their way from the source's to its own.
-  ({Rect body, Radius top, Radius bottom})? _zoomed(
+  // coordinates: laid out at its size, it is drawn scaled to cover the
+  // container from its top leading corner, so the container never shows
+  // past the sheet; its body is the container, and its corners are on
+  // their way from the source's to its own.
+  ({double scale, Rect body, Radius top, Radius bottom})? _zoomed(
     SheetMotion motion,
     Radius top,
     Radius bottom,
   ) {
     final zoom = motion.zoom;
     final width = motion.lastLayout?.size.width ?? 0;
-    if (zoom == null || width <= 0 || zoom.rect.width <= 0) return null;
-    final scale = zoom.rect.width / width;
+    final height = motion.height;
+    if (zoom == null || width <= 0 || height <= 0) return null;
+    final rect = zoom.rect;
+    final scale = math.max(rect.width / width, rect.height / height);
+    if (scale <= 0) return null;
     final from = Radius.circular(zoom.sourceRadius / scale);
     return (
-      body: Rect.fromLTWH(0, 0, width, zoom.rect.height / scale),
+      scale: scale,
+      body: Rect.fromLTWH(0, 0, rect.width / scale, rect.height / scale),
       top: Radius.lerp(from, top, zoom.reach)!,
       bottom: Radius.lerp(from, bottom, zoom.reach)!,
     );
@@ -642,7 +643,8 @@ class _SheetViewState()
       top = zoomed.top;
       bottom = zoomed.bottom;
     }
-    final k = size.width <= 0 ? 1.0 : drawn.width / size.width;
+    final k =
+        zoomed?.scale ?? (size.width <= 0 ? 1.0 : drawn.width / size.width);
     final ky = zoomed == null && motion.stretch != 1 && h > 0
         ? drawn.height / h
         : k;

@@ -362,12 +362,12 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// With a [source], shown by a [GlassZoomSource], the sheet zooms out of
 /// it as UIKit's sheet with the zoom transition does
 /// (`preferredTransition = .zoom`): its container grows from the source's
-/// frame to the sheet's at its detent, its content drawn as wide as the
-/// container from its top, its corners turning from the source's to the
-/// sheet's, and the source's look crossfades into it; dismissed, it zooms
-/// back into the source wherever the source has moved, the source hidden
-/// meanwhile. Under Reduce Motion it slides in and out, the source in
-/// place.
+/// frame to the sheet's at its detent, its content drawn at its size scaled
+/// to fit the container from its top leading corner, its corners turning
+/// from the source's to the sheet's, and the source's look, stretched over
+/// the container, crossfades into it; dismissed, it zooms back into the
+/// source wherever the source has moved, the source hidden meanwhile. Under
+/// Reduce Motion it slides in and out, the source in place.
 ///
 /// Fidelity. From UIKit's code, checked on an iPhone 16 Pro: the spring between
 /// detents and the release (sheets passport, "Motion" and "Release"). Measured:
@@ -396,7 +396,10 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// and keeps the phone's law for its swell and stretch under a finger, a
 /// keyboard and a sheet stacked on it. From UIKit's code, not checked on a
 /// device: the zoom's springs; NEAR, fitted to device films: its crossfade
-/// (sheets passport, "Spec - zoom from a source"). Not ported: UIKit's form
+/// (sheets passport, "Spec - zoom from a source"). NEAR, not measured: a
+/// container taller for its width than the sheet, as a short detent's out
+/// of a tall source, is covered by the sheet scaled to its height and cut
+/// at the sheet's trailing side. Not ported: UIKit's form
 /// sheet cuts itself to its detents; a zoom a finger scrubs.
 ///
 /// See also:

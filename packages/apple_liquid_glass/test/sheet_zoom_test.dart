@@ -60,16 +60,29 @@ Future<void> _frames(WidgetTester tester, int count) async {
   }
 }
 
-void _show(BuildContext context, MotionSource? link) => showGlassSheet<void>(
+void _show(
+  BuildContext context,
+  MotionSource? link, {
+  List<GlassSheetDetent> detents = const [
+    GlassSheetDetent.medium,
+    GlassSheetDetent.large,
+  ],
+  double? fitted,
+}) => showGlassSheet<void>(
   context,
   source: link,
-  detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
-  builder: (context) => const ColoredBox(
+  detents: detents,
+  builder: (context) => ColoredBox(
     key: _sheet,
-    color: Color(0xFFFFFFFF),
-    child: SizedBox.expand(),
+    color: const Color(0xFFFFFFFF),
+    child: fitted == null
+        ? const SizedBox.expand()
+        : SizedBox(width: double.infinity, height: fitted),
   ),
 );
+
+SheetMotion _motion(WidgetTester tester) =>
+    tester.widget<RawGlassSheet>(find.byType(RawGlassSheet)).motion;
 
 // The sheet's content and the source's look drawn over it.
 Rect _drawn(WidgetTester tester) => tester.getRect(find.byKey(_sheet));
@@ -167,10 +180,13 @@ void _cases() {
     }
     final dragged = _drawn(tester);
     expect(dragged.top, greaterThan(resting.top + 100));
+    final shade = _motion(tester).dimming;
+    expect(shade, lessThan(0.9));
     await gesture.up();
     await tester.pump(const Duration(milliseconds: 16));
     final released = _drawn(tester);
     expect((released.top - dragged.top).abs(), lessThan(40));
+    expect(_motion(tester).dimming, lessThanOrEqualTo(shade + 0.02));
     await _frames(tester, 5);
     final shrinking = _drawn(tester);
     expect(shrinking.width, lessThan(dragged.width - 20));
@@ -203,5 +219,117 @@ void _cases() {
     expect(_drawn(tester).width, resting.width);
     await _frames(tester, 90);
     expect(find.byKey(_sheet), findsNothing);
+  });
+
+  testWidgets('a source taller than a short detent leaves no container '
+      'past the sheet: the sheet covers it and the look stretches over it', (
+    tester,
+  ) async {
+    _phone(tester);
+    final link = MotionSource();
+    await tester.pumpWidget(
+      _app(
+        link,
+        (c) => _show(c, link, detents: const [GlassSheetDetent.height(80)]),
+      ),
+    );
+    await tester.tap(find.byKey(_card));
+    await tester.pump();
+    final first = _drawn(tester);
+    expect(first.left, moreOrLessEquals(_cardRect.left, epsilon: 0.5));
+    expect(first.top, moreOrLessEquals(_cardRect.top, epsilon: 0.5));
+    expect(first.right, greaterThanOrEqualTo(_cardRect.right - 0.5));
+    expect(first.bottom, greaterThanOrEqualTo(_cardRect.bottom - 0.5));
+    expect(
+      tester.getRect(_look),
+      rectMoreOrLessEquals(_cardRect, epsilon: 0.5),
+    );
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      final rect = _drawn(tester);
+      final look = tester.getRect(_look);
+      expect(look.width, lessThanOrEqualTo(rect.width + 0.5));
+      expect(look.height, lessThanOrEqualTo(rect.height + 0.5));
+    }
+  });
+
+  testWidgets('a fitted detent whose height arrives a frame late lands '
+      'without a step', (tester) async {
+    _phone(tester);
+    final link = MotionSource();
+    await tester.pumpWidget(
+      _app(
+        link,
+        (c) => _show(
+          c,
+          link,
+          detents: const [GlassSheetDetent.fitted],
+          fitted: 300,
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(_card));
+    await tester.pump();
+    var last = _drawn(tester);
+    for (var i = 0; i < 90; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      final rect = _drawn(tester);
+      if (i >= 20) {
+        expect((rect.top - last.top).abs(), lessThan(1.5), reason: 'frame $i');
+        expect(
+          (rect.height - last.height).abs(),
+          lessThan(1.5),
+          reason: 'frame $i',
+        );
+      }
+      last = rect;
+    }
+    expect(last.height * 402 / last.width, moreOrLessEquals(300, epsilon: 1));
+  });
+
+  testWidgets("a sheet that stands clear of an iPad's edges grows out of "
+      'the source where the source is', (tester) async {
+    tester.view.physicalSize = const Size(1032, 1376) * 2;
+    tester.view.devicePixelRatio = 2;
+    tester.view.padding = const FakeViewPadding(top: 24 * 2, bottom: 20 * 2);
+    tester.view.viewPadding = const FakeViewPadding(
+      top: 24 * 2,
+      bottom: 20 * 2,
+    );
+    addTearDown(tester.view.reset);
+    final link = MotionSource();
+    await tester.pumpWidget(_app(link, (c) => _show(c, link)));
+    await tester.tap(find.byKey(_card));
+    await tester.pump();
+    final first = _drawn(tester);
+    expect(first.left, moreOrLessEquals(_cardRect.left, epsilon: 0.5));
+    expect(first.top, moreOrLessEquals(_cardRect.top, epsilon: 0.5));
+    expect(first.width, moreOrLessEquals(_cardRect.width, epsilon: 0.5));
+    await _frames(tester, 90);
+    final resting = _drawn(tester);
+    expect(resting.left, greaterThan(40));
+    expect(resting.width, lessThan(1000));
+  });
+
+  testWidgets('a sheet at the large detent alone grows out of its source '
+      'to the large detent', (tester) async {
+    _phone(tester);
+    final link = MotionSource();
+    await tester.pumpWidget(
+      _app(
+        link,
+        (c) => _show(c, link, detents: const [GlassSheetDetent.large]),
+      ),
+    );
+    await tester.tap(find.byKey(_card));
+    await tester.pump();
+    final first = _drawn(tester);
+    expect(first.left, moreOrLessEquals(_cardRect.left, epsilon: 0.5));
+    expect(first.top, moreOrLessEquals(_cardRect.top, epsilon: 0.5));
+    await _frames(tester, 90);
+    final resting = _drawn(tester);
+    expect(resting.width, moreOrLessEquals(402, epsilon: 0.5));
+    expect(resting.top, lessThan(80));
+    expect(tester.binding.hasScheduledFrame, isFalse);
   });
 }

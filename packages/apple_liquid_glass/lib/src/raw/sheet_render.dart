@@ -243,11 +243,12 @@ class const _SheetGrabberPart({
   }
 }
 
-typedef _LookPose = ({Size size, double scale, double opacity});
+typedef _LookPose = ({Size size, Size over, double opacity});
 
 /// Draws the source's look over a sheet that zooms, as the zoom poses it:
-/// laid out at the source's size, drawn scaled from the sheet's top and
-/// faded; nothing while the sheet does not zoom. It takes no touches.
+/// laid out at the source's size, stretched over the container from the
+/// sheet's top leading corner and faded; nothing while the sheet does not
+/// zoom. It takes no touches.
 class const _ZoomLook({
   required final ValueListenable<_LookPose?> look,
   required super.child,
@@ -304,8 +305,19 @@ class _RenderZoomLook(
 
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
-    final scale = _look.value?.scale ?? 1;
-    transform.multiply(Matrix4.diagonal3Values(scale, scale, 1));
+    transform.multiply(_stretch(_look.value));
+  }
+
+  static Matrix4 _stretch(_LookPose? look) {
+    final size = look?.size;
+    if (look == null || size == null || size.isEmpty) {
+      return Matrix4.identity();
+    }
+    return Matrix4.diagonal3Values(
+      look.over.width / size.width,
+      look.over.height / size.height,
+      1,
+    );
   }
 
   @override
@@ -324,7 +336,7 @@ class _RenderZoomLook(
         _scale.layer = context.pushTransform(
           needsCompositing,
           offset,
-          Matrix4.diagonal3Values(look.scale, look.scale, 1),
+          _stretch(look),
           (context, offset) => context.paintChild(child, offset),
           oldLayer: _scale.layer,
         );
