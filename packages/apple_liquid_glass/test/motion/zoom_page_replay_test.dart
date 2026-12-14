@@ -9,6 +9,7 @@ import 'package:flutter/physics.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fixtures.dart';
+import 'support/trace.dart';
 
 extension on ZoomPageMotion {
   ZoomPageMotion seenAt(double t) {
@@ -106,89 +107,10 @@ const _card = Rect.fromLTWH(121.33, 250, 160, 100);
 
 /// A slow drag down a zoomed page on the iOS 27.2 simulator (iPhone 18 Pro
 /// Max, 440 x 956), held where it stops: the finger's touches as the app
-/// received them, in seconds from the touch, and the page's frame (left,
-/// top, width, height) at each display frame, on the same clock. The drag
-/// began late, at the touch 13 points down, its translation from 0.
+/// received them, in seconds from the touch, and the page's frame at each
+/// display frame, on the same clock.
+const _simDrag = 'test/fixtures/ios27/push_zoom/slow-drag.jsonl';
 const _simPage = Rect.fromLTWH(0, 0, 440, 956);
-const _simBegin = 6;
-const List<(double, double, double)> _simTouches = [
-  (0.0000, 220.00, 334.67),
-  (0.0284, 220.00, 336.33),
-  (0.0451, 220.00, 338.33),
-  (0.0617, 220.00, 340.67),
-  (0.0784, 220.00, 343.00),
-  (0.0950, 220.00, 345.33),
-  (0.1119, 220.00, 347.67),
-  (0.1521, 220.00, 355.67),
-  (0.1675, 220.00, 358.33),
-  (0.1950, 220.00, 361.00),
-  (0.2117, 220.00, 363.67),
-  (0.2283, 220.00, 366.67),
-  (0.2450, 220.00, 369.33),
-  (0.2617, 220.00, 372.33),
-  (0.2784, 220.00, 375.00),
-  (0.2950, 220.00, 378.00),
-  (0.3117, 220.00, 381.00),
-  (0.3284, 220.00, 383.67),
-  (0.3452, 220.00, 386.67),
-  (0.3619, 220.00, 389.33),
-  (0.3783, 220.00, 392.33),
-  (0.3950, 220.00, 395.00),
-  (0.4119, 220.00, 398.00),
-  (0.4283, 220.00, 400.67),
-  (0.4450, 220.00, 403.33),
-  (0.4617, 220.00, 406.00),
-  (0.4784, 220.00, 408.67),
-  (0.4950, 220.00, 411.33),
-  (0.5117, 220.00, 413.67),
-  (0.5283, 220.00, 416.33),
-  (0.5450, 220.00, 418.67),
-  (0.5619, 220.00, 421.00),
-  (0.5785, 220.00, 423.00),
-  (0.5950, 220.00, 425.00),
-  (0.6117, 220.00, 427.00),
-  (0.6283, 220.00, 428.67),
-  (0.6450, 220.00, 430.00),
-  (0.6617, 220.00, 430.33),
-];
-const List<(double, double, double, double, double)> _simFrames = [
-  (0.1695, 0.00, 0.00, 440.00, 956.00),
-  (0.1944, 1.35, 10.90, 437.30, 945.07),
-  (0.2110, 1.76, 14.20, 436.49, 941.77),
-  (0.2277, 2.14, 17.30, 435.72, 938.65),
-  (0.2444, 2.56, 20.67, 434.88, 935.27),
-  (0.2610, 2.99, 24.10, 434.03, 931.82),
-  (0.2777, 3.42, 27.62, 433.15, 928.28),
-  (0.2944, 3.85, 31.09, 432.29, 924.78),
-  (0.3110, 4.29, 34.61, 431.41, 921.23),
-  (0.3277, 4.75, 38.23, 430.51, 917.57),
-  (0.3444, 5.18, 41.74, 429.63, 914.02),
-  (0.3610, 5.62, 45.26, 428.75, 910.46),
-  (0.3777, 6.05, 48.71, 427.89, 906.97),
-  (0.3944, 6.49, 52.21, 427.02, 903.42),
-  (0.4277, 6.92, 55.65, 426.15, 899.93),
-  (0.4444, 7.79, 62.57, 424.41, 892.89),
-  (0.4610, 8.21, 65.89, 423.58, 889.51),
-  (0.4777, 8.62, 69.16, 422.76, 886.18),
-  (0.4944, 9.03, 72.40, 421.94, 882.87),
-  (0.5110, 9.44, 75.65, 421.12, 879.56),
-  (0.5277, 9.83, 78.72, 420.35, 876.42),
-  (0.5444, 10.22, 81.80, 419.57, 873.27),
-  (0.5610, 10.60, 84.80, 418.81, 870.19),
-  (0.5777, 10.96, 87.69, 418.08, 867.23),
-  (0.5944, 11.30, 90.37, 417.40, 864.48),
-  (0.6110, 11.62, 92.86, 416.77, 861.92),
-  (0.6277, 11.93, 95.29, 416.15, 859.42),
-  (0.6444, 12.21, 97.54, 415.58, 857.11),
-  (0.6610, 12.68, 99.93, 414.64, 854.20),
-  (0.6777, 12.68, 100.82, 414.64, 853.59),
-  (0.6944, 12.68, 101.18, 414.64, 853.34),
-  (0.7110, 12.68, 101.26, 414.64, 853.29),
-  (0.7277, 12.68, 101.27, 414.64, 853.28),
-  (0.7444, 12.68, 101.26, 414.64, 853.29),
-  (0.7610, 12.68, 101.25, 414.64, 853.29),
-  (0.7777, 12.68, 101.25, 414.64, 853.29),
-];
 
 void main() {
   group('device replay', () {
@@ -471,26 +393,34 @@ void main() {
         const Rect.fromLTWH(40, 382, 120, 90),
         _simPage,
       );
-      final (begun, x, y) = _simTouches[_simBegin];
-      final (_, x0, y0) = _simTouches.first;
-      motion.advance(begun);
-      motion.dragStart(begun, Offset(x0, y0));
-      motion.dragUpdate(begun, Offset(x, y), begin: true);
-      var next = _simBegin + 1;
+      final trace = Trace.load(_simDrag);
+      final first = trace.touches.first;
+      // The drag began late, at the first touch over 12 points down (13),
+      // its translation from 0.
+      final begin = trace.touches.indexWhere((t) => t.y - first.y > 12);
+      final begun = trace.touches[begin];
+      motion.advance(begun.t);
+      motion.dragStart(begun.t, Offset(first.x, first.y));
+      motion.dragUpdate(begun.t, Offset(begun.x, begun.y), begin: true);
+      final touches = StampCursor(
+        trace.touches.sublist(begin + 1),
+        (touch) => touch.t,
+      );
       var sum = 0.0;
       var n = 0;
-      for (final (t, left, top, width, height) in _simFrames) {
-        while (next < _simTouches.length && _simTouches[next].$1 <= t) {
-          final (at, x, y) = _simTouches[next++];
-          motion.dragUpdate(at, Offset(x, y));
-        }
+      for (final f in trace.frames) {
+        final t = f.t;
+        touches.until(
+          t,
+          (touch) => motion.dragUpdate(touch.t, Offset(touch.x, touch.y)),
+        );
         motion.advance(t);
         final r = motion.seenAt(t).rect;
         for (final d in [
-          r.left - left,
-          r.top - top,
-          r.width - width,
-          r.height - height,
+          r.left - (f.x - f.w / 2),
+          r.top - (f.y - f.h / 2),
+          r.width - f.w,
+          r.height - f.h,
         ]) {
           sum += d * d;
           n++;
