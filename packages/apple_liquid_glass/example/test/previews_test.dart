@@ -7,12 +7,13 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Annotations are not readable at run time, so the functions previews.dart
-// annotates are read from its source, in the order it declares them.
+// annotates with a preview are read from its source, in the order it declares
+// them.
 final _source = File('lib/previews.dart').readAsStringSync();
 
 final _annotated = [
   for (final annotation in RegExp(
-    r'^@GlassPreview\(',
+    r'^@\w*Preview\(',
     multiLine: true,
   ).allMatches(_source))
     RegExp(
@@ -82,4 +83,40 @@ void main() {
       );
     }
   }
+
+  testWidgets('the previews build side by side in a previewer window', (
+    tester,
+  ) async {
+    const GlassTestWindow(
+      'previewer',
+      size: Size(2010, 1748),
+      devicePixelRatio: 1,
+    ).apply(tester);
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: Wrap(
+          children: [
+            for (final (index, build) in glassPreviews.indexed)
+              SizedBox.fromSize(
+                size: glassPreviewSize,
+                child: MediaQuery(
+                  data: MediaQueryData.fromView(tester.view).copyWith(
+                    size: glassPreviewSize,
+                    platformBrightness: index.isEven
+                        ? Brightness.light
+                        : Brightness.dark,
+                  ),
+                  child: glassPreviewWrapper(build()),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    await tester.settleMotion();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(GlassScope), findsAtLeast(glassPreviews.length));
+  });
 }
