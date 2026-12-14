@@ -872,6 +872,77 @@ void main() {
     }
   });
 
+  // A sheet grown out of a glass button on a page with a bar: mid-open,
+  // shown, scrubbed under a finger, mid-close and back in the button.
+  testWidgets('a sheet grown out of a glass button costs what test/cost.txt '
+      'says', (tester) async {
+    final worst = _Worst()..listen();
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    try {
+      usePhone(tester);
+      await tester.pumpWidget(
+        _sceneApp(
+          navigator,
+          GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Photos'),
+              trailing: [_barItem('add')],
+            ),
+            child: Center(
+              child: SizedBox.square(
+                dimension: 44,
+                child: GlassZoomSource(
+                  source: link,
+                  child: GlassButton(
+                    onPressed: () {},
+                    child: const SizedBox.square(dimension: 20),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await settle(tester);
+      worst.take();
+      showGlassSheet<void>(
+        navigator.currentContext!,
+        source: link,
+        detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+        builder: (context) => const SizedBox.expand(),
+      ).ignore();
+      await settle(tester, 6);
+      _measured['scene.zoom sheet liquid opening'] = worst.take();
+      await settle(tester);
+      _measured['scene.zoom sheet liquid shown'] = worst.take();
+      expect(link.isHidden, isTrue);
+      final scrub = await tester.startGesture(const Offset(201, 520));
+      for (var i = 0; i < 12; i++) {
+        await scrub.moveBy(const Offset(0, 8));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      _measured['scene.zoom sheet liquid scrubbed'] = worst.take();
+      for (var i = 0; i < 8; i++) {
+        await scrub.moveBy(Offset.zero);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await scrub.up();
+      await settle(tester);
+      worst.take();
+      navigator.currentState!.pop();
+      await settle(tester, 6);
+      _measured['scene.zoom sheet liquid closing'] = worst.take();
+      await settle(tester);
+      _measured['scene.zoom sheet liquid back'] = worst.take();
+      expect(link.isHidden, isFalse);
+    } finally {
+      worst.stop();
+      await tester.pumpWidget(const SizedBox());
+      await settle(tester, 30);
+    }
+  });
+
   // A full-screen page zoomed out of a card on a page with a bar: mid-open,
   // shown, shrunk under a finger, mid-close and back in its card.
   testWidgets('a full-screen zoom costs what test/cost.txt says', (

@@ -92,11 +92,14 @@ final class const GlassButtonDetails({
 /// (kinesis's motion traits) the body glows but never lifts or leans (an
 /// approximation, not measured).
 ///
-/// Inside a `GlassMenuAnchor` (under a [GlassSourceScope]) the button keeps
-/// its touches, keys, focus, states and semantics, and its body stays at
-/// rest: the anchor presses the whole button by the menu's measured press
-/// as it watches the same touch. Its label, [GlassButtonDetails.label],
-/// is then a [GlassSourceContent], which rides the menu's glass live.
+/// Inside a `GlassMenuAnchor` (under a [GlassSourceScope] that
+/// [GlassSourceScope.presses]) the button keeps its touches, keys, focus,
+/// states and semantics, and its body stays at rest: the anchor presses the
+/// whole button by the menu's measured press as it watches the same
+/// touch. Its label, [GlassButtonDetails.label],
+/// is then a [GlassSourceContent], which rides the menu's glass live. Inside
+/// a `GlassZoomSource`, whose scope does not press, the button presses as
+/// it always does, and its label rides a sheet's glass the same way.
 ///
 /// A look of its own: a tinted glass capsule around the label, which keeps
 /// the measured press.
@@ -233,8 +236,9 @@ class _RawGlassButtonState()
   @override
   Widget build(BuildContext context) {
     final source = GlassSource.isSourceAt(context);
+    final pressed = GlassSource.isPressedAt(context);
     return InputRegion(
-      interactions: source ? _sourceInteractions : _interactions,
+      interactions: pressed ? _sourceInteractions : _interactions,
       enabled: widget.onPressed != null,
       statesController: widgetStates,
       focusNode: widget.focusNode,
@@ -253,7 +257,7 @@ class _RawGlassButtonState()
             (context, states) => widget.builder(
               context,
               GlassButtonDetails(
-                body: source ? _resting : _body,
+                body: pressed ? _resting : _body,
                 states: states,
                 statesListenable: widgetStates,
                 role: widget.role,

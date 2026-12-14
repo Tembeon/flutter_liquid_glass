@@ -1,14 +1,22 @@
+import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
+import 'package:apple_liquid_glass/src/motions/sheet_motion.dart'
+    show SheetMotionLiquid, ZoomGlass;
 import 'package:apple_liquid_glass/src/raw/sheet.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
-    show GlassPageRoute, GlassZoomSource, zoomSourceOf;
+    show
+        GlassPageRoute,
+        GlassZoomSource,
+        zoomGlassOf,
+        zoomSourceOf,
+        zoomsFromGlass;
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -372,6 +380,16 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// fast enough it zooms into the source from there. Under Reduce Motion it
 /// slides in and out, the source in place.
 ///
+/// Where the source is a glass control, as a `GlassButton`, and the sheet
+/// stands on its default glass, the sheet grows out of the control's glass
+/// as UIKit's liquid morph grows it: its glass swells from a droplet at the
+/// control's center while the control's glass drifts into it and flattens,
+/// the two fused into one body, the control's label riding its glass as
+/// the sheet's content fades in; dismissed, the sheet shrinks into the
+/// droplet as the control's glass flows back and regains its shape. A
+/// control smaller than its source, as a button on a card, leaves the source
+/// a card, and so does a sheet that docks to its opaque fill.
+///
 /// Fidelity. From UIKit's code, checked on an iPhone 16 Pro: the spring between
 /// detents and the release (sheets passport, "Motion" and "Release"). Measured:
 /// the corners, with the floating glass one outline whose rim runs unbroken
@@ -400,10 +418,15 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// keyboard and a sheet stacked on it. From UIKit's code, not checked on a
 /// device: the zoom's springs and the law of its drag, the zoomed page's;
 /// NEAR, fitted to device films: its crossfade (sheets passport, "Spec -
-/// zoom from a source"). NEAR, not measured: a
-/// container taller for its width than the sheet, as a short detent's out
-/// of a tall source, is covered by the sheet scaled to its height and cut
-/// at the sheet's trailing side. Not ported: UIKit's form
+/// zoom from a source"). Sampled on a device, the liquid zoom's springs and
+/// delays (sheets passport, "Spec - liquid zoom from a glass source"); NEAR:
+/// its fusion is the menu's envelope, the control's glass rests at least
+/// 24 points inside the sheet where a third of the way to its center falls
+/// outside it, and a sheet docked at its large detent zooms as a card, where
+/// UIKit's liquid morph closes into an 11.9 point circle. NEAR, not
+/// measured: a container taller for its width than the sheet, as a short
+/// detent's out of a tall source, is covered by the sheet scaled to its
+/// height and cut at the sheet's trailing side. Not ported: UIKit's form
 /// sheet cuts itself to its detents.
 ///
 /// See also:
@@ -636,6 +659,25 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
   NavigationBarSize? _bars;
   TextStyle? _textStyle;
   WidgetBuilder? _content;
+  // The glass of the source the sheet zooms out of, read as each zoom
+  // starts; null for a source of no glass of its own.
+  ({ZoomGlass glass, ValueGetter<RenderBox?> content})? _sourceGlass;
+
+  ZoomGlass? _readSourceGlass() {
+    final source = widget.spec.source;
+    _sourceGlass = source == null ? null : zoomGlassOf(source);
+    return _sourceGlass?.glass;
+  }
+
+  RenderBox? _sourceContentBox() => _sourceGlass?.content();
+
+  // Whether the sheet may grow out of its source's glass, decided as it is
+  // first built, so that a sheet zooming out of a flat source, or of none,
+  // builds none of what the liquid zoom draws.
+  late final bool _mayGrowFromGlass = switch (widget.spec.source) {
+    final source? => zoomsFromGlass(source),
+    null => false,
+  };
 
   void _resolved(GlassSheetStyle look) {
     if (look == _look) return;
@@ -699,6 +741,12 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
     final spec = widget.spec;
     final look = GlassSheetStyleInternal.resolve(context, spec.style);
     _resolved(look);
+    // A background of the app's own is no glass the source's could fuse
+    // with: such a sheet zooms as a card.
+    widget.motion.glassSource =
+        _mayGrowFromGlass && look.backgroundBuilder == null
+        ? _readSourceGlass
+        : null;
     final handle = PresentationHandle.of(context);
     return RawGlassSheet(
       motion: widget.motion,
@@ -726,6 +774,132 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
         final source? => zoomSourceOf(source)?.child,
         null => null,
       },
+      sourceContent: _mayGrowFromGlass
+          ? _SourceContent(motion: widget.motion, content: _sourceContentBox)
+          : null,
+    );
+  }
+}
+
+// What a glass source draws on its glass, drawn live where the source's
+// glass is in each frame of a liquid zoom, scaled with it, as its look
+// fades (SheetMotionLiquid.liquid); it covers the sheet's container.
+class const _SourceContent({
+  required final SheetMotion motion,
+  required final ValueGetter<RenderBox?> content,
+}) extends LeafRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderSourceContent(motion, content);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSourceContent renderObject,
+  ) => renderObject
+    ..motion = motion
+    ..content = content;
+}
+
+class _RenderSourceContent(
+  var SheetMotion _motion,
+  var ValueGetter<RenderBox?> content,
+) extends RenderBox {
+  this : _frames = _framesOf(_motion);
+
+  MotionSelection<Object?> _frames;
+  final _fade = LayerHandle<OpacityLayer>();
+  final _place = LayerHandle<TransformLayer>();
+  // Whether a liquid zoom draws, the only time this composites.
+  bool _drawing = false;
+
+  void _changed() {
+    final drawing = _frames.value != null;
+    if (drawing != _drawing) {
+      _drawing = drawing;
+      markNeedsCompositingBitsUpdate();
+    }
+    markNeedsPaint();
+  }
+
+  static MotionSelection<Object?> _framesOf(SheetMotion motion) =>
+      motion.select((m) {
+        final liquid = m.liquid;
+        return liquid == null ? null : (liquid.drop, liquid.look);
+      });
+
+  SheetMotion get motion => _motion;
+  set motion(SheetMotion value) {
+    if (identical(value, _motion)) return;
+    _motion = value;
+    if (attached) _frames.removeListener(_changed);
+    _frames = _framesOf(value);
+    if (attached) {
+      _frames.addListener(_changed);
+      _changed();
+    }
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _drawing = _frames.value != null;
+    _frames.addListener(_changed);
+  }
+
+  @override
+  void detach() {
+    _frames.removeListener(_changed);
+    super.detach();
+  }
+
+  @override
+  void dispose() {
+    _fade.layer = null;
+    _place.layer = null;
+    super.dispose();
+  }
+
+  @override
+  bool get sizedByParent => true;
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) => constraints.biggest;
+
+  @override
+  bool get alwaysNeedsCompositing => _drawing;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final liquid = _motion.liquid;
+    final box = content();
+    if (liquid == null || box == null || liquid.look <= 0) {
+      _fade.layer = null;
+      _place.layer = null;
+      return;
+    }
+    final from = liquid.source;
+    final to = liquid.drop.outerRect;
+    final scale = from.isEmpty
+        ? 0.0
+        : math.min(to.width / from.width, to.height / from.height);
+    final place = Matrix4.translationValues(to.center.dx, to.center.dy, 0)
+      ..scaleByDouble(scale, scale, 1, 1)
+      ..translateByDouble(-from.center.dx, -from.center.dy, 0, 1)
+      ..multiply(box.getTransformTo(this));
+    _fade.layer = context.pushOpacity(
+      offset,
+      (liquid.look * 255).round(),
+      (context, offset) {
+        _place.layer = context.pushTransform(
+          true,
+          offset,
+          place,
+          (context, offset) => context.paintChild(box, offset),
+          oldLayer: _place.layer,
+        );
+      },
+      oldLayer: _fade.layer,
     );
   }
 }

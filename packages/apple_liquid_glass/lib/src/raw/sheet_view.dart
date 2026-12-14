@@ -63,6 +63,7 @@ class _SheetViewState()
       m.height,
       m.visibleRect(layout.size.height),
       m.zoom,
+      m.liquid?.rounding,
       m.bottomRadius,
       m.fill,
       m.hasEvents,
@@ -102,6 +103,34 @@ class _SheetViewState()
   final ValueNotifier<double> _glassShare = ValueNotifier<double>(1);
   // How far the sheet has become a capsule, which a page in it reads.
   late final _SheetCapsule _capsule = _SheetCapsule(widget.sheet.motion);
+  // Whether the sheet grows out of a glass source or back into it, its glass
+  // and the source's fused on the container (SheetMotionLiquid.liquid).
+  late final MotionSelection<bool> _liquid = widget.sheet.motion.select(
+    (m) => m.liquid != null,
+  );
+  late final MotionSelection<bool> _ownGlass = widget.sheet.motion.select(
+    (m) => m.liquid == null,
+  );
+  // How far the sheet's content shows through a liquid zoom.
+  late final MotionSelection<double> _shown = widget.sheet.motion.select(
+    (m) => 1 - (m.liquid?.look ?? 0),
+  );
+  // The fused glass of a liquid zoom, in the container's coordinates: the
+  // sheet's corners of the moment, the source's glass, and the source's
+  // tint as long as its look shows.
+  late final MotionSelection<GlassFrame> _liquidFrame = widget.sheet.motion
+      .select((m) {
+        final liquid = m.liquid;
+        if (liquid == null) return const GlassFrame();
+        final tint = liquid.glass.tint;
+        return GlassFrame(
+          outline: liquid.outline(
+            m.topRadiusFor(_topRadius),
+            m.bottomRadius,
+          ),
+          tint: tint?.withValues(alpha: tint.a * liquid.look),
+        );
+      });
   // The glass's outline: the top corners' radius and the bottom corners'
   // of the moment, one shape, so its rim runs round the bottom corners.
   late final MotionSelection<GlassFrame> _glassFrame = widget.sheet.motion
@@ -143,10 +172,19 @@ class _SheetViewState()
     final rect = zoom.rect;
     final scale = math.max(rect.width / width, rect.height / height);
     if (scale <= 0) return null;
+    final body = Rect.fromLTWH(0, 0, rect.width / scale, rect.height / scale);
+    if (motion.liquid case final liquid?) {
+      return (
+        scale: scale,
+        body: body,
+        top: Radius.circular(liquid.radiusFor(top.x) / scale),
+        bottom: Radius.circular(liquid.radiusFor(bottom.x) / scale),
+      );
+    }
     final from = Radius.circular(zoom.sourceRadius / scale);
     return (
       scale: scale,
-      body: Rect.fromLTWH(0, 0, rect.width / scale, rect.height / scale),
+      body: body,
       top: Radius.lerp(from, top, zoom.reach)!,
       bottom: Radius.lerp(from, bottom, zoom.reach)!,
     );
@@ -855,6 +893,9 @@ class _SheetViewState()
   Widget? _background;
   RawGlassSheetBackgroundBuilder? _backgroundBuilder;
   SheetPlacement? _backgroundPlacement;
+  Widget? _liquidBackground;
+  RawGlassSheetBackgroundBuilder? _liquidBuilder;
+  SheetPlacement? _liquidPlacement;
   Widget? _grabberPart;
   RawGlassSheetGrabberBuilder? _grabberBuilder;
   List<GlassSheetDetent>? _grabberDetents;
@@ -895,6 +936,42 @@ class _SheetViewState()
       background = _background = builder == null
           ? const SizedBox.shrink()
           : Builder(builder: (context) => builder(context, details));
+    }
+    return background;
+  }
+
+  // What the sheet draws of its own, hidden while a liquid zoom draws the
+  // sheet's glass fused with its source's, where it may grow out of one.
+  Widget _hiddenWhileLiquid(Widget child) => _spec.sourceContent == null
+      ? child
+      : MotionVisibility(visible: _ownGlass, child: child);
+
+  // The sheet's content, which fades in as a liquid zoom opens, where it
+  // may grow out of a source's glass.
+  Widget _mayFade(Widget child) =>
+      _spec.sourceContent == null ? child : _Shown(shown: _shown, child: child);
+
+  // The sheet's background drawn in the outline of a liquid zoom, on glass,
+  // for a sheet whose source may be glass of its own.
+  Widget? _liquidBackgroundFor() {
+    final builder = _spec.background;
+    if (builder == null || widget.sheet.motion.glassSource == null) {
+      return _liquidBackground = null;
+    }
+    var background = _liquidBackground;
+    if (background == null ||
+        builder != _liquidBuilder ||
+        _placement != _liquidPlacement) {
+      _liquidBuilder = builder;
+      _liquidPlacement = _placement;
+      final details = RawGlassSheetBackgroundDetails(
+        frame: _liquidFrame,
+        fill: const _NoFill(),
+        placement: _placement,
+      );
+      background = _liquidBackground = Builder(
+        builder: (context) => builder(context, details),
+      );
     }
     return background;
   }
@@ -1030,6 +1107,13 @@ class _SheetViewState()
         child: Stack(
           key: _container,
           children: [
+            if (_liquidBackgroundFor() case final glass?)
+              Positioned.fill(
+                key: const ValueKey('liquid'),
+                child: IgnorePointer(
+                  child: MotionVisibility(visible: _liquid, child: glass),
+                ),
+              ),
             Positioned.fill(
               key: const ValueKey('sheet'),
               child: _SheetBox(
@@ -1045,7 +1129,7 @@ class _SheetViewState()
                       key: _body,
                       fit: StackFit.expand,
                       children: [
-                        _backgroundFor(),
+                        _hiddenWhileLiquid(_backgroundFor()),
                         // Fitted content lays out up to the maximum, not
                         // the sheet's height, so content that grows is
                         // measured at its new height in the frame it
@@ -1061,14 +1145,14 @@ class _SheetViewState()
                                       media.padding.top -
                                       media.padding.bottom,
                             ),
-                            child: inner,
+                            child: _mayFade(inner),
                           )
                         else
-                          inner,
+                          _mayFade(inner),
                         if (!_fullScreen &&
                             !_placement.form &&
                             (_spec.showDragHandle || detents.length > 1))
-                          _grabber(context, _grabberFor()),
+                          _mayFade(_grabber(context, _grabberFor())),
                         if (_spec.sourceLook case final look?)
                           ExcludeSemantics(
                             child: _ZoomLook(look: _look, child: look),
@@ -1079,6 +1163,15 @@ class _SheetViewState()
                 ),
               ),
             ),
+            if (_spec.sourceContent case final content?)
+              Positioned.fill(
+                key: const ValueKey('source content'),
+                child: IgnorePointer(
+                  child: ExcludeSemantics(
+                    child: MotionVisibility(visible: _liquid, child: content),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

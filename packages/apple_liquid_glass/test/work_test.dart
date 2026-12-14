@@ -199,6 +199,54 @@ void main() {
     }
   });
 
+  testWidgets("a sheet of thirty rows grown out of a glass button's glass "
+      'and back into it', (tester) async {
+    _phone(tester);
+    final link = MotionSource();
+    await tester.pumpWidget(
+      _app(
+        Align(
+          alignment: const Alignment(0.8, 0.9),
+          child: SizedBox.square(
+            dimension: 44,
+            child: GlassZoomSource(
+              source: link,
+              child: GlassButton(
+                onPressed: () {},
+                child: const SizedBox.square(dimension: 20),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await _settle(tester);
+    final meter = _meter()..start();
+    try {
+      unawaited(
+        showGlassSheet<void>(
+          _navigator.currentContext!,
+          source: link,
+          detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+          builder: (context) => ListView(
+            children: [
+              for (var i = 0; i < 30; i++)
+                SizedBox(height: 44, child: Text('Row $i')),
+            ],
+          ),
+        ),
+      );
+      await meter.untilRest(tester);
+      _measured['showGlassSheet liquid open'] = meter.take();
+      expect(find.text('Row 0'), findsOneWidget);
+      _navigator.currentState!.pop();
+      await meter.untilRest(tester);
+      _measured['showGlassSheet liquid close'] = meter.take();
+    } finally {
+      meter.stop();
+    }
+  });
+
   testWidgets('a full-screen list of thirty rows zoomed out of a card, '
       'shrunk under a finger and back', (tester) async {
     _phone(tester);

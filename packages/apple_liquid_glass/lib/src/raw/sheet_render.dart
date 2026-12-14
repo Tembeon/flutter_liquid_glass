@@ -345,3 +345,86 @@ class _RenderZoomLook(
     );
   }
 }
+
+// Fades the sheet's content in as the sheet grows out of a glass source and
+// out as it shrinks back into it (SheetMotionLiquid.liquid).
+class const _Shown({
+  required final ValueListenable<double> shown,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderShown createRenderObject(BuildContext context) => _RenderShown(shown);
+}
+
+class _RenderShown(
+  // The view's own selection, which lives as long as the view.
+  final ValueListenable<double> _shown,
+) extends RenderProxyBox {
+  final _fade = LayerHandle<OpacityLayer>();
+  bool _fading = false;
+
+  void _changed() {
+    final fading = _shown.value < 1;
+    if (fading != _fading) {
+      _fading = fading;
+      markNeedsCompositingBitsUpdate();
+    }
+    markNeedsPaint();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _fading = _shown.value < 1;
+    _shown.addListener(_changed);
+  }
+
+  @override
+  void detach() {
+    _shown.removeListener(_changed);
+    super.detach();
+  }
+
+  @override
+  void dispose() {
+    _fade.layer = null;
+    super.dispose();
+  }
+
+  @override
+  bool get alwaysNeedsCompositing => child != null && _fading;
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final child = this.child;
+    final shown = _shown.value.clamp(0.0, 1.0);
+    if (child == null || shown <= 0) {
+      _fade.layer = null;
+      return;
+    }
+    if (shown >= 1) {
+      _fade.layer = null;
+      context.paintChild(child, offset);
+      return;
+    }
+    _fade.layer = context.pushOpacity(
+      offset,
+      (shown * 255).round(),
+      (context, offset) => context.paintChild(child, offset),
+      oldLayer: _fade.layer,
+    );
+  }
+}
+
+// The fill of a sheet's glass in a liquid zoom: none, as only a sheet on
+// glass zooms so.
+final class const _NoFill() implements ValueListenable<double> {
+  @override
+  double get value => 0;
+
+  @override
+  void addListener(VoidCallback listener) {}
+
+  @override
+  void removeListener(VoidCallback listener) {}
+}

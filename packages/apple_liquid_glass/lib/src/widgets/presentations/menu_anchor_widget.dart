@@ -247,29 +247,14 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     final control = _control.currentContext as Element?;
     final body = control == null
         ? null
-        : _below(control, (widget) => widget is GlassSource);
+        : elementBelow(control, (widget) => widget is GlassSource);
     _described = (body?.widget as GlassSource?)?.description;
     _hasNoGlass =
         control != null &&
         widget.sourceOf == null &&
-        _below(control, (widget) => widget is GlassSurface) == null;
+        elementBelow(control, (widget) => widget is GlassSurface) == null;
     _drawn = null;
     _sought = false;
-  }
-
-  static Element? _below(Element root, bool Function(Widget widget) test) {
-    Element? found;
-    void visit(Element element) {
-      if (found != null) return;
-      if (test(element.widget)) {
-        found = element;
-        return;
-      }
-      element.visitChildElements(visit);
-    }
-
-    root.visitChildElements(visit);
-    return found;
   }
 
   @override
@@ -290,10 +275,10 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     final control = _control.currentContext as Element?;
     if (control == null || widget.sourceLook != null) return null;
     if (_hasNoGlass) return control;
-    final body = _below(control, (widget) => widget is GlassSource);
+    final body = elementBelow(control, (widget) => widget is GlassSource);
     return body == null
         ? null
-        : _below(body, (widget) => widget is GlassSourceContent);
+        : elementBelow(body, (widget) => widget is GlassSourceContent);
   }
 
   @override

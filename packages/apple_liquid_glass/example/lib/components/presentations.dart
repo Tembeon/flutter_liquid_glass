@@ -215,6 +215,7 @@ class _SheetPageState() extends State<SheetPage> {
   final _plantSearch = GlassSearchController();
   final _greenhouse = MotionSource();
   final _conservatory = MotionSource();
+  final _watering = MotionSource();
 
   @override
   void dispose() {
@@ -430,6 +431,35 @@ class _SheetPageState() extends State<SheetPage> {
                     ),
                   ),
                 ),
+              ),
+            ),
+          ),
+        ),
+      ),
+      Idea(
+        "Out of a button's glass",
+        "Given a glass button as its source, the sheet's glass grows out of "
+            "the button's, the two fused into one body while the button's "
+            'glass drifts into the sheet, and flows back into the button.',
+        child: Stage(
+          height: 110,
+          child: Center(
+            child: GlassZoomSource(
+              source: _watering,
+              child: GlassButton(
+                semanticLabel: 'Watering',
+                onPressed: () => unawaited(
+                  showGlassSheet<void>(
+                    context,
+                    source: _watering,
+                    detents: const [
+                      GlassSheetDetent.medium,
+                      GlassSheetDetent.large,
+                    ],
+                    builder: (context) => const _Plants(),
+                  ),
+                ),
+                child: const Icon(CupertinoIcons.drop_fill),
               ),
             ),
           ),

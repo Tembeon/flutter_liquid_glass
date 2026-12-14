@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
+import 'package:meta/meta.dart';
 
 /// What a presentation that grows out of a control carries of it: the
 /// outline of its body, its tint, and its name.
@@ -61,10 +62,16 @@ class const GlassSource({
   this;
 
   /// Whether a presentation above [context] grows out of the control
-  /// there and presses it as it measures: a control then draws its body at
-  /// rest, as `RawGlassButton` does.
+  /// there: a control then describes its body with a [GlassSource].
   static bool isSourceAt(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<GlassSourceScope>() != null;
+
+  /// Whether that presentation also presses the control as it measures, as
+  /// a `GlassMenuAnchor`'s menu does ([GlassSourceScope.presses]): a
+  /// control then draws its body at rest, as `RawGlassButton` does.
+  static bool isPressedAt(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<GlassSourceScope>()?.presses ??
+      false;
 
   @override
   Widget build(BuildContext context) {
@@ -74,6 +81,7 @@ class const GlassSource({
         context.getInheritedWidgetOfExactType<_Described>() != null) {
       return child;
     }
+    _described[scope.source] = context as Element;
     return _Described(
       child: MotionSourceBox(source: scope.source, child: child),
     );
@@ -106,8 +114,13 @@ class const GlassSourceContent({
   this;
 
   @override
-  Widget build(BuildContext context) =>
-      GlassSource.isSourceAt(context) ? RepaintBoundary(child: child) : child;
+  Widget build(BuildContext context) {
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<GlassSourceScope>();
+    if (scope == null) return child;
+    _contents[scope.source] = context as Element;
+    return RepaintBoundary(child: child);
+  }
 }
 
 /// Marks the body a [GlassSource] above already describes.
@@ -118,7 +131,7 @@ class const _Described({required super.child}) extends InheritedWidget {
 
 /// Puts the [source] a presentation grows out of above [child], for a
 /// [GlassSource] in it to show; a `GlassMenuAnchor` puts one around its
-/// control.
+/// control, and a `GlassZoomSource` around what a sheet zooms out of.
 ///
 /// See also:
 ///
@@ -128,6 +141,12 @@ class const GlassSourceScope({
   /// The source a [GlassSource] below shows.
   required final MotionSource source,
   required super.child,
+
+  /// Whether the presentation presses the control as it measures, as a
+  /// menu does, so the control keeps its body at rest
+  /// ([GlassSource.isPressedAt]); a sheet that zooms out of a button leaves
+  /// the button its own press.
+  final bool presses = true,
   super.key,
 }) extends InheritedWidget {
   /// Puts [source] above [child].
@@ -135,5 +154,44 @@ class const GlassSourceScope({
 
   @override
   bool updateShouldNotify(GlassSourceScope oldWidget) =>
-      !identical(source, oldWidget.source);
+      !identical(source, oldWidget.source) || presses != oldWidget.presses;
+}
+
+// The [GlassSource] and the [GlassSourceContent] last built under each
+// scope's source.
+final _described = Expando<Element>('GlassSource');
+final _contents = Expando<Element>('GlassSourceContent');
+
+/// The [GlassSource] last built under the [GlassSourceScope] of [source],
+/// while it stays in the tree; null if none was. A build may read it,
+/// where it may not walk the tree ([elementBelow]).
+@internal
+Element? describedUnder(MotionSource source) =>
+    _stillIn(_described[source], (widget) => widget is GlassSource);
+
+/// The [GlassSourceContent] last built under the [GlassSourceScope] of
+/// [source], as [describedUnder] reads its [GlassSource].
+@internal
+Element? contentUnder(MotionSource source) =>
+    _stillIn(_contents[source], (widget) => widget is GlassSourceContent);
+
+Element? _stillIn(Element? element, bool Function(Widget widget) test) =>
+    element != null && element.mounted && test(element.widget) ? element : null;
+
+/// The first element below [root] whose widget passes [test], depth first;
+/// read, never written.
+@internal
+Element? elementBelow(Element root, bool Function(Widget widget) test) {
+  Element? found;
+  void visit(Element element) {
+    if (found != null) return;
+    if (test(element.widget)) {
+      found = element;
+      return;
+    }
+    element.visitChildElements(visit);
+  }
+
+  root.visitChildElements(visit);
+  return found;
 }

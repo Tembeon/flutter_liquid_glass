@@ -12,6 +12,8 @@ showGlassFullScreen zoom open 308 144 145 68 0 46
 showGlassSheet drag dragging 10 64 66 69 0 30
 showGlassSheet drag rest 0 0 0 57 0 1
 showGlassSheet drag settle 6 66 69 75 0 34
+showGlassSheet liquid close 92 20 102 63 1 47
+showGlassSheet liquid open 377 253 149 63 1 44
 showGlassSheet zoom close 92 6 84 59 0 30
 showGlassSheet zoom open 314 197 152 59 0 38
 showGlassSheet zoom scrub 0 2 36 57 0 12

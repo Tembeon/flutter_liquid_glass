@@ -77,6 +77,93 @@ abstract final class ZoomTuning() {
   static const Spring returnSpring = Spring.response(0.25);
 }
 
+/// The springs of UIKit's liquid morph out of a glass source, which its
+/// zoom runs where both the source and the presentation are glass: the
+/// sheet's glass grows out of a droplet at the source as the source's glass
+/// travels toward it, the two fused into one body.
+///
+/// Device layer sampling (sheets passport, "Spec - liquid zoom from a glass
+/// source"). NEAR: the fusion radius is the menu's envelope, assumed; the
+/// source's glass rests at least [rest] times 2 points inside the sheet
+/// where a third of the way to its center falls outside it; a sheet docked
+/// at its large detent zooms as a card, where UIKit's closes into an 11.9
+/// point circle.
+@internal
+abstract final class LiquidZoomTuning() {
+  /// The diameter of the circle at the source's center the sheet grows out
+  /// of, and shrinks back into; NEAR: from the large detent UIKit closes
+  /// into an 11.9 point circle (one sample).
+  static const double drop = 20.5;
+
+  /// The sheet's open: its center and its size on springs of their own.
+  static const RectAnimation open = RectAnimation(
+    center: Spring.response(0.295, dampingRatio: 0.68),
+    width: Spring.response(0.36, dampingRatio: 0.74),
+    height: Spring.response(0.36, dampingRatio: 0.74),
+  );
+
+  /// The sheet's close: its size at once, its center 0.033 s later.
+  static const RectAnimation close = RectAnimation(
+    center: Spring.response(0.42, dampingRatio: 0.82),
+    width: Spring.response(0.49, dampingRatio: 0.80),
+    height: Spring.response(0.49, dampingRatio: 0.80),
+    centerDelay: 0.033,
+  );
+
+  /// The radius the sheet's corners round from as it opens, held to its
+  /// shorter side, so the sheet stays a capsule until it outgrows it.
+  static const double virtualRadius = 500;
+
+  /// The spring the corners round on toward the sheet's own as it opens,
+  /// after [openCornersDelay].
+  static const Spring openCorners = Spring.response(0.4, dampingRatio: 0.8);
+
+  /// How long after the open starts its corners start to round, in seconds.
+  static const double openCornersDelay = 0.028;
+
+  /// The spring the corners round up on as the sheet closes, toward 201
+  /// points.
+  static const Spring closeCorners = Spring.response(0.48, dampingRatio: 0.82);
+
+  /// The share of the way from [virtualRadius] to a 38 point corner a
+  /// closing sheet's corners head back to: there they stand at 201 points.
+  /// NEAR: a sheet of other corners heads to that share of its own way
+  /// (211 points for the 54 point bottom corners of an inset iPhone sheet),
+  /// where a sheet this small is a capsule anyway.
+  static const double closeRounding = (virtualRadius - 201) /
+      (virtualRadius - 38);
+
+  /// How far the source's glass travels toward the sheet's center as the
+  /// sheet opens.
+  static const double travel = 1 / 3;
+
+  /// The side of the square the source's glass shrinks into inside the
+  /// opened sheet.
+  static const double rest = 12;
+
+  /// The source's glass on its way into the sheet: its center travels and
+  /// its height flattens on one spring, its width narrows on its own.
+  static const RectAnimation sourceOut = RectAnimation(
+    center: Spring.response(0.355, dampingRatio: 0.74),
+    width: Spring.response(0.205, dampingRatio: 0.97),
+    height: Spring.response(0.355, dampingRatio: 0.74),
+  );
+
+  /// The source's glass on its way back: it travels 0.006 s after the close
+  /// starts, widens 0.017 s after, and regains its height at once.
+  static const RectAnimation sourceBack = RectAnimation(
+    center: Spring.response(0.42, dampingRatio: 0.69),
+    width: Spring.response(0.54, dampingRatio: 0.74),
+    height: Spring.response(0.49, dampingRatio: 0.80),
+    centerDelay: 0.006,
+    widthDelay: 0.017,
+  );
+
+  /// The spring the source's look and the sheet's content crossfade on,
+  /// both ways, within 0.003 of the opacities UIKit's portals show.
+  static const Spring crossfade = Spring.response(0.207, dampingRatio: 0.98);
+}
+
 /// The frame law of a zoom out of a source: how far the container has come
 /// from the source toward what it zooms into, and how its corners and its
 /// content follow it there.

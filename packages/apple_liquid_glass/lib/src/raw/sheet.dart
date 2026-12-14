@@ -6,6 +6,8 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
+import 'package:apple_liquid_glass/src/motions/sheet_motion.dart'
+    show SheetMotionLiquid;
 import 'package:apple_liquid_glass/src/raw/keyboard_guide.dart';
 import 'package:apple_liquid_glass/src/raw/scroll_handoff.dart';
 import 'package:flutter/foundation.dart';
@@ -211,6 +213,13 @@ class const RawGlassSheet({
   /// top, crossfading into the sheet as it grows and back as it shrinks;
   /// null draws only the sheet.
   final Widget? sourceLook,
+
+  /// What a glass source draws on its glass, drawn over the sheet's
+  /// container while the sheet's glass grows out of the source's, the two
+  /// fused into one body: it draws itself where the source's glass is in
+  /// each frame, and fades as the sheet's content shows; null draws
+  /// nothing there.
+  final Widget? sourceContent,
   super.key,
 }) extends StatelessWidget {
   /// Creates the behaviour of a sheet on [motion].

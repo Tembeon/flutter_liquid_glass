@@ -3,13 +3,22 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/raw.dart'
+    show GlassSource, GlassSourceContent, GlassSourceScope;
 import 'package:apple_liquid_glass/src/motions/navigation_motion.dart';
+import 'package:apple_liquid_glass/src/motions/sheet_motion.dart'
+    show ZoomGlass;
 import 'package:apple_liquid_glass/src/raw/scroll_handoff.dart';
+import 'package:apple_liquid_glass/src/raw/source.dart'
+    show contentUnder, describedUnder;
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
+import 'package:apple_liquid_glass/surfaces.dart' show GlassSurface;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+import 'package:liquid_glass_renderer/painting.dart'
+    show LiquidRoundedSuperellipse;
 
 part 'package:apple_liquid_glass/src/widgets/navigation/page_route_card.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/page_route_slide.dart';
@@ -441,7 +450,7 @@ Widget glassZoomedPage({
 
 // The zoom source each source was last built by: what it shows, its corners,
 // and whether it is a preview.
-final _zoomSources = Expando<GlassZoomSource>('GlassZoomSource');
+final _zoomSources = Expando<_GlassZoomSourceState>('GlassZoomSource');
 
 /// The [GlassZoomSource] last built for [source], or null if none was: what
 /// a presentation zooming out of [source] draws while the source's look
@@ -450,7 +459,91 @@ final _zoomSources = Expando<GlassZoomSource>('GlassZoomSource');
 ///
 /// A source keeps its last look after its [GlassZoomSource] leaves the tree.
 @internal
-GlassZoomSource? zoomSourceOf(MotionSource source) => _zoomSources[source];
+GlassZoomSource? zoomSourceOf(MotionSource source) =>
+    _zoomSources[source]?.widget;
+
+/// Whether [source] shows a glass control that is the source itself, as a
+/// `GlassButton` given as one is: a presentation zooming out of [source]
+/// then grows out of its glass ([zoomGlassOf]). A build may ask: it reads
+/// no element below the source.
+@internal
+bool zoomsFromGlass(MotionSource source) => _glassBodyOf(source) != null;
+
+// The glass control [source] shows: a body its [GlassSource] describes,
+// with glass ([GlassSurface]) around what it draws on it
+// ([GlassSourceContent]), that holds the source's center and covers at
+// least half its width and height, so that a small control inside a larger
+// source, as a button on a card, leaves the source a card. Read from what
+// the control registered as it built, and upward from its content.
+({GlassSource body, Element content, Rect outer, Rect inner})? _glassBodyOf(
+  MotionSource source,
+) {
+  final state = _zoomSources[source];
+  if (state == null || !state.mounted) return null;
+  final body = describedUnder(state._body);
+  final content = contentUnder(state._body);
+  final outer = source.geometry?.rect;
+  final inner = state._body.geometry?.rect;
+  if (body == null || content == null || outer == null || inner == null) {
+    return null;
+  }
+  if (!inner.contains(outer.center) ||
+      inner.width * 2 < outer.width ||
+      inner.height * 2 < outer.height) {
+    return null;
+  }
+  var glass = false;
+  var inBody = false;
+  content.visitAncestorElements((element) {
+    if (identical(element, body)) {
+      inBody = true;
+      return false;
+    }
+    if (element.widget is GlassSurface) glass = true;
+    return true;
+  });
+  if (!glass || !inBody) return null;
+  return (
+    body: body.widget as GlassSource,
+    content: content,
+    outer: outer,
+    inner: inner,
+  );
+}
+
+/// The glass of what [source] shows now, where it is a glass control that
+/// is the source ([zoomsFromGlass]): the body's place in the source and its
+/// look, and what the control draws on its glass ([GlassSourceContent]),
+/// live; null for a source of no glass of its own, or one not on the
+/// screen. A build may ask, as [zoomsFromGlass].
+@internal
+({ZoomGlass glass, ValueGetter<RenderBox?> content})? zoomGlassOf(
+  MotionSource source,
+) {
+  final found = _glassBodyOf(source);
+  if (found == null) return null;
+  final (:body, :content, :outer, :inner) = found;
+  final description = body.description;
+  final shape = description.shape;
+  return (
+    glass: ZoomGlass(
+      insets: EdgeInsets.fromLTRB(
+        inner.left - outer.left,
+        inner.top - outer.top,
+        outer.right - inner.right,
+        outer.bottom - inner.bottom,
+      ),
+      radius: shape == LiquidRoundedSuperellipse.capsule
+          ? null
+          : glassCornerRadii(shape, inner.size).top,
+      tint: description.tint,
+    ),
+    content: () {
+      final box = content.renderObject;
+      return box is RenderBox && box.attached && box.hasSize ? box : null;
+    },
+  );
+}
 
 /// The widget a [GlassPageRoute] or a sheet with a [source] grows out of
 /// when it is shown and lands in when it goes (`showGlassSheet`).
@@ -462,6 +555,10 @@ GlassZoomSource? zoomSourceOf(MotionSource source) => _zoomSources[source];
 /// has gone, as UIKit hides a zoom transition's source view, and stays
 /// tappable meanwhile; the zoom draws [child] while it crossfades into the
 /// page.
+///
+/// A glass control as [child], as a `GlassButton`, presses and lifts as it
+/// always does; a sheet shown from it grows out of its glass
+/// (`showGlassSheet`).
 ///
 /// See also:
 ///
@@ -487,17 +584,29 @@ class const GlassZoomSource({
   /// own preview; an app's own preview marks it here.
   final bool preview = false,
   super.key,
-}) extends StatelessWidget {
+}) extends StatefulWidget {
   /// Marks [child] as the [source] of a page.
   this;
 
   @override
+  State<GlassZoomSource> createState() => _GlassZoomSourceState();
+}
+
+class _GlassZoomSourceState() extends State<GlassZoomSource> {
+  // The box of the glass body a glass control in the source describes.
+  final _body = MotionSource(debugLabel: 'GlassZoomSource');
+
+  @override
   Widget build(BuildContext context) {
-    _zoomSources[source] = this;
+    _zoomSources[widget.source] = this;
     return MotionSourceBox(
-      source: source,
-      borderRadius: BorderRadius.all(Radius.circular(borderRadius)),
-      child: child,
+      source: widget.source,
+      borderRadius: BorderRadius.all(Radius.circular(widget.borderRadius)),
+      child: GlassSourceScope(
+        source: _body,
+        presses: false,
+        child: widget.child,
+      ),
     );
   }
 }

@@ -4910,6 +4910,7 @@ class GlassSource extends StatelessWidget
   })
   final Widget child
   final GlassSourceDescription description
+  static bool isPressedAt(BuildContext context)
   static bool isSourceAt(BuildContext context)
   overrides: build
 class GlassSourceContent extends StatelessWidget
@@ -4929,8 +4930,10 @@ class GlassSourceScope extends InheritedWidget
   const GlassSourceScope({
     required MotionSource source,
     required Widget child,
+    bool presses = ...,
     Key? key,
   })
+  final bool presses
   final MotionSource source
   overrides: updateShouldNotify
 final class GlassSplitArrangement extends GlassArrangementLayout
@@ -7035,7 +7038,7 @@ final class GlassWindowControls
   final double? right
   static const double rowCenter
   overrides: ==, hashCode, toString
-class GlassZoomSource extends StatelessWidget
+class GlassZoomSource extends StatefulWidget
   const GlassZoomSource({
     required MotionSource source,
     required Widget child,
@@ -7047,7 +7050,7 @@ class GlassZoomSource extends StatelessWidget
   final Widget child
   final bool preview
   final MotionSource source
-  overrides: build
+  overrides: createState
 final class HoldRepeat
   HoldRepeat()
   bool advance(double time, {required bool fires})
@@ -9596,6 +9599,7 @@ class RawGlassSheet extends StatelessWidget
     GlassStackHost? stackedOn,
     GlassSheetStackHost? stackHost,
     Widget? sourceLook,
+    Widget? sourceContent,
     Key? key,
   })
   final Widget Function(BuildContext, RawGlassSheetBackgroundDetails)? background
@@ -9617,6 +9621,7 @@ class RawGlassSheet extends StatelessWidget
   final bool scrollingExpandsSheet
   final bool showDragHandle
   final GlassSheetSizing sizing
+  final Widget? sourceContent
   final Widget? sourceLook
   final GlassSheetStackHost? stackHost
   final GlassStackHost? stackedOn
@@ -10506,7 +10511,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced
   Rect visibleRect(double containerHeight)
   double width
   ({double look, double reach, Rect rect, Size source, double sourceRadius})? get zoom
-  overrides: backEnded, backMoved, backStarted, hidesSource, holds, leave, needsFullFrameRate, open, presence, sourceMoved
+  overrides: backEnded, backMoved, backStarted, didAdvance, hidesSource, holds, leave, needsFullFrameRate, open, presence, sourceMoved
 final class SheetPlacement
   const SheetPlacement.at(Rect frame)
   const SheetPlacement.edgeAttached()

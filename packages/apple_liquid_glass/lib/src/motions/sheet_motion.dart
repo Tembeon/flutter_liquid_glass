@@ -1,15 +1,21 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
+import 'package:apple_liquid_glass/foundation.dart' show GlassOutline;
 import 'package:apple_liquid_glass/kinesis/input.dart' show InteractionSession;
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/flex_integrator.dart';
 import 'package:apple_liquid_glass/src/motions/flex_interaction.dart';
 import 'package:apple_liquid_glass/src/motions/flex_spec.dart';
+import 'package:apple_liquid_glass/src/motions/menu_fusion.dart';
+import 'package:apple_liquid_glass/src/motions/menu_tuning.dart';
+import 'package:apple_liquid_glass/src/motions/menu_values.dart';
 import 'package:apple_liquid_glass/src/motions/sheet_event.dart';
 import 'package:apple_liquid_glass/src/motions/sheet_layout.dart';
 import 'package:apple_liquid_glass/src/motions/sheet_tuning.dart';
 import 'package:apple_liquid_glass/src/motions/zoom_frame.dart';
+import 'package:flutter/foundation.dart' show ValueGetter;
+import 'package:flutter/painting.dart' show EdgeInsets;
 import 'package:meta/meta.dart';
 
 part 'package:apple_liquid_glass/src/motions/sheet_geometry.dart';
@@ -336,6 +342,34 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   );
   _ZoomPhase _zooming = _ZoomPhase.none;
   RectAnimation _zoomAnimation = const RectAnimation.all(ZoomTuning.zoomIn);
+
+  ValueGetter<ZoomGlass?>? _glassSource;
+
+  // The glass the zoom that draws the sheet grows out of, where it is the
+  // liquid one.
+  ZoomGlass? _glass;
+  // The source's glass, for a sheet on glass: one that turns to its docked
+  // fill zooms as a card, as the fused glass would show glass where the
+  // sheet draws its fill.
+  ZoomGlass? get _glassNow =>
+      _fill.target > 0 || _fill.valueAt(now) > 0 ? null : _glassSource?.call();
+  bool get _liquid => _glass != null;
+  // When the liquid close began, which its axes' delays count from.
+  double _closeStart = 0;
+  // The source's glass: out of the source and into the opening sheet, and
+  // back.
+  late final MotionRect _drop = own(MotionRect(Rect.zero));
+  // How far the corners have rounded from the virtual radius toward the
+  // sheet's own, 0 to 1.
+  late final MotionValue<double> _rounding = own(
+    MotionValue<double>(1, converter: MotionConverter.opacity),
+  );
+  late final FusionTurns _fusions = FusionTurns(MenuTuning.standard);
+  late final MenuFusion _fusion = MenuFusion();
+  // The corners the view last fused the sheet with, at rest: what the
+  // fusions computed ahead round the sheet with.
+  double _restingTop = 0;
+  double _restingBottom = 0;
   // The far end of the zoom from the source: where the sheet rests, or
   // where it stood as it began to zoom back.
   Rect _zoomSheet = Rect.zero;
@@ -352,6 +386,11 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   // Where the sheet stands as it slides.
   Rect get _sheetRect => _slidRect(_layout!.size.height);
 
+  // Where a zoom that draws the sheet lands it: where the sheet stands,
+  // its lift and stretch under a finger let go, so that the sheet takes
+  // over where the zoom leaves it once those have relaxed.
+  Rect get _zoomLanding => _slidRect(_layout!.size.height, untouched: true);
+
   bool get _zooms => _source != null && !traits.reduceMotion && isLaidOut;
 
   // Whether a finger below the smallest detent scrubs the zoom, which may
@@ -362,7 +401,13 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   // on its way out until it and its shade rest where the sheet rests.
   bool get _zoomDraws => switch (_zooming) {
     _ZoomPhase.none => false,
-    _ZoomPhase.opening => !_zoom.restsAt(now) || !_zoomDim.restsAt(now),
+    _ZoomPhase.opening =>
+      !_zoom.restsAt(now) ||
+          !_zoomDim.restsAt(now) ||
+          (_liquid &&
+              (!_drop.restsAt(now) ||
+                  !_rounding.restsAt(now) ||
+                  !_fusions.endedAt(now))),
     _ZoomPhase.scrubbing || _ZoomPhase.closing => true,
   };
 
@@ -383,8 +428,60 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
       reach: reach.clamp(0.0, 1.0),
       source: source.size,
       sourceRadius: _source!.borderRadius.topLeft.x,
-      look: _look.valueAt(t).clamp(0.0, 1.0),
+      look: _liquid ? 0 : _look.valueAt(t).clamp(0.0, 1.0),
     );
+  }
+
+  LiquidZoom? get _liquidZoom {
+    if (!_liquid || !_zoomDraws) return null;
+    return _liquidAt(now);
+  }
+
+  LiquidZoom _liquidAt(double t) {
+    final rect = _zoom.valueAt(t);
+    final drop = _drop.valueAt(t);
+    final round = math.min(drop.width, drop.height) / 2;
+    return LiquidZoom._(
+      rect: rect,
+      rounding: _rounding.valueAt(t),
+      drop: RRect.fromRectAndRadius(
+        drop,
+        Radius.circular(math.min(_glass!.radius ?? round, round)),
+      ),
+      source: _glassRect,
+      fusion: _fusions.radiusAt(t),
+      look: _look.valueAt(t).clamp(0.0, 1.0),
+      motion: this,
+    );
+  }
+
+  // Computes ahead the fusions of the frames to come, as a menu does.
+  void _prefetchLiquid() {
+    if (!MenuFusion.prefetches || _restingBottom == 0) return;
+    final period = clock.framePeriod;
+    if (period == null) return;
+    final t = now;
+    for (var frame = 1; frame <= MenuFusion.prefetchFrames; frame++) {
+      final ahead = t + period * frame;
+      final radius = _fusions.radiusAt(ahead);
+      if (radius < MenuFusion.minimumRadius) continue;
+      final zoom = _liquidAt(ahead);
+      _fusion.prefetch(
+        zoom.sheet(_restingTop, _restingBottom),
+        zoom.drop,
+        radius,
+      );
+    }
+  }
+
+  @override
+  void didAdvance(double t) {
+    if (!_liquid) return;
+    if (!_zoomDraws) {
+      _fusion.settle();
+    } else if (!_fusions.endedAt(t)) {
+      _prefetchLiquid();
+    }
   }
 
   @override
@@ -397,35 +494,115 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     if (geometry == null || geometry == _source) return;
     advance(t);
     _source = geometry;
-    if (_zooming == _ZoomPhase.closing) {
+    if (_zooming != _ZoomPhase.closing) return;
+    if (_liquid) {
+      // Each axis still waits what is left of its delay.
+      final since = t - _closeStart;
+      _zoom.retarget(
+        t,
+        _dropOf(_glassRect),
+        animation: _delayedSince(_zoomAnimation, since),
+      );
+      _drop.retarget(
+        t,
+        _glassRect,
+        animation: _delayedSince(LiquidZoomTuning.sourceBack, since),
+      );
+    } else {
       _zoom.retarget(t, _sourceRect, animation: _zoomAnimation);
     }
+  }
+
+  static RectAnimation _delayedSince(RectAnimation animation, double since) =>
+      RectAnimation(
+        center: animation.center,
+        width: animation.width,
+        height: animation.height,
+        centerDelay: math.max(0, animation.centerDelay - since),
+        widthDelay: math.max(0, animation.widthDelay - since),
+        heightDelay: math.max(0, animation.heightDelay - since),
+      );
+
+  // The source's glass, in the container's coordinates.
+  Rect get _glassRect => _glass!.insets.deflateRect(_sourceRect);
+
+  // The circle at the center of [glass] a liquid zoom grows out of and
+  // shrinks into.
+  static Rect _dropOf(Rect glass) => Rect.fromCenter(
+    center: glass.center,
+    width: LiquidZoomTuning.drop,
+    height: LiquidZoomTuning.drop,
+  );
+
+  // Where the source's glass rests inside a sheet at [sheet]: a small square
+  // a third of the way from the source's center to the sheet's, kept deep
+  // enough inside the sheet for the sheet's glass to cover it whole.
+  Rect _dropRest(Rect sheet) {
+    final source = _glassRect.center;
+    final toward = source + (sheet.center - source) * LiquidZoomTuning.travel;
+    final inside = sheet.deflate(2 * LiquidZoomTuning.rest);
+    return Rect.fromCenter(
+      center: inside.isEmpty
+          ? sheet.center
+          : Offset(
+              toward.dx.clamp(inside.left, inside.right),
+              toward.dy.clamp(inside.top, inside.bottom),
+            ),
+      width: LiquidZoomTuning.rest,
+      height: LiquidZoomTuning.rest,
+    );
   }
 
   void _zoomIn(double t) {
     _offset.snap(t, 0);
     _drift.snap(t, 0);
     if (_zooming == _ZoomPhase.none) {
-      _zoom.snap(t, _sourceRect);
+      _glass = _glassNow;
+      _zoom.snap(t, _liquid ? _dropOf(_glassRect) : _sourceRect);
       _zoomDim.snap(t, 0);
       _look.snap(t, 1);
+      if (_liquid) {
+        _drop.snap(t, _glassRect);
+        _rounding.snap(t, 0);
+        _fusions.clear();
+      }
     }
     _zooming = _ZoomPhase.opening;
-    _zoomAnimation = const RectAnimation.all(ZoomTuning.zoomIn);
-    _zoomTo(t, _sheetRect);
+    if (_liquid) {
+      _zoomAnimation = LiquidZoomTuning.open;
+      _fusions.start(t, opening: true);
+      _rounding.retarget(
+        t,
+        1,
+        spring: LiquidZoomTuning.openCorners,
+        delay: LiquidZoomTuning.openCornersDelay,
+      );
+      _look.retarget(t, 0, spring: LiquidZoomTuning.crossfade);
+    } else {
+      _zoomAnimation = const RectAnimation.all(ZoomTuning.zoomIn);
+      _look.retarget(
+        t,
+        0,
+        spring: ZoomTuning.crossfade,
+        delay: ZoomTuning.crossfadeDelay,
+      );
+    }
+    _zoomTo(t, _zoomLanding);
     _zoomDim.retarget(t, 1, spring: ZoomTuning.zoomIn);
-    _look.retarget(
-      t,
-      0,
-      spring: ZoomTuning.crossfade,
-      delay: ZoomTuning.crossfadeDelay,
-    );
   }
 
-  // The zoom in heads to where the sheet rests, from where it is.
+  // The zoom in heads to where the sheet rests, from where it is; the
+  // source's glass of a liquid one heads inside it.
   void _zoomTo(double t, Rect sheet) {
     _zoomSheet = sheet;
     _zoom.retarget(t, sheet, animation: _zoomAnimation);
+    if (_liquid) {
+      _drop.retarget(
+        t,
+        _dropRest(sheet),
+        animation: LiquidZoomTuning.sourceOut,
+      );
+    }
   }
 
   // The finger holds the sheet's top [below] points under its smallest
@@ -436,18 +613,35 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
       _zoom.snap(t, sheet);
       _zoomDim.snap(t, entry);
       _look.snap(t, 0);
+      _glass = _glassNow;
+      if (_liquid) {
+        _drop.snap(t, _dropRest(sheet));
+        _rounding.snap(t, 1);
+        _fusions.clear();
+      }
       _zooming = _ZoomPhase.scrubbing;
       _scrubTracks = true;
     }
     _zoomSheet = sheet;
     _scrubbed = below;
     final grip = _grip ?? Offset(sheet.width / 2, 0);
-    _zoom.retarget(
-      t,
-      ZoomFrame.dragFrame(sheet, sheet.topLeft + grip, Offset(0, below)),
-      animation: const RectAnimation.all(ZoomTuning.dragSpring),
-      tracking: _scrubTracks,
+    final frame = ZoomFrame.dragFrame(
+      sheet,
+      sheet.topLeft + grip,
+      Offset(0, below),
     );
+    const follow = RectAnimation.all(ZoomTuning.dragSpring);
+    _zoom.retarget(t, frame, animation: follow, tracking: _scrubTracks);
+    // The source's glass rides inside the frame the finger holds, on from
+    // where it was where the finger caught a zoom in flight.
+    if (_liquid) {
+      _drop.retarget(
+        t,
+        _dropRest(frame),
+        animation: follow,
+        tracking: _scrubTracks,
+      );
+    }
     _scrubTracks = true;
   }
 
@@ -456,7 +650,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   void _endScrub(double t) {
     _zooming = _ZoomPhase.opening;
     _zoomAnimation = const RectAnimation.all(ZoomTuning.returnSpring);
-    _zoomTo(t, _sheetRect);
+    _zoomTo(t, _zoomLanding);
     _zoomDim.retarget(t, 1, spring: ZoomTuning.returnSpring);
   }
 
@@ -469,9 +663,19 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
       _zoomSheet = _sheetRect;
       _zoom.snap(t, _zoomSheet);
       _look.snap(t, 0);
+      _glass = _glassNow;
+      if (_liquid) {
+        _drop.snap(t, _dropRest(_zoomSheet));
+        _rounding.snap(t, 1);
+        _fusions.clear();
+      }
     }
     _zoomDim.snap(t, shown);
     _zooming = _ZoomPhase.closing;
+    if (_liquid) {
+      _closeLiquid(t, velocity, scrubbed: scrubbed);
+      return;
+    }
     _zoomAnimation = velocity == 0 && !scrubbed
         ? const RectAnimation.all(ZoomTuning.zoomOut)
         : const RectAnimation(
@@ -485,6 +689,28 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     _zoom.retarget(t, _sourceRect, animation: _zoomAnimation);
     _zoomDim.retarget(t, 0, spring: ZoomTuning.zoomOut);
     _look.retarget(t, 1, spring: ZoomTuning.crossfade);
+  }
+
+  // The liquid close: the sheet shrinks into the circle at the source's
+  // center, the source's glass travels back and regains its shape, the
+  // corners round up and a fusion of its own fuses the two.
+  void _closeLiquid(double t, double velocity, {required bool scrubbed}) {
+    _zoomAnimation = LiquidZoomTuning.close;
+    _closeStart = t;
+    if (velocity != 0 && !scrubbed) {
+      _zoom.setVelocity(t, RectVelocity(center: Offset(0, velocity)));
+    }
+    final glass = _glassRect;
+    _zoom.retarget(t, _dropOf(glass), animation: _zoomAnimation);
+    _drop.retarget(t, glass, animation: LiquidZoomTuning.sourceBack);
+    _rounding.retarget(
+      t,
+      LiquidZoomTuning.closeRounding,
+      spring: LiquidZoomTuning.closeCorners,
+    );
+    _fusions.start(t, opening: false);
+    _zoomDim.retarget(t, 0, spring: ZoomTuning.zoomOut);
+    _look.retarget(t, 1, spring: LiquidZoomTuning.crossfade);
   }
 
   // While a finger drags a sheet that floated when the drag began: how far
@@ -584,12 +810,17 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   bool get isDismissed =>
       _dismissing &&
       (_zooming == _ZoomPhase.closing
-          ? _zoom.restsAt(now, 0.5)
+          ? _zoom.restsAt(now, 0.5) &&
+                (!_liquid || (_drop.restsAt(now, 0.5) && _fusions.endedAt(now)))
           : _offset.restsAt(now, 0.5)) &&
       _dragFrom == null;
 
+  // A liquid zoom draws until its fusion's envelopes end, which no part
+  // of the motion moves with.
   @override
-  bool get holds => _dragFrom != null;
+  bool get holds =>
+      _dragFrom != null ||
+      (_liquid && _zooming != _ZoomPhase.none && !_fusions.endedAt(now));
 
   /// The unscaled height.
   double get height => _height.valueAt(now);
@@ -1095,7 +1326,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     } else {
       _height.retarget(t, _heights[index], spring: spring);
     }
-    if (opening) _zoomTo(t, _sheetRect);
+    if (opening) _zoomTo(t, _zoomLanding);
     if (changed) _events.add(SheetDetentChanged(index, byUser: byUser));
   }
 
@@ -1398,20 +1629,20 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   Rect visibleRect(double containerHeight) =>
       zoom?.rect ?? _slidRect(containerHeight);
 
-  Rect _slidRect(double containerHeight) {
+  Rect _slidRect(double containerHeight, {bool untouched = false}) {
     final t = now;
     final h = _height.valueAt(t);
-    final s = _scaleAt(t);
+    final s = untouched ? _scaleFor(_dockAt(t), _insetAt(t)) : _scaleAt(t);
     final bottom =
         containerHeight -
         _bottomLift.valueAt(t) +
         (s - 1) * h / 2 +
         _shiftAt(t) +
         _offset.valueAt(t);
-    final flex = _flex.valuesAt(t);
-    final centre = bottom - h * s / 2 + flex.lean.dy * s;
-    final w = width * s * flex.scaleX;
-    final drawn = h * s * flex.scaleY;
+    final stretch = untouched ? FlexInteraction.rest : _flex.valuesAt(t);
+    final centre = bottom - h * s / 2 + stretch.lean.dy * s;
+    final w = width * s * stretch.scaleX;
+    final drawn = h * s * stretch.scaleY;
     final x = -_driftAt(t);
     return Rect.fromLTRB(
       (width - w) / 2 + x,
@@ -1442,6 +1673,108 @@ final class _SheetFlexLoop(final SheetMotion _sheet) extends MotionLoop {
 /// bar has been measured on it.
 @internal
 const keyboardSpring = Spring.response(0.2667);
+
+/// A frame of a sheet's liquid zoom out of a glass source
+/// ([SheetMotionLiquid.liquid]), in its container's coordinates: the sheet's
+/// frame, the source's glass, and the fusion that makes the two one body.
+@internal
+final class LiquidZoom._({
+  /// The sheet's frame.
+  required final Rect rect,
+
+  /// How far the corners have rounded from
+  /// [LiquidZoomTuning.virtualRadius] toward the sheet's own, 0 to 1.
+  required final double rounding,
+
+  /// The source's glass.
+  required final RRect drop,
+
+  /// Where the source is.
+  required final Rect source,
+
+  /// The radius, in logical pixels, of the blur that fuses the sheet's
+  /// glass and the source's ([MenuFusion.silhouette]).
+  required final double fusion,
+
+  /// The opacity of the source's look over its glass, 0 to 1; the sheet's
+  /// content shows the rest.
+  required final double look,
+  required final SheetMotion _motion,
+}) {
+  /// The source's glass ([SheetMotionLiquid.glassSource]).
+  ZoomGlass get glass => _motion._glass!;
+
+  /// The radius of corners that rest at [resting], in this frame: rounding
+  /// from [LiquidZoomTuning.virtualRadius] toward it, held to half the
+  /// sheet's shorter side.
+  double radiusFor(double resting) => math.max(
+    0,
+    math.min(
+      lerpDouble(LiquidZoomTuning.virtualRadius, resting, rounding)!,
+      math.min(rect.width, rect.height) / 2,
+    ),
+  );
+
+  /// The sheet's glass in this frame, of corners that rest at [top] and
+  /// [bottom].
+  RRect sheet(double top, double bottom) {
+    final upper = Radius.circular(radiusFor(top));
+    final lower = Radius.circular(radiusFor(bottom));
+    return RRect.fromRectAndCorners(
+      rect,
+      topLeft: upper,
+      topRight: upper,
+      bottomLeft: lower,
+      bottomRight: lower,
+    );
+  }
+
+  /// The sheet's glass ([sheet]) of corners that rest at [top] and
+  /// [bottom] and the source's fused into one body.
+  GlassOutline outline(double top, double bottom) {
+    _motion
+      .._restingTop = top
+      .._restingBottom = bottom;
+    return _motion._fusion.silhouette(sheet(top, bottom), drop, fusion);
+  }
+}
+
+/// What the package's sheet reaches of a [SheetMotion]: the liquid zoom
+/// out of a glass source.
+@internal
+extension SheetMotionLiquid on SheetMotion {
+  /// Reads the glass of the source, where it is glass of its own, as a
+  /// glass button is: the sheet's glass then grows out of the source's as
+  /// UIKit's liquid morph grows it ([liquid]), where it zooms out of the
+  /// source's frame ([zoom]) out of a flat source, as a card. Called as
+  /// each zoom starts, outside a build; a sheet that docks to its opaque
+  /// fill zooms as a card.
+  ValueGetter<ZoomGlass?>? get glassSource => _glassSource;
+  set glassSource(ValueGetter<ZoomGlass?>? value) => _glassSource = value;
+
+  /// The liquid zoom out of a glass source ([glassSource]) while it draws
+  /// the sheet, in the container's coordinates; null while the sheet
+  /// slides, rests, or zooms out of a flat source ([SheetMotion.zoom]).
+  LiquidZoom? get liquid => _liquidZoom;
+}
+
+/// The glass of the source a sheet zooms out of
+/// ([SheetMotionLiquid.glassSource]): where its body lies in the source's
+/// box and how round its corners are.
+@internal
+final class const ZoomGlass({
+  /// How far the body lies inside each side of the source's box.
+  final EdgeInsets insets = EdgeInsets.zero,
+
+  /// The radius of the body's corners, or null for a capsule's.
+  final double? radius,
+
+  /// The color of the body's glass at rest, or null for untinted glass.
+  final Color? tint,
+}) {
+  /// Describes the glass body of a source.
+  this;
+}
 
 enum _ZoomPhase() {
   none,
