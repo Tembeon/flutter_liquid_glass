@@ -139,7 +139,8 @@ extension GlassTester on WidgetTester {
   ///
   /// The item is found by its place among the selector's items, as a screen
   /// reader reads them, whatever it shows and in either reading direction;
-  /// a tab bar collapsed into its circle offers none of them.
+  /// a tab bar collapsed into its circle offers only the selected one, there,
+  /// so no item of it can be told by its place.
   Future<void> selectGlassSelectorItem(Finder selector, int index) async {
     final raw = _inside<RawGlassSelector>(selector);
     final count = widget<RawGlassSelector>(raw).itemCount;
@@ -1313,8 +1314,8 @@ extension GlassTester on WidgetTester {
   // where the field still types, which leaves the circle no touch, the
   // bar's close button ends the typing; then a tap on the circle the tabs
   // turned into, where the bar's selector draws it, closes the search onto
-  // the selected tab. The circle shows the selected tab's glyph, while the
-  // tabs' titles and semantics stand where the bar stood.
+  // the selected tab. The circle shows the selected tab's glyph and reads as
+  // that tab, while the tabs' titles stand where the bar stood.
   Future<void> _leaveTabBarSearch(Finder bar) async {
     final selector = find
         .descendant(of: bar, matching: find.byType(RawGlassSelector))
