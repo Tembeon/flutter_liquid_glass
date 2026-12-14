@@ -748,9 +748,11 @@ void main() {
     }
 
     await pump();
-    final button = scaffoldSidebarButton;
-    expect(tester.getRect(button), const Rect.fromLTWH(92, 32, 44, 44));
-    expect(_glass(tester), tester.getRect(button));
+    expect(
+      tester.getRect(scaffoldSidebarButton),
+      const Rect.fromLTWH(92, 32, 44, 44),
+    );
+    expect(_glass(tester), tester.getRect(scaffoldSidebarButton));
     expect(
       _glassFrame(tester).shape,
       const LiquidRoundedSuperellipse(radius: 22),
@@ -767,7 +769,7 @@ void main() {
       reason: 'it stands 28 past what the button reserves as past an edge',
     );
 
-    await tester.tap(button);
+    await tester.tap(scaffoldSidebarButton);
     await tester.settleMotion();
     expect(controller.sidebarShown, isTrue);
     expect(
@@ -799,13 +801,16 @@ void main() {
     expect(find.text('Next bar'), findsOneWidget);
     expect(_glass(tester), const Rect.fromLTWH(92, 32, 44, 44));
     expect(_glassFrame(tester).opacity, 1);
-    expect(tester.getRect(button), const Rect.fromLTWH(92, 32, 44, 44));
+    expect(
+      tester.getRect(scaffoldSidebarButton),
+      const Rect.fromLTWH(92, 32, 44, 44),
+    );
     controller.popToRoot('one');
     await tester.settleMotion();
 
     await pump(direction: TextDirection.rtl);
     expect(
-      tester.getRect(button),
+      tester.getRect(scaffoldSidebarButton),
       Rect.fromLTWH(_iPadPro11Landscape.width - 10 - 44, 32, 44, 44),
       reason: "an iPad's row starts 10 in from the window's side",
     );

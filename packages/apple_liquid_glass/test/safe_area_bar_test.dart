@@ -53,15 +53,11 @@ GlassScrollEdgeDetails _edge(WidgetTester tester, AxisDirection edge) =>
     _edges(tester).firstWhere((details) => details.edge == edge);
 
 void main() {
-  Future<void> phone(WidgetTester tester) async {
-    iPhoneWithoutSafeArea.apply(tester);
-  }
-
   testWidgets('a bar under the navigation bar stands at its far edge; the '
       'content starts under it and the hard band reaches past it', (
     tester,
   ) async {
-    await phone(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     Widget page({required bool bar}) => _app(
@@ -92,7 +88,7 @@ void main() {
 
   testWidgets('a bar above a toolbar keeps the content clear of it and the '
       'bottom band reaches its top', (tester) async {
-    await phone(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -118,7 +114,7 @@ void main() {
 
   testWidgets('the bar is as tall as it lays out: a larger text size moves '
       'the content and the band in the same frame', (tester) async {
-    await phone(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     Widget page(double scale) => _app(
@@ -142,7 +138,7 @@ void main() {
   });
 
   testWidgets('a plain section header pins under the bar', (tester) async {
-    await phone(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -186,7 +182,7 @@ void main() {
 
   testWidgets('under a large title the bar rides the bar line up as the '
       'title scrolls away, and the content stays under it', (tester) async {
-    await phone(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -230,7 +226,7 @@ void main() {
   testWidgets('a bar moved to the bottom edge stops riding the scroll', (
     tester,
   ) async {
-    await phone(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     final edge = ValueNotifier(AxisDirection.up);
@@ -266,7 +262,7 @@ void main() {
 
   testWidgets('the bar takes touches over content scrolled under it and '
       'reads before the content', (tester) async {
-    await phone(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final semantics = tester.ensureSemantics();
     final controller = ScrollController();
     addTearDown(controller.dispose);
@@ -302,7 +298,7 @@ void main() {
 
   testWidgets('outside a page the bar stands at the media query padding and '
       'the content keeps clear of it', (tester) async {
-    await phone(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(

@@ -75,7 +75,7 @@ void _cases() {
     expect(
       await tester.settleMotion(),
       lessThan(90),
-      reason: 'rests within its old 90 frames',
+      reason: 'it rests within 90 frames',
     );
     expect(
       tester.getRect(find.byKey(_page)),
@@ -294,7 +294,7 @@ void _cases() {
     expect(find.byKey(_page), findsNothing);
   });
 
-  Future<GlobalKey<NavigatorState>> pushRefused(
+  Future<void> pushRefused(
     WidgetTester tester, {
     Color? dim,
   }) async {
@@ -314,7 +314,6 @@ void _cases() {
         ),
       ),
     );
-    return navigator;
   }
 
   testWidgets('a gate that refuses keeps the page under a drag', (

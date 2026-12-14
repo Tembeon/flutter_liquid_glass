@@ -542,7 +542,7 @@ void main() {
   testWidgets('the swelling bar shows its drift times its scale', (
     tester,
   ) async {
-    await tester.pumpWidget(_app(_Controlled(onSelected: (_) {})));
+    await tester.pumpWidget(_app(const _Controlled()));
     final gesture = await tester.startGesture(_at(tester, 0));
     await tester.pump(glassPumpStep);
     for (var i = 0; i < 30; i++) {
@@ -573,7 +573,7 @@ void main() {
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
-    await tester.pumpWidget(_app(_Controlled(onSelected: (_) {})));
+    await tester.pumpWidget(_app(const _Controlled()));
     expect(find.text('Tab 1'), findsOneWidget);
     expect(
       find.semantics.byLabel('Tab 0').evaluate().single,
