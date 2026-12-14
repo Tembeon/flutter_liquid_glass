@@ -1,10 +1,19 @@
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 
 import 'capturing_view.dart';
 
 export 'capturing_view.dart' show skipWithoutCopies;
+
+/// The window the glass host tests read copies in: a phone's width, 600
+/// points tall, at 2x, which keeps their copies small.
+const glassHostWindow = GlassTestWindow(
+  '402 x 600 at 2x',
+  size: Size(402, 600),
+  devicePixelRatio: 2,
+);
 
 /// The glass reads of a test's frames, from its creation to the test's end.
 final class GlassReadsProbe() {

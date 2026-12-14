@@ -10,7 +10,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 
-import 'support/capturing_view.dart';
+import 'support/glass_reads.dart';
 
 const _glass = Key('glass');
 const _from = Offset(20, 20);
@@ -99,13 +99,8 @@ void main() {
       tester,
     ) async {
       await tester.runAsync(precacheGlass);
-      tester.view.physicalSize = const Size(402, 600) * 2;
-      tester.view.devicePixelRatio = 2;
-      addTearDown(tester.view.reset);
-      LiquidGlassFrameReport? last;
-      void listener(LiquidGlassFrameReport report) => last = report;
-      LiquidGlassFrameReports.addListener(listener);
-      addTearDown(() => LiquidGlassFrameReports.removeListener(listener));
+      glassHostWindow.apply(tester);
+      final reads = GlassReadsProbe();
 
       await tester.pumpWidget(_app(wrap, grouped: grouped));
       for (var i = 0; i < 3; i++) {
@@ -130,7 +125,7 @@ void main() {
         greaterThan(60),
         reason: 'the flight is still on its way',
       );
-      final read = last!.reads.single.footprint;
+      final read = reads.last.reads.single.footprint;
       expect(read.contains(drawn.center), isTrue, reason: '$read, $drawn');
       expect(read.contains(rest.center), isFalse, reason: '$read, $rest');
     }, skip: skipWithoutCopies);

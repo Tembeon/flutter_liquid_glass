@@ -2,7 +2,6 @@
 // the tooltip closed and open. Run with `flutter test --enable-impeller
 // --enable-flutter-gpu`: without Impeller there is no glass to read.
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -67,11 +66,7 @@ void main() {
     tester,
   ) async {
     await tester.runAsync(precacheGlass);
-    const GlassTestWindow(
-      '402 x 600 at 2x',
-      size: Size(402, 600),
-      devicePixelRatio: 2,
-    ).apply(tester);
+    glassHostWindow.apply(tester);
     final reads = GlassReadsProbe();
 
     await tester.pumpWidget(_page());
