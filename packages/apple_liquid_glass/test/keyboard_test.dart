@@ -24,22 +24,13 @@ final class _Seen() {
   );
 }
 
-// The engine's inset, in points: the view's metrics change, as Flutter's
-// engine reports a frame of its keyboard curve.
-void _engineInset(WidgetTester tester, double inset) {
-  tester.view
-    ..devicePixelRatio = 1
-    ..viewInsets = FakeViewPadding(bottom: inset);
-  addTearDown(tester.view.reset);
-}
-
 Future<void> _pump(
   WidgetTester tester,
   Widget child, {
   double inset = 336,
   GlassTestKeyboard? keyboard,
 }) {
-  _engineInset(tester, inset);
+  tester.setGlassKeyboardInset(inset);
   return tester.pumpWidget(
     MediaQuery.fromView(
       view: tester.view,
@@ -281,7 +272,7 @@ void main() {
     expect(guide.value, 336);
 
     reader.announce(_open);
-    _engineInset(tester, 200);
+    tester.setGlassKeyboardInset(200);
     await tester.pump();
     expect(guide.target, 200, reason: 'at rest it is the inset');
     expect(guide.value, 200);
@@ -330,10 +321,10 @@ void main() {
       const GlassKeyboardReading(height: 40, velocity: 2400, moving: true),
       const GlassKeyboardReading(height: 120, velocity: 4800, moving: true),
     ]);
-    _engineInset(tester, 160);
+    tester.setGlassKeyboardInset(160);
     await tester.pump();
     expect(seen.height, 160);
-    _engineInset(tester, 250);
+    tester.setGlassKeyboardInset(250);
     await tester.pump(glassPumpStep);
     expect(seen.height, 250);
     expect(seen.keyboard.phase, GlassKeyboardPhase.shown);
@@ -383,7 +374,11 @@ void main() {
       'bottom padding with them', (tester) async {
     final reader = GlassTestKeyboard()..keyboard = _open;
     late MediaQueryData media;
-    tester.view.viewPadding = const FakeViewPadding(bottom: 34);
+    const GlassTestWindow(
+      '800 x 600 over a home indicator',
+      size: Size(800, 600),
+      padding: EdgeInsets.only(bottom: 34),
+    ).apply(tester);
     await _pump(
       tester,
       Builder(
@@ -443,17 +438,17 @@ void main() {
       reason: 'the finger let go in the frame the probe says so',
     );
     for (final inset in [250.0, 94.0, 12.0]) {
-      _engineInset(tester, inset);
+      tester.setGlassKeyboardInset(inset);
       await tester.pump(glassPumpStep);
       expect(seen.height, 0, reason: 'the inset at $inset');
     }
-    _engineInset(tester, 0);
+    tester.setGlassKeyboardInset(0);
     await tester.pump(glassPumpStep);
     expect(seen.height, 0);
     expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
 
     reader.keyboard = _open;
-    _engineInset(tester, 200);
+    tester.setGlassKeyboardInset(200);
     await tester.pump(glassPumpStep);
     expect(seen.height, 200, reason: 'the next show is the inset again');
   });
@@ -491,7 +486,7 @@ void main() {
     reader.move([
       const GlassKeyboardReading(height: 336, velocity: -9000, moving: true),
     ]);
-    _engineInset(tester, 180);
+    tester.setGlassKeyboardInset(180);
     await tester.pump(glassPumpStep);
     expect(seen.height, 180, reason: 'a hide UIKit announces is the inset');
   });
@@ -664,7 +659,7 @@ void main() {
     for (final behavior in GlassKeyboardDismissBehavior.values) {
       testWidgets('lets the keyboard go ${behavior.name}', (tester) async {
         final reader = GlassTestKeyboard();
-        _engineInset(tester, 0);
+        tester.setGlassKeyboardInset(0);
         final focus = FocusNode();
         addTearDown(focus.dispose);
         await tester.pumpWidget(page(behavior, focus, reader));

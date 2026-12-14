@@ -1,6 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -23,26 +22,6 @@ final class _Content() {
   );
 }
 
-void _phone(WidgetTester tester) {
-  tester.view
-    ..physicalSize = const Size(402, 874) * 3
-    ..devicePixelRatio = 3
-    ..viewPadding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  _keyboard(tester, 0);
-  addTearDown(tester.view.reset);
-}
-
-// The engine's view metrics with the keyboard [height] points up: the bottom
-// padding is what of the home indicator's band the keyboard leaves.
-void _keyboard(WidgetTester tester, double height) {
-  tester.view
-    ..viewInsets = FakeViewPadding(bottom: height * 3)
-    ..padding = FakeViewPadding(
-      top: 62 * 3,
-      bottom: (34 - height).clamp(0, 34) * 3,
-    );
-}
-
 Widget _app(Widget child, {GlassTestKeyboard? keyboardReader}) => Builder(
   builder: (context) => MediaQuery.fromView(
     view: View.of(context),
@@ -61,12 +40,6 @@ Widget _keyboardBar(_Content content) => GlassKeyboardBar(
   child: content.widget(),
 );
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Rect _barRect(WidgetTester tester) => tester.getRect(find.byKey(_bar));
 
 const _showing = GlassKeyboard(
@@ -78,7 +51,7 @@ const _showing = GlassKeyboard(
 void main() {
   testWidgets('with no keyboard the bar stands on the bottom safe area, as '
       'wide as its box, and the content keeps clear of it', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final content = _Content();
     await tester.pumpWidget(_app(_keyboardBar(content)));
     expect(_barRect(tester), const Rect.fromLTRB(0, 874 - 34 - 50, 402, 840));
@@ -91,7 +64,7 @@ void main() {
       'area; the content keeps clear of the bar instead of the keyboard', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final content = _Content();
     await tester.pumpWidget(_app(_keyboardBar(content)));
     for (final (keyboard, bottom) in [
@@ -100,7 +73,7 @@ void main() {
       (20.0, 34.0),
       (0.0, 34.0),
     ]) {
-      _keyboard(tester, keyboard);
+      tester.setGlassKeyboardInset(keyboard);
       await tester.pump();
       expect(_barRect(tester).bottom, 874 - bottom, reason: '$keyboard');
       expect(content.padding.bottom, bottom + 50, reason: '$keyboard');
@@ -113,14 +86,14 @@ void main() {
       "it comes to rest on the keyboard's own spring, ahead of the view "
       'inset, never below the safe area, and the content follows it in '
       'each frame', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final reader = GlassTestKeyboard();
     final content = _Content();
     await tester.pumpWidget(
       _app(_keyboardBar(content), keyboardReader: reader),
     );
     reader.announce(_showing);
-    _keyboard(tester, 40);
+    tester.setGlassKeyboardInset(40);
     await tester.pump();
     expect(_barRect(tester).bottom, 874 - 34, reason: 'not yet moved');
     final bottoms = <double>[];
@@ -136,16 +109,19 @@ void main() {
       expect(bottoms[i], lessThan(bottoms[i - 1]));
     }
     expect(bottoms.last, lessThan(874 - 40 - 8 - 100));
-    await _settle(tester);
+    expect(
+      await tester.settleMotion(),
+      lessThan(60 + 25),
+      reason: "rests within a second, past settleMotion's quiet 400 ms",
+    );
     expect(_barRect(tester).bottom, 874 - 336 - 8);
     expect(content.padding.bottom, 336 + 8 + 50);
     expect(content.viewInsets.bottom, 0);
-    expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
 
     reader.announce(
       const GlassKeyboard(phase: GlassKeyboardPhase.shown, restHeight: 336),
     );
-    _keyboard(tester, 300);
+    tester.setGlassKeyboardInset(300);
     await tester.pump();
     expect(
       _barRect(tester).bottom,
@@ -156,14 +132,14 @@ void main() {
 
   testWidgets('riding the keyboard, the content under the bar builds once '
       'in each frame that moves the bar', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final reader = GlassTestKeyboard();
     final content = _Content();
     await tester.pumpWidget(
       _app(_keyboardBar(content), keyboardReader: reader),
     );
     reader.announce(_showing);
-    _keyboard(tester, 40);
+    tester.setGlassKeyboardInset(40);
     await tester.pump();
     var last = _barRect(tester).bottom;
     var moved = 0;
@@ -181,7 +157,7 @@ void main() {
 
   testWidgets('a keyboard announced to move in no time puts the bar on it '
       'at once', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final reader = GlassTestKeyboard();
     await tester.pumpWidget(
       _app(_keyboardBar(_Content()), keyboardReader: reader),
@@ -195,14 +171,14 @@ void main() {
 
   testWidgets('a finger dragging the keyboard down moves the bar frame by '
       'frame, and it follows the keyboard until it rests', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final reader = GlassTestKeyboard()
       ..keyboard = const GlassKeyboard(
         phase: GlassKeyboardPhase.shown,
         restHeight: 336,
       )
       ..move([const GlassKeyboardReading(height: 336)]);
-    _keyboard(tester, 336);
+    tester.setGlassKeyboardInset(336);
     final content = _Content();
     await tester.pumpWidget(
       _app(_keyboardBar(content), keyboardReader: reader),
@@ -235,14 +211,14 @@ void main() {
           'let go, the bar follows the keyboard a frame ahead, not a spring '
           'of its own',
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_barRect(tester).bottom, 874 - 34);
   });
 
   testWidgets('in a page that ends its content at the keyboard the bar '
       "stands 8 points above the page's end; in one that does not, it "
       'rides on the keyboard as announced', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final reader = GlassTestKeyboard();
     Widget page({required bool resize}) => _app(
       GlassPageScaffold(
@@ -254,23 +230,23 @@ void main() {
     );
     await tester.pumpWidget(page(resize: true));
     expect(_barRect(tester).bottom, 874 - 34);
-    _keyboard(tester, 300);
+    tester.setGlassKeyboardInset(300);
     await tester.pump();
     expect(_barRect(tester).bottom, 874 - 300 - 8);
 
-    _keyboard(tester, 0);
+    tester.setGlassKeyboardInset(0);
     await tester.pumpWidget(page(resize: false));
     await tester.pump();
     expect(_barRect(tester).bottom, 874 - 34);
     reader.announce(_showing);
-    _keyboard(tester, 40);
-    await _settle(tester);
+    tester.setGlassKeyboardInset(40);
+    await tester.settleMotion();
     expect(_barRect(tester).bottom, 874 - 336 - 8);
   });
 
   testWidgets('a list under the bar scrolls clear of it, the keyboard '
       'under it and the safe area alike', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
@@ -293,7 +269,7 @@ void main() {
       ),
     );
     for (final keyboard in [0.0, 300.0]) {
-      _keyboard(tester, keyboard);
+      tester.setGlassKeyboardInset(keyboard);
       await tester.pump();
       controller.jumpTo(controller.position.maxScrollExtent);
       await tester.pump();
@@ -307,10 +283,10 @@ void main() {
 
   testWidgets('the bar reads no safe area at its top or bottom and no '
       'keyboard', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     late MediaQueryData media;
     late double keyboard;
-    _keyboard(tester, 300);
+    tester.setGlassKeyboardInset(300);
     await tester.pumpWidget(
       _app(
         GlassKeyboardBar(
