@@ -20,6 +20,9 @@ import '../support/fixtures.dart';
 const _fixture = 'test/fixtures/ios27-device/menu/fusion.json';
 const _tuning = MenuTuning.standard;
 
+// The recording logs two opens and two closes of the bottom10 scene.
+const _nth = ['first', 'second'];
+
 Map<String, Object?> _load() =>
     (jsonDecode(Fixtures.read(_fixture)) as Map).cast<String, Object?>();
 
@@ -66,7 +69,8 @@ void main() {
     final doc = _load();
     for (final (name, opening) in [('opens', true), ('closes', false)]) {
       for (final (i, rows) in (doc[name]! as List<Object?>).indexed) {
-        test('$name ${i + 1}', () {
+        test('on the ${_nth[i]} ${opening ? 'open' : 'close'} of the bottom10 '
+            'scene', () {
           expect(
             _envelopeRms(_series(rows), opening: opening),
             lessThan(opening ? 0.5 : 0.2),

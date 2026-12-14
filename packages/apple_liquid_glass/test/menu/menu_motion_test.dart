@@ -12,11 +12,13 @@ MenuMotion _motion() => MenuMotion(
 );
 
 void main() {
-  test('the morph asks for every vsync of a fast display', () {
+  test("a menu's motion asks for every vsync of a 120 Hz display: the "
+      "device's rows step at 120 Hz (menu-button.md)", () {
     expect(_motion().needsFullFrameRate, isTrue);
   });
 
-  test('explicit close is a command at its own time', () {
+  test('a close from code starts at the time it is given, and the menu is '
+      'gone once the close has run', () {
     final motion = _motion();
     motion.open(0);
     motion.advance(1);
