@@ -43,8 +43,11 @@ final MotionHapticPlayer _haptics = createGlassHapticPlayer();
 /// the hardware covers. While the Duo is half open it adds the crease to
 /// [MediaQueryData.displayFeatures] as a fold, which Flutter does not report,
 /// so dialogs and popups keep to one part of the screen. Elsewhere it reports
-/// no window and [GlassEnvironment.of] derives its values from the window's
-/// size.
+/// no window and [GlassEnvironment.of] derives the rest from the window.
+/// Wherever UIKit gave none, the outermost scope derives the device class and
+/// the size classes from the size of the [MediaQuery] above it, or of its
+/// view where it stands above any, so on every platform a [MediaQuery] below
+/// it that changes the size changes no class.
 ///
 /// On iOS and macOS it reads the settings when it is first built and again
 /// whenever the system posts a change: Reduce Transparency, Show Borders
@@ -137,6 +140,13 @@ extension GlassPlatformScopeInternal on GlassPlatformScope {
     platformReader: platformReader,
     child: child,
   );
+
+  /// The report of the nearest scope with the device class and the size
+  /// classes the outermost scope derived from the window where the platform
+  /// reported none, as [GlassEnvironment.of] reads them; null with no scope.
+  static GlassPlatformReport? windowOf(BuildContext context) => context
+      .dependOnInheritedWidgetOfExactType<_GlassPlatformInherited>()
+      ?.window;
 }
 
 class _GlassPlatformScopeState()
@@ -153,6 +163,7 @@ class _GlassPlatformScopeState()
   GlassKeyboardTracking? _keyboardTracking;
   ({List<DisplayFeature> ambient, Rect fold, List<DisplayFeature> features})?
   _withFold;
+  bool _sizedByView = false;
 
   @override
   void didChangeDependencies() {
@@ -283,6 +294,7 @@ class _GlassPlatformScopeState()
     if (view == null || _metricsMoved(view)) {
       if (view != null) _metricsRead(view);
       _readWindow();
+      if (_sizedByView) setState(() {});
     }
     _keyboardTracking?.moved();
   }
@@ -359,6 +371,34 @@ class _GlassPlatformScopeState()
     return features;
   }
 
+  GlassPlatformReport _windowOf(
+    GlassPlatformReport report,
+    MediaQueryData? media,
+  ) {
+    final view = _view;
+    _sizedByView = media == null;
+    final size =
+        media?.size ??
+        (view == null || view.devicePixelRatio <= 0
+            ? null
+            : view.physicalSize / view.devicePixelRatio);
+    if (size == null) return report;
+    final (formFactor, horizontal, vertical) = glassWindowClasses(
+      report,
+      size,
+      view?.display,
+    );
+    return GlassPlatformReport(
+      formFactor: formFactor,
+      horizontalSizeClass: horizontal,
+      verticalSizeClass: vertical,
+      barColumn: report.barColumn,
+      windowControls: report.windowControls,
+      occlusions: report.occlusions,
+      fold: report.fold,
+    );
+  }
+
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
@@ -374,6 +414,7 @@ class _GlassPlatformScopeState()
 
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.maybeOf(context);
     final Widget child;
     final GlassPlatformReport report;
     final GlassPlatformSettings settings;
@@ -385,6 +426,7 @@ class _GlassPlatformScopeState()
         child: _GlassPlatformInherited(
           scope: this,
           report: report,
+          window: _windowOf(report, media),
           child: _GlassPlatformSettingsInherited(
             settings: settings,
             child: MotionPlatformTraits(
@@ -407,7 +449,6 @@ class _GlassPlatformScopeState()
       settings = GlassPlatformSettings.maybeOf(context)!;
       child = widget.child;
     }
-    final media = MediaQuery.maybeOf(context);
     if (media == null) return child;
     final fold = report.fold;
     final ambient = media.displayFeatures;
@@ -446,11 +487,12 @@ class _GlassPlatformScopeState()
 class const _GlassPlatformInherited({
   required final _GlassPlatformScopeState scope,
   required final GlassPlatformReport report,
+  required final GlassPlatformReport window,
   required super.child,
 }) extends InheritedWidget {
   @override
   bool updateShouldNotify(_GlassPlatformInherited oldWidget) =>
-      report != oldWidget.report;
+      report != oldWidget.report || window != oldWidget.window;
 }
 
 /// What the operating system reported about the window; null where it said

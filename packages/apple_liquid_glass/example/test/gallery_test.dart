@@ -1009,6 +1009,46 @@ void galleryTests({bool onDevice = false}) {
     });
   }
 
+  testWidgets(
+    "the Duo pose in a Mac window names a phone's classes, the iPad pose "
+    "keeps the window's",
+    (tester) async {
+      tester.view.physicalSize = const Size(800, 600) * 2;
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      final settings = ValueNotifier(const GallerySettings());
+      addTearDown(settings.dispose);
+      await tester.pumpWidget(GalleryApp(notifier: settings));
+      await _frames(tester, 30);
+      Future<(GlassFormFactor, GlassSizeClass, GlassSizeClass)> posed(
+        GalleryPose pose,
+      ) async {
+        settings.value = settings.value.copyWith(pose: pose);
+        await _frames(tester, 10);
+        final environment = GlassEnvironment.of(
+          tester.element(find.byType(GlassTabScaffold)),
+        );
+        return (
+          environment.formFactor,
+          environment.horizontalSizeClass,
+          environment.verticalSizeClass,
+        );
+      }
+
+      expect(await posed(GalleryPose.duoColumn), (
+        GlassFormFactor.phone,
+        GlassSizeClass.compact,
+        GlassSizeClass.regular,
+      ));
+      expect(await posed(GalleryPose.iPadWindow), (
+        GlassFormFactor.tablet,
+        GlassSizeClass.regular,
+        GlassSizeClass.regular,
+      ));
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
+
   testWidgets('half open, the tab sidebar stops at the crease', (
     tester,
   ) async {

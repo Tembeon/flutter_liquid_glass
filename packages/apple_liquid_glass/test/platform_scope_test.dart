@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/liquid.dart';
 import 'package:apple_liquid_glass/src/foundation/platform.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -998,5 +999,157 @@ void main() {
       seen,
       const GlassKeyboard(phase: GlassKeyboardPhase.shown, restHeight: 291),
     );
+  });
+
+  group("the window's classes", () {
+    const compact = GlassSizeClass.compact;
+    const regular = GlassSizeClass.regular;
+    (GlassFormFactor, GlassSizeClass, GlassSizeClass) classesOf(
+      GlassEnvironment environment,
+    ) => (
+      environment.formFactor,
+      environment.horizontalSizeClass,
+      environment.verticalSizeClass,
+    );
+
+    testWidgets(
+      'a MediaQuery below the scope that changes the size changes no class',
+      (tester) async {
+        const Pose('a window', Size(1200, 800), EdgeInsets.zero).apply(tester);
+        final probe = _Probe();
+        Future<void> pump({required bool rewritten}) => tester.pumpWidget(
+          MediaQuery.fromView(
+            view: tester.view,
+            child: GlassScope(
+              child: Builder(
+                builder: (context) => rewritten
+                    ? MediaQuery(
+                        data: MediaQuery.of(
+                          context,
+                        ).copyWith(size: const Size(400, 300)),
+                        child: probe.widget(),
+                      )
+                    : probe.widget(),
+              ),
+            ),
+          ),
+        );
+        final window = defaultTargetPlatform == TargetPlatform.android
+            ? GlassFormFactor.tablet
+            : GlassFormFactor.desktop;
+        await pump(rewritten: false);
+        expect(classesOf(probe.environment!), (window, regular, regular));
+        await pump(rewritten: true);
+        expect(classesOf(probe.environment!), (window, regular, regular));
+      },
+      variant: const TargetPlatformVariant({
+        TargetPlatform.android,
+        TargetPlatform.macOS,
+        TargetPlatform.windows,
+        TargetPlatform.linux,
+      }),
+    );
+
+    testWidgets('a reader under the scope builds once over a resize within '
+        'one class, and again when the class flips', (tester) async {
+      const Pose('a window', Size(1000, 800), EdgeInsets.zero).apply(tester);
+      var builds = 0;
+      late GlassEnvironment seen;
+      await tester.pumpWidget(
+        MediaQuery.fromView(
+          view: tester.view,
+          child: GlassScope(
+            child: Builder(
+              builder: (context) {
+                builds++;
+                seen = GlassEnvironment.of(context);
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      );
+      expect(builds, 1);
+      for (final width in [1010.0, 1100.0, 700.0]) {
+        tester.view.physicalSize = Size(width, 800) * 3;
+        await tester.pump();
+      }
+      expect(builds, 1);
+      expect(seen.horizontalSizeClass, regular);
+      tester.view.physicalSize = const Size(600, 800) * 3;
+      await tester.pump();
+      expect(builds, 2);
+      expect(seen.horizontalSizeClass, compact);
+    });
+
+    testWidgets(
+      "an override of the form factor alone keeps the window's classes, "
+      'under a scope and with none',
+      (tester) async {
+        const Pose('a window', Size(800, 450), EdgeInsets.zero).apply(tester);
+        for (final scoped in [true, false]) {
+          final probe = _Probe();
+          final posed = GlassEnvironmentOverride(
+            formFactor: GlassFormFactor.phone,
+            child: probe.widget(),
+          );
+          await tester.pumpWidget(
+            MediaQuery.fromView(
+              view: tester.view,
+              child: scoped ? GlassScope(child: posed) : posed,
+            ),
+          );
+          expect(
+            classesOf(probe.environment!),
+            (GlassFormFactor.phone, regular, regular),
+            reason: 'scoped: $scoped',
+          );
+        }
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+    );
+
+    testWidgets('a reader of the environment alone flips from compact to '
+        'regular as the view goes from 700 to 1200 wide, below the scope '
+        'and with the scope above any MediaQuery', (tester) async {
+      const Pose('a phone', Size(700, 400), EdgeInsets.zero).apply(tester);
+      for (final below in [true, false]) {
+        late GlassEnvironment seen;
+        final reader = Builder(
+          builder: (context) {
+            seen = GlassEnvironment.of(context);
+            return const SizedBox();
+          },
+        );
+        tester.view.physicalSize = const Size(700, 400) * 3;
+        await tester.pumpWidget(
+          below
+              ? GlassScope(child: reader)
+              : RawView(
+                  view: tester.view,
+                  child: GlassPlatformScopeInternal.configured(
+                    child: MediaQuery.fromView(
+                      view: tester.view,
+                      child: reader,
+                    ),
+                  ),
+                ),
+          wrapWithView: below,
+        );
+        expect(
+          classesOf(seen),
+          (GlassFormFactor.phone, compact, compact),
+          reason: 'below: $below',
+        );
+        tester.view.physicalSize = const Size(1200, 400) * 3;
+        await tester.pump();
+        expect(
+          classesOf(seen),
+          (GlassFormFactor.phone, regular, compact),
+          reason: 'below: $below',
+        );
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
   });
 }

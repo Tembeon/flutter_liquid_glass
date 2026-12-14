@@ -183,18 +183,19 @@ extension GlassWindowControlsInternal on GlassWindowControls {
 ///
 /// [GlassEnvironment.of] takes what the nearest [GlassEnvironmentOverride]
 /// gives, then what the operating system reported to the nearest
-/// [GlassPlatformScope] (UIKit on iOS), and derives the rest:
+/// [GlassPlatformScope] (UIKit on iOS), and derives the rest. The outermost
+/// scope derives the device class and the size classes from the window's
+/// size, so a [MediaQuery] below it that changes the size changes no class,
+/// and an override of the form factor alone keeps the window's classes;
+/// where no scope stands, they follow the nearest [MediaQuery]'s size:
 /// - [formFactor]: a desktop operating system is a desktop. Elsewhere the
 ///   display decides, not the window: a shortest side under 700 points is a
 ///   phone, the Duo's inner display included; from 700 a tablet.
 /// - [horizontalSizeClass]: a tablet or desktop window is compact below
-///   [regularWidthFrom], as an iPad window is. A phone is regular from 900
-///   wide (the Plus and Pro Max in landscape, the Duo's inner display in
-///   landscape), compact otherwise: the Duo's inner display in portrait,
-///   669 wide, is compact (fold passport).
+///   [regularWidthFrom], as an iPad window is. A phone is regular from
+///   [phoneRegularWidthFrom], compact otherwise.
 /// - [verticalSizeClass]: a window is regular in height down to its minimum,
-///   as an iPad window is; a phone is compact below 500 points tall, that is
-///   in landscape.
+///   as an iPad window is; a phone is compact below [phoneCompactHeightBelow].
 /// - [barColumn]: on iOS, padding on one side alone with none at the top is
 ///   the Duo's column (an iPhone in landscape has both sides, an iPad the
 ///   top); read where the window's padding is whole, as a scaffold does.
@@ -202,9 +203,6 @@ extension GlassWindowControlsInternal on GlassWindowControls {
 /// - [windowCornerRadius]: the display's top left corner where Flutter
 ///   reports it (Android), the window filling the display; elsewhere null,
 ///   for an app that knows its window's corners to give.
-///
-/// The phone thresholds are derived from the sizes UIKit documents, not
-/// measured; on iOS a [GlassPlatformScope] reads the real classes.
 ///
 /// See also:
 ///
@@ -251,22 +249,24 @@ final class const GlassEnvironment({
   factory GlassEnvironment.of(BuildContext context) {
     final given = context
         .dependOnInheritedWidgetOfExactType<_GlassEnvironmentScope>();
-    final reported = GlassPlatformReport.maybeOf(context);
-    final window = MediaQuery.sizeOf(context);
-    final formFactor =
-        given?.formFactor ??
-        reported?.formFactor ??
-        _formFactorOf(View.maybeOf(context)?.display, window);
+    final reported = GlassPlatformScopeInternal.windowOf(context);
+    final (formFactor, horizontal, vertical) = switch (reported) {
+      GlassPlatformReport(
+        :final formFactor?,
+        :final horizontalSizeClass?,
+        :final verticalSizeClass?,
+      ) =>
+        (formFactor, horizontalSizeClass, verticalSizeClass),
+      _ => glassWindowClasses(
+        reported ?? GlassPlatformReport.none,
+        MediaQuery.sizeOf(context),
+        View.maybeOf(context)?.display,
+      ),
+    };
     return GlassEnvironment(
-      formFactor: formFactor,
-      horizontalSizeClass:
-          given?.horizontalSizeClass ??
-          reported?.horizontalSizeClass ??
-          _horizontalOf(formFactor, window),
-      verticalSizeClass:
-          given?.verticalSizeClass ??
-          reported?.verticalSizeClass ??
-          _verticalOf(formFactor, window),
+      formFactor: given?.formFactor ?? formFactor,
+      horizontalSizeClass: given?.horizontalSizeClass ?? horizontal,
+      verticalSizeClass: given?.verticalSizeClass ?? vertical,
       windowControls:
           given?.windowControls ??
           reported?.windowControls ??
@@ -305,43 +305,23 @@ final class const GlassEnvironment({
   static double phoneLayoutMargin(double width) =>
       width >= widePhoneWidth ? widePhoneMargin : compactPhoneMargin;
 
+  /// The width from which a phone is regular across: the Plus and Pro Max
+  /// in landscape and the Duo's inner display in landscape are; the Duo's
+  /// inner display in portrait, 669 wide, is not (fold passport).
+  ///
+  /// Derived from the sizes UIKit documents, not measured; on iOS a
+  /// [GlassPlatformScope] reads the real class. A pose of a phone in a window
+  /// of another device names its classes from it.
+  static const double phoneRegularWidthFrom = 900;
+
+  /// The height below which a phone is compact up and down, that is in
+  /// landscape.
+  ///
+  /// Derived from the sizes UIKit documents, not measured; on iOS a
+  /// [GlassPlatformScope] reads the real class.
+  static const double phoneCompactHeightBelow = 500;
+
   static const double _tabletFrom = 700;
-  static const double _phoneRegularFrom = 900;
-  static const double _phoneCompactHeightBelow = 500;
-
-  static GlassFormFactor _formFactorOf(Display? display, Size window) {
-    switch (defaultTargetPlatform) {
-      case TargetPlatform.macOS ||
-          TargetPlatform.windows ||
-          TargetPlatform.linux:
-        return GlassFormFactor.desktop;
-      case TargetPlatform.android ||
-          TargetPlatform.fuchsia ||
-          TargetPlatform.iOS:
-        // A window is never larger than its display; a display that is not
-        // reported has no size, and the window stands in for it.
-        final ratio = display?.devicePixelRatio ?? 0;
-        final screen = ratio > 0 ? (display!.size / ratio).shortestSide : 0.0;
-        return math.max(screen, window.shortestSide) < _tabletFrom
-            ? GlassFormFactor.phone
-            : GlassFormFactor.tablet;
-    }
-  }
-
-  static GlassSizeClass _horizontalOf(GlassFormFactor formFactor, Size window) {
-    final regular = switch (formFactor) {
-      GlassFormFactor.phone => window.width >= _phoneRegularFrom,
-      GlassFormFactor.tablet ||
-      GlassFormFactor.desktop => window.width >= regularWidthFrom,
-    };
-    return regular ? GlassSizeClass.regular : GlassSizeClass.compact;
-  }
-
-  static GlassSizeClass _verticalOf(GlassFormFactor formFactor, Size window) =>
-      formFactor == GlassFormFactor.phone &&
-          window.height < _phoneCompactHeightBelow
-      ? GlassSizeClass.compact
-      : GlassSizeClass.regular;
 
   static GlassBarColumn _barColumnOf(EdgeInsets padding) {
     if (defaultTargetPlatform != TargetPlatform.iOS || padding.top > 0) {
@@ -395,6 +375,57 @@ final class const GlassEnvironment({
       'windowControls: $windowControls, barColumn: $barColumn, '
       'occlusions: $occlusions, '
       'windowCornerRadius: $windowCornerRadius)';
+}
+
+/// The device class and size classes of a window of [size] on [display],
+/// where [reported] leaves them null, as [GlassEnvironment] derives them.
+///
+/// The outermost [GlassPlatformScope] fills its report with them from the
+/// window's size; [GlassEnvironment.of] derives them from the
+/// [MediaQuery]'s size only where no scope stands.
+@internal
+(GlassFormFactor, GlassSizeClass, GlassSizeClass) glassWindowClasses(
+  GlassPlatformReport reported,
+  Size size,
+  Display? display,
+) {
+  final formFactor =
+      reported.formFactor ??
+      switch (defaultTargetPlatform) {
+        TargetPlatform.macOS ||
+        TargetPlatform.windows ||
+        TargetPlatform.linux => GlassFormFactor.desktop,
+        // A window is never larger than its display; a display that is not
+        // reported has no size, and the window stands in for it.
+        TargetPlatform.android ||
+        TargetPlatform.fuchsia ||
+        TargetPlatform.iOS =>
+          math.max(_displayShortestSide(display), size.shortestSide) <
+                  GlassEnvironment._tabletFrom
+              ? GlassFormFactor.phone
+              : GlassFormFactor.tablet,
+      };
+  final regularWidth = switch (formFactor) {
+    GlassFormFactor.phone =>
+      size.width >= GlassEnvironment.phoneRegularWidthFrom,
+    GlassFormFactor.tablet ||
+    GlassFormFactor.desktop => size.width >= GlassEnvironment.regularWidthFrom,
+  };
+  final compactHeight =
+      formFactor == GlassFormFactor.phone &&
+      size.height < GlassEnvironment.phoneCompactHeightBelow;
+  return (
+    formFactor,
+    reported.horizontalSizeClass ??
+        (regularWidth ? GlassSizeClass.regular : GlassSizeClass.compact),
+    reported.verticalSizeClass ??
+        (compactHeight ? GlassSizeClass.compact : GlassSizeClass.regular),
+  );
+}
+
+double _displayShortestSide(Display? display) {
+  final ratio = display?.devicePixelRatio ?? 0;
+  return ratio > 0 ? (display!.size / ratio).shortestSide : 0;
 }
 
 /// Gives the subtree below it what the app knows of the window: a desktop app's

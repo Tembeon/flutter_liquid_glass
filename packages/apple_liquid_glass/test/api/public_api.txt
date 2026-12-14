@@ -1907,7 +1907,9 @@ final class GlassEnvironment
   bool get isRegularHeight
   bool get isRegularWidth
   final List<Rect> occlusions
+  static const double phoneCompactHeightBelow
   static double phoneLayoutMargin(double width)
+  static const double phoneRegularWidthFrom
   static const double regularWidthFrom
   final GlassSizeClass verticalSizeClass
   static const double widePhoneMargin

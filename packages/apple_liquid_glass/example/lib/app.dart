@@ -125,6 +125,16 @@ class const _Posed({
           GalleryPose.desktopWindow => GlassFormFactor.desktop,
           _ => null,
         },
+        horizontalSizeClass: column
+            ? size.width >= GlassEnvironment.phoneRegularWidthFrom
+                  ? GlassSizeClass.regular
+                  : GlassSizeClass.compact
+            : null,
+        verticalSizeClass: column
+            ? size.height < GlassEnvironment.phoneCompactHeightBelow
+                  ? GlassSizeClass.compact
+                  : GlassSizeClass.regular
+            : null,
         windowControls: switch (pose) {
           GalleryPose.iPadWindow => GlassWindowControls(
             left: _iPadButtons,
