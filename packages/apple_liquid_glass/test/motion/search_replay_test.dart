@@ -18,12 +18,6 @@ GlassPress _lift(Size size) => GlassPress.search(size: size);
 
 const _dir = 'test/fixtures/ios27/search';
 
-/// The stamps of the lifts in [trace].
-List<double> _ups(Trace trace) => [
-  for (final touch in trace.touches)
-    if (touch.phase == TraceTouch.ended) touch.t,
-];
-
 /// The probe screen: the iOS 27 simulator's iPhone 18 Pro Max, 440 x 956
 /// points, keyboard 347 points tall.
 const double _w = 440;
@@ -389,7 +383,7 @@ void main() {
     test('a tap focuses once the keyboard rises; the close button ends', () {
       final trace = Trace.load('$dir/search-tap.jsonl');
       final rows = trace.rows;
-      final ups = _ups(trace);
+      final ups = trace.lifts;
       final keyboardRise = rows
           .firstWhere((r) => r['cls'] == 'keyboard' && r.t > ups[0])
           .t;
@@ -477,7 +471,7 @@ void main() {
       '(iPhone 16 Pro, screen-recording session)', () {
     final trace = Trace.load('test/fixtures/ios27-device/search/vid-tab.jsonl');
     final rows = trace.rows;
-    final ups = _ups(trace);
+    final ups = trace.lifts;
     final field = [
       for (final r in rows)
         if (r['cls'] == 'searchTextField') r,
@@ -524,7 +518,7 @@ void main() {
       'test/fixtures/ios27-device/search/tab-search-focus.jsonl',
     );
     final rows = trace.rows;
-    final ups = _ups(trace);
+    final ups = trace.lifts;
     final keyboardRise = rows
         .firstWhere((r) => r['cls'] == 'keyboard' && r.t > ups[0])
         .t;

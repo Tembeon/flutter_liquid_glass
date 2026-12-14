@@ -169,6 +169,12 @@ class Trace(
     );
   }
 
+  /// The stamps of the touches' lifts, in recording order.
+  List<double> get lifts => [
+    for (final touch in touches)
+      if (touch.phase == TraceTouch.ended) touch.t,
+  ];
+
   /// A cursor over [touches]: a touch arrives [lag] after its stamp.
   StampCursor<TraceTouch> cursor({double lag = 0}) =>
       StampCursor(touches, (touch) => touch.t, lag: lag);

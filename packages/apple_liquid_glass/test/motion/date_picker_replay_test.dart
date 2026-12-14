@@ -18,12 +18,6 @@ const _deviceDir = 'test/fixtures/ios27-device/date_picker';
 /// The recording [file] of the iPhone 16 Pro.
 Trace _deviceTrace(String file) => Trace.load('$_deviceDir/$file');
 
-/// The stamps of the lifts in [trace].
-List<double> _ups(Trace trace) => [
-  for (final touch in trace.touches)
-    if (touch.phase == TraceTouch.ended) touch.t,
-];
-
 Rect _box(List<Object?> v) {
   final n = v.cast<num>();
   return Rect.fromLTWH(
@@ -214,7 +208,7 @@ void main() {
           for (final r in rows)
             if (r['cls'] == 'datePickerPlatter') r,
         ];
-        final lifts = _ups(trace);
+        final lifts = trace.lifts;
         // The press on the label lifts first and opens the overlay; the tap
         // outside at y 754 closes it.
         final openUp = lifts.first;
@@ -256,7 +250,7 @@ void main() {
       test('a tap outside while it opens turns it around (gap $gap)', () {
         final trace = _deviceTrace('tm-openclose-$gap.jsonl');
         final rows = trace.rows;
-        final lifts = _ups(trace);
+        final lifts = trace.lifts;
         // UIKit's open latency varies by a frame from tap to tap (0.131 -
         // 0.146 s here); it is fitted, the close is not.
         List<double> errors(double openAt) {
@@ -288,7 +282,7 @@ void main() {
       test('a tap on the label while it closes opens a new one (gap $gap)', () {
         final trace = _deviceTrace('tm-closeopen-$gap.jsonl');
         final rows = trace.rows;
-        final lifts = _ups(trace);
+        final lifts = trace.lifts;
         final closeUp = lifts[1];
         final reopenUp = lifts[lifts.length - 2];
         final ids = <int>[];
@@ -326,7 +320,7 @@ void main() {
     test('the other label turns the overlay on a 0.25 s spring', () {
       final trace = _deviceTrace('vid-both.jsonl');
       final rows = trace.rows;
-      final lifts = _ups(trace);
+      final lifts = trace.lifts;
       final up = lifts[1];
       const from = Size(320, 332);
       const to = DatePickerMotion.timeSize;

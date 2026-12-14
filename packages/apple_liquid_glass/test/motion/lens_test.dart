@@ -330,9 +330,10 @@ void main() {
   });
 
   test('an extreme travel saturates the flex without NaN', () {
-    // The flex law eases a scale past its bounds by at most a third of
-    // their range (FlexInteraction.softClamp); the large loupe's bounds are
-    // the widest of the loupe sizes.
+    // The flex law sends a scale's target at most a third of its bounds'
+    // range past them (FlexInteraction.softClamp). The lens's scale spring
+    // overshoots that target past its own size's bound, so the scales are
+    // held to the widest bound of any loupe size, the large loupe's.
     const loupe = FlexSpec.loupe;
     final margin = (loupe.movementMaxScale - loupe.movementMinScale) / 3;
     final saturated = inInclusiveRange(
