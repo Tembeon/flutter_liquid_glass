@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -32,8 +33,7 @@ Future<void> _pump(
   Size size, {
   bool list = false,
   bool disabledThird = false,
-  Map<ShortcutActivator, Intent> shortcuts =
-      GlassToggleSidebarIntent.defaultShortcuts,
+  Map<ShortcutActivator, Intent>? shortcuts,
   VoidCallback? onReselect,
   GlassSearchController? search,
   Map<Type, Action<Intent>> above = const {},
@@ -135,6 +135,10 @@ bool _focusEncloses(Finder finder) {
   return encloses;
 }
 
+// The keys the scaffold and the split view bind by default are the Mac's
+// and the iPhone's: the tests that press them run as macOS.
+final _macOS = TargetPlatformVariant.only(TargetPlatform.macOS);
+
 void main() {
   testWidgets('control-command-S hides and shows the tab sidebar, with '
       'nothing focused by the test', (tester) async {
@@ -148,7 +152,7 @@ void main() {
     await _toggle(tester);
     expect(controller.sidebarShown, isTrue);
     expect(find.byType(GlassTabSidebar), findsOneWidget);
-  });
+  }, variant: _macOS);
 
   testWidgets('the key shows the sidebar over the content too, and hides '
       'it', (tester) async {
@@ -167,7 +171,7 @@ void main() {
     expect(controller.sidebarShown, isTrue);
     await _toggle(tester);
     expect(controller.sidebarShown, isFalse);
-  });
+  }, variant: _macOS);
 
   testWidgets('on a list tab the key hides and shows its list column, and '
       'leaves the tab sidebar alone', (tester) async {
@@ -182,7 +186,7 @@ void main() {
     await _toggle(tester);
     expect(split.isShowing(GlassSplitViewColumn.primary), isTrue);
     expect(controller.sidebarShown, isNull);
-  });
+  }, variant: _macOS);
 
   testWidgets('an alert over the scaffold keeps the key from it', (
     tester,
@@ -202,7 +206,7 @@ void main() {
     await _toggle(tester);
     expect(controller.sidebarShown, isNull);
     expect(find.byType(GlassTabSidebar), findsOneWidget);
-  });
+  }, variant: _macOS);
 
   testWidgets('where nothing can be toggled the key goes on to the '
       'commands above', (tester) async {
@@ -221,7 +225,7 @@ void main() {
     );
     await _toggle(tester);
     expect(heard, 1);
-  });
+  }, variant: _macOS);
 
   testWidgets('a scaffold given no shortcuts binds no keys', (tester) async {
     final controller = GlassTabController(initialTab: 'two');
@@ -231,6 +235,30 @@ void main() {
     expect(controller.sidebarShown, isNull);
     expect(find.byType(GlassTabSidebar), findsOneWidget);
   });
+
+  testWidgets(
+    'with no shortcuts given the scaffold binds the keys of the platform: '
+    'control-command-S toggles the sidebar on macOS and iOS, nothing on '
+    'Windows, Linux and Android',
+    (tester) async {
+      final controller = GlassTabController(initialTab: 'two');
+      addTearDown(controller.dispose);
+      await _pump(tester, controller, _landscape);
+      await _toggle(tester);
+      final binds = switch (defaultTargetPlatform) {
+        TargetPlatform.macOS || TargetPlatform.iOS => true,
+        _ => false,
+      };
+      expect(controller.sidebarShown, binds ? isFalse : isNull);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.iOS,
+      TargetPlatform.windows,
+      TargetPlatform.linux,
+      TargetPlatform.android,
+    }),
+  );
 
   testWidgets('the number shortcuts select a tab, but not a disabled one', (
     tester,
@@ -243,7 +271,7 @@ void main() {
       _landscape,
       disabledThird: true,
       shortcuts: {
-        ...GlassToggleSidebarIntent.defaultShortcuts,
+        ...GlassToggleSidebarIntent.defaultShortcutsFor(TargetPlatform.macOS),
         ...GlassSelectTabIntent.numberShortcutsFor(TargetPlatform.macOS),
       },
     );
@@ -483,5 +511,5 @@ void main() {
     expect(controller.mode, GlassSplitViewMode.stacked);
     await _toggle(tester);
     expect(heard, 1);
-  });
+  }, variant: _macOS);
 }

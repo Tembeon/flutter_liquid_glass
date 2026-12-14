@@ -320,13 +320,14 @@ class const GlassTabScaffold({
   /// the environment and the scaffold's size.
   final GlassTabLayoutPolicy layout = const GlassTabLayoutPolicy.automatic(),
 
-  /// The keys the scaffold binds while the focus is in it: by default
-  /// control-command-S to [GlassToggleSidebarIntent].
+  /// The keys the scaffold binds while the focus is in it, or null for the
+  /// platform's ([GlassToggleSidebarIntent.defaultShortcutsFor]
+  /// `defaultTargetPlatform`): control-command-S to
+  /// [GlassToggleSidebarIntent] on iOS and macOS, none elsewhere.
   ///
   /// A desktop app adds [GlassSelectTabIntent.numberShortcutsFor]; an empty map
   /// binds none.
-  final Map<ShortcutActivator, Intent> shortcuts =
-      GlassToggleSidebarIntent.defaultShortcuts,
+  final Map<ShortcutActivator, Intent>? shortcuts,
   super.key,
 }) extends StatefulWidget {
   /// Creates an app of [tabs].
@@ -718,7 +719,9 @@ class _GlassTabScaffoldState()
   Widget _keys({required VoidCallback? toggle, required Widget child}) {
     _toggle = toggle;
     return InputCommands(
-      shortcuts: widget.shortcuts,
+      shortcuts:
+          widget.shortcuts ??
+          GlassToggleSidebarIntent.defaultShortcutsFor(defaultTargetPlatform),
       actions: {
         if (toggle != null) GlassToggleSidebarIntent: _toggleAction,
         GlassSelectTabIntent: _selectAction,

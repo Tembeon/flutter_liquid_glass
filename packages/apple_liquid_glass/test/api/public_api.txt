@@ -1383,21 +1383,48 @@ class GlassColumnDivider extends StatefulWidget
     required void Function() onDragEnd,
     required void Function(ValueCommand) onStep,
     required void Function() onReset,
+    GlassColumnDividerStyle? style,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
     Key? key,
   })
   final String decreasedValue
+  final FocusNode? focusNode
   static const double grabberLength
   static const double grabberWidth
   final String increasedValue
+  static double keyStepOf(double width)
+  static const int keyboardSteps
   final void Function() onDragEnd
   final void Function() onDragStart
   final void Function(double) onDragUpdate
   final void Function() onReset
   final void Function(ValueCommand) onStep
   final AdjustRange range
+  final WidgetStatesController? statesController
+  static double stepOf(
+    ValueCommand command, {
+    required double width,
+    required double from,
+    required double min,
+    required double max,
+  })
+  final GlassColumnDividerStyle? style
   final String value
   static const double width
   overrides: createState
+class GlassColumnDividerStyle extends GlassStyle<GlassColumnDividerStyle>
+  const GlassColumnDividerStyle({
+    WidgetStateProperty<Color?>? grabberColor,
+    Size? grabberSize,
+  })
+  GlassColumnDividerStyle copyWith({
+    WidgetStateProperty<Color?>? grabberColor,
+    Size? grabberSize,
+  })
+  final WidgetStateProperty<Color?>? grabberColor
+  final Size? grabberSize
+  overrides: ==, debugFillProperties, hashCode, lerp, merge
 class GlassCompactDatePicker extends StatefulWidget
   const GlassCompactDatePicker({
     required DateTime value,
@@ -4631,6 +4658,16 @@ class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
   final GlassSheetMotionStyle? motion
   final TextStyle? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
+typedef GlassSidebarButtonBuilder = Widget Function(BuildContext, GlassSidebarButtonDetails)
+final class GlassSidebarButtonDetails
+  const GlassSidebarButtonDetails({
+    required bool shown,
+    required void Function() toggle,
+    required String semanticLabel,
+  })
+  final String semanticLabel
+  final bool shown
+  final void Function() toggle
 enum GlassSizeClass
   compact,
   regular,
@@ -4924,11 +4961,12 @@ class GlassSplitView extends StatefulWidget
     double minimumSecondaryWidth = ...,
     bool resizable = ...,
     bool showsSidebarButton = ...,
-    Color? primaryBackgroundColor,
+    GlassSplitViewStyle? style,
+    Widget Function(BuildContext, GlassSidebarButtonDetails)? sidebarButtonBuilder,
     String Function(double)? semanticFormatterCallback,
     GlassSplitViewColumn topColumnWhenCollapsed = ...,
     double leadingInset = ...,
-    Map<ShortcutActivator, Intent> shortcuts = ...,
+    Map<ShortcutActivator, Intent>? shortcuts,
     Key? key,
   })
   static bool besideOf(BuildContext context)
@@ -4941,14 +4979,15 @@ class GlassSplitView extends StatefulWidget
   final double minimumSecondaryWidth
   final GlassSplitViewMode? mode
   final Widget primary
-  final Color? primaryBackgroundColor
   final GlassWidthRange primaryWidth
   final bool resizable
   final Widget secondary
   final String Function(double)? semanticFormatterCallback
-  final Map<ShortcutActivator, Intent> shortcuts
+  final Map<ShortcutActivator, Intent>? shortcuts
   final bool showsSidebarButton
+  final Widget Function(BuildContext, GlassSidebarButtonDetails)? sidebarButtonBuilder
   static const GlassDynamicColor sidebarColor
+  final GlassSplitViewStyle? style
   final GlassSplitViewColumn topColumnWhenCollapsed
   overrides: createState
 enum GlassSplitViewColumn
@@ -4985,6 +5024,21 @@ final class GlassSplitViewState
   final bool? showsPrimary
   Map<String, Object?> toJson()
   overrides: ==, hashCode, toString
+class GlassSplitViewStyle extends GlassStyle<GlassSplitViewStyle>
+  const GlassSplitViewStyle({
+    Color? primaryBackgroundColor,
+    GlassBarItemStyle? sidebarButtonStyle,
+    GlassColumnDividerStyle? dividerStyle,
+  })
+  GlassSplitViewStyle copyWith({
+    Color? primaryBackgroundColor,
+    GlassBarItemStyle? sidebarButtonStyle,
+    GlassColumnDividerStyle? dividerStyle,
+  })
+  final GlassColumnDividerStyle? dividerStyle
+  final Color? primaryBackgroundColor
+  final GlassBarItemStyle? sidebarButtonStyle
+  overrides: ==, debugFillProperties, hashCode, lerp, merge
 abstract interface class GlassStackHost
   GlassStackHost()
   abstract double get dock
@@ -5927,7 +5981,7 @@ class GlassTabScaffold extends StatefulWidget
     Color? backgroundColor,
     bool resizable = ...,
     GlassTabLayoutPolicy layout = ...,
-    Map<ShortcutActivator, Intent> shortcuts = ...,
+    Map<ShortcutActivator, Intent>? shortcuts,
     Key? key,
   })
   final Widget Function(BuildContext, GlassTabBarAccessoryDetails)? accessoryBuilder
@@ -5945,7 +5999,7 @@ class GlassTabScaffold extends StatefulWidget
   final GlassSearchController? searchController
   final Widget? searchField
   final String? semanticLabel
-  final Map<ShortcutActivator, Intent> shortcuts
+  final Map<ShortcutActivator, Intent>? shortcuts
   final Widget? sidebarFooter
   final Widget? sidebarHeader
   final Widget Function(BuildContext, GlassTabSidebarRowDetails)? sidebarRowBuilder
@@ -6673,7 +6727,9 @@ class GlassToaster extends StatefulWidget
   overrides: createState
 class GlassToggleSidebarIntent extends Intent
   const GlassToggleSidebarIntent()
-  static const Map<ShortcutActivator, Intent> defaultShortcuts
+  static Map<ShortcutActivator, Intent> defaultShortcutsFor(
+    TargetPlatform platform,
+  )
 class GlassToolbar extends StatefulWidget implements GlassScaffoldBar
   const GlassToolbar({
     required List<GlassBarEntry> items,
@@ -12226,6 +12282,7 @@ class GlassClearButton (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassClearButtonMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassCloseIcon (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassColumnDivider (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassColumnDividerStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassCompactDatePicker (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassContentScroll (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassContextMenu (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12337,6 +12394,8 @@ typedef GlassSheetGrabberBuilder (see package:apple_liquid_glass/apple_liquid_gl
 class GlassSheetGrabberDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetMotionStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassSidebarButtonBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSidebarButtonDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSlider (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSliderStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSliderThumb (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12348,6 +12407,7 @@ enum GlassSplitViewColumn (see package:apple_liquid_glass/apple_liquid_glass.dar
 class GlassSplitViewController (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassSplitViewMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSplitViewState (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSplitViewStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassStepper (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassStepperPlatter (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassStepperSign (see package:apple_liquid_glass/apple_liquid_glass.dart)

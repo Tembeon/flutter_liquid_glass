@@ -1,8 +1,6 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/column_divider.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/split_view.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -438,7 +436,7 @@ void main() {
     expect(await pressed(TargetPlatform.linux), isFalse);
     expect(
       GlassToggleSidebarIntent.defaultShortcutsFor(TargetPlatform.iOS),
-      GlassToggleSidebarIntent.defaultShortcuts,
+      GlassToggleSidebarIntent.defaultShortcutsFor(TargetPlatform.macOS),
     );
     expect(
       GlassToggleSidebarIntent.defaultShortcutsFor(TargetPlatform.windows),

@@ -109,6 +109,7 @@ GlassCloseIcon
 GlassColorScheme
 GlassColors
 GlassColumnDivider
+GlassColumnDividerStyle
 GlassCompactDatePicker
 GlassContainer
 GlassContainerChange
@@ -342,6 +343,8 @@ GlassSheetPlacement
 GlassSheetSizing
 GlassSheetStackHost
 GlassSheetStyle
+GlassSidebarButtonBuilder
+GlassSidebarButtonDetails
 GlassSizeClass
 GlassSlider
 GlassSliderBuilder
@@ -364,6 +367,7 @@ GlassSplitViewColumn
 GlassSplitViewController
 GlassSplitViewMode
 GlassSplitViewState
+GlassSplitViewStyle
 GlassStackHost
 GlassStackedPresence
 GlassStepper

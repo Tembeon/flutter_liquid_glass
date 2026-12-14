@@ -162,7 +162,8 @@ export 'src/widgets/navigation/chrome_keyboard_bar.dart' show GlassKeyboardBar;
 export 'src/widgets/navigation/chrome_page_scaffold.dart'
     show GlassPageScaffold;
 export 'src/widgets/navigation/chrome_safe_area_bar.dart' show GlassSafeAreaBar;
-export 'src/widgets/navigation/column_divider.dart' show GlassColumnDivider;
+export 'src/widgets/navigation/column_divider.dart'
+    show GlassColumnDivider, GlassColumnDividerStyle;
 export 'src/widgets/navigation/floating_tab_bar.dart' show GlassFloatingTabBar;
 export 'src/widgets/navigation/navigation_bar.dart' show GlassNavigationBar;
 export 'src/widgets/navigation/navigation_bar_style.dart'
@@ -177,11 +178,14 @@ export 'src/widgets/navigation/pane.dart' show GlassPane;
 export 'src/widgets/navigation/pinned_headers.dart' show GlassPinnedSection;
 export 'src/widgets/navigation/split_view.dart'
     show
+        GlassSidebarButtonBuilder,
+        GlassSidebarButtonDetails,
         GlassSplitView,
         GlassSplitViewColumn,
         GlassSplitViewController,
         GlassSplitViewMode,
         GlassSplitViewState,
+        GlassSplitViewStyle,
         GlassToggleSidebarIntent,
         GlassWidthRange;
 export 'src/widgets/navigation/tab_bar.dart'

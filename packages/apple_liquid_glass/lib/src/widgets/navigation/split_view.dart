@@ -45,23 +45,22 @@ class const GlassToggleSidebarIntent() extends Intent {
   /// Creates the intent.
   this;
 
-  /// Control-command-S to [GlassToggleSidebarIntent], as UIKit's View menu
-  /// binds Toggle Sidebar.
-  static const Map<ShortcutActivator, Intent> defaultShortcuts = {
+  static const Map<ShortcutActivator, Intent> _controlCommandS = {
     SingleActivator(LogicalKeyboardKey.keyS, control: true, meta: true):
         GlassToggleSidebarIntent(),
   };
 
-  /// The keys that toggle a sidebar on [platform]: [defaultShortcuts] on iOS
-  /// and macOS, none elsewhere, where no platform binds Toggle Sidebar and
-  /// control-S saves.
+  /// The keys that toggle a sidebar on [platform]: control-command-S on iOS
+  /// and macOS, as UIKit's View menu binds Toggle Sidebar, and none
+  /// elsewhere, where no platform binds Toggle Sidebar and control-S
+  /// saves.
   ///
   /// Flutter: `DefaultTextEditingShortcuts`, which binds by
   /// `defaultTargetPlatform`.
   static Map<ShortcutActivator, Intent> defaultShortcutsFor(
     TargetPlatform platform,
   ) => switch (platform) {
-    TargetPlatform.iOS || TargetPlatform.macOS => defaultShortcuts,
+    TargetPlatform.iOS || TargetPlatform.macOS => _controlCommandS,
     TargetPlatform.android ||
     TargetPlatform.fuchsia ||
     TargetPlatform.linux ||
