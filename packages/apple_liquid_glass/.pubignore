@@ -35,3 +35,7 @@ tool/readme/
 
 # The dart fix goldens: old API on purpose, checked in the repository only.
 test_fixes/
+
+# The golden grids' images and their failure diffs: the repository's, as the renderer's are.
+test/goldens/goldens/
+test/goldens/failures/
