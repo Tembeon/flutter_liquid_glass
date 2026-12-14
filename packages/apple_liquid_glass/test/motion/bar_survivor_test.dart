@@ -1,6 +1,7 @@
-// The capsules of BarItemMotion replayed against the device: the frame the
-// bar's items appear in, travel through and leave into. The glass the bar
-// draws is its GlassContainer's, held by bar_glass_record_test.
+// Which capsule of a bar survives a change and how the others are born and
+// die: the device's births and deaths within a side replayed, then the
+// survivor and the birth and death laws BarItemMotion follows. The glass
+// the bar draws is its GlassContainer's, held by bar_glass_record_test.
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/src/motions/bar_frames.dart';
@@ -9,11 +10,11 @@ import 'package:apple_liquid_glass/src/motions/bar_transition.dart';
 import 'package:apple_liquid_glass/src/motions/navigation_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/bar_capsules.dart';
 import 'support/trace.dart';
 
-const _leading = 'leading';
-const _trailing = 'trailing';
-
+/// A capsule of a UIKit bar group: anonymous unless told otherwise, as
+/// UIKit's groups carry no identity across a change.
 GlassBarCapsuleLayout _capsule(
   Object id,
   String segment,
@@ -23,23 +24,7 @@ GlassBarCapsuleLayout _capsule(
   List<String> items, {
   double h = 44,
   bool anonymous = true,
-}) {
-  final rect = Rect.fromCenter(center: Offset(cx, cy), width: w, height: h);
-  final step = w / items.length;
-  return GlassBarCapsuleLayout(
-    id,
-    rect,
-    items: [
-      for (var k = 0; k < items.length; k++)
-        GlassBarItemLayout(
-          items[k],
-          Rect.fromLTWH(rect.left + k * step, rect.top, step, rect.height),
-        ),
-    ],
-    segment: segment,
-    anonymous: anonymous,
-  );
-}
+}) => capsule(id, segment, cx, w, cy, items, h: h, anonymous: anonymous);
 
 /// The navigation bar of each page of the probe's navseg scene, set b, at
 /// rest (iPhone 16 Pro, 402 pt): [1x]; back, [plus more] [1x]; back,
@@ -47,24 +32,24 @@ GlassBarCapsuleLayout _capsule(
 /// carry no identity, so none of them has an id.
 List<GlassBarCapsuleLayout> _navB(int page) {
   const cy = 84.0;
-  final back = _capsule(('leading', 0), _leading, 38, 44, cy, ['back']);
+  final back = _capsule(('leading', 0), leading, 38, 44, cy, ['back']);
   return switch (page) {
     0 => [
-      _capsule(('trailing', 0), _trailing, 355, 62, cy, ['x0']),
+      _capsule(('trailing', 0), trailing, 355, 62, cy, ['x0']),
     ],
     1 => [
       back,
-      _capsule(('trailing', 1), _trailing, 262.33, 99.33, cy, ['plus', 'more']),
-      _capsule(('trailing', 0), _trailing, 355, 62, cy, ['x1']),
+      _capsule(('trailing', 1), trailing, 262.33, 99.33, cy, ['plus', 'more']),
+      _capsule(('trailing', 0), trailing, 355, 62, cy, ['x1']),
     ],
     2 => [
       back,
-      _capsule(('trailing', 0), _trailing, 299.17, 173.67, cy, ['prefs2']),
+      _capsule(('trailing', 0), trailing, 299.17, 173.67, cy, ['prefs2']),
     ],
     _ => [
       back,
-      _capsule(('trailing', 1), _trailing, 178.33, 44, cy, ['heart3']),
-      _capsule(('trailing', 0), _trailing, 299.17, 173.67, cy, ['prefs3']),
+      _capsule(('trailing', 1), trailing, 178.33, 44, cy, ['heart3']),
+      _capsule(('trailing', 0), trailing, 299.17, 173.67, cy, ['prefs3']),
     ],
   };
 }
@@ -76,7 +61,7 @@ List<GlassBarCapsuleLayout> _navB(int page) {
 /// `[reply share folder] [heart]`.
 List<GlassBarCapsuleLayout> _toolbarB(String set) {
   GlassBarCapsuleLayout group(int place, double cx, double w, List<String> i) =>
-      _capsule(('trailing', place), _trailing, cx, w, 822, i, h: 48);
+      _capsule(('trailing', place), trailing, cx, w, 822, i, h: 48);
   final three = ['reply', 'share', 'folder'];
   return switch (set) {
     'E' => [
@@ -113,13 +98,13 @@ List<GlassBarCapsuleLayout> _listDetail(String page) {
   const cy = 84.0;
   return switch (page) {
     'list' => [
-      _capsule(('leading', 0), _leading, 47.17, 62.33, cy, ['edit']),
-      _capsule(('trailing', 0), _trailing, 336.33, 99.33, cy, ['add', 'more']),
+      _capsule(('leading', 0), leading, 47.17, 62.33, cy, ['edit']),
+      _capsule(('trailing', 0), trailing, 336.33, 99.33, cy, ['add', 'more']),
     ],
     _ => [
-      _capsule(('leading', 0), _leading, 63, 94, cy, ['back']),
-      _capsule(('trailing', 1), _trailing, 248.5, 103.67, cy, ['a', 'b']),
-      _capsule(('trailing', 0), _trailing, 349.17, 73.67, cy, ['done']),
+      _capsule(('leading', 0), leading, 63, 94, cy, ['back']),
+      _capsule(('trailing', 1), trailing, 248.5, 103.67, cy, ['a', 'b']),
+      _capsule(('trailing', 0), trailing, 349.17, 73.67, cy, ['done']),
     ],
   };
 }
@@ -129,7 +114,7 @@ List<GlassBarCapsuleLayout> _toolbarSwap(String set) {
   GlassBarCapsuleLayout group(Object id, double cx, double w, String item) =>
       _capsule(
         id,
-        id == 'R' ? _trailing : _leading,
+        id == 'R' ? trailing : leading,
         cx,
         w,
         822,
@@ -336,17 +321,17 @@ void main() {
       motion.setLayout(0, _navB(1));
       motion.setLayout(1, _navB(2));
       motion.advance(1.001);
-      final trailing = [
+      final side = [
         for (final c in motion.capsules)
-          if (c.segment == _trailing) c,
+          if (c.segment == trailing) c,
       ];
-      final kept = trailing.firstWhere((c) => !c.leaving);
-      final gone = trailing.firstWhere((c) => c.leaving);
+      final kept = side.firstWhere((c) => !c.leaving);
+      final gone = side.firstWhere((c) => c.leaving);
       expect(kept.rect.center.dx, moreOrLessEquals(262.33, epsilon: 1e-6));
       expect(gone.rect.center.dx, moreOrLessEquals(355, epsilon: 1e-6));
       motion.advance(3);
       expect(
-        motion.capsules.where((c) => c.segment == _trailing),
+        motion.capsules.where((c) => c.segment == trailing),
         hasLength(1),
       );
       expect(motion.isSettled, isTrue);
@@ -407,9 +392,9 @@ void main() {
 
     test('a group with an id keeps it, the others pair by place', () {
       final motion = BarItemMotion(spec: BarTransition.navigation);
-      final x = _capsule('x', _trailing, 355, 62, 84, ['x'], anonymous: false);
+      final x = _capsule('x', trailing, 355, 62, 84, ['x'], anonymous: false);
       motion.setLayout(0, [
-        _capsule(('trailing', 1), _trailing, 262.33, 99.33, 84, ['p', 'm']),
+        _capsule(('trailing', 1), trailing, 262.33, 99.33, 84, ['p', 'm']),
         x,
       ]);
       motion.setLayout(1, [x]);
@@ -424,11 +409,11 @@ void main() {
     test('a leaving group that loses its id to a survivor is told apart', () {
       final motion = BarItemMotion(spec: BarTransition.navigation);
       motion.setLayout(0, [
-        _capsule(('trailing', 1), _trailing, 230, 44, 84, ['a']),
-        _capsule(('trailing', 0), _trailing, 300, 80, 84, ['b']),
+        _capsule(('trailing', 1), trailing, 230, 44, 84, ['a']),
+        _capsule(('trailing', 0), trailing, 300, 80, 84, ['b']),
       ]);
       motion.setLayout(1, [
-        _capsule(('trailing', 0), _trailing, 235, 44, 84, ['c']),
+        _capsule(('trailing', 0), trailing, 235, 44, 84, ['c']),
       ]);
       motion.advance(1.001);
       final ids = [for (final c in motion.capsules) c.id];
@@ -498,7 +483,7 @@ void main() {
               id,
               Rect.fromLTWH(x, 62, w, 44),
               items: [GlassBarItemLayout('$id', Rect.fromLTWH(x, 62, w, 44))],
-              segment: _leading,
+              segment: leading,
               anonymous: true,
             );
         motion.setLayout(0, [at(('leading', 0), left, 44 + k / 7)]);
@@ -516,14 +501,14 @@ void main() {
       motion.setLayout(0, _navB(1));
       motion.setLayout(1, _navB(0));
       final dying = motion.capsules.firstWhere(
-        (c) => c.leaving && c.segment == _trailing,
+        (c) => c.leaving && c.segment == trailing,
       );
       expect(dying.apart, isFalse);
       Rect? last;
       for (var t = 1.0; t < 3; t += 1 / 120) {
         motion.advance(t);
         for (final c in motion.capsules) {
-          if (c.leaving && c.segment == _trailing) last = c.rect;
+          if (c.leaving && c.segment == trailing) last = c.rect;
         }
       }
       expect(last!.center.dx, moreOrLessEquals(355, epsilon: 0.1));

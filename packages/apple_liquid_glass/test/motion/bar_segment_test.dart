@@ -1,64 +1,37 @@
-// The capsules of BarItemMotion replayed against the device: the frame the
-// bar's items appear in, travel through and leave into. The glass the bar
+// The capsules of BarItemMotion within a bar's segments: the device's
+// navigation bar push and pop and toolbar side changes replayed, and how a
+// group appears, leaves and turns around on its side. The glass the bar
 // draws is its GlassContainer's, held by bar_glass_record_test.
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:apple_liquid_glass/src/motions/bar_frames.dart';
 import 'package:apple_liquid_glass/src/motions/bar_motion.dart';
 import 'package:apple_liquid_glass/src/motions/bar_transition.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/bar_capsules.dart';
 import 'support/onset.dart';
 import 'support/trace.dart';
-
-const _leading = 'leading';
-const _trailing = 'trailing';
-
-GlassBarCapsuleLayout _capsule(
-  Object id,
-  String segment,
-  double cx,
-  double w,
-  double cy,
-  List<String> items, {
-  double h = 44,
-}) {
-  final rect = Rect.fromCenter(center: Offset(cx, cy), width: w, height: h);
-  final step = w / items.length;
-  return GlassBarCapsuleLayout(
-    id,
-    rect,
-    items: [
-      for (var k = 0; k < items.length; k++)
-        GlassBarItemLayout(
-          items[k],
-          Rect.fromLTWH(rect.left + k * step, rect.top, step, rect.height),
-        ),
-    ],
-    segment: segment,
-  );
-}
 
 /// The navigation bar of each page of the probe's navseg scene at rest,
 /// read from the recording (iPhone 16 Pro, 402 pt): groups without an id
 /// are keyed by place from the bar's edge, as the bar keys them.
 List<GlassBarCapsuleLayout> _navPage(int page) {
   const cy = 84.0;
-  final back = _capsule(('leading', 0), _leading, 38, 44, cy, ['back']);
+  final back = capsule(('leading', 0), leading, 38, 44, cy, ['back']);
   return switch (page) {
     0 => [
-      _capsule(('trailing', 0), _trailing, 364, 44, cy, ['plus']),
+      capsule(('trailing', 0), trailing, 364, 44, cy, ['plus']),
     ],
     1 => [
       back,
-      _capsule(('trailing', 0), _trailing, 364, 44, cy, ['share']),
+      capsule(('trailing', 0), trailing, 364, 44, cy, ['share']),
     ],
     2 => [
-      _capsule(('leading', 0), _leading, 59, 86, cy, ['cancel']),
-      _capsule(
+      capsule(('leading', 0), leading, 59, 86, cy, ['cancel']),
+      capsule(
         ('trailing', 0),
-        _trailing,
+        trailing,
         334.2,
         103.7,
         cy,
@@ -68,8 +41,8 @@ List<GlassBarCapsuleLayout> _navPage(int page) {
     3 => [back],
     _ => [
       back,
-      _capsule(('trailing', 0), _trailing, 349.2, 73.7, cy, ['done']),
-      _capsule(('trailing', 1), _trailing, 278.3, 44, cy, ['heart4']),
+      capsule(('trailing', 0), trailing, 349.2, 73.7, cy, ['done']),
+      capsule(('trailing', 1), trailing, 278.3, 44, cy, ['heart4']),
     ],
   };
 }
@@ -78,18 +51,18 @@ List<GlassBarCapsuleLayout> _navPage(int page) {
 /// sides of the 402 pt screen).
 List<GlassBarCapsuleLayout> _toolbar(String set) {
   const cy = 822.0;
-  final trash = _capsule(
+  final trash = capsule(
     ('leading', 0),
-    _leading,
+    leading,
     52,
     48,
     cy,
     ['trash'],
     h: 48,
   );
-  final compose = _capsule(
+  final compose = capsule(
     ('trailing', 0),
-    _trailing,
+    trailing,
     350,
     48,
     cy,
@@ -238,7 +211,7 @@ double _crossGap(List<BarCapsuleFrame> capsules) {
   var gap = double.infinity;
   for (final a in capsules) {
     for (final b in capsules) {
-      if (a.segment != _leading || b.segment != _trailing) continue;
+      if (a.segment != leading || b.segment != trailing) continue;
       if (a.apart != b.apart) continue;
       final dxGap = math.max<double>(
         0,
@@ -294,7 +267,7 @@ void main() {
           );
           for (final c in motion.capsules) {
             final left = c.rect.center.dx < 201;
-            expect(left, c.segment == _leading, reason: '${c.id} at $f');
+            expect(left, c.segment == leading, reason: '${c.id} at $f');
           }
         }
         t += 1;
@@ -335,7 +308,7 @@ void main() {
       motion.setLayout(0, _navPage(0));
       motion.setLayout(1, _navPage(1));
       motion.advance(1.001);
-      final back = motion.capsules.firstWhere((c) => c.segment == _leading);
+      final back = motion.capsules.firstWhere((c) => c.segment == leading);
       expect(back.apart, isTrue);
       expect(back.rect.center.dx, moreOrLessEquals(38, epsilon: 1e-6));
       expect(back.rect.width, moreOrLessEquals(44 * 1.2, epsilon: 1e-6));
@@ -344,7 +317,7 @@ void main() {
       expect(item.presence, 0);
       expect(item.blur, moreOrLessEquals(10, epsilon: 1e-6));
       motion.advance(3);
-      final settled = motion.capsules.firstWhere((c) => c.segment == _leading);
+      final settled = motion.capsules.firstWhere((c) => c.segment == leading);
       expect(settled.apart, isFalse);
       expect(settled.rect.width, moreOrLessEquals(44, epsilon: 1e-6));
       expect(motion.isSettled, isTrue);
@@ -355,13 +328,13 @@ void main() {
       motion.setLayout(0, _navPage(2));
       motion.setLayout(1, _navPage(3));
       motion.advance(1.4);
-      final leaving = motion.capsules.firstWhere((c) => c.segment == _trailing);
+      final leaving = motion.capsules.firstWhere((c) => c.segment == trailing);
       expect(leaving.leaving, isTrue);
       expect(leaving.apart, isTrue);
       expect(leaving.rect.center.dx, moreOrLessEquals(334.2, epsilon: 1e-6));
       expect(leaving.rect.width, greaterThan(103.7));
       motion.advance(3);
-      expect(motion.capsules.where((c) => c.segment == _trailing), isEmpty);
+      expect(motion.capsules.where((c) => c.segment == trailing), isEmpty);
       expect(motion.itemFrame('heart'), isNull);
       expect(motion.isSettled, isTrue);
     });
@@ -369,16 +342,16 @@ void main() {
     test('an id met on the other side is a new capsule', () {
       final motion = BarItemMotion();
       motion.setLayout(0, [
-        _capsule('g', _trailing, 364, 44, 84, ['a']),
+        capsule('g', trailing, 364, 44, 84, ['a']),
       ]);
       motion.setLayout(1, [
-        _capsule('g', _leading, 38, 44, 84, ['b']),
+        capsule('g', leading, 38, 44, 84, ['b']),
       ]);
       motion.advance(1.2);
       final frames = motion.capsules;
       expect(frames, hasLength(2));
       for (final c in frames) {
-        final expected = c.segment == _leading ? 38.0 : 364.0;
+        final expected = c.segment == leading ? 38.0 : 364.0;
         expect(c.rect.center.dx, moreOrLessEquals(expected, epsilon: 1e-6));
       }
     });
@@ -389,15 +362,15 @@ void main() {
       motion.setLayout(1, _navPage(0));
       motion.advance(1.15);
       final half = motion.capsules
-          .firstWhere((c) => c.segment == _leading)
+          .firstWhere((c) => c.segment == leading)
           .opacity;
       expect(half, inExclusiveRange(0, 1));
       motion.setLayout(1.15, _navPage(1));
-      final revived = motion.capsules.where((c) => c.segment == _leading);
+      final revived = motion.capsules.where((c) => c.segment == leading);
       expect(revived, hasLength(1));
       expect(revived.single.opacity, half);
       motion.advance(4);
-      final back = motion.capsules.firstWhere((c) => c.segment == _leading);
+      final back = motion.capsules.firstWhere((c) => c.segment == leading);
       expect(back.apart, isFalse);
       expect(back.leaving, isFalse);
       expect(motion.isSettled, isTrue);
