@@ -1,6 +1,10 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/column_divider.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/split_view.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
@@ -51,7 +55,11 @@ Widget _split({
   GlassSplitViewColumn topColumnWhenCollapsed = GlassSplitViewColumn.secondary,
   Widget? primary,
   Widget? secondary,
+  GlassSplitViewStyle? style,
+  GlassSidebarButtonBuilder? sidebarButtonBuilder,
 }) => GlassSplitView(
+  style: style,
+  sidebarButtonBuilder: sidebarButtonBuilder,
   mode: mode,
   topColumnWhenCollapsed: topColumnWhenCollapsed,
   controller: controller,
@@ -263,6 +271,179 @@ void main() {
     );
     expect(tinted, findsOneWidget);
     expect(tester.getRect(tinted).width, 320);
+  });
+
+  testWidgets("a theme's style sets the primary background, and the view's "
+      'own style wins over it', (tester) async {
+    _window(tester);
+    const green = Color(0xFF00AA00);
+    const red = Color(0xFFDD0000);
+    Finder tinted(Color color) => find.byWidgetPredicate(
+      (widget) => widget is ColoredBox && widget.color == color,
+    );
+    Widget themed(Widget split) => GlassTheme(
+      data: const GlassThemeData(
+        styles: [GlassSplitViewStyle(primaryBackgroundColor: green)],
+      ),
+      child: split,
+    );
+    await tester.pumpWidget(_app(themed(_split())));
+    expect(tinted(green), findsOneWidget);
+    expect(tester.getRect(tinted(green)).width, 320);
+    expect(tinted(const Color(0xFFEAEFF2)), findsNothing);
+
+    await tester.pumpWidget(
+      _app(
+        themed(
+          _split(style: const GlassSplitViewStyle(primaryBackgroundColor: red)),
+        ),
+      ),
+    );
+    expect(tinted(red), findsOneWidget);
+    expect(tinted(green), findsNothing);
+  });
+
+  testWidgets("a style's sidebar button style colors the default button's "
+      "glyph over the bar's items", (tester) async {
+    _window(tester);
+    const red = Color(0xFFDD0000);
+    await tester.pumpWidget(_app(_split()));
+    final label = IconTheme.of(tester.element(_sidebarIcon)).color;
+    expect(label, isNot(red));
+    await tester.pumpWidget(
+      _app(
+        _split(
+          style: GlassSplitViewStyle(
+            sidebarButtonStyle: GlassBarItem.styleFrom(foregroundColor: red),
+          ),
+        ),
+      ),
+    );
+    await _settle(tester);
+    expect(IconTheme.of(tester.element(_sidebarIcon)).color, red);
+  });
+
+  testWidgets("a style's divider style reaches the divider, the view's over "
+      "the theme's field by field", (tester) async {
+    _window(tester);
+    const green = WidgetStatePropertyAll<Color?>(Color(0xFF00AA00));
+    await tester.pumpWidget(
+      _app(
+        GlassTheme(
+          data: const GlassThemeData(
+            styles: [
+              GlassSplitViewStyle(
+                dividerStyle: GlassColumnDividerStyle(
+                  grabberColor: green,
+                  grabberSize: Size(6, 40),
+                ),
+              ),
+            ],
+          ),
+          child: _split(
+            resizable: true,
+            style: const GlassSplitViewStyle(
+              dividerStyle: GlassColumnDividerStyle(grabberSize: Size(8, 50)),
+            ),
+          ),
+        ),
+      ),
+    );
+    final style = tester
+        .widget<GlassColumnDivider>(find.byType(GlassColumnDivider))
+        .style;
+    expect(style?.grabberSize, const Size(8, 50));
+    expect(style?.grabberColor, green);
+  });
+
+  testWidgets("a sidebar button builder's button gets whether the primary "
+      'column shows and a toggle that works, and the test kit finds it by '
+      'its label', (tester) async {
+    _window(tester);
+    final controller = GlassSplitViewController();
+    addTearDown(controller.dispose);
+    late GlassSidebarButtonDetails last;
+    Widget button(BuildContext context, GlassSidebarButtonDetails details) {
+      last = details;
+      return GlassButton(
+        onPressed: details.toggle,
+        semanticLabel: details.semanticLabel,
+        child: const SizedBox.square(key: Key('own button'), dimension: 20),
+      );
+    }
+
+    await tester.pumpWidget(
+      _app(_split(controller: controller, sidebarButtonBuilder: button)),
+    );
+    final strings = GlassLocalizations.of(
+      tester.element(find.byType(GlassSplitView)),
+    );
+    expect(_sidebarIcon, findsNothing);
+    expect(find.byKey(const Key('own button')), findsOneWidget);
+    expect(last.shown, isTrue);
+    expect(last.semanticLabel, strings.hideSidebarLabel);
+    expect(
+      tester.getRect(find.byKey(const Key('own button'))).right,
+      lessThanOrEqualTo(320),
+    );
+
+    last.toggle();
+    await _settle(tester);
+    expect(controller.isShowing(GlassSplitViewColumn.primary), isFalse);
+    expect(last.shown, isFalse);
+    expect(last.semanticLabel, strings.showSidebarLabel);
+    expect(find.byKey(const Key('own button')), findsOneWidget);
+    expect(
+      tester.getRect(find.byKey(const Key('own button'))).left,
+      lessThan(100),
+    );
+
+    await tester.toggleGlassSidebar();
+    expect(controller.isShowing(GlassSplitViewColumn.primary), isTrue);
+    await tester.toggleGlassSidebar();
+    expect(controller.isShowing(GlassSplitViewColumn.primary), isFalse);
+  });
+
+  testWidgets('with no shortcuts given, control-command-S toggles the '
+      'sidebar on macOS and binds nothing on Linux', (tester) async {
+    _window(tester);
+    Future<bool> pressed(TargetPlatform platform) async {
+      debugDefaultTargetPlatformOverride = platform;
+      try {
+        final controller = GlassSplitViewController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          _app(
+            _split(
+              controller: controller,
+              secondary: Focus(autofocus: true, child: _page('Secondary')),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await _settle(tester);
+        return !controller.isShowing(GlassSplitViewColumn.primary);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    }
+
+    expect(await pressed(TargetPlatform.macOS), isTrue);
+    expect(await pressed(TargetPlatform.linux), isFalse);
+    expect(
+      GlassToggleSidebarIntent.defaultShortcutsFor(TargetPlatform.iOS),
+      GlassToggleSidebarIntent.defaultShortcuts,
+    );
+    expect(
+      GlassToggleSidebarIntent.defaultShortcutsFor(TargetPlatform.windows),
+      isEmpty,
+    );
   });
 
   testWidgets('the sidebar button hides the primary column, then stands at '

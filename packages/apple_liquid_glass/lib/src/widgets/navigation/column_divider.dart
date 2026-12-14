@@ -5,7 +5,36 @@ import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-import 'package:meta/meta.dart';
+
+part 'package:apple_liquid_glass/src/widgets/navigation/column_divider.style.g.dart';
+
+/// The look of a [GlassColumnDivider]; a null field leaves it to the theme's
+/// style, then the default.
+///
+/// A split view's style holds one for its divider
+/// (`GlassSplitViewStyle.dividerStyle`); a theme's style reaches every
+/// divider, the tab scaffold's sidebar edge too.
+///
+/// See also:
+///
+///  * [GlassColumnDivider], which wears it.
+@immutable
+class const GlassColumnDividerStyle({
+  /// The color of the grabber a mouse over the divider shows, resolved for
+  /// [WidgetState.hovered]; [GlassColors.tertiaryLabel] by default, and a
+  /// transparent color shows none.
+  ///
+  /// The grabber shows only under a mouse, easing in and out as a hover
+  /// does, so the other states are not read.
+  final WidgetStateProperty<Color?>? grabberColor,
+
+  /// The size of the grabber: [GlassColumnDivider.grabberWidth] wide and
+  /// [GlassColumnDivider.grabberLength] long by default, the package's own.
+  final Size? grabberSize,
+}) extends GlassStyle<GlassColumnDividerStyle> with _$GlassColumnDividerStyle {
+  /// Creates a style.
+  this;
+}
 
 /// The divider at the trailing edge of a column that a hand resizes: a split
 /// view's between its columns, a tab scaffold's at its sidebar's edge.
@@ -59,6 +88,21 @@ class const GlassColumnDivider({
 
   /// Called on a double tap: the column returns to its preferred width.
   required final VoidCallback onReset,
+
+  /// The divider's look over the theme's ([GlassColumnDividerStyle]), or
+  /// null for the theme's, then the default.
+  final GlassColumnDividerStyle? style,
+
+  /// Where the divider publishes its states (hovered, focused, dragged), or
+  /// null for its own.
+  ///
+  /// The divider never disposes a given one.
+  final WidgetStatesController? statesController,
+
+  /// The divider's focus node, or null for its own.
+  ///
+  /// The divider never disposes a given one.
+  final FocusNode? focusNode,
   super.key,
 }) extends StatefulWidget {
   /// Creates the divider of a column whose width lies in [range].
@@ -74,13 +118,6 @@ class const GlassColumnDivider({
   /// The length of the grabber a mouse over the divider shows.
   static const double grabberLength = 36;
 
-  @override
-  State<GlassColumnDivider> createState() => _GlassColumnDividerState();
-}
-
-/// Package-internal members of [GlassColumnDivider].
-@internal
-extension GlassColumnDividerInternal on GlassColumnDivider {
   /// How many arrow key presses cross the view a divider stands in, and
   /// how many steps of a screen reader cross a column's share of it: the
   /// package's own.
@@ -95,6 +132,9 @@ extension GlassColumnDividerInternal on GlassColumnDivider {
   /// column [from] wide that stays between [min] and [max]: [keyStepOf]
   /// the view, five of those for a large step, or the rest of the way to
   /// an end.
+  ///
+  /// A shell of its own steps its column by it from [onStep], as
+  /// `GlassSplitView` and the tab scaffold do.
   static double stepOf(
     ValueCommand command, {
     required double width,
@@ -112,11 +152,21 @@ extension GlassColumnDividerInternal on GlassColumnDivider {
       ValueCommand.toMinimum => min - from,
     };
   }
+
+  static const _defaults = GlassColumnDividerStyle(
+    grabberColor: WidgetStateMapper<Color?>({
+      WidgetState.hovered: GlassColors.tertiaryLabel,
+    }),
+    grabberSize: Size(grabberWidth, grabberLength),
+  );
+
+  @override
+  State<GlassColumnDivider> createState() => _GlassColumnDividerState();
 }
 
 class _GlassColumnDividerState() extends State<GlassColumnDivider> {
   late final _range = ValueNotifier(widget.range);
-  final _states = WidgetStatesController();
+  WidgetStatesController? _ownStates;
   late final _drag = DragInteraction(
     axis: Axis.horizontal,
     slop: 1,
@@ -134,6 +184,9 @@ class _GlassColumnDividerState() extends State<GlassColumnDivider> {
   );
   late final _reset = _PointerTaps(onTap: (t) => widget.onReset());
 
+  WidgetStatesController get _states =>
+      widget.statesController ?? (_ownStates ??= WidgetStatesController());
+
   void _moved(DragInteractionDetails details) {
     final dx = details.translation.dx;
     widget.onDragUpdate(
@@ -150,34 +203,42 @@ class _GlassColumnDividerState() extends State<GlassColumnDivider> {
   @override
   void dispose() {
     _range.dispose();
-    _states.dispose();
+    _ownStates?.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => InputRegion(
-    interactions: [_drag, _steps, _reset],
-    mouseCursor: SystemMouseCursors.resizeColumn,
-    adjustRange: _range,
-    statesController: _states,
-    semantics: SemanticsProperties(
-      label: GlassLocalizations.of(context).columnDividerLabel,
-      slider: true,
-      value: widget.value,
-      increasedValue: widget.increasedValue,
-      decreasedValue: widget.decreasedValue,
-    ),
-    child: Center(
-      child: GlassHighlightPaint(
-        states: _states,
-        hoverColor: GlassColors.tertiaryLabel,
-        child: const SizedBox(
-          width: GlassColumnDivider.grabberWidth,
-          height: GlassColumnDivider.grabberLength,
+  Widget build(BuildContext context) {
+    final look = GlassTheme.resolveStyle(
+      context,
+      widget.style,
+      GlassColumnDivider._defaults,
+    );
+    final grabber = look.grabberSize!;
+    return InputRegion(
+      interactions: [_drag, _steps, _reset],
+      mouseCursor: SystemMouseCursors.resizeColumn,
+      adjustRange: _range,
+      statesController: _states,
+      focusNode: widget.focusNode,
+      semantics: SemanticsProperties(
+        label: GlassLocalizations.of(context).columnDividerLabel,
+        slider: true,
+        value: widget.value,
+        increasedValue: widget.increasedValue,
+        decreasedValue: widget.decreasedValue,
+      ),
+      child: Center(
+        child: GlassHighlightPaint(
+          states: _states,
+          hoverColor:
+              look.grabberColor!.resolve(const {WidgetState.hovered}) ??
+              const Color(0x00000000),
+          child: SizedBox.fromSize(size: grabber),
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 // A double tap of a pointer alone: a slider takes no Space, Enter or

@@ -20,6 +20,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+part 'package:apple_liquid_glass/src/widgets/navigation/split_view.style.g.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/split_view_layout.dart';
 
 /// Shows or hides the sidebar closest to the focus: the primary column of
@@ -32,8 +33,9 @@ part 'package:apple_liquid_glass/src/widgets/navigation/split_view_layout.dart';
 /// the button does. A tab scaffold handles it for the list column of the
 /// selected tab first, then for its tab sidebar where the layout lets the
 /// sidebar hide or fold. Where neither can, the intent goes on to the
-/// handlers above. Both bind [defaultShortcuts] unless given other
-/// shortcuts, so an app maps other keys to the intent or binds none.
+/// handlers above. Both bind the platform's keys ([defaultShortcutsFor])
+/// unless given other shortcuts, so an app maps other keys to the intent or
+/// binds none.
 ///
 /// See also:
 ///
@@ -49,7 +51,85 @@ class const GlassToggleSidebarIntent() extends Intent {
     SingleActivator(LogicalKeyboardKey.keyS, control: true, meta: true):
         GlassToggleSidebarIntent(),
   };
+
+  /// The keys that toggle a sidebar on [platform]: [defaultShortcuts] on iOS
+  /// and macOS, none elsewhere, where no platform binds Toggle Sidebar and
+  /// control-S saves.
+  ///
+  /// Flutter: `DefaultTextEditingShortcuts`, which binds by
+  /// `defaultTargetPlatform`.
+  static Map<ShortcutActivator, Intent> defaultShortcutsFor(
+    TargetPlatform platform,
+  ) => switch (platform) {
+    TargetPlatform.iOS || TargetPlatform.macOS => defaultShortcuts,
+    TargetPlatform.android ||
+    TargetPlatform.fuchsia ||
+    TargetPlatform.linux ||
+    TargetPlatform.windows => const {},
+  };
 }
+
+/// The look of a [GlassSplitView]; a null field leaves it to the theme's
+/// style, then the default.
+///
+/// See also:
+///
+///  * [GlassSplitView], which wears it.
+///  * [GlassColumnDividerStyle], the look of its divider.
+@immutable
+class const GlassSplitViewStyle({
+  /// The background of the primary column's pages;
+  /// [GlassSplitView.sidebarColor] by default.
+  final Color? primaryBackgroundColor,
+
+  /// The look of the sidebar button over the bar's items' style: its glyph
+  /// takes [GlassBarItemStyle.foregroundColor] (the button always has an
+  /// action); null leaves it to the bar's.
+  ///
+  /// The button shows a glyph alone and is never prominent, so the other
+  /// fields draw nothing on it. A [GlassSplitView.sidebarButtonBuilder]'s
+  /// button draws itself.
+  final GlassBarItemStyle? sidebarButtonStyle,
+
+  /// The look of the divider between the columns over the theme's
+  /// [GlassColumnDividerStyle].
+  final GlassColumnDividerStyle? dividerStyle,
+}) extends GlassStyle<GlassSplitViewStyle> with _$GlassSplitViewStyle {
+  /// Creates a style.
+  this;
+}
+
+/// What a [GlassSplitView.sidebarButtonBuilder] builds the sidebar button
+/// from.
+///
+/// See also:
+///
+///  * [GlassSidebarButtonBuilder], which gets them.
+///  * [GlassSplitView], which fills them in.
+@immutable
+final class const GlassSidebarButtonDetails({
+  /// Whether the primary column shows side by side, so the button hides it.
+  required final bool shown,
+
+  /// Shows the primary column where it is hidden and hides it where it
+  /// shows, as the default button does.
+  required final VoidCallback toggle,
+
+  /// What a screen reader reads for the button: Hide Sidebar while the
+  /// primary column shows, Show Sidebar while it is hidden, from the app's
+  /// `GlassLocalizations`.
+  required final String semanticLabel,
+}) {
+  /// Describes the sidebar button of a view whose primary column [shown]
+  /// says, which [toggle] shows or hides.
+  this;
+}
+
+/// Builds the sidebar button of a [GlassSplitView] from [details].
+typedef GlassSidebarButtonBuilder = Widget Function(
+  BuildContext context,
+  GlassSidebarButtonDetails details,
+);
 
 /// A column of a [GlassSplitView].
 ///
@@ -434,9 +514,10 @@ final class const GlassSplitViewState({
 /// shows, and at the leading end of the bar of every page of the secondary
 /// column while it is hidden, before a page's back button, as UIKit's
 /// stands at every depth (split view passport). [showsSidebarButton] false
-/// leaves it out. A [controller] shows and hides the primary column from
-/// code, and [GlassToggleSidebarIntent] from the keys, control-command-S by
-/// default ([shortcuts]), while the focus is in the view.
+/// leaves it out, and [sidebarButtonBuilder] builds one of the app's in its
+/// place. A [controller] shows and hides the primary column from code, and
+/// [GlassToggleSidebarIntent] from the keys, control-command-S on iOS and
+/// macOS by default ([shortcuts]), while the focus is in the view.
 ///
 /// With [resizable], a divider between the columns follows a finger or a
 /// mouse, its cursor the column resize one; it is a Tab stop whose arrow
@@ -490,8 +571,12 @@ final class const GlassSplitViewState({
 /// navigation bars are the window's, whatever the column's width: on the iPad
 /// their items stand 10 points in, on iPhone Duo the 58 point bar's 48 point
 /// capsules 20 in. Not measured: the sidebar's slide, the divider and their
-/// springs, which are the package's own, and the size class UIKit gives a
-/// column; here each column side by side reads its own width's.
+/// springs, which are the package's own. Measured on the iOS 27.2 simulator,
+/// a split made regular on the iPhone 16 Pro rather than in an iPad window:
+/// UIKit gives the primary column a compact size class and the secondary the
+/// split's regular one (split view passport, "Collapsed and expanded
+/// content"); here each column side by side reads its own width's, so a
+/// secondary narrower than [GlassEnvironment.regularWidthFrom] reads compact.
 ///
 /// See also:
 ///
@@ -530,9 +615,20 @@ class const GlassSplitView({
   /// `displayModeButtonVisibility`).
   final bool showsSidebarButton = true,
 
-  /// The background of the primary column's pages, or null for
-  /// [sidebarColor].
-  final Color? primaryBackgroundColor,
+  /// The view's look over the theme's ([GlassSplitViewStyle]), or null for
+  /// the theme's, then the default.
+  final GlassSplitViewStyle? style,
+
+  /// Builds the sidebar button in place of the default one, a glass bar
+  /// button with the sidebar glyph; null for the default.
+  ///
+  /// What it builds stands in the bar as custom content
+  /// ([GlassBarCustomItem]): it handles its own input, calling
+  /// [GlassSidebarButtonDetails.toggle], and speaks for itself. Keep
+  /// [GlassSidebarButtonDetails.semanticLabel] as the label of a semantics
+  /// node of its own, as a button's is: screen readers and the test kit's
+  /// `toggleGlassSidebar` find the button by it.
+  final GlassSidebarButtonBuilder? sidebarButtonBuilder,
 
   /// What a screen reader reads as the divider's value for the primary
   /// column's share of the view, 0 to 1, or null for a percentage.
@@ -559,12 +655,13 @@ class const GlassSplitView({
   /// a window").
   final double leadingInset = 0,
 
-  /// The keys the view binds while the focus is in it: by default
-  /// control-command-S to [GlassToggleSidebarIntent].
+  /// The keys the view binds while the focus is in it, or null for the
+  /// platform's ([GlassToggleSidebarIntent.defaultShortcutsFor]
+  /// `defaultTargetPlatform`): control-command-S to
+  /// [GlassToggleSidebarIntent] on iOS and macOS, none elsewhere.
   ///
   /// An empty map binds none, as a view inside another that binds them passes.
-  final Map<ShortcutActivator, Intent> shortcuts =
-      GlassToggleSidebarIntent.defaultShortcuts,
+  final Map<ShortcutActivator, Intent>? shortcuts,
   super.key,
 }) extends StatefulWidget {
   /// Creates a split view of [primary] beside [secondary].
@@ -602,6 +699,10 @@ class const GlassSplitView({
   static const sidebarColor = GlassDynamicColor.withBrightness(
     color: Color(0xFFEAEFF2),
     darkColor: Color(0xFF181D20),
+  );
+
+  static const _defaults = GlassSplitViewStyle(
+    primaryBackgroundColor: sidebarColor,
   );
 
   /// The column of the nearest split view that [context] stands in, or
@@ -774,7 +875,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     final forms = _forms();
     final column = forms.last;
     final from = _settledWidth(_viewWidth);
-    final by = GlassColumnDividerInternal.stepOf(
+    final by = GlassColumnDivider.stepOf(
       command,
       width: _viewWidth,
       from: from,
@@ -857,12 +958,33 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     },
   );
 
-  GlassBarButton _sidebarButton(GlassLocalizations strings) => GlassBarButton(
-    key: const ValueKey<Object>(GlassSplitView),
-    icon: const GlassSidebarGlyph(),
-    semanticLabel: _shows ? strings.hideSidebarLabel : strings.showSidebarLabel,
-    onPressed: _toggle,
-  );
+  // The sidebar button, keyed alike whoever builds it, so it travels
+  // between the bars of the two columns.
+  GlassBarItem _sidebarButton(
+    GlassLocalizations strings,
+    GlassSplitViewStyle look,
+  ) {
+    const key = ValueKey<Object>(GlassSplitView);
+    final label = _shows ? strings.hideSidebarLabel : strings.showSidebarLabel;
+    if (widget.sidebarButtonBuilder case final builder?) {
+      final details = GlassSidebarButtonDetails(
+        shown: _shows,
+        toggle: _toggle,
+        semanticLabel: label,
+      );
+      return GlassBarCustomItem(
+        key: key,
+        child: Builder(builder: (context) => builder(context, details)),
+      );
+    }
+    return GlassBarButton(
+      key: key,
+      icon: const GlassSidebarGlyph(),
+      semanticLabel: label,
+      tint: look.sidebarButtonStyle?.foregroundColor?.resolve(const {}),
+      onPressed: _toggle,
+    );
+  }
 
   // The mode of a layout [width] wide past the leading inset in
   // [environment], told to the controller; its listeners hear a change
@@ -958,10 +1080,18 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     final direction = Directionality.of(context);
     final media = MediaQuery.of(context);
     final back = GlassBarSupplement.maybeOf(context)?.back;
+    final look = GlassTheme.resolveStyle(
+      context,
+      widget.style,
+      GlassSplitView._defaults,
+    );
     final background = GlassDynamicColor.resolve(
-      widget.primaryBackgroundColor ?? GlassSplitView.sidebarColor,
+      look.primaryBackgroundColor!,
       context,
     );
+    final shortcuts =
+        widget.shortcuts ??
+        GlassToggleSidebarIntent.defaultShortcutsFor(defaultTargetPlatform);
     final environment = GlassEnvironment.of(context);
     return MotionScope(
       motion: _motion,
@@ -973,7 +1103,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
           final rest = width - inset;
           if (_modeIn(environment, rest) == GlassSplitViewMode.stacked) {
             return InputCommands(
-              shortcuts: widget.shortcuts,
+              shortcuts: shortcuts,
               child: _collapsedStack(strings),
             );
           }
@@ -986,7 +1116,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
             _keepFocus();
           }
           final button = widget.showsSidebarButton
-              ? _sidebarButton(strings)
+              ? _sidebarButton(strings, look)
               : null;
           final ltr = direction == TextDirection.ltr;
           final band = _bandIn(media, width, inset, ltr: ltr);
@@ -1091,9 +1221,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
           String value(double share) =>
               widget.semanticFormatterCallback?.call(share) ??
               strings.percentValue(share);
-          final step = rest > 0
-              ? 1 / GlassColumnDividerInternal.keyboardSteps
-              : 0.0;
+          final step = rest > 0 ? 1 / GlassColumnDivider.keyboardSteps : 0.0;
           final divider =
               widget.resizable && band == null && (_shows || _fold != null)
               ? GlassColumnDivider(
@@ -1110,13 +1238,14 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                   onDragEnd: _released,
                   onStep: _step,
                   onReset: _controller.resetPrimaryWidth,
+                  style: look.dividerStyle,
                 )
               : null;
           // Each column is a semantics container of its own: a modal route
           // in the primary column's navigator blocks the semantics painted
           // before it in its container, which would be the secondary column.
           return InputCommands(
-            shortcuts: widget.shortcuts,
+            shortcuts: shortcuts,
             actions: {
               if (button != null) GlassToggleSidebarIntent: _toggleAction,
             },

@@ -523,3 +523,24 @@ transforms:
               value: 'arguments[trailingBuilder]'
       - kind: 'removeParameter'
         name: 'trailingBuilder'
+
+  - title: "Move the primary background to 'style'"
+    date: 2026-12-14
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassSplitView'
+    changes:
+      - kind: 'addParameter'
+        index: 8
+        name: 'style'
+        style: optional_named
+        argumentValue:
+          expression: 'GlassSplitViewStyle(primaryBackgroundColor: {% color %})'
+          requiredIf: "color != ''"
+          variables:
+            color:
+              kind: 'fragment'
+              value: 'arguments[primaryBackgroundColor]'
+      - kind: 'removeParameter'
+        name: 'primaryBackgroundColor'

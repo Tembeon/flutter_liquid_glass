@@ -431,7 +431,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
     final form = _form;
     final shape = _forms[form];
     final from = _formWidth;
-    final by = GlassColumnDividerInternal.stepOf(
+    final by = GlassColumnDivider.stepOf(
       command,
       width: widget.size.width,
       from: from,
@@ -448,7 +448,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
     final room = widget.size.width;
     String value(double width) =>
         strings.percentValue(room > 0 ? width / room : 0);
-    final step = GlassColumnDividerInternal.keyStepOf(room);
+    final step = GlassColumnDivider.keyStepOf(room);
     return Positioned.fill(
       key: const ValueKey('edge'),
       child: CustomSingleChildLayout(

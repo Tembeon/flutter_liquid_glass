@@ -39,3 +39,9 @@ Widget customTabBar() => GlassTabBar(
   onDestinationSelected: null,
   trailingBuilder: (context, details) => const SizedBox(),
 );
+
+Widget tintedSplit() => GlassSplitView(
+  primary: const SizedBox(),
+  secondary: const SizedBox(),
+  primaryBackgroundColor: const Color(0xFF00AA00),
+);
