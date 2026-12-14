@@ -665,6 +665,16 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect {
     required double devicePixelRatio,
   });
 
+  /// The fade [paintOver] lays over [rect], in [color] rather than [fade]:
+  /// at each point of [rect] the alpha of [color] the band fades what lies
+  /// under it by.
+  ///
+  /// For a mask that fades the content a band lies over without drawing a
+  /// color, such as content over glass, whose background the band would
+  /// show: what lies under the content then shows through as far as the
+  /// band fades toward it.
+  ui.Shader fadeShader(Rect rect, Color color);
+
   bool get _top => edge == AxisDirection.up;
 }
 
@@ -725,11 +735,15 @@ final class LiquidGlassHardFrostBand extends LiquidGlassFrostBand {
     final band = _top
         ? Rect.fromLTRB(rect.left, rect.top, rect.right, start)
         : Rect.fromLTRB(rect.left, end, rect.right, rect.bottom);
-    final paint = Paint()..color = fade;
-    canvas.drawRect(band, paint);
-    paint.color = Color.alphaBlend(line, fade);
-    canvas.drawRect(strip, paint);
+    canvas
+      ..drawRect(band, Paint()..color = fade)
+      ..drawRect(strip, Paint()..color = Color.alphaBlend(line, fade));
   }
+
+  // The hard band fades what lies under it evenly, its hairline included.
+  @override
+  ui.Shader fadeShader(Rect rect, Color color) =>
+      ui.Gradient.linear(rect.topCenter, rect.bottomCenter, [color, color]);
 
   @override
   bool operator ==(Object other) =>
@@ -802,11 +816,12 @@ final class LiquidGlassSoftFrostBand extends LiquidGlassFrostBand {
     Rect rect, {
     required double devicePixelRatio,
   }) {
-    canvas.drawRect(
-      rect,
-      Paint()..shader = frostDissolveOf(this, rect).gradient(fade),
-    );
+    canvas.drawRect(rect, Paint()..shader = fadeShader(rect, fade));
   }
+
+  @override
+  ui.Shader fadeShader(Rect rect, Color color) =>
+      frostDissolveOf(this, rect).gradient(color);
 
   @override
   bool operator ==(Object other) =>

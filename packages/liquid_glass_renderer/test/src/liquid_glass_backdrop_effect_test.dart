@@ -231,6 +231,40 @@ void main() {
       }
     });
 
+    test('fades by its fade shader, in any color, as far as its fade '
+        'covers', () async {
+      const band = LiquidGlassFrostBand.soft(
+        sigma: 1.5,
+        edge: AxisDirection.down,
+        fade: Color(0x80FFFFFF),
+        fadeStart: 0.3,
+        fadeEnd: 0.9,
+      );
+      const rect = Rect.fromLTWH(0, 0, 4, 200);
+      Future<List<double>> alphas(void Function(Canvas canvas) paint) async {
+        final recorder = ui.PictureRecorder();
+        paint(Canvas(recorder));
+        final image = recorder.endRecording().toImageSync(4, 200);
+        final bytes = (await image.toByteData())!;
+        image.dispose();
+        return [
+          for (var row = 0; row < 200; row += 10)
+            bytes.getUint8((row * 4 + 1) * 4 + 3) / 255,
+        ];
+      }
+
+      final over = await alphas(
+        (canvas) => band.paintOver(canvas, rect, devicePixelRatio: 1),
+      );
+      final mask = await alphas(
+        (canvas) => canvas.drawRect(
+          rect,
+          Paint()..shader = band.fadeShader(rect, const Color(0x80000000)),
+        ),
+      );
+      expect(mask, over);
+    });
+
     test('has no hairline and leaves the color under it', () {
       final band = _soft(AxisDirection.up);
       final (start, end) = band.lineRows(_clip, 2);
@@ -255,6 +289,26 @@ void main() {
   });
 
   group('a hard band', () {
+    test('fades evenly over its box, its hairline strip included', () async {
+      final band = _hard(AxisDirection.up);
+      const rect = Rect.fromLTWH(0, 0, 4, 100);
+      final recorder = ui.PictureRecorder();
+      Canvas(recorder).drawRect(
+        rect,
+        Paint()..shader = band.fadeShader(rect, const Color(0x66000000)),
+      );
+      final image = recorder.endRecording().toImageSync(4, 100);
+      final bytes = (await image.toByteData())!;
+      image.dispose();
+      for (final row in [0, 50, 99]) {
+        expect(
+          bytes.getUint8((row * 4 + 1) * 4 + 3),
+          0x66,
+          reason: 'row $row',
+        );
+      }
+    });
+
     test('is whole all over by default', () {
       expect(_hard(AxisDirection.up).dissolveRows(_clip), isNull);
       expect(_hard(AxisDirection.up).fadeDissolves, isFalse);
