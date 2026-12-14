@@ -873,7 +873,8 @@ void main() {
   });
 
   // A sheet grown out of a glass button on a page with a bar: mid-open,
-  // shown, scrubbed under a finger, mid-close and back in the button.
+  // shown, repainted at rest (where the fused glass hides), scrubbed under
+  // a finger, mid-close and back in the button.
   testWidgets('a sheet grown out of a glass button costs what test/cost.txt '
       'says', (tester) async {
     final worst = _Worst()..listen();
@@ -917,6 +918,9 @@ void main() {
       await settle(tester);
       _measured['scene.zoom sheet liquid shown'] = worst.take();
       expect(link.isHidden, isTrue);
+      tester.binding.renderViews.first.child!.markNeedsPaint();
+      await tester.pump(const Duration(milliseconds: 16));
+      _measured['scene.zoom sheet liquid repainted'] = worst.take();
       final scrub = await tester.startGesture(const Offset(201, 520));
       for (var i = 0; i < 12; i++) {
         await scrub.moveBy(const Offset(0, 8));

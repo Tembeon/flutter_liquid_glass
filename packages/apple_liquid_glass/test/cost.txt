@@ -197,6 +197,7 @@ scene.zoom sheet closing 3 2 3 1 1
 scene.zoom sheet liquid back 3 2 3 2 2
 scene.zoom sheet liquid closing 3 2 3 2 1
 scene.zoom sheet liquid opening 6 2 3 2 5
+scene.zoom sheet liquid repainted 3 2 0 0 0
 scene.zoom sheet liquid scrubbed 3 2 3 2 1
 scene.zoom sheet liquid shown 3 2 3 3 3
 scene.zoom sheet opening 6 2 3 2 3
