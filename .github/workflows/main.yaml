@@ -195,4 +195,10 @@ jobs:
         working-directory: ${{ matrix.example }}
         run: |
           [ -d web ] || flutter create --platforms web .
-          flutter build web
+          # main.dart is the short program; the playground or the gallery
+          # reaches the rest of the public API.
+          target=lib/main.dart
+          for full in lib/playground_main.dart lib/gallery_main.dart; do
+            [ -f "$full" ] && target=$full
+          done
+          flutter build web -t "$target"

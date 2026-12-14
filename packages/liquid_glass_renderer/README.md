@@ -752,10 +752,10 @@ measures your own screens.
 
 ```sh
 cd packages/liquid_glass_renderer/example
-flutter run --enable-impeller --enable-flutter-gpu
+flutter run -t lib/playground_main.dart --enable-impeller --enable-flutter-gpu
 ```
 
-The playground has an iOS-style tab bar and toolbar, blending and color
+The example's `lib/main.dart` is the short program to copy; the playground has an iOS-style tab bar and toolbar, blending and color
 scenes, the text loupe, every preset in light and dark, the Liquid Glass
 slider, full/fake switching and several backdrops. **Copy as Dart** gives the
 settings you tune as code.
