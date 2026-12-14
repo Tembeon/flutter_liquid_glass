@@ -9,12 +9,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support.dart';
 
-// A 60 Hz frame, which every pump steps, the settles too.
-const _frame = Duration(microseconds: 16667);
-
-// The card at rest in the iPad's portrait window.
-const _card = Rect.fromLTWH(127, 275, 580, 660);
-
 Future<void> _present(
   WidgetTester tester, {
   GlassTestKeyboard? keyboard,
@@ -53,13 +47,13 @@ Future<void> _swipe(
   double speed = 300,
   Future<void> Function()? held,
 }) async {
-  final step = speed * _frame.inMicroseconds / 1e6;
+  final step = speed * formSheetFrame.inMicroseconds / 1e6;
   final finger = await tester.createGesture();
   var time = Duration.zero;
   var moved = 0.0;
   final top = sheetRect(tester).top;
   await finger.down(sheetRect(tester).center, timeStamp: time);
-  await tester.pump(_frame);
+  await tester.pump(formSheetFrame);
   expect(
     sheetRect(tester).top,
     lessThanOrEqualTo(top + 1e-6),
@@ -68,9 +62,9 @@ Future<void> _swipe(
   while (distance - moved > 1e-9) {
     final move = (distance - moved).clamp(0.0, step);
     moved += move;
-    time += _frame;
+    time += formSheetFrame;
     await finger.moveBy(Offset(0, move), timeStamp: time);
-    await tester.pump(_frame);
+    await tester.pump(formSheetFrame);
   }
   await held?.call();
   await finger.up(timeStamp: time);
@@ -91,7 +85,7 @@ const _raised = Rect.fromLTWH(127, 32, 580, 660);
 Future<List<List<double>>> _open(WidgetTester tester, Rect rest) async {
   final rows = <List<double>>[];
   for (var i = 0; i < 40; i++) {
-    await tester.pump(_frame);
+    await tester.pump(formSheetFrame);
     rows.add([
       (sheetRect(tester).top - rest.top) /
           (GlassTestWindows.iPadPro11.size.height - rest.top),
@@ -115,7 +109,7 @@ const _cardLayout = SheetLayout(
   padding: EdgeInsets.only(top: 275, bottom: 275),
   detents: [GlassSheetDetent.large],
   selected: GlassSheetDetent.large,
-  placement: SheetPlacement.form(_card),
+  placement: SheetPlacement.form(formCardRest),
 );
 
 extension on SheetMotion {
@@ -135,12 +129,12 @@ void main() {
     String? result = 'pending';
     await _present(tester, onResult: (value) => result = value);
     for (var i = 0; i < 6; i++) {
-      await tester.pump(_frame);
+      await tester.pump(formSheetFrame);
     }
-    expect(sheetRect(tester).top, greaterThan(_card.top + 100));
+    expect(sheetRect(tester).top, greaterThan(formCardRest.top + 100));
     await _swipe(tester);
-    await tester.settleMotion(step: _frame);
-    _atRest(tester, _card);
+    await tester.settleMotion(step: formSheetFrame);
+    _atRest(tester, formCardRest);
     expect(result, 'pending');
   });
 
@@ -149,18 +143,18 @@ void main() {
     GlassTestWindows.iPadPro11.apply(tester);
     String? result = 'pending';
     await _present(tester, onResult: (value) => result = value);
-    await tester.settleMotion(step: _frame);
+    await tester.settleMotion(step: formSheetFrame);
     // A 700 point window leaves the card the 636 points between its 32
     // point margins.
     await _swipe(
       tester,
       held: () async {
         tester.view.physicalSize = const Size(834, 700) * 2;
-        await tester.pump(_frame);
-        await tester.pump(_frame);
+        await tester.pump(formSheetFrame);
+        await tester.pump(formSheetFrame);
       },
     );
-    await tester.settleMotion(step: _frame);
+    await tester.settleMotion(step: formSheetFrame);
     _atRest(tester, const Rect.fromLTWH(127, 32, 580, 636));
     expect(result, 'pending');
   });
@@ -170,12 +164,12 @@ void main() {
       'the keyboard', (tester) async {
     GlassTestWindows.iPadPro11.apply(tester);
     await _present(tester);
-    final plain = await _open(tester, _card);
+    final plain = await _open(tester, formCardRest);
     final keyboard = GlassTestKeyboard();
     keyboard.announce(_announced);
     await _present(tester, keyboard: keyboard);
     final raised = await _open(tester, _raised);
-    await tester.settleMotion(step: _frame);
+    await tester.settleMotion(step: formSheetFrame);
     _atRest(tester, _raised);
     for (var i = 0; i < plain.length; i++) {
       expect(
@@ -199,14 +193,14 @@ void main() {
       final controller = GlassSheetController();
       addTearDown(controller.dispose);
       await _present(tester, keyboard: keyboard, controller: controller);
-      await tester.settleMotion(step: _frame);
+      await tester.settleMotion(step: formSheetFrame);
       keyboard.announce(_announced);
       await tester.pump();
-      await tester.pump(_frame);
+      await tester.pump(formSheetFrame);
       if (invalidates) controller.invalidateDetents();
       final tops = <double>[];
       for (var i = 0; i < 30; i++) {
-        await tester.pump(_frame);
+        await tester.pump(formSheetFrame);
         tops.add(sheetRect(tester).top);
       }
       return tops;

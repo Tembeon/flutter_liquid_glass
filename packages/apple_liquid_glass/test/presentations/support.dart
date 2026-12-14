@@ -30,6 +30,21 @@ Widget overlayApp(
   ),
 );
 
+/// An app whose home, unless given, is a white page reading `Home`, for
+/// alerts shown from [navigator]'s context under [style].
+Widget alertApp(
+  GlobalKey<NavigatorState> navigator, {
+  GlassAlertStyle? style,
+  Widget home = const ColoredBox(
+    color: Color(0xFFFFFFFF),
+    child: Center(child: Text('Home')),
+  ),
+}) => GlassTestApp(
+  navigatorKey: navigator,
+  theme: GlassThemeData(styles: [?style]),
+  home: home,
+);
+
 /// An iPad window of [size] at 2x with the safe area of
 /// [GlassTestWindows.iPadPro11], on a display as large.
 GlassTestWindow iPadWindow(Size size) => GlassTestWindow(
@@ -90,6 +105,14 @@ GlassSheet sheetOf(WidgetTester tester) =>
 SheetMotion sheetMotion(WidgetTester tester) =>
     tester.widget<RawGlassSheet>(find.byType(RawGlassSheet)).motion;
 
+/// A frame of a 60 Hz clock, the step of the form sheet's frame tables:
+/// every pump steps one, the settles too, or the frames fall at other
+/// times of the motion.
+const formSheetFrame = Duration(microseconds: 16667);
+
+/// A form sheet's card at rest in [GlassTestWindows.iPadPro11].
+const formCardRest = Rect.fromLTWH(127, 275, 580, 660);
+
 /// The color of the page under [presentSheet]'s opener.
 const sheetPageColor = Color(0xFFF2F2F7);
 
@@ -138,22 +161,34 @@ Widget sheetOpener(
   ),
 );
 
+/// The black dims presentations lay over the page, one for each that dims.
+Finder get pageDims => find.byWidgetPredicate(
+  (widget) => widget is ColoredBox && widget.color == const Color(0xFF000000),
+);
+
 /// The opacity of the black dim a presentation lays over the page.
 double pageDim(WidgetTester tester) => tester
     .widget<MotionTransition>(
       find
-          .ancestor(
-            of: find.byWidgetPredicate(
-              (widget) =>
-                  widget is ColoredBox &&
-                  widget.color == const Color(0xFF000000),
-            ),
-            matching: find.byType(MotionTransition),
-          )
+          .ancestor(of: pageDims, matching: find.byType(MotionTransition))
           .first,
     )
     .opacity!
     .value;
+
+/// The opacity of each of [pageDims], read from the transition that holds
+/// it, in the order the finder finds them.
+List<double> pageDimOpacities(WidgetTester tester) => [
+  for (final dim in tester.widgetList<MotionTransition>(
+    find.byWidgetPredicate(
+      (widget) =>
+          widget is MotionTransition &&
+          widget.child is ColoredBox &&
+          (widget.child! as ColoredBox).color == const Color(0xFF000000),
+    ),
+  ))
+    dim.opacity!.value,
+];
 
 /// Whether the semantics node labelled [label] has the input focus.
 bool isFocusedLabel(WidgetTester tester, String label) =>

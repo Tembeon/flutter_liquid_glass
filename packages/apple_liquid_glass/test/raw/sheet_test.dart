@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../presentations/support.dart' show pageDims;
+
 const _listKey = Key('list');
 const _backgroundKey = Key('background');
 
@@ -66,11 +68,7 @@ Widget _grabber(BuildContext context, RawGlassSheetGrabberDetails details) {
   return Text(details.detent.isLarge ? 'L' : 'M');
 }
 
-Widget _app(void Function(BuildContext context) onPresent) => WidgetsApp(
-  color: const Color(0xFF000000),
-  pageRouteBuilder: <T>(settings, builder) =>
-      GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, child) => GlassTestScope(child: child!),
+Widget _app(void Function(BuildContext context) onPresent) => GlassTestApp(
   home: Builder(
     builder: (context) => Center(
       child: GestureDetector(
@@ -112,10 +110,6 @@ Future<void> _present(
   await tester.settleMotion();
 }
 
-final _dims = find.byWidgetPredicate(
-  (widget) => widget is ColoredBox && widget.color == const Color(0xFF000000),
-);
-
 double _top(WidgetTester tester) =>
     tester.getTopLeft(find.byKey(_backgroundKey)).dy;
 
@@ -138,7 +132,6 @@ Future<void> _drag(WidgetTester tester, Finder from, double dy) async {
 
 void main() {
   setUp(() {
-    MotionClock.debugReset();
     _seen = _Seen();
   });
 
@@ -258,13 +251,7 @@ void main() {
 
   testWidgets("a sheet shown from a form sheet's card stacks on nothing: it "
       'dims the page as a first sheet', (tester) async {
-    tester.view.physicalSize = const Size(834, 1210) * 2;
-    tester.view.devicePixelRatio = 2;
-    tester.view.padding = const FakeViewPadding(top: 32 * 2, bottom: 20 * 2);
-    tester.view.display.size = const Size(834, 1210) * 2;
-    tester.view.display.devicePixelRatio = 2;
-    addTearDown(tester.view.reset);
-    addTearDown(tester.view.display.reset);
+    GlassTestWindows.iPadPro11.apply(tester);
     late BuildContext card;
     await tester.pumpWidget(
       _app(
@@ -282,7 +269,7 @@ void main() {
     );
     await tester.tap(find.text('present'));
     await tester.settleMotion();
-    expect(_dims, findsOneWidget);
+    expect(pageDims, findsOneWidget);
 
     unawaited(
       showGlassSheet<void>(
@@ -292,6 +279,6 @@ void main() {
     );
     await tester.settleMotion();
     expect(find.byKey(const Key('over')), findsOneWidget);
-    expect(_dims, findsNWidgets(2));
+    expect(pageDims, findsNWidgets(2));
   });
 }

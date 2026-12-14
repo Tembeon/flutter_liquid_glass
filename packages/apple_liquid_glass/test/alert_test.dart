@@ -7,13 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _app(GlobalKey<NavigatorState> navigator) => GlassTestApp(
-  navigatorKey: navigator,
-  home: const ColoredBox(
-    color: Color(0xFFFFFFFF),
-    child: Center(child: Text('Home')),
-  ),
-);
+import 'presentations/support.dart' show alertApp, pageDim;
 
 BuildContext _context(GlobalKey<NavigatorState> navigator) =>
     navigator.currentContext!;
@@ -24,7 +18,7 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 40 / 17;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(_app(navigator));
+    await tester.pumpWidget(alertApp(navigator));
     unawaited(
       showGlassAlert(
         _context(navigator),
@@ -46,7 +40,7 @@ void main() {
       "action's onPressed, and after a Navigator.pop too", (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(_app(navigator));
+    await tester.pumpWidget(alertApp(navigator));
     final log = <String>[];
     Future<void> show() async {
       unawaited(
@@ -85,7 +79,7 @@ void main() {
     final navigator = GlobalKey<NavigatorState>();
     final left = ValueNotifier(3);
     addTearDown(left.dispose);
-    await tester.pumpWidget(_app(navigator));
+    await tester.pumpWidget(alertApp(navigator));
     unawaited(
       showGlassAlert(
         _context(navigator),
@@ -109,7 +103,7 @@ void main() {
       'Increase Contrast', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(_app(navigator));
+    await tester.pumpWidget(alertApp(navigator));
     unawaited(
       showGlassAlert(
         _context(navigator),
@@ -138,7 +132,7 @@ void main() {
     (tester) async {
       GlassTestWindows.iPhone.apply(tester);
       final navigator = GlobalKey<NavigatorState>();
-      await tester.pumpWidget(_app(navigator));
+      await tester.pumpWidget(alertApp(navigator));
       final name = TextEditingController();
       addTearDown(name.dispose);
       final ready = ValueNotifier(false);
@@ -183,7 +177,7 @@ void main() {
   ) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(_app(navigator));
+    await tester.pumpWidget(alertApp(navigator));
     final name = TextEditingController();
     addTearDown(name.dispose);
     final ready = ValueNotifier(false);
@@ -251,7 +245,7 @@ void main() {
       'has gone', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(_app(navigator));
+    await tester.pumpWidget(alertApp(navigator));
     final ran = <String>[];
     GlassAlertAction? result;
     unawaited(
@@ -291,7 +285,7 @@ void main() {
       'cancels and Return chooses the default action', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(_app(navigator));
+    await tester.pumpWidget(alertApp(navigator));
     GlassAlertAction? result;
     final actions = [
       const GlassAlertAction.cancel(child: Text('Cancel')),
@@ -332,7 +326,7 @@ void main() {
       'one that is disabled later stops answering it', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(_app(navigator));
+    await tester.pumpWidget(alertApp(navigator));
     final enabled = ValueNotifier(false);
     addTearDown(enabled.dispose);
     final cancel = GlassAlertAction.cancel(
@@ -375,7 +369,7 @@ void main() {
       'no handler', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(_app(navigator));
+    await tester.pumpWidget(alertApp(navigator));
     var ran = 0;
     unawaited(
       showGlassAlert(
@@ -402,7 +396,7 @@ void main() {
       'one, chooses only the one it lifts on', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(_app(navigator));
+    await tester.pumpWidget(alertApp(navigator));
     const cancel = GlassAlertAction.cancel(child: Text('Cancel'));
     final results = <GlassAlertAction?>[];
     unawaited(
@@ -434,7 +428,7 @@ void main() {
       "center, by the press of a surface the card's size", (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(_app(navigator));
+    await tester.pumpWidget(alertApp(navigator));
     unawaited(
       showGlassAlert(
         _context(navigator),
@@ -481,7 +475,7 @@ void main() {
     final haptics = MotionHapticRecorder();
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
-      MotionHapticScope(player: haptics, child: _app(navigator)),
+      MotionHapticScope(player: haptics, child: alertApp(navigator)),
     );
     unawaited(
       showGlassAlert(
@@ -512,7 +506,7 @@ void main() {
   ) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(_app(navigator));
+    await tester.pumpWidget(alertApp(navigator));
     var done = false;
     unawaited(
       showGlassAlert(
@@ -542,7 +536,7 @@ void main() {
       'onto', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(_app(navigator));
+    await tester.pumpWidget(alertApp(navigator));
     Future<String?> slide(List<String> path) async {
       String? chosen;
       var done = false;
@@ -586,7 +580,7 @@ void main() {
   ) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(_app(navigator));
+    await tester.pumpWidget(alertApp(navigator));
     var done = false;
     unawaited(
       showGlassAlert(
@@ -620,7 +614,7 @@ void main() {
       'it cancels', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(_app(navigator));
+    await tester.pumpWidget(alertApp(navigator));
     unawaited(
       showGlassAlert(
         _context(navigator),
@@ -664,7 +658,7 @@ void main() {
   ) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(_app(navigator));
+    await tester.pumpWidget(alertApp(navigator));
     unawaited(
       showGlassAlert(
         _context(navigator),
@@ -689,7 +683,7 @@ void main() {
     GlassTestWindows.iPhone.apply(tester);
     tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
     final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(_app(navigator));
+    await tester.pumpWidget(alertApp(navigator));
     unawaited(
       showGlassAlert(
         _context(navigator),
@@ -709,7 +703,7 @@ void main() {
   ) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(_app(navigator));
+    await tester.pumpWidget(alertApp(navigator));
     unawaited(
       showGlassAlert(
         _context(navigator),
@@ -737,12 +731,8 @@ void main() {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
-      WidgetsApp(
+      GlassTestApp(
         navigatorKey: navigator,
-        color: const Color(0xFF000000),
-        pageRouteBuilder: <T>(settings, builder) =>
-            GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) => GlassTestScope(child: child!),
         home: Builder(
           builder: (context) => Center(
             child: Text(
@@ -786,7 +776,7 @@ void main() {
     GlassTestWindows.iPhone.apply(tester);
     tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
     final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(_app(navigator));
+    await tester.pumpWidget(alertApp(navigator));
     unawaited(
       showGlassAlert(
         _context(navigator),
@@ -813,22 +803,6 @@ void main() {
     tester,
   ) async {
     GlassTestWindows.iPhone.apply(tester);
-    double dimAt(Brightness brightness) {
-      final dim = tester.widget<MotionTransition>(
-        find
-            .ancestor(
-              of: find.byWidgetPredicate(
-                (widget) =>
-                    widget is ColoredBox &&
-                    widget.color == const Color(0xFF000000),
-              ),
-              matching: find.byType(MotionTransition),
-            )
-            .first,
-      );
-      return dim.opacity!.value;
-    }
-
     for (final (brightness, opacity) in [
       (Brightness.light, 0.2),
       (Brightness.dark, 0.48),
@@ -836,7 +810,7 @@ void main() {
       tester.platformDispatcher.platformBrightnessTestValue = brightness;
       addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
       final navigator = GlobalKey<NavigatorState>();
-      await tester.pumpWidget(_app(navigator));
+      await tester.pumpWidget(alertApp(navigator));
       unawaited(
         showGlassAlert(
           _context(navigator),
@@ -845,7 +819,7 @@ void main() {
         ),
       );
       await tester.settleMotion();
-      expect(dimAt(brightness), moreOrLessEquals(opacity, epsilon: 1e-3));
+      expect(pageDim(tester), moreOrLessEquals(opacity, epsilon: 1e-3));
       navigator.currentState!.pop();
       await tester.settleMotion();
     }
@@ -856,7 +830,7 @@ void main() {
   ) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(_app(navigator));
+    await tester.pumpWidget(alertApp(navigator));
     unawaited(
       showGlassAlert(
         _context(navigator),

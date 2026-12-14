@@ -7,9 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support.dart';
 
-// A 60 Hz frame, which every pump steps, the settles too.
-const _frame = Duration(microseconds: 16667);
-
 Future<void> _presentCard(
   WidgetTester tester, {
   required WidgetBuilder builder,
@@ -29,7 +26,7 @@ Future<void> _presentCard(
     ),
   );
   await tester.tap(find.text('present'));
-  await tester.settleMotion(step: _frame);
+  await tester.settleMotion(step: formSheetFrame);
 }
 
 void main() {
@@ -51,7 +48,7 @@ void main() {
     Future<void> follow(List<double> keyboard) async {
       for (final height in keyboard) {
         tester.view.viewInsets = FakeViewPadding(bottom: height * 2);
-        await tester.pump(_frame);
+        await tester.pump(formSheetFrame);
         final bottom = tester.getRect(find.byKey(sheetContentKey)).bottom;
         final covered = math.max(0, height - (1210 - bottom));
         if ((inset - covered).abs() > 0.01) {
@@ -113,17 +110,17 @@ void main() {
     final card = tester.getRect(find.byKey(sheetContentKey));
     expect(card.size, const Size(580, 660));
     const speed = 1500.0;
-    final step = speed * _frame.inMicroseconds / 1e6;
+    final step = speed * formSheetFrame.inMicroseconds / 1e6;
     final finger = await tester.createGesture();
     var time = Duration.zero;
     await finger.down(card.center, timeStamp: time);
     for (var i = 0; i < 6; i++) {
-      time += _frame;
+      time += formSheetFrame;
       await finger.moveBy(Offset(0, step), timeStamp: time);
-      await tester.pump(_frame);
+      await tester.pump(formSheetFrame);
     }
     await finger.up(timeStamp: time);
-    await tester.settleMotion(step: _frame);
+    await tester.settleMotion(step: formSheetFrame);
     expect(result, isNull);
   });
 

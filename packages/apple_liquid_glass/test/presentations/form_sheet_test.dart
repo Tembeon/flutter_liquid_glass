@@ -13,13 +13,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support.dart';
 
-// The tables are frames of a 60 Hz clock: every pump steps one, the settles
-// too, or the frames fall at other times of the motion.
-const _frame = Duration(microseconds: 16667);
-
-// The card at rest in the iPad's portrait window.
-const _card = Rect.fromLTWH(127, 275, 580, 660);
-
 // The form sizing's page sheet at rest on the phone.
 const _phoneRest = Rect.fromLTRB(0, 62, 402, 874);
 
@@ -59,7 +52,7 @@ Future<void> _presentAtRest(
   GlassSheetStyle? style,
   VoidCallback? onDismissAttempt,
   ValueChanged<String?>? onResult,
-  Rect rest = _card,
+  Rect rest = formCardRest,
 }) async {
   await _present(
     tester,
@@ -69,7 +62,7 @@ Future<void> _presentAtRest(
     onDismissAttempt: onDismissAttempt,
     onResult: onResult,
   );
-  await tester.settleMotion(step: _frame);
+  await tester.settleMotion(step: formSheetFrame);
   expect(sheetRect(tester), rectMoreOrLessEquals(rest, epsilon: 1e-6));
 }
 
@@ -109,7 +102,7 @@ Future<List<List<double>>> _frames(
 }) async {
   final rows = <List<double>>[];
   for (var i = 0; i < 120; i++) {
-    await tester.pump(_frame);
+    await tester.pump(formSheetFrame);
     if (done()) return rows;
     rows.add(row());
     each?.call();
@@ -121,18 +114,18 @@ bool _rests(WidgetTester tester, Rect rest) =>
     (sheetRect(tester).top - rest.top).abs() < 1e-3 &&
     (pageDim(tester) - 0.2).abs() < 1e-6;
 
-bool _cardRests(WidgetTester tester) => _rests(tester, _card);
+bool _cardRests(WidgetTester tester) => _rests(tester, formCardRest);
 
 void _atRest(WidgetTester tester) {
-  expect(sheetRect(tester), rectMoreOrLessEquals(_card, epsilon: 1e-6));
+  expect(sheetRect(tester), rectMoreOrLessEquals(formCardRest, epsilon: 1e-6));
   expect(pageDim(tester), moreOrLessEquals(0.2, epsilon: 1e-9));
 }
 
 void _cardInPlace(WidgetTester tester) {
   final sheet = sheetRect(tester);
-  expect(sheet.left, moreOrLessEquals(_card.left, epsilon: 1e-6));
-  expect(sheet.width, moreOrLessEquals(_card.width, epsilon: 1e-6));
-  expect(sheet.height, moreOrLessEquals(_card.height, epsilon: 1e-6));
+  expect(sheet.left, moreOrLessEquals(formCardRest.left, epsilon: 1e-6));
+  expect(sheet.width, moreOrLessEquals(formCardRest.width, epsilon: 1e-6));
+  expect(sheet.height, moreOrLessEquals(formCardRest.height, epsilon: 1e-6));
 }
 
 // On a difference, the failure lists today's frames as rows to paste.
@@ -169,25 +162,28 @@ Future<void> _drag(
   required double speed,
   void Function()? each,
 }) async {
-  final step = speed * _frame.inMicroseconds / 1e6;
+  final step = speed * formSheetFrame.inMicroseconds / 1e6;
   final finger = await tester.createGesture();
   var time = Duration.zero;
   var moved = 0.0;
-  await finger.down(_card.center, timeStamp: time);
+  await finger.down(formCardRest.center, timeStamp: time);
   while (distance - moved > 1e-9) {
     final move = (distance - moved).clamp(0.0, step);
     moved += move;
-    time += _frame;
+    time += formSheetFrame;
     await finger.moveBy(Offset(0, move), timeStamp: time);
-    await tester.pump(_frame);
+    await tester.pump(formSheetFrame);
     each?.call();
   }
   await finger.up(timeStamp: time);
 }
 
 // A release moving down at [speed] points per second after six moves.
-Future<void> _flick(WidgetTester tester, double speed) =>
-    _drag(tester, speed * 6 * _frame.inMicroseconds / 1e6, speed: speed);
+Future<void> _flick(WidgetTester tester, double speed) => _drag(
+  tester,
+  speed * 6 * formSheetFrame.inMicroseconds / 1e6,
+  speed: speed,
+);
 
 // The radius of each corner of the clip the card's content draws in: the
 // clip layer as wide as the card.
@@ -524,7 +520,7 @@ void main() {
     await _presentAtRest(tester, onResult: (value) => result = value);
     await _drag(tester, 300, speed: 900, each: () => _atRest(tester));
     for (var i = 0; i < 30; i++) {
-      await tester.pump(_frame);
+      await tester.pump(formSheetFrame);
       _atRest(tester);
     }
     expect(result, 'pending');
@@ -550,7 +546,7 @@ void main() {
       await _presentAtRest(tester, onResult: (value) => result = value);
       await drag();
       if (!leaves) {
-        await tester.settleMotion(step: _frame);
+        await tester.settleMotion(step: formSheetFrame);
         _atRest(tester);
         expect(result, 'pending', reason: name);
         continue;
@@ -587,7 +583,7 @@ void main() {
     );
     Future<void> still() async {
       for (var i = 0; i < 60; i++) {
-        await tester.pump(_frame);
+        await tester.pump(formSheetFrame);
         _atRest(tester);
       }
     }
@@ -634,7 +630,7 @@ void main() {
       [0, 275, 0],
     ]) {
       tester.view.viewInsets = FakeViewPadding(bottom: inset * 2);
-      await tester.pump(_frame);
+      await tester.pump(formSheetFrame);
       final reason = 'keyboard $inset';
       expect(
         sheetRect(tester).top,
@@ -668,7 +664,7 @@ void main() {
       'read a regular width by itself', (tester) async {
     GlassTestWindows.iPadPro11.apply(tester);
     for (final (style, rest) in const [
-      (null, _card),
+      (null, formCardRest),
       (
         GlassSheetStyle(formSize: Size(700, 500)),
         Rect.fromLTWH(67, 355, 700, 500),
@@ -708,17 +704,17 @@ void main() {
         tester.element(find.byKey(sheetContentKey)),
       );
       await _backGesture(tester, 'startBackGesture');
-      await tester.pump(_frame);
+      await tester.pump(formSheetFrame);
       for (final progress in [0.1, 0.25, 0.5]) {
         await _backGesture(
           tester,
           'updateBackGestureProgress',
           progress: progress,
         );
-        await tester.pump(_frame);
+        await tester.pump(formSheetFrame);
         expect(
           sheetRect(tester).top,
-          moreOrLessEquals(_card.top + progress * 935, epsilon: 1e-6),
+          moreOrLessEquals(formCardRest.top + progress * 935, epsilon: 1e-6),
         );
         expect(
           pageDim(tester),
