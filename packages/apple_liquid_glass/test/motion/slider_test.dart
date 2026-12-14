@@ -356,58 +356,70 @@ SmallLens _lens() => SmallLens(
 /// The glide of a device slider capture after its release: the travel
 /// since the release, recorded against modelled, as the rms error in
 /// pixels of thumb travel and the error of the final value.
+///
+/// The device reports each value change as it delivers the move behind it,
+/// some milliseconds after the touch's own time, and a synthesized lift
+/// arrives with the last moves, which then count toward the release speed
+/// but never move the value (UIKit's pan drives the value only while it
+/// changes, slider passport). So the device's release is its last change
+/// before the pause its release spring starts after, the glide is the
+/// travel from there, and the lift reaches the device one touch interval
+/// after that change, with the move it drops.
 ({double glide, double end}) _glideReplay(String file) {
   final width = file.contains('w200') ? 200.0 : 300.0;
   final trace = Trace.load('test/fixtures/ios27-device/controls/$file');
   final left = 201 - width / 2;
-  final values = [
-    for (final row in trace.states)
-      if (row['v'] != null)
-        (t: (row['t']! as num).toDouble(), v: (row['v']! as num).toDouble()),
+  final start = trace.states.firstWhere((row) => row['v'] != null)['v']!;
+  final changes = [
+    for (final e in trace.events)
+      if (e['e'] == 'valueChanged')
+        (t: (e['t']! as num).toDouble(), v: (e['v']! as num).toDouble()),
   ];
   final motion = SliderMotion(
     width: width,
-    value: values.first.v,
+    value: (start as num).toDouble(),
     clock: ManualMotionClock(frameRate: 120),
   );
   final travel = motion.travel;
-  final origin = trace.touches.first.t;
-  var next = 0;
-  void feed(double until) {
-    while (next < trace.touches.length && trace.touches[next].t <= until) {
-      final touch = trace.touches[next++];
-      final x = touch.x - left;
-      switch (touch.phase) {
-        case 0:
-          motion.pointerDown(touch.t, x);
-        case 3:
-          motion.pointerUp(touch.t, x);
-        case _:
-          motion.pointerMove(touch.t, x);
-      }
+  final up = trace.touches.lastWhere((t) => t.phase == 3).t;
+  motion.advance(trace.touches.first.t - 0.5);
+  for (final touch in trace.touches) {
+    if (touch.t > up) break;
+    final x = touch.x - left;
+    switch (touch.phase) {
+      case 0:
+        motion.pointerDown(touch.t, x);
+      case 3:
+        motion.pointerUp(touch.t, x);
+      case _:
+        motion.pointerMove(touch.t, x);
     }
   }
-
-  motion.advance(origin - 0.5);
-  final up = trace.touches.lastWhere((t) => t.phase == 3).t;
-  final glide = <double>[];
-  var model = motion.value;
-  var recorded = values.first.v;
-  for (final (:t, :v) in values) {
-    if (t < origin || t > up + 0.6) continue;
-    feed(t);
-    motion.advance(t);
-    if (t <= up) {
-      model = motion.value;
-      recorded = v;
-    } else {
-      glide.add((motion.value - model - (v - recorded)) * travel);
+  final model = motion.value;
+  var release = 0;
+  var pause = 0.0;
+  for (var i = 0; i + 1 < changes.length; i++) {
+    final next = changes[i + 1].t;
+    if (next < up - 0.03 || next > up + 0.06) continue;
+    if (next - changes[i].t > pause) {
+      pause = next - changes[i].t;
+      release = i;
     }
+  }
+  final from = changes[release];
+  final moves = trace.touches.where((t) => t.phase == 1 && t.t <= up).toList();
+  final interval = moves.last.t - moves[moves.length - 2].t;
+  final delay = math.max(from.t + interval - up, 0).toDouble();
+  final glide = <double>[];
+  for (final (:t, :v) in changes.skip(release + 1)) {
+    if (t - delay > up + 0.6) break;
+    motion.advance(t - delay);
+    glide.add((motion.value - model - (v - from.v)) * travel);
   }
   motion.advance(up + 2);
   return (
     glide: _rms(glide),
-    end: (motion.value - model - (values.last.v - recorded)) * travel,
+    end: (motion.value - model - (changes.last.v - from.v)) * travel,
   );
 }
 
@@ -492,6 +504,40 @@ const double _rowLag = 1 / 120;
 }
 
 void main() {
+  test('a fling released just short of an end bounces off it, the track '
+      'stretching by the release spring past the end', () {
+    final motion = SliderMotion(
+      width: 300,
+      value: 0.667,
+      clock: ManualMotionClock(frameRate: 120),
+    );
+    motion.advance(0);
+    final from = motion.thumbCenter;
+    motion.pointerDown(0.1, from);
+    var x = from;
+    for (var i = 1; i <= 30; i++) {
+      x = from + i * 400 / 120;
+      motion.pointerMove(0.1 + i / 120, x);
+    }
+    const up = 0.1 + 30 / 120;
+    motion.pointerUp(up, x);
+    expect(motion.value, lessThan(0.97));
+    expect(motion.stretch, 0);
+    var peak = 0.0;
+    var peakAt = 0.0;
+    for (var i = 1; i <= 120; i++) {
+      motion.advance(up + i / 120);
+      if (motion.stretch > peak) {
+        peak = motion.stretch;
+        peakAt = i / 120;
+      }
+    }
+    expect(peak, inInclusiveRange(1, 3));
+    expect(peakAt, inInclusiveRange(0.08, 0.16));
+    expect(motion.value, 1);
+    expect(motion.stretch, closeTo(0, 0.01));
+  });
+
   group('replays of the native recordings', () {
     test('a released slider glides on like the device', () {
       final all = <double>[];
@@ -504,14 +550,15 @@ void main() {
         'slider-w200-glide-v400.jsonl',
       ]) {
         final e = _glideReplay(file);
-        expect(e.glide, lessThan(3.5), reason: '$file glide');
-        expect(e.end.abs(), lessThan(4.5), reason: '$file end');
+        expect(e.glide, lessThan(0.8), reason: '$file glide');
+        expect(e.end.abs(), lessThan(0.2), reason: '$file end');
         all.add(e.glide);
       }
-      expect(_rms(all), lessThan(2.2));
+      expect(_rms(all), lessThan(0.5));
+
       final stale = _glideReplay('slider-w300-drag-slow.jsonl');
-      expect(stale.glide, lessThan(3), reason: 'a release after a stop');
-      expect(stale.end.abs(), lessThan(3), reason: 'a release after a stop');
+      expect(stale.glide, lessThan(1), reason: 'a release after a stop');
+      expect(stale.end.abs(), lessThan(0.1), reason: 'a release after a stop');
     });
 
     test('the slider thumb lifts and lands like the recorded lens', () {
@@ -703,7 +750,7 @@ void main() {
         ('slider-w300-drag-pastend.jsonl', 0.25),
         ('slider-w300-drag-paststart.jsonl', 0.25),
         ('slider-w300-drag-pastend-far.jsonl', 0.75),
-        ('slider-w300-drag-pastend-small.jsonl', 2.1),
+        ('slider-w300-drag-pastend-small.jsonl', 0.75),
       ]) {
         final e = _stretchReplay(file);
         expect(e.n, greaterThan(20), reason: file);

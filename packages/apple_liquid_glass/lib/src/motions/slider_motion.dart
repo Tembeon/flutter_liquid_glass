@@ -3,7 +3,6 @@ import 'dart:ui';
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/small_lens.dart';
-import 'package:flutter/gestures.dart' show LeastSquaresSolver;
 import 'package:meta/meta.dart';
 
 /// The springs of an iOS 27 slider.
@@ -219,10 +218,12 @@ final class const GlassSliderMetrics({
 /// an end, the finger leads the thumb by the slop plus the thumb width
 /// times the travel left, and only past that point does the track
 /// stretch. The thumb follows the value directly. On release the value
-/// glides on: it keeps the release speed for [glideCoast], then the speed
-/// decays exponentially with the time constant [glideDecay], so a release
-/// at speed v travels v times their sum further, stopping at the ends. A
-/// release while the track is stretched does not glide. Past either end
+/// springs ([SliderTuning.releaseSpring], from the release speed) onto where
+/// the release speed projects it ([Projection.fast], when that is at least
+/// [tickProjectionThreshold]), held between the ends, as UIKit's slider
+/// does: its pan's speed is the newest two moves, the newer weighted 0.2 and
+/// the one before 0.8, so a finger that stopped before it lifted releases
+/// at the speed of its last moves however long ago they were. Past either end
 /// the whole track stretches toward the finger on a rubber band and gets
 /// thinner ([stretch]); on release, after [releaseHold], the finger's travel
 /// past the end springs back onto it on [SliderTuning.releaseSpring] from the
@@ -338,17 +339,6 @@ final class SliderMotion({
   /// settings").
   static const double minThumbHitSize = 48;
 
-  /// Seconds the value keeps the release speed after the release.
-  ///
-  /// Fitted to the device glides (slider passport, "Spec").
-  static const double glideCoast = 0.04;
-
-  /// The time constant, in seconds, of the release speed's exponential
-  /// decay after [glideCoast].
-  ///
-  /// Fitted to the device glides (slider passport, "Spec").
-  static const double glideDecay = 0.083;
-
   /// The most the track ever stretches past an end, scaled by
   /// [GlassSliderMetrics.scale]: the dimension of the [RubberBand], on
   /// UIKit's coefficient, that the finger's travel past the end goes through.
@@ -421,7 +411,7 @@ final class SliderMotion({
     final stop = _stopNear(this.value);
     if (wasStepped && stop == _value) return;
     _programmatic = false;
-    _glide = null;
+    _releasing = false;
     _value = _reported = stop;
     changed();
     _settle.snap(now, stop);
@@ -470,7 +460,7 @@ final class SliderMotion({
   // The finger's travel past an end, before the band: a release springs it
   // back onto the end.
   late final MotionValue<double> _overshoot;
-  _Glide? _glide;
+  bool _releasing = false;
   late final MotionValue<double> _settle;
 
   /// Whether a stepped slider shows its place through the detent curve:
@@ -502,9 +492,6 @@ final class SliderMotion({
     return half * math.pow(rest / half, 1 / tickExponent);
   }
 
-  @override
-  bool get holds => _glide != null;
-
   /// The current value, 0 to 1.
   double get value => _valueAt(now);
 
@@ -515,8 +502,8 @@ final class SliderMotion({
   /// Whether the finger is dragging the thumb.
   bool get isDragging => _press?.dragging ?? false;
 
-  /// Whether the value glides on after a release.
-  bool get isGliding => _glide != null;
+  /// Whether the value is still springing onto where a release sent it.
+  bool get isGliding => _releasing;
 
   /// Whether an animated [setValue] is moving the thumb.
   bool get isAnimatingValueChange =>
@@ -531,7 +518,16 @@ final class SliderMotion({
     0,
     0,
     dimension: stretchAmount * metrics.scale,
-  ).overshoot(_overshoot.valueAt(t));
+  ).overshoot(_overshoot.valueAt(t) + _releaseExcess(t));
+
+  // A release spring that carries the value past an end stretches the track
+  // by that excess, as UIKit's unclamped value does: a fling into an end
+  // bounces off it.
+  double _releaseExcess(double t) {
+    if (!_releasing) return 0;
+    final p = _settle.valueAt(t);
+    return (p - p.clamp(0.0, 1.0)) * width;
+  }
 
   /// The thumb center along the track, stretch included.
   double get thumbCenter => _thumbAt(now);
@@ -667,32 +663,47 @@ final class SliderMotion({
     _set(stop);
   }
 
-  /// The finger left the slider at [x]: a slider released moving glides
-  /// on, one released after the finger stopped glides on the speed of its
-  /// last moves.
+  /// The finger left the slider at [x]: the value springs onto where the
+  /// speed of the finger's last moves projects it, even when the finger
+  /// stopped before it lifted.
   void pointerUp(double t, double x) {
     advance(t);
     final press = _press;
     if (press == null) return;
-    final velocity = press._release.at(t, x);
+    final velocity = press._release.speed;
     _press = null;
     lens.unlift(t);
     _pressed.retarget(t, 0, spring: SliderTuning.thumblessPressSpring);
     if (!press.dragging) return;
-    final stretched = _overshoot.target != 0;
-    _releaseStretch(t, velocity);
     if (_stepped) {
+      _releaseStretch(t, velocity);
       _settleOnStop(t, velocity);
       _emit(SliderChangeEnded(_value));
       return;
     }
-    if (velocity == 0 || stretched) {
+    final v = width > 0 ? velocity / width : 0.0;
+    final past = width > 0 ? _overshoot.target / width : 0.0;
+    final target = _enabled(
+      _projection.landing(_value + past, v).clamp(0.0, 1.0),
+    );
+    // UIKit springs the unclamped place from the release speed: the value
+    // takes the speed when it moves, the travel past an end only otherwise.
+    _releaseStretch(t, target == _value ? velocity : 0);
+    if (target == _value) {
       _emit(SliderChangeEnded(_value));
       return;
     }
-    _glide = _Glide(start: t, from: _value, speed: velocity / width);
+    _releasing = true;
+    _settle
+      ..snap(t, _value)
+      ..setVelocity(t, v)
+      ..retarget(t, target, spring: SliderTuning.releaseSpring);
     lens.follow(t);
   }
+
+  Projection get _projection => Projection.fast.copyWith(
+    minDistance: width > 0 ? tickProjectionThreshold / width : 0,
+  );
 
   /// The touch was cancelled; the value stays where it is, or, with
   /// [revert], returns to where the drag picked it up - for a touch
@@ -721,10 +732,7 @@ final class SliderMotion({
   void _settleOnStop(double t, double speed) {
     final from = _settle.valueAt(t);
     final v = width > 0 ? speed / width : 0.0;
-    final projection = Projection.fast.copyWith(
-      minDistance: width > 0 ? tickProjectionThreshold / width : 0,
-    );
-    final stop = _stopNear(projection.landing(from, v));
+    final stop = _stopNear(_projection.landing(from, v));
     _settle.setVelocity(t, v);
     _settle.retarget(t, stop, spring: SliderTuning.releaseSpring);
     _set(stop);
@@ -766,7 +774,7 @@ final class SliderMotion({
   void setValue(double t, double value, {bool animated = false}) {
     advance(t);
     final shown = _positionAt(t);
-    _glide = null;
+    _releasing = false;
     final clamped = value.clamp(0.0, 1.0);
     _value = _stepped ? _stopNear(clamped) : clamped;
     _reported = _value;
@@ -795,22 +803,22 @@ final class SliderMotion({
 
   @override
   void didAdvance(double t) {
-    final glide = _glide;
-    if (glide == null) return;
-    // Half the visible rest, so the glide's snap onto its end is invisible.
-    if (glide.remaining(t) * travel < MotionRest.length / 2) {
-      _glide = null;
-      _set(_caught(_enabled(glide.end.clamp(0.0, 1.0))));
+    if (!_releasing) return;
+    if (_settle.restsAt(t, _valueRest)) {
+      _releasing = false;
+      _settle.snap(t, _settle.target);
+      _set(_caught(_settle.target));
       _emit(SliderChangeEnded(_value));
       return;
     }
-    _set(_enabled(glide.value(t).clamp(0.0, 1.0)));
+    _set(_enabled(_valueAt(t)));
   }
 
   void _stopGlide() {
-    if (_glide == null) return;
+    if (!_releasing) return;
     _value = _valueAt(now);
-    _glide = null;
+    _releasing = false;
+    _settle.snap(now, _value);
     _overshoot.snap(now, 0);
     lens.follow(now);
   }
@@ -836,7 +844,8 @@ final class SliderMotion({
 
   void _emit(SliderEvent event) => onEvent?.call(event);
 
-  double _valueAt(double t) => _glide?.value(t).clamp(0.0, 1.0) ?? _value;
+  double _valueAt(double t) =>
+      _releasing ? _settle.valueAt(t).clamp(0.0, 1.0) : _value;
 
   double _positionAt(double t) {
     if (_programmatic) return _settle.valueAt(t).clamp(0.0, 1.0);
@@ -850,84 +859,45 @@ final class SliderMotion({
       (1 + drift / 2) * _stretchAt(t);
 }
 
-/// The value's glide after a release: the release speed held for
-/// [SliderMotion.glideCoast], then decaying exponentially.
-class _Glide({
-  required final double start,
-  required final double from,
-  required final double speed,
-}) {
-  static const double _coast = SliderMotion.glideCoast;
-  static const double _decay = SliderMotion.glideDecay;
-
-  double get end => from + speed * (_coast + _decay);
-
-  double value(double t) {
-    final dt = math.max(0, t - start);
-    if (dt <= _coast) return from + speed * dt;
-    return end - speed * _decay * math.exp(-(dt - _coast) / _decay);
-  }
-
-  double remaining(double t) => (end - value(t)).abs();
-}
-
 class _Press(double t, final double downX) {
-  this {
-    _release.add(t, downX);
-  }
+  this : _release = _PanSpeed(t, downX);
 
   bool dragging = false;
   double anchor = 0;
   double from = 0;
-  final _release = _ReleaseSpeed();
+  final _PanSpeed _release;
 }
 
-// The speed a slider is released at, as the device glides were measured
-// with (the glide's tuning rests on it): a least-squares quadratic over the
-// newest 20 positions within 100 ms, broken at a 40 ms gap, as Flutter's
-// VelocityTracker fits them; the lift joins the fit when it follows the
-// last move within 40 ms, and a lift after a longer stop reads the speed of
-// the moves before it.
-class _ReleaseSpeed() {
-  static const int _history = 20;
-  static const double _horizon = 0.1;
-  static const double _stopped = 0.04;
-  static const int _fewest = 3;
+// The speed UIKit's pan gives a slider at its release (slider passport,
+// "Spec"), from the newest two moves: the newer weighs 0.2 and the one before
+// 0.8, however long ago they were; a move under a millisecond reads as still,
+// and the lift adds none.
+class _PanSpeed(var double _t, var double _x) {
+  static const double _older = 0.8;
+  static const double _shortest = 0.001;
 
-  final List<(double, double)> _samples = [];
+  ({double dx, double dt})? _newest;
+  ({double dx, double dt})? _before;
 
   void add(double t, double x) {
-    if (_samples.length == _history) _samples.removeAt(0);
-    _samples.add((t, x));
-  }
-
-  double at(double t, double x) {
-    final held = _samples.isNotEmpty && _apart(_samples.last.$1, t);
-    return _fit(held ? _samples : [..._samples, (t, x)]);
-  }
-
-  static bool _apart(double from, double to) => (to - from).abs() > _stopped;
-
-  static double _fit(List<(double, double)> samples) {
-    final (newest, _) = samples.last;
-    final time = <double>[];
-    final x = <double>[];
-    var previous = newest;
-    for (final (at, position) in samples.reversed.take(_history)) {
-      final age = newest - at;
-      if (age > _horizon || _apart(at, previous)) break;
-      previous = at;
-      time.add(-age * 1000);
-      x.add(position);
+    final dt = t - _t;
+    if (dt > 0) {
+      _before = _newest;
+      _newest = (dx: x - _x, dt: dt);
     }
-    if (time.length < _fewest) return 0;
-    final fit = LeastSquaresSolver(
-      time,
-      x,
-      List<double>.filled(time.length, 1),
-    ).solve(2);
-    return fit == null ? 0 : fit.coefficients[1] * 1000;
+    _t = t;
+    _x = x;
   }
+
+  double get speed {
+    final newest = _speedOf(_newest);
+    final before = _before;
+    if (before == null || before.dt <= 0) return newest;
+    return (1 - _older) * newest + _older * _speedOf(before);
+  }
+
+  static double _speedOf(({double dx, double dt})? move) =>
+      move == null || move.dt < _shortest ? 0 : move.dx / move.dt;
 }
 
 /// What a [SliderMotion] tells its host.

@@ -83,7 +83,10 @@ void main() {
     final x = motion.thumbCenter;
     motion.pointerDown(0.1, x);
     motion.pointerMove(0.2, x + SliderMotion.panSlop);
-    motion.pointerMove(0.3, x + SliderMotion.panSlop + 0.5 * 300);
+    // Two still moves: the pan's speed is its newest two moves.
+    for (final t in const [0.3, 0.35, 0.4]) {
+      motion.pointerMove(t, x + SliderMotion.panSlop + 0.5 * 300);
+    }
     motion.pointerUp(0.4, x + SliderMotion.panSlop + 0.5 * 300);
     for (var i = 1; i <= 120; i++) {
       motion.advance(0.4 + i / 120);

@@ -10574,8 +10574,6 @@ final class SliderMotion extends Motion
   double enabledMin
   double get fillEnd
   static const double fillRamp
-  static const double glideCoast
-  static const double glideDecay
   bool hitsThumb(double x)
   bool get isAnimatingValueChange
   bool get isDragging
@@ -10612,7 +10610,7 @@ final class SliderMotion extends Motion
   double get value
   double get width
   set width(double value)
-  overrides: didAdvance, holds, needsFullFrameRate
+  overrides: didAdvance, needsFullFrameRate
 class SliverMotionList extends StatefulWidget
   const SliverMotionList({
     required List<Object> ids,
