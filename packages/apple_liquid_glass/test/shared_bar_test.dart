@@ -47,12 +47,6 @@ Future<void> _phone(WidgetTester tester) async {
   addTearDown(tester.view.reset);
 }
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 120; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 // The view of a navigator's navigation bar; its toolbar has a view of its
 // own.
 final _navigationBar = find.byWidgetPredicate(
@@ -113,7 +107,7 @@ void main() {
         keyboardReader: reader,
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     double item() => tester.getCenter(find.byKey(const Key('edit'))).dy;
     expect(item(), 874 - 28 - 24);
     reader.announce(
@@ -127,7 +121,7 @@ void main() {
     await tester.pump();
     expect(item(), 874 - 28 - 24);
     tester.view.viewInsets = const FakeViewPadding(bottom: 336 * 3);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(item(), 874 - 28 - 24);
   });
 
@@ -150,7 +144,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.bySemanticsLabel('Home'), findsOneWidget);
     expect(tester.getCenter(find.byKey(const Key('share'))).dx, 364);
     semantics.dispose();
@@ -181,7 +175,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final back = tester.getRect(find.bySemanticsLabel('Home'));
     final title = tester.getRect(find.text('Library'));
     expect(title.left, greaterThan(back.right));
@@ -216,7 +210,7 @@ void main() {
           ),
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
     }
 
     await show(supplements: false);
@@ -260,16 +254,16 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expectBackTo('Home');
 
     names.value = ['Home', 'Inbox', 'Thread', 'Reply'];
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.bySemanticsLabel('Reply'), findsOneWidget);
     expectBackTo('Thread');
 
     names.value = ['Home', 'Inbox'];
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.bySemanticsLabel('Inbox'), findsOneWidget);
     expectBackTo('Home');
     semantics.dispose();
@@ -295,16 +289,14 @@ void main() {
       ),
     );
     await tester.pump();
-    for (var i = 0; i < 4; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(4);
     expect(_navigationBar, findsOneWidget);
     expect(
       tester.getCenter(find.text('Next')).dx,
       greaterThan(201),
       reason: 'the page is still sliding in',
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_navigationBar, findsOneWidget);
     expect(tester.getCenter(find.byKey(const Key('share'))).dx, 364);
     expect(find.byKey(const Key('plus')), findsNothing);
@@ -314,7 +306,7 @@ void main() {
     expect(backRect.left, closeTo(16, 0.01));
 
     await tester.tapAt(backRect.center);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Next'), findsNothing);
     expect(tester.getCenter(find.byKey(const Key('plus'))).dx, 364);
     expect(
@@ -369,7 +361,7 @@ void main() {
     expect(share.width, moreOrLessEquals(22, epsilon: 0.5));
     expect(plus!.width, lessThan(5), reason: 'the bar left the page below');
     expect(frames, greaterThan(40), reason: 'the pop ran after the push');
-    await _settle(tester);
+    await tester.settleMotion();
     expect(next, findsNothing);
     expect(tester.getSize(find.byKey(const Key('plus'))).width, 22);
     expect(result, 'done');
@@ -387,7 +379,7 @@ void main() {
         GlassPageRoute<void>(builder: (_) => _page('First')),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     navigator.currentState!.pop();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
@@ -399,7 +391,7 @@ void main() {
     await tester.pump();
     await tester.pump(glassPumpStep);
     expect(tester.takeException(), isNull);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('First'), findsNothing);
     expect(find.text('Second'), findsOneWidget);
     final back = find.bySemanticsLabel('Home');
@@ -439,14 +431,12 @@ void main() {
       ),
     );
     await tester.pump();
-    for (var i = 0; i < 4; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(4);
     // The page's progress is 1 - (x - 201) / 402; the bar stands that many
     // widths to the left.
     expect(page('Bare'), inExclusiveRange(201, 603));
     expect(x('plus'), closeTo(364 - (603 - page('Bare')), 0.5));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.byKey(const Key('plus')), findsNothing);
 
     unawaited(
@@ -457,25 +447,21 @@ void main() {
       ),
     );
     await tester.pump();
-    for (var i = 0; i < 4; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(4);
     expect(page('Next'), inExclusiveRange(201, 603));
     expect(x('share'), closeTo(364 + page('Next') - 201, 0.5));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(x('share'), 364);
 
     navigator.currentState!.pop();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.byKey(const Key('share')), findsNothing);
     navigator.currentState!.pop();
     await tester.pump();
-    for (var i = 0; i < 4; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(4);
     expect(page('Bare'), inExclusiveRange(201, 603));
     expect(x('plus'), closeTo(364 - (603 - page('Bare')), 0.5));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(x('plus'), 364);
   });
 
@@ -507,7 +493,7 @@ void main() {
           ),
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       final bar = _navigationBar;
       for (final text in ['Home', 'Back', 'Root']) {
         expect(
@@ -558,13 +544,13 @@ void main() {
           ),
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       expect(
         find.descendant(of: _navigationBar, matching: find.text(given)),
         shows ? findsOneWidget : findsNothing,
       );
       navigator.currentState!.pop();
-      await _settle(tester);
+      await tester.settleMotion();
     }
   });
 
@@ -597,7 +583,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       find.descendant(of: _navigationBar, matching: find.text(given)),
       findsNothing,
@@ -635,7 +621,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     String? familyOf(String text) => tester
         .renderObject<RenderParagraph>(find.text(text).last)
         .text
@@ -664,7 +650,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final route = tester.getSemantics(
       find.bySemanticsLabel('Library').first,
     );
@@ -676,7 +662,7 @@ void main() {
         GlassPageRoute<void>(builder: (_) => _page('Book')),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.bySemanticsLabel('Library'), findsWidgets);
     final back = tester
         .getSemantics(find.bySemanticsLabel('Library').last)
@@ -742,7 +728,7 @@ void main() {
     await tester.pump(glassPumpStep);
     expect(find.text('Done'), findsOneWidget);
     expect(find.text('Edit'), findsOneWidget, reason: 'it is leaving');
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Edit'), findsNothing);
     expect(find.text('Done'), findsOneWidget);
   });
@@ -777,7 +763,7 @@ void main() {
     }
     expect(find.byIcon(plus), findsOneWidget, reason: 'it is leaving');
     expect(find.byIcon(heart), findsOneWidget, reason: 'it is arriving');
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.byIcon(plus), findsNothing);
     expect(find.byIcon(share), findsOneWidget);
   });
@@ -808,11 +794,9 @@ void main() {
         ),
       );
       await tester.pump();
-      for (var i = 0; i < 4; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.pumpMotionFrames(4);
       final shown = _barBodies(tester).where((opacity) => opacity > 0).length;
-      await _settle(tester);
+      await tester.settleMotion();
       await tester.pumpWidget(const SizedBox());
       return shown;
     }
@@ -840,11 +824,9 @@ void main() {
         ),
       );
       await tester.pump();
-      for (var i = 0; i < 4; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.pumpMotionFrames(4);
       final found = finder.evaluate().length;
-      await _settle(tester);
+      await tester.settleMotion();
       return found;
     }
 
@@ -943,7 +925,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final rest = tester.getCenter(find.byKey(const Key('a')));
     final gesture = await tester.createGesture();
     await gesture.down(const Offset(10, 400));
@@ -958,7 +940,7 @@ void main() {
       reason: "the trailing capsule leans toward Home's",
     );
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Next'), findsNothing);
     expect(tester.getCenter(find.byKey(const Key('plus'))).dx, 364);
   });
@@ -980,7 +962,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     // The trailing capsule: the union body that holds both items.
     Rect capsule() => _barUnions(tester).singleWhere(
       (rect) => rect.contains(tester.getCenter(find.byKey(const Key('a')))),
@@ -1043,7 +1025,7 @@ void main() {
     await gesture.up();
     await tester.pump(glassPumpStep);
     expect(fromLean(leaned), lessThan(2), reason: 'the glass slides home');
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Next'), findsOneWidget);
     expect(capsule().center.dx, moreOrLessEquals(rest.center.dx, epsilon: 0.5));
     // A fling pops: the change the lift commits starts from the lean.
@@ -1057,7 +1039,7 @@ void main() {
     await fling.up();
     await tester.pump(glassPumpStep);
     expect(fromLean(flung), lessThan(2), reason: 'the pop starts at the lean');
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Next'), findsNothing);
   });
 
@@ -1093,7 +1075,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     Rect capsule() => _barUnions(tester).singleWhere(
       (rect) => rect.contains(tester.getCenter(find.byKey(const Key('a')))),
     );
@@ -1113,7 +1095,7 @@ void main() {
       lessThan(0.2),
       reason: 'the glass slides home rather than jumping there',
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Next'), findsOneWidget);
     expect(capsule().center.dx, moreOrLessEquals(rest.center.dx, epsilon: 0.1));
   });
@@ -1125,7 +1107,7 @@ void main() {
     await tester.pumpWidget(
       _app(navigator, _page('Home', trailing: [barIcon('a'), barIcon('b')])),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     Rect union() => _barUnions(tester).singleWhere(
       (rect) => rect.contains(tester.getCenter(find.byKey(const Key('b')))),
     );
@@ -1145,9 +1127,7 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(const Key('a'))),
     );
-    for (var i = 0; i < 5; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(5);
     final lifted = union();
     expect(lifted.width, greaterThan(rest.width + 1));
     for (final MapEntry(key: item, value: place) in places.entries) {
@@ -1161,7 +1141,7 @@ void main() {
       reason: 'the item not pressed rides the lift too',
     );
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
   });
 
   testWidgets("an open menu hides its capsule's glass in the frame the menu "
@@ -1184,7 +1164,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final more = tester.getCenter(find.byKey(const Key('more')));
     bool drawn() => _barUnions(tester).any((rect) => rect.contains(more));
     expect(drawn(), isTrue);
@@ -1202,7 +1182,7 @@ void main() {
       if (shows) break;
       expect(++frames, lessThan(20), reason: 'the menu never showed');
     }
-    await _settle(tester);
+    await tester.settleMotion();
     expect(drawn(), isFalse);
   });
 
@@ -1227,7 +1207,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final capsule = _barUnions(tester).singleWhere(
       (rect) => rect.contains(tester.getCenter(find.byKey(const Key('a')))),
     );
@@ -1267,7 +1247,7 @@ void main() {
     Color? glyph(String item) =>
         IconTheme.of(tester.element(find.byKey(Key(item)))).color;
     await tester.pumpWidget(_app(navigator, page('Home', 'a', red)));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(glyph('a'), red);
     unawaited(
       navigator.currentState!.push(
@@ -1277,10 +1257,10 @@ void main() {
     await tester.pump();
     await tester.pump(glassPumpStep);
     expect(glyph('b'), blue);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(glyph('b'), blue);
     navigator.currentState!.pop();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(glyph('a'), red);
   });
 
@@ -1326,21 +1306,21 @@ void main() {
     }
 
     await tester.pumpWidget(_app(navigator, page(null)));
-    await _settle(tester);
+    await tester.settleMotion();
     final plain = padding!;
     expectCapsules(GlassBarMetrics.toolbar.capsuleHeight, 'portrait');
     tester.view.physicalSize = const Size(874 * 3, 402 * 3);
-    await _settle(tester);
+    await tester.settleMotion();
     expectCapsules(GlassBarMetrics.compactToolbar.capsuleHeight, 'landscape');
     tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.pumpWidget(
       _app(
         navigator,
         page(const GlassToolbarStyle(metrics: GlassBarMetrics.compactToolbar)),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       plain - padding!,
       moreOrLessEquals(
@@ -1366,7 +1346,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     unawaited(
       navigator.currentState!.pushReplacement(
         GlassPageRoute<void>(
@@ -1381,7 +1361,7 @@ void main() {
           find.byKey(const Key('b')).evaluate().isNotEmpty,
       isTrue,
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.byKey(const Key('a')), findsNothing);
     expect(tester.getCenter(find.byKey(const Key('b'))).dx, 364);
     expect(find.bySemanticsLabel('Home'), findsOneWidget, reason: 'back');
@@ -1414,14 +1394,14 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(tester.getCenter(find.byKey(const Key('c'))).dx, 364);
     expect(find.bySemanticsLabel('Foreign'), findsNothing);
     navigator.currentState!.pop();
-    await _settle(tester);
+    await tester.settleMotion();
     navigator.currentState!.pop();
     await tester.pumpAndSettle();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(tester.getCenter(find.byKey(const Key('plus'))).dx, 364);
   });
 
@@ -1441,7 +1421,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final gesture = await tester.createGesture();
     await gesture.down(const Offset(10, 400));
     for (var i = 0; i < 10; i++) {
@@ -1449,7 +1429,7 @@ void main() {
       await gesture.moveBy(const Offset(25, 0));
     }
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Next'), findsOneWidget);
     expect(tester.getCenter(find.byKey(const Key('a'))).dx, 364);
     expect(find.bySemanticsLabel('Home'), findsOneWidget, reason: 'back');
@@ -1514,7 +1494,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.byKey(const Key('compose')), findsNothing);
     expect(tester.getCenter(find.byKey(const Key('trash'))).dx, 52);
     expect(tester.getCenter(find.byKey(const Key('reply'))).dx, 350);
@@ -1523,13 +1503,13 @@ void main() {
         GlassPageRoute<void>(builder: (_) => page('Bare', null)),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.byKey(const Key('trash')), findsNothing);
     expect(find.byKey(const Key('reply')), findsNothing);
     navigator.currentState!.pop();
-    await _settle(tester);
+    await tester.settleMotion();
     navigator.currentState!.pop();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(tester.getCenter(find.byKey(const Key('compose'))).dx, 350);
   });
 
@@ -1579,9 +1559,7 @@ void main() {
       ),
     );
     await tester.pump();
-    for (var i = 0; i < 8; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(8);
     final leaving = capsules();
     expect(leaving, hasLength(resting.length));
     for (final frame in leaving) {
@@ -1591,7 +1569,7 @@ void main() {
       );
       expect(frame.rect!.width * frame.scaleX, greaterThan(at.width));
     }
-    await _settle(tester);
+    await tester.settleMotion();
     expect(capsules(), isEmpty);
 
     navigator.currentState!.pop();
@@ -1641,12 +1619,12 @@ void main() {
     expect(glyphs(), 1);
     expect(glass(), 1);
     await tester.tap(find.byKey(const Key('field')));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(tester.getCenter(plus).dy, 62 + 22);
     expect(glyphs(), lessThan(0.001));
     expect(glass(), lessThan(0.001));
     await tester.tap(find.bySemanticsLabel('Close'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(tester.getCenter(plus).dy, 62 + 22);
     expect(glyphs(), greaterThan(0.999));
     expect(glass(), greaterThan(0.999));
@@ -1673,7 +1651,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final tinted = [
       for (final surface in tester.widgetList<GlassSurface>(
         find.byType(GlassSurface),

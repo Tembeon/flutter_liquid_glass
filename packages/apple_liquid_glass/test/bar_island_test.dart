@@ -147,9 +147,7 @@ void main() {
         home: _Page(contained: contained, deep: deep, title: title),
       ),
     );
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.settleMotion();
     return tester.state<_PageState>(find.byType(_Page));
   }
 
@@ -167,9 +165,7 @@ void main() {
       isTrue,
       reason: 'the capsule starts where the island was: $start',
     );
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(6);
     final mid = _barGlass(tester);
     expect(
       mid.any(
@@ -179,9 +175,7 @@ void main() {
       isTrue,
       reason: 'on its way up: $mid',
     );
-    for (var i = 0; i < 90; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.settleMotion();
     final rest = _barGlass(tester);
     expect(rest.every((rect) => rect.center.dy < 60), isTrue, reason: '$rest');
   });
@@ -198,9 +192,7 @@ void main() {
       isTrue,
       reason: 'the capsule starts where the island was: $start',
     );
-    for (var i = 0; i < 90; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.settleMotion();
     final rest = _barGlass(tester);
     expect(rest, hasLength(1), reason: '$rest');
     expect(rest.single.center.dy, lessThan(60));
@@ -244,9 +236,7 @@ void main() {
   ) async {
     final page = await pump(tester);
     page.move(true);
-    for (var i = 0; i < 90; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.settleMotion();
     page.move(false);
     await tester.pump();
     await tester.pump(glassPumpStep);
@@ -279,10 +269,7 @@ void main() {
       reason: "the island's glass comes down from the capsule: $body",
     );
     expect(_barGlass(tester), isEmpty);
-    for (var i = 0; i < 120; i++) {
-      await tester.pump(glassPumpStep);
-    }
-    expect(tester.binding.hasScheduledFrame, isFalse, reason: 'it lands');
+    expect(await tester.settleMotion(), lessThan(120), reason: 'it lands');
     expect(_barGlass(tester), isEmpty);
   });
 
@@ -309,9 +296,7 @@ void main() {
         );
         await tester.pump(glassPumpStep);
       }
-      for (var i = 0; i < 90; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.settleMotion();
       expect(_ghosts(tester), isEmpty);
     },
   );
@@ -322,13 +307,9 @@ void main() {
     (tester) async {
       final page = await pump(tester, contained: true, deep: true);
       page.show(island: false, item: true);
-      for (var i = 0; i < 90; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.settleMotion();
       page.show(island: true, item: true);
-      for (var i = 0; i < 90; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.settleMotion();
       expect(
         _barGlass(tester).where((rect) => rect.center.dy < 60),
         isEmpty,
@@ -344,10 +325,7 @@ void main() {
         );
         await tester.pump(glassPumpStep);
       }
-      for (var i = 0; i < 120; i++) {
-        await tester.pump(glassPumpStep);
-      }
-      expect(tester.binding.hasScheduledFrame, isFalse, reason: 'it lands');
+      expect(await tester.settleMotion(), lessThan(120), reason: 'it lands');
     },
   );
 }

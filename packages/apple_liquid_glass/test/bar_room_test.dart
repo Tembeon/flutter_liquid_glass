@@ -115,19 +115,13 @@ Widget _page({String? title = 'Page', Widget? body, String name = ''}) =>
       child: body ?? const SizedBox.expand(),
     );
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 // How far an icon's center stands from its capsule's outer edge: the
 // capsule of one icon item, measured where the row starts at the side
 // inset.
 Future<double> _iconOffset(WidgetTester tester) async {
   GlassTestWindows.iPhone.apply(tester);
   await tester.pumpWidget(_app(_page()));
-  await _settle(tester);
+  await tester.settleMotion();
   return tester.getCenter(find.byKey(const Key('lead'))).dx -
       BarRoom.navigationInsetOf(tester.element(find.byKey(const Key('lead'))));
 }
@@ -351,7 +345,7 @@ void main() {
             glassRoutes: glassRoutes,
           ),
         );
-        await _settle(tester);
+        await tester.settleMotion();
         final lead = tester.getCenter(find.byKey(const Key('lead')));
         final trail = tester.getCenter(find.byKey(const Key('trail')));
         // iOS 27.2 simulator, iPad Pro 11 inch: a lone icon's capsule
@@ -387,7 +381,7 @@ void main() {
               occlusions: [cluster],
             ),
           );
-          await _settle(tester);
+          await tester.settleMotion();
           final lead = tester.getCenter(find.byKey(const Key('lead')));
           final trail = tester.getCenter(find.byKey(const Key('trail')));
           // Fold passport: the row [0, 24, w, 58], a lone item's glass
@@ -411,7 +405,7 @@ void main() {
         final offset = await _iconOffset(tester);
         GlassTestWindows.iPhoneLandscape.apply(tester);
         await tester.pumpWidget(_app(_page(), glassRoutes: glassRoutes));
-        await _settle(tester);
+        await tester.settleMotion();
         final lead = tester.getCenter(find.byKey(const Key('lead')));
         final trail = tester.getCenter(find.byKey(const Key('trail')));
         expect(lead.dx, moreOrLessEquals(38 + offset));
@@ -440,7 +434,7 @@ void main() {
             occlusions: const [_coverClassicCluster],
           ),
         );
-        await _settle(tester);
+        await tester.settleMotion();
         final trail = tester.getCenter(find.byKey(const Key('trail')));
         // Fold passport: the classic layout's bar [0, 24, w, 58], its
         // trailing item ending at 262, the safe area's top 82.
@@ -449,7 +443,7 @@ void main() {
         expect(contentTop, 82);
         await tester.tap(find.byKey(const Key('trail')));
         await tester.tap(find.byKey(const Key('lead')));
-        await _settle(tester);
+        await tester.settleMotion();
         expect(_presses, ['trail', 'lead']);
       });
     }
@@ -464,7 +458,7 @@ void main() {
       await tester.pumpWidget(
         _app(_page(), glassRoutes: true, controls: _iPadButtons(pose)),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       expect(
         tester.getCenter(find.byKey(const Key('lead'))).dx,
         moreOrLessEquals(62 + 16 + offset),
@@ -493,7 +487,7 @@ void main() {
         ),
       );
       showGlassSheet<void>(context, builder: (_) => _page()).ignore();
-      await _settle(tester);
+      await tester.settleMotion();
       final lead = tester.getCenter(find.byKey(const Key('lead')));
       final trail = tester.getCenter(find.byKey(const Key('trail')));
       // Fold passport: a page or form sheet's bar on the Duo is 58 tall.
@@ -527,14 +521,14 @@ void main() {
           glassRoutes: true,
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       showGlassSheet<void>(
         inner,
         detents: const [GlassSheetDetent.medium],
         largestUndimmedDetent: GlassSheetDetent.medium,
         builder: (_) => _page(title: 'Inner', name: 'inner'),
       ).ignore();
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('Outer'), findsOneWidget);
       expect(find.text('Inner'), findsOneWidget);
       final outer = tester.getRect(find.byKey(const Key('outerlead')));
@@ -573,7 +567,7 @@ void main() {
         ),
       );
       showGlassSheet<void>(context, builder: (_) => _page()).ignore();
-      await _settle(tester);
+      await tester.settleMotion();
       final lead = tester.getRect(find.byKey(const Key('lead')));
       final sheet = tester.getRect(find.byType(GlassPageScaffold));
       expect(lead.center.dx - sheet.left, moreOrLessEquals(16 + offset));
@@ -598,9 +592,9 @@ void main() {
           controls: _iPadButtons(pose),
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       await tester.tapAt(Offset(300, pose.padding.top + 22));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(under, 1);
       expect(_presses, isEmpty);
     });
@@ -628,7 +622,7 @@ void main() {
           ),
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       final columns = [
         for (final element in find.byType(GlassPageScaffold).evaluate())
           tester.getRect(find.byWidget(element.widget)),
@@ -683,7 +677,7 @@ void main() {
           controls: _iPadButtons(pose),
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
     }
 
     testWidgets('keeps its bar at the bottom of an iPad window too narrow for '

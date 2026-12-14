@@ -21,12 +21,6 @@ void _phone(WidgetTester tester) {
   addTearDown(tester.view.reset);
 }
 
-Future<void> _frames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 // The screen's pixels, read at a point in logical pixels.
 Future<List<int> Function(Offset)> _capture(WidgetTester tester) async {
   final boundary = tester.renderObject<RenderRepaintBoundary>(
@@ -96,13 +90,13 @@ void main() {
         ),
       ),
     );
-    await _frames(tester, 90);
+    await tester.settleMotion();
     final gesture = await tester.startGesture(const Offset(200, 400));
     for (var i = 0; i < 20; i++) {
       await gesture.moveBy(const Offset(0, 12));
       await tester.pump(glassPumpStep);
     }
-    await _frames(tester, 30);
+    await tester.pumpMotionFrames(30);
     final page = tester.getRect(find.byKey(_page));
     expect(page.top, greaterThan(150), reason: 'the drag shrinks the page');
     final below = await _capture(tester);
@@ -110,7 +104,7 @@ void main() {
     expect(away.dy, greaterThan(40));
     expect(below(away), everyElement(inInclusiveRange(107, 111)));
     await gesture.up();
-    await _frames(tester, 90);
+    await tester.settleMotion();
   });
 
   // List API passport, "Index glyphs and scrubbing" (iOS 27.2 simulator): the
@@ -139,7 +133,7 @@ void main() {
         ),
       ),
     );
-    await _frames(tester, 10);
+    await tester.pumpMotionFrames(10);
     final screen = await _capture(tester);
     const pitch = 13.79;
     final strip = tester.getRect(find.byType(InputRegion).last);

@@ -100,12 +100,6 @@ Future<void> _phone(WidgetTester tester) async {
   addTearDown(tester.view.reset);
 }
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Rect _field(WidgetTester tester) =>
     tester.getRect(find.byType(GlassSearchField));
 
@@ -173,21 +167,21 @@ void main() {
     final search = GlassSearchController();
     addTearDown(search.dispose);
     await tester.pumpWidget(_app(search, accessory: true));
-    await _settle(tester);
+    await tester.settleMotion();
     final accessory = find.byKey(const Key('accessory'));
     expect(
       tester.getRect(accessory),
       const Rect.fromLTWH(21 + 16, 735 + 8, 360 - 32, 48 - 16),
     );
     search.openView();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       tester.getRect(accessory),
       const Rect.fromLTWH(28 + 16, 742 + 8, 346 - 32, 48 - 16),
     );
     expect(find.text('expanded'), findsOneWidget);
     search.closeView();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       tester.getRect(accessory),
       const Rect.fromLTWH(21 + 16, 735 + 8, 360 - 32, 48 - 16),
@@ -201,7 +195,7 @@ void main() {
     final search = GlassSearchController();
     addTearDown(search.dispose);
     await tester.pumpWidget(_app(search, minimizes: true, accessory: true));
-    await _settle(tester);
+    await tester.settleMotion();
     await dragContentUp(tester, 200);
     const tab = Rect.fromLTWH(28, 798, 48, 48);
     expect(tabBarBody(tester), tab);
@@ -220,7 +214,7 @@ void main() {
       await tester.pump(glassPumpStep);
       expect(tabBarBody(tester), tab, reason: 'frame $i');
     }
-    await _settle(tester);
+    await tester.settleMotion();
     expect(search.isOpen, isTrue);
     expect(find.text('expanded'), findsOneWidget);
     expect(
@@ -238,9 +232,7 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.bySemanticsLabel('Search')),
     );
-    for (var i = 0; i < 5; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(5);
     final lifted = tester
         .widgetList<GlassSurface>(
           find.descendant(
@@ -255,7 +247,7 @@ void main() {
     await gesture.up();
     await tester.pump();
     expect(search.isOpen, isTrue);
-    await _settle(tester);
+    await tester.settleMotion();
   });
 
   testWidgets('four tabs narrow to fit beside the search circle', (
@@ -308,13 +300,11 @@ void main() {
     expect(search.isOpen, isTrue);
     expect(find.text('Results'), findsOneWidget);
     expect(find.text('Page 0'), findsNothing);
-    for (var i = 0; i < 12; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(12);
     final focus = _fieldFocus(tester);
     expect(focus.hasFocus, isTrue);
     await tester.pumpWidget(_app(search, keyboard: 336));
-    await _settle(tester);
+    await tester.settleMotion();
     final field = _field(tester);
     expect(field.left, 8);
     expect(field.bottom, 874 - 336 - 8);
@@ -326,7 +316,7 @@ void main() {
     expect(search.text, isEmpty);
     expect(focus.hasFocus, isFalse);
     await tester.pumpWidget(_app(search));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       _field(tester),
       const Rect.fromLTRB(88, 874 - 28 - 48, 374, 874 - 28),
@@ -342,12 +332,12 @@ void main() {
     addTearDown(search.dispose);
     await tester.pumpWidget(_keys(_app(search)));
     await tester.tap(find.bySemanticsLabel('Search'));
-    await _settle(tester);
+    await tester.settleMotion();
     final field = _fieldFocus(tester);
     expect(field.hasPrimaryFocus, isTrue);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(field.hasFocus, isFalse);
     expect(_inBar(), isFalse);
     expect(search.isOpen, isTrue);
@@ -378,15 +368,13 @@ void main() {
     );
     await tester.tap(find.bySemanticsLabel('Search'));
     await tester.pump();
-    for (var i = 0; i < 9; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(9);
     expect(node.hasFocus, isFalse);
     await tester.pump(glassPumpStep);
     await tester.pump(glassPumpStep);
     expect(node.hasPrimaryFocus, isTrue);
     expect(_fieldFocus(tester), same(node));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Find plants'), findsOneWidget);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
@@ -413,9 +401,7 @@ void main() {
     await tester.pumpWidget(_app(search, keyboardReader: reader));
     await tester.tap(find.bySemanticsLabel('Search'));
     await tester.pump();
-    for (var i = 0; i < 12; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(12);
     reader.announce(
       const GlassKeyboard(
         phase: GlassKeyboardPhase.showing,
@@ -424,7 +410,7 @@ void main() {
       ),
     );
     await tester.pumpWidget(_app(search, keyboard: 40, keyboardReader: reader));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_field(tester).bottom, 874 - 336 - 8);
   });
 
@@ -437,9 +423,7 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Search'));
     await tester.pump();
     await tester.pumpWidget(_app(search, keyboard: 336));
-    for (var i = 0; i < 20; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(20);
     final body = tester.getRect(
       find.byWidgetPredicate(
         (widget) => widget.runtimeType.toString() == '_SearchCircle',
@@ -458,22 +442,22 @@ void main() {
     addTearDown(search.dispose);
     await tester.pumpWidget(_app(search));
     await tester.tap(find.bySemanticsLabel('Search'));
-    await _settle(tester);
+    await tester.settleMotion();
     FocusManager.instance.primaryFocus?.unfocus();
     search.text = 'tea';
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tapAt(const Offset(28 + 24, 874 - 28 - 24));
     await tester.pump();
     expect(search.isOpen, isFalse);
     await tester.pump(glassPumpStep);
     expect(search.text, isEmpty);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.byType(GlassSearchField), findsNothing);
     expect(find.text('Page 0'), findsOneWidget);
     final bar = tester.getRect(find.byType(RawGlassSelector));
     expect(bar.left, 21);
     await tester.tap(find.text('Library'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Page 1'), findsOneWidget);
   });
 
@@ -501,9 +485,9 @@ void main() {
     addTearDown(search.dispose);
     await tester.pumpWidget(_app(search, tabs: 3));
     await tester.tap(find.bySemanticsLabel('Search'));
-    await _settle(tester);
+    await tester.settleMotion();
     FocusManager.instance.primaryFocus?.unfocus();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(search.isOpen, isTrue);
 
     const circleCenter = Offset(28 + 24, 874 - 28 - 24);
@@ -511,9 +495,7 @@ void main() {
     expect(restWidth, closeTo(48, 0.5));
 
     final gesture = await tester.startGesture(circleCenter);
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(10);
     // Circle lifts under finger just like minimized-with-accessory.
     expect(tabBarBody(tester).width, greaterThan(restWidth + 2));
 
@@ -521,11 +503,9 @@ void main() {
     await gesture.moveTo(const Offset(180, 874 - 28 - 24));
     await tester.pump(glassPumpStep);
     expect(search.isOpen, isFalse);
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(6);
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Page 1'), findsOneWidget);
   });
 }

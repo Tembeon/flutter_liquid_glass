@@ -57,12 +57,6 @@ Future<void> _phone(WidgetTester tester, {double width = 402}) async {
   addTearDown(tester.view.reset);
 }
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 120; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 // Every capsule body the bars draw now, in global coordinates.
 List<Rect> _capsules(WidgetTester tester) => [
   for (final probe in tester.probeGlassContainers())
@@ -82,7 +76,7 @@ Future<void> _pushed(
   unawaited(
     navigator.currentState!.push(GlassPageRoute<void>(builder: (_) => page)),
   );
-  await _settle(tester);
+  await tester.settleMotion();
 }
 
 void main() {
@@ -147,7 +141,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final title = _capsuleAt(tester, find.byKey(const Key('label')));
     expect(title.width, greaterThan(200));
     expect(
@@ -174,20 +168,18 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final rest = _capsuleAt(tester, find.byKey(label));
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(label)),
     );
-    for (var i = 0; i < 20; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(20);
     expect(
       _capsuleAt(tester, find.byKey(label)).width,
       greaterThan(rest.width + 1),
     );
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
   });
 
   testWidgets('as the bar narrows the trailing and leading buttons fold into '
@@ -214,7 +206,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.bySemanticsLabel('x'), findsNothing);
     expect(find.bySemanticsLabel('a'), findsNothing);
     final title = _capsuleAt(tester, find.byKey(_content));
@@ -234,13 +226,13 @@ void main() {
     await tester.pumpWidget(
       _app(navigator, _page('Home', titleItem: _custom())),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.byKey(_content), findsOneWidget);
     await _pushed(tester, navigator, _page('Next'));
     expect(find.byKey(_content), findsNothing);
     expect(find.text('Next'), findsOneWidget);
     navigator.currentState!.pop();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.byKey(_content), findsOneWidget);
     expect(_capsuleAt(tester, find.byKey(_content)).width, greaterThan(200));
   });

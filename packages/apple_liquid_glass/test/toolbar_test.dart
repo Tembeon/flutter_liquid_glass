@@ -405,9 +405,7 @@ void main() {
     final shared = capsules();
     expect(shared, hasLength(1));
     await tester.pumpWidget(page(shares: false));
-    for (var i = 0; i < 60; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.settleMotion();
     final split = capsules();
     expect(split, hasLength(2));
     expect(under(split, 'One'), 1);
@@ -863,12 +861,6 @@ void main() {
       keyboardReader: keyboardReader,
     );
 
-    Future<void> settle(WidgetTester tester) async {
-      for (var i = 0; i < 60; i++) {
-        await tester.pump(glassPumpStep);
-      }
-    }
-
     Rect field(WidgetTester tester) =>
         tester.getRect(find.byKey(const Key('field')));
 
@@ -908,7 +900,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       expect(field(tester).left, rest);
       await tester.pumpWidget(search(controller, focus: focus, keyboard: 336));
-      await settle(tester);
+      await tester.settleMotion();
       expect(
         field(tester),
         const Rect.fromLTRB(
@@ -924,7 +916,7 @@ void main() {
       await tester.pumpWidget(search(controller, focus: focus));
       await tester.pump(const Duration(milliseconds: 100));
       expect(field(tester).bottom, lessThan(874 - 200));
-      await settle(tester);
+      await tester.settleMotion();
       expect(focus.hasFocus, isFalse);
       expect(controller.text, isEmpty);
       expect(field(tester).left, rest);
@@ -979,7 +971,7 @@ void main() {
         await tester.pump(glassPumpStep);
         straight();
       }
-      await settle(tester);
+      await tester.settleMotion();
       expect(field(tester), focused);
 
       await tester.tap(find.bySemanticsLabel('Close'));
@@ -996,7 +988,7 @@ void main() {
         await tester.pump(glassPumpStep);
         straight();
       }
-      await settle(tester);
+      await tester.settleMotion();
       expect(field(tester), rest);
     });
 
@@ -1016,7 +1008,7 @@ void main() {
       await tester.pumpWidget(
         search(controller, focus: focus, keyboard: 336, bar: true),
       );
-      await settle(tester);
+      await tester.settleMotion();
       expect(title(), lessThan(rest - 90));
       await tester.tap(find.bySemanticsLabel('Close'));
       await tester.pumpWidget(search(controller, focus: focus, bar: true));
@@ -1039,12 +1031,12 @@ void main() {
       await tester.pumpWidget(
         search(controller, focus: focus, keyboard: 336, bar: true),
       );
-      await settle(tester);
+      await tester.settleMotion();
       expect(title(), lessThan(rest - 90));
       await tester.pumpWidget(
         search(controller, focus: focus, bar: true, item: false),
       );
-      await settle(tester);
+      await tester.settleMotion();
       expect(find.byKey(const Key('field')), findsNothing);
       expect(title(), rest);
       expect(find.bySemanticsLabel('Close'), findsNothing);
@@ -1065,7 +1057,7 @@ void main() {
       await tester.pumpWidget(search(controller, focus: focus));
       focus.requestFocus();
       await tester.pump();
-      await settle(tester);
+      await tester.settleMotion();
       expect(field(tester).left, 8);
       expect(field(tester).bottom, 874 - 10);
     });
@@ -1265,7 +1257,7 @@ void main() {
           await tester.pump(glassPumpStep);
           onItsGlass(tester);
         }
-        await settle(tester);
+        await tester.settleMotion();
         onItsGlass(tester);
       }
 
@@ -1297,7 +1289,7 @@ void main() {
           await tester.pump(glassPumpStep);
           onItsGlass(tester);
         }
-        await settle(tester);
+        await tester.settleMotion();
         onItsGlass(tester);
       }
 
@@ -1346,7 +1338,7 @@ void main() {
       );
       focus.requestFocus();
       await tester.pump();
-      await settle(tester);
+      await tester.settleMotion();
       expect(
         field(tester),
         const Rect.fromLTRB(
@@ -1365,7 +1357,7 @@ void main() {
       final controller = GlassSearchController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(routed(page(controller), navigator: navigator));
-      await settle(tester);
+      await tester.settleMotion();
       final rest = field(tester);
       final toolbars = find.byWidgetPredicate(
         (widget) =>
@@ -1392,9 +1384,7 @@ void main() {
         ),
       );
       await tester.pump();
-      for (var i = 0; i < 6; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.pumpMotionFrames(6);
       // Mid-push the field and the next page's item are items of one bar.
       expect(toolbars, findsOneWidget);
       for (final key in ['field', 'next']) {
@@ -1404,12 +1394,10 @@ void main() {
           reason: key,
         );
       }
-      await settle(tester);
-      await settle(tester);
+      await tester.settleMotion();
       expect(find.byKey(const Key('field')).hitTestable(), findsNothing);
       navigator.currentState!.pop();
-      await settle(tester);
-      await settle(tester);
+      await tester.settleMotion();
       expect(field(tester), rest);
       onItsGlass(tester);
     });
@@ -1452,7 +1440,7 @@ void main() {
       expect(find.bySemanticsLabel('Close').hitTestable(), findsOneWidget);
       onItsGlass(tester);
       await tester.tap(find.bySemanticsLabel('Close'));
-      await settle(tester);
+      await tester.settleMotion();
       expect(controller.isOpen, isFalse);
       expect(controller.text, isEmpty);
       expect(find.byKey(const Key('first')), findsOneWidget);
@@ -1476,7 +1464,7 @@ void main() {
       focus.requestFocus();
       await tester.pump();
       tester.view.viewInsets = const FakeViewPadding(bottom: 336 * 3);
-      await settle(tester);
+      await tester.settleMotion();
       controller.text = 'milk';
       await tester.pump();
       expect(field(tester).bottom, 874 - 336 - 10);
@@ -1498,10 +1486,9 @@ void main() {
           ),
         ),
       );
-      await settle(tester);
-      await settle(tester);
+      await tester.settleMotion();
       tester.view.resetViewInsets();
-      await settle(tester);
+      await tester.settleMotion();
       expect(
         tester.getRect(find.text('Mail', skipOffstage: false).last).top,
         risen,
@@ -1527,7 +1514,7 @@ void main() {
       final title = tester.getRect(find.text('Mail').last).top;
       focus.requestFocus();
       await tester.pump();
-      await settle(tester);
+      await tester.settleMotion();
       unawaited(
         navigator.currentState!.push(
           GlassPageRoute<void>(
@@ -1535,10 +1522,9 @@ void main() {
           ),
         ),
       );
-      await settle(tester);
-      await settle(tester);
+      await tester.settleMotion();
       controller.closeView();
-      await settle(tester);
+      await tester.settleMotion();
       navigator.currentState!.pop();
       await tester.pump();
       for (var i = 0; i <= 60; i++) {
@@ -1585,18 +1571,17 @@ void main() {
           ),
         ),
       );
-      await settle(tester);
+      await tester.settleMotion();
       final rest = tester.getRect(find.text('Mail').last).top;
       focus.requestFocus();
       await tester.pump();
-      await settle(tester);
+      await tester.settleMotion();
       controller.text = 'milk';
       await tester.pump();
       expect(field(tester).left, 8);
       final risen = tester.getRect(find.text('Mail').last).top;
       tabs.selectedTab = 'two';
-      await settle(tester);
-      await settle(tester);
+      await tester.settleMotion();
       tabs.selectedTab = 'one';
       await tester.pump();
       await keptOpen(
@@ -1663,14 +1648,14 @@ void main() {
           ),
         ),
       ).ignore();
-      await settle(tester);
+      await tester.settleMotion();
       final content = find.byKey(const Key('content'));
       await tester.tap(content);
       expect(taps, 1);
       focus.requestFocus();
       await tester.pump();
       tester.view.viewInsets = const FakeViewPadding(bottom: 336 * 3);
-      await settle(tester);
+      await tester.settleMotion();
       final sheet = tester.getRect(find.byType(GlassPageScaffold).last);
       final close = tester.getRect(find.bySemanticsLabel('Close'));
       expect(find.byKey(const Key('first')), findsNothing);
@@ -1722,13 +1707,13 @@ void main() {
           ),
         ),
       );
-      await settle(tester);
+      await tester.settleMotion();
       expect(states.value, {WidgetState.selected});
       final menu = tester.getRect(find.byKey(const Key('menu'))).inflate(13);
       expect(field(tester).left, menu.right + 12 + 20);
       expect(find.text('3'), findsOneWidget);
       await tester.tap(find.byKey(const Key('menu')));
-      await settle(tester);
+      await tester.settleMotion();
       expect(find.text('Newest'), findsOneWidget);
     });
 
@@ -1756,7 +1741,7 @@ void main() {
           ),
         ),
       );
-      await settle(tester);
+      await tester.settleMotion();
       expect(field(tester).height, 44);
       expect(fieldGlass(tester), field(tester));
     });
@@ -1770,11 +1755,11 @@ void main() {
       addTearDown(controller.dispose);
       addTearDown(focus.dispose);
       await tester.pumpWidget(search(controller, focus: focus));
-      await settle(tester);
+      await tester.settleMotion();
       final rest = fieldGlass(tester);
       final element = find.byKey(const Key('field')).evaluate().single;
       final touch = await tester.startGesture(rest.center);
-      await settle(tester);
+      await tester.pumpMotionFrames(60);
       final lifted = [
         for (final surface in tester.widgetList<GlassSurface>(
           find.byType(GlassSurface),
@@ -1801,13 +1786,13 @@ void main() {
         expect(frame.scaleX, 1);
       }
       await touch.up();
-      await settle(tester);
+      await tester.settleMotion();
       expect(fieldGlass(tester), rest);
       await tester.tapAt(rest.center);
       await tester.pump();
       expect(focus.hasFocus, isTrue);
       await tester.pumpWidget(search(controller, focus: focus, keyboard: 336));
-      await settle(tester);
+      await tester.settleMotion();
       expect(field(tester).left, 8);
       expect(find.byKey(const Key('field')).evaluate().single, same(element));
       expect(focus.hasFocus, isTrue);
@@ -1853,7 +1838,7 @@ void main() {
           await tester.pump();
           await tester.pumpWidget(_app(home, keyboard: 336));
         }
-        await settle(tester);
+        await tester.settleMotion();
         expect(field(tester).bottom, 874 - 336 - 10);
         await tester.tapAt(const Offset(200, 300));
         expect(taps, 1);
@@ -1877,7 +1862,7 @@ void main() {
         );
         await tester.pump(glassPumpStep);
       }
-      await settle(tester);
+      await tester.settleMotion();
       expect(field(tester).bottom, 874 - 336 - 10);
       await tester.tap(find.bySemanticsLabel('Close'));
       for (var i = 14; i >= 0; i--) {
@@ -1888,7 +1873,7 @@ void main() {
         await tester.pump(glassPumpStep);
         onItsGlass(tester);
       }
-      await settle(tester);
+      await tester.settleMotion();
       onItsGlass(tester);
       expect(field(tester), rest);
     });
@@ -1905,14 +1890,14 @@ void main() {
       expect(find.bySemanticsLabel('Close').hitTestable(), findsNothing);
       controller.openView();
       await tester.pump();
-      await settle(tester);
+      await tester.settleMotion();
       expect(focus.hasFocus, isFalse);
       expect(field(tester).left, 8);
       expect(field(tester).bottom, 874 - 10);
       expect(find.bySemanticsLabel('Close').hitTestable(), findsOneWidget);
       controller.closeView();
       await tester.pump();
-      await settle(tester);
+      await tester.settleMotion();
       expect(controller.isOpen, isFalse);
       expect(controller.text, isEmpty);
       expect(field(tester), rest);
@@ -1931,12 +1916,12 @@ void main() {
       focus.requestFocus();
       await tester.pump();
       expect(controller.isOpen, isTrue);
-      await settle(tester);
+      await tester.settleMotion();
       await tester.tap(find.bySemanticsLabel('Close'));
       await tester.pump();
       expect(controller.isOpen, isFalse);
       expect(focus.hasFocus, isFalse);
-      await settle(tester);
+      await tester.settleMotion();
       expect(controller.isOpen, isFalse);
     });
 
@@ -1945,7 +1930,7 @@ void main() {
       final controller = GlassSearchController()..openView();
       addTearDown(controller.dispose);
       await tester.pumpWidget(search(controller));
-      await settle(tester);
+      await tester.settleMotion();
       expect(controller.isOpen, isTrue);
       expect(field(tester).left, 8);
       expect(find.bySemanticsLabel('Close').hitTestable(), findsOneWidget);
@@ -1961,10 +1946,10 @@ void main() {
       await tester.pumpWidget(search(closed));
       final rest = field(tester);
       await tester.pumpWidget(search(open));
-      await settle(tester);
+      await tester.settleMotion();
       expect(field(tester).left, 8);
       await tester.pumpWidget(search(closed));
-      await settle(tester);
+      await tester.settleMotion();
       expect(field(tester), rest);
       expect(open.isOpen, isTrue);
     });
@@ -1981,10 +1966,10 @@ void main() {
       focus.requestFocus();
       await tester.pump();
       await tester.pumpWidget(search(controller, focus: focus, keyboard: 336));
-      await settle(tester);
+      await tester.settleMotion();
       controller.closeView();
       await tester.pumpWidget(search(controller, focus: focus));
-      await settle(tester);
+      await tester.settleMotion();
       expect(focus.hasFocus, isFalse);
       expect(controller.text, isEmpty);
       expect(field(tester), rest);

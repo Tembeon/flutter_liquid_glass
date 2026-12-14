@@ -111,12 +111,6 @@ Future<void> _phone(WidgetTester tester) async {
   addTearDown(tester.view.reset);
 }
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 120; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 bool _expanded(WidgetTester tester) => tabBarBody(tester).width > 100;
 
 // Whether the bar's motion holds it minimized, set in the frame a scroll
@@ -212,7 +206,7 @@ void main() {
       expect(corner.dx, closeTo(body.left, 0.5));
       expect(corner.dy, closeTo(body.top, 0.5));
       await gesture.up();
-      await _settle(tester);
+      await tester.settleMotion();
     });
   }
 
@@ -284,14 +278,14 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 150));
     expect(shown(), closeTo(0.5, 0.06));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(shown(), 1);
 
     await tester.pumpWidget(_app(behavior: behavior));
     await tester.pump(const Duration(milliseconds: 150));
     expect(find.text('Now playing'), findsOneWidget);
     expect(shown(), closeTo(0.5, 0.06));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Now playing'), findsNothing);
   });
 
@@ -310,7 +304,7 @@ void main() {
     expect(circle.bottom, closeTo(874 - 28, 0.5));
     expect(circle.width, closeTo(48, 0.5));
     await tester.tapAt(circle.center);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_expanded(tester), isTrue);
   });
 
@@ -328,7 +322,7 @@ void main() {
     );
     await tester.pump();
     controller.jumpTo(800);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_expanded(tester), isTrue);
   });
 
@@ -360,10 +354,10 @@ void main() {
     await dragContentUp(tester, 200);
     expect(_expanded(tester), isFalse);
     controller.jumpTo(0);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_expanded(tester), isFalse);
     controller.jumpTo(600);
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
       SystemChannels.statusBar.name,
       SystemChannels.statusBar.codec.encodeMethodCall(
@@ -371,12 +365,10 @@ void main() {
       ),
       (_) {},
     );
-    for (var i = 0; i < 8; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(8);
     expect(controller.offset, greaterThan(50));
     expect(tabBarBody(tester).width, greaterThan(60));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_expanded(tester), isTrue);
     expect(controller.offset, 0);
   });
@@ -394,7 +386,7 @@ void main() {
     );
     await tester.pump();
     controller.jumpTo(300);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_expanded(tester), isTrue);
     await dragContentUp(tester, -400);
     expect(controller.offset, 0);
@@ -517,7 +509,7 @@ void main() {
       if (find.text('inline').evaluate().isNotEmpty) minimizedIn = i;
     }
     final offset = controller.offset;
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.offset, greaterThan(64), reason: 'the glide goes on');
     expect(minimizedIn, lessThanOrEqualTo(1));
     expect(offset, lessThan(60));
@@ -555,7 +547,7 @@ void main() {
         expect(frame.minimized, isTrue, reason: 'the content at $frame');
       }
       expect(frames[arrival].minimized, isFalse);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(_expanded(tester), isTrue);
     },
     variant: const TargetPlatformVariant(<TargetPlatform>{
@@ -594,7 +586,7 @@ void main() {
       }
       expect(controller.offset, lessThanOrEqualTo(0));
       expect(_minimized(tester), isFalse);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(_expanded(tester), isTrue);
     },
     variant: const TargetPlatformVariant(<TargetPlatform>{
@@ -624,11 +616,9 @@ void main() {
         const Offset(0, 300),
         const Duration(milliseconds: 60),
       );
-      for (var i = 0; i < 3; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.pumpMotionFrames(3);
       expect(_minimized(tester), isFalse);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(controller.offset, 0);
       expect(_expanded(tester), isTrue);
     },
@@ -661,12 +651,10 @@ void main() {
       );
       expect(controller.offset, greaterThan(0));
       expect(_minimized(tester), isTrue);
-      for (var i = 0; i < 3; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.pumpMotionFrames(3);
       expect(controller.offset, lessThanOrEqualTo(0));
       expect(_minimized(tester), isFalse);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(_expanded(tester), isTrue);
     },
     variant: const TargetPlatformVariant(<TargetPlatform>{
@@ -691,7 +679,7 @@ void main() {
       );
       await tester.pump();
       controller.jumpTo(70);
-      await _settle(tester);
+      await tester.settleMotion();
       final scroll = GlassChrome.maybeOf(
         tester.element(find.byType(ListView)),
       )!.active.value!;
@@ -719,7 +707,7 @@ void main() {
       });
       final released = controller.offset;
       await gesture.up(timeStamp: time);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(lowest, lessThan(released - 1), reason: 'it sets off up');
       expect(controller.offset, closeTo(52, 0.5));
       expect(heard.map((h) => h.$1), [
@@ -755,9 +743,7 @@ void main() {
           const Offset(0, -300),
           const Duration(milliseconds: 100),
         );
-        for (var i = 0; i < 3; i++) {
-          await tester.pump(glassPumpStep);
-        }
+        await tester.pumpMotionFrames(3);
         final from = controller.offset;
         if (jumps) {
           controller.jumpTo(0);
@@ -774,7 +760,7 @@ void main() {
           await tester.pump(glassPumpStep);
           expect(_minimized(tester), isTrue, reason: 'at ${controller.offset}');
         }
-        await _settle(tester);
+        await tester.settleMotion();
         expect(from, greaterThan(300), reason: 'the content glided down');
         expect(controller.offset, 0);
         expect(_expanded(tester), isFalse);
@@ -816,7 +802,7 @@ void main() {
         expect(_minimized(tester), isTrue);
       }
       await gesture.up();
-      await _settle(tester);
+      await tester.settleMotion();
     },
     variant: const TargetPlatformVariant(<TargetPlatform>{
       TargetPlatform.android,
@@ -843,15 +829,13 @@ void main() {
       await gesture.moveBy(const Offset(0, -4));
       await tester.pump(glassPumpStep);
     }
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(10);
     final accessoryScale = tester.getRect(accessory).width / restAccessory;
     final barScale = tester.getRect(bar).width / restBar;
     expect(barScale, lessThan(0.999));
     expect(accessoryScale, closeTo(barScale, 1e-6));
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
   });
 
   testWidgets('a tab switched to in the middle of a scroll leaves the bar '
@@ -872,19 +856,19 @@ void main() {
       await gesture.moveBy(const Offset(0, -4));
       await tester.pump(glassPumpStep);
     }
-    await _settle(tester);
+    await tester.pumpMotionFrames(120);
     expect(tester.getRect(bar).width, lessThan(rest - 0.1));
     tabs.selectedTab = 'Two';
-    await _settle(tester);
+    await tester.pumpMotionFrames(120);
     expect(tester.getRect(bar).width, closeTo(rest, 1e-6));
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(tester.getRect(bar).width, closeTo(rest, 1e-6));
 
     await dragContentUp(tester, 200);
     expect(_expanded(tester), isFalse);
     await tester.tapAt(tabBarBody(tester).center);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_expanded(tester), isTrue);
   });
 
@@ -898,24 +882,24 @@ void main() {
     );
     await tester.pump();
     tabs.selectedTab = 'Two';
-    await _settle(tester);
+    await tester.settleMotion();
     await dragContentUp(tester, 600);
     expect(_expanded(tester), isFalse);
     await tester.tapAt(tabBarBody(tester).center);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_expanded(tester), isTrue);
 
     tabs.selectedTab = 'One';
-    await _settle(tester);
+    await tester.settleMotion();
     final gesture = await tester.startGesture(const Offset(201, 400));
     for (var i = 0; i < 4; i++) {
       await gesture.moveBy(const Offset(0, -2));
       await tester.pump(glassPumpStep);
     }
     tabs.selectedTab = 'Two';
-    await _settle(tester);
+    await tester.pumpMotionFrames(120);
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
 
     await dragContentUp(tester, -30);
     expect(_expanded(tester), isTrue, reason: 'a scroll toward the start');
@@ -956,12 +940,12 @@ void main() {
       final selected = <String?>[];
       final (circle, tabs) = await minimized(tester, selected: selected);
       final gesture = await tester.startGesture(circle.center);
-      await _settle(tester);
+      await tester.pumpMotionFrames(120);
       await tester.pump(const Duration(seconds: 2));
-      await _settle(tester);
+      await tester.pumpMotionFrames(120);
       expect(tabBarBody(tester).width, closeTo(64, 0.5));
       await gesture.up();
-      await _settle(tester);
+      await tester.settleMotion();
       expect(_expanded(tester), isTrue);
       expect(selected, isEmpty);
       expect(tabs.pagesOf('One'), hasLength(1), reason: 'nothing popped');
@@ -971,10 +955,10 @@ void main() {
         'bar', (tester) async {
       final (circle, _) = await minimized(tester, reduceMotion: true);
       final gesture = await tester.startGesture(circle.center);
-      await _settle(tester);
+      await tester.pumpMotionFrames(120);
       expect(tabBarBody(tester).width, closeTo(circle.width, 0.5));
       await gesture.up();
-      await _settle(tester);
+      await tester.settleMotion();
       expect(_expanded(tester), isTrue);
     });
 
@@ -984,7 +968,7 @@ void main() {
       final selected = <String?>[];
       final (circle, tabs) = await minimized(tester, selected: selected);
       await tester.tapAt(circle.center);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(_expanded(tester), isTrue);
       expect(selected, isEmpty);
       expect(tabs.pagesOf('One'), hasLength(1), reason: 'nothing popped');
@@ -1005,11 +989,11 @@ void main() {
         await gesture.moveBy(const Offset(7, 0));
         await tester.pump(glassPumpStep);
       }
-      await _settle(tester);
+      await tester.pumpMotionFrames(120);
       expect(tabBarBody(tester).width, closeTo(274, 8));
       expect(selected, isEmpty);
       await gesture.up();
-      await _settle(tester);
+      await tester.settleMotion();
       expect(selected, ['Two']);
       expect(_expanded(tester), isTrue);
     });
@@ -1071,7 +1055,7 @@ void main() {
       await dragContentUp(tester, 200);
       expect(tester.state(find.byType(RawGlassSelector)), same(before));
       await tester.tapAt(tabBarBody(tester).center);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(tester.state(find.byType(RawGlassSelector)), same(before));
     });
 
@@ -1122,7 +1106,7 @@ void main() {
       }
       expect(last.dy, greaterThan(top.center.dy + 40));
       await tester.tapAt(last);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(taps, 1);
     });
 
@@ -1147,7 +1131,7 @@ void main() {
       await dragContentUp(tester, 200);
       expect(lens().opacity, 0);
       await tester.tapAt(tabBarBody(tester).center);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(lens().opacity, 1);
     });
   });

@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'conformance/harness.dart' show globalRect;
 
-
 Widget _app(Widget child, {TextDirection direction = TextDirection.ltr}) =>
     MediaQuery(
       data: const MediaQueryData(
@@ -50,12 +49,6 @@ Future<void> _phone(WidgetTester tester) async {
   tester.view.physicalSize = const Size(402 * 3, 874 * 3);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-}
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
 }
 
 MotionPose _titleLook(WidgetTester tester) => tester
@@ -164,9 +157,7 @@ void main() {
         ),
       ),
     );
-    for (var i = 0; i < 90; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.settleMotion();
     final order = [
       for (final node in tester.semantics.simulatedAccessibilityTraversal())
         node.label,
@@ -265,9 +256,7 @@ void main() {
         ),
       ),
     );
-    for (var i = 0; i < 90; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.settleMotion();
     final order = [
       for (final node in tester.semantics.simulatedAccessibilityTraversal())
         node.label,
@@ -583,12 +572,10 @@ void main() {
         tester.getSemantics(find.bySemanticsLabel('Edit')),
       ).center,
     );
-    for (var i = 0; i < 5; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(5);
     expect(widest(), greaterThan(1.05));
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(pressed, 1);
     expect(widest(), 1);
   });
@@ -629,7 +616,7 @@ void main() {
     controller.jumpTo(20);
     await tester.pump();
     expect(tester.getTopLeft(large).dy, rest - 20);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.offset, 20);
     expect(_titleOpacity(tester), 0);
     controller.jumpTo(60);
@@ -644,7 +631,7 @@ void main() {
     );
     await tester.pump(glassPumpStep);
     expect(_titleOpacity(tester), inExclusiveRange(0, 1));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_titleOpacity(tester), 1);
   });
 
@@ -710,10 +697,10 @@ void main() {
     expect(top.extent, 62 + 54);
     expect(top.systemExtent, 62, reason: 'the status bar, not the bar');
     controller.jumpTo(40);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(top.presence.value, 0);
     controller.jumpTo(100);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(top.presence.value, 1);
   });
 
@@ -762,13 +749,13 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final context = tester.element(find.byType(GlassContentScroll));
     final chrome = context.getInheritedWidgetOfExactType<GlassChrome>()!;
     final scroll = chrome.active.value;
     expect(scroll, isNotNull);
     await tester.drag(find.byType(ListView), const Offset(0, -300));
-    await _settle(tester);
+    await tester.settleMotion();
     final followed = <MotionScroll?>[];
     chrome.active.addListener(() => followed.add(chrome.active.value));
 

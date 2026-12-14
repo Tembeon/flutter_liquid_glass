@@ -35,12 +35,6 @@ class const _Reader(final String name, final Map<String, List<double>> seen)
   }
 }
 
-Future<void> _frames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 void main() {
   testWidgets('a page that hides the tab bar is laid out without it from '
       'its first frame, and the page under it keeps the bar inset: no '
@@ -70,7 +64,7 @@ void main() {
         ),
       ),
     );
-    await _frames(tester, 60);
+    await tester.settleMotion();
     seen.clear();
     navigator.currentState!
         .push(
@@ -83,12 +77,12 @@ void main() {
           ),
         )
         .ignore();
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(seen['A'] ?? const <double>[], isEmpty);
     expect(seen['B']!.toSet(), {34});
     seen.clear();
     navigator.currentState!.pop();
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(seen['A'] ?? const <double>[], isEmpty);
     expect((seen['B'] ?? const <double>[]).toSet(), anyOf(isEmpty, {34}));
   });
@@ -128,7 +122,7 @@ void main() {
         ),
       ),
     );
-    await _frames(tester, 30);
+    await tester.settleMotion();
     expect(seen['both']!.last, 34);
     expect(seen['inner']!.last, 34);
   });

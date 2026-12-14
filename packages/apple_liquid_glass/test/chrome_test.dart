@@ -10,7 +10,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 Widget _app(
   Widget child, {
   GlassRenderer renderer = const FlatGlassRenderer(),
@@ -92,12 +91,6 @@ Widget _rows(ScrollController controller) => GlassContentScroll(
     ],
   ),
 );
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
 
 List<GlassScrollEdgeDetails> _edges(WidgetTester tester) => [
   for (final edge in tester.widgetList<ScrollEdgeBand>(
@@ -235,10 +228,10 @@ void main() {
     expect(top.presence.value, 0);
     expect(bottom.presence.value, 1);
     await tester.drag(find.byType(ListView), const Offset(0, -100));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(top.presence.value, 1);
     await tester.drag(find.byType(ListView), const Offset(0, 400));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(top.presence.value, 0);
   });
 
@@ -279,10 +272,10 @@ void main() {
     expect(top.presence.value, 1);
     expect(bottom.presence.value, 0);
     await tester.drag(find.byType(ListView), const Offset(0, 100));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(bottom.presence.value, 1);
     await tester.drag(find.byType(ListView), const Offset(0, -400));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(bottom.presence.value, 0);
     expect(top.presence.value, 1);
   });

@@ -28,12 +28,6 @@ Future<void> _phone(WidgetTester tester) async {
   addTearDown(tester.view.reset);
 }
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 180; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 List<Rect> _capsules(WidgetTester tester) => [
   for (final surface in tester.widgetList<GlassSurface>(
     find.byType(GlassSurface),
@@ -72,7 +66,7 @@ void main() {
     );
 
     await tester.pumpWidget(page(const GlassThemeData()));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       _capsules(tester).single.size,
       _twoIcons(GlassBarMetrics.navigation),
@@ -83,7 +77,7 @@ void main() {
         GlassThemeData(styles: [GlassNavigationBarStyle(metrics: custom)]),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_capsules(tester).single.size, _twoIcons(custom));
     expect(_twoIcons(custom), const Size(78, 40));
     final title = tester.getCenter(find.text('Title')).dy;
@@ -102,7 +96,7 @@ void main() {
       theme: theme,
     );
     await tester.pumpWidget(page(const GlassThemeData()));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_capsules(tester).single.size, _twoIcons(GlassBarMetrics.toolbar));
 
     final custom = GlassBarMetrics.toolbar.copyWith(
@@ -114,7 +108,7 @@ void main() {
     await tester.pumpWidget(
       page(GlassThemeData(styles: [GlassToolbarStyle(metrics: custom)])),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_capsules(tester).single.size, _twoIcons(custom));
     expect(
       GlassToolbar.metricsOf(tester.element(find.byType(GlassToolbar))),
@@ -139,7 +133,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(GlassToolbar.heightOf(tall), 52);
   });
 
@@ -194,17 +188,15 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.text('Tab 1')),
       );
-      for (var i = 0; i < 30; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.pumpMotionFrames(30);
       final height = details!.lens.value.rect!.height;
       await gesture.cancel();
-      await _settle(tester);
+      await tester.settleMotion();
       return height;
     }
 
     await tester.pumpWidget(bar(null));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(bottom, 21 + 62);
     expect(tester.getRect(find.byType(RawGlassSelector)).bottom, 874 - 21);
     final iosLift = await liftedLens();
@@ -212,7 +204,7 @@ void main() {
 
     selected = 0;
     await tester.pumpWidget(bar(GlassTabBar.styleFrom(metrics: custom)));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(bottom, 30 + 70);
     final rect = tester.getRect(find.byType(RawGlassSelector));
     expect(rect.height, 70);
@@ -225,7 +217,7 @@ void main() {
     );
 
     await tester.tap(find.text('Tab 2'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(selected, 2);
     expect(details!.lens.value.rect!.height, 62);
     expect(details!.lens.value.rect!.right, lessThanOrEqualTo(rect.width));

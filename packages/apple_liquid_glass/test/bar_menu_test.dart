@@ -16,12 +16,6 @@ final _barMenuOpens = Duration(
           .round(),
 );
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Widget _app(
   Widget page, {
   TextScaler textScaler = TextScaler.noScaling,
@@ -260,7 +254,7 @@ void main() {
       );
       await tester.pump();
       await tester.tap(find.byKey(const Key('more')));
-      await _settle(tester);
+      await tester.settleMotion();
       return tester.getCenter(find.text('Second')).dy -
           tester.getCenter(find.text('First')).dy;
     }
@@ -299,7 +293,7 @@ void main() {
     );
     expect((near - plain).distance, lessThan(12));
 
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Off'), findsOneWidget);
     expect(_capsules(tester), isEmpty);
     _paintsInBar = 0;
@@ -308,7 +302,7 @@ void main() {
     expect(_paintsInBar, 0);
 
     await tester.tapAt(const Offset(40, 700));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Off'), findsNothing);
     expect(_capsules(tester), [1]);
     expect(find.byKey(const Key('plain')), findsOneWidget);
@@ -374,9 +368,7 @@ void main() {
     await tester.tapAt(tester.getCenter(find.byKey(const Key('menu'))));
     await tester.pump();
     await tester.pump(_barMenuOpens);
-    for (var i = 0; i < 4; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(4);
     final copy = find.byKey(const Key('plain')).evaluate().where(_inMenu);
     final box = copy.single.renderObject! as RenderBox;
     final origin = box.localToGlobal(Offset.zero);
@@ -414,7 +406,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     await tester.tapAt(tester.getCenter(find.byKey(const Key('plain'))));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(taps, 1);
     expect(find.text('Other'), findsNothing);
   });
@@ -424,7 +416,7 @@ void main() {
       await tester.tapAt(tester.getCenter(find.byKey(const Key('menu'))));
       await tester.pump();
       await tester.pump(_barMenuOpens);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('Off'), findsOneWidget);
       expect(_capsules(tester), isEmpty);
     }
@@ -435,8 +427,7 @@ void main() {
       await phone(tester);
       await open(tester);
       tester.state<_PageState>(find.byType(_Page)).dropMenu();
-      await _settle(tester);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.byKey(const Key('menu')), findsNothing);
       expect(find.text('Off'), findsNothing);
       expect(_capsules(tester), [1]);
@@ -455,11 +446,10 @@ void main() {
           PageRouteBuilder<void>(pageBuilder: (context, _, _) => const _Page()),
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       await open(tester);
       navigator.pop();
-      await _settle(tester);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.byType(_Page), findsNothing);
       expect(find.text('Off'), findsNothing);
     });
@@ -510,11 +500,9 @@ void main() {
       await tester.pump();
       await tester.pump();
       await tester.tapAt(tester.getCenter(find.byKey(const Key('menu'))));
-      await _settle(tester);
+      await tester.settleMotion();
       await tester.tapAt(const Offset(40, 500));
-      for (var i = 0; i < 20; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.pumpMotionFrames(20);
       expect(find.text('Other'), findsOneWidget);
     }
 
@@ -523,7 +511,7 @@ void main() {
       await closing(tester);
       final at = tester.getCenter(find.byKey(const Key('plain')).first);
       await tester.tapAt(at);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(plain, 1);
       expect(find.text('Other'), findsNothing);
     });
@@ -531,7 +519,7 @@ void main() {
     testWidgets('what is below the menu takes its tap', (tester) async {
       await closing(tester);
       await tester.tapAt(tester.getCenter(find.byKey(const Key('below'))));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(below, 1);
       expect(find.text('Other'), findsNothing);
     });
@@ -540,9 +528,7 @@ void main() {
       tester,
     ) async {
       await closing(tester);
-      for (var i = 0; i < 25; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.pumpMotionFrames(25);
       expect(find.text('Other'), findsNothing);
       expect(_capsules(tester), [1]);
     });
@@ -552,7 +538,7 @@ void main() {
     ) async {
       await closing(tester);
       await tester.tapAt(tester.getCenter(find.byKey(const Key('menu')).first));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('Other'), findsOneWidget);
       expect(plain, 0);
     });
@@ -564,9 +550,9 @@ void main() {
     await phone(tester);
     await tester.tapAt(tester.getCenter(find.byKey(const Key('menu'))));
     await tester.pump();
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tap(find.text('Off'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('On'), findsOneWidget);
     expect(find.text('Off'), findsNothing);
   });
@@ -599,7 +585,7 @@ void main() {
     expect(find.bySemanticsLabel('Item 5'), findsOneWidget);
 
     await tester.pumpWidget(_app(page(8)));
-    await _settle(tester);
+    await tester.settleMotion();
     for (var i = 0; i < 6; i++) {
       expect(find.bySemanticsLabel('Item $i'), findsOneWidget);
     }
@@ -615,12 +601,12 @@ void main() {
 
     await tester.tap(find.bySemanticsLabel('More'));
     await tester.pump(_barMenuOpens);
-    await _settle(tester);
+    await tester.settleMotion();
     final six = tester.getRect(find.text('Item 6'));
     final seven = tester.getRect(find.text('Item 7'));
     expect(six.top, lessThan(seven.top));
     await tester.tap(find.text('Item 7'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(pressed, [7]);
   });
 
@@ -667,16 +653,16 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.bySemanticsLabel('Item 0'), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('More'));
     await tester.pump(_barMenuOpens);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Represented'), findsOneWidget);
     expect(find.text('Plain'), findsNothing);
     expect(find.text('Custom'), findsOneWidget);
     await tester.tap(find.text('Custom'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(pressed, ['custom']);
   });
 
@@ -706,20 +692,20 @@ void main() {
     }
 
     await tester.pumpWidget(_app(page(6)));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(shows('More'), isFalse);
     expect(shows('Lead 5'), isTrue);
     expect(shows('Trail'), isTrue);
 
     await tester.pumpWidget(_app(page(7)));
-    await _settle(tester);
+    await tester.settleMotion();
     for (var i = 0; i < 7; i++) {
       expect(shows('Lead $i'), isFalse);
     }
     expect(shows('Trail'), isFalse);
     await tester.tap(find.bySemanticsLabel('More'));
     await tester.pump(_barMenuOpens);
-    await _settle(tester);
+    await tester.settleMotion();
     final rows = [
       for (var i = 0; i < 7; i++) 'Lead $i',
       'Trail',
@@ -728,7 +714,7 @@ void main() {
       expect(rows[i], greaterThan(rows[i - 1]));
     }
     await tester.tap(find.text('Lead 2'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(pressed, ['Lead 2']);
   });
 
@@ -782,9 +768,9 @@ void main() {
           textScaler: const TextScaler.linear(2),
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       await tester.tap(find.text('Ti'));
-      await _settle(tester);
+      await tester.settleMotion();
       final row = tester.renderObject<RenderParagraph>(
         find.text('Rename').last,
       );
@@ -805,14 +791,14 @@ void main() {
       expect(find.text('Ti'), paints..paragraph());
 
       await tester.pumpWidget(_app(page(leading: 3, trailing: 6, title: 'T')));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(shows(tester, 'Item 1'), isTrue);
       expect(shows(tester, 'Item 2'), isFalse);
 
       await tester.pumpWidget(
         _app(page(leading: 3, trailing: 6, menu: false)),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       expect(shows(tester, 'Item 2'), isTrue);
       expect(shows(tester, 'Item 3'), isFalse);
     });
@@ -825,13 +811,13 @@ void main() {
       await tester.pumpWidget(
         _app(page(leading: 3, trailing: 6, title: 'T', rich: true)),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       expect(shows(tester, 'Item 1'), isTrue);
 
       await tester.pumpWidget(
         _app(page(leading: 3, trailing: 6, rich: true)),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       expect(shows(tester, 'Item 0'), isTrue);
       expect(shows(tester, 'Item 1'), isFalse);
     });
@@ -858,7 +844,7 @@ void main() {
           ),
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       expect(tester.takeException(), isNull);
       // The title's room ends 12 points before the custom item's capsule,
       // whose content stands 4 points in.
@@ -886,13 +872,13 @@ void main() {
       await tester.pumpWidget(
         _app(page(leading: 7, trailing: 2, pressed: pressed)),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       expect(shows(tester, 'More'), isTrue);
       expect(shows(tester, 'Lead 0'), isFalse);
       expect(shows(tester, 'Item 0'), isFalse);
       await tester.tap(find.bySemanticsLabel('More'));
       await tester.pump(_barMenuOpens);
-      await _settle(tester);
+      await tester.settleMotion();
       final rows = [
         'Rename',
         for (var i = 0; i < 7; i++) 'Lead $i',
@@ -903,7 +889,7 @@ void main() {
         expect(rows[i], greaterThan(rows[i - 1]));
       }
       await tester.tap(find.text('Rename').last);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(pressed, ['Rename']);
     });
   });
@@ -960,7 +946,7 @@ void main() {
     ]) {
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(_app(page(count)));
-      await _settle(tester);
+      await tester.settleMotion();
       final seen = <String>[];
       for (var i = 0; i < count + 3; i++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);

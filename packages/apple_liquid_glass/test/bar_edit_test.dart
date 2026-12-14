@@ -144,9 +144,7 @@ void main() {
     look.value = _Look(onPressed: () => log.add('new'));
     await tester.pump(glassPumpStep);
     await tester.tap(find.byKey(const Key('item')));
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.settleMotion();
     expect(log, ['new']);
   });
 

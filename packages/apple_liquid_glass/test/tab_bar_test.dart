@@ -85,12 +85,6 @@ class _Probe() {
   GlassFrame get lens => details!.lens.value;
 }
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 120; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Offset _at(WidgetTester tester, int tab) =>
     tester.getCenter(find.text('Tab $tab'));
 
@@ -507,10 +501,10 @@ void main() {
     final selected = <int>[];
     await tester.pumpWidget(_app(_Controlled(onSelected: selected.add)));
     await tester.tapAt(_at(tester, 2));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(selected, [2]);
     await tester.tapAt(_at(tester, 2));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(selected, [2, 2]);
   });
 
@@ -540,7 +534,7 @@ void main() {
     expect(swell, greaterThan(1.001));
     expect(probe.builds - built, lessThanOrEqualTo(1));
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(selected, [2]);
     expect(probe.lens.lift, 0);
   });
@@ -571,7 +565,7 @@ void main() {
     expect(drift.abs(), greaterThan(0.1));
     expect(transition.offset!.value.dx, closeTo(drift * sx, 1e-6));
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
   });
 
   testWidgets("each tab's node is a tab and nothing else, covering its 95 x "
@@ -753,7 +747,7 @@ void main() {
       findsNothing,
     );
     await tester.tap(find.text('Off'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(selected, isEmpty);
   });
 
@@ -1112,7 +1106,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     focus.requestFocus();
     await tester.pump();
     State<StatefulWidget> selector() => tester.state(
@@ -1179,7 +1173,7 @@ void main() {
           expect(collapse(), isNotNull, reason: name);
           expect(collapse(), isNot(same(minimizing)), reason: name);
       }
-      await _settle(tester);
+      await tester.settleMotion();
       expect(selector(), same(first), reason: name);
       expect(focus.hasFocus, isTrue, reason: name);
     }
@@ -1206,7 +1200,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Playing'), findsOneWidget);
     expect(find.bySemanticsLabel('Compose'), findsOneWidget);
     expect(
@@ -1240,7 +1234,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(states.value, isEmpty);
 
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);

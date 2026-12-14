@@ -3,7 +3,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 Widget _app(
   TextEditingController search,
   ScrollController scroll, {
@@ -52,12 +51,6 @@ Future<void> _phone(WidgetTester tester) async {
   tester.view.physicalSize = const Size(402 * 3, 874 * 3);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-}
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
 }
 
 Rect _field(WidgetTester tester) =>
@@ -174,14 +167,14 @@ void main() {
     await tester.pumpWidget(_app(search, scroll));
     await tester.pump();
     await tester.tap(find.byKey(const Key('field')));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_field(tester), const Rect.fromLTRB(16, 62, 332, 106));
     expect(tester.getTopLeft(find.text('Row 0')).dy, 222 - 106);
     final close = find.bySemanticsLabel('Close');
     expect(tester.getCenter(close).dx, closeTo(386 - 22, 1));
     search.text = 'milk';
     await tester.tap(close);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(search.text, isEmpty);
     expect(_field(tester), const Rect.fromLTRB(16, 168, 386, 212));
     expect(tester.getTopLeft(find.text('Row 0')).dy, 222);
@@ -199,19 +192,19 @@ void main() {
       await tester.pumpWidget(_app(search, scroll));
       await tester.pump();
       search.openView();
-      await _settle(tester);
+      await tester.settleMotion();
       expect(_field(tester), const Rect.fromLTRB(16, 62, 332, 106));
       search.text = 'milk';
       search.closeView();
-      await _settle(tester);
+      await tester.settleMotion();
       expect(search.text, isEmpty);
       expect(_field(tester), const Rect.fromLTRB(16, 168, 386, 212));
 
       await tester.tap(find.byKey(const Key('field')));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(search.isOpen, isTrue);
       await tester.tap(find.bySemanticsLabel('Close'));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(search.isOpen, isFalse);
       expect(_field(tester), const Rect.fromLTRB(16, 168, 386, 212));
     },
@@ -227,9 +220,7 @@ void main() {
     await tester.pumpWidget(_app(search, scroll));
     await tester.pump();
     await tester.tap(find.byKey(const Key('field')));
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(6);
     final close = find.bySemanticsLabel('Close');
     expect(tester.getCenter(close).dx, closeTo(386 - 22, 1));
     expect(
@@ -258,7 +249,7 @@ void main() {
     for (final (i, native) in const [0.36, 0.23, 0.14, 0.085, 0.047].indexed) {
       expect(up[i], closeTo(native, 0.04), reason: 'up, lift ${lifts[i]}');
     }
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_opacityAbove(tester, title), lessThan(0.001));
 
     await tester.tap(find.bySemanticsLabel('Close'));
@@ -267,7 +258,7 @@ void main() {
     for (final (i, native) in const [0.36, 0.20, 0.067, 0.0, 0.0].indexed) {
       expect(back[i], closeTo(native, 0.06), reason: 'back, lift ${lifts[i]}');
     }
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_opacityAbove(tester, title), greaterThan(0.999));
   });
 
@@ -287,16 +278,14 @@ void main() {
 
     await tester.tap(find.byKey(const Key('field')));
     await tester.pump();
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(6);
     expect(_lift(tester), greaterThan(10));
     expect(tester.getRect(item), rest);
     final fading = _opacityAbove(tester, item);
     expect(fading, inExclusiveRange(0, 1));
     expect(fading, _opacityAbove(tester, find.text('Notes').last));
 
-    await _settle(tester);
+    await tester.settleMotion();
     expect(tester.getRect(item), rest);
     expect(_opacityAbove(tester, item), lessThan(0.001));
     await tester.tapAt(rest.center);
@@ -347,11 +336,11 @@ void main() {
     );
     await tester.pump();
     await tester.tap(find.byKey(const Key('field')));
-    await _settle(tester);
+    await tester.settleMotion();
     final title = find.text('Notes').last;
     expect(_opacityAbove(tester, title), lessThan(0.001));
     set(() => searching = false);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_opacityAbove(tester, title), 1);
     expect(tester.getTopLeft(title).dy, 62 + 54 + 3.67);
   });

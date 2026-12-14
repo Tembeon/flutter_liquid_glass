@@ -152,13 +152,7 @@ Future<void> _pump(
       ),
     ),
   );
-  await _settle(tester);
-}
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
+  await tester.settleMotion();
 }
 
 Finder _private(String type) =>
@@ -269,7 +263,7 @@ void main() {
     controller.addListener(() => heard++);
     await _pump(tester, controller, _portrait, layout: _overInPortrait);
     tester.semantics.tap(find.semantics.byLabel('Show Sidebar').first);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.sidebarShown, isTrue);
     expect(heard, 1);
     expect(scaffoldSidebarButton, findsNothing);
@@ -288,7 +282,7 @@ void main() {
       reason: 'a sidebar over the content leaves its safe area alone',
     );
     await tester.tapAt(const Offset(700, 700));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.sidebarShown, isFalse);
     expect(_sidebar, findsNothing);
     expect(scaffoldSidebarButton, findsOneWidget);
@@ -338,7 +332,7 @@ void main() {
         greaterThan(4),
         reason: 'shown: $shown',
       );
-      await _settle(tester);
+      await tester.settleMotion();
     }
   });
 
@@ -363,7 +357,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       final early = _glass(tester);
-      await _settle(tester);
+      await tester.settleMotion();
       final settled = _glass(tester);
       await tester.pumpWidget(const SizedBox());
       return (early, settled);
@@ -408,9 +402,9 @@ void main() {
     addTearDown(controller.dispose);
     await _pump(tester, controller, _portrait, layout: _overInPortrait);
     controller.sidebarShown = true;
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tap(find.descendant(of: _sidebar, matching: find.text('Two')));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.selectedTab, 'two');
     expect(find.text('Two page'), findsOneWidget);
     expect(_sidebar, findsOneWidget);
@@ -461,12 +455,12 @@ void main() {
     );
     probe('beside');
     await tester.drag(find.text('More 5'), const Offset(0, -300));
-    await _settle(tester);
+    await tester.settleMotion();
     final band = tester.getRect(find.byKey(grip));
     final under = tester.getRect(_rows.at(3));
     expect(under.top, lessThan(band.bottom - 10), reason: 'a row under it');
     await tester.tapAt(Offset(under.center.dx, band.bottom - 5));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       controller.selectedTab,
       isNull,
@@ -490,7 +484,7 @@ void main() {
       sidebarTopBackground: background,
     );
     await tester.tap(scaffoldSidebarButton);
-    await _settle(tester);
+    await tester.settleMotion();
     probe('over the content');
   });
 
@@ -523,7 +517,7 @@ void main() {
     );
 
     tester.semantics.tap(find.semantics.byLabel('Hide Sidebar'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.sidebarShown, isFalse);
     expect(_sidebar, findsNothing);
     expect(scaffoldSidebarButton, findsOneWidget);
@@ -541,7 +535,7 @@ void main() {
     addTearDown(search.dispose);
     await _pump(tester, controller, _landscape, search: search);
     search.openView();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_padding['Search']!.left, 280);
   });
 
@@ -553,7 +547,7 @@ void main() {
     addTearDown(controller.dispose);
     await _pump(tester, controller, _landscape, layout: _overInPortrait);
     controller.sidebarShown = false;
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_sidebar, findsNothing);
     await _pump(tester, controller, _portrait, layout: _overInPortrait);
     expect(controller.sidebarShown, isNull);
@@ -587,13 +581,13 @@ void main() {
     addTearDown(search.dispose);
     await _pump(tester, controller, _landscape, search: search);
     await tester.tap(find.descendant(of: _sidebar, matching: find.text('Two')));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.selectedTab, 'two');
     expect(find.text('Two page'), findsOneWidget);
     await tester.tap(
       find.descendant(of: _sidebar, matching: find.text('Search')),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(search.isOpen, isTrue);
     expect(find.text('Search page'), findsOneWidget);
     expect(find.text('Two page'), findsNothing);
@@ -603,10 +597,10 @@ void main() {
       reason: "the search page's bar holds the field",
     );
     await tester.enterText(find.byType(EditableText), 'two');
-    await _settle(tester);
+    await tester.settleMotion();
     expect(search.text, 'two');
     await tester.tap(find.descendant(of: _sidebar, matching: find.text('One')));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(search.isOpen, isFalse);
     expect(controller.selectedTab, 'one');
     expect(find.text('One page'), findsOneWidget);
@@ -635,7 +629,7 @@ void main() {
     await tester.tap(
       find.descendant(of: _sidebar, matching: find.text('Search')),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Find plants'), findsOneWidget);
     expect(
       tester.widget<EditableText>(find.byType(EditableText)).focusNode,
@@ -663,7 +657,7 @@ void main() {
       await tester.tap(
         find.descendant(of: _sidebar, matching: find.text('Search')),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       expect(search.isOpen, isTrue);
       expect(find.text('Search page'), findsOneWidget);
       return fieldRect(tester);
@@ -680,7 +674,7 @@ void main() {
       expect(close().hitTestable(), findsNothing);
       expect(focused(tester), isFalse);
       await tester.tap(field);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(focused(tester), isTrue);
       expect(close().hitTestable(), findsOneWidget);
       expect(fieldRect(tester).top, lessThan(rest.top));
@@ -695,16 +689,16 @@ void main() {
       final rest = await openPage(tester, controller, search);
       for (final viaEscape in [false, true]) {
         await tester.tap(field);
-        await _settle(tester);
+        await tester.settleMotion();
         expect(close().hitTestable(), findsOneWidget, reason: '$viaEscape');
         await tester.enterText(find.byType(EditableText), 'two');
-        await _settle(tester);
+        await tester.settleMotion();
         if (viaEscape) {
           await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         } else {
           await tester.tap(close().hitTestable());
         }
-        await _settle(tester);
+        await tester.settleMotion();
         expect(search.isOpen, isTrue, reason: '$viaEscape');
         expect(find.text('Search page'), findsOneWidget, reason: '$viaEscape');
         expect(search.text, isEmpty, reason: '$viaEscape');
@@ -721,12 +715,12 @@ void main() {
       addTearDown(search.dispose);
       final rest = await openPage(tester, controller, search);
       await tester.tap(field);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(close().hitTestable(), findsOneWidget);
       await tester.tap(
         find.descendant(of: _sidebar, matching: find.text('One')),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       expect(search.isOpen, isFalse);
       await tester.tap(
         find.descendant(of: _sidebar, matching: find.text('Search')),
@@ -786,7 +780,7 @@ void main() {
     expect(pill('One'), const Color(0x14747480));
     expect(pill('Two'), isNull);
     await tester.tap(find.descendant(of: _sidebar, matching: find.text('Two')));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(pill('Two')?.toARGB32(), GlassColors.systemBlue.color.toARGB32());
     expect(pill('One'), isNull);
   });
@@ -812,7 +806,7 @@ void main() {
       GlassTabStack.of(
         tester.element(find.text('One page', skipOffstage: false)),
       ).push(const GlassPage(child: _Page('One.next')));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(
         _beside['One.next'],
         list == GlassSplitViewMode.beside,
@@ -884,7 +878,7 @@ void main() {
       ),
     );
     controller.sidebarShown = true;
-    await _settle(tester);
+    await tester.settleMotion();
     expect(tester.getRect(_sidebar), const Rect.fromLTWH(0, 0, 280, 1210));
     final accessory = tester.getRect(
       find.ancestor(
@@ -897,7 +891,7 @@ void main() {
     expect(accessory.center.dx, 280 + (834 - 280) / 2);
 
     await tester.tap(find.text('Now'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(taps, 1);
     expect(controller.sidebarShown, isTrue);
   });
@@ -912,7 +906,7 @@ void main() {
 
     await _pump(tester, controller, _portrait, layout: _overInPortrait);
     controller.sidebarShown = true;
-    await _settle(tester);
+    await tester.settleMotion();
     expect(button(), const Rect.fromLTWH(220, _top, 44, 44));
   });
 
@@ -983,10 +977,10 @@ void main() {
     );
     scrolled.clear();
     await tester.drag(_sidebar, const Offset(0, -200));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(scrolled, isEmpty);
     await tester.drag(find.text('One page'), const Offset(0, 200));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(scrolled, isNotEmpty, reason: 'the content scroll goes up');
   });
 
@@ -1068,7 +1062,7 @@ void main() {
     now = _glass(tester);
     expect(now.top, inExclusiveRange(sidebar.top, bar.top));
     expect(now.height, inExclusiveRange(bar.height, sidebar.height));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_glass(tester), sidebar);
     expect(scaffoldSidebarButton, findsNothing);
 
@@ -1082,7 +1076,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 140));
     now = _glass(tester);
     expect(now.left, inExclusiveRange(sidebar.left, bar.left));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_glass(tester), bar);
     expect(_sidebar, findsNothing);
   });
@@ -1117,7 +1111,7 @@ void main() {
     addTearDown(search.dispose);
     await _pump(tester, controller, const Size(874, 402), search: search);
     search.openView();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Search page'), findsOneWidget);
     expect(find.byType(GlassSearchField), findsOneWidget);
 

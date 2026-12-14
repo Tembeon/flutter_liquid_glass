@@ -91,13 +91,7 @@ Future<void> _pump(
       ),
     ),
   );
-  await _settle(tester);
-}
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
+  await tester.settleMotion();
 }
 
 Future<void> _press(
@@ -117,7 +111,7 @@ Future<void> _chord(
   await tester.sendKeyEvent(key);
   if (meta) await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
   if (control) await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-  await _settle(tester);
+  await tester.settleMotion();
 }
 
 Future<void> _toggle(WidgetTester tester) =>
@@ -201,7 +195,7 @@ void main() {
         actions: const [GlassAlertAction.cancel(child: Text('Cancel'))],
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Alert'), findsOneWidget);
     await _toggle(tester);
     expect(controller.sidebarShown, isNull);
@@ -350,15 +344,15 @@ void main() {
     addTearDown(controller.dispose);
     await _pump(tester, controller, _phone);
     controller.selectedTab = 'two';
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tap(find.text('Two page'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_focusEncloses(find.text('Two.next page')), isTrue);
     controller.selectedTab = 'one';
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_focusEncloses(find.text('One page')), isTrue);
     controller.selectedTab = 'two';
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       _focusEncloses(find.text('Two.next page')),
       isTrue,
@@ -381,22 +375,22 @@ void main() {
 
     for (var i = 0; i < 10 && !inSidebar(); i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await _settle(tester);
+      await tester.settleMotion();
     }
     expect(inSidebar(), isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.selectedTab, 'two');
     expect(inSidebar(), isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       controller.selectedTab,
       'two',
       reason: 'the disabled tab is skipped',
     );
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.selectedTab, 'one');
     expect(inSidebar(), isTrue);
   });
@@ -414,11 +408,11 @@ void main() {
 
     for (var i = 0; i < 10 && !onBar(); i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await _settle(tester);
+      await tester.settleMotion();
     }
     expect(onBar(), isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.selectedTab, 'two');
     expect(onBar(), isTrue);
   });
@@ -430,10 +424,10 @@ void main() {
     var reselected = 0;
     await _pump(tester, controller, _phone, onReselect: () => reselected++);
     await tester.tap(find.text('One page'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.pagesOf('one'), hasLength(1));
     await tester.tap(find.text('One').last);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(reselected, 1);
     expect(controller.pagesOf('one'), hasLength(1));
   });
@@ -457,12 +451,12 @@ void main() {
       matching: find.text(title),
     );
     await tester.tap(row('One'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(reselected, 1);
     search.openView();
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tap(row('One'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(search.isOpen, isFalse);
     expect(controller.selectedTab, 'one');
     expect(reselected, 1);
@@ -497,7 +491,7 @@ void main() {
           ),
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
     }
 
     await pump(_landscape);

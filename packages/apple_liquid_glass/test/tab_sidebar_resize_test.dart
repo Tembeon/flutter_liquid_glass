@@ -151,13 +151,7 @@ Future<void> _pump(
       ),
     ),
   );
-  await _settle(tester);
-}
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
+  await tester.settleMotion();
 }
 
 Finder get _sidebar => find.byType(GlassTabSidebar);
@@ -259,7 +253,7 @@ void main() {
     await _move(tester, hand, 200);
     expect(_edge(tester), 400, reason: 'the widest');
     await hand.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.sidebarWidth, 400);
     expect(_edge(tester), 400);
   });
@@ -274,7 +268,7 @@ void main() {
     await _move(tester, hand, 30);
     expect(_edge(tester), 340);
     await hand.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.sidebarWidth, isNull);
     expect(_edge(tester), 280);
   });
@@ -295,28 +289,28 @@ void main() {
     await _move(tester, hand, -1);
     expect(controller.sidebarRail, isTrue);
     expect(controller.sidebarShown, isNot(isFalse));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_edge(tester), 72);
     expect(tester.getSize(_sidebar).width, 72);
 
     await _move(tester, hand, -50);
     expect(controller.sidebarShown, isFalse, reason: 'past the rail: hidden');
-    await _settle(tester);
+    await tester.settleMotion();
     expect(scaffoldSidebarButton, findsOneWidget);
     expect(_padding['One']!.left, 0);
 
     await _move(tester, hand, 50);
     expect(controller.sidebarShown, isTrue);
     expect(controller.sidebarRail, isTrue);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_edge(tester), 72);
 
     await _move(tester, hand, 50);
     expect(controller.sidebarRail, isFalse);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_edge(tester), 280, reason: 'the width it had');
     await hand.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.sidebarWidth, isNull);
   });
 
@@ -363,10 +357,10 @@ void main() {
     await _move(tester, hand, 10);
     await tester.pump(glassPumpStep);
     expect(_edge(tester), lessThan(200), reason: 'still on the spring');
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_edge(tester), 290);
     await hand.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.sidebarWidth, 290);
   });
 
@@ -392,14 +386,14 @@ void main() {
     final hand = await _grab(tester);
     await _move(tester, hand, 51);
     await hand.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.sidebarRail, isFalse);
     expect(_glass(tester).right, 280);
     expect(_padding['One']!.left, 0, reason: 'the sidebar covers the content');
     expect(_padding['One']!.top, 32);
     expect(find.text('One'), findsOneWidget);
     await tester.tapAt(const Offset(700, 700));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.sidebarShown, isFalse);
     expect(scaffoldSidebarButton, findsOneWidget);
   });
@@ -417,21 +411,21 @@ void main() {
     _focusDivider(tester);
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.sidebarWidth, 200, reason: 'a step stops at the minimum');
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.sidebarRail, isTrue);
     expect(_edge(tester), 72);
 
     tester.semantics.performAction(divider, SemanticsAction.increase);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.sidebarRail, isFalse);
     expect(_edge(tester), 200);
     tester.semantics.performAction(divider, SemanticsAction.decrease);
-    await _settle(tester);
+    await tester.settleMotion();
     tester.semantics.performAction(divider, SemanticsAction.decrease);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.sidebarShown, isFalse);
     expect(divider, findsNothing);
     semantics.dispose();
@@ -450,7 +444,7 @@ void main() {
     await tester.tapAt(at);
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tapAt(at);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.sidebarRail, isFalse);
     expect(controller.sidebarWidth, isNull);
     expect(_edge(tester), 280);
@@ -464,7 +458,7 @@ void main() {
     expect(_edge(tester), 400);
     await _pump(tester, controller, const Size(700, 834));
     controller.sidebarShown = true;
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_glass(tester).right, 700 - 320);
     expect(controller.sidebarWidth, 400);
   });
@@ -483,7 +477,7 @@ void main() {
     final hand = await _grab(tester);
     await _move(tester, hand, -61);
     await hand.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.sidebarWidth, 340);
     expect(_glass(tester).left, 1210 - 340);
     expect(_padding['One']!.right, 340);
@@ -514,13 +508,13 @@ void main() {
       );
       await _move(tester, hand, 61);
       await hand.up();
-      await _settle(tester);
+      await tester.settleMotion();
       expect(split.primaryWidth, 380);
 
       controller.selectedTab = 'two';
-      await _settle(tester);
+      await tester.settleMotion();
       controller.selectedTab = 'one';
-      await _settle(tester);
+      await tester.settleMotion();
       expect(_dividerAt(tester, 280 + 380), isNotNull);
       await _pump(tester, controller, _portrait, list: true);
       expect(identical(controller.splitOf('one'), split), isTrue);
@@ -528,7 +522,7 @@ void main() {
       await _move(tester, away, -141);
       await _move(tester, away, -50);
       await away.up();
-      await _settle(tester);
+      await tester.settleMotion();
       expect(split.isShowing(GlassSplitViewColumn.primary), isFalse);
       expect(split.primaryWidth, 380, reason: 'the width it had stays');
     },
@@ -549,7 +543,7 @@ void main() {
     final hand = await tester.startGesture(_dividerAt(tester, 320));
     await _move(tester, hand, -301);
     await hand.up();
-    await _settle(tester);
+    await tester.settleMotion();
     final split = controller.splitOf('one');
     expect(split.isShowing(GlassSplitViewColumn.primary), isTrue);
     expect(split.primaryWidth, GlassTabLayout.defaultListWidth.minimum);
@@ -569,7 +563,7 @@ void main() {
       matching: find.byType(GlassSidebarGlyph),
     );
     await tester.tap(button);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.sidebarRail, isTrue);
     expect(_glass(tester).right, moreOrLessEquals(72));
 
@@ -577,12 +571,12 @@ void main() {
     await _move(tester, hand, -60);
     await _move(tester, hand, -60);
     await hand.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.sidebarShown, isNot(isFalse));
     expect(_glass(tester).right, moreOrLessEquals(72));
 
     await tester.tap(button);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.sidebarRail, isFalse);
     expect(_glass(tester).right, moreOrLessEquals(280));
 
@@ -622,7 +616,7 @@ void main() {
     final hand = await _grab(tester);
     await _move(tester, hand, 41);
     await hand.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.sidebarWidth, 320);
     expect(_glass(tester).right, 328);
     expect(_padding['One']!.left, 336);
@@ -630,7 +624,7 @@ void main() {
     await tester.tap(
       find.descendant(of: _sidebar, matching: find.byType(GlassSidebarGlyph)),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_glass(tester), Rect.fromLTWH(8, 8, 72, _landscape.height - 16));
     expect(_padding['One']!.left, 88);
 
@@ -699,7 +693,7 @@ void main() {
     expect(hairline(pixel(279, 600)), isTrue);
 
     controller.sidebarShown = false;
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_glass(tester), tester.getRect(scaffoldSidebarButton));
     expect(_glassFrame(tester).opacity, 1);
 
@@ -711,7 +705,7 @@ void main() {
       sidebarStyle: style,
     );
     controller.sidebarShown = true;
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_glass(tester), Rect.fromLTWH(8, 8, 280, _portrait.height - 16));
     expect(_glassFrame(tester).opacity, 1);
     pixel = await capture();
@@ -738,7 +732,7 @@ void main() {
         direction: direction,
       );
       controller.sidebarShown = false;
-      await _settle(tester);
+      await tester.settleMotion();
     }
 
     await pump();
@@ -762,7 +756,7 @@ void main() {
     );
 
     await tester.tap(button);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.sidebarShown, isTrue);
     expect(_glass(tester), Rect.fromLTWH(0, 0, 280, _landscape.height));
     expect(_padding['One']!.left, 280);
@@ -772,7 +766,7 @@ void main() {
     );
 
     controller.sidebarShown = false;
-    await _settle(tester);
+    await tester.settleMotion();
     GlassTabStack.of(
       tester.element(
         find.byWidgetPredicate((widget) => widget is _Probe),
@@ -786,13 +780,13 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Next bar'), findsOneWidget);
     expect(_glass(tester), const Rect.fromLTWH(92, 32, 44, 44));
     expect(_glassFrame(tester).opacity, 1);
     expect(tester.getRect(button), const Rect.fromLTWH(92, 32, 44, 44));
     controller.popToRoot('one');
-    await _settle(tester);
+    await tester.settleMotion();
 
     await pump(direction: TextDirection.rtl);
     expect(
@@ -825,7 +819,7 @@ void main() {
         direction: direction,
       );
       controller.sidebarShown = false;
-      await _settle(tester);
+      await tester.settleMotion();
     }
 
     await pump();
@@ -880,7 +874,7 @@ void main() {
     expect(_glass(tester).right, moreOrLessEquals(140));
     await _move(tester, hand, -50);
     await hand.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.sidebarRail, isTrue);
     expect(_edge(tester), moreOrLessEquals(56));
 
@@ -902,7 +896,7 @@ void main() {
       await _pump(tester, controller, _landscape, layout: layout);
       expect(_edge(tester), 340);
       controller.sidebarShown = false;
-      await _settle(tester);
+      await tester.settleMotion();
       expect(scaffoldSidebarButton, findsOneWidget);
       await _pump(tester, controller, const Size(834, 1194), layout: layout);
       await _pump(tester, controller, _landscape, layout: layout);
@@ -928,7 +922,7 @@ void main() {
     expect(view().mode, GlassSplitViewMode.secondaryOnly);
     expect(split.isShowing(GlassSplitViewColumn.primary), isFalse);
     split.show(GlassSplitViewColumn.primary);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(split.isShowing(GlassSplitViewColumn.primary), isTrue);
 
     await _pump(tester, controller, _landscape, list: true);
@@ -936,7 +930,7 @@ void main() {
     split
       ..primaryWidth = 300
       ..hide(GlassSplitViewColumn.primary);
-    await _settle(tester);
+    await tester.settleMotion();
     for (final size in [const Size(700, 834), _landscape]) {
       await _pump(tester, controller, size, list: true);
       expect(split.isShowing(GlassSplitViewColumn.primary), isFalse);
@@ -955,7 +949,7 @@ void main() {
       ..sidebarWidth = 340
       ..sidebarShown = false
       ..splitOf('one').primaryWidth = 300;
-    await _settle(tester);
+    await tester.settleMotion();
     final saved = jsonEncode(first.layoutState.toJson());
     await tester.pumpWidget(const SizedBox());
 
@@ -968,7 +962,7 @@ void main() {
     expect(scaffoldSidebarButton, findsOneWidget);
     expect(next.splitOf('one').primaryWidth, 300);
     next.sidebarShown = true;
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_glass(tester).right, 340);
 
     await _pump(tester, next, _landscape, list: true);

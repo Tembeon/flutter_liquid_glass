@@ -39,12 +39,6 @@ Future<void> _phone(WidgetTester tester) async {
   addTearDown(tester.view.reset);
 }
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 // The tint of every glass body the bars draw now.
 List<int?> _tints(WidgetTester tester) => [
   for (final probe in tester.probeGlassContainers())
@@ -70,12 +64,12 @@ void main() {
         ),
       ]),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_tints(tester), contains(0xFFFF2D55));
     expect(_tints(tester), isNot(contains(0xFF0088FF)));
     expect(find.byType(GlassBadge), findsOneWidget);
     await tester.tap(find.bySemanticsLabel('Add'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('New entry'), findsOneWidget);
   });
 
@@ -99,7 +93,7 @@ void main() {
         ),
       ]),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       tester.getSemantics(find.bySemanticsLabel('Filter')),
       isSemantics(label: 'Filter', value: '3', isSelected: true),
@@ -126,7 +120,7 @@ void main() {
       ),
     ]);
     await tester.pumpWidget(bar());
-    await _settle(tester);
+    await tester.settleMotion();
     expect(states.value, isEmpty);
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(const Key('share'))),
@@ -141,7 +135,7 @@ void main() {
     await tester.pumpWidget(bar(enabled: false));
     expect(states.value, {WidgetState.disabled});
     await tester.pumpWidget(_app(const SizedBox.expand()));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(() => states.addListener(() {}), returnsNormally);
     states.value = {WidgetState.hovered};
     await tester.pump(glassPumpStep);
@@ -172,19 +166,17 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tap(find.bySemanticsLabel('More'));
-    await _settle(tester);
+    await tester.settleMotion();
     final row = find.text('Item 7');
     expect(row, findsOneWidget);
     expect(states.value, isEmpty);
     final gesture = await tester.startGesture(tester.getCenter(row));
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(10);
     expect(states.value, {WidgetState.pressed});
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(states.value, isEmpty);
   });
 
@@ -203,12 +195,12 @@ void main() {
         ),
       ]),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
     expect(node.hasPrimaryFocus, isTrue);
     await tester.pumpWidget(_app(const SizedBox.expand()));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(() => node.addListener(() {}), returnsNormally);
   });
 
@@ -254,7 +246,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final share = find.byKey(const ValueKey('built Share'));
     expect(find.byKey(const Key('share')), findsNothing);
     expect(tester.getSize(share), const Size(30, 30));
@@ -271,7 +263,7 @@ void main() {
     await tester.pump(glassPumpStep);
     expect(heard['Share'], {WidgetState.pressed});
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(shared, 1);
     expect(heard['Share'], isEmpty);
     expect(
@@ -279,7 +271,7 @@ void main() {
       isSemantics(label: 'Share', isButton: true),
     );
     await tester.tap(find.byKey(const ValueKey('built Sort')));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('By date'), findsOneWidget);
     semantics.dispose();
   });
@@ -309,11 +301,11 @@ void main() {
             const SizedBox.square(key: Key('built'), dimension: 26),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.byKey(const Key('built')), findsOneWidget);
     expect(find.byKey(const Key('add')), findsNothing);
     await tester.pumpWidget(page());
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.byKey(const Key('built')), findsNothing);
     expect(find.byKey(const Key('add')), findsOneWidget);
   });

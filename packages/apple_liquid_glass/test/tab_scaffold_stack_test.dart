@@ -213,12 +213,6 @@ Rect _globalRect(SemanticsNode node) {
 FinderBase<SemanticsNode> _splitSidebar(String label) =>
     find.semantics.byLabel(label);
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 int _taps(WidgetTester tester, String name) => tester
     .state<_CounterState>(
       find.ancestor(
@@ -285,14 +279,14 @@ void main() {
     await _pump(tester, controller, _phone);
     expect(find.text('List bar'), findsOneWidget);
     await tester.tap(find.text('open A'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.pagesOf('mail'), hasLength(1));
     expect(find.text('A 0'), findsOneWidget);
     expect(find.text('List 0'), findsNothing);
     expect(_backs(tester), ['List bar']);
     final handled = await tester.binding.handlePopRoute();
     expect(handled, isTrue);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.pagesOf('mail'), isEmpty);
     expect(find.text('List 0'), findsOneWidget);
     semantics.dispose();
@@ -308,7 +302,7 @@ void main() {
     expect(find.text('List bar'), findsOneWidget);
     expect(find.text('Nothing open'), findsOneWidget);
     await tester.tap(find.text('open A'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Nothing open'), findsNothing);
     expect(find.text('A 0'), findsOneWidget);
     expect(find.text('List 0'), findsOneWidget);
@@ -318,12 +312,12 @@ void main() {
       reason: 'the first page of the detail column has no back button',
     );
     await tester.tap(find.text('open B'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.pagesOf('mail'), hasLength(1));
     expect(find.text('B 0'), findsOneWidget);
     expect(find.text('A 0'), findsNothing);
     await tester.tap(find.text('deeper B'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.pagesOf('mail'), hasLength(2));
     expect(find.text('B.next 0'), findsOneWidget);
     expect(find.text('List 0'), findsOneWidget);
@@ -342,7 +336,7 @@ void main() {
     expect(find.byType(GlassFloatingTabBar), findsOneWidget);
     expect(find.semantics.byLabel('List bar'), findsNothing);
     tester.semantics.tap(_splitSidebar('Show Sidebar'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.semantics.byLabel('List bar'), findsOneWidget);
     semantics.dispose();
   });
@@ -356,24 +350,24 @@ void main() {
     addTearDown(controller.dispose);
     await _pump(tester, controller, _pad);
     tester.semantics.tap(_splitSidebar('Hide Sidebar'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_splitSidebar('Show Sidebar'), findsOneWidget);
     expect(find.semantics.byLabel('List bar'), findsNothing);
 
     await _pump(tester, controller, _phone);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.semantics.byLabel('List bar'), findsOneWidget);
     await _pump(tester, controller, _pad);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_splitSidebar('Show Sidebar'), findsOneWidget);
 
     await tester.tap(find.text('Plain').last);
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tap(find.text('Mail').last);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_splitSidebar('Show Sidebar'), findsOneWidget);
     tester.semantics.tap(_splitSidebar('Show Sidebar'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.semantics.byLabel('List bar'), findsOneWidget);
     semantics.dispose();
   });
@@ -387,7 +381,7 @@ void main() {
     await _pump(tester, controller, _pad);
     final column = tester.getCenter(find.text('List 0')).dx;
     await tester.tap(find.text('route List'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Nothing open'), findsOneWidget);
     expect(
       tester.getCenter(find.text('List.routed 0')).dx,
@@ -397,7 +391,7 @@ void main() {
     expect(controller.pagesOf('mail'), isEmpty);
     final handled = await tester.binding.handlePopRoute();
     expect(handled, isTrue);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('List.routed 0'), findsNothing);
     expect(find.text('List 0'), findsOneWidget);
   });
@@ -421,16 +415,16 @@ void main() {
       ),
     );
     controller.setPages('plain', [thread(7)]);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('arguments 7'), findsOneWidget);
     await tester.tap(find.text('Thread 0'));
     await tester.pump();
     controller.setPages('plain', [thread(7)]);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Thread 1'), findsOneWidget);
     expect(controller.pagesOf('plain').single.key, const ValueKey('thread 7'));
     controller.setPages('plain', [thread(8)]);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Thread 0'), findsOneWidget);
     expect(find.text('arguments 8'), findsOneWidget);
   });
@@ -441,12 +435,12 @@ void main() {
     addTearDown(controller.dispose);
     await _pump(tester, controller, _pad);
     await tester.tap(find.text('open A'));
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tap(find.text('A 0'));
     await tester.pump();
     expect(find.text('A 1'), findsOneWidget);
     await tester.tap(find.text('open B'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('B 0'), findsOneWidget);
     expect(controller.pagesOf('mail'), hasLength(1));
   });
@@ -460,7 +454,7 @@ void main() {
     await tester.tap(find.text('List 0'));
     await tester.pump();
     await tester.tap(find.text('open A'));
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tap(find.text('A 0'));
     await tester.pump();
     await tester.tap(find.text('A 1'));
@@ -487,7 +481,7 @@ void main() {
     expect(find.text('A 2'), findsOneWidget);
     expect(_taps(tester, 'A'), 2);
     await tester.binding.handlePopRoute();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.pagesOf('mail'), isEmpty);
     expect(find.text('List 1'), findsOneWidget);
   });
@@ -499,10 +493,10 @@ void main() {
     addTearDown(controller.dispose);
     await _pump(tester, controller, _pad, scrolls: true);
     await tester.tap(find.text('open A'));
-    await _settle(tester);
+    await tester.settleMotion();
     for (final size in [_phone, _pad, _phone]) {
       await _pump(tester, controller, size, scrolls: true);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(tester.takeException(), isNull);
       expect(
         find.text('List 0'),
@@ -512,7 +506,7 @@ void main() {
     }
     expect(find.text('A 0'), findsOneWidget);
     await tester.binding.handlePopRoute();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(tester.takeException(), isNull);
     expect(find.text('List 0'), findsOneWidget);
     semantics.dispose();
@@ -532,7 +526,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('A 0'), findsOneWidget);
     await _pump(tester, controller, _phone);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(tester.takeException(), isNull);
     expect(
       tester.getTopLeft(find.text('A bar')).dx,
@@ -546,12 +540,12 @@ void main() {
     addTearDown(controller.dispose);
     await _pump(tester, controller, _phone);
     await tester.tap(find.text('open A'));
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tap(find.text('Plain'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Plain 0'), findsOneWidget);
     await tester.binding.handlePopRoute();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       controller.pagesOf('mail'),
       hasLength(1),
@@ -565,15 +559,15 @@ void main() {
     addTearDown(controller.dispose);
     await _pump(tester, controller, _phone);
     await tester.tap(find.text('open A'));
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tap(find.text('Plain').last);
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tap(find.text('route Plain'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Plain.routed 0'), findsOneWidget);
     final handled = await tester.binding.handlePopRoute();
     expect(handled, isTrue);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Plain 0'), findsOneWidget);
     expect(controller.pagesOf('mail'), hasLength(1));
   });
@@ -584,19 +578,19 @@ void main() {
     addTearDown(controller.dispose);
     await _pump(tester, controller, _pad);
     await tester.tap(find.text('route List'));
-    await _settle(tester);
+    await tester.settleMotion();
     controller.push('mail', GlassPage(child: _page('Pushed')));
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tap(find.text('route Pushed'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Pushed.routed 0'), findsOneWidget);
     await tester.binding.handlePopRoute();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Pushed.routed 0'), findsNothing);
     expect(find.text('Pushed 0'), findsOneWidget);
     expect(find.text('List.routed 0'), findsOneWidget);
     await tester.binding.handlePopRoute();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('List.routed 0'), findsOneWidget);
     expect(
       controller.pagesOf('mail'),
@@ -613,12 +607,12 @@ void main() {
     addTearDown(controller.dispose);
     await _pump(tester, controller, _phone);
     await tester.tap(find.text('route Plain'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Plain.routed 0'), findsOneWidget);
     expect(find.text('Mail'), findsWidgets, reason: 'the tab bar stays');
     final handled = await tester.binding.handlePopRoute();
     expect(handled, isTrue);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Plain.routed 0'), findsNothing);
     expect(find.text('Plain 0'), findsOneWidget);
   });
@@ -630,12 +624,12 @@ void main() {
     addTearDown(controller.dispose);
     await _pump(tester, controller, _phone);
     await tester.tap(find.text('open A'));
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tap(find.text('deeper A'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.pagesOf('mail'), hasLength(2));
     await tester.tap(find.text('Mail').last);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.pagesOf('mail'), isEmpty);
     expect(
       controller.selectedTab,
@@ -657,11 +651,11 @@ void main() {
     addTearDown(controller.dispose);
     await _pump(tester, controller, _pad);
     await tester.tap(find.text('open A'));
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tap(find.text('deeper A'));
-    await _settle(tester);
+    await tester.settleMotion();
     tester.semantics.tap(_splitSidebar('Hide Sidebar'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.semantics.byLabel('List bar'), findsNothing);
     expect(find.text('A.next 0'), findsOneWidget);
     expect(_backs(tester), ['A bar']);
@@ -671,12 +665,12 @@ void main() {
     expect(back.left - list.right, greaterThanOrEqualTo(12));
 
     await tester.tap(find.text('Mail').last);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.pagesOf('mail'), isEmpty);
     expect(find.text('Nothing open'), findsOneWidget);
     expect(_splitSidebar('Show Sidebar'), findsOneWidget);
     tester.semantics.tap(_splitSidebar('Show Sidebar'));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.semantics.byLabel('List bar'), findsOneWidget);
     semantics.dispose();
   });
@@ -688,12 +682,12 @@ void main() {
       addTearDown(controller.dispose);
       await _pump(tester, controller, size);
       await tester.tap(find.text('open A'));
-      await _settle(tester);
+      await tester.settleMotion();
       await tester.tap(find.text('deeper A'));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(controller.pagesOf('mail'), hasLength(2));
       controller.setPages('mail', [const GlassPage(child: _Opener('B'))]);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('B bar'), findsWidgets);
       expect(find.text('A.next bar'), findsNothing);
     });
@@ -706,7 +700,7 @@ void main() {
     addTearDown(controller.dispose);
     await _pump(tester, controller, _phone);
     await tester.tap(find.text('open A'));
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tap(find.text('A 0'));
     await tester.pump();
     controller.popToRoot('mail');
@@ -714,7 +708,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('A 1'), findsOneWidget);
     expect(find.text('A 0'), findsNothing);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('A 1'), findsNothing);
   });
 
@@ -732,7 +726,7 @@ void main() {
       ),
     );
     GlassTabStack.of(tester.element(find.text('open A'))).push(page);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('arguments 7'), findsOneWidget);
     expect(
       GlassTabStack.of(tester.element(find.text('arguments 7'))).page,
@@ -748,13 +742,13 @@ void main() {
     controller
       ..push('mail', page)
       ..push('mail', page);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(tester.takeException(), isNull);
     expect(_backs(tester), ['Twice bar']);
     await tester.tap(find.text('Twice 0'));
     await tester.pump();
     controller.pop('mail');
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Twice 0'), findsOneWidget);
     expect(_backs(tester), ['List bar']);
   });
@@ -766,7 +760,7 @@ void main() {
     await _pump(tester, controller, _phone);
     const page = GlassPage<Object?>(child: _Opener('Again'));
     controller.push('mail', page);
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.tap(find.text('Again 0'));
     await tester.pump();
     controller.pop('mail');
@@ -778,7 +772,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Again 1'), findsOneWidget);
     expect(find.text('Again 0'), findsOneWidget);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Again 0'), findsOneWidget);
     expect(find.text('Again 1'), findsNothing);
   });
@@ -805,7 +799,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final source = tester.getRect(find.byType(GlassZoomSource));
     GlassTabStack.of(tester.element(find.byType(GlassZoomSource))).push(
       GlassPage(source: link, child: _page('Zoomed')),
@@ -820,7 +814,7 @@ void main() {
     expect(mid.width, inExclusiveRange(source.width, _phone.width));
     expect(mid.height, inExclusiveRange(source.height, _phone.height));
     expect(mid.center.dx, moreOrLessEquals(source.center.dx, epsilon: 1));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Zoomed 0'), findsOneWidget);
     expect(tester.getRect(page), Offset.zero & _phone);
   });
@@ -839,14 +833,14 @@ void main() {
     ) async {
       names.value = ['A'];
       await _pumpOwned(tester, names, removed, _phone);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('A 0'), findsOneWidget);
       await tester.timedDragFrom(
         const Offset(2, 437),
         const Offset(360, 0),
         const Duration(milliseconds: 300),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       expect(removed, ['A']);
       expect(names.value, isEmpty);
       expect(find.text('List 0'), findsOneWidget);
@@ -856,10 +850,10 @@ void main() {
         'first', (tester) async {
       names.value = ['A', 'B'];
       await _pumpOwned(tester, names, removed, _phone);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('B 0'), findsOneWidget);
       await tester.tap(find.text('Mail').last);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(removed, ['B', 'A']);
       expect(find.text('List 0'), findsOneWidget);
     });
@@ -868,11 +862,11 @@ void main() {
         'once, top first', (tester) async {
       names.value = ['A', 'B'];
       await _pumpOwned(tester, names, removed, _phone);
-      await _settle(tester);
+      await tester.settleMotion();
       Navigator.of(
         tester.element(find.text('B 0')),
       ).popUntil((route) => route.isFirst);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(removed, ['B', 'A']);
       expect(find.text('List 0'), findsOneWidget);
     });
@@ -920,7 +914,7 @@ void main() {
           ),
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       await tester.tap(find.text('Cached 0'));
       await tester.pump();
       pages.value = const [];
@@ -930,7 +924,7 @@ void main() {
       await tester.pump();
       await tester.pump(glassPumpStep);
       expect(tester.takeException(), isNull);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('Cached 0'), findsOneWidget);
     });
 
@@ -972,9 +966,9 @@ void main() {
     testWidgets('its stack pops through the app', (tester) async {
       names.value = ['A', 'B'];
       await _pumpOwned(tester, names, removed, _phone);
-      await _settle(tester);
+      await tester.settleMotion();
       GlassTabStack.of(tester.element(find.text('B 0'))).pop();
-      await _settle(tester);
+      await tester.settleMotion();
       expect(removed, ['B']);
       expect(find.text('A 0'), findsOneWidget);
     });
@@ -1020,18 +1014,18 @@ void main() {
           'every build keeps its state as the width flips', (tester) async {
         names.value = ['A'];
         await _pumpOwned(tester, names, removed, _pad, keyed: keyed);
-        await _settle(tester);
+        await tester.settleMotion();
         await tester.tap(find.text('A 0'));
         await tester.pump();
         await _pumpOwned(tester, names, removed, _phone, keyed: keyed);
-        await _settle(tester);
+        await tester.settleMotion();
         expect(tester.takeException(), isNull);
         expect(find.text('A 1'), findsOneWidget);
         names.value = [...names.value];
-        await _settle(tester);
+        await tester.settleMotion();
         expect(find.text('A 1'), findsOneWidget);
         await _pumpOwned(tester, names, removed, _pad, keyed: keyed);
-        await _settle(tester);
+        await tester.settleMotion();
         expect(find.text('A 1'), findsOneWidget);
         expect(removed, isEmpty);
       });
@@ -1046,13 +1040,13 @@ void main() {
                     'it replaces'}', (tester) async {
         names.value = ['A', 'B'];
         await _pumpOwned(tester, names, removed, _phone, keyed: keyed);
-        await _settle(tester);
+        await tester.settleMotion();
         await tester.tap(find.text('B 0'));
         await tester.pump();
         await tester.tap(find.text('B 1'));
         await tester.pump();
         names.value = ['B'];
-        await _settle(tester);
+        await tester.settleMotion();
         expect(find.text(keyed ? 'B 2' : 'B 0'), findsOneWidget);
         expect(removed, isEmpty);
       });

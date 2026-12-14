@@ -11,12 +11,6 @@ import 'conformance/harness.dart' show globalRect;
 import 'presentations/support.dart' show focusedLabel;
 import 'support/bar_items.dart';
 
-Future<void> _settle(WidgetTester tester, [int frames = 90]) async {
-  for (var i = 0; i < frames; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Widget _app(
   Widget page, {
   TextDirection direction = TextDirection.ltr,
@@ -154,7 +148,7 @@ void main() {
       const Offset(11, 11),
     );
     expect((near - source).distance, lessThan(12));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('First'), findsOneWidget);
     final look = tester.getSemantics(find.bySemanticsLabel('Look').first);
     expect(look.getSemanticsData().flagsCollection.isExpanded, Tristate.isTrue);
@@ -188,7 +182,7 @@ void main() {
     final target = _rectOf(tester, 'Edit');
     expect(target.bottom - glyph.bottom, greaterThan(8));
     await tester.tapAt(Offset(glyph.center.dx, target.bottom - 1));
-    await _settle(tester, 30);
+    await tester.settleMotion();
     expect(_presses, ['Edit']);
   });
 
@@ -215,7 +209,7 @@ void main() {
     expect(find.byKey(const Key('Old')), findsOneWidget, reason: 'it fades');
     expect(find.bySemanticsLabel('Old'), findsNothing);
     await tester.tapAt(at);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_presses, isNot(contains('Old')));
   });
 
@@ -224,9 +218,9 @@ void main() {
     experimentalLeakTesting: LeakTesting.settings.withTrackedAll(),
     (tester) async {
       await _phone(tester, _app(_page()));
-      await _settle(tester, 10);
+      await tester.pumpMotionFrames(10);
       await tester.pumpWidget(const SizedBox());
-      await _settle(tester, 10);
+      await tester.pumpMotionFrames(10);
     },
   );
 }

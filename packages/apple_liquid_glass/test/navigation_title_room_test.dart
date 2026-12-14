@@ -70,9 +70,7 @@ void main() {
           ),
         ),
       );
-      for (var i = 0; i < 120; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.settleMotion();
       final capsules = [
         for (final surface in tester.widgetList<GlassSurface>(
           find.byType(GlassSurface),

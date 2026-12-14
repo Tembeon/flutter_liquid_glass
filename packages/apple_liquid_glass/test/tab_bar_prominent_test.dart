@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 class const _Bar(final List<int> picks) extends StatefulWidget {
   @override
   State<_Bar> createState() => _BarState();
@@ -138,12 +137,6 @@ double _critical(double response, double t) {
   return 1 - (1 + w * t) * math.exp(-w * t);
 }
 
-Future<void> _frames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 void main() {
   testWidgets('a prominent tab stands in a 62 point circle at the trailing '
       'side beside a 290 point bar; selected, its glyph takes the tint and '
@@ -175,14 +168,10 @@ void main() {
 
     await tester.tap(find.byType(RawGlassButton));
     await tester.pump();
-    for (var i = 0; i < 8; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(8);
     expect(picks, [2]);
     expect(_lens(tester), inExclusiveRange(0.2, 0.8));
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.settleMotion();
     expect(_lens(tester), 0);
     final glyph = find.descendant(
       of: find.byType(RawGlassButton),
@@ -194,9 +183,7 @@ void main() {
     );
 
     await tester.tap(find.text('Four').first);
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.settleMotion();
     expect(picks, [2, 3]);
     expect(_lens(tester), 1);
   });
@@ -319,9 +306,7 @@ void main() {
       reason: 'the circle is its own stop',
     );
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.settleMotion();
     expect(picks, [1, 2]);
 
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
@@ -330,9 +315,7 @@ void main() {
     await tester.pump();
     expect(on<RawGlassSelector>(), isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.settleMotion();
     expect(picks, [1, 2, 1], reason: 'the tab focused last, not the first');
   });
 
@@ -381,13 +364,13 @@ void main() {
     withSpring(const Spring.response(0.8), () => toggle.toggle(on: true));
     await tester.pump();
     expect(tester.state(find.byType(RawGlassSelector)), same(selector));
-    await _frames(tester, 6);
+    await tester.pumpMotionFrames(6);
     final shown = _critical(0.3, 0.096);
     final (x, opacity) = _glyph(tester, _circleGlyph());
     expect(opacity, closeTo(shown, 0.12));
     expect(x - 350, closeTo(31 * (1 - shown), 4));
     expect(_glyph(tester, _tabGlyph('Four')).$1, lessThan(four - 1));
-    await _frames(tester, 60);
+    await tester.settleMotion();
     final (restX, restOpacity) = _glyph(tester, _circleGlyph());
     expect(restX, moreOrLessEquals(350));
     expect(restOpacity, 1);
@@ -398,11 +381,11 @@ void main() {
 
     withSpring(const Spring.response(0.8), () => toggle.toggle(on: false));
     await tester.pump();
-    await _frames(tester, 6);
+    await tester.pumpMotionFrames(6);
     final (outX, outOpacity) = _glyph(tester, _circleGlyph());
     expect(outOpacity, closeTo(1 - shown, 0.12));
     expect(outX - 350, closeTo(31 * shown, 4));
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(find.byType(RawGlassButton), findsNothing);
     expect(tester.state(find.byType(RawGlassSelector)), same(selector));
     expect(
@@ -444,9 +427,9 @@ void main() {
     final selector = tester.state(find.byType(RawGlassSelector));
     for (final on in [true, false, true]) {
       withSpring(const Spring.response(0.8), () => toggle.toggle(on: on));
-      await _frames(tester, 6);
+      await tester.pumpMotionFrames(6);
       expect(tester.takeException(), isNull);
-      await _frames(tester, 60);
+      await tester.settleMotion();
       expect(tester.takeException(), isNull);
       expect(find.byType(RawGlassButton), on ? findsOneWidget : findsNothing);
       expect(tester.state(find.byType(RawGlassSelector)), same(selector));
@@ -472,19 +455,19 @@ void main() {
     withSpring(const Spring.response(0.8), () => toggle.toggle(on: true));
     await tester.pump();
     expect(_glyph(tester, _tabGlyph('One')).$1, moreOrLessEquals(one));
-    await _frames(tester, 60);
+    await tester.settleMotion();
     final moved = _glyph(tester, _tabGlyph('One')).$1;
     expect(moved, lessThan(one - 10));
 
     toggle.toggle(on: false);
     await tester.pump();
     expect(_glyph(tester, _tabGlyph('One')).$1, moreOrLessEquals(one));
-    await _frames(tester, 60);
+    await tester.settleMotion();
     expect(find.byType(RawGlassButton), findsNothing);
     toggle.toggle(on: true);
     await tester.pump();
     expect(_glyph(tester, _tabGlyph('One')).$1, moreOrLessEquals(moved));
-    await _frames(tester, 6);
+    await tester.pumpMotionFrames(6);
     expect(
       _glyph(tester, _circleGlyph()).$2,
       closeTo(_critical(0.3, 0.096), 0.12),
@@ -561,7 +544,7 @@ void main() {
     }
     await tester.pump(const Duration(milliseconds: 200));
     await scroll.up();
-    await _frames(tester, 120);
+    await tester.settleMotion();
 
     // Minimized: prominent circle shrinks to 48x48 at x=326 (21+360-7-48).
     final minimizedCircle = tester.getRect(find.byType(RawGlassButton));
@@ -588,11 +571,11 @@ void main() {
     final scrub = await tester.startGesture(
       Offset(52, minimizedCircle.center.dy),
     );
-    await _frames(tester, 4);
+    await tester.pumpMotionFrames(4);
     await scrub.moveTo(Offset(170, minimizedCircle.center.dy));
-    await _frames(tester, 10);
+    await tester.pumpMotionFrames(10);
     await scrub.up();
-    await _frames(tester, 120);
+    await tester.settleMotion();
 
     expect(controller.selectedTab, 'Two');
     expect(find.text('expanded'), findsOneWidget);
@@ -661,7 +644,7 @@ void main() {
     }
     await tester.pump(const Duration(milliseconds: 200));
     await scroll.up();
-    await _frames(tester, 120);
+    await tester.settleMotion();
 
     final minimizedCircle = tester.getRect(find.byType(RawGlassButton));
     expect(minimizedCircle.size.width, moreOrLessEquals(48, epsilon: 0.5));
@@ -670,11 +653,11 @@ void main() {
     final scrub = await tester.startGesture(
       Offset(52, minimizedCircle.center.dy),
     );
-    await _frames(tester, 4);
+    await tester.pumpMotionFrames(4);
     await scrub.moveTo(Offset(170, minimizedCircle.center.dy));
-    await _frames(tester, 10);
+    await tester.pumpMotionFrames(10);
     await scrub.up();
-    await _frames(tester, 120);
+    await tester.settleMotion();
 
     expect(controller.selectedTab, 'Two');
     expect(_lens(tester), 1);
@@ -757,7 +740,7 @@ void main() {
     }
     await tester.pump(const Duration(milliseconds: 200));
     await scroll.up();
-    await _frames(tester, 120);
+    await tester.settleMotion();
 
     expect(seenTrailing!.minimized.value, moreOrLessEquals(1, epsilon: 0.02));
     final shrunk = tester.getRect(find.byKey(const Key('custom-trailing')));

@@ -114,12 +114,6 @@ Future<void> _phone(WidgetTester tester) async {
   addTearDown(tester.view.reset);
 }
 
-Future<void> _frames(WidgetTester tester) async {
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 // What a tab's page keeps: a count, a scroll and the focus scope its tab
 // stands in, by the tab's name.
 class _Kept() {
@@ -214,7 +208,7 @@ void main() {
       await tester.pumpWidget(
         _app(_Dynamic(names: names, controller: controller, kept: kept)),
       );
-      await _frames(tester);
+      await tester.settleMotion();
     }
 
     // The tabs a, b and c, each built, c selected with a count of 1, a scroll
@@ -226,14 +220,14 @@ void main() {
       final kept = _Kept();
       await show(tester, controller, kept, ['a', 'b', 'c']);
       controller.selectedTab = 'b';
-      await _frames(tester);
+      await tester.settleMotion();
       controller.selectedTab = 'c';
-      await _frames(tester);
+      await tester.settleMotion();
       await tester.tap(find.text('c 0'));
       await tester.pump();
       kept.scrolls['c']!.jumpTo(100);
       controller.push('c', const GlassPage(child: Text('c page')));
-      await _frames(tester);
+      await tester.settleMotion();
       return (controller, kept);
     }
 
@@ -278,13 +272,13 @@ void main() {
       var heard = 0;
       controller.addListener(() => heard++);
       await show(tester, controller, kept, ['c', 'a', 'b']);
-      await _frames(tester);
+      await tester.settleMotion();
       expect(controller.layoutState.lists, {
         'a': const GlassSplitViewState(primaryWidth: 200),
         'c': const GlassSplitViewState(primaryWidth: 300),
       });
       await show(tester, controller, kept, ['c', 'b']);
-      await _frames(tester);
+      await tester.settleMotion();
       expect(heard, 0);
       expect(controller.selectedTab, 'c');
       expect(controller.layoutState.lists, {
@@ -318,13 +312,13 @@ void main() {
       var heard = 0;
       controller.addListener(() => heard++);
       await tester.tap(find.text('Tab a').first);
-      await _frames(tester);
+      await tester.settleMotion();
       expect(controller.selectedTab, 'a');
       expect(heard, 1);
       expect(controller.pagesOf('a'), hasLength(1));
       expect(find.text('a page'), findsOneWidget);
       await tester.tap(find.text('Tab a').first);
-      await _frames(tester);
+      await tester.settleMotion();
       expect(controller.pagesOf('a'), isEmpty, reason: 'a reselect pops');
     });
   });
@@ -353,20 +347,19 @@ void main() {
         color: const Color(0xFF000000),
         pageRouteBuilder: <T>(settings, builder) =>
             GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) =>
-            GlassTestScope(child: child!),
+        builder: (context, child) => GlassTestScope(child: child!),
         home: const _Bare(),
       ),
     );
-    await _frames(tester);
+    await tester.settleMotion();
     expect(find.text('Edit'), findsOneWidget);
     expect(find.text('Share'), findsOneWidget);
     await tester.tap(find.text('Bare'));
-    await _frames(tester);
+    await tester.settleMotion();
     expect(find.text('Edit'), findsNothing);
     expect(find.text('Share'), findsNothing);
     await tester.tap(find.text('Barred'));
-    await _frames(tester);
+    await tester.settleMotion();
     expect(find.text('Edit'), findsOneWidget);
     expect(find.text('Share'), findsOneWidget);
   });
@@ -422,8 +415,7 @@ void main() {
         color: const Color(0xFF000000),
         pageRouteBuilder: <T>(settings, builder) =>
             GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) =>
-            GlassTestScope(child: child!),
+        builder: (context, child) => GlassTestScope(child: child!),
         home: StatefulBuilder(
           builder: (context, setState) {
             rebuild = setState;
@@ -459,7 +451,7 @@ void main() {
         ),
       ),
     );
-    await _frames(tester);
+    await tester.settleMotion();
     final bar = find.text('One');
     expect(bar.hitTestable(), findsNothing, reason: 'the bar faded away');
     await tester.tap(find.text('Share'));
@@ -467,21 +459,21 @@ void main() {
     expect(shared, 1);
 
     tabs.push('one', const GlassPage(child: SizedBox.expand()));
-    await _frames(tester);
+    await tester.settleMotion();
     expect(bar.hitTestable(), findsOneWidget, reason: 'the page above shows');
     tabs.pop('one');
-    await _frames(tester);
+    await tester.settleMotion();
     expect(bar.hitTestable(), findsNothing);
 
     tabs.selectedTab = 'two';
-    await _frames(tester);
+    await tester.settleMotion();
     expect(bar.hitTestable(), findsOneWidget, reason: 'another tab shows');
     tabs.selectedTab = 'one';
-    await _frames(tester);
+    await tester.settleMotion();
     expect(bar.hitTestable(), findsNothing);
 
     rebuild(() => hides = false);
-    await _frames(tester);
+    await tester.settleMotion();
     expect(bar.hitTestable(), findsOneWidget);
   });
 
@@ -497,8 +489,7 @@ void main() {
         color: const Color(0xFF000000),
         pageRouteBuilder: <T>(settings, builder) =>
             GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) =>
-            GlassTestScope(child: child!),
+        builder: (context, child) => GlassTestScope(child: child!),
         home: StatefulBuilder(
           builder: (context, setState) {
             rebuild = setState;
@@ -530,7 +521,7 @@ void main() {
         ),
       ),
     );
-    await _frames(tester);
+    await tester.settleMotion();
     final bar = find.text('One');
     final rest = tester.getRect(bar);
     expect(padding, 21 + 62);
@@ -545,7 +536,7 @@ void main() {
     expect(padding, lessThan(2));
 
     rebuild(() => hides = false);
-    await _frames(tester);
+    await tester.settleMotion();
     expect(padding, 83);
     expect(bar.hitTestable(), findsOneWidget);
   });
@@ -569,8 +560,7 @@ void main() {
             color: const Color(0xFF000000),
             pageRouteBuilder: <T>(settings, builder) =>
                 GlassPageRoute<T>(builder: builder, settings: settings),
-            builder: (context, child) =>
-                GlassTestScope(child: child!),
+            builder: (context, child) => GlassTestScope(child: child!),
             home: Builder(
               builder: (context) => GlassPageScaffold(
                 navigationBar: const GlassNavigationBar(title: Text('Outer')),
@@ -605,22 +595,22 @@ void main() {
             ),
           ),
         );
-        await _frames(tester);
+        await tester.settleMotion();
         final back = find.semantics.byPredicate(
           (node) => node.flagsCollection.isButton && node.label == 'Outer',
         );
         Set<int> backs() => {for (final node in back.evaluate()) node.id};
         expect(backs(), isEmpty);
         await tester.tap(find.text('open'));
-        await _frames(tester);
+        await tester.settleMotion();
         expect(find.text('Inner One'), findsOneWidget);
         expect(backs(), hasLength(1));
         await tester.tap(find.text('Two'));
-        await _frames(tester);
+        await tester.settleMotion();
         expect(find.text('Inner Two'), findsOneWidget);
         expect(backs(), hasLength(1));
         tester.semantics.tap(back.first);
-        await _frames(tester);
+        await tester.settleMotion();
         expect(find.text('Inner Two'), findsNothing);
         expect(find.text('open'), findsOneWidget);
         semantics.dispose();
@@ -909,7 +899,7 @@ void main() {
         ),
       ),
     );
-    await _frames(tester);
+    await tester.settleMotion();
     expect(states.value, isEmpty);
     FocusManager.instance.highlightStrategy =
         FocusHighlightStrategy.alwaysTraditional;

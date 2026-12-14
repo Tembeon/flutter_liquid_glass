@@ -49,12 +49,6 @@ Widget _app(GlassSearchController search) => MediaQuery(
   ),
 );
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 void main() {
   testWidgets("a tab scaffold's pages read its search, which rebuilds them "
       'as it opens and its query changes, and close it', (tester) async {
@@ -63,13 +57,13 @@ void main() {
     await tester.pumpWidget(_app(search));
     expect(find.text('has search'), findsOneWidget);
     search.openView();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('searching '), findsOneWidget);
     search.text = 'fern';
     await tester.pump();
     expect(find.text('searching fern'), findsOneWidget);
     GlassSearchController.of(tester.element(find.byType(_Results))).closeView();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(search.isOpen, isFalse);
     expect(find.text('has search'), findsOneWidget);
   });
