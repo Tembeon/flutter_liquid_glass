@@ -130,9 +130,7 @@ void main() {
 
     testWidgets('reads the backdrop under all glass on the first frame of its '
         'type', (tester) async {
-      tester.view.physicalSize = const Size(400, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(400, 800));
       LiquidGlassFrameReport? first;
       void note(LiquidGlassFrameReport report) => first ??= report;
       LiquidGlassFrameReports.addListener(note);

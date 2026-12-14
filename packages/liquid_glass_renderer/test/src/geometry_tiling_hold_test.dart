@@ -57,10 +57,7 @@ void main() {
   testWidgets(
     'shapes that drift keep their tiling until one leaves its slack',
     (tester) async {
-      tester.view
-        ..physicalSize = const Size(1200, 900)
-        ..devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(1200, 900), pixelRatio: 3);
 
       // A tenth of a logical pixel a frame: 0.3 device pixels.
       Offset at(int frame) => Offset(frame * 0.1, frame * 0.05);
@@ -131,10 +128,7 @@ void main() {
   testWidgets(
     'shapes encoded again where they are take no slack',
     (tester) async {
-      tester.view
-        ..physicalSize = const Size(1200, 900)
-        ..devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(1200, 900), pixelRatio: 3);
       await tester.pumpWidget(_scene(Offset.zero));
       final layer = glassLayerOf(tester);
       final bounds = layer.debugBufferBounds;
@@ -156,10 +150,7 @@ void main() {
   testWidgets(
     'a shape that moves fast is tiled without slack',
     (tester) async {
-      tester.view
-        ..physicalSize = const Size(1200, 900)
-        ..devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(1200, 900), pixelRatio: 3);
       for (var frame = 0; frame <= 6; frame++) {
         await tester.pumpWidget(_scene(Offset(frame * 2.0, 0)));
         expect(

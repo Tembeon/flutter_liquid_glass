@@ -84,10 +84,7 @@ void main() {
   testWidgets(
     'merged appearances blend across the bridge without a seam',
     (tester) async {
-      tester.view
-        ..devicePixelRatio = _dpr
-        ..physicalSize = const Size.square(_sceneSize * _dpr);
-      addTearDown(tester.view.reset);
+      useView(tester, const Size.square(_sceneSize * _dpr), pixelRatio: _dpr);
       final key = GlobalKey();
       await tester.pumpWidget(
         Directionality(

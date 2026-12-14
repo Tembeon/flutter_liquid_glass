@@ -108,9 +108,7 @@ void main() {
 
   testWidgets('a filter draws the draw it was made with, whatever the shader '
       'is given after', (tester) async {
-    tester.view.physicalSize = _view;
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useView(tester, _view);
     await tester.pumpWidget(_scene());
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 500)),

@@ -155,9 +155,7 @@ Future<Float64List> _drawn(
   LiquidGlassSettings? glassSettings,
   Rect glassRect = _glass,
 }) async {
-  tester.view.physicalSize = Size(_size * dpr, _size * dpr);
-  tester.view.devicePixelRatio = dpr;
-  addTearDown(tester.view.reset);
+  useView(tester, Size(_size * dpr, _size * dpr), pixelRatio: dpr);
   debugLiquidGlassReadsCopies = copies;
   await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(

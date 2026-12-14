@@ -103,9 +103,7 @@ Future<List<int> Function(int x, int y)> _pixels(
   double aberration = 0,
   double aberrationDepth = 0,
 }) async {
-  tester.view.physicalSize = const Size(200, 140);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
+  useView(tester, const Size(200, 140));
   final bent = _Bent(
     key: ValueKey((bends, marks, color, aberration, aberrationDepth)),
     bends: bends,
@@ -306,9 +304,7 @@ Future<(Uint8List, int)> _sharp(
   required bool bent,
   required bool parted,
 }) async {
-  tester.view.physicalSize = const Size(1200, 420);
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
+  useView(tester, const Size(1200, 420), pixelRatio: 3);
   await tester.pumpWidget(
     RepaintBoundary(
       key: _key,

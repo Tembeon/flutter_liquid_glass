@@ -52,9 +52,7 @@ void main() {
   testWidgets(
     'a shape under a follower moves its geometry in the frame its leader moves',
     (tester) async {
-      tester.view.physicalSize = const Size(400, 400);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(400, 400));
       final link = LayerLink();
       final left = ValueNotifier<double>(40);
       addTearDown(left.dispose);

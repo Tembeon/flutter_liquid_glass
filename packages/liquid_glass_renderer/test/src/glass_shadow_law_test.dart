@@ -59,10 +59,7 @@ Future<Uint8List> _layerShadows(
   required double visibility,
   LiquidGlassField? field,
 }) async {
-  tester.view
-    ..physicalSize = _view
-    ..devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
+  useView(tester, _view);
   await tester.pumpWidget(
     Directionality(
       textDirection: TextDirection.ltr,

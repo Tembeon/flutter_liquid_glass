@@ -207,10 +207,7 @@ void main() {
     debugUninstallGlassComposer();
     debugLiquidGlassReadsCopies = true;
     addTearDown(installLiquidGlassComposer);
-    tester.view
-      ..physicalSize = const Size(260, 200)
-      ..devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useView(tester, const Size(260, 200));
     LiquidGlassBackdropFilterLayer band() =>
         tester.layers.whereType<LiquidGlassBackdropFilterLayer>().single;
 

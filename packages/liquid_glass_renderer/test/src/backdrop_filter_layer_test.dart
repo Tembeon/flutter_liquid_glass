@@ -111,9 +111,7 @@ void main() {
     'the band over a copy drawn in the very frame what lies under '
     'it changed draws what reading the backdrop draws',
     (tester) async {
-      tester.view.physicalSize = const Size(260, 200);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(260, 200));
 
       // flutter_tester renders only a process's first backdrop filter
       // reliably, so the reference reads the backdrop first.
@@ -155,9 +153,7 @@ void main() {
     'still',
     (tester) async {
       debugLiquidGlassReadsCopies = true;
-      tester.view.physicalSize = const Size(260, 200);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(260, 200));
       final watch = PlanWatch();
       await tester.pumpWidget(_scene());
       final changes = watch.changes(_band(tester));
@@ -176,9 +172,7 @@ void main() {
     'draw',
     (tester) async {
       debugLiquidGlassReadsCopies = true;
-      tester.view.physicalSize = const Size(260, 200);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(260, 200));
       await tester.pumpWidget(_scene(texture: true));
       expect(_band(tester).serves, isFalse);
     },
@@ -190,9 +184,7 @@ void main() {
     'copies of the glass in the frame',
     (tester) async {
       debugLiquidGlassReadsCopies = true;
-      tester.view.physicalSize = const Size(260, 200);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(260, 200));
       RenderLiquidGlassLayer glass() => glassLayerOf(tester);
 
       await tester.pumpWidget(_scene(glass: true, glassTop: 140, shift: 0.3));
@@ -213,9 +205,7 @@ void main() {
     ) async {
       copyIntoImages();
       debugLiquidGlassReadsCopies = true;
-      tester.view.physicalSize = const Size(260, 200);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(260, 200));
       RenderLiquidGlassLayer glass() => glassLayerOf(tester);
 
       await tester.pumpWidget(_scene(glass: true, glassTop: 30, shift: 0.3));
@@ -239,9 +229,7 @@ void main() {
     'its',
     (tester) async {
       debugLiquidGlassReadsCopies = true;
-      tester.view.physicalSize = const Size(260, 200);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(260, 200));
       RenderLiquidGlassLayer glass() => glassLayerOf(tester);
 
       await tester.pumpWidget(_scene(glass: true));
@@ -266,9 +254,7 @@ void main() {
     'after a clip that cut nothing, and follows that clip as the band moves '
     'under it',
     (tester) async {
-      tester.view.physicalSize = const Size(260, 200);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(260, 200));
       addTearDown(installLiquidGlassComposer);
       const page = Color(0xFF1E3A8A);
       const under = Color(0xFF10B981);

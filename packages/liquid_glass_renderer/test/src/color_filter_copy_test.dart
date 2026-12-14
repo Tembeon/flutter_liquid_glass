@@ -160,10 +160,7 @@ void main() {
     required _Lay lay,
     required double step,
   }) async {
-    tester.view
-      ..physicalSize = _view * 3
-      ..devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    useView(tester, _view * 3, pixelRatio: 3);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(_list(controller, filters: true, lay: lay));
@@ -230,10 +227,7 @@ void main() {
         'drawn from ${fromImage ? 'images' : 'a copy in the frame'} as '
         'the matrix over what lies under them, each pixel once',
         (tester) async {
-          tester.view
-            ..physicalSize = _view * dpr
-            ..devicePixelRatio = dpr;
-          addTearDown(tester.view.reset);
+          useView(tester, _view * dpr, pixelRatio: dpr);
           binding
             ..captureWidth = (_view.width * dpr).round()
             ..captureHeight = (_view.height * dpr).round();

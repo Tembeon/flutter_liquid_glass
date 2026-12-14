@@ -22,10 +22,7 @@ void main() {
         'expanding pill preserves submitted button '
         'fake=$fake materials=$materials',
         (tester) async {
-          tester.view
-            ..physicalSize = const Size(400, 320)
-            ..devicePixelRatio = 1;
-          addTearDown(tester.view.reset);
+          useView(tester, const Size(400, 320));
           var height = 60.0;
           late StateSetter update;
           await tester.pumpWidget(

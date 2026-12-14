@@ -93,9 +93,7 @@ void main() {
     testWidgets('makes no filter, picture or image and replays nothing', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(400, 800) * 2.625;
-      tester.view.devicePixelRatio = 2.625;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(400, 800) * 2.625, pixelRatio: 2.625);
       final controller = ScrollController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(scrollUnderChrome(controller));
@@ -125,9 +123,7 @@ void main() {
       WidgetTester tester,
       ScrollController controller,
     ) async {
-      tester.view.physicalSize = const Size(400, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(400, 800));
       await tester.pumpWidget(scrollUnderChrome(controller));
       for (var i = 0; i < 90; i++) {
         tester.binding.scheduleFrame();
@@ -138,9 +134,7 @@ void main() {
     }
 
     testWidgets('until a read is due its image', (tester) async {
-      tester.view.physicalSize = const Size(400, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(400, 800));
       // An image dear enough that a read waits some frames for it: at its
       // measured price a button with a haze, three passes a frame, is due
       // one in the frame after the first that is listened to, which plans.
@@ -191,9 +185,7 @@ void main() {
     // a frame the plan stands on: where its glass did not paint, nothing of
     // it is replayed again.
     testWidgets('and replays no read that held still', (tester) async {
-      tester.view.physicalSize = const Size(400, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(400, 800));
       final top = ValueNotifier<double>(10);
       final bottom = ValueNotifier<double>(10);
       addTearDown(top.dispose);
@@ -235,9 +227,7 @@ void main() {
     testWidgets('makes no more filters than reads that changed', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(400, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(400, 800));
       final controller = ScrollController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(scrollUnderChrome(controller));
@@ -260,9 +250,7 @@ void main() {
     testWidgets('replays in proportion to what it shows, not to the list', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(400, 800);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(400, 800));
 
       Future<int> replayed(int rows) async {
         final controller = ScrollController();
@@ -287,9 +275,7 @@ void main() {
   testWidgets('a part of the page two reads keep goes into a scene once', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(400, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useView(tester, const Size(400, 800));
     final top = ValueNotifier<double>(0);
     final bottom = ValueNotifier<double>(0);
     addTearDown(top.dispose);
@@ -314,9 +300,7 @@ void main() {
   testWidgets('a texture under glass stays in a scene read', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(400, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useView(tester, const Size(400, 800));
     await tester.pumpWidget(
       Directionality(
         textDirection: TextDirection.ltr,

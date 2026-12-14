@@ -48,10 +48,7 @@ void runAppearanceOutputSplitTests(TestWidgetsFlutterBinding binding) {
           // draws a level apart from the read of the scene (NEAR): every frame
           // compared here reads the scene.
           debugGlassPolicy = const PlanPolicy(imagePasses: 10000000);
-          tester.view
-            ..physicalSize = const Size(240, 180)
-            ..devicePixelRatio = 1;
-          addTearDown(tester.view.reset);
+          useView(tester, const Size(240, 180));
           var appearances = const [
             GlassAppearance(
               colorModel: GlassColorModel.direct(

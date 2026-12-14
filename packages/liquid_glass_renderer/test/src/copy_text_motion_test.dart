@@ -83,9 +83,7 @@ void main() {
   for (final frost in [2.0, 4.5]) {
     testWidgets('text under glass frosted by $frost moves with every pixel '
         'of the screen', (tester) async {
-      tester.view.physicalSize = const Size(260, 360) * 3;
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(260, 360) * 3, pixelRatio: 3);
       final steps = <double>[];
       List<int>? last;
       for (var i = 0; i <= 12; i++) {

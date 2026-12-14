@@ -34,7 +34,7 @@ void main() {
   ) async {
     debugUninstallGlassComposer();
     addTearDown(installLiquidGlassComposer);
-    _useView(tester);
+    useView(tester, _view);
     await tester.pumpWidget(_scene());
     final layer = _layer(tester);
     expect(layer.standIn, isNull);
@@ -48,7 +48,7 @@ void main() {
       debugUninstallGlassComposer();
       debugLiquidGlassReadsCopies = true;
       addTearDown(installLiquidGlassComposer);
-      _useView(tester);
+      useView(tester, _view);
       await tester.pumpWidget(_scene());
       expect(_layer(tester).serves, isFalse);
 
@@ -65,7 +65,7 @@ void main() {
     'scaled under a filter no matrix follows, it asks for where it lies on '
     'the screen',
     (tester) async {
-      _useView(tester);
+      useView(tester, _view);
       await tester.pumpWidget(
         Directionality(
           textDirection: TextDirection.ltr,
@@ -95,7 +95,7 @@ void main() {
   testWidgets('disabled, it paints its child with no filter layer', (
     tester,
   ) async {
-    _useView(tester);
+    useView(tester, _view);
     Widget scene({required bool enabled}) => Directionality(
       textDirection: TextDirection.ltr,
       child: Center(
@@ -123,7 +123,7 @@ void main() {
   testWidgets('a new effect reaches its layer without a layout', (
     tester,
   ) async {
-    _useView(tester);
+    useView(tester, _view);
     await tester.pumpWidget(_scene(sigma: 8));
     final layer = _layer(tester);
     await tester.pumpWidget(_scene(sigma: 12));
@@ -138,7 +138,7 @@ void main() {
     'scrolled without a layout, it keeps its layer and is drawn from a copy',
     (tester) async {
       debugLiquidGlassReadsCopies = true;
-      _useView(tester);
+      useView(tester, _view);
       final controller = ScrollController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(
@@ -196,10 +196,7 @@ void main() {
       (tester) async {
         debugLiquidGlassReadsCopies = true;
         debugGlassPolicy = policy;
-        tester.view
-          ..physicalSize = const Size(1050, 1050)
-          ..devicePixelRatio = 2.625;
-        addTearDown(tester.view.reset);
+        useView(tester, const Size(1050, 1050), pixelRatio: 2.625);
         final controller = ScrollController();
         addTearDown(controller.dispose);
         await tester.pumpWidget(
@@ -253,7 +250,7 @@ void main() {
     'holds still',
     (tester) async {
       debugLiquidGlassReadsCopies = true;
-      _useView(tester);
+      useView(tester, _view);
       await _expectNoNewFilters(
         tester,
         _filter(3),
@@ -332,7 +329,7 @@ void main() {
       (tester) async {
         debugUninstallGlassComposer();
         addTearDown(installLiquidGlassComposer);
-        _useView(tester);
+        useView(tester, _view);
         final controller = ScrollController();
         addTearDown(controller.dispose);
         await tester.pumpWidget(scrolled(controller));
@@ -351,7 +348,7 @@ void main() {
       'scrolled, is drawn from a copy in the frame',
       (tester) async {
         debugLiquidGlassReadsCopies = true;
-        _useView(tester);
+        useView(tester, _view);
         final controller = ScrollController();
         addTearDown(controller.dispose);
         await tester.pumpWidget(scrolled(controller));
@@ -372,10 +369,7 @@ void main() {
       "screen's pixels",
       (tester) async {
         debugLiquidGlassReadsCopies = true;
-        tester.view
-          ..physicalSize = _view * 3
-          ..devicePixelRatio = 3;
-        addTearDown(tester.view.reset);
+        useView(tester, _view * 3, pixelRatio: 3);
         final controller = ScrollController();
         addTearDown(controller.dispose);
         await tester.pumpWidget(scrolled(controller));
@@ -393,7 +387,7 @@ void main() {
       'animated, takes its new floats every frame and stays in the frame',
       (tester) async {
         debugLiquidGlassReadsCopies = true;
-        _useView(tester);
+        useView(tester, _view);
         Widget animated(double frost) => Directionality(
           textDirection: TextDirection.ltr,
           child: Stack(
@@ -434,7 +428,7 @@ void main() {
       'the frame reads its backdrop',
       (tester) async {
         debugLiquidGlassReadsCopies = true;
-        _useView(tester);
+        useView(tester, _view);
         await tester.pumpWidget(
           Directionality(
             textDirection: TextDirection.ltr,
@@ -498,7 +492,7 @@ void main() {
       'under two glass, keeps its filters while it holds still',
       (tester) async {
         debugLiquidGlassReadsCopies = true;
-        _useView(tester);
+        useView(tester, _view);
         await _expectNoNewFilters(
           tester,
           LiquidGlassBackdropFilter(
@@ -519,7 +513,7 @@ void main() {
       'at rest, is drawn from an image of its own',
       (tester) async {
         debugLiquidGlassReadsCopies = true;
-        _useView(tester);
+        useView(tester, _view);
         final controller = ScrollController();
         addTearDown(controller.dispose);
         await tester.pumpWidget(scrolled(controller));
@@ -583,7 +577,7 @@ void runBackdropFilterWidgetTests(TestWidgetsFlutterBinding testBinding) {
     'both keep to the rounded clip above it',
     (tester) async {
       await tester.runAsync(precacheLiquidGlass);
-      _useView(tester);
+      useView(tester, _view);
       final copied = await capture(tester, copies: true);
       if (!onDevice) return;
       final read = await capture(tester, copies: false);
@@ -734,13 +728,6 @@ Future<void> _expectNoNewFilters(
     await tester.pumpWidget(frame(64.0 + i));
   }
   expect(GlassWork.filters, 0);
-}
-
-void _useView(WidgetTester tester) {
-  tester.view
-    ..physicalSize = _view
-    ..devicePixelRatio = 1;
-  addTearDown(tester.view.reset);
 }
 
 Color _stripe(int row) =>

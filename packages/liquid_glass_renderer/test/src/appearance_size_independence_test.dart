@@ -75,10 +75,7 @@ void main() {
       'a dark ${fake ? 'fake' : 'real'} pill looks the same whatever shares '
       'its layer',
       (tester) async {
-        tester.view
-          ..devicePixelRatio = _dpr
-          ..physicalSize = _scene * _dpr;
-        addTearDown(tester.view.reset);
+        useView(tester, _scene * _dpr, pixelRatio: _dpr);
         final key = GlobalKey();
         await tester.pumpWidget(
           Directionality(
@@ -153,10 +150,7 @@ void main() {
   testWidgets('a FakeGlass shape keeps its blur when it starts to fade', (
     tester,
   ) async {
-    tester.view
-      ..devicePixelRatio = _dpr
-      ..physicalSize = _scene * _dpr;
-    addTearDown(tester.view.reset);
+    useView(tester, _scene * _dpr, pixelRatio: _dpr);
     await tester.pumpWidget(
       const Directionality(
         textDirection: TextDirection.ltr,

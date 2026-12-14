@@ -89,10 +89,7 @@ void runGeometrySubmitBatchingTests() {
       '(copies=$copies)',
       (tester) async {
         debugLiquidGlassReadsCopies = copies;
-        tester.view
-          ..physicalSize = const Size(900, 900)
-          ..devicePixelRatio = 3;
-        addTearDown(tester.view.reset);
+        useView(tester, const Size(900, 900), pixelRatio: 3);
 
         await tester.pumpWidget(_scene(0));
         final postFrameFlushes =

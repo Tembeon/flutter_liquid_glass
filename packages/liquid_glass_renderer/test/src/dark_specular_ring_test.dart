@@ -150,10 +150,7 @@ void main() {
     testWidgets('the dark specular darkens what lies under it as iOS does: '
         'three times as much over black as over white '
         '(${resting ? 'resting glass' : 'a lifted lens'})', (tester) async {
-      tester.view
-        ..physicalSize = _view * _dpr
-        ..devicePixelRatio = _dpr;
-      addTearDown(tester.view.reset);
+      useView(tester, _view * _dpr, pixelRatio: _dpr);
       Future<int> ring(int value) async =>
           _endRing(await _drawn(tester, _grey(value), resting: resting));
       final light = _darkening(242, await ring(242));
@@ -171,10 +168,7 @@ void main() {
 
   testWidgets('over a colour the dark specular darkens by its brightest '
       'channel', (tester) async {
-    tester.view
-      ..physicalSize = _view * _dpr
-      ..devicePixelRatio = _dpr;
-    addTearDown(tester.view.reset);
+    useView(tester, _view * _dpr, pixelRatio: _dpr);
     final blue = await _drawn(
       tester,
       const ColoredBox(color: Color(0xFF0000FF)),
@@ -194,10 +188,7 @@ void main() {
       'over a step the ring darkens each side by what lies there, '
       'reading $path',
       (tester) async {
-        tester.view
-          ..physicalSize = _view * _dpr
-          ..devicePixelRatio = _dpr;
-        addTearDown(tester.view.reset);
+        useView(tester, _view * _dpr, pixelRatio: _dpr);
         final sharp = await _drawn(tester, _step(), copies: copies);
         final dark = await _drawn(tester, _grey(28), copies: copies);
         final light = await _drawn(tester, _grey(242), copies: copies);
@@ -254,10 +245,7 @@ void main() {
   for (final brightness in Brightness.values) {
     testWidgets('fake glass darkens its ring as over a white page '
         '(${brightness.name})', (tester) async {
-      tester.view
-        ..physicalSize = _view * _dpr
-        ..devicePixelRatio = _dpr;
-      addTearDown(tester.view.reset);
+      useView(tester, _view * _dpr, pixelRatio: _dpr);
       final real = _endRing(
         await _drawn(tester, _grey(242), brightness: brightness),
       );
@@ -269,10 +257,7 @@ void main() {
   }
 
   testWidgets('over nothing the dark specular draws no ring', (tester) async {
-    tester.view
-      ..physicalSize = _view * _dpr
-      ..devicePixelRatio = _dpr;
-    addTearDown(tester.view.reset);
+    useView(tester, _view * _dpr, pixelRatio: _dpr);
     final pixels = await _drawn(tester, const SizedBox.expand());
     final width = (_view.width * _dpr).round();
     final y = (_glass.center.dy * _dpr).round();

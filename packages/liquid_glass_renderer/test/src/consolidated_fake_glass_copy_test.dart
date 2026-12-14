@@ -58,9 +58,7 @@ void main() {
     'grouped fake glass over a copy draws what reading the '
     'backdrop draws',
     (tester) async {
-      tester.view.physicalSize = const Size(260, 200);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(260, 200));
       await tester.runAsync(precacheLiquidGlass);
 
       // flutter_tester renders only a process's first backdrop filter
@@ -110,9 +108,7 @@ void main() {
     'the backdrop draws',
     (tester) async {
       const dpr = 2.625;
-      tester.view.physicalSize = const Size(260 * dpr, 200 * dpr);
-      tester.view.devicePixelRatio = dpr;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(260 * dpr, 200 * dpr), pixelRatio: dpr);
       await tester.runAsync(precacheLiquidGlass);
 
       debugLiquidGlassReadsCopies = false;

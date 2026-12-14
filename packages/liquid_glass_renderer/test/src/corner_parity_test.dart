@@ -161,10 +161,7 @@ void main() {
     testWidgets('a field of a rounded box whose gradient turns by '
         'opticalCornerScale lights its corner as the shape does '
         '(${fake ? 'fake' : 'real'} glass)', (tester) async {
-      tester.view
-        ..physicalSize = _view * _pixelRatio
-        ..devicePixelRatio = _pixelRatio;
-      addTearDown(tester.view.reset);
+      useView(tester, _view * _pixelRatio, pixelRatio: _pixelRatio);
       final shape = await _corner(tester, fake: fake);
       final turned = await _corner(
         tester,

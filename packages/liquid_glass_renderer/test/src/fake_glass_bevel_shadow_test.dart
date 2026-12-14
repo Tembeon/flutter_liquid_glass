@@ -28,10 +28,7 @@ Future<({double top, double bottom, double side, double middle})> _innerShadow(
   bool fake = true,
   Size size = _size,
 }) async {
-  tester.view
-    ..devicePixelRatio = 1
-    ..physicalSize = const Size(240, 120);
-  addTearDown(tester.view.reset);
+  useView(tester, const Size(240, 120));
   final key = GlobalKey();
   await tester.pumpWidget(
     Directionality(

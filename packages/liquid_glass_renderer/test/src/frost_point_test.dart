@@ -56,9 +56,7 @@ void main() {
     testWidgets('a point under glass frosted by $frost stays one point', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(260, 200);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(260, 200));
       debugLiquidGlassReadsCopies = true;
       copyIntoImages();
       await tester.pumpWidget(_scene(frost));

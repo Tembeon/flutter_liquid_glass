@@ -255,9 +255,7 @@ void main() {
     });
 
     void sized(WidgetTester tester) {
-      tester.view.physicalSize = const Size(300, 240);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(300, 240));
     }
 
     for (final inFrame in [true, false]) {

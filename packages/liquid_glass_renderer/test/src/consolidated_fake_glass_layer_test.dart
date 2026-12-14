@@ -936,10 +936,7 @@ void main() {
         ),
       );
 
-      tester.view
-        ..physicalSize = const Size(800, 600)
-        ..devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, const Size(800, 600));
       binding
         ..captureWidth = 800
         ..captureHeight = 600;

@@ -147,10 +147,7 @@ void main() {
   ]) {
     testWidgets('a layer of $name draws with its variant what the general '
         'shader draws', (tester) async {
-      tester.view
-        ..physicalSize = _view
-        ..devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
+      useView(tester, _view);
       addTearDown(() => debugGlassShaderVariants = true);
 
       debugGlassShaderVariants = false;

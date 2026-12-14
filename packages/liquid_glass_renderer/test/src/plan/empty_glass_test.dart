@@ -70,9 +70,7 @@ void main() {
   testWidgets('a layer or group with no glass in it plans no read', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(400, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    useView(tester, const Size(400, 800));
     final alone = await _report(tester, _page(empties: false));
     expect(alone.reads, isNotEmpty);
     await tester.pumpWidget(const SizedBox());
