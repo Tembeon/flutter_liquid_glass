@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// A window as wide as an iPad's under the phone's safe area.
 const _wide = GlassTestWindow(
   '1180 x 820 under the phone safe area',
   size: Size(1180, 820),

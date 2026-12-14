@@ -42,8 +42,6 @@ List<GlassMenuEntry> _entries(List<String> log, {int count = 2}) => [
     GlassMenuItem(title: title, onPressed: () => log.add(title)),
 ];
 
-// A GlassButton labelled More whose menu holds the first [count] titles,
-// each logging itself to [log].
 Widget _button(
   List<String> log, {
   int count = 3,
