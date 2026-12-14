@@ -15,11 +15,7 @@ void main() {
       onPressed: () {},
     );
     await tester.pumpWidget(
-      WidgetsApp(
-        color: const Color(0xFF000000),
-        pageRouteBuilder: <T>(settings, builder) =>
-            GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) => GlassTestScope(child: child!),
+      GlassTestApp(
         home: Center(
           child: GlassMenuAnchor(
             menuChildren: [
@@ -74,11 +70,7 @@ void main() {
       onPressed: () {},
     );
     await tester.pumpWidget(
-      WidgetsApp(
-        color: const Color(0xFF000000),
-        pageRouteBuilder: <T>(settings, builder) =>
-            GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) => GlassTestScope(child: child!),
+      GlassTestApp(
         home: Center(
           child: GlassMenuAnchor(
             menuChildren: [

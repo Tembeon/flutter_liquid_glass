@@ -9,11 +9,7 @@ const _held = Key('held');
 const _page = Key('page');
 
 Widget _app({required ValueChanged<MotionSource> onPreviewPressed}) =>
-    WidgetsApp(
-      color: const Color(0xFF000000),
-      pageRouteBuilder: <T>(settings, builder) =>
-          GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, child) => GlassTestScope(child: child!),
+    GlassTestApp(
       home: ColoredBox(
         color: const Color(0xFFF2F2F7),
         child: Align(
@@ -111,11 +107,7 @@ void main() {
       GlassTestWindows.iPhone.apply(tester);
       final source = MotionSource();
       await tester.pumpWidget(
-        WidgetsApp(
-          color: const Color(0xFF000000),
-          pageRouteBuilder: <T>(settings, builder) =>
-              GlassPageRoute<T>(builder: builder, settings: settings),
-          builder: (context, child) => GlassTestScope(child: child!),
+        GlassTestApp(
           home: Align(
             alignment: const Alignment(0, -0.5),
             child: GlassZoomSource(

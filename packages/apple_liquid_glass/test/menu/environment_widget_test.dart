@@ -254,11 +254,7 @@ void main() {
     GlassTestWindows.iPhone.apply(tester);
     final controller = GlassMenuController();
     await tester.pumpWidget(
-      WidgetsApp(
-        color: const Color(0xFF000000),
-        pageRouteBuilder: <T>(settings, builder) =>
-            GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) => GlassTestScope(child: child!),
+      GlassTestApp(
         home: Align(
           alignment: const Alignment(0.5, -0.5),
           child: GlassMenuAnchor(

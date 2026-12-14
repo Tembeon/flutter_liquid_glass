@@ -13,11 +13,7 @@ void main() {
     final scroll = ScrollController(initialScrollOffset: 100);
     addTearDown(scroll.dispose);
     await tester.pumpWidget(
-      WidgetsApp(
-        color: const Color(0xFF000000),
-        pageRouteBuilder: <T>(settings, builder) =>
-            GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) => GlassTestScope(child: child!),
+      GlassTestApp(
         home: ListView(
           controller: scroll,
           children: [
@@ -70,11 +66,7 @@ void main() {
     final scroll = ScrollController(initialScrollOffset: 100);
     addTearDown(scroll.dispose);
     await tester.pumpWidget(
-      WidgetsApp(
-        color: const Color(0xFF000000),
-        pageRouteBuilder: <T>(settings, builder) =>
-            GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) => GlassTestScope(child: child!),
+      GlassTestApp(
         home: ListView(
           controller: scroll,
           children: [

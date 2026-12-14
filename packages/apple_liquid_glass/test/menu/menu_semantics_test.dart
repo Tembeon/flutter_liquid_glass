@@ -11,11 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 const _enabled = 'Enabled';
 const _disabled = 'Disabled';
 
-Widget _app(Widget home) => WidgetsApp(
-  color: const Color(0xFF000000),
-  pageRouteBuilder: <T>(settings, builder) =>
-      GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, child) => GlassTestScope(child: child!),
+Widget _app(Widget home) => GlassTestApp(
   home: Align(alignment: const Alignment(0, -0.8), child: home),
 );
 

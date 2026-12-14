@@ -24,11 +24,7 @@ Widget _app({
   VoidCallback? onClose,
   WidgetStatesController? statesController,
   FocusNode? focusNode,
-}) => WidgetsApp(
-  color: const Color(0xFF000000),
-  pageRouteBuilder: <T>(settings, builder) =>
-      GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, child) => GlassTestScope(child: child!),
+}) => GlassTestApp(
   home: ColoredBox(
     color: const Color(0xFFF2F2F7),
     child: Align(

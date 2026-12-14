@@ -50,11 +50,7 @@ Future<ManualMotionClock> _pumpAnchor(
   await tester.pumpWidget(
     MotionClockScope(
       clock: clock,
-      child: WidgetsApp(
-        color: const Color(0xFF000000),
-        pageRouteBuilder: <T>(settings, builder) =>
-            GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) => GlassTestScope(child: child!),
+      child: GlassTestApp(
         home: Stack(
           children: [
             Positioned(

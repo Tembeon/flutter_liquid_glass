@@ -69,11 +69,7 @@ const _style = GlassMenuStyle(
   highlightBuilder: _highlight,
 );
 
-Widget _app(Widget home) => WidgetsApp(
-  color: const Color(0xFF000000),
-  pageRouteBuilder: <T>(settings, builder) =>
-      GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, child) => GlassTestScope(child: child!),
+Widget _app(Widget home) => GlassTestApp(
   home: Align(alignment: const Alignment(0, -0.6), child: home),
 );
 

@@ -6,11 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 const _titles = ['Copy', 'Share', 'Rename', 'Delete'];
 final _button = find.byKey(const Key('button'));
 
-Widget _app(List<String> log) => WidgetsApp(
-  color: const Color(0xFF000000),
-  pageRouteBuilder: <T>(settings, builder) =>
-      GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, child) => GlassTestScope(child: child!),
+Widget _app(List<String> log) => GlassTestApp(
   home: Stack(
     children: [
       Positioned.fill(
