@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import '../kinesis_api.dart';
+import '../support/api_listing.dart';
 import 'checks.dart';
 import 'harness.dart';
 import 'known.dart';
@@ -27,11 +27,6 @@ const _widgetBases = {
   'ModalRoute',
 };
 
-final _classLine = RegExp(
-  r'^(?:(?:abstract|base|final|sealed|interface|mixin)\s+)*class\s+(\w+)'
-  r'(?:<[^>]*>)?(?:\s+extends\s+(\w+))?',
-);
-
 final _inputMember = RegExp(
   r'^  final (?:bool enabled|void Function\([^)]*\)\?? on\w+)$',
 );
@@ -42,34 +37,26 @@ final _function = RegExp(r'^\S.*?\b(show\w+)(?:<\w+>)?\($');
 /// classes, the entries of bars and menus, classes that carry a callback or
 /// an enabled flag, and the `show` functions.
 Set<String> _interactiveApi() {
-  final lines = File('test/api/public_api.txt').readAsLinesSync();
-  final engine = kinesisNames(lines);
+  final listing = readApiListing(
+    File('test/api/public_api.txt').readAsStringSync(),
+  );
+  final engine = kinesisNames(listing);
   final supers = <String, String?>{};
   final input = <String>{};
   final functions = <String>{};
-  var own = false;
-  String? current;
-  for (final line in lines) {
-    if (line.startsWith('# package:')) {
-      own = line.startsWith('# package:apple_liquid_glass/');
-      current = null;
+  for (final declaration in listing) {
+    if (!declaration.library.startsWith('package:apple_liquid_glass/') ||
+        declaration.reExported) {
       continue;
     }
-    if (line.startsWith('re-exported from')) own = false;
-    if (!own) continue;
-    final declared = _classLine.firstMatch(line);
-    if (declared != null && !line.contains('(see package:')) {
-      if (engine.contains(declared.group(1))) {
-        current = null;
-        continue;
-      }
-      current = declared.group(1);
-      supers[current!] = declared.group(2);
+    if (declaration.kind == 'class' && !declaration.byReference) {
+      final name = declaration.name!;
+      if (engine.contains(name)) continue;
+      supers[name] = declaration.superclass;
+      if (declaration.lines.any(_inputMember.hasMatch)) input.add(name);
       continue;
     }
-    if (!line.startsWith(' ')) current = null;
-    if (current != null && _inputMember.hasMatch(line)) input.add(current);
-    final function = _function.firstMatch(line)?.group(1);
+    final function = _function.firstMatch(declaration.header)?.group(1);
     if (function != null && !engine.contains(function)) functions.add(function);
   }
   bool widgetish(String name) {

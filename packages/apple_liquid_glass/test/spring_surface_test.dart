@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'kinesis_api.dart';
+import 'support/api_listing.dart';
 
 /// Members of exported classes that may name `Spring`, each with its reason.
 const _allowed = {
@@ -52,10 +52,6 @@ const _allowed = {
   'GlassPartnerTuning.pulseWidthDown',
 };
 
-final _classHeader = RegExp(
-  r'^(?:(?:abstract|final|sealed|base|interface|mixin)\s+)*'
-  r'(?:class|mixin|enum|extension type|extension)\s+(\w+)',
-);
 final _spring = RegExp(r'\bSpring\b');
 final _name = RegExp(r'(\w+)\s*(?:[({=]|$)');
 
@@ -73,49 +69,22 @@ String _memberName(String first, String owner) {
 /// Lists `Class.member` for every member of an exported class in [listing]
 /// whose signature names `Spring` and whose first line is not `@internal`,
 /// leaving out the classes of [engine].
-List<String> springMembers(String listing, {Set<String> engine = const {}}) {
-  final offenders = <String>[];
-  String? owner;
-  List<String>? member;
-
-  void close() {
-    final lines = member;
-    member = null;
-    if (owner == null || lines == null) return;
-    if (!lines.any(_spring.hasMatch)) return;
-    if (lines.first.trimLeft().startsWith('@internal')) return;
-    offenders.add('$owner.${_memberName(lines.first.trim(), owner)}');
-  }
-
-  for (final line in listing.split('\n')) {
-    if (line.trim().isEmpty) continue;
-    if (!line.startsWith(' ')) {
-      close();
-      final declared = _classHeader.firstMatch(line)?.group(1);
-      owner = engine.contains(declared) ? null : declared;
-      continue;
-    }
-    final continues =
-        line.startsWith('   ') ||
-        line.trimLeft().startsWith('}') ||
-        line.trimLeft().startsWith(')');
-    if (continues) {
-      member?.add(line);
-    } else {
-      close();
-      member = [line];
-    }
-  }
-  close();
-  return offenders;
-}
+List<String> springMembers(String listing, {Set<String> engine = const {}}) => [
+  for (final declaration in readApiListing(listing))
+    if (declaration.name case final owner?
+        when declaration.hasMembers && !engine.contains(owner))
+      for (final member in declaration.members)
+        if (member.any(_spring.hasMatch) &&
+            !member.first.trimLeft().startsWith('@internal'))
+          '$owner.${_memberName(member.first.trim(), owner)}',
+];
 
 void main() {
   test("the exported API names Spring only for the app's own settings", () {
     final listing = File('test/api/public_api.txt').readAsStringSync();
     final offenders = springMembers(
       listing,
-      engine: kinesisNames(listing.split('\n')),
+      engine: kinesisNames(readApiListing(listing)),
     ).where((member) => !_allowed.contains(member)).toList();
     expect(
       offenders,
