@@ -19,6 +19,8 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/composer/filter_plan_site.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 
+import 'hosted_band.dart';
+
 const _dpr = 3.0;
 const _size = 300.0;
 const _band = 116.0;
@@ -72,63 +74,6 @@ LiquidGlassFrostBand _soft(LiquidGlassFrostFill fill) =>
       taper: _taper,
       fill: fill,
     );
-
-class _Band extends LeafRenderObjectWidget {
-  const _Band(this.effect);
-
-  final LiquidGlassFrostBand effect;
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderBand(effect);
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderBand renderObject) =>
-      renderObject.effect = effect;
-}
-
-class _RenderBand extends RenderBox with LiquidGlassBackdropFilterHost {
-  _RenderBand(this._effect);
-
-  LiquidGlassFrostBand _effect;
-  LiquidGlassFrostBand get effect => _effect;
-  set effect(LiquidGlassFrostBand value) {
-    _effect = value;
-    markNeedsPaint();
-  }
-
-  final layerHandle = LayerHandle<LiquidGlassBackdropFilterLayer>();
-
-  @override
-  LiquidGlassBackdropFilterLayer? get backdropFilterLayer => layerHandle.layer;
-
-  @override
-  bool get sizedByParent => true;
-
-  @override
-  bool get alwaysNeedsCompositing => true;
-
-  @override
-  Size computeDryLayout(covariant BoxConstraints constraints) =>
-      constraints.biggest;
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    final layer =
-        (layerHandle.layer ??= LiquidGlassBackdropFilterLayer(
-            effect: _effect,
-            clip: offset & size,
-          ))
-          ..effect = _effect
-          ..clip = offset & size;
-    context.pushLayer(layer, (_, _) {}, offset);
-  }
-
-  @override
-  void dispose() {
-    layerHandle.layer = null;
-    super.dispose();
-  }
-}
 
 enum _Page {
   // A step from dark to light at [_step].
@@ -228,7 +173,7 @@ Future<Float64List> _drawn(
             top: 0,
             right: 0,
             height: band is LiquidGlassSoftFrostBand ? 156 : _band,
-            child: _Band(band),
+            child: HostedBand(band),
           ),
           if (glass)
             Positioned.fromRect(

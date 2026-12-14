@@ -3,7 +3,6 @@ library;
 
 import 'dart:ui' as ui;
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/composer/composer_install.dart';
@@ -20,6 +19,7 @@ import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'hosted_band.dart';
 import 'shared.dart';
 
 void main() {
@@ -215,17 +215,17 @@ void main() {
         tester.layers.whereType<LiquidGlassBackdropFilterLayer>().single;
 
     await tester.pumpWidget(
-      const Directionality(
+      Directionality(
         textDirection: TextDirection.ltr,
         child: Stack(
           children: [
-            Positioned.fill(
+            const Positioned.fill(
               child: ColoredBox(
                 color: Color(0xFF3060C0),
                 child: Center(child: Text('Page under the band')),
               ),
             ),
-            Positioned(left: 0, right: 0, top: 0, height: 60, child: _Band()),
+            Positioned(left: 0, right: 0, top: 0, height: 60, child: _band),
           ],
         ),
       ),
@@ -241,47 +241,10 @@ void main() {
   }, skip: skipProperGlassTests);
 }
 
-class _Band extends LeafRenderObjectWidget {
-  const _Band();
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderBand();
-}
-
-class _RenderBand extends RenderBox with LiquidGlassBackdropFilterHost {
-  final _layer = LayerHandle<LiquidGlassBackdropFilterLayer>();
-
-  @override
-  LiquidGlassBackdropFilterLayer? get backdropFilterLayer => _layer.layer;
-
-  @override
-  bool get sizedByParent => true;
-
-  @override
-  bool get alwaysNeedsCompositing => true;
-
-  @override
-  bool get isRepaintBoundary => true;
-
-  @override
-  Size computeDryLayout(covariant BoxConstraints constraints) =>
-      constraints.biggest;
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    final layer = (_layer.layer ??= LiquidGlassBackdropFilterLayer(
-      effect: LiquidGlassFilterEffect.image(
-        ui.ImageFilter.blur(sigmaX: 3, sigmaY: 3),
-        reach: 3,
-      ),
-      clip: offset & size,
-    ))..clip = offset & size;
-    context.pushLayer(layer, (_, _) {}, offset);
-  }
-
-  @override
-  void dispose() {
-    _layer.layer = null;
-    super.dispose();
-  }
-}
+final _band = HostedBand(
+  LiquidGlassFilterEffect.image(
+    ui.ImageFilter.blur(sigmaX: 3, sigmaY: 3),
+    reach: 3,
+  ),
+  repaintBoundary: true,
+);

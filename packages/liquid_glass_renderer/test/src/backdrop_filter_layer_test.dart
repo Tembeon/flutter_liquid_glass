@@ -18,6 +18,7 @@ import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'hosted_band.dart';
 import 'plan_watch.dart';
 import 'shared.dart';
 
@@ -33,50 +34,12 @@ final _filter = ui.ImageFilter.compose(
   inner: ui.ImageFilter.blur(sigmaX: 3, sigmaY: 3),
 );
 
-class _Band extends LeafRenderObjectWidget {
-  const _Band();
-
-  @override
-  RenderObject createRenderObject(BuildContext context) => _RenderBand();
-}
-
-class _RenderBand extends RenderBox with LiquidGlassBackdropFilterHost {
-  final layerHandle = LayerHandle<LiquidGlassBackdropFilterLayer>();
-
-  @override
-  LiquidGlassBackdropFilterLayer? get backdropFilterLayer => layerHandle.layer;
-
-  @override
-  bool get sizedByParent => true;
-
-  @override
-  bool get alwaysNeedsCompositing => true;
-
-  @override
-  bool get isRepaintBoundary => true;
-
-  @override
-  Size computeDryLayout(covariant BoxConstraints constraints) =>
-      constraints.biggest;
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    final layer = (layerHandle.layer ??= LiquidGlassBackdropFilterLayer(
-      effect: LiquidGlassFilterEffect.image(_filter, reach: 3),
-      clip: offset & size,
-    ))..clip = offset & size;
-    context.pushLayer(layer, (context, offset) {
-      final paint = Paint()..color = const Color(0x33FFFFFF);
-      context.canvas.drawRect(offset & size, paint);
-    }, offset);
-  }
-
-  @override
-  void dispose() {
-    layerHandle.layer = null;
-    super.dispose();
-  }
-}
+// A band with a filter layer of its own, a light wash over what it filters.
+final _washBand = HostedBand(
+  LiquidGlassFilterEffect.image(_filter, reach: 3),
+  repaintBoundary: true,
+  fill: const Color(0x33FFFFFF),
+);
 
 Widget _scene({
   double shift = 0,
@@ -121,13 +84,7 @@ Widget _scene({
             child: Texture(textureId: 1),
           ),
         if (band)
-          const Positioned(
-            left: 0,
-            right: 0,
-            top: 0,
-            height: 60,
-            child: _Band(),
-          ),
+          Positioned(left: 0, right: 0, top: 0, height: 60, child: _washBand),
         if (glass)
           Positioned.fromRect(
             rect: Rect.fromLTWH(190, glassTop, 56, 40),
@@ -347,7 +304,7 @@ void main() {
                       right: 0,
                       top: top,
                       height: 60,
-                      child: const RepaintBoundary(child: _Band()),
+                      child: RepaintBoundary(child: _washBand),
                     ),
                   ],
                 ),
