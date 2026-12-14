@@ -6,6 +6,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fixtures/frames.dart';
+
 // Run with `flutter test --enable-impeller --enable-flutter-gpu`: the
 // composited layer adds several retained engine layers in one, which only
 // Impeller's compositor checks for real.
@@ -132,7 +134,7 @@ void main() {
     final faded = await _capture(tester);
     await tester.pumpWidget(_scene(transition, stripe: 30));
     opacity.snap(opacity.clock.now, 0.3);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     expect(_differing(faded, await _capture(tester)), 0);
   }, skip: !ui.ImageFilter.isShaderFilterSupported);
 }

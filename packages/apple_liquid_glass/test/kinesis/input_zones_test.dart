@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fixtures/frames.dart';
 import 'fixtures/toy_toolbar.dart';
 
 final _haptics = MotionHapticRecorder();
@@ -1187,7 +1188,7 @@ void main() {
     expect(card.sources.last, isNull);
     portal.dismiss(DismissTrigger.programmatic);
     for (var i = 0; i < 60; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(frame);
     }
     expect(source.isHidden, isFalse);
   });

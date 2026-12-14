@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures/described.dart';
+import 'fixtures/frames.dart';
 
 const _spring = Spring.response(0.4, dampingRatio: 0.6);
 
@@ -347,7 +348,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
       expect(card.now, muted);
       await tester.pumpWidget(scope(enabled: true));
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(frame);
       final t = card.now;
       expect(t, greaterThan(muted));
       twin.advance(t);

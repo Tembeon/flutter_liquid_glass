@@ -4,6 +4,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fixtures/frames.dart';
+
 /// Writes down what it hears, in global coordinates, as a context menu's
 /// hold does with the touches on its anchor.
 class _Observer() extends Interaction {
@@ -57,12 +59,12 @@ void main() {
       ),
     );
     final gesture = await tester.startGesture(const Offset(20, 20), pointer: 1);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     await gesture.moveTo(
       const Offset(24, 22),
-      timeStamp: const Duration(milliseconds: 16),
+      timeStamp: frame,
     );
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     await gesture.up(timeStamp: const Duration(milliseconds: 32));
     expect(taps, 1, reason: 'the button kept its touch');
     expect(observer.heard, ['down 1 20,20', 'move 1 24,22', 'up 1 24,22']);

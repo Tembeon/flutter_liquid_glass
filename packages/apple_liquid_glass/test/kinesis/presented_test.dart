@@ -545,7 +545,7 @@ void main() {
         await untilRest(tester);
         final card = made.single as _BackCard;
         await _backGesture(tester, 'startBackGesture');
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(frame);
         await _backGesture(
           tester,
           'updateBackGestureProgress',
@@ -553,14 +553,14 @@ void main() {
         );
         // Under the test's frame clock, motion time moves only while
         // something moves.
-        await tester.pump(const Duration(milliseconds: 16));
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(frame);
+        await tester.pump(frame);
         await _backGesture(
           tester,
           'updateBackGestureProgress',
           progress: 0.5,
         );
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(frame);
         if (shell is _PortalShell) {
           // Back on a portal stays a plain Back.
           expect(card.back, isEmpty);
@@ -612,10 +612,10 @@ void main() {
           'updateBackGestureProgress',
           progress: 0.4,
         );
-        await tester.pump(const Duration(milliseconds: 16));
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(frame);
+        await tester.pump(frame);
         await _backGesture(tester, 'cancelBackGesture');
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(frame);
         expect(card.back.last, 'cancelled');
         final navigator = tester.state<NavigatorState>(find.byType(Navigator));
         expect(navigator.userGestureInProgress, isTrue);
@@ -668,8 +668,8 @@ void main() {
               'updateBackGestureProgress',
               progress: 0.4,
             );
-            await tester.pump(const Duration(milliseconds: 16));
-            await tester.pump(const Duration(milliseconds: 16));
+            await tester.pump(frame);
+            await tester.pump(frame);
             await _backGesture(
               tester,
               commits ? 'commitBackGesture' : 'cancelBackGesture',
@@ -867,7 +867,7 @@ void main() {
         expect(onIt, 1, reason: 'no touch in the frame the leave started');
         // A navigator absorbs every touch in the frame of a pop.
         expect(below, shell is _PortalShell ? 1 : 0);
-        await tester.pump(const Duration(milliseconds: 16));
+        await tester.pump(frame);
         expect(made.single.presence, PresenceStatus.leaving);
         expect(find.byKey(_contentKey), findsOneWidget);
         expect(focus.hasFocus, isFalse);
@@ -1540,7 +1540,7 @@ void main() {
       await untilRest(tester);
       expect(first.hasPrimaryFocus, isTrue);
       shell.controller.dismiss(DismissTrigger.programmatic);
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(frame);
       expect(made.single.presence, PresenceStatus.leaving);
       expect(first.hasFocus, isFalse);
       shell.controller.present();
@@ -1623,7 +1623,7 @@ void main() {
       await tester.pump();
       await untilRest(tester);
       shell.controller.dismiss(DismissTrigger.programmatic);
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(frame);
       expect(made.single.presence, PresenceStatus.leaving);
       shell.controller.present();
       await tester.pump();
@@ -1702,7 +1702,7 @@ void main() {
       );
       expect(onIt, 1);
       shell.controller.dismiss(DismissTrigger.programmatic);
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(frame);
       await tester.tapAt(const Offset(20, 20));
       await tester.pump();
       expect(below, 1);
@@ -1872,13 +1872,13 @@ void main() {
       expect(fade.presence, PresenceStatus.shown);
       await _backGesture(tester, 'startBackGesture');
       await _backGesture(tester, 'updateBackGestureProgress', progress: 0.4);
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(frame);
       expect(nav.currentState!.userGestureInProgress, isTrue);
       expect(fade.progress, closeTo(0.6, 1e-9));
       route.dismiss(DismissTrigger.programmatic, 'gone');
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(frame);
       await _backGesture(tester, 'updateBackGestureProgress', progress: 0.5);
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(frame);
       expect(fade.presence, PresenceStatus.leaving);
       expect(nav.currentState!.userGestureInProgress, isFalse);
       await _backGesture(tester, 'cancelBackGesture');

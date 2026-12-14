@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fixtures/frames.dart';
 import 'fixtures/stamps.dart';
 
 final _haptics = MotionHapticRecorder();
@@ -59,10 +60,10 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byType(_Pressable)),
     );
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     expect(states.value, contains(WidgetState.pressed));
     await gesture.up();
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     expect(presses, 1);
     expect(states.value, isNot(contains(WidgetState.pressed)));
     expect(_haptics.played, [MotionHaptic.lightImpact]);
@@ -224,7 +225,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 8));
     }
     await gesture.up(timeStamp: const Duration(milliseconds: 52));
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     expect(end, isNotNull);
     expect(end!.velocity.dx, closeTo(0.2 * 2500 + 0.8 * 1500, 1e-6));
   });
@@ -257,7 +258,7 @@ void main() {
     }
     await tester.pump(const Duration(milliseconds: 100));
     await gesture.up(timeStamp: const Duration(milliseconds: 148));
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     expect(end, isNotNull);
     expect(end!.velocity.dx, closeTo(1500, 1e-6));
     expect(end!.heldStill, isTrue);
@@ -281,7 +282,7 @@ void main() {
     );
     await tester.pump();
     for (var i = 0; i < 40; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(frame);
     }
     await gesture.up();
     await tester.pumpAndSettle();

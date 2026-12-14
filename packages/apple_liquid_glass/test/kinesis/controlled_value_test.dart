@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fixtures/frames.dart';
+
 /// A control that shows a number its app owns.
 class const _Control({
   required final int value,
@@ -149,7 +151,7 @@ void main() {
     await tester.pump();
     expect(value, 1);
     expect(tester.takeException(), isNull);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     expect(value, 2);
     expect(find.text('2'), findsOneWidget);
   });

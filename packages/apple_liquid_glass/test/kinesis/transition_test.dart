@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures/described.dart';
+import 'fixtures/frames.dart';
 import 'fixtures/semantics.dart';
 
 class const _Counted() extends LeafRenderObjectWidget {
@@ -75,7 +76,7 @@ void main() {
       scale.target = 1.5;
     });
     for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(frame);
     }
     expect(_layer(tester).alpha, isNotNull);
     withSpring(const Spring.response(0.4), () {
@@ -130,7 +131,7 @@ void main() {
       ),
     );
     withSpring(const Spring.response(0.4), () => height.target = 200);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     await tester.pump(const Duration(milliseconds: 50));
     final presented = height.value;
     expect(presented, greaterThan(100));
@@ -415,7 +416,7 @@ void main() {
       ),
     );
     offset.snap(offset.clock.now, const Offset(30, 0));
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     expect(_addsTransform(_layer(tester)), isFalse);
     await tester.pumpWidget(
       _app(
@@ -461,7 +462,7 @@ void main() {
     debugOnRebuildDirtyWidget = (element, _) => rebuilt.add(element.widget);
     addTearDown(() => debugOnRebuildDirtyWidget = null);
     withSpring(const Spring.response(0.3), () => opacity.target = 0);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     expect(opacity.value, greaterThan(0));
     expect(semanticLabels(tester), contains('faded'));
     await tester.pumpAndSettle();
@@ -470,8 +471,8 @@ void main() {
     expect(taps, 1);
 
     withSpring(const Spring.response(0.3), () => opacity.target = 1);
-    await tester.pump(const Duration(milliseconds: 16));
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
+    await tester.pump(frame);
     expect(opacity.value, lessThan(1));
     expect(semanticLabels(tester), contains('faded'));
     await tester.tapAt(const Offset(25, 25));

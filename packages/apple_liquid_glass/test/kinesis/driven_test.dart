@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures/described.dart';
+import 'fixtures/frames.dart';
 
 Widget _app(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
@@ -39,7 +40,7 @@ void main() {
       padding.target = 10;
       opacity.target = 0.5;
     });
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     await tester.pump(const Duration(milliseconds: 50));
     final inset = tester.getTopLeft(find.byKey(const ValueKey('child'))).dx;
     expect(inset, closeTo(padding.value, 1e-9));
@@ -72,7 +73,7 @@ void main() {
     await tester.pumpWidget(driven(second));
     expect(tester.getTopLeft(find.byKey(const ValueKey('child'))).dx, 12);
     second.snap(second.clock.now, 6);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     expect(tester.getTopLeft(find.byKey(const ValueKey('child'))).dx, 6);
   });
 
@@ -94,7 +95,7 @@ void main() {
       ),
     );
     deep.snap(deep.clock.now, 1);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     expect(tester.takeException(), isFlutterError);
   });
 
@@ -112,7 +113,7 @@ void main() {
       ),
     );
     other.snap(other.clock.now, 1);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     final error = tester.takeException();
     expect(error, isFlutterError);
     expect('$error', contains('from Padding to Opacity'));
@@ -131,7 +132,7 @@ void main() {
     );
     await tester.pumpWidget(driven(enabled: false));
     padding.snap(padding.clock.now, 8);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     expect(tester.getTopLeft(find.byKey(const ValueKey('child'))).dx, 0);
     await tester.pumpWidget(driven(enabled: true));
     expect(tester.getTopLeft(find.byKey(const ValueKey('child'))).dx, 8);

@@ -5,6 +5,8 @@ import 'package:apple_liquid_glass/src/kinesis/motion/clock.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fixtures/frames.dart';
+
 class _Stepped([final void Function(double time)? onStep])
     implements MotionStepped {
   final List<double> steps = [];
@@ -162,7 +164,7 @@ void main() {
     addTearDown(ticker.dispose);
     unawaited(ticker.start());
     for (var i = 1; i <= 3; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(frame);
       expect(runs, ticks);
     }
     ticker.stop();
@@ -173,7 +175,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     final driver = _Stepped();
     MotionClock.instance.startStepping(driver);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     final stepsBefore = driver.steps.length;
     var runs = 0;
     tester.binding.scheduleFrameCallback((_) {
@@ -181,7 +183,7 @@ void main() {
         () => MotionClock.instance.schedulePublish(() => runs++),
       );
     });
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     expect(runs, 1);
     expect(driver.steps.length, stepsBefore + 2);
     expect(driver.steps.last, driver.steps[driver.steps.length - 2]);

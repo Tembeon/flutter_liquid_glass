@@ -4,6 +4,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fixtures/frames.dart';
+
 /// Writes down every touch event it hears with its stamp, and raises a
 /// slide event for every move, as a menu's finger does over its rows.
 class _Recorder({super.role}) extends Interaction {
@@ -90,12 +92,12 @@ void main() {
       const Offset(300, 400),
       pointer: 1,
     );
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     await gesture.moveTo(
       const Offset(310, 420),
-      timeStamp: const Duration(milliseconds: 16),
+      timeStamp: frame,
     );
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     await gesture.up(timeStamp: const Duration(milliseconds: 40));
     expect(recorder.heard, [
       'down 1 300,400',

@@ -6,6 +6,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fixtures/frames.dart';
+
 final List<String> _log = [];
 
 class const _Probe(
@@ -144,9 +146,9 @@ void main() {
       ),
     );
     expect(heard, ['render 3.0']);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     expect(heard, ['render 3.0', 'render 3.0', 'widget 3.0']);
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
 

@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/src/kinesis/input/port.dart'
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fixtures/frames.dart';
 import 'fixtures/inputs.dart';
 import 'fixtures/scrub_interaction.dart';
 
@@ -274,15 +275,15 @@ void main() {
     );
     await tester.pump();
     for (var i = 0; i < 40; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(frame);
     }
     expect(controller.isShowing, isTrue);
     await gesture.moveTo(const Offset(20, 20));
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     await gesture.moveTo(const Offset(20, 60));
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     await gesture.up();
-    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pump(frame);
     expect(rows.last, 'paste');
     expect(committed, 'paste');
     expect(hold, ['start', 'release']);

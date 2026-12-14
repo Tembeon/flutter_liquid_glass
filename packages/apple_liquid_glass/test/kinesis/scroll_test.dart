@@ -122,7 +122,7 @@ void main() {
       const Duration(milliseconds: 100),
     );
     for (var i = 0; i < 300; i++) {
-      await tester.pump(const Duration(milliseconds: 16));
+      await tester.pump(frame);
     }
     expect(targets, hasLength(1));
     expect(seen.toSet(), hasLength(1), reason: 'set once per glide');
