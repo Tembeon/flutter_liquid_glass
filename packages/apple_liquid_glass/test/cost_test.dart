@@ -698,6 +698,8 @@ void main() {
       _measured['scene.popover regular opening'] = worst.take();
       await settle(tester);
       _measured['scene.popover regular shown'] = worst.take();
+      expect(find.byType(RawGlassPopover), findsOneWidget);
+      expect(GlassSheet.maybeOf(tester.element(find.text('Popover'))), isNull);
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
