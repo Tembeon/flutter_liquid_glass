@@ -6,9 +6,8 @@ import 'package:flutter/foundation.dart';
 /// A fade that runs over part of a presentation's progress.
 ///
 /// ```dart
-/// static const rows = Ramp(from: 0, to: 1, start: 0.4, end: 0.9);
-///
-/// double get rowOpacity => rows.at(presence.progress);
+/// const rows = Ramp(from: 0, to: 1, start: 0.4, end: 0.9);
+/// final opacity = rows.at(presence.progress);
 /// ```
 ///
 /// Flutter: an `Interval` curve under a `Tween` from [from] to [to].

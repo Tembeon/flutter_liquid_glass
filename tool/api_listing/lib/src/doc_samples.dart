@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/analysis/utilities.dart';
+import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/error/error.dart';
 import 'package:api_listing/src/package.dart';
 
@@ -30,7 +31,10 @@ final class DocSampleReport {
 /// A sample is wrapped in the first of these shapes it parses as, with no
 /// syntax error:
 ///
-/// 1. members of `abstract class DocSample extends State<StatefulWidget>`;
+/// 1. members of `abstract class DocSample extends State<StatefulWidget>`,
+///    unless they are only instance variables (read as statements, where
+///    they can read each other) or one is a method without a body (a call
+///    such as `show(gauge);` read as a declaration, never resolved);
 /// 2. top-level declarations, as written (a class, say, which cannot be a
 ///    member);
 /// 3. the statements of an `async` method of that class;
@@ -286,12 +290,35 @@ final class _Generated {
         after: [';', '}'],
       ),
     ];
-    for (final shape in shapes) {
-      final text = [...shape.before, ...shape.body, ...shape.after].join('\n');
-      final parsed = parseString(content: text, throwIfDiagnostics: false);
-      if (parsed.errors.isEmpty) return shape;
+    var from = 0;
+    if (_parse(shapes.first)?.declarations.single case ClassDeclaration(
+      body: ClassBody(:final members),
+    )) {
+      if (members.every(
+        (member) => member is FieldDeclaration && !member.isStatic,
+      )) {
+        from = 2;
+      } else if (members.any(
+        (member) =>
+            member is MethodDeclaration && member.body is EmptyFunctionBody,
+      )) {
+        from = 1;
+      } else {
+        return shapes.first;
+      }
+    }
+    for (final shape in shapes.skip(from)) {
+      if (_parse(shape) != null) return shape;
     }
     return null;
+  }
+
+  static CompilationUnit? _parse(
+    ({List<String> before, List<String> body, List<String> after}) shape,
+  ) {
+    final text = [...shape.before, ...shape.body, ...shape.after].join('\n');
+    final parsed = parseString(content: text, throwIfDiagnostics: false);
+    return parsed.errors.isEmpty ? parsed.unit : null;
   }
 
   static List<String> _expression(List<String> lines) {

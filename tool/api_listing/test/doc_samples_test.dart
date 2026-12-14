@@ -71,11 +71,24 @@ void main() {
         'show(const Gauge(value: 2));\nsetState(() {});',
         'gauge: Gauge(value: mounted ? 1 : 0),',
         'void later() {\n  ...\n}',
+        'const level = 0.5;\nfinal gauge = Gauge(value: level);',
       ]),
     );
     final report = await analyzeDocSamples(docs);
     expect(report.failures, isEmpty);
-    expect(report.samples, 5);
+    expect(report.samples, 6);
+  });
+
+  test('a call is resolved, not read as a method without a body', () async {
+    write('lib/src/call.dart', doc(['gone(gauge);']));
+    final report = await analyzeDocSamples(docs);
+    expect(
+      report.failures.join('\n'),
+      "lib/src/call.dart:2: Undefined name 'gone'. "
+      '(undefined_unqualified_name_read)\n'
+      "lib/src/call.dart:2: Undefined name 'gauge'. "
+      '(undefined_unqualified_name_read)',
+    );
   });
 
   test('a stale name fails at its line in the dartdoc', () async {
