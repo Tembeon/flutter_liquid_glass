@@ -33,9 +33,7 @@ Widget _page(List<GlassBarEntry> items) => GlassPageScaffold(
 /// Pushes the second page over the first under [traits], up to the frame of
 /// the call.
 Future<void> _push(WidgetTester tester, MotionTraits traits) async {
-  tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
+  GlassTestWindows.iPhone.apply(tester);
   final navigator = GlobalKey<NavigatorState>();
   await tester.pumpWidget(
     MotionTraitsOverride(

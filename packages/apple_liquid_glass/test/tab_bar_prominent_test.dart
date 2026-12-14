@@ -477,9 +477,7 @@ void main() {
   testWidgets('a prominent tab minimizes with its bar and places a bottom '
       'accessory inline between the two 48 point circles, and dragging from '
       'the minimized circle expands and scrubs tabs', (tester) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
 
     final controller = GlassTabController();
     addTearDown(controller.dispose);
@@ -588,9 +586,7 @@ void main() {
       'circles and scrubbing from the leading circle selects a bar tab', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
 
     final controller = GlassTabController(initialTab: 'Add');
     addTearDown(controller.dispose);
@@ -665,9 +661,7 @@ void main() {
 
   testWidgets('trailingBuilder and accessoryBuilder participate in the same '
       'minimize geometry and inline accessory layout', (tester) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
 
     GlassTabBarTrailingDetails? seenTrailing;
     GlassTabBarAccessoryDetails? seenAccessory;

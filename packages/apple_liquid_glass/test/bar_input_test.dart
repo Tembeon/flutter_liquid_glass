@@ -68,9 +68,7 @@ Widget _page({List<GlassBarItem>? trailing}) => GlassPageScaffold(
 );
 
 Future<void> _phone(WidgetTester tester, Widget app) async {
-  tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
+  GlassTestWindows.iPhone.apply(tester);
   _presses.clear();
   await tester.pumpWidget(app);
   await tester.pump();

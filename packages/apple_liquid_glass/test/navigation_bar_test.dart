@@ -46,9 +46,7 @@ Widget _page({
 );
 
 Future<void> _phone(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
+  GlassTestWindows.iPhone.apply(tester);
 }
 
 MotionPose _titleLook(WidgetTester tester) => tester

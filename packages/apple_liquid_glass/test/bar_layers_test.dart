@@ -39,9 +39,7 @@ void main() {
   testWidgets('an item that left no longer holds a layer handle', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(_app(['A', 'B', 'C']));
     await tester.pump(const Duration(seconds: 1));
     expect(_handles(tester), 3);

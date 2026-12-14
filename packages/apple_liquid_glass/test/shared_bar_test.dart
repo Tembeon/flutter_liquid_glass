@@ -42,9 +42,7 @@ Widget _page(String title, {List<GlassBarEntry> trailing = const []}) =>
     );
 
 Future<void> _phone(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
+  GlassTestWindows.iPhone.apply(tester);
 }
 
 // The view of a navigator's navigation bar; its toolbar has a view of its
@@ -1309,10 +1307,10 @@ void main() {
     await tester.settleMotion();
     final plain = padding!;
     expectCapsules(GlassBarMetrics.toolbar.capsuleHeight, 'portrait');
-    tester.view.physicalSize = const Size(874 * 3, 402 * 3);
+    GlassTestWindows.iPhoneLandscape.apply(tester);
     await tester.settleMotion();
     expectCapsules(GlassBarMetrics.compactToolbar.capsuleHeight, 'landscape');
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.settleMotion();
     await tester.pumpWidget(
       _app(

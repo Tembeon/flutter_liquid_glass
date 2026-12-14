@@ -71,9 +71,7 @@ Widget _page({
 );
 
 Future<void> _phone(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
+  GlassTestWindows.iPhone.apply(tester);
 }
 
 void main() {
@@ -1719,9 +1717,7 @@ void main() {
 
     testWidgets('in a window compact in height its field and capsule are 44 '
         'points tall', (tester) async {
-      tester.view.physicalSize = const Size(874, 402) * 3;
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
+      GlassTestWindows.iPhoneLandscape.apply(tester);
       final controller = GlassSearchController();
       addTearDown(controller.dispose);
       const padding = EdgeInsets.only(left: 62, right: 62, bottom: 21);

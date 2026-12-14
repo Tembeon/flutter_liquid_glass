@@ -7,8 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _landscape = Size(1210, 834);
-const _portrait = Size(1032, 1376);
+const _iPadPro11Landscape = Size(1210, 834);
+const _iPadPro13Portrait = Size(1032, 1376);
 const _phone = Size(402, 874);
 
 class const _Page(final String name) extends StatelessWidget {
@@ -138,7 +138,7 @@ void main() {
       'nothing focused by the test', (tester) async {
     final controller = GlassTabController(initialTab: 'two');
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _landscape);
+    await _pump(tester, controller, _iPadPro11Landscape);
     expect(find.byType(GlassTabSidebar), findsOneWidget);
     await _toggle(tester);
     expect(controller.sidebarShown, isFalse);
@@ -155,7 +155,7 @@ void main() {
     await _pump(
       tester,
       controller,
-      _portrait,
+      _iPadPro13Portrait,
       layout: GlassTabLayoutPolicy.custom(
         (environment, size) => const GlassTabLayout.sidebar(),
       ),
@@ -171,7 +171,7 @@ void main() {
       'leaves the tab sidebar alone', (tester) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _landscape, list: true);
+    await _pump(tester, controller, _iPadPro11Landscape, list: true);
     final split = controller.splitOf('one');
     expect(split.isShowing(GlassSplitViewColumn.primary), isTrue);
     await _toggle(tester);
@@ -187,7 +187,7 @@ void main() {
   ) async {
     final controller = GlassTabController(initialTab: 'two');
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _landscape);
+    await _pump(tester, controller, _iPadPro11Landscape);
     unawaited(
       showGlassAlert(
         tester.element(find.text('Two page')),
@@ -224,7 +224,7 @@ void main() {
   testWidgets('a scaffold given no shortcuts binds no keys', (tester) async {
     final controller = GlassTabController(initialTab: 'two');
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _landscape, shortcuts: const {});
+    await _pump(tester, controller, _iPadPro11Landscape, shortcuts: const {});
     await _toggle(tester);
     expect(controller.sidebarShown, isNull);
     expect(find.byType(GlassTabSidebar), findsOneWidget);
@@ -237,7 +237,7 @@ void main() {
     (tester) async {
       final controller = GlassTabController(initialTab: 'two');
       addTearDown(controller.dispose);
-      await _pump(tester, controller, _landscape);
+      await _pump(tester, controller, _iPadPro11Landscape);
       await _toggle(tester);
       final binds = switch (defaultTargetPlatform) {
         TargetPlatform.macOS || TargetPlatform.iOS => true,
@@ -262,7 +262,7 @@ void main() {
     await _pump(
       tester,
       controller,
-      _landscape,
+      _iPadPro11Landscape,
       disabledThird: true,
       shortcuts: {
         ...GlassToggleSidebarIntent.defaultShortcutsFor(TargetPlatform.macOS),
@@ -293,7 +293,7 @@ void main() {
       await _pump(
         tester,
         controller,
-        _landscape,
+        _iPadPro11Landscape,
         shortcuts: GlassSelectTabIntent.numberShortcutsFor(platform),
       );
       await _chord(
@@ -321,7 +321,7 @@ void main() {
     await _pump(
       tester,
       controller,
-      _landscape,
+      _iPadPro11Landscape,
       shortcuts: const {
         SingleActivator(LogicalKeyboardKey.keyT, meta: true):
             GlassSelectTabIntent('three'),
@@ -366,7 +366,7 @@ void main() {
   ) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _landscape, disabledThird: true);
+    await _pump(tester, controller, _iPadPro11Landscape, disabledThird: true);
     bool inSidebar() {
       final focused = FocusManager.instance.primaryFocus?.context;
       return focused != null &&
@@ -442,7 +442,7 @@ void main() {
     await _pump(
       tester,
       controller,
-      _landscape,
+      _iPadPro11Landscape,
       search: search,
       onReselect: () => reselected++,
     );
@@ -494,7 +494,7 @@ void main() {
       await tester.settleMotion();
     }
 
-    await pump(_landscape);
+    await pump(_iPadPro11Landscape);
     await _toggle(tester);
     expect(controller.isShowing(GlassSplitViewColumn.primary), isFalse);
     expect(heard, 0);

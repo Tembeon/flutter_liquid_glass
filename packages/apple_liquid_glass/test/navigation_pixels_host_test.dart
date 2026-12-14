@@ -13,14 +13,6 @@ const _boundary = ValueKey('screen');
 const _card = Key('card');
 const _page = Key('page');
 
-void _phone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  tester.view.viewPadding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  addTearDown(tester.view.reset);
-}
-
 // The screen's pixels, read at a point in logical pixels.
 Future<List<int> Function(Offset)> _capture(WidgetTester tester) async {
   final boundary = tester.renderObject<RenderRepaintBoundary>(
@@ -56,7 +48,7 @@ void main() {
   // unchanged while the page is dragged.
   testWidgets('a zoomed page held by a finger dims the grey page below from '
       '128 to 109', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     await tester.pumpWidget(
@@ -111,7 +103,7 @@ void main() {
   // titles' ink is the tint, (0, 136, 255), with no background behind them.
   testWidgets('the section index draws its titles in the tint over no '
       'background', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final letters = [
       for (var c = 'A'.codeUnitAt(0); c <= 'Z'.codeUnitAt(0); c++)
         String.fromCharCode(c),

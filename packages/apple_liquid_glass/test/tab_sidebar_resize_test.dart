@@ -13,8 +13,8 @@ import 'support/tab_bar.dart';
 
 // The tab sidebar passport's iPad: beside the content in landscape, over it
 // in portrait.
-const _landscape = Size(1210, 834);
-const _portrait = Size(1032, 1376);
+const _iPadPro11Landscape = Size(1210, 834);
+const _iPadPro13Portrait = Size(1032, 1376);
 
 final _padding = <String, EdgeInsets>{};
 final _builds = <String, int>{};
@@ -237,7 +237,7 @@ void main() {
       'and the width is written when the hand lets go', (tester) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _landscape);
+    await _pump(tester, controller, _iPadPro11Landscape);
     expect(_edge(tester), 280);
     final builds = _builds['One'];
 
@@ -262,7 +262,7 @@ void main() {
       'go', (tester) async {
     final controller = _Refusing();
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _landscape);
+    await _pump(tester, controller, _iPadPro11Landscape);
     final hand = await _grab(tester);
     await _move(tester, hand, 31);
     await _move(tester, hand, 30);
@@ -278,7 +278,7 @@ void main() {
       'the sidebar had', (tester) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _landscape);
+    await _pump(tester, controller, _iPadPro11Landscape);
     final hand = await _grab(tester);
     await _move(tester, hand, -81);
     expect(_edge(tester), 200);
@@ -318,7 +318,7 @@ void main() {
       'so its edge never cuts one at full strength', (tester) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _landscape);
+    await _pump(tester, controller, _iPadPro11Landscape);
     final hand = await _grab(tester);
     await _move(tester, hand, -131);
     expect(controller.sidebarRail, isTrue);
@@ -349,7 +349,7 @@ void main() {
       ..sidebarShown = true
       ..sidebarRail = true;
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _landscape);
+    await _pump(tester, controller, _iPadPro11Landscape);
     expect(_edge(tester), 72);
     final hand = await _grab(tester, kind: PointerDeviceKind.touch);
     await _move(tester, hand, 51);
@@ -370,7 +370,7 @@ void main() {
   ) async {
     final controller = GlassTabController()..sidebarRail = true;
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _portrait);
+    await _pump(tester, controller, _iPadPro13Portrait);
     expect(controller.sidebarShown, isNull, reason: 'a rail shows by itself');
     expect(_edge(tester), 72);
     expect(_padding['One']!.top, 32, reason: 'no bar at the top');
@@ -378,9 +378,9 @@ void main() {
     expect(find.text('One'), findsNothing, reason: 'the rail has no titles');
     expect(find.byType(GlassBadge), findsOneWidget);
 
-    await _pump(tester, controller, _landscape);
+    await _pump(tester, controller, _iPadPro11Landscape);
     expect(_edge(tester), 72);
-    await _pump(tester, controller, _portrait);
+    await _pump(tester, controller, _iPadPro13Portrait);
     expect(_edge(tester), 72);
 
     final hand = await _grab(tester);
@@ -403,7 +403,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     final controller = GlassTabController()..sidebarWidth = 220;
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _landscape);
+    await _pump(tester, controller, _iPadPro11Landscape);
     final divider = find.semantics.byPredicate(
       (node) => node.label == 'Column divider' && node.flagsCollection.isSlider,
     );
@@ -439,7 +439,7 @@ void main() {
       ..sidebarRail = true
       ..sidebarWidth = 360;
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _landscape);
+    await _pump(tester, controller, _iPadPro11Landscape);
     final at = tester.getCenter(_divider);
     await tester.tapAt(at);
     await tester.pump(const Duration(milliseconds: 100));
@@ -470,7 +470,7 @@ void main() {
     await _pump(
       tester,
       controller,
-      _landscape,
+      _iPadPro11Landscape,
       direction: TextDirection.rtl,
     );
     expect(tester.getCenter(_divider).dx, 1210 - 280);
@@ -488,7 +488,7 @@ void main() {
   ) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _landscape, resizable: false);
+    await _pump(tester, controller, _iPadPro11Landscape, resizable: false);
     expect(_divider, findsNothing);
   });
 
@@ -500,7 +500,7 @@ void main() {
     ) async {
       final controller = GlassTabController();
       addTearDown(controller.dispose);
-      await _pump(tester, controller, _landscape, list: true);
+      await _pump(tester, controller, _iPadPro11Landscape, list: true);
       final split = controller.splitOf('one');
       final hand = await tester.startGesture(
         _dividerAt(tester, 280 + 320),
@@ -516,7 +516,7 @@ void main() {
       controller.selectedTab = 'one';
       await tester.settleMotion();
       expect(_dividerAt(tester, 280 + 380), isNotNull);
-      await _pump(tester, controller, _portrait, list: true);
+      await _pump(tester, controller, _iPadPro13Portrait, list: true);
       expect(identical(controller.splitOf('one'), split), isTrue);
       final away = await tester.startGesture(_dividerAt(tester, 380));
       await _move(tester, away, -141);
@@ -536,7 +536,7 @@ void main() {
     await _pump(
       tester,
       controller,
-      _portrait,
+      _iPadPro13Portrait,
       list: true,
       showsListButton: false,
     );
@@ -596,7 +596,7 @@ void main() {
     await _pump(
       tester,
       controller,
-      _landscape,
+      _iPadPro11Landscape,
       layout: floating,
       sidebarStyle: const GlassTabSidebarStyle(
         backgroundColor: Color(0x33FF0000),
@@ -604,7 +604,10 @@ void main() {
     );
     expect(_glassFrame(tester).tint, const Color(0x33FF0000));
     expect(_glassFrame(tester).tintAmount, 1);
-    expect(_glass(tester), Rect.fromLTWH(8, 8, 280, _landscape.height - 16));
+    expect(
+      _glass(tester),
+      Rect.fromLTWH(8, 8, 280, _iPadPro11Landscape.height - 16),
+    );
     expect(
       _glassFrame(tester).shape,
       const LiquidRoundedSuperellipse(radius: 22),
@@ -625,22 +628,25 @@ void main() {
       find.descendant(of: _sidebar, matching: find.byType(GlassSidebarGlyph)),
     );
     await tester.settleMotion();
-    expect(_glass(tester), Rect.fromLTWH(8, 8, 72, _landscape.height - 16));
+    expect(
+      _glass(tester),
+      Rect.fromLTWH(8, 8, 72, _iPadPro11Landscape.height - 16),
+    );
     expect(_padding['One']!.left, 88);
 
     await _pump(
       tester,
       controller,
-      _landscape,
+      _iPadPro11Landscape,
       layout: floating,
       direction: TextDirection.rtl,
     );
-    expect(_glass(tester).right, _landscape.width - 8);
+    expect(_glass(tester).right, _iPadPro11Landscape.width - 8);
 
     await _pump(
       tester,
       controller,
-      _landscape,
+      _iPadPro11Landscape,
       layout: floating,
       windowCornerRadius: 26,
     );
@@ -662,14 +668,17 @@ void main() {
     await _pump(
       tester,
       controller,
-      _landscape,
+      _iPadPro11Landscape,
       layout: const GlassTabLayoutPolicy.desktop(
         hides: true,
         sidebarPanel: GlassTabSidebarPanel.flush,
       ),
       sidebarStyle: style,
     );
-    expect(_glass(tester), Rect.fromLTWH(0, 0, 280, _landscape.height));
+    expect(
+      _glass(tester),
+      Rect.fromLTWH(0, 0, 280, _iPadPro11Landscape.height),
+    );
     expect(_glassFrame(tester).opacity, 0);
     expect(_padding['One']!.left, 280);
     await tester.tapAt(const Offset(700, 400));
@@ -700,13 +709,16 @@ void main() {
     await _pump(
       tester,
       controller,
-      _portrait,
+      _iPadPro13Portrait,
       layout: _overInPortrait(panel: GlassTabSidebarPanel.flush),
       sidebarStyle: style,
     );
     controller.sidebarShown = true;
     await tester.settleMotion();
-    expect(_glass(tester), Rect.fromLTWH(8, 8, 280, _portrait.height - 16));
+    expect(
+      _glass(tester),
+      Rect.fromLTWH(8, 8, 280, _iPadPro13Portrait.height - 16),
+    );
     expect(_glassFrame(tester).opacity, 1);
     pixel = await capture();
     final edge = _glass(tester).right.floor() - 1;
@@ -725,7 +737,7 @@ void main() {
       await _pump(
         tester,
         controller,
-        _landscape,
+        _iPadPro11Landscape,
         layout: const GlassTabLayoutPolicy.desktop(hides: true),
         windowControls: controls,
         leading: true,
@@ -758,7 +770,10 @@ void main() {
     await tester.tap(button);
     await tester.settleMotion();
     expect(controller.sidebarShown, isTrue);
-    expect(_glass(tester), Rect.fromLTWH(0, 0, 280, _landscape.height));
+    expect(
+      _glass(tester),
+      Rect.fromLTWH(0, 0, 280, _iPadPro11Landscape.height),
+    );
     expect(_padding['One']!.left, 280);
     expect(
       GlassEnvironment.of(tester.element(item)).windowControls,
@@ -791,7 +806,7 @@ void main() {
     await pump(direction: TextDirection.rtl);
     expect(
       tester.getRect(button),
-      Rect.fromLTWH(_landscape.width - 10 - 44, 32, 44, 44),
+      Rect.fromLTWH(_iPadPro11Landscape.width - 10 - 44, 32, 44, 44),
       reason: "an iPad's row starts 10 in from the window's side",
     );
     expect(
@@ -811,7 +826,7 @@ void main() {
       await _pump(
         tester,
         controller,
-        _landscape,
+        _iPadPro11Landscape,
         layout: const GlassTabLayoutPolicy.desktop(hides: true),
         windowControls: controls,
         leading: true,
@@ -867,7 +882,7 @@ void main() {
               railWidth: 56,
             ),
     );
-    await _pump(tester, controller, _landscape, layout: layout);
+    await _pump(tester, controller, _iPadPro11Landscape, layout: layout);
     expect(_edge(tester), 220);
     final hand = await _grab(tester);
     await _move(tester, hand, -81);
@@ -893,13 +908,13 @@ void main() {
             GlassTabLayout.sidebar(beside: size.width >= 1024),
         remembersSidebar: remembers,
       );
-      await _pump(tester, controller, _landscape, layout: layout);
+      await _pump(tester, controller, _iPadPro11Landscape, layout: layout);
       expect(_edge(tester), 340);
       controller.sidebarShown = false;
       await tester.settleMotion();
       expect(scaffoldSidebarButton, findsOneWidget);
       await _pump(tester, controller, const Size(834, 1194), layout: layout);
-      await _pump(tester, controller, _landscape, layout: layout);
+      await _pump(tester, controller, _iPadPro11Landscape, layout: layout);
       expect(
         scaffoldSidebarButton,
         remembers ? findsOneWidget : findsNothing,
@@ -925,13 +940,13 @@ void main() {
     await tester.settleMotion();
     expect(split.isShowing(GlassSplitViewColumn.primary), isTrue);
 
-    await _pump(tester, controller, _landscape, list: true);
+    await _pump(tester, controller, _iPadPro11Landscape, list: true);
     expect(view().mode, GlassSplitViewMode.beside);
     split
       ..primaryWidth = 300
       ..hide(GlassSplitViewColumn.primary);
     await tester.settleMotion();
-    for (final size in [const Size(700, 834), _landscape]) {
+    for (final size in [const Size(700, 834), _iPadPro11Landscape]) {
       await _pump(tester, controller, size, list: true);
       expect(split.isShowing(GlassSplitViewColumn.primary), isFalse);
       expect(split.primaryWidth, 300);
@@ -944,7 +959,13 @@ void main() {
     const desktop = GlassTabLayoutPolicy.desktop(hides: true);
     final first = GlassTabController();
     addTearDown(first.dispose);
-    await _pump(tester, first, _landscape, list: true, layout: desktop);
+    await _pump(
+      tester,
+      first,
+      _iPadPro11Landscape,
+      list: true,
+      layout: desktop,
+    );
     first
       ..sidebarWidth = 340
       ..sidebarShown = false
@@ -958,14 +979,14 @@ void main() {
         jsonDecode(saved) as Map<String, Object?>,
       );
     addTearDown(next.dispose);
-    await _pump(tester, next, _landscape, list: true, layout: desktop);
+    await _pump(tester, next, _iPadPro11Landscape, list: true, layout: desktop);
     expect(scaffoldSidebarButton, findsOneWidget);
     expect(next.splitOf('one').primaryWidth, 300);
     next.sidebarShown = true;
     await tester.settleMotion();
     expect(_glass(tester).right, 340);
 
-    await _pump(tester, next, _landscape, list: true);
+    await _pump(tester, next, _iPadPro11Landscape, list: true);
     expect(next.layoutState.sidebarShown, isNull);
     expect(next.layoutState.sidebarWidth, 340);
   });

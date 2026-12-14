@@ -106,9 +106,7 @@ Widget _app({
 );
 
 Future<void> _phone(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
+  GlassTestWindows.iPhone.apply(tester);
 }
 
 bool _expanded(WidgetTester tester) => tabBarBody(tester).width > 100;
@@ -435,9 +433,7 @@ void main() {
       'the middle, and minimizes into a 44 point circle at its leading end '
       'with the accessory 44 tall beside it (iOS 27.2 simulator in '
       'landscape)', (tester) async {
-    tester.view.physicalSize = const Size(874 * 3, 402 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhoneLandscape.apply(tester);
     await tester.pumpWidget(
       _app(
         behavior: GlassTabBarMinimizeBehavior.onScrollDown,
@@ -467,9 +463,7 @@ void main() {
   testWidgets('a wide bar that hosts nothing minimizes into a 44 point '
       "circle at its box's leading end, however wide its tabs (not "
       'measured)', (tester) async {
-    tester.view.physicalSize = const Size(874 * 3, 402 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhoneLandscape.apply(tester);
     await tester.pumpWidget(
       _app(
         behavior: GlassTabBarMinimizeBehavior.onScrollDown,

@@ -5,14 +5,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-void _phone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  tester.view.viewPadding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  addTearDown(tester.view.reset);
-}
-
 void _tablet(WidgetTester tester) {
   const size = Size(834, 1210);
   tester.view.physicalSize = size * 2;
@@ -43,8 +35,7 @@ Future<void> _present(WidgetTester tester) async {
       color: const Color(0xFF000000),
       pageRouteBuilder: <T>(settings, builder) =>
           GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, child) =>
-          GlassTestScope(child: child!),
+      builder: (context, child) => GlassTestScope(child: child!),
       home: Builder(
         builder: (context) => GestureDetector(
           onTap: () => unawaited(
@@ -90,7 +81,7 @@ void main() {
       'bar stands 21 from the bottom and the sides, as outside one', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await _present(tester);
     final insets = _insets(tester);
     expect(insets.bottom, moreOrLessEquals(21));

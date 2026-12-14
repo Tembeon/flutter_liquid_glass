@@ -51,9 +51,7 @@ void main() {
         '(bars passport, long titles next to the back capsule)', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
+      GlassTestWindows.iPhone.apply(tester);
       final navigator = GlobalKey<NavigatorState>();
       await tester.pumpWidget(_app(navigator));
       await tester.pump();

@@ -48,9 +48,7 @@ Widget _app(
 );
 
 Future<void> _phone(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
+  GlassTestWindows.iPhone.apply(tester);
 }
 
 Rect _field(WidgetTester tester) =>

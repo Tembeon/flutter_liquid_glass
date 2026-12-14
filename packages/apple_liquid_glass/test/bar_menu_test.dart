@@ -116,9 +116,7 @@ List<double> _capsules(WidgetTester tester) => [
 
 void main() {
   Future<void> phone(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(_app(const _Page()));
     await tester.pump();
     await tester.pump();
@@ -127,9 +125,7 @@ void main() {
   testWidgets('a selected bar item draws a capsule of the tint 7 past its '
       'glyph and 35.33 tall, its glyph white; a badge centers 2.83 past the '
       "glyph's end and 2.5 above its top", (tester) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       _app(
         GlassPageScaffold(
@@ -177,9 +173,7 @@ void main() {
 
   testWidgets('a tinted bar item draws its glyph in its tint, and a '
       'selected one its capsule', (tester) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     const red = Color(0xFFFF3B30);
     await tester.pumpWidget(
       _app(
@@ -227,9 +221,7 @@ void main() {
 
   testWidgets("a toolbar item's menu opens upward with its first entry "
       'next to the item, or in its order with menuOrder fixed', (tester) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     Future<double> firstOverSecond(GlassMenuOrder order) async {
       await tester.pumpWidget(
         _app(
@@ -314,9 +306,7 @@ void main() {
   testWidgets("under Reduce Motion a bar item's menu fades in on its "
       "capsule's edges while the capsule, glyphs included, fades out where it "
       'stands', (tester) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       MotionTraitsOverride(
         reduceMotion: true,
@@ -379,9 +369,7 @@ void main() {
 
   testWidgets('the plain neighbour still takes its own tap', (tester) async {
     var taps = 0;
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       _app(
         GlassPageScaffold(
@@ -436,9 +424,7 @@ void main() {
     testWidgets('as its page is popped, the menu goes with it', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
+      GlassTestWindows.iPhone.apply(tester);
       await tester.pumpWidget(_app(const SizedBox.expand()));
       final navigator = tester.state<NavigatorState>(find.byType(Navigator));
       unawaited(
@@ -462,9 +448,7 @@ void main() {
     Future<void> closing(WidgetTester tester) async {
       plain = 0;
       below = 0;
-      tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
+      GlassTestWindows.iPhone.apply(tester);
       await tester.pumpWidget(
         _app(
           GlassPageScaffold(
@@ -560,9 +544,7 @@ void main() {
   testWidgets('a navigation bar with no room for its trailing items keeps '
       'those nearest its leading side and an overflow button whose menu '
       'holds the rest, and gives up its title', (tester) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     final pressed = <int>[];
     Widget page(int count) => GlassPageScaffold(
       navigationBar: GlassNavigationBar(
@@ -615,9 +597,7 @@ void main() {
       'menu representation shows that row, a custom item too', (
     tester,
   ) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     final pressed = <String>[];
     await tester.pumpWidget(
       _app(
@@ -668,9 +648,7 @@ void main() {
 
   testWidgets('leading items with no room beside the overflow button alone '
       'all go into its menu, before the trailing ones', (tester) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     final pressed = <String>[];
     GlassBarItem item(String name) => GlassBarItem(
       icon: const SizedBox.square(dimension: 22),
@@ -759,9 +737,7 @@ void main() {
 
     testWidgets("opens a menu that grows with the text size past the title's "
         'cap', (tester) async {
-      tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
+      GlassTestWindows.iPhone.apply(tester);
       await tester.pumpWidget(
         _app(
           page(leading: 0, trailing: 0),
@@ -779,9 +755,7 @@ void main() {
 
     testWidgets('keeps its room while the trailing items overflow, where a '
         'plain title gives it up first', (tester) async {
-      tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
+      GlassTestWindows.iPhone.apply(tester);
       await tester.pumpWidget(_app(page(leading: 3, trailing: 6)));
       await tester.pump();
       expect(shows(tester, 'Item 0'), isTrue);
@@ -805,9 +779,7 @@ void main() {
 
     testWidgets('a rich title that grows sends the trailing items into the '
         'overflow as a plain one does', (tester) async {
-      tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
+      GlassTestWindows.iPhone.apply(tester);
       await tester.pumpWidget(
         _app(page(leading: 3, trailing: 6, title: 'T', rich: true)),
       );
@@ -825,9 +797,7 @@ void main() {
     testWidgets('squeezed narrower than its circle stays inside its room', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
+      GlassTestWindows.iPhone.apply(tester);
       await tester.pumpWidget(
         _app(
           GlassPageScaffold(
@@ -865,9 +835,7 @@ void main() {
 
     testWidgets('with no room left heads the overflow menu with its own, '
         'before the leading and trailing items', (tester) async {
-      tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
+      GlassTestWindows.iPhone.apply(tester);
       final pressed = <String>[];
       await tester.pumpWidget(
         _app(page(leading: 7, trailing: 2, pressed: pressed)),
@@ -896,9 +864,7 @@ void main() {
 
   testWidgets('Tab reaches the kept items and the overflow button, never a '
       'hidden one', (tester) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     Widget page(int count) => GlassPageScaffold(
       navigationBar: GlassNavigationBar(
         title: const Text('Title'),

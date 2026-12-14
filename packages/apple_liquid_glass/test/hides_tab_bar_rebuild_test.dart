@@ -3,13 +3,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-void _phone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  addTearDown(tester.view.reset);
-}
-
 GlassTabBar _tabBar() => GlassTabBar(
   destinations: const [
     GlassTabDestination(
@@ -39,7 +32,7 @@ void main() {
   testWidgets('a page that hides the tab bar is laid out without it from '
       'its first frame, and the page under it keeps the bar inset: no '
       'padding reader rebuilds while the bar fades', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final seen = <String, List<double>>{};
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(
@@ -92,7 +85,7 @@ void main() {
       'and a page in a page that keeps the bar gives it back once', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final seen = <String, List<double>>{};
     Widget page({required bool hides, required Widget child}) =>
         GlassPageScaffold(hidesTabBar: hides, child: child);

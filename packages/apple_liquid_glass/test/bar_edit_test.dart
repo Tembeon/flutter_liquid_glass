@@ -92,9 +92,7 @@ Finder get _capsule => find.byWidgetPredicate(
 );
 
 Future<ValueNotifier<_Look>> _show(WidgetTester tester, _Look first) async {
-  tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
+  GlassTestWindows.iPhone.apply(tester);
   final look = ValueNotifier(first);
   addTearDown(look.dispose);
   await tester.pumpWidget(_app(_Page(look)));
@@ -165,9 +163,7 @@ void main() {
 
   testWidgets('a page that builds its custom item anew in every frame of its '
       'push moves its bar as one that builds it once', (tester) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     Future<List<Rect>> push({required bool anew}) async {
       await tester.pumpWidget(
         _app(

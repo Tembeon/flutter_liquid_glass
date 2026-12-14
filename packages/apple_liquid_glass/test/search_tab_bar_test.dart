@@ -95,9 +95,7 @@ class const _Placement() extends StatelessWidget {
 }
 
 Future<void> _phone(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
+  GlassTestWindows.iPhone.apply(tester);
 }
 
 Rect _field(WidgetTester tester) =>
@@ -144,9 +142,7 @@ void main() {
   testWidgets('a wide bar and its 44 point search circle stand as one group '
       '640 wide at the middle, 20 points above the bottom (iPhone 18 Pro in '
       'landscape, iOS 27.2 simulator)', (tester) async {
-    tester.view.physicalSize = const Size(874 * 3, 402 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhoneLandscape.apply(tester);
     final search = GlassSearchController();
     addTearDown(search.dispose);
     await tester.pumpWidget(_app(search, tabs: 4, landscape: true));

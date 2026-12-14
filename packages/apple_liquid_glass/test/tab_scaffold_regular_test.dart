@@ -12,8 +12,8 @@ import 'support/tab_bar.dart';
 
 // The tab sidebar passport: an 11 inch iPad Pro on iOS 27.2, its window's
 // safe area 32 at the top and 20 at the bottom.
-const _portrait = Size(1032, 1376);
-const _landscape = Size(1210, 834);
+const _iPadPro13Portrait = Size(1032, 1376);
+const _iPadPro11Landscape = Size(1210, 834);
 const _top = 32.0;
 const _bottom = 20.0;
 
@@ -204,10 +204,20 @@ void main() {
   ) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _landscape, layout: _overInPortrait);
+    await _pump(
+      tester,
+      controller,
+      _iPadPro11Landscape,
+      layout: _overInPortrait,
+    );
     expect(_layouts['One']?.placement, GlassTabPlacement.sidebar);
     expect(_layouts['One']?.sidebarBeside, isTrue);
-    await _pump(tester, controller, _portrait, layout: _overInPortrait);
+    await _pump(
+      tester,
+      controller,
+      _iPadPro13Portrait,
+      layout: _overInPortrait,
+    );
     expect(_layouts['One']?.placement, GlassTabPlacement.sidebar);
     expect(_layouts['One']?.sidebarBeside, isFalse);
     await _pump(tester, controller, const Size(402, 874));
@@ -220,14 +230,14 @@ void main() {
   ) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _portrait);
+    await _pump(tester, controller, _iPadPro13Portrait);
     expect(find.byType(GlassFloatingTabBar), findsOneWidget);
     expect(_sidebar, findsNothing);
     expect(scaffoldSidebarButton, findsNothing);
     final bar = tester.getRect(find.byType(RawGlassSelector));
     expect(bar.height, 44);
-    expect(bar.bottom, _portrait.height - 20);
-    expect(bar.center.dx, moreOrLessEquals(_portrait.width / 2));
+    expect(bar.bottom, _iPadPro13Portrait.height - 20);
+    expect(bar.center.dx, moreOrLessEquals(_iPadPro13Portrait.width / 2));
     expect(_padding['One']!.top, _top);
   });
 
@@ -240,7 +250,7 @@ void main() {
     await _pump(
       tester,
       controller,
-      _portrait,
+      _iPadPro13Portrait,
       layout: _overInPortrait,
       theme: const GlassThemeData(
         styles: [
@@ -261,7 +271,12 @@ void main() {
     addTearDown(controller.dispose);
     var heard = 0;
     controller.addListener(() => heard++);
-    await _pump(tester, controller, _portrait, layout: _overInPortrait);
+    await _pump(
+      tester,
+      controller,
+      _iPadPro13Portrait,
+      layout: _overInPortrait,
+    );
     tester.semantics.tap(find.semantics.byLabel('Show Sidebar').first);
     await tester.settleMotion();
     expect(controller.sidebarShown, isTrue);
@@ -299,7 +314,7 @@ void main() {
     await _pump(
       tester,
       controller,
-      _portrait,
+      _iPadPro13Portrait,
       layout: _overInPortrait,
       one: (context) => ValueListenableBuilder(
         valueListenable: ids,
@@ -348,7 +363,7 @@ void main() {
       await _pump(
         tester,
         controller,
-        _portrait,
+        _iPadPro13Portrait,
         layout: _overInPortrait,
         traits: traits,
         wrap: wrap,
@@ -400,7 +415,12 @@ void main() {
       'leaves the sidebar up', (tester) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _portrait, layout: _overInPortrait);
+    await _pump(
+      tester,
+      controller,
+      _iPadPro13Portrait,
+      layout: _overInPortrait,
+    );
     controller.sidebarShown = true;
     await tester.settleMotion();
     await tester.tap(find.descendant(of: _sidebar, matching: find.text('Two')));
@@ -449,7 +469,7 @@ void main() {
     await _pump(
       tester,
       controller,
-      _landscape,
+      _iPadPro11Landscape,
       more: 20,
       sidebarTopBackground: background,
     );
@@ -470,7 +490,7 @@ void main() {
     await _pump(
       tester,
       controller,
-      _landscape,
+      _iPadPro11Landscape,
       direction: TextDirection.rtl,
       sidebarTopBackground: background,
     );
@@ -479,7 +499,7 @@ void main() {
     await _pump(
       tester,
       controller,
-      _portrait,
+      _iPadPro13Portrait,
       layout: _overInPortrait,
       sidebarTopBackground: background,
     );
@@ -493,8 +513,8 @@ void main() {
   ) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _landscape, more: 6);
-    await _pump(tester, controller, _landscape);
+    await _pump(tester, controller, _iPadPro11Landscape, more: 6);
+    await _pump(tester, controller, _iPadPro11Landscape);
     expect(tester.takeException(), isNull);
     expect(_rows, findsNWidgets(2));
   });
@@ -504,7 +524,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _landscape);
+    await _pump(tester, controller, _iPadPro11Landscape);
     expect(scaffoldSidebarButton, findsNothing);
     expect(find.semantics.byLabel('Hide Sidebar'), findsOneWidget);
     expect(tester.getRect(_sidebar), const Rect.fromLTWH(0, 0, 280, 834));
@@ -533,7 +553,7 @@ void main() {
     addTearDown(controller.dispose);
     final search = GlassSearchController();
     addTearDown(search.dispose);
-    await _pump(tester, controller, _landscape, search: search);
+    await _pump(tester, controller, _iPadPro11Landscape, search: search);
     search.openView();
     await tester.settleMotion();
     expect(_padding['Search']!.left, 280);
@@ -545,14 +565,29 @@ void main() {
   ) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _landscape, layout: _overInPortrait);
+    await _pump(
+      tester,
+      controller,
+      _iPadPro11Landscape,
+      layout: _overInPortrait,
+    );
     controller.sidebarShown = false;
     await tester.settleMotion();
     expect(_sidebar, findsNothing);
-    await _pump(tester, controller, _portrait, layout: _overInPortrait);
+    await _pump(
+      tester,
+      controller,
+      _iPadPro13Portrait,
+      layout: _overInPortrait,
+    );
     expect(controller.sidebarShown, isNull);
     expect(_sidebar, findsNothing);
-    await _pump(tester, controller, _landscape, layout: _overInPortrait);
+    await _pump(
+      tester,
+      controller,
+      _iPadPro11Landscape,
+      layout: _overInPortrait,
+    );
     expect(_sidebar, findsOneWidget);
   });
 
@@ -579,7 +614,7 @@ void main() {
     addTearDown(controller.dispose);
     final search = GlassSearchController();
     addTearDown(search.dispose);
-    await _pump(tester, controller, _landscape, search: search);
+    await _pump(tester, controller, _iPadPro11Landscape, search: search);
     await tester.tap(find.descendant(of: _sidebar, matching: find.text('Two')));
     await tester.settleMotion();
     expect(controller.selectedTab, 'two');
@@ -618,7 +653,7 @@ void main() {
     await _pump(
       tester,
       controller,
-      _landscape,
+      _iPadPro11Landscape,
       search: search,
       searchField: GlassSearchField(
         controller: search,
@@ -653,7 +688,7 @@ void main() {
       GlassTabController controller,
       GlassSearchController search,
     ) async {
-      await _pump(tester, controller, _landscape, search: search);
+      await _pump(tester, controller, _iPadPro11Landscape, search: search);
       await tester.tap(
         find.descendant(of: _sidebar, matching: find.text('Search')),
       );
@@ -741,7 +776,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     final controller = GlassTabController(initialTab: 'two');
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _portrait);
+    await _pump(tester, controller, _iPadPro13Portrait);
     bool selected(String label) =>
         find.semantics
             .byLabel(label)
@@ -753,7 +788,7 @@ void main() {
     expect(find.byType(GlassFloatingTabBar), findsOneWidget);
     expect(selected('Two'), isTrue);
     expect(selected('One'), isFalse);
-    await _pump(tester, controller, _landscape);
+    await _pump(tester, controller, _iPadPro11Landscape);
     expect(_sidebar, findsOneWidget);
     expect(selected('Two'), isTrue);
     expect(selected('One'), isFalse);
@@ -764,7 +799,7 @@ void main() {
       'list column, and a tint pill otherwise', (tester) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _landscape, list: true);
+    await _pump(tester, controller, _iPadPro11Landscape, list: true);
     Color? pill(String label) {
       final box = tester.widget<DecoratedBox>(
         find
@@ -796,7 +831,7 @@ void main() {
       await _pump(
         tester,
         controller,
-        _landscape,
+        _iPadPro11Landscape,
         list: true,
         layout: GlassTabLayoutPolicy.custom(
           (environment, size) =>
@@ -823,7 +858,7 @@ void main() {
     await _pump(
       tester,
       controller,
-      _landscape,
+      _iPadPro11Landscape,
       direction: TextDirection.rtl,
     );
     expect(
@@ -845,7 +880,7 @@ void main() {
     await _pump(
       tester,
       controller,
-      _landscape,
+      _iPadPro11Landscape,
       accessory: const SizedBox(width: 147, height: 20, child: Text('Now')),
     );
     final accessory = tester.getRect(
@@ -901,10 +936,15 @@ void main() {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
     Rect button() => tester.getRect(_buttons('Hide Sidebar').first);
-    await _pump(tester, controller, _landscape);
+    await _pump(tester, controller, _iPadPro11Landscape);
     expect(button(), const Rect.fromLTWH(226, _top, 44, 44));
 
-    await _pump(tester, controller, _portrait, layout: _overInPortrait);
+    await _pump(
+      tester,
+      controller,
+      _iPadPro13Portrait,
+      layout: _overInPortrait,
+    );
     controller.sidebarShown = true;
     await tester.settleMotion();
     expect(button(), const Rect.fromLTWH(220, _top, 44, 44));
@@ -919,7 +959,7 @@ void main() {
     await _pump(
       tester,
       controller,
-      _landscape,
+      _iPadPro11Landscape,
       accessory: const SizedBox(width: 147, height: 20, child: Text('Now')),
     );
     final accessory = tester.getRect(
@@ -941,7 +981,7 @@ void main() {
     await _pump(
       tester,
       controller,
-      _landscape,
+      _iPadPro11Landscape,
       action: GlassTabBarAction(
         icon: const SizedBox.square(dimension: 20),
         semanticLabel: 'Compose',
@@ -968,7 +1008,7 @@ void main() {
     await _pump(
       tester,
       controller,
-      _landscape,
+      _iPadPro11Landscape,
       onScroll: (notification) {
         scrolled.add(notification);
         return false;
@@ -990,7 +1030,7 @@ void main() {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
     final clock = _BuildSpyClock();
-    tester.view.physicalSize = _portrait * 2;
+    tester.view.physicalSize = _iPadPro13Portrait * 2;
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
@@ -1038,7 +1078,12 @@ void main() {
       '0.13 s later', (tester) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _portrait, layout: _overInPortrait);
+    await _pump(
+      tester,
+      controller,
+      _iPadPro13Portrait,
+      layout: _overInPortrait,
+    );
     final bar = tester.getRect(scaffoldSidebarButton);
     expect(_glass(tester), bar);
     const sidebar = Rect.fromLTWH(0, 0, 280, 1376);
@@ -1085,7 +1130,12 @@ void main() {
       "the glass goes back across at the button's height", (tester) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _portrait, layout: _overInPortrait);
+    await _pump(
+      tester,
+      controller,
+      _iPadPro13Portrait,
+      layout: _overInPortrait,
+    );
     final bar = tester.getRect(scaffoldSidebarButton);
     controller.sidebarShown = true;
     await tester.pump();
@@ -1120,7 +1170,7 @@ void main() {
       matching: find.byType(Scrollable),
     );
     final state = tester.state(page.first);
-    await _pump(tester, controller, _portrait, search: search);
+    await _pump(tester, controller, _iPadPro13Portrait, search: search);
     expect(find.byType(GlassSearchField), findsOneWidget);
     expect(tester.state(page.first), same(state));
     await _pump(tester, controller, const Size(402, 874), search: search);

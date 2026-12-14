@@ -235,7 +235,7 @@ Iterable<String> _backs(WidgetTester tester) => find.semantics
     .map((node) => node.label);
 
 const _phone = Size(402, 874);
-const _pad = Size(834, 1210);
+const _iPadPro11 = Size(834, 1210);
 
 void main() {
   group('GlassTabController', () {
@@ -298,7 +298,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _pad);
+    await _pump(tester, controller, _iPadPro11);
     expect(find.text('List bar'), findsOneWidget);
     expect(find.text('Nothing open'), findsOneWidget);
     await tester.tap(find.text('open A'));
@@ -348,7 +348,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _pad);
+    await _pump(tester, controller, _iPadPro11);
     tester.semantics.tap(_splitSidebar('Hide Sidebar'));
     await tester.settleMotion();
     expect(_splitSidebar('Show Sidebar'), findsOneWidget);
@@ -357,7 +357,7 @@ void main() {
     await _pump(tester, controller, _phone);
     await tester.settleMotion();
     expect(find.semantics.byLabel('List bar'), findsOneWidget);
-    await _pump(tester, controller, _pad);
+    await _pump(tester, controller, _iPadPro11);
     await tester.settleMotion();
     expect(_splitSidebar('Show Sidebar'), findsOneWidget);
 
@@ -378,7 +378,7 @@ void main() {
   ) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _pad);
+    await _pump(tester, controller, _iPadPro11);
     final column = tester.getCenter(find.text('List 0')).dx;
     await tester.tap(find.text('route List'));
     await tester.settleMotion();
@@ -433,7 +433,7 @@ void main() {
       'column opens a page of its own, not the one open there', (tester) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _pad);
+    await _pump(tester, controller, _iPadPro11);
     await tester.tap(find.text('open A'));
     await tester.settleMotion();
     await tester.tap(find.text('A 0'));
@@ -463,7 +463,7 @@ void main() {
       find.ancestor(of: find.text('A 2'), matching: find.byType(_Counter)),
     );
 
-    await _pump(tester, controller, _pad);
+    await _pump(tester, controller, _iPadPro11);
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(find.text('A 2'), findsOneWidget);
@@ -491,16 +491,16 @@ void main() {
     final semantics = tester.ensureSemantics();
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _pad, scrolls: true);
+    await _pump(tester, controller, _iPadPro11, scrolls: true);
     await tester.tap(find.text('open A'));
     await tester.settleMotion();
-    for (final size in [_phone, _pad, _phone]) {
+    for (final size in [_phone, _iPadPro11, _phone]) {
       await _pump(tester, controller, size, scrolls: true);
       await tester.settleMotion();
       expect(tester.takeException(), isNull);
       expect(
         find.text('List 0'),
-        size == _pad ? findsOneWidget : findsNothing,
+        size == _iPadPro11 ? findsOneWidget : findsNothing,
         reason: 'the list beside its page only where regular',
       );
     }
@@ -521,7 +521,7 @@ void main() {
     await tester.tap(find.text('open A'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 80));
-    await _pump(tester, controller, _pad);
+    await _pump(tester, controller, _iPadPro11);
     await tester.pump();
     expect(tester.takeException(), isNull);
     expect(find.text('A 0'), findsOneWidget);
@@ -576,7 +576,7 @@ void main() {
       'column first', (tester) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _pad);
+    await _pump(tester, controller, _iPadPro11);
     await tester.tap(find.text('route List'));
     await tester.settleMotion();
     controller.push('mail', GlassPage(child: _page('Pushed')));
@@ -649,7 +649,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    await _pump(tester, controller, _pad);
+    await _pump(tester, controller, _iPadPro11);
     await tester.tap(find.text('open A'));
     await tester.settleMotion();
     await tester.tap(find.text('deeper A'));
@@ -675,7 +675,10 @@ void main() {
     semantics.dispose();
   });
 
-  for (final (device, size) in const [('a phone', _phone), ('an iPad', _pad)]) {
+  for (final (device, size) in const [
+    ('a phone', _phone),
+    ('an iPad', _iPadPro11),
+  ]) {
     testWidgets('on $device pages set in place of two pages replace both '
         'at once', (tester) async {
       final controller = GlassTabController();
@@ -1013,7 +1016,7 @@ void main() {
       testWidgets('a ${keyed ? 'keyed' : 'keyless'} page made afresh on '
           'every build keeps its state as the width flips', (tester) async {
         names.value = ['A'];
-        await _pumpOwned(tester, names, removed, _pad, keyed: keyed);
+        await _pumpOwned(tester, names, removed, _iPadPro11, keyed: keyed);
         await tester.settleMotion();
         await tester.tap(find.text('A 0'));
         await tester.pump();
@@ -1024,7 +1027,7 @@ void main() {
         names.value = [...names.value];
         await tester.settleMotion();
         expect(find.text('A 1'), findsOneWidget);
-        await _pumpOwned(tester, names, removed, _pad, keyed: keyed);
+        await _pumpOwned(tester, names, removed, _iPadPro11, keyed: keyed);
         await tester.settleMotion();
         expect(find.text('A 1'), findsOneWidget);
         expect(removed, isEmpty);

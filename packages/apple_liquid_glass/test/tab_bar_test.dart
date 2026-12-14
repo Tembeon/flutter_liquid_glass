@@ -1077,9 +1077,7 @@ void main() {
 
   testWidgets("a bar keeps its selector's state as its accessory, its "
       'minimize behavior and its trailing come and go', (tester) async {
-    tester.view.physicalSize = const Size(402, 874) * 3;
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     final focus = FocusNode();
     addTearDown(focus.dispose);
     final search = GlassSearchController();
@@ -1181,9 +1179,7 @@ void main() {
 
   testWidgets('a bar with an action minimizes and carries an accessory, as '
       'a bar with any trailing does', (tester) async {
-    tester.view.physicalSize = const Size(402, 874) * 3;
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       _keys(
         GlassTabBar(
@@ -1211,9 +1207,7 @@ void main() {
 
   testWidgets("the action's circle takes the action's focus node and writes "
       'its states controller', (tester) async {
-    tester.view.physicalSize = const Size(402, 874) * 3;
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     final focus = FocusNode(debugLabel: 'Compose');
     addTearDown(focus.dispose);
     final states = WidgetStatesController();

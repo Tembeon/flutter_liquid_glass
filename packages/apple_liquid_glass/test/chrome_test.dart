@@ -101,9 +101,7 @@ List<GlassScrollEdgeDetails> _edges(WidgetTester tester) => [
 
 void main() {
   Future<void> phone(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
   }
 
   testWidgets('the content starts under the navigation bar and scrolls '

@@ -4,6 +4,13 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+// The positions and paddings these tests hold are laid out without the
+// iPhone's safe area.
+const _phoneWithoutSafeArea = GlassTestWindow(
+  '402 x 874',
+  size: Size(402, 874),
+);
+
 Widget _app(Widget child) => MediaQuery(
   data: const MediaQueryData(
     size: Size(402, 874),
@@ -109,9 +116,7 @@ class _BareState() extends State<_Bare> {
 }
 
 Future<void> _phone(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
+  _phoneWithoutSafeArea.apply(tester);
 }
 
 // What a tab's page keeps: a count, a scroll and the focus scope its tab
@@ -548,9 +553,7 @@ void main() {
       '${pad ? 'beside a detail on an iPad' : 'on a phone'}',
       (tester) async {
         if (pad) {
-          tester.view.physicalSize = const Size(834 * 2, 1210 * 2);
-          tester.view.devicePixelRatio = 2;
-          addTearDown(tester.view.reset);
+          GlassTestWindows.iPadPro11.apply(tester);
         } else {
           await _phone(tester);
         }
@@ -703,9 +706,7 @@ void main() {
         'the bottom, at the middle, the content cleared by 64', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(874 * 3, 402 * 3);
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
+      GlassTestWindows.iPhoneLandscape.apply(tester);
       double? bottom;
       await tester.pumpWidget(
         MediaQuery(
@@ -740,9 +741,7 @@ void main() {
 
     testWidgets('lays a wide bar and its action circle out as one group 640 '
         'wide at the middle, the circle 44', (tester) async {
-      tester.view.physicalSize = const Size(874 * 3, 402 * 3);
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
+      GlassTestWindows.iPhoneLandscape.apply(tester);
       await tester.pumpWidget(
         MediaQuery(
           data: const MediaQueryData(
