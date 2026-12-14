@@ -7,11 +7,7 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _app(Widget home) => WidgetsApp(
-  color: const Color(0xFFFFFFFF),
-  pageRouteBuilder: <T>(settings, builder) =>
-      GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, child) => GlassTestScope(child: child!),
+Widget _app(Widget home) => GlassTestApp(
   home: Align(alignment: const Alignment(0, -0.6), child: home),
 );
 

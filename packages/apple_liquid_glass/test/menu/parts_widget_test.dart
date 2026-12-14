@@ -276,22 +276,15 @@ void main() {
     const destructive = Color(0xFFC01040);
     const pill = Color(0x6620C040);
     await tester.pumpWidget(
-      WidgetsApp(
-        color: const Color(0xFF000000),
-        pageRouteBuilder: <T>(settings, builder) =>
-            GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) => GlassTestScope(
-          theme: GlassThemeData(
-            styles: [
-              GlassMenuStyle(
-                rowBuilder: (context, details) =>
-                    GlassMenuRow(details: details),
-                highlightBuilder: (context, details) =>
-                    GlassMenuHighlight(details: details),
-              ),
-            ],
-          ),
-          child: child!,
+      GlassTestApp(
+        theme: GlassThemeData(
+          styles: [
+            GlassMenuStyle(
+              rowBuilder: (context, details) => GlassMenuRow(details: details),
+              highlightBuilder: (context, details) =>
+                  GlassMenuHighlight(details: details),
+            ),
+          ],
         ),
         home: Align(
           alignment: const Alignment(0, -0.6),

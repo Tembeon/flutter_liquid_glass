@@ -47,13 +47,9 @@ void main() {
 
   setUp(haptics.clear);
 
-  void phone(WidgetTester tester) {
-    GlassTestWindows.iPhone.apply(tester);
-  }
-
   testWidgets('the finger that held the button open clicks once for every '
       'row it slides onto', (tester) async {
-    phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(_app(haptics));
     final button = find.byKey(const Key('button'));
     final gesture = await tester.startGesture(tester.getCenter(button));
@@ -74,7 +70,7 @@ void main() {
 
   testWidgets('a new finger on the open menu clicks for every row it slides '
       'onto, and nothing plays where haptics are off', (tester) async {
-    phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     for (final on in [true, false]) {
       haptics.clear();
       await tester.pumpWidget(_app(haptics, on: on));

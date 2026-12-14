@@ -39,10 +39,6 @@ void main() {
 
   setUp(haptics.clear);
 
-  void phone(WidgetTester tester) {
-    GlassTestWindows.iPhone.apply(tester);
-  }
-
   // Opens the menu once by a tap and returns the centres of its rows, then
   // closes it.
   Future<Map<String, Offset>> rows(WidgetTester tester) async {
@@ -61,7 +57,7 @@ void main() {
       'the menu: lifted on a row once it shows, it chooses that row', (
     tester,
   ) async {
-    phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     await tester.pumpWidget(_app(log));
     final centres = await rows(tester);
@@ -81,7 +77,7 @@ void main() {
 
   testWidgets('a tap outside between the tap and the opening closes the '
       'menu with no action and reaches the page', (tester) async {
-    phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     await tester.pumpWidget(_app(log));
     await tester.tap(_button);
@@ -94,7 +90,7 @@ void main() {
 
   testWidgets('an early finger that slides over the open menu clicks for the '
       'rows it comes onto and chooses the one it lifts from', (tester) async {
-    phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final log = <String>[];
     await tester.pumpWidget(
       MotionHapticScope(player: haptics, child: _app(log)),

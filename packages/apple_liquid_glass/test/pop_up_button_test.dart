@@ -3,23 +3,16 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _app(Widget page) => MediaQuery(
-  data: const MediaQueryData(
-    size: Size(402, 874),
-    devicePixelRatio: 3,
-    padding: EdgeInsets.only(top: 62, bottom: 34),
-  ),
-  child: Directionality(
-    textDirection: TextDirection.ltr,
-    child: GlassTestScope(
-      child: WidgetsApp(
-        color: const Color(0xFFFFFFFF),
-        pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
-          settings: settings,
-          pageBuilder: (context, _, _) => builder(context),
-        ),
-        home: page,
+Widget _app(Widget page) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: GlassTestScope(
+    child: WidgetsApp(
+      color: const Color(0xFFFFFFFF),
+      pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+        settings: settings,
+        pageBuilder: (context, _, _) => builder(context),
       ),
+      home: page,
     ),
   ),
 );
@@ -94,35 +87,24 @@ void main() {
       'bar the navigator shares', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
-      MediaQuery(
-        data: const MediaQueryData(
-          size: Size(402, 874),
-          devicePixelRatio: 3,
-          padding: EdgeInsets.only(top: 62, bottom: 34),
-        ),
-        child: WidgetsApp(
-          color: const Color(0xFFFFFFFF),
-          pageRouteBuilder: <T>(settings, builder) =>
-              GlassPageRoute<T>(builder: builder, settings: settings),
-          builder: (context, child) => GlassTestScope(child: child!),
-          home: GlassPageScaffold(
-            navigationBar: GlassNavigationBar(
-              title: const Text('Inbox'),
-              trailing: [
-                GlassBarItem(
-                  icon: const SizedBox.square(dimension: 22),
-                  semanticLabel: 'Filter',
-                  onPressed: () {},
-                ),
-              ],
-              titleMenu: const [GlassMenuItem(title: 'Rename')],
-            ),
-            child: ListView(
-              children: [
-                for (var i = 0; i < 30; i++)
-                  SizedBox(height: 44, child: Text('Row $i')),
-              ],
-            ),
+      GlassTestApp(
+        home: GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            title: const Text('Inbox'),
+            trailing: [
+              GlassBarItem(
+                icon: const SizedBox.square(dimension: 22),
+                semanticLabel: 'Filter',
+                onPressed: () {},
+              ),
+            ],
+            titleMenu: const [GlassMenuItem(title: 'Rename')],
+          ),
+          child: ListView(
+            children: [
+              for (var i = 0; i < 30; i++)
+                SizedBox(height: 44, child: Text('Row $i')),
+            ],
           ),
         ),
       ),

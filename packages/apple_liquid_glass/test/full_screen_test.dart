@@ -166,16 +166,7 @@ void main() {
       'it', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
-      WidgetsApp(
-        color: const Color(0xFF000000),
-        pageRouteBuilder: <T>(settings, builder) =>
-            GlassPageRoute<T>(builder: builder, settings: settings),
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(
-            context,
-          ).copyWith(padding: const EdgeInsets.only(top: 62, bottom: 34)),
-          child: GlassTestScope(child: child!),
-        ),
+      GlassTestApp(
         home: Builder(
           builder: (context) => GlassPageScaffold(
             navigationBar: GlassNavigationBar(
