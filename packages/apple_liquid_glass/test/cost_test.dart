@@ -804,7 +804,7 @@ void main() {
   });
 
   // A sheet zoomed out of a card on a page with a bar: mid-open, shown,
-  // mid-close and back in its card.
+  // scrubbed under a finger, mid-close and back in its card.
   testWidgets('a sheet zoom costs what test/cost.txt says', (tester) async {
     final worst = _Worst()..listen();
     final navigator = GlobalKey<NavigatorState>();
@@ -846,6 +846,19 @@ void main() {
       await settle(tester);
       _measured['scene.zoom sheet shown'] = worst.take();
       expect(link.isHidden, isTrue);
+      final scrub = await tester.startGesture(const Offset(201, 520));
+      for (var i = 0; i < 12; i++) {
+        await scrub.moveBy(const Offset(0, 8));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      _measured['scene.zoom sheet scrubbed'] = worst.take();
+      for (var i = 0; i < 8; i++) {
+        await scrub.moveBy(Offset.zero);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await scrub.up();
+      await settle(tester);
+      worst.take();
       navigator.currentState!.pop();
       await settle(tester, 6);
       _measured['scene.zoom sheet closing'] = worst.take();

@@ -8444,6 +8444,7 @@ final class MotionRect extends MotionPart
     Rect to, {
     RectAnimation? animation,
     double delay = ...,
+    bool tracking = ...,
   })
   void setPresentation(double t, Rect value, {RectVelocity? velocity})
   void setVelocity(double t, RectVelocity velocity)
@@ -10444,7 +10445,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced
   double get dockedRadius
   void dragCancel(double t)
   void dragEnd(double t, double velocity)
-  void dragStart(double t, double y)
+  void dragStart(double t, double y, {Offset? at})
   void dragUpdate(double t, double y)
   List<SheetEvent> drainEvents()
   double get entry

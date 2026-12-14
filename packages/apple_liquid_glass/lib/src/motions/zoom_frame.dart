@@ -1,6 +1,9 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:flutter/painting.dart'
+    show Axis, AxisDirection, axisDirectionToAxis;
 import 'package:meta/meta.dart';
 
 /// The springs of UIKit's zoom transition (`preferredTransition = .zoom`),
@@ -40,6 +43,38 @@ abstract final class ZoomTuning() {
   ///
   /// Fitted to device films (sheets passport, "Spec - zoom from a source").
   static const double crossfadeDelay = 0.045;
+
+  /// The share of the zoomed frame's height (its width, sideways) a drag
+  /// travels to shrink it to [dragMinimumScale]; past it the frame resists
+  /// on a rubber band as wide as its shorter side, and so does a drag
+  /// backwards or across.
+  static const double dragReach = 0.6;
+
+  /// The scale a drag shows at [dragReach]: the frame shrinks uniformly,
+  /// 0.4 of its size per reach of travel, about the point where the drag
+  /// began.
+  static const double dragMinimumScale = 0.6;
+
+  /// The spring the frame follows a drag on: its first move after the drag
+  /// begins on a critically damped 0.2 s spring, every later one on a
+  /// tracking spring of damping 0.85 and response 0.08 that keeps the
+  /// frame's speed, about 22 ms behind a steady finger.
+  static const Spring dragSpring = Spring.response(
+    0.2,
+    tracking: Spring.response(0.08, dampingRatio: 0.85),
+  );
+
+  /// The projected translation past which a released frame zooms back into
+  /// its source: the translation along the drag's axis, its slop taken out,
+  /// projected on the release speed along it ([Projection.fast]), over 150
+  /// points.
+  static const double dismissThreshold = 150;
+
+  /// The spring a frame released short of a dismissal returns on, center
+  /// and size alike: critically damped, response 0.25.
+  ///
+  /// From UIKit's code.
+  static const Spring returnSpring = Spring.response(0.25);
 }
 
 /// The frame law of a zoom out of a source: how far the container has come
@@ -61,6 +96,68 @@ abstract final class ZoomFrame() {
   /// [to].
   static double radius(double from, double to, double reach) =>
       lerpDouble(from, to, reach)!;
+
+  /// The frame held by a drag toward [direction] (down, or sideways right or
+  /// left) that began at [anchor] and has moved by [translation], its slop
+  /// taken out, from [page], where it stands at rest: UIKit's interactive
+  /// zoom dismiss, for a page and a sheet alike.
+  ///
+  /// Along the drag the translation runs freely up to
+  /// [ZoomTuning.dragReach] of the frame's height (its width, sideways)
+  /// and on a rubber band past it, as wide as the frame's shorter side; it
+  /// runs on that band at once backwards and across. The frame shrinks
+  /// uniformly by 0.4 per reach of travel about [anchor] and moves with the
+  /// translation. Dragged down, a frame taller than wide whose bottom would
+  /// pass its resting bottom is cut from below instead, by a band that keeps
+  /// at least half its height, and its bottom stays near its resting bottom
+  /// while its top follows the finger; its content stays at the top.
+  ///
+  /// From UIKit's code (navigation-pages passport, "Zoom interactive
+  /// dismiss: recognition, progress, scale, release, from UIKit's code").
+  static Rect dragFrame(
+    Rect page,
+    Offset anchor,
+    Offset translation, {
+    AxisDirection direction = AxisDirection.down,
+  }) {
+    assert(
+      direction != AxisDirection.up,
+      'A zoomed frame is dragged down or sideways, never up.',
+    );
+    final dimension = page.shortestSide;
+    double band(double v, double low, double high) =>
+        RubberBand(low, high, dimension: dimension).apply(v);
+    final vertical = axisDirectionToAxis(direction) == Axis.vertical;
+    final reach = ZoomTuning.dragReach * (vertical ? page.height : page.width);
+    final on = vertical ? translation.dy : translation.dx;
+    final leftward = direction == AxisDirection.left;
+    final shown = leftward ? band(on, -reach, 0) : band(on, 0, reach);
+    final across = band(vertical ? translation.dx : translation.dy, 0, 0);
+    final progress = leftward ? (shown / reach).abs() : shown / reach;
+    final scale = 1 - (1 - ZoomTuning.dragMinimumScale) * progress;
+    var center =
+        page.center +
+        (vertical ? Offset(across, shown) : Offset(shown, across)) +
+        (anchor - page.center) * (1 - scale);
+    var height = page.height;
+    if (vertical && page.height > page.width) {
+      final overflow = math.max(
+        0,
+        (center.dy + scale * page.height / 2 - page.bottom) / scale,
+      );
+      height = RubberBand(
+        page.height / 2,
+        page.height,
+        dimension: page.height / 2,
+      ).apply(page.height - overflow);
+      center = center.translate(0, -(page.height - height) / 2);
+    }
+    return Rect.fromCenter(
+      center: center,
+      width: page.width * scale,
+      height: height * scale,
+    );
+  }
 
   /// Where content of [size] is drawn in [frame], as a uniform scale and the
   /// shift of its top left: laid out at its own size and scaled by the

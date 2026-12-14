@@ -800,9 +800,13 @@ class _SheetViewState()
     motion.dismissible = _dismissAllowed;
     // The translation has the slop taken out, so the sheet catches up to
     // the finger less the slop at once, as UIKit's pan does when it begins.
-    motion.dragStart(details.time, 0);
+    motion.dragStart(details.time, 0, at: _grip(motion));
     motion.dragUpdate(details.time, details.translation.dy);
   }
+
+  // Where the touch holds the sheet, in its container's coordinates.
+  Offset? _grip(SheetMotion motion) =>
+      _touch == null ? null : _touchAt - motion.origin;
 
   void _dragUpdate(DragInteractionDetails details) {
     final motion = _motion;
@@ -824,7 +828,7 @@ class _SheetViewState()
     if (!motion.isDragging) {
       motion.dismissible = _dismissAllowed;
       _dragY = 0;
-      motion.dragStart(t, 0);
+      motion.dragStart(t, 0, at: _grip(motion));
     }
     _dragY += delta;
     motion.dragUpdate(t, _dragY);

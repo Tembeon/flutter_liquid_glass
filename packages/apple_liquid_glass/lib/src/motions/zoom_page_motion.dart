@@ -8,8 +8,7 @@ import 'package:apple_liquid_glass/src/motions/sheet_tuning.dart';
 import 'package:apple_liquid_glass/src/motions/zoom_frame.dart';
 import 'package:flutter/animation.dart' show Curves;
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart'
-    show Axis, AxisDirection, axisDirectionToAxis;
+import 'package:flutter/painting.dart' show AxisDirection;
 import 'package:meta/meta.dart';
 
 /// The motion of UIKit's zoom transition into a pushed page
@@ -21,7 +20,7 @@ import 'package:meta/meta.dart';
 /// zoom-out spring, a drag's dismissal on [ZoomPageTuning.dismissSpring]
 /// and [ZoomPageTuning.dismissHeightSpring]. A finger holds the page where
 /// [ZoomPageMotion.dragFrame] says and the page follows it on
-/// [ZoomPageTuning.dragSpring]. The page's content is drawn
+/// [ZoomTuning.dragSpring]. The page's content is drawn
 /// at its own size scaled by the container's width, from the container's
 /// top; the source's look crossfades into it; the page underneath dims
 /// and the container casts a shadow on it.
@@ -68,12 +67,6 @@ abstract final class ZoomPageTuning() {
     0.33,
     dampingRatio: 0.98,
   );
-
-  /// The spring a page released short of a dismissal returns to full
-  /// screen on, center and size alike: critically damped, response 0.25.
-  ///
-  /// From UIKit's code.
-  static const Spring returnSpring = Spring.response(0.25);
 
   /// The spring the source's look crossfades into the page's content on,
   /// critically damped, after [openFadeDelay].
@@ -131,32 +124,6 @@ abstract final class ZoomPageTuning() {
   /// starting from 0.
   static const double panSlop = 10;
 
-  /// The share of the page's height (its width, sideways) a drag travels to
-  /// shrink the page to [dragMinimumScale]; past it the page resists on a
-  /// rubber band as wide as the page's shorter side, and so does a drag
-  /// backwards or across.
-  static const double dragReach = 0.6;
-
-  /// The scale a drag shows at [dragReach]: the page shrinks uniformly,
-  /// 0.4 of its size per reach of travel, about the point where the drag
-  /// began.
-  static const double dragMinimumScale = 0.6;
-
-  /// The spring the page follows a drag on: its first move after the drag
-  /// begins on a critically damped 0.2 s spring, every later one on a
-  /// tracking spring of damping 0.85 and response 0.08 that keeps the
-  /// page's speed, about 22 ms behind a steady finger.
-  static const Spring dragSpring = Spring.response(
-    0.2,
-    tracking: Spring.response(0.08, dampingRatio: 0.85),
-  );
-
-  /// The projected translation past which a released page zooms back into its
-  /// source: the translation along the drag's axis, its slop taken out,
-  /// projected on the release speed along it ([Projection.fast]), over 150
-  /// points.
-  static const double dismissThreshold = 150;
-
   /// The projected translation past which a pan from the leading edge dismisses
   /// the page: 200 points, measured from where the pan began.
   static const double edgeDismissThreshold = 200;
@@ -190,7 +157,7 @@ abstract final class ZoomPageTuning() {
 /// finger drags the page ([dragStart] or [edgePanStart], [dragUpdate]) or
 /// two fingers pinch it ([pinchStart], [pinchUpdate]), the container heads
 /// for the frame the fingers hold ([dragFrame], [pinchFrame]) on
-/// [ZoomPageTuning.dragSpring] at every move; [dragEnd] either returns the
+/// [ZoomTuning.dragSpring] at every move; [dragEnd] either returns the
 /// page or reports a dismissal, after which the shell pops the page and
 /// [leave] starts from where the page is shown, at rest.
 ///
@@ -614,7 +581,7 @@ final class ZoomPageMotion({
   ///
   /// The first move begins the pinch and leaves the page where it is; each
   /// later one sends the page toward [pinchFrame] on
-  /// [ZoomPageTuning.dragSpring].
+  /// [ZoomTuning.dragSpring].
   void pinchUpdate(double t, double scale, Offset focal) {
     advance(t);
     final from = _dragFrom;
@@ -633,7 +600,7 @@ final class ZoomPageMotion({
   /// The move that carries a finger past [ZoomPageTuning.panSlop] (or a
   /// pan from the edge past [NavigationPopMotion.edgeHysteresis]) begins
   /// the drag and leaves the page where it is; each later one sends the
-  /// page toward [dragFrame] on [ZoomPageTuning.dragSpring]. With [begin], a
+  /// page toward [dragFrame] on [ZoomTuning.dragSpring]. With [begin], a
   /// drag that has not begun yet begins here whatever its travel and counts
   /// its translation from [position], as UIKit's pan does when its start
   /// waited on another gesture.
@@ -698,7 +665,7 @@ final class ZoomPageMotion({
       value.retarget(
         t,
         target,
-        spring: ZoomPageTuning.dragSpring,
+        spring: ZoomTuning.dragSpring,
         tracking: tracking,
       );
     }
@@ -708,7 +675,7 @@ final class ZoomPageMotion({
   /// into its source (the shell then pops the page and [leave] runs) or returns
   /// to full screen.
   ///
-  /// A drag dismisses as [ZoomPageTuning.dismissThreshold] says, a pan from the
+  /// A drag dismisses as [ZoomTuning.dismissThreshold] says, a pan from the
   /// edge as [ZoomPageTuning.edgeDismissThreshold], and a pinch as
   /// [ZoomPageTuning.pinchDismissScale] and [ZoomPageTuning.pinchDismissDrop]
   /// say.
@@ -736,7 +703,7 @@ final class ZoomPageMotion({
   }
 
   static const _dismissals = [
-    ProjectionExit(threshold: ZoomPageTuning.dismissThreshold),
+    ProjectionExit(threshold: ZoomTuning.dismissThreshold),
   ];
   static const _edgeDismissals = [
     ProjectionExit(threshold: ZoomPageTuning.edgeDismissThreshold),
@@ -749,7 +716,7 @@ final class ZoomPageMotion({
     _dragFrom = null;
     _pinch = null;
     _edgeFrom = null;
-    _zoomTo(t, _page, ZoomPageTuning.returnSpring);
+    _zoomTo(t, _page, ZoomTuning.returnSpring);
   }
 
   void _zoomTo(double t, Rect to, Spring spring, {Spring? height}) {
@@ -782,7 +749,7 @@ final class ZoomPageMotion({
   /// taken out.
   ///
   /// Along the drag the translation runs freely up to
-  /// [ZoomPageTuning.dragReach] of the page's height (its width, sideways)
+  /// [ZoomTuning.dragReach] of the page's height (its width, sideways)
   /// and on a rubber band past it, as wide as the page's shorter side; it
   /// runs on that band at once backwards and across. The page shrinks
   /// uniformly by 0.4 per reach of travel about [anchor] and moves with the
@@ -795,46 +762,7 @@ final class ZoomPageMotion({
     Offset anchor,
     Offset translation, {
     AxisDirection direction = AxisDirection.down,
-  }) {
-    assert(
-      direction != AxisDirection.up,
-      'A zoomed page is dragged down or sideways, never up.',
-    );
-    final dimension = page.shortestSide;
-    double band(double v, double low, double high) =>
-        RubberBand(low, high, dimension: dimension).apply(v);
-    final vertical = axisDirectionToAxis(direction) == Axis.vertical;
-    final reach =
-        ZoomPageTuning.dragReach * (vertical ? page.height : page.width);
-    final on = vertical ? translation.dy : translation.dx;
-    final leftward = direction == AxisDirection.left;
-    final shown = leftward ? band(on, -reach, 0) : band(on, 0, reach);
-    final across = band(vertical ? translation.dx : translation.dy, 0, 0);
-    final progress = leftward ? (shown / reach).abs() : shown / reach;
-    final scale = 1 - (1 - ZoomPageTuning.dragMinimumScale) * progress;
-    var center =
-        page.center +
-        (vertical ? Offset(across, shown) : Offset(shown, across)) +
-        (anchor - page.center) * (1 - scale);
-    var height = page.height;
-    if (vertical && page.height > page.width) {
-      final overflow = math.max(
-        0,
-        (center.dy + scale * page.height / 2 - page.bottom) / scale,
-      );
-      height = RubberBand(
-        page.height / 2,
-        page.height,
-        dimension: page.height / 2,
-      ).apply(page.height - overflow);
-      center = center.translate(0, -(page.height - height) / 2);
-    }
-    return Rect.fromCenter(
-      center: center,
-      width: page.width * scale,
-      height: height * scale,
-    );
-  }
+  }) => ZoomFrame.dragFrame(page, anchor, translation, direction: direction);
 
   /// The page pinched by fingers that began about [from] and stand [scale]
   /// times as far apart about [from] plus [delta]: it shows the scale held

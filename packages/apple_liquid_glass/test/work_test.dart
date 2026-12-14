@@ -172,6 +172,25 @@ void main() {
       );
       await meter.untilRest(tester);
       _measured['showGlassSheet zoom open'] = meter.take();
+      final grabber = tester.getRect(find.bySemanticsLabel('Sheet grabber'));
+      var time = Duration.zero;
+      final finger = await tester.createGesture();
+      await finger.down(grabber.center, timeStamp: time);
+      for (var i = 0; i < 12; i++) {
+        time += WorkMeter.frame;
+        await finger.moveBy(const Offset(0, 8), timeStamp: time);
+        await meter.pump(tester);
+      }
+      _measured['showGlassSheet zoom scrub'] = meter.take();
+      for (var i = 0; i < 8; i++) {
+        time += WorkMeter.frame;
+        await finger.moveBy(Offset.zero, timeStamp: time);
+        await meter.pump(tester);
+      }
+      await finger.up(timeStamp: time);
+      await meter.untilRest(tester);
+      _measured['showGlassSheet zoom scrub return'] = meter.take();
+      expect(find.text('Row 0'), findsOneWidget);
       _navigator.currentState!.pop();
       await meter.untilRest(tester);
       _measured['showGlassSheet zoom close'] = meter.take();

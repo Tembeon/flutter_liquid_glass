@@ -8,7 +8,7 @@ import 'package:apple_liquid_glass/src/raw/sheet.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
-    show GlassZoomSource, zoomSourceOf;
+    show GlassPageRoute, GlassZoomSource, zoomSourceOf;
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -366,8 +366,11 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// to fit the container from its top leading corner, its corners turning
 /// from the source's to the sheet's, and the source's look, stretched over
 /// the container, crossfades into it; dismissed, it zooms back into the
-/// source wherever the source has moved, the source hidden meanwhile. Under
-/// Reduce Motion it slides in and out, the source in place.
+/// source wherever the source has moved, the source hidden meanwhile.
+/// Dragged below its smallest detent it shrinks under the finger instead of
+/// sliding, as the zoomed page of a [GlassPageRoute] does, and let go far or
+/// fast enough it zooms into the source from there. Under Reduce Motion it
+/// slides in and out, the source in place.
 ///
 /// Fidelity. From UIKit's code, checked on an iPhone 16 Pro: the spring between
 /// detents and the release (sheets passport, "Motion" and "Release"). Measured:
@@ -395,12 +398,13 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// the window's bottom edge, stays on glass, slides up from below the window
 /// and keeps the phone's law for its swell and stretch under a finger, a
 /// keyboard and a sheet stacked on it. From UIKit's code, not checked on a
-/// device: the zoom's springs; NEAR, fitted to device films: its crossfade
-/// (sheets passport, "Spec - zoom from a source"). NEAR, not measured: a
+/// device: the zoom's springs and the law of its drag, the zoomed page's;
+/// NEAR, fitted to device films: its crossfade (sheets passport, "Spec -
+/// zoom from a source"). NEAR, not measured: a
 /// container taller for its width than the sheet, as a short detent's out
 /// of a tall source, is covered by the sheet scaled to its height and cut
 /// at the sheet's trailing side. Not ported: UIKit's form
-/// sheet cuts itself to its detents; a zoom a finger scrubs.
+/// sheet cuts itself to its detents.
 ///
 /// See also:
 ///

@@ -953,10 +953,15 @@ extension GlassTester on WidgetTester {
   /// it to go.
   ///
   /// Let go at the bottom of the screen a sheet goes whatever its
-  /// detents. It fails when the sheet stays, as one shown with
-  /// `isDismissible` false or under a `PopScope` that vetoes it does,
-  /// springing back to its detent.
+  /// detents. A sheet that zoomed out of a source is dragged as
+  /// [dragGlassZoomClosed] drags it. It fails when the sheet stays, as one
+  /// shown with `isDismissible` false or under a `PopScope` that vetoes it
+  /// does, springing back to its detent.
   Future<void> dragGlassSheetAway(Finder inSheet) async {
+    if (_zoomedSheet(inSheet)) {
+      await dragGlassZoomClosed(inSheet);
+      return;
+    }
     await dragGlassSheet(inSheet, _sheetFrame(inSheet).height);
     if (inSheet.evaluate().isNotEmpty &&
         GlassSheet.maybeOf(element(inSheet)) != null) {
@@ -1359,32 +1364,53 @@ extension GlassTester on WidgetTester {
     await settleMotion(timeout: timeout);
   }
 
-  /// Drags the zoomed page [inPage] lies in down from where [inPage] stands,
-  /// holds still before lifting and waits for the page to zoom back into
-  /// its source.
+  /// Drags the zoomed page or sheet [inPage] lies in down, holds still
+  /// before lifting and waits for it to zoom back into its source.
   ///
-  /// The page has to be pushed with a `GlassPageRoute.source`: only a page
-  /// that zoomed out of a source follows a finger down. The finger travels
-  /// 240 points, well past the 150 that dismiss such a page; the action
-  /// fails when the page stays, as one a `PopScope` holds does.
+  /// The page has to be pushed with a `GlassPageRoute.source`, the sheet
+  /// shown with `showGlassSheet`'s `source`: only what zoomed out of a
+  /// source follows a finger down, shrinking. A page is dragged from where
+  /// [inPage] stands by 240 points, well past the 150 that dismiss it; a
+  /// sheet from just below its top edge by its height and 240 points more,
+  /// past its smallest detent and on by 240. The action fails when the page
+  /// or the sheet stays, as one a `PopScope` holds does.
   Future<void> dragGlassZoomClosed(Finder inPage) async {
     final route = ModalRoute.of(element(inPage));
-    if (route is! GlassPageRoute || route.source == null) {
-      throw FlutterError(
-        'The finder finds nothing on a page that zoomed out of a source: '
-        'push the page with a GlassPageRoute that names its source.',
-      );
-    }
-    final (gesture, time) = await _stampedDrag(getCenter(inPage), [
-      for (var i = 0; i < 24; i++) const Offset(0, 10),
+    final (from, travel) = switch (route) {
+      GlassPageRoute(source: _?) => (getCenter(inPage), _zoomTravel),
+      _ when _zoomedSheet(inPage) => switch (_sheetFrame(inPage)) {
+        final frame => (
+          frame.topCenter + const Offset(0, 8),
+          frame.height + _zoomTravel,
+        ),
+      },
+      _ => throw FlutterError(
+        'The finder finds nothing on a page or a sheet that zoomed out of a '
+        'source: push the page with a GlassPageRoute that names its source, '
+        'or show the sheet with one.',
+      ),
+    };
+    final (gesture, time) = await _stampedDrag(from, [
+      for (var i = 0; i < 24; i++) Offset(0, travel / 24),
       for (var i = 0; i < 8; i++) Offset.zero,
     ]);
     await gesture.up(timeStamp: time);
     await settleMotion();
-    if (route.isActive) {
-      throw FlutterError('The page came back instead of closing.');
+    if (route?.isActive ?? false) {
+      throw FlutterError('It came back instead of closing.');
     }
   }
+
+  static const double _zoomTravel = 240;
+
+  // Whether [inSheet] lies in a sheet shown out of a source.
+  bool _zoomedSheet(Finder inSheet) =>
+      GlassSheet.maybeOf(element(inSheet)) != null &&
+      switch (ModalRoute.of(element(inSheet))) {
+        PresentationRouteMixin(:final presentation) =>
+          presentation.source != null,
+        _ => false,
+      };
 
   /// Touches [title] on the section index [index] finds, as a finger picks
   /// a section, lifts the finger and waits for the list to land on the

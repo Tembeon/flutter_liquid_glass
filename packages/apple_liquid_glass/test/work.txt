@@ -10,3 +10,5 @@ showGlassSheet drag rest 0 0 0 57 0 1
 showGlassSheet drag settle 6 66 69 75 0 34
 showGlassSheet zoom close 92 6 84 59 0 30
 showGlassSheet zoom open 314 197 152 59 0 38
+showGlassSheet zoom scrub 0 2 36 57 0 12
+showGlassSheet zoom scrub return 0 2 36 57 0 32

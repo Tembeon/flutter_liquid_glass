@@ -723,4 +723,58 @@ void main() {
     );
     expect(find.text('Detail'), findsOneWidget);
   });
+
+  testWidgets('dragGlassZoomClosed and dragGlassSheetAway drag a sheet shown '
+      'out of a source back into it, a short one too; a sheet shown with '
+      'no source fails', (tester) async {
+    _window(tester, _phone);
+    final link = MotionSource();
+    await tester.pumpWidget(
+      _app(
+        Center(
+          child: GlassZoomSource(
+            source: link,
+            borderRadius: 16,
+            child: const SizedBox(
+              width: 160,
+              height: 100,
+              child: ColoredBox(color: Color(0xFF3478F6)),
+            ),
+          ),
+        ),
+      ),
+    );
+    Future<void> show({
+      MotionSource? source,
+      List<GlassSheetDetent> detents = const [GlassSheetDetent.medium],
+    }) async {
+      unawaited(
+        showGlassSheet<void>(
+          _context,
+          source: source,
+          detents: detents,
+          builder: (context) => const Center(child: Text('Plant')),
+        ),
+      );
+      await tester.settleMotion();
+    }
+
+    await show(source: link);
+    expect(link.isHidden, isTrue);
+    await tester.dragGlassZoomClosed(find.text('Plant'));
+    expect(find.text('Plant'), findsNothing);
+    expect(link.isHidden, isFalse);
+
+    await show(source: link, detents: const [GlassSheetDetent.height(80)]);
+    await tester.dragGlassSheetAway(find.text('Plant'));
+    expect(find.text('Plant'), findsNothing);
+    expect(link.isHidden, isFalse);
+
+    await show();
+    await expectLater(
+      tester.dragGlassZoomClosed(find.text('Plant')),
+      throwsA(isA<FlutterError>()),
+    );
+    expect(find.text('Plant'), findsOneWidget);
+  });
 }

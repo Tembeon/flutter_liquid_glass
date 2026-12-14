@@ -75,17 +75,25 @@ part 'package:apple_liquid_glass/src/motions/sheet_geometry.dart';
 /// of it and back into it, as UIKit's sheet with the zoom transition does:
 /// a container that grows from the source's frame to the sheet's rect at
 /// its detent on UIKit's zoom-in spring (0.34 s, critically damped) and
-/// shrinks back on its zoom-out spring (0.34 s, damping 0.92), or, released
-/// by a finger, on UIKit's interactive springs from where the finger let it
-/// go ([zoom]). Under Reduce Motion it slides and the source stays in place.
+/// shrinks back on its zoom-out spring (0.34 s, damping 0.92) ([zoom]).
+/// Dragged below its smallest detent it does not slide: the container
+/// follows the finger as a zoomed page does, shrinking about where the
+/// finger holds it ([dragStart]), 0.4 of its size per 0.6 of its height of
+/// travel. A release whose projection passes 150 points sends it into the
+/// source on UIKit's interactive springs, any other back to a detent on
+/// UIKit's return spring (0.25 s, critically damped). A finger that
+/// catches the zoom on its way out takes it from where it is. Under Reduce
+/// Motion it slides and the source stays in place.
 ///
 /// From UIKit's code: the docking, the press swell and drag stretch of a
 /// floating sheet and the release (sheets passport, "Spec - laws from
 /// UIKit's code" and "Spec - release, from UIKit's code checked on every
-/// drag recording"); the zoom's springs (sheets passport, "Spec - zoom
-/// from a source"), not checked on a device. NEAR: a finger that catches
-/// the sheet while it zooms puts it at once where a sliding sheet would
-/// stand.
+/// drag recording"); the zoom's springs and its drag law (sheets passport,
+/// "Spec - zoom from a source"; navigation-pages passport for the law), not
+/// checked on a device. Films of the native sheet fit its release at 100
+/// points or 1050 points a second and its return on a faster spring
+/// (0.196 s); the code's values stand until a film of this sheet checks
+/// them.
 ///
 /// See also:
 ///
@@ -328,6 +336,13 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   // The far end of the zoom from the source: where the sheet rests, or
   // where it stood as it began to zoom back.
   Rect _zoomSheet = Rect.zero;
+  // Where the finger holds the sheet, from its top left as it rests, and
+  // how far below its smallest detent the finger has dragged its top.
+  Offset? _grip;
+  double _scrubbed = 0;
+  // Whether the scrub's next move tracks the finger: from its second move,
+  // or from its first where the sheet followed the finger already.
+  bool _scrubTracks = false;
 
   Rect get _sourceRect => _source!.rect.shift(-origin);
 
@@ -341,7 +356,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   bool get _zoomDraws => switch (_zooming) {
     _ZoomPhase.none => false,
     _ZoomPhase.opening => !_zoom.restsAt(now) || !_zoomDim.restsAt(now),
-    _ZoomPhase.closing => true,
+    _ZoomPhase.scrubbing || _ZoomPhase.closing => true,
   };
 
   /// The zoom out of the source or back into it, while it draws the sheet:
@@ -389,6 +404,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
       _look.snap(t, 1);
     }
     _zooming = _ZoomPhase.opening;
+    _zoomAnimation = const RectAnimation.all(ZoomTuning.zoomIn);
     _zoomTo(t, _sheetRect);
     _zoomDim.retarget(t, 1, spring: ZoomTuning.zoomIn);
     _look.retarget(
@@ -402,12 +418,45 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   // The zoom in heads to where the sheet rests, from where it is.
   void _zoomTo(double t, Rect sheet) {
     _zoomSheet = sheet;
-    _zoomAnimation = const RectAnimation.all(ZoomTuning.zoomIn);
     _zoom.retarget(t, sheet, animation: _zoomAnimation);
+  }
+
+  // The finger holds the sheet's top [below] points under its smallest
+  // detent (none above it): the zoom follows it there.
+  void _scrub(double t, double below) {
+    final sheet = _sheetRect;
+    if (_zooming != _ZoomPhase.scrubbing) {
+      _zoom.snap(t, sheet);
+      _zoomDim.snap(t, entry);
+      _look.snap(t, 0);
+      _zooming = _ZoomPhase.scrubbing;
+      _scrubTracks = true;
+    }
+    _zoomSheet = sheet;
+    _scrubbed = below;
+    final grip = _grip ?? Offset(sheet.width / 2, 0);
+    _zoom.retarget(
+      t,
+      ZoomFrame.dragFrame(sheet, sheet.topLeft + grip, Offset(0, below)),
+      animation: const RectAnimation.all(ZoomTuning.dragSpring),
+      tracking: _scrubTracks,
+    );
+    _scrubTracks = true;
+  }
+
+  // The scrub ends short of a dismissal: the zoom carries the sheet back to
+  // where it rests.
+  void _endScrub(double t) {
+    _zooming = _ZoomPhase.opening;
+    _zoomAnimation = const RectAnimation.all(ZoomTuning.returnSpring);
+    _zoomTo(t, _sheetRect);
+    _zoomDim.retarget(t, 1, spring: ZoomTuning.returnSpring);
   }
 
   void _zoomOut(double t, double velocity) {
     if (_zooming == _ZoomPhase.closing) return;
+    // The scrub's frame goes on at its own velocity.
+    final scrubbed = _zooming == _ZoomPhase.scrubbing;
     final shown = entry;
     if (!_zoomDraws) {
       _zoomSheet = _sheetRect;
@@ -416,14 +465,14 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     }
     _zoomDim.snap(t, shown);
     _zooming = _ZoomPhase.closing;
-    _zoomAnimation = velocity == 0
+    _zoomAnimation = velocity == 0 && !scrubbed
         ? const RectAnimation.all(ZoomTuning.zoomOut)
         : const RectAnimation(
             center: ZoomTuning.interactivePosition,
             width: ZoomTuning.interactiveTransform,
             height: ZoomTuning.interactiveTransform,
           );
-    if (velocity != 0) {
+    if (velocity != 0 && !scrubbed) {
       _zoom.setVelocity(t, RectVelocity(center: Offset(0, velocity)));
     }
     _zoom.retarget(t, _sourceRect, animation: _zoomAnimation);
@@ -1008,6 +1057,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     Spring? spring,
     bool atOnce = false,
   }) {
+    if (_zooming == _ZoomPhase.scrubbing) _endScrub(t);
     // While the zoom opens it draws the sheet, which stands at its new
     // detent at once, and the zoom heads there from where it is.
     final opening = _zooming == _ZoomPhase.opening && _zoomDraws;
@@ -1085,9 +1135,28 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   }
 
   /// A finger started dragging the sheet at screen position [y].
-  void dragStart(double t, double y) {
+  ///
+  /// [at] is where the finger holds the sheet, in its container's
+  /// coordinates: a zooming sheet shrinks about it, about the middle of its
+  /// top edge when null.
+  void dragStart(double t, double y, {Offset? at}) {
     advance(t);
-    _zooming = _ZoomPhase.none;
+    _grip = null;
+    if (at != null && isLaidOut) {
+      final shown = visibleRect(_layout!.size.height);
+      final k = shown.width > 0 ? _sheetRect.width / shown.width : 1.0;
+      _grip = (at - shown.topLeft) * k;
+    }
+    // A finger that catches the zoom on its way out takes it from where it
+    // is.
+    final caught =
+        _zooms &&
+        _zoomDraws &&
+        _zooming == _ZoomPhase.opening &&
+        !(_layout?.form ?? false);
+    _zooming = caught ? _ZoomPhase.scrubbing : _ZoomPhase.none;
+    _scrubTracks = false;
+    _scrubbed = 0;
     _backing = false;
     _cardDrag = _layout?.form ?? false;
     _cardTravel = 0;
@@ -1139,6 +1208,11 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
         t,
         _dockFor(top) >= SheetTuning.backgroundSwitch ? 1 : 0,
       );
+      if (_zooming == _ZoomPhase.scrubbing) _scrub(t, 0);
+    } else if (_zooms && dismissible && !_fullScreen) {
+      _height.snap(t, lowest);
+      _offset.snap(t, 0);
+      _scrub(t, lowest - top);
     } else {
       final below = lowest - top;
       _height.snap(t, lowest);
@@ -1157,7 +1231,10 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
       // The pan's translation is the finger's travel less the slop.
       final moved = y - from;
       final travel = moved + moved.sign * InteractionSession.panHysteresis;
-      final sheet = _dragTop - (_height.valueAt(t) - _offset.valueAt(t));
+      final shown = _zooming == _ZoomPhase.scrubbing
+          ? top
+          : _height.valueAt(t) - _offset.valueAt(t);
+      final sheet = _dragTop - shown;
       _flexDrag = (travel: travel, trail: travel - sheet);
       _retargetFlex(t);
     }
@@ -1216,6 +1293,10 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
 
   void _settle(double t, double velocity) {
     _releaseStretch(t);
+    if (_zooming == _ZoomPhase.scrubbing) {
+      _settleScrub(t, velocity);
+      return;
+    }
     final below = _offset.valueAt(t);
     final top = _height.valueAt(t) - below;
     final leaves = dismissible && !_fullScreen;
@@ -1266,6 +1347,33 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     _offset.retarget(t, 0, spring: spring);
     _transition(t, index, velocity: -carried, spring: spring);
   }
+
+  // A scrub's release dismisses where its projection passes UIKit's
+  // threshold, as the zoomed page's does; any other settles on a detent as
+  // a sliding sheet's release would, the zoom carrying the sheet there.
+  void _settleScrub(double t, double velocity) {
+    if (Projection.fast.exitFor(_scrubbed, velocity, _scrubExits) != null) {
+      _dragFrom = null;
+      _dismissing = true;
+      _zoomOut(t, velocity);
+      _events.add(const SheetDismissed());
+      return;
+    }
+    final index = _fullScreen
+        ? _index
+        : _release.stopIndexFor(
+            _height.valueAt(t) - _scrubbed,
+            -velocity,
+            _heights,
+            stepVelocity: _flingVelocity,
+          );
+    _offset.retarget(t, 0, spring: _spring);
+    _transition(t, index);
+  }
+
+  static const _scrubExits = [
+    ProjectionExit(threshold: ZoomTuning.dismissThreshold),
+  ];
 
   /// The drag was cancelled; the sheet returns to its detent.
   void dragCancel(double t) {
@@ -1330,5 +1438,6 @@ const keyboardSpring = Spring.response(0.2667);
 enum _ZoomPhase() {
   none,
   opening,
+  scrubbing,
   closing,
 }
