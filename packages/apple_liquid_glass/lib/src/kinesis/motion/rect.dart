@@ -14,7 +14,8 @@ import 'package:flutter/foundation.dart';
 ///
 /// Each is any [MotionAnimation]. A curve stacks on what its axis
 /// already runs, curves or a spring, whatever its [TimingCurve.additive], as
-/// UIKit's layer geometry does.
+/// UIKit's layer geometry does. An axis may wait a delay of its own before
+/// it turns, as a morph whose center follows its size a frame later does.
 ///
 /// See also:
 ///
@@ -26,6 +27,18 @@ final class const RectAnimation({
   required final MotionAnimation center,
   final MotionAnimation? _width,
   final MotionAnimation? _height,
+
+  /// The seconds the center waits before it turns, on top of a retarget's
+  /// own delay.
+  final double centerDelay = 0,
+
+  /// The seconds the width waits before it turns, on top of a retarget's
+  /// own delay.
+  final double widthDelay = 0,
+
+  /// The seconds the height waits before it turns, on top of a retarget's
+  /// own delay.
+  final double heightDelay = 0,
 }) {
   /// Creates animations for the [center], the [width] and the [height]; an
   /// axis without one moves on the center's.
@@ -45,15 +58,25 @@ final class const RectAnimation({
       other is RectAnimation &&
       other.center == center &&
       other.width == width &&
-      other.height == height;
+      other.height == height &&
+      other.centerDelay == centerDelay &&
+      other.widthDelay == widthDelay &&
+      other.heightDelay == heightDelay;
 
   @override
-  int get hashCode => Object.hash(center, width, height);
+  int get hashCode =>
+      Object.hash(center, width, height, centerDelay, widthDelay, heightDelay);
 
   @override
-  String toString() => width == center && height == center
-      ? 'RectAnimation.all($center)'
-      : 'RectAnimation(center: $center, width: $width, height: $height)';
+  String toString() {
+    final delays = centerDelay == 0 && widthDelay == 0 && heightDelay == 0
+        ? ''
+        : ', delays: $centerDelay, $widthDelay, $heightDelay';
+    return width == center && height == center && delays.isEmpty
+        ? 'RectAnimation.all($center)'
+        : 'RectAnimation(center: $center, width: $width, height: $height'
+              '$delays)';
+  }
 }
 
 /// How fast a rect moves, per second: its [center] and its [size], each
@@ -148,8 +171,9 @@ final class MotionRect(
   );
 
   /// Sends the rect toward [to] from its state at [t], on [animation] when
-  /// given and otherwise on the rect's own, at `t + delay`; a rect without an
-  /// animation of its own asserts that [animation] is given.
+  /// given and otherwise on the rect's own, at `t + delay` and each axis
+  /// after its own [RectAnimation] delay; a rect without an animation of its
+  /// own asserts that [animation] is given.
   ///
   /// A [TimingCurve] moves it as a UIView animation of a duration moves a
   /// layer's frame, stacking on the curves it already runs. With [tracking],
@@ -168,9 +192,30 @@ final class MotionRect(
       'own: pass one, or give the rect one when it is made.',
     );
     final a = (animation ?? this.animation)!;
-    _move(_center, t, to.center, a.center, delay, tracking: tracking);
-    _move(_width, t, to.width, a.width, delay, tracking: tracking);
-    _move(_height, t, to.height, a.height, delay, tracking: tracking);
+    _move(
+      _center,
+      t,
+      to.center,
+      a.center,
+      delay + a.centerDelay,
+      tracking: tracking,
+    );
+    _move(
+      _width,
+      t,
+      to.width,
+      a.width,
+      delay + a.widthDelay,
+      tracking: tracking,
+    );
+    _move(
+      _height,
+      t,
+      to.height,
+      a.height,
+      delay + a.heightDelay,
+      tracking: tracking,
+    );
     changed();
   }
 

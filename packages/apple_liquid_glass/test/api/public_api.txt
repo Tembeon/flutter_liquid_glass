@@ -9954,10 +9954,16 @@ final class RectAnimation
     required MotionAnimation center,
     MotionAnimation? width,
     MotionAnimation? height,
+    double centerDelay = ...,
+    double widthDelay = ...,
+    double heightDelay = ...,
   })
   final MotionAnimation center
+  final double centerDelay
   MotionAnimation get height
+  final double heightDelay
   MotionAnimation get width
+  final double widthDelay
   overrides: ==, hashCode, toString
 final class RectVelocity
   const RectVelocity({Offset center = ..., Size size = ...})

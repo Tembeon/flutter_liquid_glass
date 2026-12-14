@@ -202,6 +202,41 @@ void main() {
     );
   });
 
+  test("each axis waits its own delay on top of the retarget's", () {
+    final m = _Frame(const RectAnimation.all(_spring));
+    const from = Rect.fromLTWH(0, 0, 40, 40);
+    const to = Rect.fromLTWH(100, 200, 140, 90);
+    m.rect.snap(0, from);
+    m.rect.retarget(
+      0,
+      to,
+      animation: const RectAnimation(
+        center: _spring,
+        centerDelay: 0.05,
+        heightDelay: 0.02,
+      ),
+      delay: 0.01,
+    );
+    final width = MotionValue<double>(40, spring: _spring);
+    width.retarget(0.01, 140);
+    final height = MotionValue<double>(40, spring: _spring);
+    height.retarget(0.03, 90);
+    final center = MotionValue<Offset>(from.center, spring: _spring);
+    center.retarget(0.06, to.center);
+    for (final t in [0.02, 0.04, 0.08, 0.3]) {
+      final rect = m.rect.valueAt(t);
+      expect(rect.width, moreOrLessEquals(width.valueAt(t), epsilon: 1e-9));
+      expect(rect.height, moreOrLessEquals(height.valueAt(t), epsilon: 1e-9));
+      expect(rect.center.dx, moreOrLessEquals(center.valueAt(t).dx));
+    }
+    expect(m.rect.valueAt(0.05).center.dx, moreOrLessEquals(20));
+    expect(m.rect.valueAt(0.05).center.dy, moreOrLessEquals(20));
+    expect(
+      const RectAnimation(center: _spring, widthDelay: 0.1),
+      isNot(const RectAnimation(center: _spring)),
+    );
+  });
+
   test('a delayed retarget is due, and the rect rests after it', () {
     final m = _Frame(const RectAnimation.all(_spring));
     m.rect.retarget(0, const Rect.fromLTWH(0, 0, 10, 10), delay: 0.3);
