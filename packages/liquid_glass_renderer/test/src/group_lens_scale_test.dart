@@ -1,10 +1,8 @@
-import 'dart:ui' as ui;
-
-import 'package:flutter/foundation.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+
+import 'shared.dart';
 
 // Run with `flutter test --enable-impeller --enable-flutter-gpu`.
 //
@@ -100,19 +98,14 @@ Widget _scene(
   );
 }
 
-Future<Uint8List> _render(WidgetTester tester, Widget scene) async {
+Future<RgbaImage> _render(WidgetTester tester, Widget scene) async {
   await tester.pumpWidget(scene);
   await tester.pump();
-  final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
-  final image = await layer.toImage(Offset.zero & _size, pixelRatio: _dpr);
-  final bytes = (await tester.runAsync(image.toByteData))!;
-  image.dispose();
-  return bytes.buffer.asUint8List();
+  return viewImage(tester);
 }
 
 // The most any channel of a pixel in [box] differs between [a] and [b].
-int _mostDiff(Uint8List a, Uint8List b, Rect box) {
-  final width = (_size.width * _dpr).toInt();
+int _mostDiff(RgbaImage a, RgbaImage b, Rect box) {
   var most = 0;
   for (var y = (box.top * _dpr).toInt(); y < (box.bottom * _dpr).toInt(); y++) {
     for (
@@ -120,9 +113,9 @@ int _mostDiff(Uint8List a, Uint8List b, Rect box) {
       x < (box.right * _dpr).toInt();
       x++
     ) {
-      final i = (y * width + x) * 4;
+      final i = (y * a.width + x) * 4;
       for (var c = 0; c < 3; c++) {
-        final d = (a[i + c] - b[i + c]).abs();
+        final d = (a.bytes[i + c] - b.bytes[i + c]).abs();
         if (d > most) most = d;
       }
     }
@@ -136,7 +129,6 @@ const _fourth = Rect.fromLTWH(134, 72, 48, 48);
 void main() {
   testWidgets('a shape of a blend group that scales its body moves no glass '
       'far from it', (tester) async {
-    if (!ui.ImageFilter.isShaderFilterSupported) return;
     tester.view
       ..devicePixelRatio = _dpr
       ..physicalSize = _size * _dpr;
@@ -147,11 +139,10 @@ void main() {
       expect(_mostDiff(resting, scaled, _fourth), greaterThan(0));
       expect(_mostDiff(resting, scaled, _first), 0, reason: 'scale $scale');
     }
-  });
+  }, skip: skipProperGlassTests);
 
   testWidgets('a shape of a blend group that grows into place or leaves '
       'moves no glass far from it', (tester) async {
-    if (!ui.ImageFilter.isShaderFilterSupported) return;
     tester.view
       ..devicePixelRatio = _dpr
       ..physicalSize = _size * _dpr;
@@ -167,12 +158,11 @@ void main() {
       _scene(1, rect: shrunk, resting: shrunk.size),
     );
     expect(_mostDiff(resting, small, _first), greaterThan(3));
-  });
+  }, skip: skipProperGlassTests);
 
   testWidgets('glass on its own keeps its lens as large as it is drawn', (
     tester,
   ) async {
-    if (!ui.ImageFilter.isShaderFilterSupported) return;
     tester.view
       ..devicePixelRatio = _dpr
       ..physicalSize = _size * _dpr;
@@ -184,10 +174,9 @@ void main() {
       _scene(1, grouped: false, fourth: 24),
     );
     expect(_mostDiff(halved, small, _fourth), lessThanOrEqualTo(1));
-  });
+  }, skip: skipProperGlassTests);
 
   testWidgets('a shape of a blend group bends as it is drawn', (tester) async {
-    if (!ui.ImageFilter.isShaderFilterSupported) return;
     tester.view
       ..devicePixelRatio = _dpr
       ..physicalSize = _size * _dpr;
@@ -198,5 +187,5 @@ void main() {
     expect(_mostDiff(halved, small, _fourth), lessThanOrEqualTo(1));
     // Laid out that small, it sizes the lens of the whole group.
     expect(_mostDiff(halved, small, _first), greaterThan(3));
-  });
+  }, skip: skipProperGlassTests);
 }

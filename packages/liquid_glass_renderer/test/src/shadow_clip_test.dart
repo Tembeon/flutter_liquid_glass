@@ -1,7 +1,5 @@
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/ios27/ios27_looks.dart';
@@ -61,7 +59,7 @@ Widget _scene({required List<Rect> glass, required bool shadows}) =>
       ),
     );
 
-Future<Uint8List> _render(
+Future<RgbaImage> _render(
   WidgetTester tester, {
   required List<Rect> glass,
   required bool shadows,
@@ -72,17 +70,11 @@ Future<Uint8List> _render(
   addTearDown(tester.view.reset);
   await tester.pumpWidget(_scene(glass: glass, shadows: shadows));
   await tester.pump();
-  final boundary = tester.renderObject<RenderRepaintBoundary>(
-    find.byKey(_key),
-  );
-  final image = (await tester.runAsync(boundary.toImage))!;
-  final bytes = (await tester.runAsync(image.toByteData))!;
-  image.dispose();
-  return bytes.buffer.asUint8List();
+  return boundaryImage(tester, find.byKey(_key));
 }
 
-int _red(Uint8List rgba, Offset p) =>
-    rgba[(p.dy.toInt() * _view.width.toInt() + p.dx.toInt()) * 4];
+int _red(RgbaImage pixels, Offset p) =>
+    pixels.rgbaAt(p.dx.toInt(), p.dy.toInt()).r;
 
 void main() {
   for (final (name, glass) in [

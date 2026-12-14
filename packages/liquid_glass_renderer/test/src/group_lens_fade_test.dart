@@ -1,10 +1,8 @@
-import 'dart:typed_data';
-import 'dart:ui' as ui;
-
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+
+import 'shared.dart';
 
 // Run with `flutter test --enable-impeller --enable-flutter-gpu`.
 //
@@ -73,27 +71,22 @@ Widget _group({double? newcomer}) => Directionality(
   ),
 );
 
-Future<Uint8List> _render(WidgetTester tester, Widget scene) async {
+Future<RgbaImage> _render(WidgetTester tester, Widget scene) async {
   await tester.pumpWidget(scene);
   await tester.pump();
-  final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
-  final image = await layer.toImage(Offset.zero & _scene, pixelRatio: _dpr);
-  final bytes = (await tester.runAsync(image.toByteData))!;
-  image.dispose();
-  return bytes.buffer.asUint8List();
+  return viewImage(tester);
 }
 
 // The mean over the first shape's box of the largest channel difference.
-double _firstShapeDiff(Uint8List a, Uint8List b) {
-  final width = (_scene.width * _dpr).toInt();
+double _firstShapeDiff(RgbaImage a, RgbaImage b) {
   var sum = 0;
   var count = 0;
   for (var y = (10 * _dpr).toInt(); y < (58 * _dpr).toInt(); y++) {
     for (var x = (10 * _dpr).toInt(); x < (58 * _dpr).toInt(); x++) {
-      final i = (y * width + x) * 4;
+      final i = (y * a.width + x) * 4;
       var most = 0;
       for (var c = 0; c < 3; c++) {
-        final d = (a[i + c] - b[i + c]).abs();
+        final d = (a.bytes[i + c] - b.bytes[i + c]).abs();
         if (d > most) most = d;
       }
       sum += most;
@@ -106,7 +99,6 @@ double _firstShapeDiff(Uint8List a, Uint8List b) {
 void main() {
   testWidgets('a smaller shape that barely shows leaves the lens of its '
       'blend group as it was', (tester) async {
-    if (!ui.ImageFilter.isShaderFilterSupported) return;
     tester.view
       ..devicePixelRatio = _dpr
       ..physicalSize = _scene * _dpr;
@@ -119,11 +111,10 @@ void main() {
     expect(_firstShapeDiff(alone, shown), greaterThan(3));
     // Showing a hundredth of itself, it moves the lens by a hundredth.
     expect(_firstShapeDiff(alone, barely), lessThan(0.2));
-  });
+  }, skip: skipProperGlassTests);
 
   testWidgets('the lens settles on the smallest shape once the shapes show '
       'alike', (tester) async {
-    if (!ui.ImageFilter.isShaderFilterSupported) return;
     tester.view
       ..devicePixelRatio = _dpr
       ..physicalSize = _scene * _dpr;
@@ -133,5 +124,5 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     final fresh = await _render(tester, _group(newcomer: 1));
     expect(_firstShapeDiff(settled, fresh), lessThan(0.05));
-  });
+  }, skip: skipProperGlassTests);
 }

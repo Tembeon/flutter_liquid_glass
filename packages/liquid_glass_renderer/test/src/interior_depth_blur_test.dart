@@ -5,7 +5,6 @@ library;
 
 import 'dart:math';
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
@@ -78,15 +77,11 @@ Widget _scene(
 // from its left edge to its middle: the standard deviation of the screen's
 // green channel over the glass's middle rows.
 Future<List<double>> _contrastFromEdge(WidgetTester tester) async {
-  final boundary = tester.renderObject<RenderRepaintBoundary>(
+  final screen = await boundaryImage(
+    tester,
     find.byKey(_key),
+    pixelRatio: _dpr,
   );
-  final image = (await tester.runAsync(
-    () => boundary.toImage(pixelRatio: _dpr),
-  ))!;
-  final bytes = (await tester.runAsync(image.toByteData))!.buffer.asUint8List();
-  final width = image.width;
-  image.dispose();
   final left = (_glass.left * _dpr).round();
   final middle = (_glass.center.dx * _dpr).round();
   final top = ((_glass.top + 120) * _dpr).round();
@@ -99,7 +94,7 @@ Future<List<double>> _contrastFromEdge(WidgetTester tester) async {
         var squares = 0.0;
         for (var y = top; y < bottom; y++) {
           for (var x = from; x < from + bin; x++) {
-            final green = bytes[(y * width + x) * 4 + 1].toDouble();
+            final green = screen.rgbaAt(x, y).g.toDouble();
             sum += green;
             squares += green * green;
           }

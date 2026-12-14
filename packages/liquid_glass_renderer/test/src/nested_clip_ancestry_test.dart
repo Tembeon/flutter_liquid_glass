@@ -1,9 +1,6 @@
 @Tags(['macos_pixels'])
 library;
 
-import 'dart:typed_data';
-
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
@@ -38,7 +35,7 @@ void main() {
             // layer, empty: Flutter 3.50's Impeller draws no glass there at
             // all.
             debugLiquidGlassReadsCopies = true;
-            Future<Uint8List> render({required bool clipAboveLayer}) async {
+            Future<RgbaImage> render({required bool clipAboveLayer}) async {
               final key = GlobalKey();
               const glass = OverflowBox(
                 alignment: Alignment.topCenter,
@@ -117,29 +114,24 @@ void main() {
                 }
               }
               await tester.pump();
-              final boundary =
-                  key.currentContext!.findRenderObject()!
-                      as RenderRepaintBoundary;
-              final image = await boundary.toImage();
-              final bytes = await tester.runAsync(image.toByteData);
-              image.dispose();
+              final pixels = await boundaryImage(tester, find.byKey(key));
               await tester.pumpWidget(const SizedBox.shrink());
-              return bytes!.buffer.asUint8List();
+              return pixels;
             }
 
             final expected = await render(clipAboveLayer: true);
             final actual = await render(clipAboveLayer: false);
-            const probe = (100 * 400 + 200) * 4;
+            final probe = expected.rgbaAt(200, 100);
             expect(
-              expected[probe],
-              lessThan(expected[probe + 2]),
+              probe.r,
+              lessThan(probe.b),
               reason:
                   'The reference must visibly contain blue glass; two '
                   'equally missing filters are not a valid comparison.',
             );
             expect(
-              actual,
-              orderedEquals(expected),
+              actual.bytes,
+              orderedEquals(expected.bytes),
               reason:
                   'Moving a clip below the layer must not let glass escape it.',
             );

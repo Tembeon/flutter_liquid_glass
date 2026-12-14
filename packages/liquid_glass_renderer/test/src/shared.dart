@@ -108,6 +108,21 @@ Future<RgbaImage> boundaryImage(
   return pixels;
 }
 
+/// The pixels of the whole view, at its device pixel ratio.
+Future<RgbaImage> viewImage(WidgetTester tester) async {
+  final view = tester.view;
+  final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
+  final image = (await tester.runAsync(
+    () => layer.toImage(
+      Offset.zero & view.physicalSize / view.devicePixelRatio,
+      pixelRatio: view.devicePixelRatio,
+    ),
+  ))!;
+  final pixels = await rgbaImageOf(tester, image);
+  image.dispose();
+  return pixels;
+}
+
 /// The bytes of [boundaryImage].
 Future<Uint8List> boundaryPixels(
   WidgetTester tester,

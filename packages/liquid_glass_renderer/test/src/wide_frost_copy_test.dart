@@ -3,7 +3,6 @@
 @Tags(['composer'])
 library;
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
@@ -84,15 +83,11 @@ LiquidGlassBackdropFilterLayer _layer(WidgetTester tester) =>
 
 // The green channel inside the frost, at the screen's pixels.
 Future<List<int>> _underFrost(WidgetTester tester, double dpr) async {
-  final boundary = tester.renderObject<RenderRepaintBoundary>(
+  final screen = await boundaryImage(
+    tester,
     find.byKey(_key),
+    pixelRatio: dpr,
   );
-  final image = (await tester.runAsync(
-    () => boundary.toImage(pixelRatio: dpr),
-  ))!;
-  final bytes = (await tester.runAsync(image.toByteData))!.buffer.asUint8List();
-  final width = image.width;
-  image.dispose();
   final inner = _box.deflate(20);
   return [
     for (
@@ -105,7 +100,7 @@ Future<List<int>> _underFrost(WidgetTester tester, double dpr) async {
         x < (inner.right * dpr).round();
         x++
       )
-        bytes[(y * width + x) * 4 + 1],
+        screen.rgbaAt(x, y).g,
   ];
 }
 

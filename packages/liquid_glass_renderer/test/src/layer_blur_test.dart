@@ -105,15 +105,6 @@ List<int> _at(Uint8List pixels, int x, int y) {
   return pixels.sublist(i, i + 4);
 }
 
-int _difference(List<int> a, List<int> b) {
-  var largest = 0;
-  for (var i = 0; i < a.length; i++) {
-    final d = (a[i] - b[i]).abs();
-    if (d > largest) largest = d;
-  }
-  return largest;
-}
-
 void main() {
   for (final fake in [false, true]) {
     for (final reads in _Reads.values) {
@@ -167,7 +158,7 @@ void main() {
             expect((fate! as LeadFate).read.source, isA<BackdropRead>());
           }
           expect(blurs(), isEmpty);
-          expect(_difference(sharp, blurred), 0);
+          expect(largestDifference(sharp, blurred), 0);
           return;
         }
         // One blur over the glass's own layer and its content.
@@ -183,7 +174,7 @@ void main() {
         expect((fate! as LeadFate).read.source, isNot(isA<BackdropRead>()));
         // Inside, the glass still shows what lies under it.
         expect(
-          _difference(_at(sharp, 80, 140), _at(blurred, 80, 140)),
+          largestDifference(_at(sharp, 80, 140), _at(blurred, 80, 140)),
           lessThan(12),
         );
         // The content's green spreads past its square.
@@ -191,10 +182,10 @@ void main() {
         // The glass's edge spreads past the capsule, and well past it the
         // backdrop stays as it was.
         expect(
-          _difference(_at(sharp, 54, 140), _at(blurred, 54, 140)),
+          largestDifference(_at(sharp, 54, 140), _at(blurred, 54, 140)),
           greaterThan(0),
         );
-        expect(_difference(_at(sharp, 8, 140), _at(blurred, 8, 140)), 0);
+        expect(largestDifference(_at(sharp, 8, 140), _at(blurred, 8, 140)), 0);
       }, skip: skipProperGlassTests);
     }
   }
@@ -239,7 +230,7 @@ void main() {
     final fresh = await boundaryPixels(tester, find.byKey(_key));
     for (final (x, y) in const [(80, 140), (130, 152), (54, 140), (8, 140)]) {
       expect(
-        _difference(_at(held, x, y), _at(fresh, x, y)),
+        largestDifference(_at(held, x, y), _at(fresh, x, y)),
         lessThanOrEqualTo(2),
         reason: 'at ($x, $y)',
       );

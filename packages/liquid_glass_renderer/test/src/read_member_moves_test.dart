@@ -178,16 +178,12 @@ void main() {
 
   testWidgets('a read draws a member that moved where it now is, in the frame '
       'it moves', (tester) async {
-    if (skipProperGlassTests) return;
     final view = _CapturingView(tester);
     final shift = ValueNotifier(Offset.zero);
     addTearDown(shift.dispose);
     const moved = Offset(13.5, 37);
 
     Future<void> settle() async {
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 200)),
-      );
       await tester.pump();
       await tester.pump();
     }
@@ -243,5 +239,5 @@ void main() {
     expect(after, isNot(before));
     expect(after.originOnScreen - before.originOnScreen, moved);
     await clear();
-  });
+  }, skip: skipProperGlassTests);
 }

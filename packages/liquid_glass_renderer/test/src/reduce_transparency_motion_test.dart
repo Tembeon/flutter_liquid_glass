@@ -149,9 +149,6 @@ void main() {
           ? _view.height - c.glass.height - 20
           : _view.width - c.glass.width - 20;
       await tester.pumpWidget(_scene(c, at(0)));
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 300)),
-      );
       await tester.pump();
       List<int>? last;
       var worst = 0;
