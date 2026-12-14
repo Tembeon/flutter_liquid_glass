@@ -353,6 +353,11 @@ void main() {
         ],
       ],
     );
+    expect(
+      tester.probeGlassContainer().unions,
+      hasLength(1),
+      reason: 'the bodies the delayed change held were one union',
+    );
     await _delays(
       tester,
       row: const IslandRow(ids: ['ab', 'cdef']),
