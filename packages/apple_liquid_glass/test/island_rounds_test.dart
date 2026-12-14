@@ -10,13 +10,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
-Widget _app(Widget child) => Directionality(
-  textDirection: TextDirection.ltr,
-  child: GlassTestScope(
-    child: Align(alignment: Alignment.topLeft, child: child),
-  ),
-);
+import 'scenarios/scenario_support.dart';
 
 /// Runs [onResolve] in the second resolve round of the frame after
 /// [trigger] notifies: its first round only lays it out again, so the
@@ -109,7 +103,7 @@ Widget _shifted(
   ValueListenable<double> shift, {
   bool union = false,
   Widget? late,
-}) => _app(
+}) => scenarioApp(
   Column(
     mainAxisSize: MainAxisSize.min,
     children: [
@@ -164,7 +158,7 @@ void main() {
       Element? view;
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(
-        _app(
+        scenarioApp(
           Column(
             mainAxisSize: MainAxisSize.min,
             children: [

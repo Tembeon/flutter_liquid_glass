@@ -233,6 +233,11 @@ double criticalStep(double response, double t) {
   return 1 - (1 + omega * t) * math.exp(-omega * t);
 }
 
+/// How far a step of [spring] from 0 to 1 has come [t] seconds after its
+/// start.
+double springProgress(Spring spring, double t) =>
+    (MotionValue<double>(0)..retarget(0, 1, spring: spring)).valueAt(t);
+
 /// Seconds the segmented lens's travel step response needs to reach
 /// [progress].
 double segmentedTravelTime(double progress) {

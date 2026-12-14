@@ -8,19 +8,15 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'scenarios/scenario_support.dart';
+
 const _item = Size(44, 48);
 const _origin = Offset(20, 30);
 
-Widget _app(Widget child) => Directionality(
-  textDirection: TextDirection.ltr,
-  child: GlassTestScope(
-    child: Align(
-      alignment: Alignment.topLeft,
-      child: Padding(
-        padding: EdgeInsets.only(left: _origin.dx, top: _origin.dy),
-        child: child,
-      ),
-    ),
+Widget _app(Widget child) => scenarioApp(
+  Padding(
+    padding: EdgeInsets.only(left: _origin.dx, top: _origin.dy),
+    child: child,
   ),
 );
 

@@ -5,79 +5,11 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Islands in a row, each [_width] points per letter of its id and 44 tall,
-/// [gap] apart, in a container of [variant] with a spacing of 12; in a
-/// MotionLayout when [slides], all in one union when [united], under Reduce
-/// Motion when [reduceMotion].
-class const _Row({
-  required final List<String> ids,
-  final double gap = 8,
-  final GlassContainerVariant variant = GlassContainerVariant.standard,
-  final bool slides = false,
-  final bool united = false,
-  final bool reduceMotion = false,
-  final GlassContainerController? controller,
-}) extends StatefulWidget {
-  @override
-  State<_Row> createState() => _RowState();
-}
+import 'motion/support/onset.dart' show springProgress;
+import 'support/islands.dart';
 
-const double _width = 20;
-
-class _RowState() extends State<_Row> {
-  late List<String> ids = widget.ids;
-
-  void change(List<String> next) => setState(() => ids = next);
-
-  @override
-  Widget build(BuildContext context) {
-    final children = [
-      for (final id in ids) ...[
-        if (id != ids.first)
-          SizedBox(key: ValueKey('gap-$id'), width: widget.gap),
-        GlassIsland(
-          key: ValueKey(id),
-          id: id,
-          union: widget.united ? 'capsule' : null,
-          child: SizedBox(
-            key: ValueKey('content-$id'),
-            width: id.length * _width,
-            height: 44,
-          ),
-        ),
-      ],
-    ];
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: MotionTraitsOverride(
-        reduceMotion: widget.reduceMotion,
-        prefersCrossFade: false,
-        child: GlassTestScope(
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: GlassContainer(
-              spacing: 12,
-              variant: widget.variant,
-              controller: widget.controller,
-              child: widget.slides
-                  ? MotionLayout(
-                      layoutBuilder: (context, children) => Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: children,
-                      ),
-                      children: children,
-                    )
-                  : Row(mainAxisSize: MainAxisSize.min, children: children),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-_RowState _row(WidgetTester tester) =>
-    tester.state<_RowState>(find.byType(_Row));
+IslandRowState _row(WidgetTester tester) =>
+    tester.state<IslandRowState>(find.byType(IslandRow));
 
 GlassFrame _frameOf(WidgetTester tester, String id) =>
     tester.probeGlassContainer().island(find.byKey(ValueKey(id)))!.frame;
@@ -94,16 +26,12 @@ List<GlassFrame> _bodies(WidgetTester tester) => [
   for (final body in tester.probeGlassContainer().shownByContainer) body.frame,
 ];
 
-/// How far a step on [spring] has come after [t] seconds.
-double _progress(Spring spring, double t) =>
-    (MotionValue<double>(0)..retarget(0, 1, spring: spring)).valueAt(t);
-
 /// Pumps [row], then makes [change] change its ids to [next], 'ab' and
 /// 'cdef' by default.
 Future<void> _add(
   WidgetTester tester,
   void Function(VoidCallback change) change, {
-  _Row row = const _Row(ids: ['ab']),
+  IslandRow row = const IslandRow(ids: ['ab']),
   List<String> next = const ['ab', 'cdef'],
 }) async {
   MotionClock.debugReset();
@@ -158,7 +86,7 @@ class _PillState() extends State<_Pill> {
 /// the change found it until then and follows the undelayed one from there.
 Future<void> _delays(
   WidgetTester tester, {
-  required _Row row,
+  required IslandRow row,
   required List<String> next,
   required List<double> Function() read,
 }) async {
@@ -211,14 +139,14 @@ Future<void> _slideIn(
   MotionClock.debugReset();
   await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(
-    _Row(ids: const ['ab', 'cdef'], variant: variant, slides: true),
+    IslandRow(ids: const ['ab', 'cdef'], variant: variant, slides: true),
   );
   await tester.pump();
   final before = _boxOf(tester, 'cdef');
   change(() => _row(tester).change(['gh', 'ab', 'cdef']));
   await tester.pump();
-  final after = before.shift(const Offset(2 * _width + 8, 0));
-  expect(_frameOf(tester, 'gh').rect!.width, lessThan(_width));
+  final after = before.shift(const Offset(2 * IslandRow.letterWidth + 8, 0));
+  expect(_frameOf(tester, 'gh').rect!.width, lessThan(IslandRow.letterWidth));
   var swell = 1.0;
   for (var i = 1; i <= 40; i++) {
     await tester.pump(glassPumpStep);
@@ -226,7 +154,7 @@ Future<void> _slideIn(
     final frame = _frameOf(tester, 'ab');
     if (frame.scaleX > swell) swell = frame.scaleX;
     if (i == 6) {
-      final p = _progress(slide, i * 0.016);
+      final p = springProgress(slide, i * 0.016);
       expect(
         _drawnOf(tester, 'cdef').left,
         moreOrLessEquals(
@@ -267,7 +195,7 @@ void main() {
       await _add(
         tester,
         change,
-        row: const _Row(ids: ['ab'], variant: toolbar),
+        row: const IslandRow(ids: ['ab'], variant: toolbar),
       );
       final start = _frameOf(tester, 'cdef').rect!;
       final box = _boxOf(tester, 'cdef');
@@ -297,7 +225,7 @@ void main() {
       for (var i = 1; i <= 12; i++) {
         await tester.pump(glassPumpStep);
         final t = i * 0.016;
-        final p = _progress(toolbar.spring, t);
+        final p = springProgress(toolbar.spring, t);
         expect(
           _frameOf(tester, 'cdef').rect!.width,
           moreOrLessEquals(
@@ -342,7 +270,7 @@ void main() {
     final start = _frameOf(tester, 'cdef').rect!;
     final box = _boxOf(tester, 'cdef');
     await tester.pumpMotionFrames(4);
-    final p = _progress(search.spring, 4 * 0.016);
+    final p = springProgress(search.spring, 4 * 0.016);
     expect(
       _frameOf(tester, 'cdef').rect!.width,
       moreOrLessEquals(
@@ -380,7 +308,7 @@ void main() {
     final leaving = _bodies(tester).single;
     expect(leaving.apart, isTrue);
     expect(leaving.scaleX, greaterThan(1));
-    expect(leaving.rect!.width, moreOrLessEquals(4 * _width));
+    expect(leaving.rect!.width, moreOrLessEquals(4 * IslandRow.letterWidth));
   });
 
   testWidgets('a change that cuts unmatched inserts shows an island with no '
@@ -389,7 +317,7 @@ void main() {
     const pop = GlassContainerChange(cutsUnmatchedInserts: true);
     void popping(VoidCallback change) =>
         withGlassContainerAnimation(change, change: pop);
-    await _add(tester, popping, row: const _Row(ids: ['ab'], gap: 40));
+    await _add(tester, popping, row: const IslandRow(ids: ['ab'], gap: 40));
     final far = _frameOf(tester, 'cdef');
     expect(far.opacity, 1);
     expect(far.scaleX, 1);
@@ -407,7 +335,7 @@ void main() {
       'an undelayed change does from there', (tester) async {
     await _delays(
       tester,
-      row: const _Row(ids: ['ab']),
+      row: const IslandRow(ids: ['ab']),
       next: const ['ab', 'cdef'],
       read: () => [
         ..._numbers(_frameOf(tester, 'cdef').rect),
@@ -416,7 +344,7 @@ void main() {
     );
     await _delays(
       tester,
-      row: const _Row(ids: ['ab', 'cdef'], united: true),
+      row: const IslandRow(ids: ['ab', 'cdef'], united: true),
       next: const ['ab', 'cdef', 'gh'],
       read: () => [
         for (final body in _bodies(tester)) ...[
@@ -427,7 +355,7 @@ void main() {
     );
     await _delays(
       tester,
-      row: const _Row(ids: ['ab', 'cdef']),
+      row: const IslandRow(ids: ['ab', 'cdef']),
       next: const ['ab'],
       read: () => [
         for (final body in _bodies(tester)) ...[
@@ -493,7 +421,7 @@ void main() {
     tester,
   ) async {
     final controller = GlassContainerController();
-    final row = _Row(ids: const ['ab'], controller: controller);
+    final row = IslandRow(ids: const ['ab'], controller: controller);
     await _add(
       tester,
       (change) => withSpring(Spring.smooth, () {
@@ -523,7 +451,7 @@ void main() {
       'stands still', (tester) async {
     final controller = GlassContainerController();
     const linear = TimingCurve.linear(duration: 0.5);
-    final row = _Row(ids: const ['ab'], controller: controller);
+    final row = IslandRow(ids: const ['ab'], controller: controller);
     await _add(tester, (change) {
       controller.animate(
         change: const GlassContainerChange(matches: false),
@@ -623,7 +551,7 @@ void main() {
     await _add(
       tester,
       withGlassContainerAnimation,
-      row: const _Row(ids: ['ab'], reduceMotion: true),
+      row: const IslandRow(ids: ['ab'], reduceMotion: true),
     );
     final start = _frameOf(tester, 'cdef').rect!;
     final box = _boxOf(tester, 'cdef');
@@ -631,7 +559,7 @@ void main() {
     expect(start.left, lessThan(0));
     for (var i = 1; i <= 12; i++) {
       await tester.pump(glassPumpStep);
-      final p = _progress(const Spring.response(0.5), i * 0.016);
+      final p = springProgress(const Spring.response(0.5), i * 0.016);
       final frame = _frameOf(tester, 'cdef');
       expect(frame.opacity, 1);
       expect(

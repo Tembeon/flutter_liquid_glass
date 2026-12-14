@@ -3,17 +3,27 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// What an app puts at its root: a direction, the motion traits and a flat
-/// glass scope, the islands top left.
-Widget scenarioApp(Widget child, {bool reduceMotion = false}) => Directionality(
-  textDirection: TextDirection.ltr,
-  child: MotionTraitsOverride(
-    reduceMotion: reduceMotion,
-    child: GlassTestScope(
-      child: Align(alignment: Alignment.topLeft, child: child),
+/// What an app puts at its root: a direction, the motion traits and a glass
+/// scope, the islands top left. The scope draws with [renderer], or flat as
+/// the kit's [GlassTestScope] when it is null.
+Widget scenarioApp(
+  Widget child, {
+  bool reduceMotion = false,
+  bool? prefersCrossFade,
+  GlassRenderer? renderer,
+}) {
+  final top = Align(alignment: Alignment.topLeft, child: child);
+  return Directionality(
+    textDirection: TextDirection.ltr,
+    child: MotionTraitsOverride(
+      reduceMotion: reduceMotion,
+      prefersCrossFade: prefersCrossFade,
+      child: renderer == null
+          ? GlassTestScope(child: top)
+          : GlassScope(renderer: renderer, child: top),
     ),
-  ),
-);
+  );
+}
 
 /// The content box an item draws, keyed `content-<id>`, where it paints
 /// now: a flight or a slide moves it at paint.

@@ -15,6 +15,9 @@ import 'package:liquid_glass_renderer/src/rendering/liquid_glass.dart'
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_blend_group.dart'
     show RenderLiquidGlassBlendGroup;
 
+import 'motion/support/onset.dart' show springProgress;
+import 'scenarios/scenario_support.dart';
+
 const double _item = 44;
 const double _height = 48;
 
@@ -28,7 +31,7 @@ class const _Bar({
   final double gap = 12,
   final bool reduceMotion = false,
   final Map<String, Color> tints = const {},
-  final GlassRenderer renderer = const FlatGlassRenderer(),
+  final GlassRenderer? renderer,
   final GlassIslandTransition transition = GlassIslandTransition.matched,
 }) extends StatefulWidget {
   @override
@@ -70,30 +73,20 @@ class _BarState() extends State<_Bar> {
           ),
       ],
     ];
-    return Directionality(
-      textDirection: TextDirection.ltr,
-      child: MotionTraitsOverride(
-        reduceMotion: widget.reduceMotion,
-        prefersCrossFade: false,
-        child: GlassScope(
-          renderer: widget.renderer,
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: GlassContainer(
-              spacing: 12,
-              child: widget.slides
-                  ? MotionLayout(
-                      layoutBuilder: (context, children) => Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: children,
-                      ),
-                      children: items,
-                    )
-                  : Row(mainAxisSize: MainAxisSize.min, children: items),
-            ),
-          ),
-        ),
+    return scenarioApp(
+      GlassContainer(
+        spacing: 12,
+        child: widget.slides
+            ? MotionLayout(
+                layoutBuilder: (context, children) =>
+                    Row(mainAxisSize: MainAxisSize.min, children: children),
+                children: items,
+              )
+            : Row(mainAxisSize: MainAxisSize.min, children: items),
       ),
+      reduceMotion: widget.reduceMotion,
+      prefersCrossFade: false,
+      renderer: widget.renderer,
     );
   }
 }
@@ -203,10 +196,6 @@ GlassSurface _unionSurface(WidgetTester tester) => tester.widget<GlassSurface>(
     ),
   ),
 );
-
-/// How far a step on [spring] has come after [t] seconds.
-double _progress(Spring spring, double t) =>
-    (MotionValue<double>(0)..retarget(0, 1, spring: spring)).valueAt(t);
 
 const _blue = Color(0xFF0A84FF);
 const _red = Color(0xFFFF453A);
@@ -923,7 +912,7 @@ void main() {
     final spring = GlassContainerVariant.standard.spring;
     for (var i = 1; i <= 12; i++) {
       await tester.pump(glassPumpStep);
-      final p = _progress(spring, i * 0.016).clamp(0.0, 1.0);
+      final p = springProgress(spring, i * 0.016).clamp(0.0, 1.0);
       final expected = Color.lerp(_blue, _red, p)!;
       final tint = _unions(tester).single.tint!;
       expect(tint.r, moreOrLessEquals(expected.r, epsilon: 1e-6), reason: '$i');

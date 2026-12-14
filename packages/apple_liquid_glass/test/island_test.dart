@@ -15,6 +15,8 @@ import 'package:liquid_glass_renderer/src/rendering/liquid_glass.dart'
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_blend_group.dart'
     show RenderLiquidGlassBlendGroup;
 
+import 'scenarios/scenario_support.dart';
+
 // Before Flutter 3.48 a proxy box whose child has no baseline asserts as it
 // works out its dry baseline (flutter/flutter#189723), Flutter's own
 // IgnorePointer over a SizedBox among them.
@@ -27,30 +29,13 @@ final bool _proxiesAssertOnDryBaseline = () {
   return major == 3 && minor < 48;
 }();
 
-Widget _app(
-  Widget child, {
-  bool reduceMotion = false,
-  bool? prefersCrossFade,
-  GlassRenderer renderer = const FlatGlassRenderer(),
-}) => Directionality(
-  textDirection: TextDirection.ltr,
-  child: MotionTraitsOverride(
-    reduceMotion: reduceMotion,
-    prefersCrossFade: prefersCrossFade,
-    child: GlassScope(
-      renderer: renderer,
-      child: Align(alignment: Alignment.topLeft, child: child),
-    ),
-  ),
-);
-
 class const _Bar({
   required final List<String> ids,
   final GlassIslandTransition transition = GlassIslandTransition.matched,
   final double gap = 8,
   final bool reduceMotion = false,
   final bool? prefersCrossFade,
-  final GlassRenderer renderer = const FlatGlassRenderer(),
+  final GlassRenderer? renderer,
 }) extends StatefulWidget {
   @override
   State<_Bar> createState() => _BarState();
@@ -62,7 +47,7 @@ class _BarState() extends State<_Bar> {
   void change(List<String> next) => setState(() => ids = next);
 
   @override
-  Widget build(BuildContext context) => _app(
+  Widget build(BuildContext context) => scenarioApp(
     GlassContainer(
       spacing: 12,
       child: Row(
@@ -100,7 +85,7 @@ class _TintsState() extends State<_Tints> {
   void change(List<(String, Glass)> next) => setState(() => islands = next);
 
   @override
-  Widget build(BuildContext context) => _app(
+  Widget build(BuildContext context) => scenarioApp(
     GlassContainer(
       spacing: 12,
       child: Row(
@@ -250,7 +235,7 @@ void main() {
     final ids = ValueNotifier(['cdef']);
     addTearDown(ids.dispose);
     await tester.pumpWidget(
-      _app(
+      scenarioApp(
         SizedBox(
           width: 300,
           height: 300,
@@ -487,7 +472,7 @@ void main() {
       'to no screen reader', (tester) async {
     final semantics = tester.ensureSemantics();
     var taps = 0;
-    Widget bar(List<String> ids) => _app(
+    Widget bar(List<String> ids) => scenarioApp(
       GlassContainer(
         spacing: 12,
         child: Row(
@@ -565,7 +550,7 @@ void main() {
   testWidgets('a Reduce Motion override between a container and one of its '
       'islands reduces that island alone: it materializes sharp, its '
       'neighbour with a blur', (tester) async {
-    Widget bar(List<String> ids) => _app(
+    Widget bar(List<String> ids) => scenarioApp(
       GlassContainer(
         spacing: 12,
         child: Row(
@@ -609,7 +594,7 @@ void main() {
       'nothing asks for a frame once the tree is gone', (tester) async {
     for (final union in [null, #pair]) {
       await tester.pumpWidget(
-        _app(
+        scenarioApp(
           GlassContainer(
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -634,7 +619,7 @@ void main() {
 
   testWidgets('a container lays out in a baseline row under an intrinsic '
       'height, with a union and while an island leaves', (tester) async {
-    Widget row(List<String> ids) => _app(
+    Widget row(List<String> ids) => scenarioApp(
       IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -994,7 +979,7 @@ void main() {
 
     // Islands that stand where they stand whichever others show: one on
     // each side of 'ab', within the spacing.
-    Widget fixed(List<String> ids, GlassRenderer renderer) => _app(
+    Widget fixed(List<String> ids, GlassRenderer renderer) => scenarioApp(
       GlassContainer(
         spacing: 12,
         child: SizedBox(
@@ -1291,7 +1276,7 @@ void main() {
 
   testWidgets('a clear island leaves in clear glass', (tester) async {
     await tester.pumpWidget(
-      _app(
+      scenarioApp(
         const _ClearPair(both: true),
       ),
     );
@@ -1307,7 +1292,7 @@ void main() {
   testWidgets('islands of one union draw one body over their bounding box, '
       "in the first one's shape, and only their content", (tester) async {
     Widget union({required bool joins, Glass glass = const Glass.regular()}) =>
-        _app(
+        scenarioApp(
           GlassContainer(
             spacing: 12,
             child: Row(
@@ -1383,7 +1368,7 @@ void main() {
   testWidgets("the kit's container probe lists the bodies the container "
       "builds, each as the kind that built it: islands' own, a union's and "
       'one leaving', (tester) async {
-    Widget scene(List<String> ids) => _app(
+    Widget scene(List<String> ids) => scenarioApp(
       GlassContainer(
         spacing: 12,
         child: Row(
@@ -1441,7 +1426,7 @@ void main() {
 
   testWidgets('clear and regular islands of one union draw a body each, '
       'each over its own islands', (tester) async {
-    Widget union({required Glass middle}) => _app(
+    Widget union({required Glass middle}) => scenarioApp(
       GlassContainer(
         spacing: 12,
         child: Row(
@@ -1507,7 +1492,7 @@ void main() {
 
   testWidgets('an island whose id another island takes in the same build '
       'flies there, and no ghost is drawn', (tester) async {
-    await tester.pumpWidget(_app(const _Swap()));
+    await tester.pumpWidget(scenarioApp(const _Swap()));
     await tester.pump();
     final from = tester.getRect(find.byKey(const ValueKey('left')));
     tester.state<_SwapState>(find.byType(_Swap)).swap();
@@ -1530,7 +1515,7 @@ void main() {
   testWidgets('under Reduce Motion an island whose id another island takes '
       'in the same build refuses the match: it fades in at its own place '
       'and the old one fades out at its own, neither growing', (tester) async {
-    await tester.pumpWidget(_app(const _Swap(), reduceMotion: true));
+    await tester.pumpWidget(scenarioApp(const _Swap(), reduceMotion: true));
     await tester.pump();
     await tester.pump();
     tester.state<_SwapState>(find.byType(_Swap)).swap();

@@ -4,78 +4,17 @@
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const double _width = 20;
+import 'motion/support/onset.dart' show springProgress;
+import 'scenarios/scenario_support.dart';
+import 'support/islands.dart';
 
-/// Islands in a row, [_width] points per letter of their id and 44 tall, 8
-/// apart, in a container with a spacing of 12; in a MotionLayout when
-/// [slides]. Each island's content shows [count].
-class const _Row({
-  required final List<String> ids,
-  required final ValueListenable<int> count,
-  final bool slides = false,
-  final GlassContainerVariant variant = GlassContainerVariant.standard,
-}) extends StatefulWidget {
-  @override
-  State<_Row> createState() => _RowState();
-}
+// Prefer Cross-Fade stays off whatever the Mac running the test sets.
+Widget _app(Widget child) => scenarioApp(child, prefersCrossFade: false);
 
-class _RowState() extends State<_Row> {
-  late List<String> ids = widget.ids;
-
-  void change(List<String> next) => setState(() => ids = next);
-
-  @override
-  Widget build(BuildContext context) {
-    final children = [
-      for (final id in ids) ...[
-        if (id != ids.first) SizedBox(key: ValueKey('gap-$id'), width: 8),
-        GlassIsland(
-          key: ValueKey(id),
-          id: id,
-          child: SizedBox(
-            key: ValueKey('content-$id'),
-            width: id.length * _width,
-            height: 44,
-            child: ValueListenableBuilder(
-              valueListenable: widget.count,
-              builder: (context, count, _) => Text('$id $count'),
-            ),
-          ),
-        ),
-      ],
-    ];
-    return _app(
-      GlassContainer(
-        spacing: 12,
-        variant: widget.variant,
-        child: widget.slides
-            ? MotionLayout(
-                layoutBuilder: (context, children) =>
-                    Row(mainAxisSize: MainAxisSize.min, children: children),
-                children: children,
-              )
-            : Row(mainAxisSize: MainAxisSize.min, children: children),
-      ),
-    );
-  }
-}
-
-Widget _app(Widget child) => Directionality(
-  textDirection: TextDirection.ltr,
-  child: MotionTraitsOverride(
-    reduceMotion: false,
-    prefersCrossFade: false,
-    child: GlassTestScope(
-      child: Align(alignment: Alignment.topLeft, child: child),
-    ),
-  ),
-);
-
-/// Islands in a row as [_Row] lays them out, in a container with a spacing
+/// Islands in a row as [IslandRow] lays them out, in a container with a spacing
 /// of 12.
 Widget _islands(List<String> ids) => GlassContainer(
   spacing: 12,
@@ -87,15 +26,15 @@ Widget _islands(List<String> ids) => GlassContainer(
         GlassIsland(
           key: ValueKey(id),
           id: id,
-          child: SizedBox(width: id.length * _width, height: 44),
+          child: SizedBox(width: id.length * IslandRow.letterWidth, height: 44),
         ),
       ],
     ],
   ),
 );
 
-_RowState _row(WidgetTester tester) =>
-    tester.state<_RowState>(find.byType(_Row));
+IslandRowState _row(WidgetTester tester) =>
+    tester.state<IslandRowState>(find.byType(IslandRow));
 
 GlassFrame _frameOf(WidgetTester tester, String id) =>
     tester.probeGlassContainer().island(find.byKey(ValueKey(id)))!.frame;
@@ -114,10 +53,6 @@ Offset _contentCenter(WidgetTester tester) =>
 List<GlassFrame> _bodies(WidgetTester tester) => [
   for (final body in tester.probeGlassContainer().shownByContainer) body.frame,
 ];
-
-/// How far a step on [spring] has come after [t] seconds.
-double _progress(Spring spring, double t) =>
-    (MotionValue<double>(0)..retarget(0, 1, spring: spring)).valueAt(t);
 
 void main() {
   testWidgets('an island that layout moves as one comes in before it slides '
@@ -147,7 +82,7 @@ void main() {
       MotionClock.debugReset();
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(
-        _Row(ids: const ['ab', 'cdef'], count: count, slides: slides),
+        IslandRow(ids: const ['ab', 'cdef'], count: count, slides: slides),
       );
       await tester.pump();
       final before = _boxOf(tester, 'cdef');
@@ -157,7 +92,10 @@ void main() {
       change(() => _row(tester).change(['gh', 'ab', 'cdef']));
       await tester.pump();
       final after = _boxOf(tester, 'cdef');
-      expect(after.left, moreOrLessEquals(before.left + 2 * _width + 8));
+      expect(
+        after.left,
+        moreOrLessEquals(before.left + 2 * IslandRow.letterWidth + 8),
+      );
       if (spring == null) {
         expect(_drawnOf(tester, 'cdef'), after);
         await tester.pump(glassPumpStep);
@@ -167,7 +105,7 @@ void main() {
       expect(_drawnOf(tester, 'cdef'), before, reason: '$slides, $spring');
       for (var i = 1; i <= 12; i++) {
         await tester.pump(glassPumpStep);
-        final p = _progress(spring, i * 0.016);
+        final p = springProgress(spring, i * 0.016);
         final drawn = _drawnOf(tester, 'cdef');
         expect(
           drawn.left,
@@ -201,7 +139,7 @@ void main() {
     addTearDown(count.dispose);
     const toolbar = GlassContainerVariant.toolbar;
     await tester.pumpWidget(
-      _Row(ids: const ['ab', 'cdef'], count: count, variant: toolbar),
+      IslandRow(ids: const ['ab', 'cdef'], count: count, variant: toolbar),
     );
     await tester.pump();
     final before = _boxOf(tester, 'cdef');
@@ -209,7 +147,7 @@ void main() {
     await tester.pump();
     final after = _boxOf(tester, 'cdef');
     await tester.pumpMotionFrames(6);
-    final p = _progress(toolbar.spring, 6 * 0.016);
+    final p = springProgress(toolbar.spring, 6 * 0.016);
     expect(
       _drawnOf(tester, 'cdef').left,
       moreOrLessEquals(
@@ -355,7 +293,7 @@ void main() {
     final count = ValueNotifier(0);
     addTearDown(count.dispose);
     await tester.pumpWidget(
-      _Row(ids: const ['ab', 'cdef'], count: count, slides: true),
+      IslandRow(ids: const ['ab', 'cdef'], count: count, slides: true),
     );
     await tester.pump();
     final neighbour = _boxOf(tester, 'ab');
@@ -386,7 +324,7 @@ void main() {
       'container, from an image of its content', (tester) async {
     final count = ValueNotifier(0);
     addTearDown(count.dispose);
-    await tester.pumpWidget(_Row(ids: const ['ab', 'cdef'], count: count));
+    await tester.pumpWidget(IslandRow(ids: const ['ab', 'cdef'], count: count));
     await tester.pump();
     final snapshots = GlassIsland.debugSnapshots;
     withSpring(Spring.smooth, () => _row(tester).change(['ab']));
@@ -403,7 +341,7 @@ void main() {
     final count = ValueNotifier(0);
     addTearDown(count.dispose);
     await tester.pumpWidget(
-      _Row(ids: const ['ab', 'cdef'], count: count, slides: true),
+      IslandRow(ids: const ['ab', 'cdef'], count: count, slides: true),
     );
     await tester.pump();
     withGlassContainerAnimation(() => _row(tester).change(['ab']));
@@ -423,7 +361,7 @@ void main() {
     final count = ValueNotifier(0);
     addTearDown(count.dispose);
     await tester.pumpWidget(
-      _Row(ids: const ['ab', 'cdef'], count: count, slides: true),
+      IslandRow(ids: const ['ab', 'cdef'], count: count, slides: true),
     );
     await tester.pump();
     final box = _boxOf(tester, 'cdef');
@@ -456,7 +394,7 @@ void main() {
       MotionClock.debugReset();
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(
-        _Row(ids: const ['ab', 'cdef'], count: count, slides: true),
+        IslandRow(ids: const ['ab', 'cdef'], count: count, slides: true),
       );
       await tester.pump();
       final neighbour = _boxOf(tester, 'ab');
@@ -708,7 +646,7 @@ void main() {
     final count = ValueNotifier(0);
     addTearDown(count.dispose);
     await tester.pumpWidget(
-      _Row(ids: const ['ab', 'cdef'], count: count, slides: true),
+      IslandRow(ids: const ['ab', 'cdef'], count: count, slides: true),
     );
     await tester.pump();
     final box = _boxOf(tester, 'cdef');

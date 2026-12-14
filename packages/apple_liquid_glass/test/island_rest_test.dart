@@ -14,16 +14,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Widget _app(Widget child) => Directionality(
-  textDirection: TextDirection.ltr,
-  child: MotionTraitsOverride(
-    reduceMotion: false,
-    prefersCrossFade: false,
-    child: GlassTestScope(
-      child: Align(alignment: Alignment.topLeft, child: child),
-    ),
-  ),
-);
+import 'scenarios/scenario_support.dart';
+
+// Prefer Cross-Fade stays off whatever the Mac running the test sets.
+Widget _app(Widget child) => scenarioApp(child, prefersCrossFade: false);
 
 Widget _island(String id, {double width = 80}) => GlassIsland(
   key: ValueKey(id),

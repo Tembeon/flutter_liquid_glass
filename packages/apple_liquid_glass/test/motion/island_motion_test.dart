@@ -11,6 +11,8 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
+import 'support/onset.dart' show springProgress;
+
 const _rest = Rect.fromLTWH(100, 0, 80, 40);
 const _neighbour = Rect.fromLTWH(0, 0, 80, 40);
 
@@ -30,10 +32,6 @@ GlassIslandPlan _insert({
   animates: animates,
   traits: traits,
 );
-
-/// How far a step on [spring] has come after [t] seconds.
-double _progress(Spring spring, double t) =>
-    (MotionValue<double>(0)..retarget(0, 1, spring: spring)).valueAt(t);
 
 void main() {
   test('a materializing body starts larger by a fifth of its extent, at most '
@@ -690,7 +688,7 @@ void main() {
     );
     motion.react(0.05, box: bounds.size, anchor: bounds.center);
     final moving = motion.frameAt(0.1, shape);
-    final mixed = Color.lerp(blue, red, _progress(Spring.smooth, 0.1))!;
+    final mixed = Color.lerp(blue, red, springProgress(Spring.smooth, 0.1))!;
     expect(moving.tint!.r, moreOrLessEquals(mixed.r, epsilon: 1e-6));
     expect(moving.tint!.b, moreOrLessEquals(mixed.b, epsilon: 1e-6));
 
@@ -708,7 +706,7 @@ void main() {
     final back = motion.frameAt(0.25, shape);
     final p = back.opacity;
     expect(p, inExclusiveRange(0, 1));
-    final tint = Color.lerp(blue, red, _progress(Spring.smooth, 0.25))!;
+    final tint = Color.lerp(blue, red, springProgress(Spring.smooth, 0.25))!;
     expect(back.tint!.r, moreOrLessEquals(tint.r, epsilon: 1e-6));
     expect(back.tint!.a, moreOrLessEquals(p * p, epsilon: 1e-6));
 
