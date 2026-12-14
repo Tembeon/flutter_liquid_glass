@@ -118,9 +118,8 @@ final class LiquidGlassThemeData with Diagnosticable {
 
   /// Where glass draws fake glass now: everywhere while the system prefers
   /// reduced resource usage, else [fallback].
-  LiquidGlassFallback get effectiveFallback => prefersReducedResourceUsage
-      ? LiquidGlassFallback.always
-      : fallback;
+  LiquidGlassFallback get effectiveFallback =>
+      prefersReducedResourceUsage ? LiquidGlassFallback.always : fallback;
 
   /// A copy with the given values replaced.
   LiquidGlassThemeData copyWith({
