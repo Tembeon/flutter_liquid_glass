@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// The phone the refresh tests lay out on, its safe area left to each
 /// host's own MediaQuery.
-const refreshPhone = GlassTestWindow('402 x 874', size: Size(402, 874));
 
 /// The top of the scroll view's first row (keyed 0), which a pull moves.
 double firstRowTop(WidgetTester tester) =>

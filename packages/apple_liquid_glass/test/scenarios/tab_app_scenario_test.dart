@@ -6,6 +6,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/windows.dart';
+
 class const _TabApp({
   required final List<String> order,
   required final GlassSearchController search,
@@ -66,10 +68,7 @@ bool _shows(String text) => find.text(text).evaluate().isNotEmpty;
 void main() {
   testWidgets('tabs keep their stacks through a back swipe, a reorder, the '
       'search tab and a restore by id', (tester) async {
-    const GlassTestWindow(
-      'iPhone portrait, no safe area',
-      size: Size(402, 874),
-    ).apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final search = GlassSearchController();
     addTearDown(search.dispose);
     var order = ['Inbox', 'Plants', 'Settings'];

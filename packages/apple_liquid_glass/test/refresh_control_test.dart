@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/refresh.dart';
+import 'support/windows.dart';
 
 Widget _app(
   GlassRefreshCallback onRefresh, {
@@ -54,7 +55,7 @@ void main() {
   testWidgets("a finger's pull readies the refresh's impact as it reveals "
       'the control, not in every frame of the pull, and the refresh plays '
       'it', (tester) async {
-    refreshPhone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final player = MotionHapticRecorder();
     List<MotionHaptic?> prepared() => [
       for (final event in player.events)
@@ -76,7 +77,7 @@ void main() {
   });
 
   testWidgets('the content starts under the top inset', (tester) async {
-    refreshPhone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(_app(() async {}));
     expect(firstRowTop(tester), 62);
   });
@@ -106,7 +107,7 @@ void main() {
   }
 
   testWidgets('a short pull springs back without a refresh', (tester) async {
-    refreshPhone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     var refreshes = 0;
     await tester.pumpWidget(_app(() async => refreshes++));
     expect(find.byType(GlassSliverRefreshControl), isNot(paints..rrect()));
@@ -127,7 +128,7 @@ void main() {
       'content rests under the control, and goes back once done', (
     tester,
   ) async {
-    refreshPhone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final done = Completer<void>();
     var refreshes = 0;
     await tester.pumpWidget(
@@ -155,7 +156,7 @@ void main() {
       "gives its height back at once and the content doesn't jump", (
     tester,
   ) async {
-    refreshPhone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final done = Completer<void>();
     await tester.pumpWidget(_app(() => done.future));
     final gesture = await pullRefresh(tester, 700);
@@ -183,7 +184,7 @@ void main() {
 
   testWidgets("the pulled ticks draw the system's label under an app's "
       'label color', (tester) async {
-    refreshPhone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(
       _app(
         () async {},
@@ -210,7 +211,7 @@ void main() {
   });
 
   testWidgets('the title keeps 12 points at every text size', (tester) async {
-    refreshPhone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(
       _app(
         () async {},
@@ -225,7 +226,7 @@ void main() {
 
   testWidgets('once done the control hides as the content comes within 5 '
       'points of home', (tester) async {
-    refreshPhone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final done = Completer<void>();
     await tester.pumpWidget(
       _app(() => done.future, title: const Text('Updating')),
@@ -248,7 +249,7 @@ void main() {
 
   testWidgets('done while the finger holds, the control stays until the '
       'released content comes within 4 points of home', (tester) async {
-    refreshPhone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final done = Completer<void>();
     await tester.pumpWidget(
       _app(() => done.future, title: const Text('Updating')),
@@ -271,7 +272,7 @@ void main() {
   testWidgets('a screen reader hears the control while it refreshes', (
     tester,
   ) async {
-    refreshPhone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final semantics = tester.ensureSemantics();
     final done = Completer<void>();
     await tester.pumpWidget(
@@ -290,7 +291,7 @@ void main() {
 
   testWidgets('a fling that carries the content past the trigger after the '
       'finger lifted starts no refresh', (tester) async {
-    refreshPhone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     var refreshes = 0;
     await tester.pumpWidget(_app(() async => refreshes++));
     await tester.fling(
@@ -307,7 +308,7 @@ void main() {
       'and the content springing back past the trigger starts no other', (
     tester,
   ) async {
-    refreshPhone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final haptics = MotionHapticRecorder();
     final done = Completer<void>();
     var refreshes = 0;

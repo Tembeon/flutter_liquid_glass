@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/refresh.dart';
+import 'support/windows.dart';
 
 Widget _app(Widget control) => MediaQuery(
   data: const MediaQueryData(
@@ -80,7 +81,7 @@ void main() {
       'shows: the content does not move and onRefresh does not run', (
     tester,
   ) async {
-    refreshPhone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     var refreshes = 0;
     await tester.pumpWidget(
       _app(
@@ -117,7 +118,7 @@ void main() {
       'measured end: the content goes back over the control in 0.33 s', (
     tester,
   ) async {
-    refreshPhone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(
       _app(GlassSliverRefreshControl(controller: controller)),
     );
@@ -142,7 +143,7 @@ void main() {
 
   testWidgets('a pull tells the controller once, after the frame, and the '
       'end of onRefresh tells it again', (tester) async {
-    refreshPhone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final done = Completer<void>();
     await tester.pumpWidget(
       _app(
@@ -170,7 +171,7 @@ void main() {
 
   testWidgets('a pull with a controller and no onRefresh holds until the '
       'controller ends it', (tester) async {
-    refreshPhone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(
       _app(GlassSliverRefreshControl(controller: controller)),
     );
@@ -193,7 +194,7 @@ void main() {
       'control starts refreshing, not in every frame of the spin', (
     tester,
   ) async {
-    refreshPhone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     var builds = 0;
     late GlassRefreshDetails details;
     await tester.pumpWidget(
@@ -241,7 +242,7 @@ void main() {
 
   testWidgets('a listener that begins a refresh as it hears the end keeps '
       'the control held: the end scroll gives back no height', (tester) async {
-    refreshPhone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(
       _app(GlassSliverRefreshControl(controller: controller)),
     );
@@ -269,7 +270,7 @@ void main() {
 
   testWidgets('a control taken out of the tree lets go of its controller '
       'at once', (tester) async {
-    refreshPhone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     var shown = true;
     late StateSetter setShown;
     final read = <bool>[];
@@ -309,7 +310,7 @@ void main() {
 
   testWidgets("a style's color draws the ticks while pulled and while "
       'refreshing', (tester) async {
-    refreshPhone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     const red = Color(0xFFFF0000);
     await tester.pumpWidget(
       _app(

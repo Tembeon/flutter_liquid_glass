@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'kinesis/fixtures/work_meter.dart';
 import 'support/device_time.dart';
+import 'support/windows.dart';
 
 Widget _app(Widget child, {BorderRadius? corners}) => MediaQuery(
   data: MediaQueryData(
@@ -47,8 +48,6 @@ Widget _page({
   ),
 );
 
-const _phone = GlassTestWindow('402 x 874', size: Size(402, 874));
-
 RenderGlassScrollIndicator _indicator(WidgetTester tester) =>
     tester.renderObject(find.byType(GlassScrollIndicator).first);
 
@@ -78,7 +77,7 @@ void main() {
   testWidgets('a content scroll shows the indicator over its scroll view '
       'while it scrolls and hides it a second after it stops, over half a '
       'second (scroll API passport, "Scroll indicators")', (tester) async {
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(_app(_page()));
     final indicator = _indicator(tester);
     expect(indicator.motion.opacity, 0);
@@ -104,7 +103,7 @@ void main() {
   testWidgets('a press on the indicator is an ordinary pan until the '
       'indicator shows whole and rests; then a press held 0.115 s grabs it, '
       'and the content follows it point for point', (tester) async {
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     final now = pinDeviceTime(tester);
@@ -155,7 +154,7 @@ void main() {
       'scrollIndicatorsFlash(trigger:) does, over content that does not fit', (
     tester,
   ) async {
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(_app(_page(flashTrigger: 0)));
     final indicator = _indicator(tester);
     await _wait(tester, 0.2);
@@ -180,7 +179,7 @@ void main() {
       'display corners (scroll API passport, "Vertical track")', (
     tester,
   ) async {
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final controller = ScrollController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(_app(_page(controller: controller)));
@@ -213,7 +212,7 @@ void main() {
 
   testWidgets('a frame of scroll repaints the indicator and rebuilds no '
       'widget', (tester) async {
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(_app(_page()));
     final indicator = _indicator(tester);
     final gesture = await _scroll(tester, 100);
@@ -231,7 +230,7 @@ void main() {
 
   testWidgets('a nested vertical scroll view gets an indicator of its own, '
       'its track within its own box', (tester) async {
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(
       _app(
         GlassPageScaffold(
@@ -261,7 +260,7 @@ void main() {
 
   testWidgets("scroll views that share a controller, as a route's primary "
       'one, each show their own indicator', (tester) async {
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final shared = ScrollController();
     addTearDown(shared.dispose);
     await tester.pumpWidget(
@@ -311,7 +310,7 @@ void main() {
 
   testWidgets('showsIndicators: false puts no indicator over the scroll '
       'view', (tester) async {
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(
       _app(
         GlassPageScaffold(
@@ -326,7 +325,7 @@ void main() {
       'system inset: 120 under a toolbar and a tab bar, 156 inline, 182 '
       'under a bar with a prompt (bars passport, "Scroll edge pocket, '
       'measured layer by layer")', (tester) async {
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     const soft = GlassScrollEdgeEffects(
       top: GlassScrollEdgeEffect.soft,
       bottom: GlassScrollEdgeEffect.soft,
@@ -382,7 +381,7 @@ void main() {
       "to collapse: today's band, which the status-bar style it wears on "
       'iOS 27 until then would leave at alpha 0 (bars passport, "Scroll '
       'edge pocket, measured layer by layer")', (tester) async {
-    _phone.apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     await tester.pumpWidget(
       _app(
         GlassPageScaffold(

@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/list_host.dart';
+import 'support/windows.dart';
 
 // Whether the selection ring of the row titled [title] shows its check.
 bool _picked(WidgetTester tester, String title) => tester
@@ -132,7 +133,7 @@ void main() {
       'their type', (
     tester,
   ) async {
-    const GlassTestWindow('402 x 874', size: Size(402, 874)).apply(tester);
+    iPhoneWithoutSafeArea.apply(tester);
     final built = <Set<String>>[];
     final opened = <Set<String>>[];
     await tester.pumpWidget(

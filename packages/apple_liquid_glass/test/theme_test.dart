@@ -10,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/widgets.dart';
 
+import 'support/windows.dart';
+
 Widget _app(Widget child, {MediaQueryData media = const MediaQueryData()}) =>
     MediaQuery(
       data: media,
@@ -1091,10 +1093,7 @@ void main() {
     testWidgets('without a theme every component builds with its defaults', (
       tester,
     ) async {
-      const GlassTestWindow(
-        'iPhone portrait, no safe area',
-        size: Size(402, 874),
-      ).apply(tester);
+      iPhoneWithoutSafeArea.apply(tester);
       await tester.pumpWidget(
         WidgetsApp(
           color: const Color(0xFFFFFFFF),
