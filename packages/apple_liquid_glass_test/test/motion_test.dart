@@ -69,6 +69,13 @@ void main() {
     expect(on, isTrue);
   });
 
+  testWidgets('settleMotion counts the frames the motion asked for, not its '
+      'quiet stretch', (tester) async {
+    await tester.pumpWidget(_app(const SizedBox.expand()));
+    await tester.pump();
+    expect(await tester.settleMotion(), 0);
+  });
+
   testWidgets('settleMotion waits for a motion that waits out a delay '
       'without asking for frames', (tester) async {
     final opacity = MotionValue<double>(0);

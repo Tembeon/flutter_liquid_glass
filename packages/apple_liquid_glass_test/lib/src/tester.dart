@@ -24,7 +24,9 @@ const Duration glassPumpStep = Duration(milliseconds: 16);
 extension GlassTester on WidgetTester {
   /// Pumps frames of [step] until nothing has asked for a frame and every
   /// motion value on the binding's clock has rested
-  /// ([MotionClock.isSettled]) for [quiet], and returns how many it pumped.
+  /// ([MotionClock.isSettled]) for [quiet], and returns how many frames the
+  /// motion asked for: the quiet stretch at the end does not count, so a
+  /// test that holds "rests within n frames" compares this with n.
   ///
   /// The widgets' springs come to rest by their own rule, not after a
   /// number of frames, so this waits for that rest rather than for a fixed
@@ -50,6 +52,7 @@ extension GlassTester on WidgetTester {
     var elapsed = Duration.zero;
     var still = Duration.zero;
     var frames = 0;
+    var asked = 0;
     while (still < quiet) {
       if (elapsed > timeout) {
         throw FlutterError(
@@ -58,9 +61,12 @@ extension GlassTester on WidgetTester {
           "refresh's, does not complete.",
         );
       }
+      final wasBusy =
+          binding.hasScheduledFrame || !MotionClock.instance.isSettled;
       await pump(step);
       elapsed += step;
       frames++;
+      if (wasBusy) asked = frames;
       if (MotionClock.instance case final ManualMotionClock clock
           when !clock.isSettled) {
         throw _onManualClock('MotionClock.instance is a ManualMotionClock');
@@ -76,7 +82,7 @@ extension GlassTester on WidgetTester {
         'the tree moves on the ManualMotionClock of a MotionClockScope',
       );
     }
-    return frames;
+    return asked;
   }
 
   /// Pumps [count] frames of [step] and returns, whether or not anything
