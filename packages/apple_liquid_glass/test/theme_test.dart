@@ -320,9 +320,8 @@ void main() {
   });
 
   group('traits', () {
-    testWidgets('overrides nest', (
-      tester,
-    ) async {
+    testWidgets('nested overrides that set other traits all apply, over the '
+        "platform's contrast and Reduce Motion", (tester) async {
       late GlassTraits traits;
       await tester.pumpWidget(
         _app(
@@ -567,34 +566,72 @@ void main() {
       );
     });
 
-    testWidgets('a part of the theme notifies only its readers', (
+    testWidgets('a reader of one theme field rebuilds when that field changes '
+        'and not when another does; a role style carries the font', (
       tester,
     ) async {
-      var fontReads = 0;
-      final reader = Builder(
-        builder: (context) {
-          GlassTheme.fontFamilyOf(context);
-          fontReads++;
-          return const SizedBox();
-        },
+      var fonts = 0;
+      var schemes = 0;
+      var texts = 0;
+      final readers = Column(
+        children: [
+          Builder(
+            builder: (context) {
+              GlassTheme.fontFamilyOf(context);
+              fonts++;
+              return const SizedBox();
+            },
+          ),
+          Builder(
+            builder: (context) {
+              GlassTheme.colorSchemeOf(context);
+              schemes++;
+              return const SizedBox();
+            },
+          ),
+          Builder(
+            builder: (context) {
+              GlassTheme.textStyleOf(context, GlassTextRole.body);
+              texts++;
+              return const SizedBox();
+            },
+          ),
+        ],
       );
+      Widget app(GlassThemeData data) => GlassTheme(data: data, child: readers);
+      await tester.pumpWidget(app(const GlassThemeData(fontFamily: 'A')));
+      await tester.pumpWidget(app(const GlassThemeData(fontFamily: 'B')));
+      expect((fonts, schemes, texts), (2, 1, 2));
       await tester.pumpWidget(
-        GlassTheme(data: const GlassThemeData(), child: reader),
-      );
-      await tester.pumpWidget(
-        GlassTheme(
-          data: const GlassThemeData(primaryColor: Color(0xFF123456)),
-          child: reader,
+        app(
+          const GlassThemeData(
+            fontFamily: 'B',
+            colorScheme: GlassColorScheme(label: Color(0xFF111111)),
+          ),
         ),
       );
-      expect(fontReads, 1);
+      expect((fonts, schemes, texts), (2, 2, 2));
       await tester.pumpWidget(
-        GlassTheme(
-          data: const GlassThemeData(fontFamily: 'Other'),
-          child: reader,
+        app(
+          const GlassThemeData(
+            fontFamily: 'B',
+            colorScheme: GlassColorScheme(label: Color(0xFF111111)),
+            textTheme: GlassTextTheme(body: TextStyle(fontSize: 18)),
+          ),
         ),
       );
-      expect(fontReads, 2);
+      expect((fonts, schemes, texts), (2, 2, 3));
+      await tester.pumpWidget(
+        app(
+          const GlassThemeData(
+            fontFamily: 'B',
+            colorScheme: GlassColorScheme(label: Color(0xFF111111)),
+            textTheme: GlassTextTheme(body: TextStyle(fontSize: 18)),
+            primaryColor: Color(0xFF123456),
+          ),
+        ),
+      );
+      expect(fonts, 2);
     });
 
     testWidgets('the content on the accent merges, lerps and notifies only '
@@ -1054,9 +1091,10 @@ void main() {
     testWidgets('without a theme every component builds with its defaults', (
       tester,
     ) async {
-      tester.view.physicalSize = const Size(402, 874) * 3;
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
+      const GlassTestWindow(
+        'iPhone portrait, no safe area',
+        size: Size(402, 874),
+      ).apply(tester);
       await tester.pumpWidget(
         WidgetsApp(
           color: const Color(0xFFFFFFFF),
@@ -1389,63 +1427,6 @@ void main() {
       expect(wght(FontWeight.w900), 1000);
       debugDefaultTargetPlatformOverride = null;
     });
-  });
-
-  testWidgets('a reader of one theme field rebuilds when that field changes '
-      'and not when another does; a role style carries the font', (
-    tester,
-  ) async {
-    var fonts = 0;
-    var schemes = 0;
-    var texts = 0;
-    final readers = Column(
-      children: [
-        Builder(
-          builder: (context) {
-            GlassTheme.fontFamilyOf(context);
-            fonts++;
-            return const SizedBox();
-          },
-        ),
-        Builder(
-          builder: (context) {
-            GlassTheme.colorSchemeOf(context);
-            schemes++;
-            return const SizedBox();
-          },
-        ),
-        Builder(
-          builder: (context) {
-            GlassTheme.textStyleOf(context, GlassTextRole.body);
-            texts++;
-            return const SizedBox();
-          },
-        ),
-      ],
-    );
-    Widget app(GlassThemeData data) => GlassTheme(data: data, child: readers);
-    await tester.pumpWidget(app(const GlassThemeData(fontFamily: 'A')));
-    await tester.pumpWidget(app(const GlassThemeData(fontFamily: 'B')));
-    expect((fonts, schemes, texts), (2, 1, 2));
-    await tester.pumpWidget(
-      app(
-        const GlassThemeData(
-          fontFamily: 'B',
-          colorScheme: GlassColorScheme(label: Color(0xFF111111)),
-        ),
-      ),
-    );
-    expect((fonts, schemes, texts), (2, 2, 2));
-    await tester.pumpWidget(
-      app(
-        const GlassThemeData(
-          fontFamily: 'B',
-          colorScheme: GlassColorScheme(label: Color(0xFF111111)),
-          textTheme: GlassTextTheme(body: TextStyle(fontSize: 18)),
-        ),
-      ),
-    );
-    expect((fonts, schemes, texts), (2, 2, 3));
   });
 }
 
