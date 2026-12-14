@@ -1,0 +1,10 @@
+# What the widgets' heaviest motions cost the UI thread, the worst
+# frame of each phase: builds layouts paints layers fusions frames
+# (fusions: menu silhouettes fused on the UI thread, no worker).
+# Rewrite with UPDATE_COST=1 when a change in cost is meant.
+GlassMenuAnchor open change 207 86 127 39 0 1
+GlassMenuAnchor open moving 20 9 81 40 1 51
+GlassMenuAnchor open rest 0 0 0 27 0 1
+showGlassSheet drag dragging 10 64 66 69 0 30
+showGlassSheet drag rest 0 0 0 57 0 1
+showGlassSheet drag settle 6 66 69 75 0 34
