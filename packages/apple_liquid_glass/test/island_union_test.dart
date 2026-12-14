@@ -191,12 +191,6 @@ Offset _origin(WidgetTester tester) =>
   return (opacity, blur);
 }
 
-Future<void> _frames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 /// The surface the container builds for the one union body.
 GlassSurface _unionSurface(WidgetTester tester) => tester.widget<GlassSurface>(
   find.descendant(
@@ -661,12 +655,12 @@ void main() {
       ]),
     );
     await tester.pump();
-    await _frames(tester, 6);
+    await tester.pumpMotionFrames(6);
     final shrinking = _content(tester, 'y');
     expect(shrinking.width, inExclusiveRange(_item / 5, _item));
     expect(shrinking.center.dx, lessThan(y.center.dx));
     expect(_drawnContent(tester, 'y').$1, inExclusiveRange(0, 1));
-    await _frames(tester, 30);
+    await tester.pumpMotionFrames(30);
     expect(find.byKey(const ValueKey('y')), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('y')), findsNothing);
@@ -830,7 +824,7 @@ void main() {
       ]),
     );
     await tester.pump();
-    await _frames(tester, 6);
+    await tester.pumpMotionFrames(6);
     final leaving = _unions(tester).last;
     expect(leaving.rect!.width, lessThan(rest.width - 2));
     final shrunk = _content(tester, 'y').width;
@@ -868,7 +862,7 @@ void main() {
       ]),
     );
     await tester.pump();
-    await _frames(tester, 8);
+    await tester.pumpMotionFrames(8);
     final shrinking = _content(tester, 'z');
     expect(shrinking.width, lessThan(_item - 2));
     withGlassContainerAnimation(

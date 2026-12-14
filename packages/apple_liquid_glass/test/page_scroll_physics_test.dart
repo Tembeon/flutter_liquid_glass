@@ -23,12 +23,6 @@ Widget _pages(PageController controller) => Directionality(
   ),
 );
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 // A drag that holds still before it lifts, so it leaves no speed.
 Future<void> _heldDrag(WidgetTester tester, double dx) async {
   final gesture = await tester.startGesture(const Offset(201, 437));
@@ -48,10 +42,10 @@ void main() {
     addTearDown(controller.dispose);
     await tester.pumpWidget(_pages(controller));
     await _heldDrag(tester, -(180.0 + 18));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.page, 0);
     await _heldDrag(tester, -(240.0 + 18));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.page, 1);
   });
 
@@ -61,10 +55,10 @@ void main() {
     addTearDown(controller.dispose);
     await tester.pumpWidget(_pages(controller));
     await tester.flingFrom(const Offset(201, 437), const Offset(-60, 0), 1400);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.page, 1);
     await tester.flingFrom(const Offset(201, 437), const Offset(-60, 0), 200);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.page, 1);
   });
 
@@ -113,7 +107,7 @@ void main() {
     }
     expect(controller.position.pixels, inExclusiveRange(-100, -30));
     await gesture.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.position.pixels, 0);
   });
 }

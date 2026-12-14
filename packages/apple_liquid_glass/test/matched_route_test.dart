@@ -52,12 +52,6 @@ extension on RenderMatched {
   double get opacity => participant.membership!.opacity;
 }
 
-Future<void> _frames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 void main() {
   testWidgets('a pushed page flies a matched identity from the page below', (
     tester,
@@ -66,7 +60,7 @@ void main() {
     await tester.pumpWidget(_app(navigator, reduce: false));
     navigator.currentState!.push(_route());
     await tester.pump();
-    await _frames(tester, 10);
+    await tester.pumpMotionFrames(10);
     expect(_matched(tester, _page).debugPresented, isNotNull);
     expect(_matched(tester, _home).opacity, 0);
     await tester.pumpAndSettle();

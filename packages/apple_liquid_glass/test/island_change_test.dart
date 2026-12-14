@@ -98,12 +98,6 @@ List<GlassFrame> _bodies(WidgetTester tester) => [
 double _progress(Spring spring, double t) =>
     (MotionValue<double>(0)..retarget(0, 1, spring: spring)).valueAt(t);
 
-Future<void> _frames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 /// Pumps [row], then makes [change] change its ids to [next], 'ab' and
 /// 'cdef' by default.
 Future<void> _add(
@@ -347,7 +341,7 @@ void main() {
     );
     final start = _frameOf(tester, 'cdef').rect!;
     final box = _boxOf(tester, 'cdef');
-    await _frames(tester, 4);
+    await tester.pumpMotionFrames(4);
     final p = _progress(search.spring, 4 * 0.016);
     expect(
       _frameOf(tester, 'cdef').rect!.width,
@@ -382,7 +376,7 @@ void main() {
       change: crossFade,
     );
     await tester.pump();
-    await _frames(tester, 3);
+    await tester.pumpMotionFrames(3);
     final leaving = _bodies(tester).single;
     expect(leaving.apart, isTrue);
     expect(leaving.scaleX, greaterThan(1));
@@ -474,7 +468,7 @@ void main() {
       change: const GlassContainerChange(matches: false),
     );
     await tester.pump();
-    await _frames(tester, 3);
+    await tester.pumpMotionFrames(3);
     final flying = _frameOf(tester, 'b').rect!;
     expect(flying.left, lessThan(0));
     await _add(
@@ -606,7 +600,7 @@ void main() {
       () => ids.value = const ['b'],
       change: const GlassContainerChange(matches: false),
     );
-    await _frames(tester, 3);
+    await tester.pumpMotionFrames(3);
     expect(find.byKey(const ValueKey('a')), findsOneWidget);
     expect(controller.bodyRect(), isNotNull);
     await tester.pumpAndSettle();

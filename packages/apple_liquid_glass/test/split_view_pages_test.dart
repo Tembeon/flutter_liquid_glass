@@ -3,19 +3,7 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
-Widget _app(Widget home) => WidgetsApp(
-  color: const Color(0xFF000000),
-  pageRouteBuilder: <T>(settings, builder) =>
-      GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, child) => GlassTestScope(child: child!),
-  home: home,
-);
+Widget _app(Widget home) => GlassTestApp(home: home);
 
 // A page body whose count a tap on it raises, so a test sees whether its
 // state survived.
@@ -89,19 +77,19 @@ void main() {
   ) async {
     final split = _Pages(['A', 'B'], GlassSplitViewMode.stacked);
     await tester.pumpWidget(_app(split.build()));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('B count 0'), findsOneWidget);
     expect(find.text('A count 0'), findsNothing);
     expect(find.text('Placeholder'), findsNothing);
 
     await tester.binding.handlePopRoute();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(split.removed, ['B']);
     expect(find.text('A count 0'), findsOneWidget);
     expect(find.backButton(), findsOneWidget);
 
     await tester.binding.handlePopRoute();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(split.removed, ['B', 'A']);
     expect(find.text('P count 0'), findsOneWidget);
     expect(find.text('Placeholder'), findsNothing);
@@ -115,7 +103,7 @@ void main() {
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(_app(split.build()));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('P count 0'), findsOneWidget);
     expect(find.text('B count 0'), findsOneWidget);
     expect(
@@ -125,7 +113,7 @@ void main() {
     expect(find.text('Placeholder'), findsNothing);
 
     split.update(() => split.pages = []);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Placeholder'), findsOneWidget);
     expect(find.text('P count 0'), findsOneWidget);
   });
@@ -145,30 +133,30 @@ void main() {
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(_app(split.build()));
-      await _settle(tester);
+      await tester.settleMotion();
       await tester.tap(find.text('P count 0'));
       await tester.tap(find.text('B count 0'));
       await tester.pump();
 
       split.update(() => split.mode = GlassSplitViewMode.stacked);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('B count 1'), findsOneWidget);
       await tester.binding.handlePopRoute();
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('A count 0'), findsOneWidget);
       await tester.tap(find.text('A count 0'));
       await tester.pump();
 
       split.update(() => split.mode = GlassSplitViewMode.beside);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('P count 1'), findsOneWidget);
       expect(find.text('A count 1'), findsOneWidget);
 
       split.update(() => split.mode = GlassSplitViewMode.stacked);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('A count 1'), findsOneWidget);
       await tester.binding.handlePopRoute();
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('P count 1'), findsOneWidget);
     });
   }
@@ -189,7 +177,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       MediaQuery.paddingOf(tester.element(find.text('A count 0'))).left,
       200,
@@ -205,24 +193,24 @@ void main() {
     var heard = 0;
     controller.addListener(() => heard++);
     await tester.pumpWidget(_app(split.build()));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.isShowing(GlassSplitViewColumn.primary), isTrue);
     expect(controller.isShowing(GlassSplitViewColumn.secondary), isFalse);
     heard = 0;
 
     controller.show(GlassSplitViewColumn.secondary);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.isShowing(GlassSplitViewColumn.secondary), isFalse);
     expect(heard, 0);
 
     split.update(() => split.pages = ['A', 'B']);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.isShowing(GlassSplitViewColumn.secondary), isTrue);
     expect(controller.isShowing(GlassSplitViewColumn.primary), isFalse);
     expect(heard, 1);
 
     controller.hide(GlassSplitViewColumn.secondary);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(split.removed, ['B', 'A']);
     expect(find.text('P count 0'), findsOneWidget);
     expect(controller.isShowing(GlassSplitViewColumn.primary), isTrue);

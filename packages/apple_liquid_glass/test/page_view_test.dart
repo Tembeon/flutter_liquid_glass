@@ -11,12 +11,6 @@ Widget _app(Widget child) => MediaQuery(
   ),
 );
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 void main() {
   testWidgets('a page control across the foot follows the pages and turns '
       'them', (tester) async {
@@ -37,12 +31,12 @@ void main() {
     expect(tester.getRect(control).bottom, 874);
     expect(tester.getCenter(control).dx, 201);
     await tester.fling(find.text('One'), const Offset(-200, 0), 1000);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(shown, [1]);
     expect(tester.widget<GlassPageControl>(control).page, 1);
     final rect = tester.getRect(control);
     await tester.tapAt(rect.centerRight - const Offset(8, 0));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(shown, [1, 2]);
     expect(find.text('Three'), findsOneWidget);
   });
@@ -143,7 +137,7 @@ void main() {
     );
     expect(find.byType(GlassPageControl), findsNothing);
     await tester.fling(find.text('One'), const Offset(0, -200), 1000);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Two'), findsOneWidget);
     expect(find.text('One'), findsNothing);
   });

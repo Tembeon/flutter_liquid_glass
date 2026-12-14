@@ -41,17 +41,12 @@ Widget _page(String text) => ColoredBox(
   child: Center(child: Text(text)),
 );
 
-Future<void> _phone(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
-}
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
+// The phone's window without its safe area, which these tests' positions
+// leave out.
+const _phoneBare = GlassTestWindow(
+  'iPhone portrait, no safe area',
+  size: Size(402, 874),
+);
 
 Future<void> _swipe(
   WidgetTester tester,
@@ -165,7 +160,7 @@ double _x(WidgetTester tester, String text) =>
 void main() {
   testWidgets('a push slides the page in over the page below, which moves '
       'aside by the width less 0.7 of it', (tester) async {
-    await _phone(tester);
+    _phoneBare.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     var pushed = false;
@@ -179,7 +174,7 @@ void main() {
     await tester.pump(glassPumpStep);
     expect(_x(tester, 'Next'), greaterThan(201));
     expect(_x(tester, 'Home'), lessThan(201));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_x(tester, 'Next'), 201);
     expect(find.text('Home'), findsNothing);
     final route = ModalRoute.of(tester.element(find.text('Next')))!;
@@ -189,12 +184,12 @@ void main() {
 
   testWidgets('the page below sits 121 points aside under a page that '
       'covers it', (tester) async {
-    await _phone(tester);
+    _phoneBare.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     final route = GlassPageRoute<void>(builder: (_) => _page('Next'));
     unawaited(navigator.currentState!.push(route));
-    await _settle(tester);
+    await tester.settleMotion();
     route.beginInteraction();
     await tester.pump();
     expect(_x(tester, 'Home'), 201 - 121);
@@ -204,7 +199,7 @@ void main() {
 
   testWidgets('the page below keeps its state under a pushed page and '
       'after the pop', (tester) async {
-    await _phone(tester);
+    _phoneBare.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     final home = tester.element(find.text('Home'));
@@ -213,17 +208,17 @@ void main() {
         GlassPageRoute<void>(builder: (_) => _page('Next')),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(tester.element(find.text('Home', skipOffstage: false)), home);
     navigator.currentState!.pop();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(tester.element(find.text('Home')), home);
   });
 
   testWidgets('a pop without a finger slides the page out, then it goes', (
     tester,
   ) async {
-    await _phone(tester);
+    _phoneBare.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     String? result;
@@ -232,14 +227,14 @@ void main() {
           .push(GlassPageRoute<String>(builder: (_) => _page('Next')))
           .then((value) => result = value),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     navigator.currentState!.pop('done');
     await tester.pump();
     await tester.pump(glassPumpStep);
     await tester.pump(glassPumpStep);
     expect(_x(tester, 'Next'), greaterThan(201));
     expect(find.text('Home'), findsOneWidget);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Next'), findsNothing);
     expect(_x(tester, 'Home'), 201);
     expect(result, 'done');
@@ -247,7 +242,7 @@ void main() {
 
   testWidgets('a flick from the leading edge pops the page; held still '
       'before the release it returns', (tester) async {
-    await _phone(tester);
+    _phoneBare.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     unawaited(
@@ -255,7 +250,7 @@ void main() {
         GlassPageRoute<void>(builder: (_) => _page('Next')),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final now = pinDeviceTime(tester);
 
     Future<TestGesture> flick() async {
@@ -278,13 +273,13 @@ void main() {
       await held.moveBy(Offset.zero, timeStamp: now());
     }
     await held.up(timeStamp: now());
-    await _settle(tester);
+    await tester.pumpMotionFrames(90);
     expect(_x(tester, 'Next'), 201);
     expect(find.text('Home'), findsNothing);
 
     final flung = await flick();
     await flung.up(timeStamp: now());
-    await _settle(tester);
+    await tester.pumpMotionFrames(90);
     expect(find.text('Next'), findsNothing);
     expect(_x(tester, 'Home'), 201);
   });
@@ -305,7 +300,7 @@ void main() {
           GlassPageRoute<void>(builder: (_) => _page('Next')),
         ),
       );
-      await _settle(tester);
+      await tester.pumpMotionFrames(90);
     }
 
     // A finger that touches at [x] and moves 25 points along after [wait]
@@ -326,7 +321,7 @@ void main() {
       await tester.pump(glassPumpStep);
       final moved = _x(tester, 'Next') > rest + 1;
       await gesture.up(timeStamp: now());
-      await _settle(tester);
+      await tester.settleMotion();
       return moved;
     }
 
@@ -364,7 +359,7 @@ void main() {
         await tester.pump(glassPumpStep);
         final moved = _x(tester, 'Next') > rest + 1;
         await gesture.up(timeStamp: now());
-        await _settle(tester);
+        await tester.settleMotion();
         return moved;
       }
 
@@ -426,7 +421,7 @@ void main() {
           }
         }
         await gesture.cancel();
-        await _settle(tester);
+        await tester.settleMotion();
         expect(
           moved,
           capture['begin']! as int,
@@ -448,7 +443,7 @@ void main() {
 
   testWidgets('a pop asked for under a finger or while the page returns '
       'takes the page out', (tester) async {
-    await _phone(tester);
+    _phoneBare.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     unawaited(
@@ -456,7 +451,7 @@ void main() {
         GlassPageRoute<void>(builder: (_) => _page('Next')),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final now = pinDeviceTime(tester);
 
     final gesture = await tester.createGesture();
@@ -470,7 +465,7 @@ void main() {
     await tester.pump(glassPumpStep);
     expect(find.text('Next'), findsOneWidget);
     await gesture.up(timeStamp: now());
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Next'), findsNothing);
 
     unawaited(
@@ -478,7 +473,7 @@ void main() {
         GlassPageRoute<void>(builder: (_) => _page('Again')),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final again = await tester.createGesture();
     await again.down(const Offset(10, 400), timeStamp: now());
     for (var i = 0; i < 10; i++) {
@@ -490,14 +485,14 @@ void main() {
     await tester.pump(glassPumpStep);
     expect(_x(tester, 'Again'), greaterThan(201));
     navigator.currentState!.pop();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Again'), findsNothing);
     expect(_x(tester, 'Home'), 201);
   });
 
   testWidgets('a swipe along the page pops it from anywhere; a steep or '
       'backward one does not', (tester) async {
-    await _phone(tester);
+    _phoneBare.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     unawaited(
@@ -505,21 +500,21 @@ void main() {
         GlassPageRoute<void>(builder: (_) => _page('Next')),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final now = pinDeviceTime(tester);
     await _swipe(tester, now, const Offset(200, 400), const Offset(-150, 0));
     await _swipe(tester, now, const Offset(200, 400), const Offset(100, 100));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_x(tester, 'Next'), 201);
     expect(find.text('Home'), findsNothing);
     await _swipe(tester, now, const Offset(200, 400), const Offset(150, 30));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Next'), findsNothing);
   });
 
   testWidgets('the page keeps its taps, and its vertical list keeps drags '
       'steeper than its slop allows', (tester) async {
-    await _phone(tester);
+    _phoneBare.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     var taps = 0;
@@ -544,24 +539,24 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final now = pinDeviceTime(tester);
     await tester.tap(find.text('Row'));
     await tester.pump();
     expect(taps, 1);
     await _swipe(tester, now, const Offset(200, 600), const Offset(150, -150));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(scroll.offset, greaterThan(0));
     expect(find.text('Home'), findsNothing);
     await _swipe(tester, now, const Offset(200, 600), const Offset(200, -40));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Row', skipOffstage: false), findsNothing);
   });
 
   testWidgets('under Reduce Motion a push cross-fades instead of sliding', (
     tester,
   ) async {
-    await _phone(tester);
+    _phoneBare.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator, reduceMotion: true));
     unawaited(
@@ -579,14 +574,14 @@ void main() {
       (layer) => layer.alpha!,
     );
     expect(fades.where((alpha) => alpha > 0 && alpha < 255), hasLength(2));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Home'), findsNothing);
   });
 
   testWidgets('the page builds in the build phase, outside any layout', (
     tester,
   ) async {
-    await _phone(tester);
+    _phoneBare.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator));
     var underLayout = true;
@@ -632,7 +627,7 @@ void main() {
   testWidgets('right to left, the page slides in from the left', (
     tester,
   ) async {
-    await _phone(tester);
+    _phoneBare.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator, direction: TextDirection.rtl));
     unawaited(
@@ -645,13 +640,13 @@ void main() {
     await tester.pump(glassPumpStep);
     expect(_x(tester, 'Next'), lessThan(201));
     expect(_x(tester, 'Home'), greaterThan(201));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_x(tester, 'Next'), 201);
   });
 
   testWidgets('right to left, a flick from the right edge pops the page and '
       'a swipe along the page pops it leftward only', (tester) async {
-    await _phone(tester);
+    _phoneBare.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator, direction: TextDirection.rtl));
     unawaited(
@@ -659,7 +654,7 @@ void main() {
         GlassPageRoute<void>(builder: (_) => _page('Next')),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     final now = pinDeviceTime(tester);
 
     final held = await tester.createGesture();
@@ -676,14 +671,14 @@ void main() {
       await held.moveBy(Offset.zero, timeStamp: now());
     }
     await held.up(timeStamp: now());
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_x(tester, 'Next'), 201);
 
     await _swipe(tester, now, const Offset(200, 400), const Offset(150, 0));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_x(tester, 'Next'), 201);
     await _swipe(tester, now, const Offset(200, 400), const Offset(-150, 30));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.text('Next'), findsNothing);
     expect(_x(tester, 'Home'), 201);
   });
@@ -699,7 +694,7 @@ void main() {
       double inset = 40,
       ScrollController? scroll,
     }) async {
-      await _phone(tester);
+      _phoneBare.apply(tester);
       final navigator = GlobalKey<NavigatorState>();
       await tester.pumpWidget(_app(navigator));
       unawaited(
@@ -713,7 +708,7 @@ void main() {
           ),
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       return pinDeviceTime(tester);
     }
 
@@ -742,7 +737,7 @@ void main() {
             Offset(travel, 0),
             steps: (travel / step).ceil(),
           );
-          await _settle(tester);
+          await tester.settleMotion();
           expect(find.text('Home'), findsNothing);
           expect(value.value, control.dragged);
         });
@@ -764,7 +759,7 @@ void main() {
         await gesture.moveBy(const Offset(20, 0), timeStamp: now());
       }
       await gesture.up(timeStamp: now());
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('Home'), findsNothing);
       expect(value.value, 1.0);
     });
@@ -781,7 +776,7 @@ void main() {
         lessThan(NavigationPopMotion.edgeWidth(402, phone: true)),
       );
       await _swipe(tester, now, thumb, const Offset(60, 0));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(find.text('Home'), findsNothing);
       expect(value.value! as double, greaterThan(0));
     });
@@ -799,7 +794,7 @@ void main() {
       );
       final thumb = tester.getCenter(find.byKey(key));
       await _swipe(tester, now, thumb, const Offset(0, -150));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(scroll.offset, greaterThan(0));
       expect(value.value, 0.5);
       expect(find.text('Home'), findsNothing);
@@ -831,7 +826,7 @@ void main() {
             ? const Offset(200, 700)
             : tester.getCenter(find.text(label));
         await _swipe(tester, now, start, const Offset(150, 0));
-        await _settle(tester);
+        await tester.settleMotion();
         expect(find.text('Home'), findsOneWidget);
       });
     }

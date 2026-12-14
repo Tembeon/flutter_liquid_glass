@@ -5,22 +5,15 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-void _phone(WidgetTester tester, {Size size = const Size(402, 874)}) {
-  tester.view.physicalSize = size * 3;
-  tester.view.devicePixelRatio = 3;
-  tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  addTearDown(tester.view.reset);
-}
-
-Widget _app(Widget Function(BuildContext context) home) => WidgetsApp(
-  color: const Color(0xFFFFFFFF),
-  pageRouteBuilder: <T>(settings, builder) =>
-      GlassPageRoute<T>(builder: builder, settings: settings),
-  builder: (context, child) => GlassTestScope(
-    child: child!,
-  ),
-  home: Builder(builder: home),
+// A window as wide as an iPad's under the phone's safe area.
+const _wide = GlassTestWindow(
+  '1180 x 820 under the phone safe area',
+  size: Size(1180, 820),
+  padding: EdgeInsets.only(top: 62, bottom: 34),
 );
+
+Widget _app(Widget Function(BuildContext context) home) =>
+    GlassTestApp(home: Builder(builder: home));
 
 GlassTabBar _tabBar() => GlassTabBar(
   destinations: const [
@@ -102,16 +95,10 @@ class _OwnBarState() extends State<_OwnBar> {
       const SizedBox(height: 50, child: Text('Own bar'));
 }
 
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 150; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 void main() {
   testWidgets('a content scroll alone under a floating tab bar takes the '
       'tap', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final list = _controller();
     await tester.pumpWidget(
       _app(
@@ -119,17 +106,17 @@ void main() {
             GlassFloatingTabBar(tabBar: _tabBar(), child: _scroll(list, 'A')),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     list.jumpTo(600);
     await tester.pump();
     await _tap(tester);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(list.offset, 0);
   });
 
   testWidgets('a page that follows no scroll view takes the tap, and the '
       'page it covers keeps its place', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final list = _controller();
     late BuildContext page;
     await tester.pumpWidget(
@@ -147,7 +134,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     list.jumpTo(600);
     await tester.pump();
     Navigator.of(page).push(
@@ -158,16 +145,16 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     await _tap(tester);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(list.offset, 600);
   });
 
   testWidgets('of the tabs of an indexed stack the one shown takes the tap', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final one = _controller();
     final two = _controller();
     var index = 0;
@@ -188,14 +175,14 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     one.jumpTo(600);
     select(() => index = 1);
-    await _settle(tester);
+    await tester.settleMotion();
     two.jumpTo(400);
     await tester.pump();
     await _tap(tester);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(two.offset, 0);
     expect(one.offset, 600);
   });
@@ -203,7 +190,7 @@ void main() {
   testWidgets('two roots side by side each scroll their own on one tap', (
     tester,
   ) async {
-    _phone(tester, size: const Size(1180, 820));
+    _wide.apply(tester);
     final left = _controller();
     final right = _controller();
     await tester.pumpWidget(
@@ -226,12 +213,12 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     left.jumpTo(600);
     right.jumpTo(300);
     await tester.pump();
     await _tap(tester);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(left.offset, 0);
     expect(right.offset, 0);
   });
@@ -239,7 +226,7 @@ void main() {
   testWidgets('a sheet over a page leaves the page under it in place', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final under = _controller();
     final sheet = _controller();
     late BuildContext page;
@@ -256,21 +243,21 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     under.jumpTo(600);
     showGlassSheet<void>(
       page,
       builder: (context) => _page(sheet, 'Sheet'),
     ).ignore();
-    await _settle(tester);
+    await tester.settleMotion();
     await _tap(tester);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(under.offset, 600);
   });
 
   testWidgets("a regular tab's list and detail columns both scroll on one "
       'tap', (tester) async {
-    _phone(tester, size: const Size(1180, 820));
+    _wide.apply(tester);
     final list = _controller();
     final detail = _controller();
     final controller = GlassTabController();
@@ -300,12 +287,12 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     list.jumpTo(600);
     detail.jumpTo(300);
     await tester.pump();
     await _tap(tester);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(list.offset, moreOrLessEquals(0, epsilon: 0.01));
     expect(detail.offset, moreOrLessEquals(0, epsilon: 0.01));
   });
@@ -313,7 +300,7 @@ void main() {
   testWidgets('a tap sends a scroll view low in its page to its top once', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     var starts = 0;
     await tester.pumpWidget(
       _app(
@@ -336,7 +323,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     await _tap(tester);
     await tester.pump();
     expect(starts, 1);
@@ -346,7 +333,7 @@ void main() {
       'content scroll and fades for a page that hides the tab bar', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final list = _controller();
     double? bottom;
     late BuildContext page;
@@ -367,7 +354,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(bottom, 21 + 50);
     expect(tester.getRect(find.byType(_OwnBar)).bottom, 874 - 21);
     list.jumpTo(600);
@@ -384,13 +371,13 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.byType(_OwnBar).hitTestable(), findsNothing);
   });
 
   testWidgets('the status bar taps notify once per tap, before the scroll '
       'moves, and not at all with nothing to scroll', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final list = _controller();
     var shown = true;
     late StateSetter show;
@@ -418,17 +405,17 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     list.jumpTo(600);
     await tester.pump();
     final bar = tester.state<_OwnBarState>(find.byType(_OwnBar));
     await _tap(tester);
     expect(bar.heard, [600]);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(list.offset, 0);
     expect(bar.heard, [600]);
     show(() => shown = false);
-    await _settle(tester);
+    await tester.settleMotion();
     await _tap(tester);
     await tester.pump();
     expect(bar.heard, [600]);

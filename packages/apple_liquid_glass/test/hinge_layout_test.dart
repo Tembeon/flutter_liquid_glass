@@ -28,16 +28,7 @@ const _flat = DisplayFeature(
 );
 
 Widget _app(Widget home, {TextDirection direction = TextDirection.ltr}) =>
-    WidgetsApp(
-      color: const Color(0xFF000000),
-      pageRouteBuilder: <T>(settings, builder) =>
-          GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, child) => Directionality(
-        textDirection: direction,
-        child: GlassTestScope(child: child!),
-      ),
-      home: home,
-    );
+    GlassTestApp(textDirection: direction, home: home);
 
 Widget _page(String title) => GlassPageScaffold(
   navigationBar: GlassNavigationBar(title: Text(title)),
@@ -72,12 +63,6 @@ final _sidebarGlyph = find.byType(GlassSidebarGlyph);
 final _divider = find.byWidgetPredicate(
   (widget) => '${widget.runtimeType}' == 'GlassColumnDivider',
 );
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
 
 void main() {
   group('a split view', () {
@@ -259,7 +244,7 @@ void main() {
       addTearDown(controller.dispose);
       await tester.pumpWidget(_app(_split(controller: controller)));
       controller.hide(GlassSplitViewColumn.primary);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(
         _column(tester, 'Secondary'),
         const Rect.fromLTWH(0, 0, 951, 669),
@@ -336,7 +321,7 @@ void main() {
           builder: (context) => const SizedBox.expand(key: Key('content')),
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
     }
 
     for (final direction in TextDirection.values) {
@@ -457,7 +442,7 @@ void main() {
           ),
         );
         controller.open();
-        await _settle(tester);
+        await tester.settleMotion();
         final menu = tester
             .widgetList<GlassSurface>(
               find.byWidgetPredicate(
@@ -501,7 +486,7 @@ void main() {
           ),
         );
         await tester.tap(find.text('Open'));
-        await _settle(tester);
+        await tester.settleMotion();
         apart(tester.getRect(find.byKey(const Key('popover'))), direction);
       });
 
@@ -526,7 +511,7 @@ void main() {
         await mouse.addPointer(location: Offset.zero);
         addTearDown(mouse.removePointer);
         await mouse.moveTo(tester.getCenter(find.byKey(const Key('hinted'))));
-        await _settle(tester);
+        await tester.pumpMotionFrames(90);
         final tip = find.ancestor(
           of: find.text('A hint long enough to cross the band'),
           matching: find.byType(GlassSurface),

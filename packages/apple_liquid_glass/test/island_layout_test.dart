@@ -119,12 +119,6 @@ List<GlassFrame> _bodies(WidgetTester tester) => [
 double _progress(Spring spring, double t) =>
     (MotionValue<double>(0)..retarget(0, 1, spring: spring)).valueAt(t);
 
-Future<void> _frames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 void main() {
   testWidgets('an island that layout moves as one comes in before it slides '
       "from where it stood on the change's spring, inside withSpring and "
@@ -214,7 +208,7 @@ void main() {
     _row(tester).change(['gh', 'ab', 'cdef']);
     await tester.pump();
     final after = _boxOf(tester, 'cdef');
-    await _frames(tester, 6);
+    await tester.pumpMotionFrames(6);
     final p = _progress(toolbar.spring, 6 * 0.016);
     expect(
       _drawnOf(tester, 'cdef').left,
@@ -337,7 +331,7 @@ void main() {
     await tester.pump();
     controller.animate();
     left.value = 100;
-    await _frames(tester, 3);
+    await tester.pumpMotionFrames(3);
     final union = _bodies(tester).single.rect!;
     expect(union.left, inExclusiveRange(0, 100));
     for (var i = 1; i <= 4; i++) {
@@ -350,7 +344,7 @@ void main() {
       expect(carried.width, moreOrLessEquals(before.width));
       await tester.pump(glassPumpStep);
     }
-    await _frames(tester, 120);
+    await tester.pumpMotionFrames(120);
     expect(_bodies(tester).single.rect!.left, moreOrLessEquals(140));
   });
 
@@ -369,7 +363,7 @@ void main() {
     final snapshots = GlassIsland.debugSnapshots;
     withSpring(Spring.smooth, () => _row(tester).change(['ab']));
     await tester.pump();
-    await _frames(tester, 6);
+    await tester.pumpMotionFrames(6);
     expect(_bodies(tester), isEmpty);
     final drawn = _drawnOf(tester, 'cdef');
     expect(drawn.width, lessThan(box.width - 4));
@@ -397,7 +391,7 @@ void main() {
     final snapshots = GlassIsland.debugSnapshots;
     withSpring(Spring.smooth, () => _row(tester).change(['ab']));
     await tester.pump();
-    await _frames(tester, 2);
+    await tester.pumpMotionFrames(2);
     expect(find.byKey(const ValueKey('cdef')), findsNothing);
     expect(_bodies(tester), hasLength(1));
     expect(GlassIsland.debugSnapshots, snapshots + 1);
@@ -478,7 +472,7 @@ void main() {
 
       change(['ab']);
       await tester.pump();
-      await _frames(tester, layout == null ? 6 : 30);
+      await tester.pumpMotionFrames(layout == null ? 6 : 30);
       expect(find.byKey(const ValueKey('cdef')), findsOneWidget);
       expect(_frameOf(tester, 'cdef').opacity, lessThan(0.9));
       change(['ab', 'cdef']);
@@ -720,7 +714,7 @@ void main() {
     final box = _boxOf(tester, 'cdef');
     withSpring(Spring.smooth, () => _row(tester).change(['ab']));
     await tester.pump();
-    await _frames(tester, 6);
+    await tester.pumpMotionFrames(6);
     final leaving = _drawnOf(tester, 'cdef');
     final shown = _frameOf(tester, 'cdef').opacity;
     withSpring(Spring.smooth, () => _row(tester).change(['ab', 'cdef']));

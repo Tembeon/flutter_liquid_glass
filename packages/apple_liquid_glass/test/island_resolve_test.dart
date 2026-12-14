@@ -141,12 +141,6 @@ Future<Offset> _speed(WidgetTester tester, Offset Function() center) async {
   return first * 1.5 - second * 0.5;
 }
 
-Future<void> _frames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 void main() {
   testWidgets('islands that come in together all grow out of one partner, '
       'one reaching it through another that comes in with it, and shrink '
@@ -169,7 +163,7 @@ void main() {
     _scene(tester).change(const [a]);
     await tester.pump();
     expect(_ghosts(tester), hasLength(2));
-    await _frames(tester, 40);
+    await tester.pumpMotionFrames(40);
     for (final ghost in _ghosts(tester)) {
       expect(
         (ghost.rect!.center - a.rect.center).distance,
@@ -511,7 +505,7 @@ void main() {
     await tester.pump();
     _scene(tester).change(const [a, drawing]);
     await tester.pump();
-    await _frames(tester, 3);
+    await tester.pumpMotionFrames(3);
     expect(_frameOf(tester, 'b').opacity, lessThan(0.01));
     _scene(tester).change(const [a]);
     await tester.pump();
@@ -532,7 +526,7 @@ void main() {
 
     _scene(tester).change(const [a, b]);
     await tester.pump();
-    await _frames(tester, 12);
+    await tester.pumpMotionFrames(12);
     final coming = _frameOf(tester, 'b');
     expect(coming.opacity, inExclusiveRange(0.01, 0.5));
     final moving = _drawn(tester, 'b').center.dx;
@@ -562,7 +556,7 @@ void main() {
     await tester.pumpAndSettle();
     _scene(tester).change(const [a]);
     await tester.pump();
-    await _frames(tester, 6);
+    await tester.pumpMotionFrames(6);
     final ghost = _ghosts(tester).single;
     expect(ghost.opacity, inExclusiveRange(0.2, 0.9));
     await tester.pumpAndSettle();
@@ -570,10 +564,10 @@ void main() {
 
     _scene(tester).change(const [a, b]);
     await tester.pump();
-    await _frames(tester, 30);
+    await tester.pumpMotionFrames(30);
     _scene(tester).change(const [a]);
     await tester.pump();
-    await _frames(tester, 6);
+    await tester.pumpMotionFrames(6);
     final shrinking = _ghosts(tester).single;
     _scene(tester).change(const [a, b]);
     await tester.pump();
@@ -604,13 +598,13 @@ void main() {
     const far = _Island('far', Rect.fromLTWH(450, 300, 80, 50));
     _scene(tester).change(const [a, b, far]);
     await tester.pump();
-    await _frames(tester, 3);
+    await tester.pumpMotionFrames(3);
     _scene(tester).change(const [a, b]);
     await tester.pump();
     final out = _ghosts(tester).single;
     expect(out.opacity, 1);
     expect(out.scaleX, 1);
-    await _frames(tester, 6);
+    await tester.pumpMotionFrames(6);
     expect(_ghosts(tester).single.opacity, lessThan(1));
     _scene(tester).change(const [a, b, far]);
     await tester.pump();
@@ -693,7 +687,7 @@ void main() {
     await tester.pump();
     _scene(tester).change(const [a, b]);
     await tester.pump();
-    await _frames(tester, 11);
+    await tester.pumpMotionFrames(11);
     final before = _drawn(tester, 'b').center;
     await tester.pump(glassPumpStep);
     final twoFrames = (_drawn(tester, 'b').center - before) / 0.016;
@@ -718,7 +712,7 @@ void main() {
     await tester.pumpAndSettle();
     _scene(tester).change(const [a]);
     await tester.pump();
-    await _frames(tester, 6);
+    await tester.pumpMotionFrames(6);
     final shrinks = await _speed(
       tester,
       () => _ghosts(tester).single.rect!.center,

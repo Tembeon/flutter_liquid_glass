@@ -25,16 +25,7 @@ const double _side = 10;
 const double _glyphInset = (44 - 25) / 2;
 
 Widget _app(Widget home, {TextDirection direction = TextDirection.ltr}) =>
-    WidgetsApp(
-      color: const Color(0xFF000000),
-      pageRouteBuilder: <T>(settings, builder) =>
-          GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, child) => Directionality(
-        textDirection: direction,
-        child: GlassTestScope(child: child!),
-      ),
-      home: home,
-    );
+    GlassTestApp(textDirection: direction, home: home);
 
 Widget _page(String title, {List<GlassBarEntry> leading = const []}) =>
     GlassPageScaffold(
@@ -87,12 +78,6 @@ void _window(WidgetTester tester, {double width = 867, double height = 500}) {
   tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-}
-
-Future<void> _settle(WidgetTester tester) async {
-  for (var i = 0; i < 90; i++) {
-    await tester.pump(glassPumpStep);
-  }
 }
 
 void main() {
@@ -177,15 +162,15 @@ void main() {
     expect(read['Secondary'], (GlassSplitViewColumn.secondary, true));
 
     controller.hide(GlassSplitViewColumn.primary);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(read['Secondary'], (GlassSplitViewColumn.secondary, false));
 
     controller.show(GlassSplitViewColumn.primary);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(read['Secondary'], (GlassSplitViewColumn.secondary, true));
 
     await tester.pumpWidget(split(mode: GlassSplitViewMode.stacked));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(read['Secondary'], (GlassSplitViewColumn.secondary, false));
     expect(read['Primary']?.$2, isFalse);
   });
@@ -298,7 +283,7 @@ void main() {
     await tester.pumpWidget(
       _app(_split(mode: GlassSplitViewMode.secondaryOnly)),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(clip(), isNull);
   });
 
@@ -348,7 +333,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(IconTheme.of(tester.element(_sidebarGlyph)).color, red);
   });
 
@@ -417,7 +402,7 @@ void main() {
     );
 
     last.toggle();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.isShowing(GlassSplitViewColumn.primary), isFalse);
     expect(last.shown, isFalse);
     expect(last.semanticLabel, strings.showSidebarLabel);
@@ -456,7 +441,7 @@ void main() {
         await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
         await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
         await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-        await _settle(tester);
+        await tester.settleMotion();
         return !controller.isShowing(GlassSplitViewColumn.primary);
       } finally {
         debugDefaultTargetPlatformOverride = null;
@@ -489,14 +474,14 @@ void main() {
     await tester.pump(glassPumpStep * 4);
     final sliding = _column(tester, 'Secondary').left;
     expect(sliding, inExclusiveRange(0, 320));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_column(tester, 'Secondary'), const Rect.fromLTWH(0, 0, 867, 500));
     expect(find.text('Primary').hitTestable(), findsNothing);
     expect(tester.getCenter(find.text('Secondary')).dx, 867 / 2);
     expect(find.glassSidebarButton(), findsOneWidget);
     expect(tester.getRect(_sidebarGlyph).left, _side + _glyphInset);
     await tester.tap(find.glassSidebarButton());
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.isShowing(GlassSplitViewColumn.primary), isTrue);
     expect(_column(tester, 'Primary'), const Rect.fromLTWH(0, 0, 320, 500));
     expect(tester.getRect(_sidebarGlyph).right, 320 - _side - _glyphInset);
@@ -541,7 +526,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.glassSidebarButton(), findsNothing);
   });
 
@@ -587,7 +572,7 @@ void main() {
           ),
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       unawaited(
         navigator.currentState!.push(
           GlassPageRoute<void>(
@@ -596,10 +581,10 @@ void main() {
           ),
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       for (final y in [2.0, 10.0, 40.0, 100.0]) {
         await tester.tapAt(Offset(1000, y));
-        await _settle(tester);
+        await tester.settleMotion();
       }
       expect(under, 0, reason: zoom ? 'zoomed' : 'slid');
       expect(top, 2, reason: zoom ? 'zoomed' : 'slid');
@@ -623,7 +608,7 @@ void main() {
     expect(media('Secondary').padding.left, 0);
     expect(media('Secondary').padding.right, 30);
     controller.hide(GlassSplitViewColumn.primary);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(media('Secondary').size, const Size(867, 500));
     expect(media('Secondary').padding.left, 20);
   });
@@ -665,7 +650,7 @@ void main() {
     expect(tester.getRect(_sidebarGlyph).right, 600 - _side - _glyphInset);
 
     await tester.pumpWidget(split(fraction: 0.5));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       _column(tester, 'Primary').width,
       280 + GlassSplitView.defaultPrimaryWidth.maximum,
@@ -676,7 +661,7 @@ void main() {
 
     await tester.pumpWidget(split());
     controller.hide(GlassSplitViewColumn.primary);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_column(tester, 'Secondary'), const Rect.fromLTWH(0, 0, 1210, 834));
     expect(media('Secondary').padding.left, 280);
     expect(tester.getRect(_sidebarGlyph).left, 280 + _side + _glyphInset);
@@ -728,7 +713,7 @@ void main() {
       );
 
       controller.hide(GlassSplitViewColumn.primary);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(
         tester.getCenter(find.text('Secondary')).dx,
         moreOrLessEquals(x((280 + 1210) / 2), epsilon: 0.5),
@@ -762,7 +747,7 @@ void main() {
       ),
     );
     controller.hide(GlassSplitViewColumn.primary);
-    await _settle(tester);
+    await tester.settleMotion();
     final titles = [
       for (final element in find.text('Large').evaluate())
         tester.getRect(
@@ -836,7 +821,7 @@ void main() {
     await tester.pump(glassPumpStep);
     expect(_column(tester, 'Primary').width, 400);
     await drag.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.primaryWidth, 400);
     expect(_column(tester, 'Primary').width, 400);
 
@@ -847,7 +832,7 @@ void main() {
     await tester.pump(glassPumpStep);
     expect(_column(tester, 'Primary').width, 200);
     await back.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.primaryWidth, 200);
     expect(controller.isShowing(GlassSplitViewColumn.primary), isTrue);
   });
@@ -878,7 +863,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     controller.hide(GlassSplitViewColumn.primary);
     await tester.pump();
     builds = 0;
@@ -887,7 +872,7 @@ void main() {
     }
     expect(builds, 0);
     controller.show(GlassSplitViewColumn.primary);
-    await _settle(tester);
+    await tester.settleMotion();
     final drag = await tester.startGesture(
       tester.getCenter(find.byType(GlassColumnDivider)),
     );
@@ -900,7 +885,7 @@ void main() {
     }
     expect(builds, 0);
     await drag.up();
-    await _settle(tester);
+    await tester.settleMotion();
   });
 
   testWidgets('a mouse dragging the divider past the minimum hides the '
@@ -931,31 +916,31 @@ void main() {
     await drag.moveBy(const Offset(-10, 0));
     await tester.pump(glassPumpStep);
     expect(controller.isShowing(GlassSplitViewColumn.primary), isFalse);
-    await _settle(tester);
+    await tester.pumpMotionFrames(90);
     expect(_column(tester, 'Secondary').left, 0);
 
     await drag.moveBy(const Offset(50, 0));
     await tester.pump(glassPumpStep);
     expect(controller.isShowing(GlassSplitViewColumn.primary), isTrue);
-    await _settle(tester);
+    await tester.pumpMotionFrames(90);
     expect(_column(tester, 'Primary').width, 320);
     await drag.moveBy(const Offset(30, 0));
     await tester.pump(glassPumpStep);
     expect(_column(tester, 'Primary').width, 350);
     await drag.moveBy(const Offset(-30, 0));
     await drag.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.primaryWidth, isNull, reason: 'back where it was');
 
     final away = await tester.startGesture(const Offset(320, 250));
     await away.moveBy(const Offset(-300, 0));
     await tester.pump(glassPumpStep);
     await away.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.isShowing(GlassSplitViewColumn.primary), isFalse);
     expect(controller.primaryWidth, isNull, reason: 'not the stuck minimum');
     controller.show(GlassSplitViewColumn.primary);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_column(tester, 'Primary').width, 320);
   });
 
@@ -978,14 +963,14 @@ void main() {
     await drag.moveBy(const Offset(-390, 0));
     await tester.pump(glassPumpStep);
     await drag.up();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.isShowing(GlassSplitViewColumn.primary), isTrue);
     expect(controller.primaryWidth, 200);
 
     await tester.tapAt(const Offset(200, 250));
     await tester.pump(const Duration(milliseconds: 100));
     await tester.tapAt(const Offset(200, 250));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.primaryWidth, isNull);
     expect(_column(tester, 'Primary').width, 320);
   });
@@ -1002,7 +987,7 @@ void main() {
     await tester.pump();
     await tester.pump(glassPumpStep * 4);
     expect(_column(tester, 'Primary').width, inExclusiveRange(320, 400));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_column(tester, 'Primary').width, 320);
   });
 
@@ -1057,13 +1042,13 @@ void main() {
     ).requestFocus();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(
       controller.primaryWidth,
       closeTo(320 + (867 / 20).roundToDouble(), 0.001),
     );
     tester.semantics.performAction(divider, SemanticsAction.decrease);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.primaryWidth, closeTo(320, 0.001));
     semantics.dispose();
   });
@@ -1095,7 +1080,7 @@ void main() {
     ).requestFocus();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.isShowing(GlassSplitViewColumn.primary), isFalse);
     expect(controller.primaryWidth, 200);
   });
@@ -1123,7 +1108,7 @@ void main() {
     );
     await tester.pump();
     controller.show(GlassSplitViewColumn.primary);
-    await _settle(tester);
+    await tester.settleMotion();
     unawaited(
       navigator.currentState!.push(
         GlassPageRoute<void>(builder: (_) => _page('Detail')),
@@ -1133,11 +1118,11 @@ void main() {
     await tester.pump(glassPumpStep);
     expect(_column(tester, 'Detail').left, lessThanOrEqualTo(867));
     expect(_column(tester, 'Detail').left, greaterThan(320));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_column(tester, 'Detail'), const Rect.fromLTWH(320, 0, 547, 500));
     expect(find.bySemanticsLabel('Secondary'), findsWidgets);
     controller.hide(GlassSplitViewColumn.primary);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(tester.getRect(_sidebarGlyph).left, _side + _glyphInset);
     expect(
       tester.getRect(_backChevron).left,
@@ -1154,13 +1139,13 @@ void main() {
     }
     expect(find.backButton(), findsOneWidget);
     navigator.currentState!.pop();
-    await _settle(tester);
+    await tester.settleMotion();
     navigator.currentState!.pop();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(tester.getRect(_sidebarGlyph).left, _side + _glyphInset);
     expect(find.backButton(), findsNothing);
     await tester.tap(find.glassSidebarButton());
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_column(tester, 'Primary'), const Rect.fromLTWH(0, 0, 320, 500));
   });
 
@@ -1201,11 +1186,11 @@ void main() {
     expect(_column(tester, 'Secondary'), const Rect.fromLTWH(0, 0, 402, 874));
     expect(find.byKey(const Key('Primary')), findsNothing);
     expect(find.glassSidebarButton(), findsNothing);
-    await _settle(tester);
+    await tester.settleMotion();
     final back = find.bySemanticsLabel('Primary');
     expect(back, findsOneWidget);
     await tester.tap(back);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.isShowing(GlassSplitViewColumn.primary), isTrue);
     expect(_column(tester, 'Primary'), const Rect.fromLTWH(0, 0, 402, 874));
     expect(
@@ -1216,10 +1201,10 @@ void main() {
       findsNothing,
     );
     controller.show(GlassSplitViewColumn.secondary);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_column(tester, 'Secondary'), const Rect.fromLTWH(0, 0, 402, 874));
     await tester.binding.handlePopRoute();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.isShowing(GlassSplitViewColumn.secondary), isFalse);
     semantics.dispose();
   });
@@ -1244,7 +1229,7 @@ void main() {
     await tester.pump();
     expect(find.text('1'), findsOneWidget);
     _window(tester, width: 402, height: 874);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.mode, GlassSplitViewMode.stacked);
     expect(find.text('1'), findsOneWidget);
     expect(_column(tester, 'Secondary'), const Rect.fromLTWH(0, 0, 402, 874));
@@ -1252,7 +1237,7 @@ void main() {
     await tester.pump();
     expect(find.text('2'), findsOneWidget);
     _window(tester);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.mode, GlassSplitViewMode.beside);
     expect(find.text('2'), findsOneWidget);
     expect(_column(tester, 'Primary'), const Rect.fromLTWH(0, 0, 320, 500));
@@ -1276,10 +1261,10 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     for (final width in [402.0, 867.0, 402.0]) {
       _window(tester, width: width, height: width < 500 ? 874 : 500);
-      await _settle(tester);
+      await tester.settleMotion();
       expect(tester.takeException(), isNull);
       expect(
         _column(tester, 'Secondary').left,
@@ -1289,7 +1274,7 @@ void main() {
     }
     expect(_column(tester, 'Secondary'), const Rect.fromLTWH(0, 0, 402, 874));
     await tester.binding.handlePopRoute();
-    await _settle(tester);
+    await tester.settleMotion();
     expect(tester.takeException(), isNull);
     expect(find.text('row 0'), findsOneWidget);
     semantics.dispose();
@@ -1316,7 +1301,7 @@ void main() {
     final back = find.bySemanticsLabel('Back');
     expect(back, findsOneWidget);
     await tester.tap(back);
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.isShowing(GlassSplitViewColumn.primary), isTrue);
     expect(_column(tester, 'Primary'), const Rect.fromLTWH(0, 0, 402, 874));
     semantics.dispose();
@@ -1338,7 +1323,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(_column(tester, 'Primary'), const Rect.fromLTWH(0, 0, 402, 874));
     expect(find.byKey(const Key('Secondary')), findsNothing);
   });
@@ -1357,7 +1342,7 @@ void main() {
       final controller = GlassSplitViewController();
       addTearDown(controller.dispose);
       await tester.pumpWidget(_app(_split(controller: controller)));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(controller.mode, mode, reason: 'at $width');
       expect(
         controller.isShowing(GlassSplitViewColumn.primary),
@@ -1389,7 +1374,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.mode, GlassSplitViewMode.secondaryOnly);
     expect(_column(tester, 'Secondary'), const Rect.fromLTWH(0, 0, 700, 834));
   });
@@ -1403,7 +1388,7 @@ void main() {
     final controller = GlassSplitViewController();
     addTearDown(controller.dispose);
     await tester.pumpWidget(_app(_split(controller: controller)));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.bySemanticsLabel('Show Sidebar'), findsOneWidget);
     _window(tester, width: 728, height: 834);
     await tester.pump();
@@ -1415,13 +1400,13 @@ void main() {
       );
       await tester.pump(glassPumpStep);
     }
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.bySemanticsLabel('Hide Sidebar'), findsOneWidget);
     expect(find.bySemanticsLabel('Show Sidebar'), findsNothing);
     _window(tester, width: 727, height: 834);
     await tester.pump();
     expect(_column(tester, 'Secondary'), const Rect.fromLTWH(0, 0, 727, 834));
-    await _settle(tester);
+    await tester.settleMotion();
     expect(find.bySemanticsLabel('Show Sidebar'), findsOneWidget);
     expect(find.bySemanticsLabel('Hide Sidebar'), findsNothing);
     semantics.dispose();
@@ -1441,7 +1426,7 @@ void main() {
       final heard = <GlassSplitViewMode?>[];
       controller.addListener(() => heard.add(controller.mode));
       await tester.pumpWidget(_app(_split(controller: controller)));
-      await _settle(tester);
+      await tester.settleMotion();
       expect(heard, first, reason: 'from $start');
       for (final (width, mode) in [
         (667.0, GlassSplitViewMode.stacked),
@@ -1451,7 +1436,7 @@ void main() {
       ]) {
         heard.clear();
         _window(tester, width: width, height: 834);
-        await _settle(tester);
+        await tester.settleMotion();
         expect(heard, [mode], reason: 'from $start to $width');
       }
       await tester.pumpWidget(const SizedBox());
@@ -1487,7 +1472,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     double top() => tester.getTopLeft(find.byKey(const ValueKey('b'))).dy;
     final from = top();
     _window(tester, width: 728, height: 834);
@@ -1497,7 +1482,7 @@ void main() {
     expect(top(), greaterThan(from - 40 + 4), reason: 'it did not jump');
     await tester.pump(const Duration(milliseconds: 100));
     expect(top(), lessThan(from - 4), reason: 'it moves');
-    await _settle(tester);
+    await tester.settleMotion();
     expect(top(), from - 40);
   });
 
@@ -1533,7 +1518,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     double top(String id) => tester.getTopLeft(find.byKey(ValueKey(id))).dy;
     for (final change in [
       () => controller.primaryWidth = 360,
@@ -1546,7 +1531,7 @@ void main() {
       await tester.pump();
       await tester.pump(glassPumpStep);
       expect(top(ids.value.first), to, reason: 'it jumped');
-      await _settle(tester);
+      await tester.settleMotion();
     }
     expect(controller.primaryWidth, 360);
     expect(controller.isShowing(GlassSplitViewColumn.primary), isFalse);
@@ -1565,7 +1550,7 @@ void main() {
     final moved = (top(ids.value.first) - from).abs();
     expect(moved, greaterThan(0.2), reason: 'it moves');
     expect(moved, lessThan(4), reason: "on the app's slow spring");
-    await _settle(tester);
+    await tester.settleMotion();
     await tester.pump(const Duration(seconds: 3));
     expect(top(ids.value.first), to);
   });
@@ -1578,7 +1563,7 @@ void main() {
     await tester.pumpWidget(
       _app(_split(controller: controller, showsSidebarButton: false)),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(controller.mode, GlassSplitViewMode.beside);
     expect(controller.isShowing(GlassSplitViewColumn.primary), isTrue);
     expect(_column(tester, 'Primary').left, 0);
@@ -1612,7 +1597,7 @@ void main() {
         ),
       ),
     );
-    await _settle(tester);
+    await tester.settleMotion();
     expect(primary, GlassBarColumn.none);
     expect(secondary, column);
   });
@@ -1648,7 +1633,7 @@ void main() {
                 ),
         ),
       );
-      await _settle(tester);
+      await tester.settleMotion();
       expect(
         inPrimary.mode,
         GlassSplitViewMode.stacked,

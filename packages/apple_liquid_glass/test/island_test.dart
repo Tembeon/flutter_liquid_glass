@@ -181,12 +181,6 @@ RenderLiquidGlass _shapeIn(WidgetTester tester, Finder finder) {
   return found!;
 }
 
-Future<void> _frames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 void main() {
   testWidgets("a container's first frame shows its islands in place", (
     tester,
@@ -322,7 +316,7 @@ void main() {
     expect(drawn.width, moreOrLessEquals(leaving.width / 5));
     expect(_frameOf(tester, 'cdef').opacity, lessThan(0.05));
     expect(_ghost(tester).rect!.shift(container.topLeft), leaving);
-    await _frames(tester, 12);
+    await tester.pumpMotionFrames(12);
     // It shrinks into the side of the new one facing it, where it stood.
     final shrunk = _ghost(tester).rect!.shift(container.topLeft);
     expect(shrunk.width, lessThan(leaving.width / 2));
@@ -367,13 +361,13 @@ void main() {
                       container.height * container.height,
                 ),
           );
-      await _frames(tester, 6);
+      await tester.pumpMotionFrames(6);
       final moved = _frameOf(tester, 'cdef').rect!;
       expect(moved.width, greaterThan(start.width + 1), reason: '$spring');
       if (spring == null) {
         expect(hold, greaterThan(0.1));
         expect(_frameOf(tester, 'cdef').opacity, lessThan(0.01));
-        await _frames(tester, (hold / 0.016).ceil() - 6 + 8);
+        await tester.pumpMotionFrames((hold / 0.016).ceil() - 6 + 8);
         expect(_frameOf(tester, 'cdef').opacity, greaterThan(0.05));
       } else {
         expect(_frameOf(tester, 'cdef').opacity, greaterThan(0.05));
@@ -453,7 +447,7 @@ void main() {
     final tints = tester.state<_TintsState>(find.byType(_Tints));
     tints.change(const [('ab', Glass.regular(tint: _red))]);
     await tester.pump();
-    await _frames(tester, 5);
+    await tester.pumpMotionFrames(5);
     final mixed = _frameOf(tester, 'ab').tint!;
     expect(mixed.r, inExclusiveRange(_blue.r, _red.r));
     expect(mixed.b, inExclusiveRange(_red.b, _blue.b));
@@ -463,14 +457,14 @@ void main() {
 
     tints.change(const [('ab', Glass.clear(tint: _blue))]);
     await tester.pump();
-    await _frames(tester, 2);
+    await tester.pumpMotionFrames(2);
     expect(_frameOf(tester, 'ab').tint, isNull);
 
     withoutAnimation(
       () => tints.change(const [('ab', Glass.clear(tint: _red))]),
     );
     await tester.pump();
-    await _frames(tester, 2);
+    await tester.pumpMotionFrames(2);
     expect(_frameOf(tester, 'ab').tint, isNull);
   });
 
@@ -1189,7 +1183,7 @@ void main() {
     final leaving = _ghost(tester);
     expect(leaving.opacity, 1);
     expect(leaving.scaleX, 1);
-    await _frames(tester, 10);
+    await tester.pumpMotionFrames(10);
     final sliding = _ghost(tester).rect!.shift(container.topLeft);
     expect(sliding.size, box.size);
     expect(sliding.left, lessThan(box.left));
@@ -1209,9 +1203,9 @@ void main() {
     final ghost = _ghost(tester);
     expect(ghost.opacity, 1);
     expect(ghost.rect!.shift(container.topLeft), leaving);
-    await _frames(tester, 6);
+    await tester.pumpMotionFrames(6);
     expect(_ghost(tester).opacity, inExclusiveRange(0, 1));
-    await _frames(tester, 6);
+    await tester.pumpMotionFrames(6);
     final shrunk = _ghost(tester).rect!.shift(container.topLeft);
     expect(shrunk.width, lessThan(leaving.width / 2));
     expect(
@@ -1279,7 +1273,7 @@ void main() {
     bar.change(['a']);
     await tester.pump();
     expect(_ghosts(tester), hasLength(3));
-    await _frames(tester, 3);
+    await tester.pumpMotionFrames(3);
     expect(_ghosts(tester), hasLength(3));
     await tester.pumpAndSettle();
     expect(_ghosts(tester), isEmpty);
@@ -1287,7 +1281,7 @@ void main() {
     bar.change(['a', 'bb', 'ccc']);
     await tester.pumpAndSettle();
     bar.change(['a', 'bb']);
-    await _frames(tester, 3);
+    await tester.pumpMotionFrames(3);
     bar.change(['a']);
     await tester.pump();
     expect(_ghosts(tester), hasLength(2));
@@ -1550,7 +1544,7 @@ void main() {
         )
         .frame!
         .value;
-    await _frames(tester, 3);
+    await tester.pumpMotionFrames(3);
     expect(arriving().rect, isNull);
     expect(arriving().opacity, inExclusiveRange(0, 1));
     expect(arriving().scaleX, 1);

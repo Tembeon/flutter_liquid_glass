@@ -76,12 +76,6 @@ GlassFrame _islandBody(WidgetTester tester) => tester
 
 bool _lifted(GlassFrame frame) => frame.scaleX > 1 || frame.scaleY > 1;
 
-Future<void> _frames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 void main() {
   testWidgets("two fingers on two members of a union: the union's body "
       'follows the first, a second lifting leaves it lifted and the first '
@@ -94,7 +88,7 @@ void main() {
       tester.getCenter(find.byKey(const ValueKey('a'))),
       pointer: 1,
     );
-    await _frames(tester, 20);
+    await tester.pumpMotionFrames(20);
     expect(_lifted(_unionBody(tester)), isTrue);
     final held = _unionBody(tester);
 
@@ -103,7 +97,7 @@ void main() {
       pointer: 2,
     );
     await second.moveBy(const Offset(30, 20));
-    await _frames(tester, 20);
+    await tester.pumpMotionFrames(20);
     expect(
       _unionBody(tester).glow!.center,
       within(distance: 0.5, from: held.glow!.center),
@@ -111,7 +105,7 @@ void main() {
     );
 
     await second.up();
-    await _frames(tester, 20);
+    await tester.pumpMotionFrames(20);
     expect(_lifted(_unionBody(tester)), isTrue, reason: 'the second lifted');
 
     await first.up();
@@ -155,7 +149,7 @@ void main() {
       final finger = await tester.startGesture(
         tester.getCenter(find.byKey(const ValueKey('pad'))),
       );
-      await _frames(tester, 20);
+      await tester.pumpMotionFrames(20);
       expect(_lifted(body()), isTrue, reason: 'member: $member');
       await finger.up();
       await tester.pumpAndSettle(glassPumpStep);
@@ -183,7 +177,7 @@ void main() {
     expect(controller.bodyRect(), box);
 
     final finger = await tester.startGesture(box.center);
-    await _frames(tester, 20);
+    await tester.pumpMotionFrames(20);
     final pressed = controller.bodyRect()!;
     expect(pressed.width, greaterThan(box.width));
     await finger.up();
@@ -257,7 +251,7 @@ void main() {
     final second = await tester.startGesture(
       tester.getCenter(find.byKey(const ValueKey('a'))),
     );
-    await _frames(tester, 6);
+    await tester.pumpMotionFrames(6);
     expect(heard, greaterThan(0), reason: 'the listener moved to b');
     expect(
       lifted(a, 'b'),
@@ -284,7 +278,7 @@ void main() {
     final third = await tester.startGesture(
       tester.getCenter(find.byType(GlassIsland)),
     );
-    await _frames(tester, 6);
+    await tester.pumpMotionFrames(6);
     expect(lone.bodyRect()!.width, greaterThan(_item.width));
     expect(lone.lift.value, isNull, reason: 'its content rides its own body');
     await third.up();
@@ -324,10 +318,10 @@ void main() {
     final finger = await tester.startGesture(
       tester.getCenter(find.byKey(const ValueKey('pad'))),
     );
-    await _frames(tester, 30);
+    await tester.pumpMotionFrames(30);
     final held = controller.bodyRect()!;
     await finger.moveBy(const Offset(10, 0));
-    await _frames(tester, 30);
+    await tester.pumpMotionFrames(30);
     final moved = controller.bodyRect()!;
     expect(moved.width, greaterThanOrEqualTo(held.width - 0.01));
     expect(moved.center.dx, greaterThanOrEqualTo(held.center.dx - 0.01));

@@ -40,19 +40,6 @@ Widget _app(GlobalKey<NavigatorState> navigator, MotionSource link) =>
       ),
     );
 
-void _phone(WidgetTester tester) {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  addTearDown(tester.view.reset);
-}
-
-Future<void> _frames(WidgetTester tester, int count) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
 Route<void> _route(MotionSource link) => GlassPageRoute<void>(
   source: link,
   builder: (context) => const ColoredBox(
@@ -74,7 +61,7 @@ void main() {
 void _cases() {
   testWidgets('the page grows out of the card and fills the screen; the card '
       'hides meanwhile', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     await tester.pumpWidget(_app(navigator, link));
@@ -85,7 +72,7 @@ void _cases() {
     final early = tester.getRect(find.byKey(_page));
     expect(early.width, lessThan(402));
     expect(early.width, greaterThan(card.width - 1));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(
       tester.getRect(find.byKey(_page)),
       const Rect.fromLTWH(0, 0, 402, 874),
@@ -97,18 +84,18 @@ void _cases() {
   testWidgets('a pop zooms back into the card, which shows again', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     await tester.pumpWidget(_app(navigator, link));
     final card = tester.getRect(find.byKey(_card));
     navigator.currentState!.push(_route(link));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     navigator.currentState!.pop();
-    await _frames(tester, 10);
+    await tester.pumpMotionFrames(10);
     final shrinking = tester.getRect(find.byKey(_page));
     expect(shrinking.width, lessThan(402));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.byKey(_page), findsNothing);
     expect(link.isHidden, isFalse);
     expect(tester.getRect(find.byKey(_card)), card);
@@ -118,7 +105,7 @@ void _cases() {
       'fills the screen, then zooms back into the card, which shows again', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     await tester.pumpWidget(_app(navigator, link));
@@ -140,7 +127,7 @@ void _cases() {
     }
     expect(widest, moreOrLessEquals(402, epsilon: 0.5));
     expect(frames, greaterThan(40), reason: 'the pop ran after the push');
-    await _frames(tester, 30);
+    await tester.pumpMotionFrames(30);
     expect(find.byKey(_page), findsNothing);
     expect(link.isHidden, isFalse);
     expect(tester.getRect(find.byKey(_card)), card);
@@ -149,12 +136,12 @@ void _cases() {
 
   testWidgets('a drag down past the threshold dismisses, a short one '
       'returns', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     await tester.pumpWidget(_app(navigator, link));
     navigator.currentState!.push(_route(link));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     final gesture = await tester.startGesture(const Offset(200, 400));
     for (var i = 0; i < 8; i++) {
       await gesture.moveBy(const Offset(0, 8));
@@ -163,26 +150,26 @@ void _cases() {
     expect(tester.getRect(find.byKey(_page)).width, lessThan(402));
     await tester.pump(const Duration(milliseconds: 300));
     await gesture.up();
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.byKey(_page), findsOneWidget, reason: 'a short drag returns');
     expect(
       tester.getRect(find.byKey(_page)),
       const Rect.fromLTWH(0, 0, 402, 874),
     );
     await tester.flingFrom(const Offset(200, 300), const Offset(0, 300), 1500);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.byKey(_page), findsNothing);
   });
 
   testWidgets('a drag from the leading edge takes the page with no cones '
       'and pops it only past 200 points from where it began, where a drag '
       'elsewhere pops past 150 (UIKit code)', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     await tester.pumpWidget(_app(navigator, link));
     navigator.currentState!.push(_route(link));
-    await _frames(tester, 90);
+    await tester.settleMotion();
 
     Future<void> edgeDrag(int moves) async {
       final gesture = await tester.startGesture(const Offset(5, 400));
@@ -192,7 +179,7 @@ void _cases() {
       }
       expect(tester.getRect(find.byKey(_page)).width, lessThan(402));
       await gesture.up();
-      await _frames(tester, 90);
+      await tester.settleMotion();
     }
 
     await edgeDrag(40);
@@ -205,9 +192,9 @@ void _cases() {
     expect(find.byKey(_page), findsNothing, reason: '228 + 25 > 200');
 
     navigator.currentState!.push(_route(link));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     await tester.flingFrom(const Offset(5, 300), const Offset(0, 300), 1500);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(
       find.byKey(_page),
       findsNothing,
@@ -219,12 +206,12 @@ void _cases() {
       'between them, held over a quarter of its size by a rubber band, and '
       'pop it when released under half its size or 200 points lower; '
       'otherwise it returns (UIKit code)', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     await tester.pumpWidget(_app(navigator, link));
     navigator.currentState!.push(_route(link));
-    await _frames(tester, 90);
+    await tester.settleMotion();
 
     Future<List<TestGesture>> pinch(double span, {double drop = 0}) async {
       final fingers = [
@@ -240,7 +227,7 @@ void _cases() {
       }
       // The page follows the fingers on the drag's tracking spring, so it
       // comes to the frame they hold a few frames after they stop.
-      await _frames(tester, 10);
+      await tester.pumpMotionFrames(10);
       return fingers;
     }
 
@@ -248,7 +235,7 @@ void _cases() {
       for (final finger in fingers) {
         await finger.up();
       }
-      await _frames(tester, 90);
+      await tester.settleMotion();
     }
 
     var fingers = await pinch(70);
@@ -271,7 +258,7 @@ void _cases() {
     expect(find.byKey(_page), findsNothing);
 
     navigator.currentState!.push(_route(link));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     fingers = await pinch(10);
     expect(
       tester.getRect(find.byKey(_page)).width,
@@ -284,12 +271,12 @@ void _cases() {
 
   testWidgets('a pinch whose one move closes the fingers to 0.4 of their '
       'span and lifts at once pops the page', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     await tester.pumpWidget(_app(navigator, link));
     navigator.currentState!.push(_route(link));
-    await _frames(tester, 90);
+    await tester.settleMotion();
 
     final fingers = [
       await tester.startGesture(const Offset(150, 400), pointer: 1),
@@ -300,7 +287,7 @@ void _cases() {
     for (final finger in fingers) {
       await finger.up();
     }
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.byKey(_page), findsNothing);
   });
 
@@ -355,13 +342,13 @@ void _cases() {
 
   testWidgets('the page underneath recedes about its center while the page '
       'zooms over it, and comes back as it zooms out', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     await tester.pumpWidget(_app(navigator, link));
     final card = tester.getRect(find.byKey(_card));
     navigator.currentState!.push(_route(link));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     // At rest the page underneath stops painting; a finger that takes the
     // page shows it again, receded in full.
     final gesture = await tester.startGesture(const Offset(200, 400));
@@ -378,9 +365,9 @@ void _cases() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     await gesture.up();
-    await _frames(tester, 90);
+    await tester.settleMotion();
     navigator.currentState!.pop();
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(tester.getRect(find.byKey(_card).first), card);
   });
 
@@ -388,7 +375,7 @@ void _cases() {
       'source left showing and the page underneath where it is', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     await tester.pumpWidget(
@@ -402,22 +389,22 @@ void _cases() {
     final card = tester.getRect(find.byKey(_card));
     navigator.currentState!.push(_route(link));
     await tester.pump();
-    await _frames(tester, 3);
+    await tester.pumpMotionFrames(3);
     expect(
       tester.getRect(find.byKey(_page)),
       const Rect.fromLTWH(0, 0, 402, 874),
     );
     expect(link.isHidden, isFalse);
     expect(tester.getRect(find.byKey(_card).first), card);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     navigator.currentState!.pop();
-    await _frames(tester, 3);
+    await tester.pumpMotionFrames(3);
     expect(
       tester.getRect(find.byKey(_page)),
       const Rect.fromLTWH(0, 0, 402, 874),
     );
     expect(tester.getRect(find.byKey(_card).first), card);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.byKey(_page), findsNothing);
     expect(link.isHidden, isFalse);
   });
@@ -425,7 +412,7 @@ void _cases() {
   testWidgets('a bar button zooms the page out of its place in the bar', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     await tester.pumpWidget(
@@ -452,7 +439,7 @@ void _cases() {
         ),
       ),
     );
-    await _frames(tester, 2);
+    await tester.pumpMotionFrames(2);
     final button = tester.getRect(find.byKey(const Key('new')));
     navigator.currentState!.push(_route(link));
     await tester.pump();
@@ -460,17 +447,17 @@ void _cases() {
     final early = tester.getRect(find.byKey(_page));
     expect(early.width, lessThan(200));
     expect((early.center - button.center).distance, lessThan(60));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(
       tester.getRect(find.byKey(_page)),
       const Rect.fromLTWH(0, 0, 402, 874),
     );
     navigator.currentState!.pop();
-    await _frames(tester, 12);
+    await tester.pumpMotionFrames(12);
     final late = tester.getRect(find.byKey(_page));
     expect(late.width, lessThan(260));
     expect((late.center - button.center).distance, lessThan(120));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.byKey(_page), findsNothing);
     expect(find.byKey(const Key('new')), findsOneWidget);
   });
@@ -522,17 +509,17 @@ void _cases() {
     testWidgets('over a list at its top a swipe down in $step point steps '
         'shrinks the page, the list kept still, and lets it go where its '
         'travel and speed project past 150 points', (tester) async {
-      _phone(tester);
+      GlassTestWindows.iPhone.apply(tester);
       final navigator = GlobalKey<NavigatorState>();
       final link = MotionSource();
       await tester.pumpWidget(_app(navigator, link));
       navigator.currentState!.push(listRoute(link));
-      await _frames(tester, 90);
+      await tester.settleMotion();
       final gesture = await dragDown(tester, 120, step);
       expect(tester.getRect(find.byKey(_page)).width, lessThan(395));
       expect(listOf(tester).pixels, 0);
       await gesture.up();
-      await _frames(tester, 90);
+      await tester.settleMotion();
       if (closes) {
         expect(find.byKey(_page), findsNothing);
         expect(link.isHidden, isFalse);
@@ -549,26 +536,26 @@ void _cases() {
       'is primary, as Flutter hands the primary controller on there', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     await tester.pumpWidget(_app(navigator, link));
     navigator.currentState!.push(listRoute(link));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     var gesture = await dragDown(tester, 120, 10);
     expect(tester.getRect(find.byKey(_page)).width, 402);
     await gesture.up();
-    await _frames(tester, 90);
+    await tester.settleMotion();
     navigator.currentState!.pop();
-    await _frames(tester, 90);
+    await tester.settleMotion();
 
     navigator.currentState!.push(listRoute(link, primary: true));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     gesture = await dragDown(tester, 120, 10);
     expect(tester.getRect(find.byKey(_page)).width, lessThan(395));
     expect(listOf(tester).pixels, 0);
     await gesture.up();
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.byKey(_page), findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
@@ -576,12 +563,12 @@ void _cases() {
       'stays, also when the same drag carries the list past its top', (
     tester,
   ) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     await tester.pumpWidget(_app(navigator, link));
     navigator.currentState!.push(listRoute(link));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     for (final step in [3.0, 24.0]) {
       listOf(tester).jumpTo(300);
       await tester.pump();
@@ -592,7 +579,7 @@ void _cases() {
       );
       expect(listOf(tester).pixels, lessThan(300));
       await gesture.up();
-      await _frames(tester, 90);
+      await tester.settleMotion();
       listOf(tester).jumpTo(100);
       await tester.pump();
       gesture = await dragDown(tester, 300, step);
@@ -602,14 +589,14 @@ void _cases() {
         const Rect.fromLTWH(0, 0, 402, 874),
       );
       await gesture.up();
-      await _frames(tester, 90);
+      await tester.settleMotion();
     }
     expect(find.byKey(_page), findsOneWidget);
   });
 
   testWidgets('over a list a mouse, which no list drags, shrinks the page; '
       "a trackpad's pan at the list's top is the list's", (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     await tester.pumpWidget(_app(navigator, link));
@@ -626,7 +613,7 @@ void _cases() {
         ),
       ),
     );
-    await _frames(tester, 90);
+    await tester.settleMotion();
     final mouse = await tester.startGesture(
       const Offset(200, 400),
       kind: PointerDeviceKind.mouse,
@@ -638,7 +625,7 @@ void _cases() {
     expect(tester.getRect(find.byKey(_page)).width, lessThan(395));
     expect(listOf(tester).pixels, 0);
     await mouse.up();
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(
       tester.getRect(find.byKey(_page)),
       const Rect.fromLTWH(0, 0, 402, 874),
@@ -660,27 +647,27 @@ void _cases() {
       const Rect.fromLTWH(0, 0, 402, 874),
     );
     await trackpad.panZoomEnd();
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(find.byKey(_page), findsOneWidget);
   });
 
   testWidgets('over a list too short to scroll a swipe down shrinks the '
       'page', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     await tester.pumpWidget(_app(navigator, link));
     navigator.currentState!.push(listRoute(link, rows: 3));
-    await _frames(tester, 90);
+    await tester.settleMotion();
     final gesture = await dragDown(tester, 120, 10);
     expect(tester.getRect(find.byKey(_page)).width, lessThan(395));
     await gesture.up();
-    await _frames(tester, 90);
+    await tester.settleMotion();
   });
 
   testWidgets('over a list a gate that refuses leaves the swipe to the '
       'list', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     await tester.pumpWidget(_app(navigator, link));
@@ -697,7 +684,7 @@ void _cases() {
         ),
       ),
     );
-    await _frames(tester, 90);
+    await tester.settleMotion();
     listOf(tester).jumpTo(300);
     await tester.pump();
     final gesture = await dragDown(tester, 120, 10);
@@ -707,11 +694,11 @@ void _cases() {
     );
     expect(listOf(tester).pixels, lessThan(300));
     await gesture.up();
-    await _frames(tester, 30);
+    await tester.pumpMotionFrames(30);
     listOf(tester).jumpTo(0);
     await tester.pump();
     await tester.flingFrom(const Offset(200, 300), const Offset(0, 300), 1500);
-    await _frames(tester, 90);
+    await tester.settleMotion();
     expect(
       tester.getRect(find.byKey(_page)),
       const Rect.fromLTWH(0, 0, 402, 874),
@@ -719,7 +706,7 @@ void _cases() {
   });
 
   testWidgets('without an attached source the page slides', (tester) async {
-    _phone(tester);
+    GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     await tester.pumpWidget(_app(navigator, MotionSource()));
     navigator.currentState!.push(_route(MotionSource()));
@@ -728,6 +715,6 @@ void _cases() {
     final rect = tester.getRect(find.byKey(_page));
     expect(rect.width, closeTo(402, 1e-9), reason: 'a slide keeps the width');
     expect(rect.left, greaterThan(0));
-    await _frames(tester, 90);
+    await tester.settleMotion();
   });
 }
