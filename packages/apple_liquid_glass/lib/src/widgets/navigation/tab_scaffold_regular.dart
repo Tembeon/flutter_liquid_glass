@@ -105,7 +105,6 @@ class const _RegularChrome({
 }
 
 class _RegularChromeState() extends State<_RegularChrome> {
-  final _active = ValueNotifier<MotionScroll?>(null);
   late final MotionClock _clock = MotionClockScope.of(context);
   late final _hiding = GlassTabBarHiding(clock: _clock);
   // How far the glass has gone from the button to the side, 0 to 1:
@@ -508,7 +507,6 @@ class _RegularChromeState() extends State<_RegularChrome> {
         value.removeListener(_rest);
       }
     }
-    _active.dispose();
     super.dispose();
   }
 
@@ -563,7 +561,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
     final withButton = !shown || !_morphed;
     final withSidebar = shown || !_morphed;
     final over = !beside && withSidebar && (!rail || !_sized);
-    return GlassChrome(
+    return ChromeHost(
       edges: ChromeEdges(
         top: null,
         topExtent: top,
@@ -572,8 +570,6 @@ class _RegularChromeState() extends State<_RegularChrome> {
         bottomExtent: bottom,
         background: widget.background,
       ),
-      active: _active,
-      outer: GlassChrome.maybeOf(context),
       tabBar: _hiding,
       child: Stack(
         fit: StackFit.expand,

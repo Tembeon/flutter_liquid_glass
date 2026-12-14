@@ -1508,11 +1508,13 @@ class GlassContentScroll extends StatefulWidget
   })
   final Widget child
   final GlassScrollEdgeEffects edgeEffects
+  static ValueListenable<MotionScroll?>? followedOf(BuildContext context)
   final Object? indicatorsFlashTrigger
   final GlassKeyboardDismissBehavior keyboardDismissBehavior
   final bool Function(ScrollNotification) notificationPredicate
   final void Function()? onScrollToTop
   final bool showsIndicators
+  static Listenable? statusBarTapsOf(BuildContext context)
   overrides: createState
 class GlassContextMenu extends StatefulWidget
   const GlassContextMenu({
@@ -1908,6 +1910,14 @@ class GlassEnvironmentOverride extends StatelessWidget
   final double? windowCornerRadius
   overrides: build
 class GlassFloatingTabBar extends StatefulWidget
+  const GlassFloatingTabBar.custom({
+    required Widget bar,
+    required double height,
+    required Widget child,
+    GlassTabBarMetrics? metrics,
+    Color? backgroundColor,
+    Key? key,
+  })
   const GlassFloatingTabBar({
     required GlassTabBar tabBar,
     required Widget child,
@@ -1915,8 +1925,10 @@ class GlassFloatingTabBar extends StatefulWidget
     Key? key,
   })
   final Color? backgroundColor
+  final Widget bar
   final Widget child
-  final GlassTabBar tabBar
+  final double? height
+  final GlassTabBarMetrics? metrics
   overrides: createState
 enum GlassFormFactor
   phone,

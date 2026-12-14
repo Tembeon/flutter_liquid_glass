@@ -30,6 +30,13 @@ import 'package:flutter/widgets.dart';
 /// while the content moves on its own or under a finger, and a jump of the
 /// content shows or hides it at once, as UIKit does.
 ///
+/// A tap on the status bar sends it to its top ([onScrollToTop]) while its
+/// page is in front, or, outside a page, while its own top is what a touch
+/// at the top of the screen hits: under a `GlassFloatingTabBar` or a
+/// `GlassTabScaffold`, a page in front without a scroll view of its own
+/// leaves the pages under it in place. An app's own bars read the scroll view
+/// they follow and the taps through [followedOf] and [statusBarTapsOf].
+///
 /// Over each vertical scroll view inside it, it shows iOS 27's scroll
 /// indicator ([GlassScrollIndicator]) through the scroll views' own
 /// `ScrollBehavior.buildScrollbar`, in place of the platform's scrollbar:
@@ -90,13 +97,28 @@ class const GlassContentScroll({
   /// Marks [child] as the page's scroll view.
   this;
 
+  /// The scroll view the bars around [context] follow, the latest onstage
+  /// [GlassContentScroll] to claim the page, the floating tab bar or the tab
+  /// scaffold [context] is in, or null outside them.
+  ///
+  /// An app's own bar minimizes or fades a title from it, as UIKit's bars
+  /// observe `contentScrollView(for:)`. It changes without a rebuild:
+  /// listen to it.
+  static ValueListenable<MotionScroll?>? followedOf(BuildContext context) =>
+      GlassChrome.maybeOf(context)?.active;
+
+  /// Notifies in the frame of each tap on the status bar that sends a
+  /// scroll view around [context] to its top, before the scroll view moves,
+  /// or null outside a page, a floating tab bar or a tab scaffold.
+  ///
+  /// A minimized tab bar expands on it at once, as iOS 27's does while the
+  /// content is still far from its top.
+  static Listenable? statusBarTapsOf(BuildContext context) =>
+      GlassChrome.maybeOf(context)?.taps;
+
   @override
   State<GlassContentScroll> createState() => _GlassContentScrollState();
 }
-
-/// The start a claimed scroll view brings for the status bar's tap.
-@internal
-final scrollToTopCallbacks = Expando<VoidCallback>('onScrollToTop');
 
 class _GlassContentScrollState() extends State<GlassContentScroll> {
   late final MotionClock _clock;
@@ -110,6 +132,9 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   late final _top = PartPresence.scrollEdge(clock: _clock);
   late final _bottom = PartPresence.scrollEdge(clock: _clock);
   GlassChrome? _chrome;
+  final _tapBand = GlobalKey(debugLabel: 'GlassContentScroll');
+  final _bare = FollowedScroll();
+  ChromeTaps? _bandTaps;
   bool _laidOut = false;
   final _pinned = PinnedHeaders();
   late final _flashes = MotionSignal<Object?>(
@@ -145,6 +170,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   @override
   void dispose() {
     _release();
+    _bare.dispose();
     _metrics.removeRenderListener(_scrolled);
     _pinned.dispose();
     super.dispose();
@@ -163,14 +189,54 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
   // listeners, without building, so the claim takes effect at once.
   void _claim() {
     for (var scope = _chrome; scope != null; scope = scope.outer) {
-      scope.active.value = _scroll;
+      scope.active.follow(_scroll, _scrollToTop);
     }
+    _placeBand();
   }
 
   void _release() {
     for (var scope = _chrome; scope != null; scope = scope.outer) {
-      if (identical(scope.active.value, _scroll)) scope.active.value = null;
+      scope.active.release(_scroll);
     }
+    _bare.release(_scroll);
+    _dropBand();
+  }
+
+  // Outside any page the status bar's tap reaches the scroll view through
+  // its own box, under the root around it; in a page, through the page's
+  // band.
+  void _placeBand() {
+    var scope = _chrome;
+    while (scope != null && scope.band == null) {
+      scope = scope.outer;
+    }
+    final taps = scope == null ? _chrome?.taps : null;
+    if (taps != null) _bare.follow(_scroll, _scrollToTop);
+    if (identical(taps, _bandTaps)) return;
+    _dropBand();
+    _bandTaps = taps?..addBand(_tapBand, _bare);
+  }
+
+  void _dropBand() {
+    _bandTaps?.removeBand(_tapBand, _bare);
+    _bandTaps = null;
+  }
+
+  // What a tap on the status bar does: the widget's own start, or the
+  // scroll to the top end, as UIKit's `scrollsToTop` does.
+  void _scrollToTop() {
+    if (widget.onScrollToTop case final custom?) return custom();
+    final position = _scroll.position;
+    if (position == null || !position.hasPixels) return;
+    position
+        .animateTo(
+          position.axisDirection == AxisDirection.up
+              ? position.maxScrollExtent
+              : position.minScrollExtent,
+          duration: ScrollToTopCurve.duration,
+          curve: const ScrollToTopCurve(),
+        )
+        .ignore();
   }
 
   // A glide that starts while the scroll still reads as a drag starts at
@@ -248,7 +314,6 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
 
   @override
   Widget build(BuildContext context) {
-    scrollToTopCallbacks[_scroll] = widget.onScrollToTop;
     final renderer = GlassRendererScope.of(context);
     final edges = _chrome?.edges;
     final top = _band(
@@ -308,6 +373,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
         child: NotificationListener<Notification>(
           onNotification: _scroll.handle,
           child: Stack(
+            key: _tapBand,
             fit: StackFit.passthrough,
             children: [
               PinnedHeaderScope(

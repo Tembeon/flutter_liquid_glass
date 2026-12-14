@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_safe_area_bar.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show HitTestResult;
 import 'package:flutter/widgets.dart';
 
 /// How a [GlassContentScroll] separates its content where it passes under
@@ -194,13 +197,185 @@ final class GlassTabBarHiding({required MotionClock clock}) {
     final changed = hidden ? _askers.add(asker) : _askers.remove(asker);
     if (changed) TabBarHidingMotion.hide(shown, hidden: _askers.isNotEmpty);
   }
+}
 
-  /// What the bar does when the status bar is tapped to scroll its content to
-  /// the top: a minimized bar expands in the tap's frame, as iOS 27's does
-  /// while the content is still far from its top.
-  ///
-  /// Set by the bar.
-  VoidCallback? onScrollToTop;
+/// The scroll view the bars of a chrome follow, the latest onstage
+/// [GlassContentScroll] to claim it, and what a tap on the status bar does
+/// to it.
+@internal
+final class FollowedScroll() extends ValueNotifier<MotionScroll?> {
+  /// Creates a follower of no scroll view.
+  this : super(null);
+
+  VoidCallback? _toTop;
+
+  /// Follows [scroll], which [toTop] sends to its top on a tap on the status
+  /// bar.
+  void follow(MotionScroll scroll, VoidCallback toTop) {
+    _toTop = toTop;
+    value = scroll;
+  }
+
+  /// Follows nothing, if it follows [scroll].
+  void release(MotionScroll scroll) {
+    if (!identical(value, scroll)) return;
+    _toTop = null;
+    value = null;
+  }
+
+  /// Sends the followed scroll view to its top.
+  void scrollToTop() => _toTop?.call();
+}
+
+/// The taps on the status bar under a chrome root, the chrome with no chrome
+/// around it: the root observes the binding once for every chrome under it.
+///
+/// A page registers its status-bar band, and a content scroll outside any
+/// page its own box. On a tap, each band in front sends the scroll view its
+/// page follows, or the content scroll itself, to its top; the listeners
+/// hear the tap first, in its frame, before any scroll moves, and only when
+/// one does.
+@internal
+final class ChromeTaps() extends ChangeNotifier with WidgetsBindingObserver {
+  /// Creates the taps of a root.
+  this;
+
+  final _bands = <GlobalKey, FollowedScroll>{};
+
+  /// Registers the band whose box [band] keys, for the scroll view
+  /// [followed] follows.
+  void addBand(GlobalKey band, FollowedScroll followed) =>
+      _bands[band] = followed;
+
+  /// Takes back what [addBand] registered.
+  void removeBand(GlobalKey band, FollowedScroll followed) {
+    if (identical(_bands[band], followed)) _bands.remove(band);
+  }
+
+  @override
+  void handleStatusBarTap() {
+    final front = [
+      for (final MapEntry(key: band, value: followed) in _bands.entries)
+        if (followed.value != null && _foreground(band)) followed,
+    ];
+    if (front.isEmpty) return;
+    notifyListeners();
+    for (final followed in front) {
+      followed.scrollToTop();
+    }
+  }
+
+  // Only a page in front takes the tap: its band is what a touch at the top
+  // of the screen hits, above a navigation row that shares the status row.
+  static bool _foreground(GlobalKey band) {
+    final context = band.currentContext;
+    final box = context?.findRenderObject();
+    if (context == null || box is! RenderBox || !box.attached || !box.hasSize) {
+      return false;
+    }
+    final result = HitTestResult();
+    WidgetsBinding.instance.hitTestInView(
+      result,
+      box.localToGlobal(
+        box.size.topCenter(Offset(0, math.min(1, box.size.height / 2))),
+      ),
+      View.of(context).viewId,
+    );
+    return result.path.any((entry) => identical(entry.target, box));
+  }
+}
+
+/// Builds the [GlassChrome] of a page, a floating tab bar or a tab
+/// scaffold: it keeps the scroll view the chrome's bars follow, registers
+/// a page's status-bar band with its root, and as a root observes the status
+/// bar's taps for every chrome under it.
+@internal
+class const ChromeHost({
+  /// The chrome's edges.
+  required final ChromeEdges edges,
+  required final Widget child,
+
+  /// The floating tab bar of this chrome, or null for none.
+  final GlassTabBarHiding? tabBar,
+
+  /// The box a touch on the status bar hits while the chrome's page is in
+  /// front, or null for a chrome that is no page.
+  final GlobalKey? band,
+  super.key,
+}) extends StatefulWidget {
+  /// Creates the host of a chrome.
+  this;
+
+  @override
+  State<ChromeHost> createState() => _ChromeHostState();
+}
+
+class _ChromeHostState() extends State<ChromeHost> {
+  final _followed = FollowedScroll();
+  GlassChrome? _outer;
+  ChromeTaps? _own;
+  ChromeTaps? _taps;
+  GlobalKey? _band;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _outer = GlassChrome.maybeOf(context);
+    _place();
+  }
+
+  @override
+  void didUpdateWidget(ChromeHost oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.band != widget.band) _place();
+  }
+
+  // A root keeps taps of its own; a chrome under one registers with its
+  // root's.
+  void _place() {
+    final root = _outer == null;
+    final taps = root ? (_own ??= ChromeTaps()) : _outer!.taps;
+    final band = widget.band;
+    if (identical(taps, _taps) && identical(band, _band)) return;
+    if (_band case final old?) _taps?.removeBand(old, _followed);
+    if (!identical(taps, _taps)) {
+      if (identical(_taps, _own)) {
+        _drop();
+      } else if (root) {
+        WidgetsBinding.instance.addObserver(taps);
+      }
+    }
+    _taps = taps;
+    _band = band;
+    if (band != null) taps.addBand(band, _followed);
+  }
+
+  void _drop() {
+    if (_own case final own?) {
+      WidgetsBinding.instance.removeObserver(own);
+      own.dispose();
+      _own = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_band case final band?) _taps?.removeBand(band, _followed);
+    _drop();
+    _followed.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => GlassChrome(
+    edges: widget.edges,
+    active: _followed,
+    taps: _taps!,
+    band: widget.band,
+    outer: _outer,
+    tabBar: widget.tabBar,
+    child: widget.child,
+  );
 }
 
 /// The chrome of a page: its edges, and the scroll view its bars follow,
@@ -210,8 +385,14 @@ class const GlassChrome({
   /// The page's edges.
   required final ChromeEdges edges,
 
-  /// The scroll view the bars follow, or null for none.
-  required final ValueNotifier<MotionScroll?> active,
+  /// The scroll view the bars follow.
+  required final FollowedScroll active,
+
+  /// The taps on the status bar under this chrome's root.
+  required final ChromeTaps taps,
+
+  /// The page's status-bar band, or null for a chrome that is no page.
+  required final GlobalKey? band,
 
   /// The chrome around this one, such as a tab scaffold's around a page:
   /// its bars follow the same scroll view.
@@ -233,6 +414,18 @@ class const GlassChrome({
     return null;
   }
 
+  /// This chrome with [edges] in place of its own, over [child].
+  GlassChrome withEdges(ChromeEdges edges, {required Widget child}) =>
+      GlassChrome(
+        edges: edges,
+        active: active,
+        taps: taps,
+        band: band,
+        outer: outer,
+        tabBar: tabBar,
+        child: child,
+      );
+
   /// The nearest chrome, or null outside a page.
   static GlassChrome? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<GlassChrome>();
@@ -241,6 +434,7 @@ class const GlassChrome({
   bool updateShouldNotify(GlassChrome oldWidget) =>
       edges != oldWidget.edges ||
       active != oldWidget.active ||
+      taps != oldWidget.taps ||
       outer != oldWidget.outer ||
       tabBar != oldWidget.tabBar;
 }

@@ -202,13 +202,7 @@ Widget clearOfBar(
   );
   final chrome = GlassChrome.maybeOf(context);
   if (chrome == null) return content;
-  return GlassChrome(
-    edges: chrome.edges.adding(edge, height),
-    active: chrome.active,
-    outer: chrome.outer,
-    tabBar: chrome.tabBar,
-    child: content,
-  );
+  return chrome.withEdges(chrome.edges.adding(edge, height), child: content);
 }
 
 enum _SafeAreaBarSlot() {

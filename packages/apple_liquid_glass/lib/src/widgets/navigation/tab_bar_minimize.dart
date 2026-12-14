@@ -100,8 +100,8 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
   );
 
   double get _now => _body.motion.clock.now;
-  ValueNotifier<MotionScroll?>? _active;
-  GlassTabBarHiding? _hiding;
+  ValueListenable<MotionScroll?>? _active;
+  Listenable? _taps;
   MotionScroll? _scroll;
   MotionSelection<Object?>? _scrolling;
   MotionScrollPhase _phase = MotionScrollPhase.idle;
@@ -135,15 +135,12 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
         _body.motion.setSearching(_now, searching: true, animated: false);
       }
     }
-    final chrome = GlassChrome.maybeOf(context);
-    final hiding = chrome?.tabBar;
-    if (!identical(hiding, _hiding)) {
-      if (identical(_hiding?.onScrollToTop, _scrolledToTop)) {
-        _hiding?.onScrollToTop = null;
-      }
-      _hiding = hiding?..onScrollToTop = _scrolledToTop;
+    final taps = GlassContentScroll.statusBarTapsOf(context);
+    if (!identical(taps, _taps)) {
+      _taps?.removeListener(_scrolledToTop);
+      _taps = taps?..addListener(_scrolledToTop);
     }
-    final active = chrome?.active;
+    final active = GlassContentScroll.followedOf(context);
     if (identical(active, _active)) return;
     _active?.removeListener(_follow);
     _active = active;
@@ -172,9 +169,7 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
 
   @override
   void dispose() {
-    if (identical(_hiding?.onScrollToTop, _scrolledToTop)) {
-      _hiding?.onScrollToTop = null;
-    }
+    _taps?.removeListener(_scrolledToTop);
     _body.accessoryGone.removeListener(_accessoryGone);
     widget.search?.removeListener(_searched);
     _active?.removeListener(_follow);

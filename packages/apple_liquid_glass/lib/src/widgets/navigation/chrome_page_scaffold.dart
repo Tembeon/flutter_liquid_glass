@@ -161,10 +161,7 @@ class const GlassPageScaffold({
   State<GlassPageScaffold> createState() => _GlassPageScaffoldState();
 }
 
-class _GlassPageScaffoldState()
-    extends State<GlassPageScaffold>
-    with WidgetsBindingObserver {
-  final _active = ValueNotifier<MotionScroll?>(null);
+class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
   final _statusBar = GlobalKey();
   final _lift = ValueNotifier<double>(0);
   final _searching = ValueNotifier<double>(0);
@@ -201,12 +198,6 @@ class _GlassPageScaffoldState()
   }
 
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addObserver(this);
-  }
-
-  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _askTabBar();
@@ -236,47 +227,9 @@ class _GlassPageScaffoldState()
   @override
   void dispose() {
     _tabBar?.ask(this, hidden: false);
-    WidgetsBinding.instance.removeObserver(this);
-    _active.dispose();
     _lift.dispose();
     _searching.dispose();
     super.dispose();
-  }
-
-  @override
-  void handleStatusBarTap() {
-    final scroll = _active.value;
-    if (scroll == null || !_foreground()) return;
-    _tabBar?.onScrollToTop?.call();
-    if (scrollToTopCallbacks[scroll] case final custom?) return custom();
-    final position = scroll.position;
-    if (position == null || !position.hasPixels) return;
-    position
-        .animateTo(
-          position.axisDirection == AxisDirection.up
-              ? position.maxScrollExtent
-              : position.minScrollExtent,
-          duration: ScrollToTopCurve.duration,
-          curve: const ScrollToTopCurve(),
-        )
-        .ignore();
-  }
-
-  // Only the page in front takes the tap: its status bar is what a touch
-  // at the top of the screen hits, above a navigation row that shares the
-  // status row.
-  bool _foreground() {
-    final box = _statusBar.currentContext?.findRenderObject();
-    if (box is! RenderBox || !box.attached || !box.hasSize) return false;
-    final result = HitTestResult();
-    WidgetsBinding.instance.hitTestInView(
-      result,
-      box.localToGlobal(
-        box.size.topCenter(Offset(0, math.min(1, box.size.height / 2))),
-      ),
-      View.of(context).viewId,
-    );
-    return result.path.any((entry) => identical(entry.target, box));
   }
 
   static GlassBarEdge? _edge(PreferredSizeWidget? bar) => switch (bar) {
@@ -354,10 +307,9 @@ class _GlassPageScaffoldState()
       bottomExtent: below,
       background: background,
     );
-    return GlassChrome(
+    return ChromeHost(
       edges: edges,
-      active: _active,
-      outer: outer,
+      band: _statusBar,
       child: GlassVibrantFill(
         color: background,
         child: Stack(

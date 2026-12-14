@@ -464,7 +464,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     ),
     clock: _clock,
   );
-  ValueNotifier<MotionScroll?>? _active;
+  ValueListenable<MotionScroll?>? _active;
   MotionScroll? _scroll;
   MotionSelection<ScrollMetrics?>? _metrics;
   MotionSelection<double>? _scrolledBy;
@@ -523,7 +523,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
       _searching?.removeListener(_searched);
       _searching = searching?..addListener(_searched);
     }
-    final active = GlassChrome.maybeOf(context)?.active;
+    final active = GlassContentScroll.followedOf(context);
     if (identical(active, _active)) return;
     _active?.removeListener(_follow);
     _active = active;
