@@ -9,17 +9,16 @@
 // row by row, as under UIKit's band.
 
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 
-const _key = ValueKey('page');
+import 'support/capturing_view.dart';
+import 'support/scroll_edge.dart';
+
 const _dpr = 3.0;
 const _width = 440.0;
 const _periods = [4.0, 6.0, 8.0, 12.0];
@@ -76,7 +75,7 @@ Widget _page(
           width: _width,
           height: 600,
           child: RepaintBoundary(
-            key: _key,
+            key: scrollEdgePage,
             child: GlassPageScaffold(
               backgroundColor: const Color(0xFFFFFFFF),
               navigationBar: const PreferredSize(
@@ -109,39 +108,26 @@ Widget _page(
   ),
 );
 
-Future<Float64List> _gray(
+Future<RgbaPixels> _drawnOnce(
   WidgetTester tester, {
   required bool hard,
   required bool flipped,
-}) async {
-  final controller = ScrollController();
-  addTearDown(controller.dispose);
-  await tester.pumpWidget(const SizedBox());
-  await tester.pumpWidget(_page(controller, hard: hard, flipped: flipped));
-  await tester.pump();
-  controller.jumpTo(400);
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
-  final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(_key));
-  final image = (await tester.runAsync(
-    () => boundary.toImage(pixelRatio: _dpr),
-  ))!;
-  final bytes = (await tester.runAsync(image.toByteData))!.buffer.asUint8List();
-  final out = Float64List(image.width * image.height);
-  for (var i = 0; i < out.length; i++) {
-    out[i] = (bytes[i * 4] + bytes[i * 4 + 1] + bytes[i * 4 + 2]) / 3;
-  }
-  image.dispose();
-  return out;
+}) => scrolledPixels(
+  tester,
+  (controller) => _page(controller, hard: hard, flipped: flipped),
+  offset: 400,
+  pixelRatio: _dpr,
+);
+
+double _gray(RgbaPixels pixels, int x, int y) {
+  final (:r, :g, :b, a: _) = pixels.rgbaAt(x, y);
+  return (r + g + b) / 3;
 }
 
 // The content drawn both ways round, halved: what the band keeps of it, its
 // wash and brightening left out.
-final class _Pair(final Float64List a, final Float64List b) {
-  static const width = 1320;
-
-  double at(int x, int y) => (a[y * width + x] - b[y * width + x]) / 2;
+final class _Pair(final RgbaPixels a, final RgbaPixels b) {
+  double at(int x, int y) => (_gray(a, x, y) - _gray(b, x, y)) / 2;
 
   // The stripes' contrast over the point rows from [from] to [to], per
   // period, against their own far under the band.
@@ -174,8 +160,8 @@ Future<_Pair> _drawn(WidgetTester tester, {required bool hard}) async {
   tester.view.physicalSize = const Size(_width * _dpr, 600 * _dpr);
   tester.view.devicePixelRatio = _dpr;
   addTearDown(tester.view.reset);
-  final a = await _gray(tester, hard: hard, flipped: false);
-  final b = await _gray(tester, hard: hard, flipped: true);
+  final a = await _drawnOnce(tester, hard: hard, flipped: false);
+  final b = await _drawnOnce(tester, hard: hard, flipped: true);
   return _Pair(a, b);
 }
 

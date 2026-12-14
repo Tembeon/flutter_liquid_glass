@@ -1,16 +1,13 @@
-import 'dart:typed_data';
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/capturing_view.dart';
+import 'support/scroll_edge.dart';
 
 // Run with `flutter test --enable-impeller --enable-flutter-gpu`: the band
 // reads its backdrop through a seed and a blur, which only Impeller's
 // compositor draws for real.
-const _key = ValueKey('page');
-const _width = 200;
 
 Widget _page(
   GlassRenderer renderer,
@@ -34,7 +31,7 @@ Widget _page(
             width: 200,
             height: 400,
             child: RepaintBoundary(
-              key: _key,
+              key: scrollEdgePage,
               child: GlassPageScaffold(
                 backgroundColor: const Color(0xFFFFFFFF),
                 navigationBar: const PreferredSize(
@@ -72,44 +69,27 @@ Widget _page(
   ),
 );
 
-Future<Uint8List> _capture(WidgetTester tester) async {
-  final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(_key));
-  final image = (await tester.runAsync(boundary.toImage))!;
-  final bytes = (await tester.runAsync(image.toByteData))!;
-  image.dispose();
-  return bytes.buffer.asUint8List();
+List<int> _pixel(RgbaPixels pixels, int x, int y) {
+  final (:r, :g, :b, a: _) = pixels.rgbaAt(x, y);
+  return [r, g, b];
 }
 
-List<int> _pixel(Uint8List bytes, int x, int y) {
-  final i = (y * _width + x) * 4;
-  return bytes.sublist(i, i + 3);
-}
-
-Future<Uint8List> _scrolled(
+Future<RgbaPixels> _scrolled(
   WidgetTester tester,
   GlassRenderer renderer, {
   GlassScrollEdgeEffect edge = GlassScrollEdgeEffect.hard,
   bool reduceTransparency = false,
   bool glass = false,
-}) async {
-  final controller = ScrollController();
-  addTearDown(controller.dispose);
-  await tester.pumpWidget(
-    _page(
-      renderer,
-      controller,
-      edge: edge,
-      reduceTransparency: reduceTransparency,
-      glass: glass,
-    ),
-  );
-  await tester.pump();
-  controller.jumpTo(200);
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
-  return _capture(tester);
-}
+}) => scrolledPixels(
+  tester,
+  (controller) => _page(
+    renderer,
+    controller,
+    edge: edge,
+    reduceTransparency: reduceTransparency,
+    glass: glass,
+  ),
+);
 
 void main() {
   testWidgets('the hard band fades the content toward the background and '

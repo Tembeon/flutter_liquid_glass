@@ -5,13 +5,10 @@
 // flutter test and asks whether one serves.
 // ignore_for_file: invalid_use_of_internal_member
 
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/surfaces/scroll_edge.dart';
-import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
@@ -21,7 +18,8 @@ import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 
-const _key = ValueKey('page');
+import 'support/capturing_view.dart';
+import 'support/scroll_edge.dart';
 
 Widget _page(
   ScrollController controller,
@@ -46,7 +44,7 @@ Widget _page(
           width: 300,
           height: 400,
           child: RepaintBoundary(
-            key: _key,
+            key: scrollEdgePage,
             child: GlassPageScaffold(
               backgroundColor: const Color(0xFFFFFFFF),
               navigationBar: PreferredSize(
@@ -89,49 +87,31 @@ Widget _page(
   ),
 );
 
-LiquidGlassBackdropFilterLayer _band(WidgetTester tester) =>
-    tester.layers.whereType<LiquidGlassBackdropFilterLayer>().single;
-
-Future<Uint8List> _scrolled(
+Future<RgbaPixels> _scrolled(
   WidgetTester tester,
   double dpr, {
   required bool hard,
   Widget bar = const SizedBox(height: 60),
   EdgeInsets padding = EdgeInsets.zero,
 }) async {
-  final controller = ScrollController();
-  addTearDown(controller.dispose);
-  await tester.pumpWidget(const SizedBox());
-  await tester.pumpWidget(
-    _page(controller, dpr, hard: hard, bar: bar, padding: padding),
+  final pixels = await scrolledPixels(
+    tester,
+    (controller) =>
+        _page(controller, dpr, hard: hard, bar: bar, padding: padding),
+    pixelRatio: dpr,
   );
-  await tester.pump();
-  controller.jumpTo(200);
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
-  expect(_band(tester).serves, debugLiquidGlassReadsCopies);
-  final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(_key));
-  final image = (await tester.runAsync(
-    () => boundary.toImage(pixelRatio: dpr),
-  ))!;
-  final bytes = (await tester.runAsync(image.toByteData))!;
-  image.dispose();
-  return bytes.buffer.asUint8List();
+  expect(scrollEdgeBand(tester).serves, debugLiquidGlassReadsCopies);
+  return pixels;
 }
 
-int _difference(
-  Uint8List a,
-  Uint8List b, {
-  int? width,
-  int? columns,
-  int? rows,
-}) {
+// The largest channel difference, alpha too, between [a] and [b] over their
+// first [columns] and [rows].
+int _difference(RgbaPixels a, RgbaPixels b, {required int columns, int? rows}) {
   var largest = 0;
-  for (var i = 0; i < a.length; i++) {
-    if (width != null && (i ~/ 4) % width >= columns!) continue;
-    if (rows != null && (i ~/ 4) ~/ width! >= rows) continue;
-    final d = (a[i] - b[i]).abs();
+  for (var i = 0; i < a.bytes.length; i++) {
+    if ((i ~/ 4) % a.width >= columns) continue;
+    if (rows != null && (i ~/ 4) ~/ a.width >= rows) continue;
+    final d = (a.bytes[i] - b.bytes[i]).abs();
     if (d > largest) largest = d;
   }
   return largest;
@@ -171,17 +151,15 @@ void main() {
         padding: status,
       );
       // The copy spans the screen's width, at half size.
-      final copy = _band(tester).debugImageCopy!;
+      final copy = scrollEdgeBand(tester).debugImageCopy!;
       expect(copy.place.share, 2);
       expect(copy.rect.width, inInclusiveRange(300, 301));
-      final whole = _band(tester).dissolve.whole;
+      final whole = scrollEdgeBand(tester).dissolve.whole;
       expect(whole, greaterThan(40));
-      final width = (300 * dpr).ceil();
       expect(
         _difference(
           read,
           frosted,
-          width: width,
           columns: (300 * dpr).floor(),
           rows: (whole * dpr).floor(),
         ),
@@ -202,22 +180,16 @@ void main() {
     tester.view.physicalSize = const Size(900, 1200);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    final controller = ScrollController();
-    addTearDown(controller.dispose);
-    await tester.pumpWidget(
-      _page(
+    await scrollPage(
+      tester,
+      (controller) => _page(
         controller,
         3,
         hard: true,
         padding: const EdgeInsets.only(top: 62),
       ),
     );
-    await tester.pump();
-    controller.jumpTo(200);
-    for (var i = 0; i < 60; i++) {
-      await tester.pump(glassPumpStep);
-    }
-    final band = _band(tester);
+    final band = scrollEdgeBand(tester);
     final effect = band.effect as LiquidGlassHardFrostBand;
     final pocket = band.clip.height;
     expect(pocket, greaterThan(62));
@@ -255,18 +227,17 @@ void main() {
 
       debugGlassPolicy = const PlanPolicy(maxPasses: 0);
       final image = await _scrolled(tester, dpr, hard: true);
-      expect(_band(tester).debugImageCopy, isNotNull);
+      expect(scrollEdgeBand(tester).debugImageCopy, isNotNull);
 
       debugGlassPolicy = const PlanPolicy();
       final drawn = GlassWork.images;
       final inFrame = await _scrolled(tester, dpr, hard: true);
-      expect(_band(tester).debugImageCopy, isNull);
+      expect(scrollEdgeBand(tester).debugImageCopy, isNull);
       expect(GlassWork.images, drawn);
       expect(
         _difference(
           image,
           inFrame,
-          width: (300 * dpr).ceil(),
           columns: (300 * dpr).floor(),
         ),
         lessThanOrEqualTo(near),

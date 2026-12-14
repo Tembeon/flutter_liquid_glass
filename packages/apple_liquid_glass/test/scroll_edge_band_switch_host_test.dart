@@ -1,19 +1,18 @@
 @Tags(['macos_pixels'])
 library;
 
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
-import 'package:liquid_glass_renderer/rendering.dart';
 import 'package:liquid_glass_renderer/src/composer/filter_plan_site.dart';
 
-const _key = ValueKey('page');
+import 'support/capturing_view.dart';
+import 'support/scroll_edge.dart';
+
 const _dpr = 3.0;
 
 Widget _page(ScrollController controller, {required bool hard}) => MediaQuery(
@@ -28,7 +27,7 @@ Widget _page(ScrollController controller, {required bool hard}) => MediaQuery(
           width: 300,
           height: 400,
           child: RepaintBoundary(
-            key: _key,
+            key: scrollEdgePage,
             child: GlassPageScaffold(
               backgroundColor: const Color(0xFFFFFFFF),
               navigationBar: const PreferredSize(
@@ -69,38 +68,14 @@ Widget _page(ScrollController controller, {required bool hard}) => MediaQuery(
   ),
 );
 
-Future<Uint8List> _capture(WidgetTester tester, {required bool copies}) async {
-  final band = tester.layers.whereType<LiquidGlassBackdropFilterLayer>().single;
-  expect(band.serves, copies);
-  final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(_key));
-  final image = (await tester.runAsync(
-    () => boundary.toImage(pixelRatio: _dpr),
-  ))!;
-  final bytes = (await tester.runAsync(image.toByteData))!;
-  image.dispose();
-  return bytes.buffer.asUint8List();
-}
-
-// The mean channel difference between [a] and [b] over the band's rows.
-double _meanInBand(Uint8List a, Uint8List b) {
-  final width = (300 * _dpr).ceil();
-  var sum = 0;
-  var count = 0;
-  for (var y = 0; y < (110 * _dpr).floor(); y++) {
-    for (var x = 0; x < width; x++) {
-      for (var c = 0; c < 3; c++) {
-        final i = (y * width + x) * 4 + c;
-        sum += (a[i] - b[i]).abs();
-        count++;
-      }
-    }
-  }
-  return sum / count;
+Future<RgbaPixels> _capture(WidgetTester tester, {required bool copies}) {
+  expect(scrollEdgeBand(tester).serves, copies);
+  return boundaryPixels(tester, find.byKey(scrollEdgePage), pixelRatio: _dpr);
 }
 
 // The page drawn afresh at [offset], its band read one way from its first
 // frame.
-Future<Uint8List> _fresh(
+Future<RgbaPixels> _fresh(
   WidgetTester tester, {
   required bool hard,
   required bool copies,
@@ -111,9 +86,7 @@ Future<Uint8List> _fresh(
   addTearDown(controller.dispose);
   await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(_page(controller, hard: hard));
-  for (var i = 0; i < 3; i++) {
-    await tester.pump(glassPumpStep);
-  }
+  await tester.pumpMotionFrames(3);
   return _capture(tester, copies: copies);
 }
 
@@ -139,10 +112,8 @@ void main() {
       debugLiquidGlassReadsCopies = false;
       await tester.pumpWidget(_page(controller, hard: hard));
       controller.jumpTo(200);
-      for (var i = 0; i < 10; i++) {
-        await tester.pump(glassPumpStep);
-      }
-      final frames = <(double, bool, Uint8List)>[];
+      await tester.pumpMotionFrames(10);
+      final frames = <(double, bool, RgbaPixels)>[];
       for (var f = 0; f < 6; f++) {
         final copies = f.isOdd;
         final offset = 200.0 + 7 * (f + 1);
@@ -165,12 +136,12 @@ void main() {
           offset: offset,
         );
         expect(
-          _meanInBand(drawn, alone),
+          meanDifferenceInBand(drawn, alone),
           lessThan(0.05),
           reason: 'at $offset, ${copies ? 'a copy' : 'the backdrop'}',
         );
         expect(
-          _meanInBand(drawn, other),
+          meanDifferenceInBand(drawn, other),
           lessThan(1.4),
           reason:
               'at $offset. NEAR: where the mask narrows the blur, the '
