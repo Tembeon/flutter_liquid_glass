@@ -1,8 +1,8 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/app.dart';
+import 'package:apple_liquid_glass_example/bench/stand/present_page.dart';
+import 'package:apple_liquid_glass_example/bench/stand/stand_home.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
-import 'package:apple_liquid_glass_example/stand/present_page.dart';
-import 'package:apple_liquid_glass_example/stand/stand_home.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';

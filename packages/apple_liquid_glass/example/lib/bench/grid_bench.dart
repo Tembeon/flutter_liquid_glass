@@ -15,7 +15,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass_example/perf/grid.dart';
+import 'package:apple_liquid_glass_example/bench/grid.dart';
 import 'package:flutter/widgets.dart';
 
 final _config = <String, String>{};

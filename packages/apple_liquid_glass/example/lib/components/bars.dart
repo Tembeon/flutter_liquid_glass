@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/backdrop.dart';
 import 'package:apple_liquid_glass_example/components/component_page.dart';
-import 'package:apple_liquid_glass_example/stand/video_page.dart';
+import 'package:apple_liquid_glass_example/components/video_page.dart';
 import 'package:apple_liquid_glass_example/widgets.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
@@ -183,7 +183,8 @@ class _NavigationBarPageState() extends State<NavigationBarPage> {
               ),
               title: const Text('A film'),
               accessories: const [GlassListAccessory.disclosureIndicator()],
-              onPressed: () => _open(context, const VideoPage()),
+              onPressed: () =>
+                  _open(context, const VideoPage(previousPageTitle: 'Bars')),
             ),
           ],
         ),

@@ -4,12 +4,12 @@
 // What the gallery's screens take is reviewed like an API: a change to the plan
 // shows up here as a diff of glass_budgets.txt. After reading the diff:
 // flutter test --enable-impeller --enable-flutter-gpu
-//   --dart-define=UPDATE_GLASS_BUDGETS=true test/glass_budget_host_test.dart
+//   --dart-define=UPDATE_GLASS_BUDGETS=true test/bench/glass_budget_host_test.dart
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass_example/app.dart';
-import 'package:apple_liquid_glass_example/stand/stand_home.dart';
+import 'package:apple_liquid_glass_example/bench/stand/stand_home.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
@@ -17,7 +17,7 @@ import 'package:liquid_glass_test/liquid_glass_test.dart';
 
 const _frame = Duration(milliseconds: 16);
 const _update = bool.fromEnvironment('UPDATE_GLASS_BUDGETS');
-const _budgets = 'test/glass_budgets.txt';
+const _budgets = 'test/bench/glass_budgets.txt';
 
 // A tab, how far it scrolls, and whether on an 11 inch iPad Pro in
 // portrait, under the bar at the top, rather than on a phone.

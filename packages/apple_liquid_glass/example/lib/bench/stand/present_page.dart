@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/backdrop.dart';
-import 'package:apple_liquid_glass_example/stand/music_page.dart';
-import 'package:apple_liquid_glass_example/stand/video_page.dart';
+import 'package:apple_liquid_glass_example/bench/stand/music_page.dart';
+import 'package:apple_liquid_glass_example/components/video_page.dart';
 import 'package:apple_liquid_glass_example/widgets.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
@@ -448,7 +448,8 @@ class _PresentPageState() extends State<PresentPage> {
                 'Video',
                 () => Navigator.of(context, rootNavigator: true).push(
                   GlassPageRoute<void>(
-                    builder: (context) => const VideoPage(),
+                    builder: (context) =>
+                        const VideoPage(previousPageTitle: 'Present'),
                   ),
                 ),
               ),

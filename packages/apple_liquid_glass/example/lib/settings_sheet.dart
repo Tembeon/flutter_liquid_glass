@@ -1,6 +1,4 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass_example/app.dart';
-import 'package:apple_liquid_glass_example/perf/device_check.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
 import 'package:apple_liquid_glass_example/widgets.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
@@ -204,8 +202,7 @@ class const _SettingsSheet() extends StatelessWidget {
           header: const Text('Performance'),
           footer: const Text(
             'The frame meter shows frames a second and the time a frame '
-            'takes on each thread, over everything. Device check measures '
-            'how this phone draws glass and makes a report to send.',
+            'takes on each thread, over everything.',
           ),
           children: [
             _Toggle(
@@ -214,12 +211,6 @@ class const _SettingsSheet() extends StatelessWidget {
               title: 'Frame meter',
               value: settings.frameMeter,
               onChanged: (on) => update((s) => s.copyWith(frameMeter: on)),
-            ),
-            GlassListRow(
-              title: const Text('Device check'),
-              onPressed: () => runDeviceCheck(
-                leave: () => runApp(GalleryApp(settings: settings)),
-              ),
             ),
           ],
         ),

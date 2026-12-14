@@ -7,13 +7,13 @@
 // can be kept wrong are drawn from them.
 //
 // flutter test --enable-impeller --enable-flutter-gpu \
-//   test/glass_history_host_test.dart
+//   test/bench/glass_history_host_test.dart
 
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass_example/app.dart';
-import 'package:apple_liquid_glass_example/stand/stand_home.dart';
+import 'package:apple_liquid_glass_example/bench/stand/stand_home.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart'

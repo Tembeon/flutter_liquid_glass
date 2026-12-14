@@ -1,10 +1,10 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_example/bench/stand/controls_page.dart';
+import 'package:apple_liquid_glass_example/bench/stand/liquid_page.dart';
+import 'package:apple_liquid_glass_example/bench/stand/photos_page.dart';
+import 'package:apple_liquid_glass_example/bench/stand/present_page.dart';
+import 'package:apple_liquid_glass_example/bench/stand/search_page.dart';
 import 'package:apple_liquid_glass_example/motion/motion_page.dart';
-import 'package:apple_liquid_glass_example/stand/controls_page.dart';
-import 'package:apple_liquid_glass_example/stand/liquid_page.dart';
-import 'package:apple_liquid_glass_example/stand/photos_page.dart';
-import 'package:apple_liquid_glass_example/stand/present_page.dart';
-import 'package:apple_liquid_glass_example/stand/search_page.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
@@ -16,7 +16,7 @@ enum StandTab() {
   photos,
 }
 
-/// The pages the device benches drive (lib/perf/app_bench.dart) and the
+/// The pages the device benches drive (lib/bench/app_bench.dart) and the
 /// glass budgets count: five tabs kept as they are, so a number measured
 /// on them compares with the one before. The gallery people see is
 /// `GalleryHome`.

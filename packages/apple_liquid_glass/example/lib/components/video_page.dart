@@ -10,7 +10,11 @@ import 'package:video_player/video_player.dart';
 /// The clip is a test pattern with a counter and two bars that move every
 /// frame, so glass showing another frame than the one around it shows the
 /// bars broken at its edge.
-class const VideoPage({super.key}) extends StatefulWidget {
+class const VideoPage({
+  /// The title of the page the back button goes to.
+  required final String previousPageTitle,
+  super.key,
+}) extends StatefulWidget {
   @override
   State<VideoPage> createState() => _VideoPageState();
 }
@@ -56,7 +60,7 @@ class _VideoPageState() extends State<VideoPage> {
         backgroundColor: const Color(0xFF000000),
         navigationBar: GlassNavigationBar(
           title: const Text('Video'),
-          previousPageTitle: 'Present',
+          previousPageTitle: widget.previousPageTitle,
           trailing: [settingsItem(context)],
         ),
         toolbar: GlassToolbar(

@@ -1,5 +1,7 @@
-// The gallery's device check: a person with a phone we have never held runs
-// the grid with one tap and sends back a file. No computer, no touches.
+// The device check: a person with a phone we have never held runs the grid
+// with one tap and sends back a file. No computer, no touches.
+//
+//   flutter run --release -t lib/bench/device_check.dart
 //
 // What a phone tells an app: frame times, the frame rate, a rough time of the
 // GPU's work (see GridRunner), its thermal status and, on Android, the
@@ -10,7 +12,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass_example/perf/grid.dart';
+import 'package:apple_liquid_glass_example/bench/grid.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -27,13 +29,12 @@ Future<T?> _device<T>(String method, [Object? arguments]) async {
 Future<Map<String, Object?>?> _thermal() async =>
     (await _device<Map<Object?, Object?>>('thermal'))?.cast<String, Object?>();
 
-/// Replaces the running app with the check, so that nothing of the app stays
-/// behind what it measures, and with [leave]'s app when it ends.
-void runDeviceCheck({required VoidCallback leave}) =>
-    runApp(_DeviceCheckApp(leave: leave));
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const _DeviceCheckApp());
+}
 
-class const _DeviceCheckApp({required final VoidCallback leave})
-    extends StatefulWidget {
+class const _DeviceCheckApp() extends StatefulWidget {
   @override
   State<_DeviceCheckApp> createState() => _DeviceCheckAppState();
 }
@@ -204,38 +205,30 @@ class _DeviceCheckAppState() extends State<_DeviceCheckApp> {
     ),
   );
 
-  Widget _still(BuildContext context) => PopScope(
-    canPop: false,
-    onPopInvokedWithResult: (_, _) => widget.leave(),
-    child: switch (_stage) {
-      _Stage.intro => _message(
-        title: 'Device check',
-        text:
-            'Measures how this phone draws glass, in about six minutes. Put '
-            'it on a table and leave it: nothing needs a touch, the phone may '
-            'get warm, and closing the app stops the check.'
-            '${Platform.isIOS ? ' Set Auto-Lock to Never first.' : ''}',
-        action: GlassButton(onPressed: _start, child: const Text('Start')),
+  Widget _still(BuildContext context) => switch (_stage) {
+    _Stage.intro => _message(
+      title: 'Device check',
+      text:
+          'Measures how this phone draws glass, in about six minutes. Put '
+          'it on a table and leave it: nothing needs a touch, the phone may '
+          'get warm, and closing the app stops the check.'
+          '${Platform.isIOS ? ' Set Auto-Lock to Never first.' : ''}',
+      action: GlassButton(onPressed: _start, child: const Text('Start')),
+    ),
+    _ => _message(
+      title: 'Done',
+      text: _summary(_report!),
+      action: Column(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 12,
+        children: [
+          GlassButton(onPressed: _send, child: const Text('Send the report')),
+          if (_sent case final sent?) Text(sent),
+          GlassButton(onPressed: _start, child: const Text('Run again')),
+        ],
       ),
-      _ => _message(
-        title: 'Done',
-        text: _summary(_report!),
-        action: Column(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 12,
-          children: [
-            GlassButton(onPressed: _send, child: const Text('Send the report')),
-            if (_sent case final sent?) Text(sent),
-            GlassButton(onPressed: _start, child: const Text('Run again')),
-            GlassButton(
-              onPressed: widget.leave,
-              child: const Text('Back to the gallery'),
-            ),
-          ],
-        ),
-      ),
-    },
-  );
+    ),
+  };
 
   Widget _message({
     required String title,

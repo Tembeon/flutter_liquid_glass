@@ -6,7 +6,7 @@
     grid.py show <name>             prints a finished run again
     grid.py report <file.json>      reads what a device check sent
 
-Keys are those of lib/perf/grid_bench.dart. A run writes
+Keys are those of lib/bench/grid_bench.dart. A run writes
 <out>/<name>/result.json. Set ANDROID_SERIAL for another phone than the Pixel
 6a; rails and Mali counters exist only where the phone offers them, and the
 table leaves those columns empty elsewhere.
@@ -40,7 +40,7 @@ PROP = 91
 
 def build():
     subprocess.run([FLUTTER, 'build', 'apk', '--profile', '-t',
-                    'lib/perf/grid_bench.dart'], cwd=EXAMPLE, check=True)
+                    'lib/bench/grid_bench.dart'], cwd=EXAMPLE, check=True)
 
 
 def set_config(config):

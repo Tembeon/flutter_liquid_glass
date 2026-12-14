@@ -4,7 +4,7 @@
 // it does not know of.
 //
 // flutter test --enable-impeller --enable-flutter-gpu \
-//   test/glass_targets_host_test.dart
+//   test/bench/glass_targets_host_test.dart
 //
 
 import 'dart:typed_data';
@@ -12,7 +12,7 @@ import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/app.dart';
-import 'package:apple_liquid_glass_example/stand/stand_home.dart';
+import 'package:apple_liquid_glass_example/bench/stand/stand_home.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
