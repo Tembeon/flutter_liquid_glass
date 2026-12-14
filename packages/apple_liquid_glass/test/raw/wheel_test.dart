@@ -190,9 +190,7 @@ void main() {
     );
     final center = tester.getCenter(find.byType(RawGlassWheel));
     await tester.flingFrom(center, const Offset(0, -80), 1500);
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(6);
     expect(rows, isNotEmpty);
     expect(reports, isEmpty);
     final caught = await tester.startGesture(center);
@@ -213,9 +211,7 @@ void main() {
     await tester.pumpWidget(_app(_Host(reports: reports, count: 60)));
     final center = tester.getCenter(find.byType(RawGlassWheel));
     await tester.flingFrom(center, const Offset(0, -80), 1500);
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(6);
     final held = await tester.startGesture(center);
     await tester.pump(const Duration(seconds: 2));
     await tester.pump(const Duration(seconds: 2));

@@ -3,7 +3,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 Widget _app(Widget child) => MediaQuery(
   data: const MediaQueryData(devicePixelRatio: 3),
   child: Directionality(
@@ -60,16 +59,12 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.text('Row')),
     );
-    for (var i = 0; i < 20; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(20);
     expect(highlight.value, greaterThan(0.5));
     expect(seen.last.states, contains(WidgetState.pressed));
     expect(seen.length - builds, lessThanOrEqualTo(2));
     await gesture.up();
-    for (var i = 0; i < 60; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.settleMotion();
   });
 
   testWidgets('without a builder the row draws the default body, and a row '

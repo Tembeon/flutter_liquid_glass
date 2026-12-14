@@ -55,9 +55,7 @@ Future<int> _end(
       ),
     ),
   );
-  for (var i = 0; i < 10; i++) {
-    await tester.pump(glassPumpStep);
-  }
+  await tester.pumpMotionFrames(10);
   final render = tester.renderObject<RenderRepaintBoundary>(find.byKey(_key));
   final image = (await tester.runAsync(
     () => render.toImage(pixelRatio: _dpr),

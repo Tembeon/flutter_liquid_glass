@@ -50,9 +50,7 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byType(GlassSearchField)) - const Offset(140, 0),
     );
-    for (var i = 0; i < 12; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(12);
     expect(_frameOf(tester).scaleX, greaterThan(1));
     expect(_frameOf(tester).scaleX, _frameOf(tester).scaleY);
     await gesture.up();

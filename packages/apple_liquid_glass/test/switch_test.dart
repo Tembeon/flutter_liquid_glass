@@ -350,9 +350,7 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byType(GlassSwitch)),
     );
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(6);
     expect(findShown(LiquidGlassLayer), findsOneWidget);
     await gesture.up();
     await tester.settleMotion();
@@ -383,9 +381,7 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byType(GlassSwitch)),
     );
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(6);
     final flat = find.byElementPredicate(
       (element) =>
           element is RenderObjectElement &&
@@ -408,16 +404,12 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byType(GlassSwitch)),
     );
-    for (var i = 0; i < 4; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(4);
     var layerBuilds = 0;
     debugOnRebuildDirtyWidget = (element, builtOnce) {
       if (element.widget is LiquidGlassLayer) layerBuilds++;
     };
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(30);
     debugOnRebuildDirtyWidget = null;
     expect(layerBuilds, 0);
     await gesture.up();
@@ -603,9 +595,7 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byType(RawGlassSwitch)),
     );
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(10);
     expect(probe.thumb!.value.lift, 0);
     await gesture.up();
     await tester.settleMotion();

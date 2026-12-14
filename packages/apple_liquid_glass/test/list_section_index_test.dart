@@ -370,9 +370,7 @@ void main() {
           ),
         ),
       );
-      for (var i = 0; i < 60; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.settleMotion();
       expect(seen.right, 0);
     });
 
@@ -456,9 +454,7 @@ void main() {
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       addTearDown(mouse.removePointer);
       await mouse.addPointer(location: _strip(tester).center);
-      for (var i = 0; i < 30; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.settleMotion();
       fills = 0;
       expect(
         find.byType(InputRegion).last,

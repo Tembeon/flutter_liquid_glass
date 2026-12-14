@@ -3,7 +3,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 Widget _app(
   Widget child, {
   GlassRenderer renderer = const FlatGlassRenderer(),
@@ -77,9 +76,7 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.text('Go')),
       );
-      for (var i = 0; i < 6; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.pumpMotionFrames(6);
       await gesture.up();
       await tester.pump(glassPumpStep);
       expect(presses, before + 1);
@@ -102,9 +99,7 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.byType(GlassButton)),
       );
-      for (var i = 0; i < 12; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.pumpMotionFrames(12);
       final frame = body();
       await gesture.up();
       await tester.pumpAndSettle();

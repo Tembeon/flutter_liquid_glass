@@ -118,9 +118,7 @@ void main() {
     expect(_opacity(tester, x), lessThan(0.05));
     expect(probe.lens.rect!.center.dx, closeTo(250, 0.5));
 
-    for (var i = 0; i < 8; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(8);
     const eased = 0.5207;
     expect(_drawn(tester, b).center.dx - left, closeTo(150 + 37.5 * eased, 1));
     expect(_opacity(tester, x), closeTo(eased, 0.02));
@@ -128,9 +126,7 @@ void main() {
     expect(probe.lens.scaleX, closeTo(1, 0.01), reason: 'rigid, as a CA frame');
     expect(probe.lens.scaleY, closeTo(1, 0.01));
 
-    for (var i = 0; i < 8; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(8);
     expect(_drawn(tester, b).center.dx - left, closeTo(187.5, 0.5));
     expect(_opacity(tester, x), 1);
     expect(_drawn(tester, a).center.dx - left, closeTo(37.5, 0.5));
@@ -151,9 +147,7 @@ void main() {
     withSpring(_spring, () => segments.change(['a', 'b']));
     await tester.pump(glassPumpStep);
     expect(_drawn(tester, c).center.dx - left, closeTo(250, 0.5));
-    for (var i = 0; i < 8; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(8);
     const eased = 0.5207;
     expect(_drawn(tester, c).center.dx - left, closeTo(250 + 50 * eased, 1));
     expect(_opacity(tester, c), closeTo(1 - eased, 0.02));
@@ -176,9 +170,7 @@ void main() {
 
     withSpring(_spring, () => segments.change(['b', 'c']));
     await tester.pump(glassPumpStep);
-    for (var i = 0; i < 15; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(15);
     expect(_drawn(tester, a).center.dx - left, closeTo(5, 0.5));
     await tester.settleMotion();
     expect(find.text('a'), findsNothing);
@@ -207,9 +199,7 @@ void main() {
 
     withSpring(_spring, () => segments.change(['x', 'b', 'c']));
     await tester.pump(glassPumpStep);
-    for (var i = 0; i < 15; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(15);
     expect(_drawn(tester, a).center.dx - left, closeTo(295, 0.5));
   });
 

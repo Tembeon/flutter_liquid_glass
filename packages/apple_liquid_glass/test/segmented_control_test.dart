@@ -620,9 +620,7 @@ void main() {
     }
 
     final gesture = await tester.startGesture(_at(tester, 'Three'));
-    for (var i = 0; i < 40; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(40);
     final row = tester.layers.whereType<OpacityLayer>().map(
       (layer) => layer.alpha! / 255,
     );
@@ -653,27 +651,19 @@ void main() {
         .bottom;
     final start = _at(tester, 'Three');
     final gesture = await tester.startGesture(start);
-    for (var i = 0; i < 40; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(40);
     await gesture.moveTo(Offset(start.dx, bottom + 60));
-    for (var i = 0; i < 20; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(20);
     expect(dimmed(), contains(closeTo(0.2, 0.01)));
 
     await gesture.moveTo(Offset(start.dx, bottom + 75));
     await tester.pump(glassPumpStep);
     await gesture.moveTo(Offset(start.dx, bottom + 80));
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(30);
     expect(dimmed(), isEmpty, reason: 'back over 0.47 s');
 
     await gesture.moveTo(Offset(start.dx, bottom + 40));
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(30);
     expect(
       dimmed(),
       contains(closeTo(0.2, 0.01)),

@@ -142,9 +142,7 @@ void main() {
       await tester.pump(glassPumpStep);
       expect(presses, 1);
       expect(probe.builds, pressed + 1);
-      for (var i = 0; i < 90; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.settleMotion();
       expect(probe.body!.value, const GlassFrame());
       expect(probe.builds, pressed + 1);
       expect(surfaces, probe.builds);
@@ -156,9 +154,7 @@ void main() {
       final again = await tester.startGesture(
         tester.getCenter(find.byType(RawGlassButton)),
       );
-      for (var i = 0; i < 12; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.pumpMotionFrames(12);
       await again.up();
       await tester.pumpAndSettle();
       expect(presses, 2);
@@ -183,9 +179,7 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byType(RawGlassButton)),
     );
-    for (var i = 0; i < 8; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(8);
     final builds = probe.builds;
     final before = probe.body!.value.scaleX;
     expect(before, greaterThan(1));
@@ -381,18 +375,14 @@ void main() {
     );
     final center = tester.getCenter(find.byType(RawGlassButton));
     final tap = await tester.startGesture(center);
-    for (var i = 0; i < 5; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(5);
     expect(probe.body!.value.scaleX, greaterThan(1.01));
     await tap.up();
     await tester.pumpAndSettle();
     expect(presses, 1);
 
     final swipe = await tester.startGesture(center);
-    for (var i = 0; i < 5; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(5);
     expect(probe.body!.value.scaleX, greaterThan(1.01));
     for (var i = 1; i <= 6; i++) {
       await swipe.moveTo(center - Offset(0, 12.0 * i));
@@ -566,9 +556,7 @@ void main() {
       final gesture = await tester.startGesture(
         tester.getCenter(find.byType(RawGlassButton)),
       );
-      for (var i = 0; i < 12; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.pumpMotionFrames(12);
       expect(probe.body!.value.scaleX, 1);
       expect(probe.body!.value.glow, isNotNull);
       await gesture.up();

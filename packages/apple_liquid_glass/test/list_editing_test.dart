@@ -299,9 +299,7 @@ void main() {
     expect(text(), 20);
     await tester.pumpWidget(list(editing: true));
     final start = tester.binding.clock.now();
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(6);
     final t = tester.binding.clock.now().difference(start).inMicroseconds / 1e6;
     const omega = 2 * math.pi / 0.3;
     final p = 1 - (1 + omega * t) * math.exp(-omega * t);
@@ -312,9 +310,7 @@ void main() {
     expect(text(), moreOrLessEquals(60));
     expect(_markBox(tester, 0).left - row.left, moreOrLessEquals(19.17));
     await tester.pumpWidget(list(editing: false));
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(6);
     expect(text(), greaterThan(21));
     expect(text(), lessThan(59));
     expect(_marks, findsOneWidget);

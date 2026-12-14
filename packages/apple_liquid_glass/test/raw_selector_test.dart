@@ -513,9 +513,7 @@ void main() {
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(const ValueKey('item 2')).first),
     );
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(10);
     expect(_boundaries(tester), 0);
     await gesture.up();
     await tester.settleMotion();

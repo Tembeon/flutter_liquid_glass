@@ -209,9 +209,7 @@ void main() {
       _app(contrast(const GlassTextField(), brightness: Brightness.dark)),
     );
     // The scope animates the theme's change of brightness.
-    for (var i = 0; i < 40; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.settleMotion();
     expect(editable().cursorColor.toARGB32(), 0xFF5CB8FF);
     expect(editable().selectionColor!.toARGB32(), 0x595CB8FF);
   });
@@ -248,9 +246,7 @@ void main() {
           ),
         ),
       );
-      for (var i = 0; i < 40; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.settleMotion();
       final editable = tester.widget<EditableText>(find.byType(EditableText));
       final handles = editable.selectionControls! as LollipopControls;
       return (
@@ -328,9 +324,7 @@ void main() {
     await tester.pumpWidget(app(Brightness.light, tint: p3));
     expect(cursor(), p3);
     await tester.pumpWidget(app(Brightness.light));
-    for (var i = 0; i < 40; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.settleMotion();
     expect(cursor().toARGB32(), 0xFF426BF2);
     await tester.pumpWidget(app(Brightness.dark));
     for (var i = 0; i < 40; i++) {
@@ -463,9 +457,7 @@ void main() {
           ),
         ),
       );
-      for (var i = 0; i < 40; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.settleMotion();
       final rect = tester.getRect(
         find.byWidgetPredicate(
           (widget) =>
@@ -1040,17 +1032,13 @@ void main() {
       reached = focusedLabel(tester);
     }
     expect(reached, 'Clear text');
-    for (var i = 0; i < 30; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.settleMotion();
     expect(highlight().highlight.focused, isTrue);
     expect(highlight().highlight.look.focusColor, isSameColorAs(ring));
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     addTearDown(mouse.removePointer);
     await mouse.addPointer(location: tester.getCenter(paint));
-    for (var i = 0; i < 60; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.settleMotion();
     expect(highlight().highlight.hovered, closeTo(1, 1e-3));
     expect(highlight().highlight.look.hoverColor, isSameColorAs(hover));
   });

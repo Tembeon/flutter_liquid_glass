@@ -175,9 +175,7 @@ void main() {
     await tester.pump(glassPumpStep);
     expect(value, moreOrLessEquals(60));
     await finger.up();
-    for (var i = 0; i < 60; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(60);
     expect(value, lessThanOrEqualTo(60));
   });
 
@@ -607,9 +605,7 @@ void main() {
     );
     expect(findShown(LiquidGlassLayer), findsNothing);
     final gesture = await tester.startGesture(_thumbStart(tester));
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(6);
     expect(findShown(LiquidGlassLayer), findsOneWidget);
     await gesture.up();
     await tester.settleMotion();
@@ -965,9 +961,7 @@ void main() {
       ),
     );
     final gesture = await tester.startGesture(_thumbStart(tester));
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(10);
     expect(probe.thumb!.value.lift, 0);
     await gesture.up();
     await tester.settleMotion();

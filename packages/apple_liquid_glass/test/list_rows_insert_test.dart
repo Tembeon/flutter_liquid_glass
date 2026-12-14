@@ -105,9 +105,7 @@ void main() {
     withSpring(_spring, () => list.change(['a', 'x', 'b', 'c']));
     await tester.pump(glassPumpStep);
     expect(_top(tester, 'b'), closeTo(b, 1));
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(6);
     expect(_top(tester, 'b'), greaterThan(b + 1));
     expect(_top(tester, 'b'), lessThan(b + pitch - 1));
     await tester.settleMotion();
@@ -123,9 +121,7 @@ void main() {
     withSpring(_spring, () => list.change(['a', 'x', 'b', 'c']));
     await tester.pump(glassPumpStep);
     final start = tester.binding.clock.now();
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(6);
     final t = tester.binding.clock.now().difference(start).inMicroseconds / 1e6;
     const omega = 2 * math.pi / 0.3;
     final expected = b + pitch * (1 - (1 + omega * t) * math.exp(-omega * t));
@@ -182,9 +178,7 @@ void main() {
     final list = tester.state<_NotesState>(find.byType(_Notes));
     final b = _top(tester, 'b');
     withSpring(_spring, () => list.change(['a', 'c']));
-    for (var i = 0; i < 4; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(4);
     expect(_top(tester, 'b'), closeTo(b, 0.5));
     RenderObject? box = tester.renderObject(find.byKey(const ValueKey('b')));
     int? alpha;
@@ -210,9 +204,7 @@ void main() {
     await tester.pump(glassPumpStep);
     expect(find.text('b'), findsOneWidget);
     expect(_top(tester, 'c'), closeTo(c, 1));
-    for (var i = 0; i < 4; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(4);
     expect(_top(tester, 'b'), closeTo(b, 0.5));
     expect(_top(tester, 'c'), lessThan(c - 1));
     await tester.settleMotion();
@@ -375,9 +367,7 @@ void main() {
     await tester.pumpWidget(const _Notes(notes: ['a', 'b', 'c']));
     final list = tester.state<_NotesState>(find.byType(_Notes));
     withSpring(_spring, () => list.change(['a', 'b']));
-    for (var i = 0; i < 4; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(4);
     expect(alphaOf(tester, 'c'), lessThan(255));
     await tester.settleMotion();
     expect(find.text('c'), findsNothing);

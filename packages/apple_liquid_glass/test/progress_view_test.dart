@@ -201,14 +201,10 @@ void main() {
     expect(_bar, fill());
     final first = width!;
     expect(first, moreOrLessEquals(150, epsilon: 15));
-    for (var i = 0; i < 31; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(31);
     expect(_bar, fill());
     expect(first - width!, moreOrLessEquals(300 * 0.496 / 2, epsilon: 2));
-    for (var i = 0; i < 40; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(40);
     expect(
       _bar,
       paints

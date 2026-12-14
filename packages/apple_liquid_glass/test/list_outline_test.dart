@@ -126,9 +126,7 @@ void main() {
     final mask = _mask(tester, 'Fern');
     expect(_drawn(tester, 'Tools').top, moreOrLessEquals(tools));
     final start = tester.binding.clock.now();
-    for (var i = 0; i < 6; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(6);
     final t = tester.binding.clock.now().difference(start).inMicroseconds / 1e6;
     final early = _drawn(tester, 'Tools').top;
     await tester.settleMotion();

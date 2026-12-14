@@ -324,9 +324,7 @@ void main() {
       final press = await tester.startGesture(
         tester.getCenter(find.text('Oct 3, 2026')),
       );
-      for (var i = 0; i < 15; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.pumpMotionFrames(15);
       expect(alpha(), lessThan(0.9));
       expect(fades(), 0);
       await press.cancel();
@@ -359,9 +357,7 @@ void main() {
       final press = await tester.startGesture(
         tester.getCenter(find.text('Oct 3, 2026')),
       );
-      for (var i = 0; i < 15; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.pumpMotionFrames(15);
       expect(alpha(), lessThan(0.9));
       await press.cancel();
       await settlePicker(tester);
@@ -407,9 +403,7 @@ void main() {
       await pump(tester, onChanged: (_) {});
       await tester.tap(find.text('Oct 3, 2026'));
       await tester.pump();
-      for (var i = 0; i < 12; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.pumpMotionFrames(12);
       final (drawn, opacity) = _platter(tester);
       expect(opacity, greaterThan(0.2));
       expect(drawn.width, lessThan(300));
@@ -422,9 +416,7 @@ void main() {
       await pump(tester, onChanged: (_) {});
       await tester.tap(find.text('Oct 3, 2026'));
       await tester.pump();
-      for (var i = 0; i < 12; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.pumpMotionFrames(12);
       final before = _platter(tester).$1;
       final layouts = await _layoutsOf(
         () => tester.pump(glassPumpStep),
