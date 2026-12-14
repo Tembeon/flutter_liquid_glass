@@ -114,6 +114,9 @@ class MenuStage(final WidgetTester tester) {
   /// The longest frame [runTo] steps.
   double step = 1 / 120;
 
+  /// Runs after each frame [runTo] draws, to read what the frame shows.
+  VoidCallback? onFrame;
+
   /// A row titled [title] whose action [chosen] records.
   GlassMenuItem item(String title, {Widget? icon, bool destructive = false}) =>
       GlassMenuItem(
@@ -160,6 +163,7 @@ class MenuStage(final WidgetTester tester) {
     final dt = t - clock.now;
     clock.advanceTo(t);
     await tester.pump(Duration(microseconds: (dt * 1e6).round()));
+    onFrame?.call();
   }
 
   /// Puts a finger down at [at] at [t].
@@ -187,14 +191,12 @@ class MenuStage(final WidgetTester tester) {
   }
 
   /// Replays the touches of [recording] from [from] (in its seconds) on,
-  /// shifted by [shift], the first at [start] on the clock; [frame] runs
-  /// after each.
+  /// shifted by [shift], the first at [start] on the clock.
   Future<void> replay(
     List<TraceRow> recording, {
     required double start,
     double from = double.negativeInfinity,
     Offset shift = Offset.zero,
-    void Function()? frame,
   }) async {
     final touches = [
       for (final row in recording)
@@ -215,7 +217,6 @@ class MenuStage(final WidgetTester tester) {
           await move(finger!, t, at);
           await finger.up();
       }
-      frame?.call();
     }
   }
 
