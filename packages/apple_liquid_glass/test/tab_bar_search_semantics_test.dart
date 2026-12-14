@@ -147,4 +147,30 @@ void main() {
     expect(find.text('Drafts page'), findsOneWidget);
     _expectTabsAtTitles(tester);
   });
+
+  testWidgets('while the bar fades over the typing field, no tab reads or '
+      'takes a finger', (tester) async {
+    await _pumpBar(tester, search);
+    final selector = tester.renderObject<RenderBox>(_selector);
+    bool hitsBar(Offset at) =>
+        tester.hitTestOnBinding(at).path.any((e) => e.target == selector);
+
+    Future<int> stepUntilRest() async {
+      var fading = 0;
+      for (var frame = 0; frame < 120; frame++) {
+        await tester.pump(glassPumpStep);
+        if (!search.isOpen || _collapse(tester).takesFinger) continue;
+        fading++;
+        expect(_tabNodes(), isEmpty, reason: 'frame $frame');
+        expect(hitsBar(_circle(tester).center), isFalse, reason: '$frame');
+      }
+      return fading;
+    }
+
+    search.openView();
+    expect(await stepUntilRest(), greaterThan(0));
+    await tester.tap(find.bySemanticsLabel('Close'));
+    expect(await stepUntilRest(), greaterThan(0));
+    expect(_tabNodes(), hasLength(1), reason: 'the circle takes taps again');
+  });
 }

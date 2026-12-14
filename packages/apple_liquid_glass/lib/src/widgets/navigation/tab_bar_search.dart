@@ -167,6 +167,11 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
   late final _tabFade = _motion.select(
     (m) => (1 - m.focus.progress).clamp(0.0, 1.0),
   );
+  // The bar fades over the field while the search types: drawn, but no
+  // finger or screen reader reaches its tabs until the circle takes taps.
+  late final _barTakesInput = _motion.select(
+    (m) => !m.isOpen || m.tabTakesTaps,
+  );
   late final _placeholder = _motion.select((m) => m.placeholder);
   late final _closeScale = _motion.select(
     (m) => SearchMotion.appearScaleFor(m.focus.progress),
@@ -318,7 +323,14 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
                         id: _SearchSlot.bar,
                         child: MotionTransition(
                           opacity: _tabFade,
-                          child: widget.bar(_collapse, host: TabBarHost.circle),
+                          child: MotionVisibility(
+                            visible: _barTakesInput,
+                            maintainPaint: true,
+                            child: widget.bar(
+                              _collapse,
+                              host: TabBarHost.circle,
+                            ),
+                          ),
                         ),
                       ),
                     ],
