@@ -1,8 +1,9 @@
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/poses.dart';
+import 'support/windows.dart';
 
 const _right84 = GlassBarColumn(
   side: GlassBarColumnSide.right,
@@ -45,14 +46,20 @@ void main() {
   const compact = GlassSizeClass.compact;
   const regular = GlassSizeClass.regular;
 
-  final rows = <(Pose, GlassEnvironment)>[
-    (Poses.iPhone, _expected(phone, compact, regular)),
-    (Poses.iPhoneLandscape, _expected(phone, compact, compact)),
-    (Poses.iPhoneProMaxLandscape, _expected(phone, regular, compact)),
-    (Poses.duoCover, _expected(phone, compact, regular, barColumn: _right84)),
-    (Poses.duoCoverClassic, _expected(phone, compact, regular)),
+  final rows = <(GlassTestWindow, GlassEnvironment)>[
+    (GlassTestWindows.iPhone, _expected(phone, compact, regular)),
+    (GlassTestWindows.iPhoneLandscape, _expected(phone, compact, compact)),
     (
-      Poses.duoCoverLandscapeCameraLeft,
+      GlassTestWindows.iPhoneProMaxLandscape,
+      _expected(phone, regular, compact),
+    ),
+    (
+      GlassTestWindows.duoCover,
+      _expected(phone, compact, regular, barColumn: _right84),
+    ),
+    (GlassTestWindows.duoCoverClassic, _expected(phone, compact, regular)),
+    (
+      GlassTestWindows.duoCoverLandscapeCameraLeft,
       _expected(
         phone,
         compact,
@@ -63,14 +70,23 @@ void main() {
         ),
       ),
     ),
-    (Poses.duoInner, _expected(phone, regular, regular, barColumn: _right84)),
-    (Poses.duoInnerClassic, _expected(phone, regular, regular)),
-    (Poses.duoInnerPortrait, _expected(phone, compact, regular)),
-    (Poses.duoInnerSplitViewLeft, _expected(phone, compact, regular)),
-    (Poses.iPadWindowSmallest, _expected(tablet, compact, regular)),
-    (Poses.iPadWindowCompactWidest, _expected(tablet, compact, regular)),
-    (Poses.iPadWindowShortRegular, _expected(tablet, regular, regular)),
-    (Poses.iPadFull, _expected(tablet, regular, regular)),
+    (
+      GlassTestWindows.duoInner,
+      _expected(phone, regular, regular, barColumn: _right84),
+    ),
+    (GlassTestWindows.duoInnerClassic, _expected(phone, regular, regular)),
+    (GlassTestWindows.duoInnerPortrait, _expected(phone, compact, regular)),
+    (duoInnerSplitViewLeft, _expected(phone, compact, regular)),
+    (GlassTestWindows.iPadWindowSmallest, _expected(tablet, compact, regular)),
+    (
+      GlassTestWindows.iPadWindowCompactWidest,
+      _expected(tablet, compact, regular),
+    ),
+    (
+      GlassTestWindows.iPadWindowShortRegular,
+      _expected(tablet, regular, regular),
+    ),
+    (GlassTestWindows.iPadFull, _expected(tablet, regular, regular)),
   ];
 
   for (final (pose, expected) in rows) {
@@ -93,7 +109,7 @@ void main() {
         (const Size(667, 900), compact),
         (const Size(668, 400), regular),
       ]) {
-        Pose('$size', size, EdgeInsets.zero).apply(tester);
+        GlassTestWindow('$size', size: size).apply(tester);
         expect(
           await _read(tester),
           _expected(desktop, horizontal, regular),
@@ -108,7 +124,7 @@ void main() {
     'padding on one side alone is never a column off iOS, where a camera '
     'cutout gives the same padding',
     (tester) async {
-      Poses.duoInner.apply(tester);
+      GlassTestWindows.duoInner.apply(tester);
       expect((await _read(tester)).barColumn, GlassBarColumn.none);
     },
     variant: TargetPlatformVariant.only(TargetPlatform.android),
@@ -118,18 +134,18 @@ void main() {
       'window; a display that reports no size leaves it to the window', (
     tester,
   ) async {
-    const Pose(
+    const GlassTestWindow(
       'a phone-sized window on a tablet',
-      Size(402, 600),
-      EdgeInsets.only(top: 24),
+      size: Size(402, 600),
+      padding: EdgeInsets.only(top: 24),
       display: Size(834, 1194),
     ).apply(tester);
     expect((await _read(tester)).formFactor, tablet);
 
-    const Pose(
+    const GlassTestWindow(
       'an unreported display',
-      Size(1194, 834),
-      EdgeInsets.only(top: 24),
+      size: Size(1194, 834),
+      padding: EdgeInsets.only(top: 24),
       display: Size.zero,
     ).apply(tester);
     expect((await _read(tester)).formFactor, tablet);
@@ -139,7 +155,7 @@ void main() {
     'an override replaces what it names and keeps the rest; none takes a '
     'derived value away; an inner override keeps the outer one',
     (tester) async {
-      Poses.duoInner.apply(tester);
+      GlassTestWindows.duoInner.apply(tester);
       const controls = GlassWindowControls(
         left: 62,
         lineCenter: 46,
@@ -171,7 +187,7 @@ void main() {
 
   testWidgets("the window's corners are the display's where Flutter reports "
       'them, unknown elsewhere, and what an override gives', (tester) async {
-    Poses.iPadFull.apply(tester);
+    GlassTestWindows.iPadFull.apply(tester);
     expect((await _read(tester)).windowCornerRadius, isNull);
     expect(
       (await _read(
@@ -202,7 +218,7 @@ void main() {
     'the left of the Split View takes the column the system wants with no '
     'room from an override, as a platform plugin reports it',
     (tester) async {
-      Poses.duoInnerSplitViewLeft.apply(tester);
+      duoInnerSplitViewLeft.apply(tester);
       const wanted = GlassBarColumn(
         side: GlassBarColumnSide.left,
         reservedWidth: 0,
@@ -221,7 +237,7 @@ void main() {
 
   testWidgets('a reader rebuilds when the window or an override changes, and '
       'only then', (tester) async {
-    Poses.iPadFull.apply(tester);
+    GlassTestWindows.iPadFull.apply(tester);
     var builds = 0;
     final probe = Builder(
       builder: (context) {
@@ -252,7 +268,7 @@ void main() {
     expect(builds, 1);
     await pump(GlassWindowControls.none);
     expect(builds, 2);
-    Poses.iPadWindowShortRegular.apply(tester);
+    GlassTestWindows.iPadWindowShortRegular.apply(tester);
     await tester.pump();
     expect(builds, 3);
   });

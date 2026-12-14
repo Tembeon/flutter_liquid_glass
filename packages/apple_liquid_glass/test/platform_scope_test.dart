@@ -9,8 +9,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/poses.dart';
-
 // What UIKit reported on the iPhone Duo simulator, iOS 27.2: the inner
 // display, its crease's band and the status cluster of the side column.
 const _inner = Size(951, 669);
@@ -274,7 +272,7 @@ void main() {
     testWidgets('gives the first frame what the platform reports', (
       tester,
     ) async {
-      Poses.iPhoneLandscape.apply(tester);
+      GlassTestWindows.iPhoneLandscape.apply(tester);
       final reader = _FakeReader(_innerReport());
       final probe = _Probe();
       await _pump(tester, probe.widget(), reader: reader);
@@ -1013,7 +1011,7 @@ void main() {
     testWidgets(
       'a MediaQuery below the scope that changes the size changes no class',
       (tester) async {
-        const Pose('a window', Size(1200, 800), EdgeInsets.zero).apply(tester);
+        const GlassTestWindow('a window', size: Size(1200, 800)).apply(tester);
         final probe = _Probe();
         Future<void> pump({required bool rewritten}) => tester.pumpWidget(
           MediaQuery.fromView(
@@ -1050,7 +1048,7 @@ void main() {
 
     testWidgets('a reader under the scope builds once over a resize within '
         'one class, and again when the class flips', (tester) async {
-      const Pose('a window', Size(1000, 800), EdgeInsets.zero).apply(tester);
+      const GlassTestWindow('a window', size: Size(1000, 800)).apply(tester);
       var builds = 0;
       late GlassEnvironment seen;
       await tester.pumpWidget(
@@ -1084,7 +1082,7 @@ void main() {
       "an override of the form factor alone keeps the window's classes, "
       'under a scope and with none',
       (tester) async {
-        const Pose('a window', Size(800, 450), EdgeInsets.zero).apply(tester);
+        const GlassTestWindow('a window', size: Size(800, 450)).apply(tester);
         for (final scoped in [true, false]) {
           final probe = _Probe();
           final posed = GlassEnvironmentOverride(
@@ -1110,7 +1108,7 @@ void main() {
     testWidgets('a reader of the environment alone flips from compact to '
         'regular as the view goes from 700 to 1200 wide, below the scope '
         'and with the scope above any MediaQuery', (tester) async {
-      const Pose('a phone', Size(700, 400), EdgeInsets.zero).apply(tester);
+      const GlassTestWindow('a phone', size: Size(700, 400)).apply(tester);
       for (final below in [true, false]) {
         late GlassEnvironment seen;
         final reader = Builder(

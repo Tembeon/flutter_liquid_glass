@@ -8,8 +8,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/poses.dart';
-
 // The tab sidebar passport: an 11 inch iPad Pro on iOS 27.2, its window's
 // safe area 32 at the top and 20 at the bottom.
 const _portrait = Size(1032, 1376);
@@ -76,7 +74,7 @@ Future<void> _pump(
   bool list = false,
   NotificationListenerCallback<ScrollNotification>? onScroll,
   int more = 0,
-  Pose? pose,
+  GlassTestWindow? pose,
   GlassTabLayoutPolicy layout = const GlassTabLayoutPolicy.automatic(),
   Widget? sidebarTopBackground,
   WidgetBuilder? one,
@@ -569,12 +567,12 @@ void main() {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
     for (final pose in [
-      Poses.iPhoneLandscape,
-      Poses.duoInnerClassic,
-      Poses.iPadWindowShortRegular,
-      Poses.iPadWindowCompactWidest,
+      GlassTestWindows.iPhoneLandscape,
+      GlassTestWindows.duoInnerClassic,
+      GlassTestWindows.iPadWindowShortRegular,
+      GlassTestWindows.iPadWindowCompactWidest,
     ]) {
-      await _pump(tester, controller, pose.window, pose: pose);
+      await _pump(tester, controller, pose.size, pose: pose);
       expect(find.byType(GlassFloatingTabBar), findsOneWidget, reason: '$pose');
       expect(_sidebar, findsNothing, reason: '$pose');
     }

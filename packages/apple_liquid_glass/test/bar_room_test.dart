@@ -4,9 +4,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/poses.dart';
-
-
 // The Duo's status cluster as UIKit reports it: in its column, and in the
 // top row without the column (duo report, glass-lab spec/fold.md).
 const _coverColumnCluster = Rect.fromLTWH(382, 0, 84, 174);
@@ -19,7 +16,7 @@ const _rightColumn = GlassBarColumn(
 );
 
 // An iPad window's buttons: 41 x 22 at x 21, on the first row's line.
-GlassWindowControls _iPadButtons(Pose pose) => GlassWindowControls(
+GlassWindowControls _iPadButtons(GlassTestWindow pose) => GlassWindowControls(
   left: 62,
   lineCenter: pose.padding.top + GlassWindowControls.rowCenter,
 );
@@ -28,7 +25,7 @@ typedef _Room = ({double top, BarSides row, BarSides toolbar});
 
 Future<_Room> _roomOf(
   WidgetTester tester,
-  Pose pose, {
+  GlassTestWindow pose, {
   GlassBarColumn? column,
   List<Rect>? occlusions,
   GlassWindowControls? controls,
@@ -128,7 +125,7 @@ Future<void> _settle(WidgetTester tester) async {
 // capsule of one icon item, measured where the row starts at the side
 // inset.
 Future<double> _iconOffset(WidgetTester tester) async {
-  Poses.iPhone.apply(tester);
+  GlassTestWindows.iPhone.apply(tester);
   await tester.pumpWidget(_app(_page()));
   await _settle(tester);
   return tester.getCenter(find.byKey(const Key('lead'))).dx -
@@ -213,13 +210,13 @@ void main() {
     testWidgets('a phone in portrait and the bare test window: the row under '
         'the top padding, the side insets, 20 in the window wider than a '
         'phone', (tester) async {
-      final portrait = await _roomOf(tester, Poses.iPhone);
+      final portrait = await _roomOf(tester, GlassTestWindows.iPhone);
       expect(portrait.top, 62);
       expect(portrait.row, (left: 16.0, right: 16.0));
       expect(portrait.toolbar, (left: 28.0, right: 28.0));
       final bare = await _roomOf(
         tester,
-        const Pose('test window', Size(800, 600), EdgeInsets.zero),
+        const GlassTestWindow('test window', size: Size(800, 600)),
       );
       expect(bare.top, 0);
       expect(bare.row, (left: 20.0, right: 20.0));
@@ -227,7 +224,7 @@ void main() {
 
     testWidgets('an iPhone in landscape: the row at 24 and the items 38 in, '
         '24 into the 62 point safe area, toolbar too', (tester) async {
-      final room = await _roomOf(tester, Poses.iPhoneLandscape);
+      final room = await _roomOf(tester, GlassTestWindows.iPhoneLandscape);
       expect(room.top, 24);
       expect(room.row, (left: 38.0, right: 38.0));
       expect(room.toolbar, (left: 38.0, right: 38.0));
@@ -237,7 +234,7 @@ void main() {
         'on either display', (tester) async {
       final cover = await _roomOf(
         tester,
-        Poses.duoCover,
+        GlassTestWindows.duoCover,
         column: _rightColumn,
         occlusions: const [_coverColumnCluster],
       );
@@ -247,14 +244,14 @@ void main() {
       expect(466 - cover.toolbar.right, 378);
       final inner = await _roomOf(
         tester,
-        Poses.duoInner,
+        GlassTestWindows.duoInner,
         column: _rightColumn,
         occlusions: const [_innerColumnCluster],
       );
       expect(951 - inner.row.right, 863);
       final unreported = await _roomOf(
         tester,
-        Poses.duoCover,
+        GlassTestWindows.duoCover,
         column: _rightColumn,
       );
       expect(unreported.top, 24);
@@ -266,7 +263,7 @@ void main() {
         'it', (tester) async {
       final cover = await _roomOf(
         tester,
-        Poses.duoCoverClassic,
+        GlassTestWindows.duoCoverClassic,
         occlusions: const [_coverClassicCluster],
       );
       expect(cover.top, 24);
@@ -274,18 +271,21 @@ void main() {
       expect(cover.toolbar, (left: 28.0, right: 28.0));
       final inner = await _roomOf(
         tester,
-        Poses.duoInnerClassic,
+        GlassTestWindows.duoInnerClassic,
         occlusions: const [_innerClassicCluster],
       );
       expect(inner.top, 24);
       expect(951 - inner.row.right, 803);
-      final unreported = await _roomOf(tester, Poses.duoCoverClassic);
+      final unreported = await _roomOf(
+        tester,
+        GlassTestWindows.duoCoverClassic,
+      );
       expect(unreported.top, 82);
     });
 
     testWidgets("an iPad window's buttons push the first row's leading items "
         "16 past them, and no row below their line", (tester) async {
-      const pose = Poses.iPadWindowCompactWidest;
+      const pose = GlassTestWindows.iPadWindowCompactWidest;
       final room = await _roomOf(tester, pose, controls: _iPadButtons(pose));
       expect(room.top, 24);
       expect(room.row, (left: 78.0, right: 16.0));
@@ -309,7 +309,11 @@ void main() {
 
     testWidgets('a sidebar over the box moves the leading side, whichever '
         'it is, its items 10 past it on an iPad', (tester) async {
-      final ltr = await _roomOf(tester, Poses.iPadFull, covered: 280);
+      final ltr = await _roomOf(
+        tester,
+        GlassTestWindows.iPadFull,
+        covered: 280,
+      );
       expect(
         ltr.row,
         (left: 290.0, right: 10.0),
@@ -319,7 +323,7 @@ void main() {
       );
       final rtl = await _roomOf(
         tester,
-        Poses.iPadFull,
+        GlassTestWindows.iPadFull,
         covered: 280,
         direction: TextDirection.rtl,
       );
@@ -332,7 +336,7 @@ void main() {
       final routes = glassRoutes ? 'shared bars' : 'bars of their own';
       testWidgets("$routes: an iPad's bar keeps an iPhone's 54 point row and "
           '44 point capsules, 10 in from the window sides', (tester) async {
-        Poses.iPadPro11.apply(tester);
+        GlassTestWindows.iPadPro11.apply(tester);
         double? contentTop;
         await tester.pumpWidget(
           _app(
@@ -361,8 +365,8 @@ void main() {
       });
 
       for (final (pose, cluster) in [
-        (Poses.duoCover, _coverColumnCluster),
-        (Poses.duoInner, _innerColumnCluster),
+        (GlassTestWindows.duoCover, _coverColumnCluster),
+        (GlassTestWindows.duoInner, _innerColumnCluster),
       ]) {
         testWidgets("$routes: iPhone Duo's bar is 58 tall, its capsules 48 "
             'and 20 in from the sides, on the $pose', (tester) async {
@@ -393,7 +397,7 @@ void main() {
           expect(
             trail.dx,
             moreOrLessEquals(
-              pose.window.width - 84 - BarRoom.coverGap - 24,
+              pose.size.width - 84 - BarRoom.coverGap - 24,
             ),
           );
           expect(trail.dy, moreOrLessEquals(24 + 24));
@@ -405,7 +409,7 @@ void main() {
       testWidgets('$routes: an iPhone in landscape puts the row at 24 and '
           'its items 38 in, the title on the center', (tester) async {
         final offset = await _iconOffset(tester);
-        Poses.iPhoneLandscape.apply(tester);
+        GlassTestWindows.iPhoneLandscape.apply(tester);
         await tester.pumpWidget(_app(_page(), glassRoutes: glassRoutes));
         await _settle(tester);
         final lead = tester.getCenter(find.byKey(const Key('lead')));
@@ -420,7 +424,7 @@ void main() {
           'status row, ends before the cluster, and takes its taps, the '
           "Duo's taller bar still", (tester) async {
         final offset = GlassBarMetrics.tallNavigation.capsuleHeight / 2;
-        Poses.duoCoverClassic.apply(tester);
+        GlassTestWindows.duoCoverClassic.apply(tester);
         double? contentTop;
         await tester.pumpWidget(
           _app(
@@ -455,7 +459,7 @@ void main() {
       tester,
     ) async {
       final offset = await _iconOffset(tester);
-      const pose = Poses.iPadWindowCompactWidest;
+      const pose = GlassTestWindows.iPadWindowCompactWidest;
       pose.apply(tester);
       await tester.pumpWidget(
         _app(_page(), glassRoutes: true, controls: _iPadButtons(pose)),
@@ -474,7 +478,7 @@ void main() {
     testWidgets("a sheet's bars stand clear of the window buttons and the "
         "Duo's status cluster, and keep the Duo's taller bar", (tester) async {
       final offset = GlassBarMetrics.tallNavigation.capsuleHeight / 2;
-      Poses.duoCoverClassic.apply(tester);
+      GlassTestWindows.duoCoverClassic.apply(tester);
       late BuildContext context;
       await tester.pumpWidget(
         _app(
@@ -499,7 +503,7 @@ void main() {
 
     testWidgets("a sheet's page on a navigator inside another page keeps "
         'its bar to itself, and the page its own', (tester) async {
-      Poses.iPhone.apply(tester);
+      GlassTestWindows.iPhone.apply(tester);
       late BuildContext inner;
       await tester.pumpWidget(
         _app(
@@ -556,7 +560,7 @@ void main() {
       tester,
     ) async {
       final offset = await _iconOffset(tester);
-      Poses.iPadPro11.apply(tester);
+      GlassTestWindows.iPadPro11.apply(tester);
       late BuildContext context;
       await tester.pumpWidget(
         _app(
@@ -577,7 +581,7 @@ void main() {
 
     testWidgets("the first row's empty parts let a touch through to what "
         'lies under them, as a window drag region', (tester) async {
-      const pose = Poses.iPadWindowCompactWidest;
+      const pose = GlassTestWindows.iPadWindowCompactWidest;
       pose.apply(tester);
       var under = 0;
       await tester.pumpWidget(
@@ -607,7 +611,7 @@ void main() {
       tester,
     ) async {
       final offset = GlassBarMetrics.tallNavigation.capsuleHeight / 2;
-      const pose = Poses.duoInnerClassic;
+      const pose = GlassTestWindows.duoInnerClassic;
       pose.apply(tester);
       await tester.pumpWidget(
         _app(
@@ -656,7 +660,7 @@ void main() {
   group('a tab scaffold', () {
     Future<void> pump(
       WidgetTester tester,
-      Pose pose, {
+      GlassTestWindow pose, {
       GlassTabLayoutPolicy layout = const GlassTabLayoutPolicy.automatic(),
       GlassTabController? controller,
     }) async {
@@ -686,7 +690,7 @@ void main() {
         "a sidebar beside the content, and the page's first row starts past "
         "the window's buttons", (tester) async {
       final offset = await _iconOffset(tester);
-      await pump(tester, Poses.iPadWindowShortRegular);
+      await pump(tester, GlassTestWindows.iPadWindowShortRegular);
       expect(find.byType(GlassFloatingTabBar), findsOneWidget);
       expect(
         tester.getCenter(find.byKey(const Key('One-lead'))).dx,
@@ -699,7 +703,7 @@ void main() {
       final offset = await _iconOffset(tester);
       final controller = GlassTabController()..sidebarRail = true;
       addTearDown(controller.dispose);
-      const pose = Poses.iPadWindowShortRegular;
+      const pose = GlassTestWindows.iPadWindowShortRegular;
       await pump(
         tester,
         pose,

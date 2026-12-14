@@ -8,9 +8,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'support/poses.dart';
-
-
 const _within = Size(1000, 700);
 
 const _window = MediaQueryData(
@@ -267,7 +264,7 @@ void main() {
 
   testWidgets("a pane below the top padding keeps its row where its own "
       'window puts it', (tester) async {
-    Poses.iPadWindowShortRegular.apply(tester);
+    GlassTestWindows.iPadWindowShortRegular.apply(tester);
     await tester.pumpWidget(
       MediaQuery.fromView(
         view: tester.view,
@@ -294,7 +291,7 @@ void main() {
   testWidgets("a pane inside a sheet keeps the sheet's row top", (
     tester,
   ) async {
-    Poses.iPhone.apply(tester);
+    GlassTestWindows.iPhone.apply(tester);
     await tester.pumpWidget(
       WidgetsApp(
         color: const Color(0xFF000000),
@@ -327,7 +324,7 @@ void main() {
   testWidgets(
     'a pane at one side of an iPhone in landscape reads no bar column',
     (tester) async {
-      Poses.iPhoneLandscape.apply(tester);
+      GlassTestWindows.iPhoneLandscape.apply(tester);
       await tester.pumpWidget(
         MediaQuery.fromView(
           view: tester.view,
