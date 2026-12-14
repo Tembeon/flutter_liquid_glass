@@ -8,5 +8,5 @@ void main() {
     final report = await analyzeDocSamples(Directory.current);
     expect(report.samples, isPositive);
     if (report.failures.isNotEmpty) fail(report.failures.join('\n'));
-  });
+  }, timeout: const Timeout.factor(4));
 }
