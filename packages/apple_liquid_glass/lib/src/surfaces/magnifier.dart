@@ -31,17 +31,22 @@ final class const GlassMagnifierDetails({
   this;
 
   /// The filter that magnifies and fades what lies under the body now.
+  ///
+  /// It fades before it magnifies, which comes to the same pixels: Impeller's
+  /// color matrix reads what it is given at the nearest pixel
+  /// (flutter/flutter#196725), which would step every edge the matrix
+  /// enlarged.
   ImageFilter get filter => ImageFilter.compose(
-    outer: ColorFilter.matrix([
+    outer: ImageFilter.matrix(
+      lens.value.storage,
+      filterQuality: FilterQuality.high,
+    ),
+    inner: ColorFilter.matrix([
       ...[1, 0, 0, 0, 0],
       ...[0, 1, 0, 0, 0],
       ...[0, 0, 1, 0, 0],
       ...[0, 0, 0, frame.value.drawnOpacity, 0],
     ]),
-    inner: ImageFilter.matrix(
-      lens.value.storage,
-      filterQuality: FilterQuality.high,
-    ),
   );
 
   /// How far past the body, in logical pixels, [filter] reads what lies

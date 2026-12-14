@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/composer.dart';
 
 const _size = Size(400, 600);
 const _dpr = 2.0;
@@ -154,11 +155,30 @@ Color _steepAt(Offset p) => Color.fromARGB(
   0,
 );
 
+/// Columns one device pixel wide, black and white in turn.
+class _Columns() extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = const Color(0xFFFFFFFF),
+    );
+    final black = Paint()..color = const Color(0xFF000000);
+    for (var x = 0.0; x < size.width; x += 2 / _dpr) {
+      canvas.drawRect(Rect.fromLTWH(x, 0, 1 / _dpr, size.height), black);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Columns oldDelegate) => false;
+}
+
 Widget _app(
   _CapturingView view,
   TextEditingController text,
-  GlassRenderer renderer,
-) => View(
+  GlassRenderer renderer, {
+  CustomPainter? under,
+}) => View(
   view: view,
   child: MediaQuery(
     data: const MediaQueryData(size: _size, devicePixelRatio: _dpr),
@@ -170,7 +190,7 @@ Widget _app(
           GlassScope(renderer: renderer, child: child!),
       home: Stack(
         children: [
-          Positioned.fill(child: CustomPaint(painter: _Steep())),
+          Positioned.fill(child: CustomPaint(painter: under ?? _Steep())),
           Center(
             child: SizedBox(
               width: 240,
@@ -246,13 +266,23 @@ void main() {
         expect(focus.dy, closeTo(_caret(tester).center.dy, 1e-6));
         final data = (await tester.runAsync(view.last!.toByteData))!;
         final pixels = data.buffer.asUint8List();
+        // Read over a few pixels: the gradients are dithered, and the loupe
+        // blends neighbouring pixels as it enlarges them.
         Offset drawnFrom(Offset q) {
           final x = (q.dx * _dpr).round();
           final y = (q.dy * _dpr).round();
-          final i = (y * (_size.width * _dpr).round() + x) * 4;
+          var red = 0;
+          var green = 0;
+          for (var dy = -2; dy <= 2; dy++) {
+            for (var dx = -2; dx <= 2; dx++) {
+              final i = ((y + dy) * (_size.width * _dpr).round() + x + dx) * 4;
+              red += pixels[i];
+              green += pixels[i + 1];
+            }
+          }
           return Offset(
-            pixels[i] / 255 * _size.width,
-            pixels[i + 1] / 255 * _size.height,
+            red / 25 / 255 * _size.width,
+            green / 25 / 255 * _size.height,
           );
         }
 
@@ -271,6 +301,52 @@ void main() {
         }
         final outside = center + const Offset(0, -60);
         expect(drawnFrom(outside).dy, closeTo(outside.dy, 4));
+        await gesture.up();
+        await _frame(tester, const Duration(seconds: 1));
+        await _frame(tester);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+  }
+
+  for (final (renderer, copies) in const [
+    (FlatGlassRenderer(), false),
+    (LiquidGlassRenderer(), false),
+    (LiquidGlassRenderer(), true),
+  ]) {
+    testWidgets(
+      'the loupe enlarges smoothly: columns a device pixel wide show in the '
+      'greys between them, not as columns doubled at every fourth, on the '
+      '${renderer.runtimeType}${copies ? ' reading copies' : ''}',
+      (tester) async {
+        debugLiquidGlassReadsCopies = copies;
+        addTearDown(() => debugLiquidGlassReadsCopies = false);
+        final view = _CapturingView(tester);
+        final text = TextEditingController(text: '                        ');
+        addTearDown(text.dispose);
+        await tester.pumpWidget(
+          _app(view, text, renderer, under: _Columns()),
+          wrapWithView: false,
+        );
+        await _frame(tester);
+        final at = tester.getRect(find.byType(EditableText)).center;
+        await tester.tapAt(at);
+        await _frame(tester, const Duration(seconds: 1));
+        final gesture = await tester.startGesture(at);
+        await _frame(tester, const Duration(milliseconds: 600));
+        await _frame(tester, const Duration(seconds: 1));
+        await _frame(tester);
+        final center = _caret(tester).center - const Offset(0, 75);
+        final data = (await tester.runAsync(view.last!.toByteData))!;
+        final pixels = data.buffer.asUint8List();
+        final width = (_size.width * _dpr).round();
+        final levels = <int>{
+          for (var y = 0; y < 20; y++)
+            for (var x = 0; x < 40; x++)
+              pixels[((center.dy * _dpr).round() - 10 + y) * width * 4 +
+                  ((center.dx * _dpr).round() - 20 + x) * 4],
+        };
+        expect(levels.length, greaterThan(3), reason: '$levels');
         await gesture.up();
         await _frame(tester, const Duration(seconds: 1));
         await _frame(tester);
