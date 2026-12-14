@@ -253,6 +253,54 @@ void main() {
     expect(find.byKey(const ValueKey('b')), findsNothing);
   });
 
+  testWidgets('a leaving child that comes back in a second build of its '
+      'frame, after the first built it leaving, comes back', (tester) async {
+    var ids = ['a', 'b', 'c'];
+    late Element builder;
+    await tester.pumpWidget(
+      _Resolver(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            builder = context as Element;
+            return Directionality(
+              textDirection: TextDirection.ltr,
+              child: MotionLayout(
+                planner: const LayoutPlanner.flip(),
+                layoutBuilder: (context, children) => Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: children,
+                ),
+                children: [for (final id in ids) _row(id)],
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    withSpring(_spring, () {
+      ids = ['a', 'c'];
+      builder.markNeedsBuild();
+    });
+    await tester.pump(_frame);
+    await tester.pump(const Duration(milliseconds: 80));
+    // The frame builds the rows with b leaving, then again with b back.
+    _inResolve = () {
+      ids = ['a', 'b', 'c'];
+      builder.markNeedsBuild();
+    };
+    builder.markNeedsBuild();
+    await tester.pump(_frame);
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const ValueKey('b')), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(_top(tester, 'b'), 20);
+    final item = MotionLayout.maybeItemOf(
+      tester.element(find.byKey(const ValueKey('b'))),
+    )!;
+    expect(item.value.pose.opacity, 1);
+  });
+
   testWidgets('a builder on maybeItemOf rebuilds in the frame after a change', (
     tester,
   ) async {

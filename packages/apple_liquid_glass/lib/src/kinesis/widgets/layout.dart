@@ -225,13 +225,21 @@ class _MotionLayoutState()
         _probe(ids[i], widget.children[i], ghost: false),
     ];
     final leaving = <Widget>[
-      for (final id in ghosts) _probe(id, entries[id]!.last!, ghost: true),
+      for (final id in ghosts)
+        KeyedSubtree(
+          key: ObjectKey(entries[id]),
+          child: _probe(id, entries[id]!.last!, ghost: true),
+        ),
     ];
     return MotionScope(
       motion: motion,
       // The leaving children come first: one that leaves in a second build
       // of the frame (a rebuild in the resolve phase) is taken from the
-      // layout while the layout still holds it, which lets it go.
+      // layout while the layout still holds it, which lets it go. Each
+      // leaving child has an element of its own around it: one that comes
+      // back in a second build of the frame, after the first built it
+      // leaving, is taken from that element, which the frame unmounts
+      // before it checks its keys, so the host keeps no claim on the key.
       child: _Host(
         state: this,
         children: [
