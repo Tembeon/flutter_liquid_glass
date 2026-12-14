@@ -57,9 +57,10 @@ Widget _page(int boundaries, ValueNotifier<double> at) => Directionality(
 
 // The fewest microseconds the view's planner takes a frame over a page of
 // [boundaries], the filter moving each frame, after frames that warm it up,
-// and the fewest a bare walk of the same layers takes: every frame plans the
-// same work, and the fastest is the one no other process on the machine
-// slowed down.
+// and the fewest a bare walk of the same layers takes, one walk after each of
+// those frames: every frame plans the same work, the fastest is the one no
+// other process on the machine slowed down, and a walk taken between the same
+// frames meets the same machine.
 Future<({int plan, int walk})> _planMicroseconds(
   WidgetTester tester,
   int boundaries,
@@ -70,15 +71,18 @@ Future<({int plan, int walk})> _planMicroseconds(
   final census = GlassFrames.debugAllUnder(
     tester.binding.rootPipelineOwner,
   ).single.census;
+  final root = tester.binding.renderViews.single.debugLayer!;
   final plans = <int>[];
+  final walks = <int>[];
   for (var frame = 0; frame < 50; frame++) {
     final before = census.planMicroseconds;
     at.value = (frame % 7) * 0.5;
     await tester.pump();
-    if (frame >= 10) plans.add(census.planMicroseconds - before);
+    if (frame >= 10) {
+      plans.add(census.planMicroseconds - before);
+      walks.add(_walkMicroseconds(root));
+    }
   }
-  final root = tester.binding.renderViews.single.debugLayer!;
-  final walks = [for (var i = 0; i < 40; i++) _walkMicroseconds(root)];
   await tester.pumpWidget(const SizedBox());
   return (plan: plans.reduce(min), walk: walks.reduce(min));
 }
