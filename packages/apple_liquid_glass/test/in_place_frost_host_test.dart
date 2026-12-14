@@ -7,8 +7,6 @@ library;
 // Every read of a frame frosts its copy through one shader: each has to keep
 // the uniforms of its own copy.
 
-import 'dart:ui' as ui;
-
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -106,5 +104,5 @@ void main() {
     );
     expect(leftGreen, greaterThan(leftBlue + 40));
     expect(rightBlue, greaterThan(rightGreen + 40));
-  }, skip: !ui.ImageFilter.isShaderFilterSupported);
+  }, skip: skipWithoutCopies);
 }

@@ -1,7 +1,6 @@
 // Glass inside a flying Matched reads what lies under it where the flight
 // draws it. Run with `flutter test --enable-impeller --enable-flutter-gpu`:
 // without Impeller there is no glass to read.
-import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/matched.dart'
@@ -10,6 +9,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
+
+import 'support/capturing_view.dart';
 
 const _glass = Key('glass');
 const _from = Offset(20, 20);
@@ -133,6 +134,6 @@ void main() {
       final read = last!.reads.single.footprint;
       expect(read.contains(drawn.center), isTrue, reason: '$read, $drawn');
       expect(read.contains(rest.center), isFalse, reason: '$read, $rest');
-    }, skip: !ui.ImageFilter.isShaderFilterSupported);
+    }, skip: skipWithoutCopies);
   }
 }

@@ -4,11 +4,8 @@
 // The band's copy is the renderer's: the test turns copies on under
 // flutter test and asks whether one serves.
 
-import 'dart:ui' as ui;
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
@@ -17,8 +14,8 @@ import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 
 import 'support/capturing_view.dart';
+import 'support/scroll_edge.dart';
 
-const _key = ValueKey('page');
 const _transition = ValueKey('transition');
 
 Widget _page(ScrollController controller, {required bool turned}) => MediaQuery(
@@ -38,7 +35,7 @@ Widget _page(ScrollController controller, {required bool turned}) => MediaQuery(
           width: 300,
           height: 400,
           child: RepaintBoundary(
-            key: _key,
+            key: scrollEdgePage,
             child: GlassPageScaffold(
               backgroundColor: const Color(0xFF000000),
               navigationBar: const PreferredSize(
@@ -101,9 +98,6 @@ Widget _page(ScrollController controller, {required bool turned}) => MediaQuery(
   ),
 );
 
-LiquidGlassBackdropFilterLayer _band(WidgetTester tester) =>
-    tester.layers.whereType<LiquidGlassBackdropFilterLayer>().single;
-
 Future<RgbaPixels> _scrolled(
   WidgetTester tester, {
   bool turned = false,
@@ -116,26 +110,21 @@ Future<RgbaPixels> _scrolled(
   // The transition and its blur's reach lie under the status bar, where
   // the band's mask is whole.
   controller.jumpTo(316);
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
+  await tester.pumpMotionFrames(60);
   final transition = tester.getRect(find.byKey(_transition));
   expect(transition.top, greaterThan(12));
-  expect(transition.bottom + 12, lessThan(_band(tester).dissolve.whole));
-  final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(_key));
-  final image = (await tester.runAsync(
-    () => boundary.toImage(pixelRatio: 3),
-  ))!;
-  final pixels = await readPixels(tester, image, pixelRatio: 3);
-  image.dispose();
-  return pixels;
+  expect(
+    transition.bottom + 12,
+    lessThan(scrollEdgeBand(tester).dissolve.whole),
+  );
+  return boundaryPixels(tester, find.byKey(scrollEdgePage), pixelRatio: 3);
 }
 
 // The largest channel difference between [a] and [b] over the rows where
 // the band's mask is whole: below them the backdrop narrows the band's blur
 // by its mask, where a filtered copy shows the mask's alpha over one blur.
 int _difference(WidgetTester tester, RgbaPixels a, RgbaPixels b) {
-  final rows = (_band(tester).dissolve.whole * 3).floor();
+  final rows = (scrollEdgeBand(tester).dissolve.whole * 3).floor();
   var largest = 0;
   for (var i = 0; i < rows * a.width * 4; i++) {
     final d = (a.bytes[i] - b.bytes[i]).abs();
@@ -168,14 +157,14 @@ void main() {
 
     debugLiquidGlassReadsCopies = true;
     final copied = await _scrolled(tester);
-    expect(_band(tester).serves, isTrue);
+    expect(scrollEdgeBand(tester).serves, isTrue);
     // The copy reads as far as the blur's reach, the backdrop reads the pass.
     expect(
       _difference(tester, backdrop, copied),
       lessThanOrEqualTo(5),
       reason: _gridNear,
     );
-  }, skip: !ui.ImageFilter.isShaderFilterSupported);
+  }, skip: skipWithoutCopies);
 
   testWidgets('a turned, scaled, clipped, faded and blurred transition under '
       'a copy draws as it does on the screen', (tester) async {
@@ -189,11 +178,11 @@ void main() {
 
     debugLiquidGlassReadsCopies = true;
     final copied = await _scrolled(tester, turned: true);
-    expect(_band(tester).serves, isTrue);
+    expect(scrollEdgeBand(tester).serves, isTrue);
     expect(
       _difference(tester, backdrop, copied),
       lessThanOrEqualTo(5),
       reason: _gridNear,
     );
-  }, skip: !ui.ImageFilter.isShaderFilterSupported);
+  }, skip: skipWithoutCopies);
 }

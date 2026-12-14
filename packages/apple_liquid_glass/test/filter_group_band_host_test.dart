@@ -1,8 +1,6 @@
 @Tags(['macos_pixels'])
 library;
 
-import 'dart:ui' as ui;
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -115,14 +113,10 @@ Future<(RgbaPixels, bool)> _draw(
     _page(view, controller, hard: hard, tints: tints),
     wrapWithView: false,
   );
-  await tester.runAsync(
-    () => Future<void>.delayed(const Duration(milliseconds: 200)),
-  );
+  await loadGlass(tester);
   await tester.pump();
   controller.jumpTo(200);
-  for (var i = 0; i < 60; i++) {
-    await tester.pump(glassPumpStep);
-  }
+  await tester.pumpMotionFrames(60);
   final band = tester.layers.whereType<LiquidGlassBackdropFilterLayer>().single;
   if (held) {
     // A read that stood still long enough reads an image.
@@ -134,6 +128,15 @@ Future<(RgbaPixels, bool)> _draw(
   }
   final merged = band.drawsGroup;
   return (await view.pixels(), merged);
+}
+
+// The mean difference of the red, green and blue of [a] and [b].
+double _meanDifference(RgbaPixels a, RgbaPixels b) {
+  var sum = 0;
+  for (var i = 0; i < a.bytes.length; i++) {
+    if (i % 4 != 3) sum += (a.bytes[i] - b.bytes[i]).abs();
+  }
+  return sum / (a.bytes.length * 3 / 4);
 }
 
 void main() {
@@ -190,7 +193,7 @@ void main() {
       final mean = sum / count;
       expect(mean, lessThan(hard ? 0.1 : 0.3), reason: 'most $most');
       expect(most, lessThanOrEqualTo(3));
-    }, skip: !ui.ImageFilter.isShaderFilterSupported);
+    }, skip: skipWithoutCopies);
   }
 
   // The glass draws the band's frost and fade for all the band covers, not
@@ -212,14 +215,8 @@ void main() {
       held: true,
     );
     expect(mergedOn, isTrue);
-    var sum = 0;
-    final (was, now) = (alone.bytes, merged.bytes);
-    for (var i = 0; i < was.length; i++) {
-      if (i % 4 != 3) sum += (was[i] - now[i]).abs();
-    }
-    final mean = sum / (was.length * 3 / 4);
-    expect(mean, lessThan(2));
-  }, skip: !ui.ImageFilter.isShaderFilterSupported);
+    expect(_meanDifference(alone, merged), lessThan(2));
+  }, skip: skipWithoutCopies);
 
   // Glass tinted shape by shape draws with a variant that has no band, so it
   // stays apart from the edge.
@@ -246,11 +243,6 @@ void main() {
       tints: true,
     );
     expect(mergedOn, isFalse);
-    var sum = 0;
-    final (was, now) = (alone.bytes, merged.bytes);
-    for (var i = 0; i < was.length; i++) {
-      if (i % 4 != 3) sum += (was[i] - now[i]).abs();
-    }
-    expect(sum / (was.length * 3 / 4), lessThan(0.5));
-  }, skip: !ui.ImageFilter.isShaderFilterSupported);
+    expect(_meanDifference(alone, merged), lessThan(0.5));
+  }, skip: skipWithoutCopies);
 }

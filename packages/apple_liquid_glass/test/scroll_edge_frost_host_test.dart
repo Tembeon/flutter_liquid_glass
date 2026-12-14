@@ -5,8 +5,6 @@
 // flutter test and asks whether one serves.
 // ignore_for_file: invalid_use_of_internal_member
 
-import 'dart:ui' as ui;
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/surfaces/scroll_edge.dart';
 import 'package:flutter/widgets.dart';
@@ -169,7 +167,7 @@ void main() {
             "pixels, Impeller by its own kernel at the screen's: 1 to 3 "
             'levels apart on average over the band.',
       );
-    }, skip: !ui.ImageFilter.isShaderFilterSupported);
+    }, skip: skipWithoutCopies);
   }
 
   testWidgets('a hard band under the status bar carries the hard band '
@@ -242,6 +240,6 @@ void main() {
         ),
         lessThanOrEqualTo(near),
       );
-    }, skip: !ui.ImageFilter.isShaderFilterSupported);
+    }, skip: skipWithoutCopies);
   }
 }

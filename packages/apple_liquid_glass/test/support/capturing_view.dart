@@ -5,6 +5,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// Whether a test of what real glass draws skips: a flutter_tester without
+/// shader image filters (no Impeller) draws fake glass, which reads no copies.
+final bool skipWithoutCopies = !ui.ImageFilter.isShaderFilterSupported;
+
 /// A test view that keeps the last scene it renders as an image, for a test
 /// that reads the pixels the real renderer draws: [logicalSize] at
 /// [pixelRatio], the image [logicalSize] times [pixelRatio], truncated.

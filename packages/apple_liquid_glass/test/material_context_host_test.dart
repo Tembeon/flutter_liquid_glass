@@ -2,11 +2,9 @@
 library;
 
 import 'dart:async';
-import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -66,12 +64,7 @@ Future<void> _present(WidgetTester tester, Brightness brightness) async {
 }
 
 Future<List<int> Function(Offset)> _capture(WidgetTester tester) async {
-  final boundary = tester.renderObject<RenderRepaintBoundary>(
-    find.byKey(_boundary),
-  );
-  final image = (await tester.runAsync(boundary.toImage))!;
-  final pixels = await readPixels(tester, image);
-  image.dispose();
+  final pixels = await boundaryPixels(tester, find.byKey(_boundary));
   return (Offset at) {
     final pixel = pixels.at(at);
     return [pixel.r, pixel.g, pixel.b];
@@ -140,6 +133,6 @@ void main() {
       expect(at(docked), rgb(resolve(GlassColors.systemGray4)));
       await finger.up();
       await tester.settleMotion();
-    }, skip: !ui.ImageFilter.isShaderFilterSupported);
+    }, skip: skipWithoutCopies);
   }
 }

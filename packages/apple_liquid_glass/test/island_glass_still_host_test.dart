@@ -6,6 +6,8 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/capturing_view.dart';
+
 // Run with `flutter test --enable-impeller --enable-flutter-gpu`.
 //
 // An island that grows out of a neighbour or shrinks into one, and the
@@ -163,5 +165,5 @@ void main() {
     // looks part, as a shape shows less than the others.
     expect(await change(4), everyElement(lessThanOrEqualTo(1)));
     expect(await change(3), everyElement(lessThanOrEqualTo(1)));
-  }, skip: !ui.ImageFilter.isShaderFilterSupported);
+  }, skip: skipWithoutCopies);
 }

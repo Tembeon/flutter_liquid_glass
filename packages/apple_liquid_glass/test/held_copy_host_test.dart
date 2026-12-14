@@ -7,8 +7,6 @@ library;
 // A read keeps what did not change in the rows it reads between frames, and
 // shows what a fresh mount at the same place shows.
 
-import 'dart:ui' as ui;
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,6 +15,7 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 
 import 'support/capturing_view.dart';
+import 'support/glass_reads.dart';
 
 const _viewSize = Size(300, 600);
 const _dpr = 2.0;
@@ -146,20 +145,17 @@ void main() {
     await loadGlass(tester);
     await pacedFrame(tester);
 
-    LiquidGlassFrameReport? last;
-    void listener(LiquidGlassFrameReport report) => last = report;
-    LiquidGlassFrameReports.addListener(listener);
-    addTearDown(() => LiquidGlassFrameReports.removeListener(listener));
+    final reads = GlassReadsProbe();
     final replayed = <int>[];
     var offset = 0.0;
     for (var i = 0; i < 12; i++) {
       offset += 5;
       controller.jumpTo(offset);
       await pacedFrame(tester);
-      replayed.add(last!.layersReplayed);
+      replayed.add(reads.last.layersReplayed);
     }
     expect(
-      last!.reads.map((read) => read.source),
+      reads.last.reads.map((read) => read.source),
       everyElement(LiquidGlassReadSource.scene),
     );
     // Rows that stay under the glass add their pictures once. Bands that
@@ -169,7 +165,7 @@ void main() {
     expect(replayed.last, lessThanOrEqualTo(replayed.first ~/ 2));
     final moved = await view.pixels();
     await _expectSameAsFresh(tester, view, moved, offset, first);
-  }, skip: !ui.ImageFilter.isShaderFilterSupported);
+  }, skip: skipWithoutCopies);
 
   testWidgets('a held row shows what changed in it', (tester) async {
     final view = CapturingView(
@@ -199,7 +195,7 @@ void main() {
     await pacedFrame(tester);
     final moved = await view.pixels();
     await _expectSameAsFresh(tester, view, moved, offset, first);
-  }, skip: !ui.ImageFilter.isShaderFilterSupported);
+  }, skip: skipWithoutCopies);
 
   testWidgets('a held row brings what the viewport cut when it was kept', (
     tester,
@@ -228,5 +224,5 @@ void main() {
     }
     final moved = await view.pixels();
     await _expectSameAsFresh(tester, view, moved, offset, first);
-  }, skip: !ui.ImageFilter.isShaderFilterSupported);
+  }, skip: skipWithoutCopies);
 }

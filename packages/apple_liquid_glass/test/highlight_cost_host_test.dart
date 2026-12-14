@@ -8,8 +8,6 @@ library;
 // wash are plain painting over it, so the frame issues the same offscreen
 // targets and reads as with neither.
 
-import 'dart:ui' as ui;
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -145,6 +143,6 @@ void main() {
         grouped: grouped,
       );
       expect(hovered, plain);
-    }, skip: !ui.ImageFilter.isShaderFilterSupported);
+    }, skip: skipWithoutCopies);
   }
 }

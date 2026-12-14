@@ -4,14 +4,13 @@ library;
 // Run with `flutter test --enable-impeller --enable-flutter-gpu`: without
 // Impeller there is no glass to read.
 
-import 'dart:ui' as ui;
-
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 import 'support/capturing_view.dart';
+import 'support/glass_reads.dart';
 
 const _viewSize = Size(300, 600);
 const _dpr = 2.0;
@@ -85,17 +84,14 @@ void main() {
     await loadGlass(tester);
     await pacedFrame(tester);
 
-    LiquidGlassFrameReport? last;
-    void listener(LiquidGlassFrameReport report) => last = report;
-    LiquidGlassFrameReports.addListener(listener);
-    addTearDown(() => LiquidGlassFrameReports.removeListener(listener));
+    final reads = GlassReadsProbe();
     var offset = 0.0;
     for (var i = 0; i < 8; i++) {
       offset += 7;
       controller.jumpTo(offset);
       await pacedFrame(tester);
     }
-    final report = last!;
+    final report = reads.last;
     final glass = report.reads.fold(0, (sum, read) => sum + read.glassCount);
     expect(glass, greaterThanOrEqualTo(5));
     expect(
@@ -105,7 +101,7 @@ void main() {
     // Each read's own filter, which follows the glass, and the two passes of
     // its levels, which follow the screen's grid under it; no more.
     expect(report.filtersBuilt, lessThanOrEqualTo(3 * report.reads.length));
-  }, skip: !ui.ImageFilter.isShaderFilterSupported);
+  }, skip: skipWithoutCopies);
 
   testWidgets(
     'the backdrop filter follows glass scrolled while it read a copy',
@@ -153,6 +149,6 @@ void main() {
       }
       expect(off / (was.length / 4), lessThan(0.002));
     },
-    skip: !ui.ImageFilter.isShaderFilterSupported,
+    skip: skipWithoutCopies,
   );
 }

@@ -1,14 +1,10 @@
-import 'dart:ui' as ui;
-
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 
 import 'capturing_view.dart';
 
-/// Whether a test of the copies glass reads skips: a flutter_tester without
-/// shader image filters draws glass that reads no copies.
-final bool skipWithoutCopies = !ui.ImageFilter.isShaderFilterSupported;
+export 'capturing_view.dart' show skipWithoutCopies;
 
 /// The glass reads of a test's frames, from its creation to the test's end.
 final class GlassReadsProbe() {
@@ -21,6 +17,10 @@ final class GlassReadsProbe() {
 
   LiquidGlassFrameReport? _last;
 
+  /// The last frame's report; fails the test when no frame reported glass.
+  LiquidGlassFrameReport get last =>
+      _last ?? fail('No frame reported its glass.');
+
   /// Pumps [count] paced frames of [glassPumpStep] ([pacedFrame]), in which
   /// the copies' raster work finishes.
   Future<void> pumpFrames(WidgetTester tester, int count) async {
@@ -32,9 +32,8 @@ final class GlassReadsProbe() {
   /// Expects the last frame's glass to read, and none of it from the
   /// backdrop.
   void expectReadsCopies() {
-    final report = _last;
-    expect(report, isNotNull, reason: 'no frame reported its glass');
-    expect(report!.reads, isNotEmpty);
+    final report = last;
+    expect(report.reads, isNotEmpty);
     expect(
       report.reads.map((read) => read.source),
       everyElement(isNot(LiquidGlassReadSource.backdrop)),

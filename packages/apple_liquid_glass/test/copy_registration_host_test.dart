@@ -4,11 +4,8 @@
 @Tags(['macos_pixels'])
 library;
 
-import 'dart:ui' as ui;
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
@@ -102,15 +99,12 @@ Future<(double, double)> _centers(
   await tester.pumpWidget(
     _page(dpr, glass: glass, tint: 0.35, textAt: textAt),
   );
-  for (var i = 0; i < 6; i++) {
-    await tester.pump(glassPumpStep);
-  }
-  final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(_key));
-  final image = (await tester.runAsync(
-    () => boundary.toImage(pixelRatio: dpr),
-  ))!;
-  final pixels = await readPixels(tester, image, pixelRatio: dpr);
-  image.dispose();
+  await tester.pumpMotionFrames(6);
+  final pixels = await boundaryPixels(
+    tester,
+    find.byKey(_key),
+    pixelRatio: dpr,
+  );
   double center(double from, double to) {
     var sum = 0.0;
     var weighted = 0.0;
@@ -151,7 +145,7 @@ void main() {
       // NEAR, see CopyPlace.deviceToCopy: a copy holds four device pixels a
       // side at most.
       expect(frostedText - text, inInclusiveRange(-0.3, 3.3));
-    }, skip: !ui.ImageFilter.isShaderFilterSupported);
+    }, skip: skipWithoutCopies);
   }
 
   // What Impeller does with text under the copy's skew: this is the engine's
@@ -177,5 +171,5 @@ void main() {
       );
       expect(frosted - text, closeTo(shift, 0.25), reason: '$halves');
     }
-  }, skip: !ui.ImageFilter.isShaderFilterSupported);
+  }, skip: skipWithoutCopies);
 }

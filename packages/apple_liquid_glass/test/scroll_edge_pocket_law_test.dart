@@ -9,7 +9,6 @@
 // row by row, as under UIKit's band.
 
 import 'dart:math' as math;
-import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
@@ -259,7 +258,7 @@ void main() {
     _expectRising([
       for (final row in _iosHard.keys) pair.stripes(row.toDouble(), row + 1.0),
     ]);
-  }, skip: !ui.ImageFilter.isShaderFilterSupported);
+  }, skip: skipWithoutCopies);
 
   testWidgets('under the soft band, stripes keep as much of their contrast '
       "as under UIKit's and all of it past the band", (tester) async {
@@ -277,5 +276,5 @@ void main() {
     for (final kept in ramp.last) {
       expect(kept, closeTo(1, 0.005), reason: 'past the band');
     }
-  }, skip: !ui.ImageFilter.isShaderFilterSupported);
+  }, skip: skipWithoutCopies);
 }

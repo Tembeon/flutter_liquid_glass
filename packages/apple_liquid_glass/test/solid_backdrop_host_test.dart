@@ -6,15 +6,13 @@ library;
 //
 // Glass on a section's card reads the card's color, not the screen.
 
-import 'dart:ui' as ui;
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 
 import 'support/capturing_view.dart';
+import 'support/glass_reads.dart';
 
 const _viewSize = Size(402, 400);
 const _dpr = 3.0;
@@ -85,16 +83,12 @@ Future<(RgbaPixels, LiquidGlassFrameReport)> _draw(
   CapturingView view,
   Widget content,
 ) async {
-  LiquidGlassFrameReport? last;
-  void listener(LiquidGlassFrameReport report) => last = report;
-  LiquidGlassFrameReports.addListener(listener);
-  addTearDown(() => LiquidGlassFrameReports.removeListener(listener));
+  final reads = GlassReadsProbe();
   await view.empty();
   await tester.pumpWidget(_page(view, content), wrapWithView: false);
   await loadGlass(tester);
-  await pacedFrame(tester, glassPumpStep);
-  await pacedFrame(tester, glassPumpStep);
-  return (await view.pixels(), last!);
+  await reads.pumpFrames(tester, 2);
+  return (await view.pixels(), reads.last);
 }
 
 const _photoColor = Color(0xFF20D040);
@@ -131,7 +125,7 @@ void main() {
     }
     expect(max, lessThan(40));
     expect(sum / (inside * 3), lessThan(2));
-  }, skip: !ui.ImageFilter.isShaderFilterSupported);
+  }, skip: skipWithoutCopies);
 
   testWidgets('glass over a picture on a card reads the picture', (
     tester,
@@ -147,7 +141,7 @@ void main() {
 
     final pixel = pixels.at(Offset(_viewSize.width / 2, 60 + 50));
     expect(pixel.g, greaterThan(pixel.r + 40));
-  }, skip: !ui.ImageFilter.isShaderFilterSupported);
+  }, skip: skipWithoutCopies);
 
   testWidgets('a control on a row that highlights reads', (tester) async {
     await tester.runAsync(precacheGlass);
@@ -158,5 +152,5 @@ void main() {
     );
     final (_, report) = await _draw(tester, view, _highlightingRow());
     expect(report.reads, isNotEmpty);
-  }, skip: !ui.ImageFilter.isShaderFilterSupported);
+  }, skip: skipWithoutCopies);
 }

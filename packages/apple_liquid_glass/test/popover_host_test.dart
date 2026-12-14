@@ -1,11 +1,12 @@
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+
+import 'support/capturing_view.dart';
 
 // Run with `flutter test --enable-impeller --enable-flutter-gpu`: the glass
 // shades its outline's field, which only Impeller's compositor draws.
@@ -101,6 +102,6 @@ void main() {
       expect(arrow[1], greaterThan(150), reason: 'the arrow: $arrow');
       expect(beside[1], lessThan(20), reason: 'beside the arrow: $beside');
       expect(below[1], lessThan(20), reason: 'below the tip: $below');
-    }, skip: shaded && !ui.ImageFilter.isShaderFilterSupported);
+    }, skip: shaded && skipWithoutCopies);
   }
 }

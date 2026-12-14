@@ -1,5 +1,4 @@
 import 'dart:math';
-import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -87,7 +86,7 @@ void main() {
         );
       }
     }
-  }, skip: !ui.ImageFilter.isShaderFilterSupported);
+  }, skip: skipWithoutCopies);
   testWidgets('glass that jumps around draws nothing past its shapes', (
     tester,
   ) async {
@@ -122,7 +121,7 @@ void main() {
         reason: 'frame $frame, glass at $rects',
       );
     }
-  }, skip: !ui.ImageFilter.isShaderFilterSupported);
+  }, skip: skipWithoutCopies);
 
   // The glass and the box of a tile move in one layout: the body stays where
   // it is drawn while the box lands elsewhere, not at the box with its old
@@ -174,9 +173,7 @@ void main() {
     );
 
     await tester.pumpWidget(page(far: false), wrapWithView: false);
-    for (var i = 0; i < 5; i++) {
-      await tester.pump(glassPumpStep);
-    }
+    await tester.pumpMotionFrames(5);
     withSpring(Spring.snappy, () {});
     await tester.pumpWidget(page(far: true), wrapWithView: false);
     final pixels = await view.pixels();
@@ -186,5 +183,5 @@ void main() {
       ]),
       0,
     );
-  }, skip: !ui.ImageFilter.isShaderFilterSupported);
+  }, skip: skipWithoutCopies);
 }

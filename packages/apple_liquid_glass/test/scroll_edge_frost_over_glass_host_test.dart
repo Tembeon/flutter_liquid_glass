@@ -1,8 +1,6 @@
 @Tags(['macos_pixels'])
 library;
 
-import 'dart:ui' as ui;
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -138,6 +136,6 @@ void main() {
             "the copy's cells on the other, apart most by the screen's edge: "
             '0.93 levels apart on average at 2.625, 0.90 at 3.',
       );
-    }, skip: !ui.ImageFilter.isShaderFilterSupported);
+    }, skip: skipWithoutCopies);
   }
 }

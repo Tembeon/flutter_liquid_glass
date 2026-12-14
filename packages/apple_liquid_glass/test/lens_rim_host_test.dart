@@ -1,13 +1,13 @@
 @Tags(['macos_pixels'])
 library;
 
-import 'dart:ui' as ui;
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'support/capturing_view.dart';
 
 const _key = ValueKey('lens');
 const _dpr = 3.0;
@@ -95,6 +95,6 @@ void main() {
         await _end(tester, brightness: brightness, page: page),
         inInclusiveRange(ends.$1 - 2, ends.$2 + 2),
       );
-    }, skip: !ui.ImageFilter.isShaderFilterSupported);
+    }, skip: skipWithoutCopies);
   }
 }
