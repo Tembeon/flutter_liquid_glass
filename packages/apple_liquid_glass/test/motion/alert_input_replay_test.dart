@@ -76,10 +76,11 @@ void main() {
   test('a press and a tap lift the alert and let it go like the device, '
       'touches at their stamps', () {
     // The whole 320 x 264 platter lifts 4 pt by the glass button's law at
-    // its size: 0.31 and 0.28 pt rms. Each touch is the first after the
-    // alert appears, which UIKit takes up one setup late, as a glass
-    // button's first touch (glass_button_replay_test.dart holds that gap):
-    // the tap's lift peaks at 322.06 pt where the model reaches 322.52.
+    // its size: 0.31 and 0.28 pt rms, width and height together. The
+    // device lifts 12 - 16 ms after the model fed the stamp, within the lag
+    // of a glass button's first touch (glass_button_replay_test.dart holds
+    // it), so the tap's lift peaks at 322.06 pt where the model reaches
+    // 322.52; with the touch-down fitted alone both replay to 0.11.
     expect(
       GlassPress(size: const Size(320, 264)).liftedScale * 320,
       closeTo(324, 1e-6),
