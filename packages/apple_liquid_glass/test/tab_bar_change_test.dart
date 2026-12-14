@@ -4,6 +4,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'motion/support/onset.dart' show criticalStep;
+
 class const _Tabs() extends StatefulWidget {
   @override
   State<_Tabs> createState() => _TabsState();
@@ -75,22 +77,6 @@ double _opacity(WidgetTester tester, String id) {
   return opacity;
 }
 
-// How far a critically damped spring of [response] has gone after [t].
-double _critical(double response, double t) {
-  final w = 2 * 3.141592653589793 / response;
-  return 1 - (1 + w * t) * _exp(-w * t);
-}
-
-double _exp(double x) {
-  var sum = 1.0;
-  var term = 1.0;
-  for (var i = 1; i < 30; i++) {
-    term *= x / i;
-    sum += term;
-  }
-  return sum;
-}
-
 void main() {
   testWidgets("tabs change as UIKit's setTabs(animated:) runs: the tabs on "
       'a critically damped 0.3 s spring whatever the caller gave, a new one '
@@ -113,13 +99,13 @@ void main() {
     await tester.settleMotion();
     final b2 = _drawn(tester, 'b');
     final share = (b1 - b0) / (b2 - b0);
-    expect(share, closeTo(_critical(0.3, 0.096), 0.12));
+    expect(share, closeTo(criticalStep(0.3, 0.096), 0.12));
     expect(xStart, closeTo(a0, 6), reason: 'out of the place of a');
     expect(_opacity(tester, 'x'), 1);
 
     withSpring(const Spring.response(0.8), () => tabs.change(['a', 'b', 'c']));
     await tester.pump();
     await tester.pumpMotionFrames(6);
-    expect(_opacity(tester, 'x'), closeTo(1 - _critical(0.2, 0.096), 0.12));
+    expect(_opacity(tester, 'x'), closeTo(1 - criticalStep(0.2, 0.096), 0.12));
   });
 }

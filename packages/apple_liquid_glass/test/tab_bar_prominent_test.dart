@@ -1,11 +1,11 @@
-import 'dart:math' as math;
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'motion/support/onset.dart' show criticalStep;
 
 class const _Bar(final List<int> picks) extends StatefulWidget {
   @override
@@ -130,12 +130,6 @@ Finder _tabGlyph(String name) => find
       matching: find.byKey(Key('glyph $name')),
     )
     .first;
-
-// How far a critically damped spring of [response] has gone after [t].
-double _critical(double response, double t) {
-  final w = 2 * math.pi / response;
-  return 1 - (1 + w * t) * math.exp(-w * t);
-}
 
 void main() {
   testWidgets('a prominent tab stands in a 62 point circle at the trailing '
@@ -365,7 +359,7 @@ void main() {
     await tester.pump();
     expect(tester.state(find.byType(RawGlassSelector)), same(selector));
     await tester.pumpMotionFrames(6);
-    final shown = _critical(0.3, 0.096);
+    final shown = criticalStep(0.3, 0.096);
     final (x, opacity) = _glyph(tester, _circleGlyph());
     expect(opacity, closeTo(shown, 0.12));
     expect(x - 350, closeTo(31 * (1 - shown), 4));
@@ -470,7 +464,7 @@ void main() {
     await tester.pumpMotionFrames(6);
     expect(
       _glyph(tester, _circleGlyph()).$2,
-      closeTo(_critical(0.3, 0.096), 0.12),
+      closeTo(criticalStep(0.3, 0.096), 0.12),
     );
   });
 
