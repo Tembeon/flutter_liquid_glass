@@ -37,9 +37,7 @@ const _tolerance = 2.0;
 void main() {
   testWidgets('the full screen slides up and back down through the '
       "simulator's frames", (tester) async {
-    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    GlassTestWindows.iPhone.apply(tester);
     late BuildContext page;
     await tester.pumpWidget(
       WidgetsApp(

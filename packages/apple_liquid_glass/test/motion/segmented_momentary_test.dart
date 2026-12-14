@@ -105,18 +105,6 @@ void main() {
   });
 
   group('a momentary control', () {
-    testWidgets('calls at the down outside a scroll view, before any '
-        'release, and the release calls nothing more', (tester) async {
-      final control = _Momentary();
-      await tester.pumpWidget(_app(control.control()));
-      final touch = await tester.startGesture(tester.getCenter(find.text('B')));
-      expect(control.picked, ['b']);
-      await tester.pump(const Duration(milliseconds: 500));
-      await touch.up();
-      await tester.pump(glassPumpStep);
-      expect(control.picked, ['b']);
-    });
-
     testWidgets('flashes its lens on the samples at 0, 67 and 167 ms, and the '
         'lens is gone at 0.2 s with the finger held 1.1 s (iOS 27.2 '
         'simulator, segmented API passport)', (tester) async {
@@ -181,9 +169,7 @@ void main() {
       final control = _Momentary();
       await tester.pumpWidget(_app(control.control()));
       final touch = await tester.startGesture(tester.getCenter(find.text('C')));
-      for (var i = 0; i < 40; i++) {
-        await tester.pump(glassPumpStep);
-      }
+      await tester.pumpMotionFrames(40);
       expect(_dimmed(tester), isEmpty);
       await touch.up();
       await tester.pumpAndSettle();

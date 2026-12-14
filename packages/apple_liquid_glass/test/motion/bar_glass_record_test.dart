@@ -475,10 +475,7 @@ Future<List<Map<String, Object>>> _run(
   WidgetTester tester,
   _Scene scene,
 ) async {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
-  addTearDown(tester.view.reset);
+  GlassTestWindows.iPhone.apply(tester);
   final stage = _Stage();
   addTearDown(stage.selecting.dispose);
   debugOnProfilePaint = _hearPaint;
