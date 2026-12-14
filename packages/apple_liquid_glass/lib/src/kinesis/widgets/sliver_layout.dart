@@ -297,7 +297,7 @@ class _RenderSemanticIndex(var int? _index) extends RenderProxyBox {
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
-    properties.add(IntProperty('index', _index, ifNull: 'leaving'));
+    properties.add(IntProperty('index', index, ifNull: 'leaving'));
   }
 }
 

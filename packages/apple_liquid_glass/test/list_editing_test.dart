@@ -346,7 +346,8 @@ void main() {
     await tester.settleMotion();
     _expectRead(tester, indexes: [0, 1, 2], labels: ['One', 'Two', 'Three']);
     final two = _probeOf(tester, 'Two');
-    final twoParent = two.parent;
+    final twoParent = two.parent!;
+    expect(twoParent.toStringShallow(), contains('index: 1'));
 
     await tester.tapAt(_markBox(tester, 1).center);
     await tester.settleMotion();
@@ -355,6 +356,7 @@ void main() {
     expect(find.text('Two'), findsOneWidget);
     expect(_probeOf(tester, 'Two'), same(two));
     expect(two.parent, same(twoParent));
+    expect(twoParent.toStringShallow(), contains('index: leaving'));
     _expectRead(tester, indexes: [0, 1], labels: ['One', 'Three']);
 
     await tester.settleMotion();
