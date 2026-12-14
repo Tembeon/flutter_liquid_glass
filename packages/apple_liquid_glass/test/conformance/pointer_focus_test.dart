@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -6,10 +7,6 @@ import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
 
 import 'harness.dart';
 import 'registry.dart';
-
-/// The controls that break the invariant today, each with what the check
-/// observes. A control leaves the list when it passes.
-const Map<String, String> known = {};
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -20,7 +17,7 @@ void main() {
       '${entry.id}: a pointer never lights focus, the keyboard does',
       (tester) async {
         final reason = await _observe(tester, () => _invariant(tester, entry));
-        _judge(entry.id, reason);
+        if (reason != null) fail('${entry.id}: $reason');
       },
       variant: TargetPlatformVariant.desktop(),
       experimentalLeakTesting: LeakTesting.settings.withIgnoredAll(),
@@ -57,16 +54,6 @@ bool _takesPointerFocus(Entry e) =>
     !(e.id.startsWith('GlassSplitView.') && e.kind == Kind.pressable) &&
     !e.id.startsWith('reference.');
 
-void _judge(String id, String? reason) {
-  final listed = known[id];
-  if (listed == null) {
-    if (reason != null) fail('$id: $reason');
-    return;
-  }
-  if (reason == null) fail('$id passes now; remove it from `known`');
-  expect(reason, listed, reason: '$id fails for another reason');
-}
-
 Future<String?> _observe(
   WidgetTester tester,
   Future<void> Function() body,
@@ -77,10 +64,7 @@ Future<String?> _observe(
   } on TestFailure catch (failure) {
     return reasonOf(failure);
   } finally {
-    await tester.pumpWidget(const SizedBox());
-    for (var i = 0; i < 10; i++) {
-      await tester.pump(const Duration(seconds: 1));
-    }
+    await drainEntry(tester);
   }
 }
 
@@ -88,7 +72,7 @@ Future<void> _invariant(WidgetTester tester, Entry entry) async {
   final probe = await pumpEntry(tester, entry);
   final stop = await _stopUnderPart(tester, entry);
   FocusManager.instance.primaryFocus?.unfocus();
-  await settle(tester, 10);
+  await tester.pumpMotionFrames(10);
 
   await _click(tester, entry, stop);
   if (await _lit(tester, entry, probe, stop)) {
@@ -97,7 +81,7 @@ Future<void> _invariant(WidgetTester tester, Entry entry) async {
 
   await tester.sendKeyEvent(LogicalKeyboardKey.tab);
   stop.requestFocus();
-  await settle(tester, 30);
+  await tester.pumpMotionFrames(30);
   if (!await _lit(tester, entry, probe, stop)) {
     throw TestFailure('focus with the keyboard in use shows nothing');
   }
@@ -135,15 +119,15 @@ Future<FocusNode> _stopUnderPart(WidgetTester tester, Entry entry) async {
 // so no key reaches the keyboard's use.
 Future<void> _click(WidgetTester tester, Entry entry, FocusNode stop) async {
   await tester.tapAt(_aim(tester, entry), kind: PointerDeviceKind.mouse);
-  await settle(tester);
+  await tester.pumpMotionFrames(entryFrames);
   final marker = entry.marker;
   if (entry.presents && marker != null && marker.evaluate().isNotEmpty) {
     await tester.tapAt(const Offset(8, 860), kind: PointerDeviceKind.mouse);
-    await settle(tester, 90);
+    await tester.pumpMotionFrames(90);
   }
   if (!stop.hasPrimaryFocus) {
     stop.requestFocus();
-    await settle(tester, 30);
+    await tester.pumpMotionFrames(30);
   }
 }
 
@@ -161,9 +145,9 @@ Future<bool> _lit(
   }
   final focused = await screenshot(tester);
   stop.unfocus();
-  await settle(tester, 30);
+  await tester.pumpMotionFrames(30);
   final unfocused = await screenshot(tester);
   stop.requestFocus();
-  await settle(tester, 30);
+  await tester.pumpMotionFrames(30);
   return differs(focused, unfocused);
 }

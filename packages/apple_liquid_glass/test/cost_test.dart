@@ -10,7 +10,6 @@ library;
 // reading copies, as a device plans it, read on the host; the frame time is
 // the device's.
 import 'dart:async';
-import 'dart:io';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -21,19 +20,20 @@ import 'package:liquid_glass_renderer/composer.dart'
 
 import 'conformance/harness.dart';
 import 'conformance/registry.dart';
+import 'kinesis/fixtures/count_table.dart';
 
-const _snapshot = 'test/cost.txt';
-final _update = Platform.environment['UPDATE_COST'] == '1';
-
-final _measured = <String, String>{};
+final _table = CountTable(
+  'test/cost.txt',
+  header: [
+    'What each conformance entry costs a frame on the liquid renderer, the',
+    'worst frame of each phase: passes reads filters pictures layers.',
+  ],
+);
 
 void main() {
   // The plan a device makes: glass reads copies of what lies under it, as on
   // a Mac, where flutter_tester would read backdrop filters.
-  setUp(() {
-    MotionClock.debugReset();
-    debugLiquidGlassReadsCopies = true;
-  });
+  setUp(() => debugLiquidGlassReadsCopies = true);
 
   for (final entry in registry.where((entry) => entry.fails.isEmpty)) {
     testWidgets('${entry.id} costs what test/cost.txt says', (tester) async {
@@ -44,24 +44,24 @@ void main() {
           entry,
           renderer: const LiquidGlassRenderer(),
         );
-        _measured['${entry.id} rest'] = worst.take();
+        _table['${entry.id} rest'] = worst.take();
         if (entry.presents) {
           await present(tester, entry, probe);
         } else {
           final press = await tester.startGesture(
             tester.getCenter(entry.part ?? subject),
           );
-          await settle(tester, 20);
-          _measured['${entry.id} pressed'] = worst.take();
+          await tester.pumpMotionFrames(20);
+          _table['${entry.id} pressed'] = worst.take();
           await press.up();
-          await settle(tester);
+          await tester.pumpMotionFrames(entryFrames);
           return;
         }
-        _measured['${entry.id} shown'] = worst.take();
+        _table['${entry.id} shown'] = worst.take();
       } finally {
         worst.stop();
         await tester.pumpWidget(const SizedBox());
-        await settle(tester, 30);
+        await tester.pumpMotionFrames(30);
       }
     });
   }
@@ -75,30 +75,30 @@ void main() {
     addTearDown(scroll.dispose);
     final navigator = GlobalKey<NavigatorState>();
     try {
-      usePhone(tester);
+      phone.apply(tester);
       await tester.pumpWidget(_sceneApp(navigator, _tabPage(scroll)));
-      await settle(tester);
-      _measured['scene.page rest'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.page rest'] = worst.take();
       scroll.jumpTo(600);
-      await settle(tester, 30);
-      _measured['scene.page scrolled'] = worst.take();
+      await tester.pumpMotionFrames(30);
+      _table['scene.page scrolled'] = worst.take();
       showGlassSheet<void>(
         navigator.currentContext!,
         detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
         builder: (context) => const SizedBox.expand(),
       ).ignore();
-      await settle(tester);
-      _measured['scene.sheet medium'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.sheet medium'] = worst.take();
       navigator.currentState!.pop();
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       await tester.tap(find.bySemanticsLabel('More actions'));
-      await settle(tester);
-      _measured['scene.bar menu shown'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.bar menu shown'] = worst.take();
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
     }
   });
 
@@ -109,45 +109,45 @@ void main() {
     final scroll = ScrollController();
     addTearDown(scroll.dispose);
     try {
-      usePhone(tester);
+      phone.apply(tester);
       await tester.pumpWidget(
         _sceneApp(GlobalKey<NavigatorState>(), _tabPage(scroll, box: true)),
       );
-      await settle(tester);
-      _measured['scene.page box rest'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.page box rest'] = worst.take();
       scroll.jumpTo(600);
-      await settle(tester, 30);
-      _measured['scene.page box scrolled'] = worst.take();
+      await tester.pumpMotionFrames(30);
+      _table['scene.page box scrolled'] = worst.take();
       await tester.pumpWidget(
         _sceneApp(
           GlobalKey<NavigatorState>(),
           _tabPage(scroll, box: true, ids: true),
         ),
       );
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       scroll.jumpTo(0);
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
       worst.take();
       scroll.jumpTo(600);
-      await settle(tester, 30);
-      _measured['scene.page box ids scrolled'] = worst.take();
+      await tester.pumpMotionFrames(30);
+      _table['scene.page box ids scrolled'] = worst.take();
       await tester.pumpWidget(
         _sceneApp(
           GlobalKey<NavigatorState>(),
           _tabPage(scroll, safeAreaBar: true),
         ),
       );
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       scroll.jumpTo(0);
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
       worst.take();
       scroll.jumpTo(600);
-      await settle(tester, 30);
-      _measured['scene.page safe area bar scrolled'] = worst.take();
+      await tester.pumpMotionFrames(30);
+      _table['scene.page safe area bar scrolled'] = worst.take();
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
     }
   });
 
@@ -157,17 +157,17 @@ void main() {
   ) async {
     final worst = _Worst()..listen();
     try {
-      usePhone(tester);
+      phone.apply(tester);
       for (final (row, scene) in [
         ('scene.group rest', _islandScene(islands: false)),
         ('scene.islands rest', _islandScene(islands: true)),
         ('GlassContainer empty', _islandScene(islands: false, empty: true)),
       ]) {
         await tester.pumpWidget(scene);
-        await settle(tester);
-        _measured[row] = worst.take();
+        await tester.pumpMotionFrames(entryFrames);
+        _table[row] = worst.take();
         await tester.pumpWidget(const SizedBox());
-        await settle(tester, 30);
+        await tester.pumpMotionFrames(30);
         worst.take();
       }
     } finally {
@@ -179,57 +179,57 @@ void main() {
       'leave, materialize, unite and move', (tester) async {
     final worst = _Worst()..listen();
     try {
-      usePhone(tester);
+      phone.apply(tester);
       await tester.pumpWidget(const _Islands());
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       final islands = tester.state<_IslandsState>(find.byType(_Islands));
       islands.show([0, 1, 2, 3]);
-      await settle(tester);
-      _measured['scene.islands growing'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.islands growing'] = worst.take();
       islands.show([0, 1, 2]);
-      await settle(tester);
-      _measured['scene.islands leaving'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.islands leaving'] = worst.take();
       islands.show([0, 1, 2, 9]);
-      await settle(tester);
-      _measured['scene.islands materializing'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.islands materializing'] = worst.take();
       islands.show([0, 1, 2]);
-      await settle(tester);
-      _measured['scene.islands materializing out'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.islands materializing out'] = worst.take();
       // Two islands trade places: each slides, a plain move.
       islands.show([1, 0, 2]);
-      await settle(tester);
-      _measured['scene.islands moving'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.islands moving'] = worst.take();
       islands.show([0, 1, 2]);
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       // Islands 0 and 1 become one union: its body is born in the change.
       await tester.pumpWidget(const _Islands(united: true));
-      await settle(tester);
-      _measured['scene.islands union born'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.islands union born'] = worst.take();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
       await tester.pumpWidget(const _Islands(united: true));
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       // Two members of a union trade places: their content slides.
       tester.state<_IslandsState>(find.byType(_Islands)).show([1, 0, 2]);
-      await settle(tester);
-      _measured['scene.islands union moving'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.islands union moving'] = worst.take();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
       await tester.pumpWidget(const _Islands(reduceMotion: true));
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       // Under Reduce Motion an island materializes by its opacity alone,
       // with no blur.
       tester.state<_IslandsState>(find.byType(_Islands)).show([0, 1, 2, 9]);
-      await settle(tester);
-      _measured['scene.islands materializing reduced'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.islands materializing reduced'] = worst.take();
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
     }
   });
 
@@ -237,21 +237,21 @@ void main() {
       'their items swap and hide', (tester) async {
     final worst = _Worst()..listen();
     try {
-      usePhone(tester);
+      phone.apply(tester);
       await tester.pumpWidget(const _Capsules());
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       final capsules = tester.state<_CapsulesState>(find.byType(_Capsules));
       capsules.show(const [3, 4, 5]);
-      await settle(tester);
-      _measured['scene.islands capsules swap'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.islands capsules swap'] = worst.take();
       capsules.show(const []);
-      await settle(tester);
-      _measured['scene.islands capsules hide'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.islands capsules hide'] = worst.take();
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
     }
   });
 
@@ -259,7 +259,7 @@ void main() {
       "into the bar's capsule and back", (tester) async {
     final worst = _Worst()..listen();
     try {
-      usePhone(tester);
+      phone.apply(tester);
       await tester.pumpWidget(
         WidgetsApp(
           color: const Color(0xFF000000),
@@ -272,19 +272,19 @@ void main() {
           home: const _BarIsland(),
         ),
       );
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       final page = tester.state<_BarIslandState>(find.byType(_BarIsland));
       page.move(inBar: true);
-      await settle(tester);
-      _measured['scene.bar island into capsule'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.bar island into capsule'] = worst.take();
       page.move(inBar: false);
-      await settle(tester);
-      _measured['scene.bar capsule into island'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.bar capsule into island'] = worst.take();
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
     }
   });
 
@@ -296,14 +296,14 @@ void main() {
     final worst = _Worst()..listen();
     final navigator = GlobalKey<NavigatorState>();
     try {
-      usePhone(tester);
+      phone.apply(tester);
       await tester.pumpWidget(
         _sceneApp(
           navigator,
           _barPage('Home', trailing: [_barItem('add'), _barItem('edit')]),
         ),
       );
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       navigator.currentState!
           .push<void>(
@@ -319,15 +319,15 @@ void main() {
             ),
           )
           .ignore();
-      await settle(tester);
-      _measured['scene.bar push'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.bar push'] = worst.take();
       navigator.currentState!.pop();
-      await settle(tester);
-      _measured['scene.bar pop to root'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.bar pop to root'] = worst.take();
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
     }
   });
 
@@ -341,9 +341,9 @@ void main() {
     addTearDown(scroll.dispose);
     final navigator = GlobalKey<NavigatorState>();
     try {
-      usePhone(tester);
+      phone.apply(tester);
       await tester.pumpWidget(_sceneApp(navigator, _tabPage(scroll)));
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       GlassTabStack.of(tester.element(find.text('Row 0').first)).push(
         GlassPage(
@@ -361,12 +361,12 @@ void main() {
           ),
         ),
       );
-      await settle(tester);
-      _measured['scene.tab hidesTabBar push'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.tab hidesTabBar push'] = worst.take();
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
     }
   });
 
@@ -386,7 +386,7 @@ void main() {
     addTearDown(tabs.dispose);
     final navigator = GlobalKey<NavigatorState>();
     try {
-      usePhone(tester);
+      phone.apply(tester);
       await tester.pumpWidget(
         _sceneApp(
           navigator,
@@ -397,28 +397,28 @@ void main() {
           ),
         ),
       );
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       await tester.timedDrag(
         find.text('Row 3').first,
         const Offset(0, -300),
         const Duration(milliseconds: 400),
       );
-      await settle(tester);
-      _measured['scene.tab minimized'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.tab minimized'] = worst.take();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
 
       await tester.pumpWidget(
         _sceneApp(navigator, _tabPage(scroll, search: search)),
       );
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       search.openView();
-      await settle(tester);
-      _measured['scene.tab search open'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.tab search open'] = worst.take();
       search.closeView();
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       GlassTabStack.of(tester.element(find.text('Row 0').first)).push(
         GlassPage(
@@ -428,10 +428,10 @@ void main() {
           ),
         ),
       );
-      await settle(tester);
-      _measured['scene.page push'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.page push'] = worst.take();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
 
       tester.view.physicalSize = const Size(1180, 820) * 2;
       tester.view.devicePixelRatio = 2;
@@ -439,18 +439,18 @@ void main() {
       await tester.pumpWidget(
         _sceneApp(navigator, _tabPage(scroll, controller: tabs)),
       );
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       tabs.sidebarShown = true;
-      await settle(tester);
-      _measured['scene.tab sidebar open'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.tab sidebar open'] = worst.take();
       tabs.sidebarRail = true;
-      await settle(tester);
-      _measured['scene.tab sidebar rail'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.tab sidebar rail'] = worst.take();
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
     }
   });
 
@@ -466,10 +466,10 @@ void main() {
     addTearDown(tester.view.reset);
     Future<void> fresh(Widget split) async {
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
       worst.take();
       await tester.pumpWidget(_sceneApp(navigator, split));
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
     }
 
     final controller = GlassSplitViewController();
@@ -478,12 +478,12 @@ void main() {
     addTearDown(hidden.dispose);
     try {
       await fresh(_splitScene(controller));
-      _measured['scene.split rest'] = worst.take();
+      _table['scene.split rest'] = worst.take();
       controller.hide(GlassSplitViewColumn.primary);
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       controller.show(GlassSplitViewColumn.primary);
-      await settle(tester);
-      _measured['scene.split slide'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.split slide'] = worst.take();
       final drag = await tester.startGesture(
         tester.getCenter(find.byType(GlassColumnDivider)),
       );
@@ -492,16 +492,16 @@ void main() {
         await tester.pump(glassPumpStep);
       }
       await drag.up();
-      await settle(tester);
-      _measured['scene.split drag'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.split drag'] = worst.take();
       await fresh(_splitScene(hidden));
-      _measured['scene.split secondary only rest'] = worst.take();
+      _table['scene.split secondary only rest'] = worst.take();
       await fresh(_splitScene(controller, stacked: true));
-      _measured['scene.split stacked rest'] = worst.take();
+      _table['scene.split stacked rest'] = worst.take();
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
     }
   });
 
@@ -512,7 +512,7 @@ void main() {
     final swapped = ValueNotifier(false);
     addTearDown(swapped.dispose);
     try {
-      usePhone(tester);
+      phone.apply(tester);
       await tester.pumpWidget(
         _sceneApp(
           navigator,
@@ -535,24 +535,24 @@ void main() {
           ),
         ),
       );
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       swapped.value = true;
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       swapped.value = false;
-      await settle(tester);
-      _measured['scene.toolbar swap'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.toolbar swap'] = worst.take();
       navigator.currentState!
           .push<void>(
             GlassPageRoute(builder: (_) => _toolbarPage(null)),
           )
           .ignore();
-      await settle(tester);
-      _measured['scene.toolbar hide'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.toolbar hide'] = worst.take();
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
     }
   });
 
@@ -564,7 +564,7 @@ void main() {
     addTearDown(text.dispose);
     addTearDown(focus.dispose);
     try {
-      usePhone(tester);
+      phone.apply(tester);
       await tester.pumpWidget(
         _sceneApp(
           GlobalKey<NavigatorState>(),
@@ -578,13 +578,13 @@ void main() {
           ]),
         ),
       );
-      await settle(tester);
-      _measured['scene.toolbar search rest'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.toolbar search rest'] = worst.take();
       focus.requestFocus();
       await tester.pump();
       tester.view.viewInsets = const FakeViewPadding(bottom: 336 * 3);
-      await settle(tester);
-      _measured['scene.toolbar search focused'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.toolbar search focused'] = worst.take();
       expect(
         tester.getRect(find.byType(GlassSearchField)).bottom,
         874 - 336 - 10,
@@ -593,7 +593,7 @@ void main() {
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
     }
   });
 
@@ -606,21 +606,21 @@ void main() {
     addTearDown(scroll.dispose);
     final navigator = GlobalKey<NavigatorState>();
     try {
-      usePhone(tester);
+      phone.apply(tester);
       await tester.pumpWidget(_sceneApp(navigator, _tabPage(scroll)));
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       showGlassFullScreen<void>(
         navigator.currentContext!,
         opaque: false,
         builder: (context) => const Center(child: Text('Over')),
       ).ignore();
-      await settle(tester);
-      _measured['scene.page under clear full screen'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.page under clear full screen'] = worst.take();
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
     }
   });
 
@@ -633,9 +633,9 @@ void main() {
     addTearDown(scroll.dispose);
     final navigator = GlobalKey<NavigatorState>();
     try {
-      usePhone(tester);
+      phone.apply(tester);
       await tester.pumpWidget(_sceneApp(navigator, _list()));
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       showGlassSheet<void>(
         navigator.currentContext!,
         detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
@@ -653,22 +653,22 @@ void main() {
           ],
         ),
       ).ignore();
-      await settle(tester);
-      _measured['scene.sheet list rest'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.sheet list rest'] = worst.take();
       scroll.jumpTo(120);
-      await settle(tester, 30);
-      _measured['scene.sheet list scrolled'] = worst.take();
+      await tester.pumpMotionFrames(30);
+      _table['scene.sheet list scrolled'] = worst.take();
       final press = await tester.startGesture(
         tester.getCenter(find.text('Row 1.1')),
       );
-      await settle(tester, 20);
-      _measured['scene.sheet list pressed'] = worst.take();
+      await tester.pumpMotionFrames(20);
+      _table['scene.sheet list pressed'] = worst.take();
       await press.up();
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
     }
   });
 
@@ -684,7 +684,7 @@ void main() {
       tester.view.devicePixelRatio = 2;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(_sceneApp(navigator, _list()));
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       showGlassPopover<void>(
         navigator.currentContext!,
@@ -695,16 +695,16 @@ void main() {
           child: Center(child: Text('Popover')),
         ),
       ).ignore();
-      await settle(tester, 6);
-      _measured['scene.popover regular opening'] = worst.take();
-      await settle(tester);
-      _measured['scene.popover regular shown'] = worst.take();
+      await tester.pumpMotionFrames(6);
+      _table['scene.popover regular opening'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.popover regular shown'] = worst.take();
       expect(find.byType(RawGlassPopover), findsOneWidget);
       expect(GlassSheet.maybeOf(tester.element(find.text('Popover'))), isNull);
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
     }
   });
 
@@ -714,7 +714,7 @@ void main() {
     final worst = _Worst()..listen();
     final navigator = GlobalKey<NavigatorState>();
     try {
-      usePhone(tester);
+      phone.apply(tester);
       await tester.pumpWidget(
         _sceneApp(
           navigator,
@@ -727,20 +727,20 @@ void main() {
           ),
         ),
       );
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       // The calendar opens 0.14 s after the lift, as UIKit's does
       // (DatePickerTuning.openDelay): mid-open is past that.
       await tester.tap(find.byType(GlassCompactDatePicker));
-      await settle(tester, 15);
-      _measured['scene.picker overlay opening'] = worst.take();
-      await settle(tester);
-      _measured['scene.picker overlay shown'] = worst.take();
+      await tester.pumpMotionFrames(15);
+      _table['scene.picker overlay opening'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.picker overlay shown'] = worst.take();
       expect(find.text('October 2026'), findsOneWidget);
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
     }
   });
 
@@ -751,7 +751,7 @@ void main() {
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     try {
-      usePhone(tester);
+      phone.apply(tester);
       await tester.pumpWidget(
         _sceneApp(
           navigator,
@@ -774,7 +774,7 @@ void main() {
           ),
         ),
       );
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       navigator.currentState!
           .push(
@@ -787,19 +787,19 @@ void main() {
             ),
           )
           .ignore();
-      await settle(tester, 6);
-      _measured['scene.zoom page opening'] = worst.take();
-      await settle(tester);
-      _measured['scene.zoom page shown'] = worst.take();
+      await tester.pumpMotionFrames(6);
+      _table['scene.zoom page opening'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.zoom page shown'] = worst.take();
       expect(link.isHidden, isTrue);
       navigator.currentState!.pop();
-      await settle(tester);
-      _measured['scene.zoom page back'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.zoom page back'] = worst.take();
       expect(link.isHidden, isFalse);
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
     }
   });
 
@@ -810,7 +810,7 @@ void main() {
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     try {
-      usePhone(tester);
+      phone.apply(tester);
       await tester.pumpWidget(
         _sceneApp(
           navigator,
@@ -833,7 +833,7 @@ void main() {
           ),
         ),
       );
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       showGlassSheet<void>(
         navigator.currentContext!,
@@ -841,34 +841,34 @@ void main() {
         detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
         builder: (context) => const SizedBox.expand(),
       ).ignore();
-      await settle(tester, 6);
-      _measured['scene.zoom sheet opening'] = worst.take();
-      await settle(tester);
-      _measured['scene.zoom sheet shown'] = worst.take();
+      await tester.pumpMotionFrames(6);
+      _table['scene.zoom sheet opening'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.zoom sheet shown'] = worst.take();
       expect(link.isHidden, isTrue);
       final scrub = await tester.startGesture(const Offset(201, 520));
       for (var i = 0; i < 12; i++) {
         await scrub.moveBy(const Offset(0, 8));
         await tester.pump(glassPumpStep);
       }
-      _measured['scene.zoom sheet scrubbed'] = worst.take();
+      _table['scene.zoom sheet scrubbed'] = worst.take();
       for (var i = 0; i < 8; i++) {
         await scrub.moveBy(Offset.zero);
         await tester.pump(glassPumpStep);
       }
       await scrub.up();
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       navigator.currentState!.pop();
-      await settle(tester, 6);
-      _measured['scene.zoom sheet closing'] = worst.take();
-      await settle(tester);
-      _measured['scene.zoom sheet back'] = worst.take();
+      await tester.pumpMotionFrames(6);
+      _table['scene.zoom sheet closing'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.zoom sheet back'] = worst.take();
       expect(link.isHidden, isFalse);
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
     }
   });
 
@@ -881,7 +881,7 @@ void main() {
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     try {
-      usePhone(tester);
+      phone.apply(tester);
       await tester.pumpWidget(
         _sceneApp(
           navigator,
@@ -905,7 +905,7 @@ void main() {
           ),
         ),
       );
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       showGlassSheet<void>(
         navigator.currentContext!,
@@ -913,37 +913,37 @@ void main() {
         detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
         builder: (context) => const SizedBox.expand(),
       ).ignore();
-      await settle(tester, 6);
-      _measured['scene.zoom sheet liquid opening'] = worst.take();
-      await settle(tester);
-      _measured['scene.zoom sheet liquid shown'] = worst.take();
+      await tester.pumpMotionFrames(6);
+      _table['scene.zoom sheet liquid opening'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.zoom sheet liquid shown'] = worst.take();
       expect(link.isHidden, isTrue);
       tester.binding.renderViews.first.child!.markNeedsPaint();
       await tester.pump(glassPumpStep);
-      _measured['scene.zoom sheet liquid repainted'] = worst.take();
+      _table['scene.zoom sheet liquid repainted'] = worst.take();
       final scrub = await tester.startGesture(const Offset(201, 520));
       for (var i = 0; i < 12; i++) {
         await scrub.moveBy(const Offset(0, 8));
         await tester.pump(glassPumpStep);
       }
-      _measured['scene.zoom sheet liquid scrubbed'] = worst.take();
+      _table['scene.zoom sheet liquid scrubbed'] = worst.take();
       for (var i = 0; i < 8; i++) {
         await scrub.moveBy(Offset.zero);
         await tester.pump(glassPumpStep);
       }
       await scrub.up();
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       navigator.currentState!.pop();
-      await settle(tester, 6);
-      _measured['scene.zoom sheet liquid closing'] = worst.take();
-      await settle(tester);
-      _measured['scene.zoom sheet liquid back'] = worst.take();
+      await tester.pumpMotionFrames(6);
+      _table['scene.zoom sheet liquid closing'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.zoom sheet liquid back'] = worst.take();
       expect(link.isHidden, isFalse);
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
     }
   });
 
@@ -956,7 +956,7 @@ void main() {
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
     try {
-      usePhone(tester);
+      phone.apply(tester);
       await tester.pumpWidget(
         _sceneApp(
           navigator,
@@ -979,41 +979,41 @@ void main() {
           ),
         ),
       );
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       showGlassFullScreen<void>(
         navigator.currentContext!,
         source: link,
         builder: (context) => const SizedBox.expand(),
       ).ignore();
-      await settle(tester, 6);
-      _measured['scene.zoom full screen opening'] = worst.take();
-      await settle(tester);
-      _measured['scene.zoom full screen shown'] = worst.take();
+      await tester.pumpMotionFrames(6);
+      _table['scene.zoom full screen opening'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.zoom full screen shown'] = worst.take();
       expect(link.isHidden, isTrue);
       final drag = await tester.startGesture(const Offset(201, 400));
       for (var i = 0; i < 12; i++) {
         await drag.moveBy(const Offset(0, 8));
         await tester.pump(glassPumpStep);
       }
-      _measured['scene.zoom full screen dragged'] = worst.take();
+      _table['scene.zoom full screen dragged'] = worst.take();
       for (var i = 0; i < 8; i++) {
         await drag.moveBy(Offset.zero);
         await tester.pump(glassPumpStep);
       }
       await drag.up();
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       navigator.currentState!.pop();
-      await settle(tester, 6);
-      _measured['scene.zoom full screen closing'] = worst.take();
-      await settle(tester);
-      _measured['scene.zoom full screen back'] = worst.take();
+      await tester.pumpMotionFrames(6);
+      _table['scene.zoom full screen closing'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.zoom full screen back'] = worst.take();
       expect(link.isHidden, isFalse);
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
     }
   });
 
@@ -1026,7 +1026,7 @@ void main() {
     final refresh = Completer<void>();
     var refreshing = false;
     try {
-      usePhone(tester);
+      phone.apply(tester);
       await tester.pumpWidget(
         _sceneApp(
           navigator,
@@ -1058,7 +1058,7 @@ void main() {
           ),
         ),
       );
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
       final pull = await tester.startGesture(const Offset(201, 300));
       for (var i = 0; i < 50; i++) {
@@ -1066,13 +1066,13 @@ void main() {
         await tester.pump(glassPumpStep);
       }
       await pull.up();
-      await settle(tester, 6);
+      await tester.pumpMotionFrames(6);
       worst.take();
-      await settle(tester, 30);
-      _measured['scene.refresh spin'] = worst.take();
+      await tester.pumpMotionFrames(30);
+      _table['scene.refresh spin'] = worst.take();
       expect(refreshing, isTrue);
       refresh.complete();
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       worst.take();
 
       final drag = await tester.startGesture(const Offset(201, 700));
@@ -1080,14 +1080,14 @@ void main() {
         await drag.moveBy(const Offset(0, -12));
         await tester.pump(glassPumpStep);
       }
-      _measured['scene.indicator scrolling'] = worst.take();
+      _table['scene.indicator scrolling'] = worst.take();
       expect(find.byType(GlassScrollIndicator), findsOneWidget);
       await drag.up();
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
     }
   });
 
@@ -1113,16 +1113,16 @@ void main() {
             ),
           ),
         );
-        await settle(tester);
-        _measured['scene.arrangement $name rest'] = worst.take();
+        await tester.pumpMotionFrames(entryFrames);
+        _table['scene.arrangement $name rest'] = worst.take();
         await tester.pumpWidget(const SizedBox());
-        await settle(tester, 30);
+        await tester.pumpMotionFrames(30);
         worst.take();
       }
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
     }
   });
 
@@ -1143,7 +1143,7 @@ void main() {
     }
 
     try {
-      usePhone(tester);
+      phone.apply(tester);
       tester.view.viewPadding = const FakeViewPadding(
         top: 62 * 3,
         bottom: 34 * 3,
@@ -1170,8 +1170,8 @@ void main() {
           keyboard: keyboard,
         ),
       );
-      await settle(tester);
-      _measured['scene.keyboard bar rest'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.keyboard bar rest'] = worst.take();
       keyboard.announce(
         const GlassKeyboard(
           phase: GlassKeyboardPhase.showing,
@@ -1183,12 +1183,12 @@ void main() {
         inset(336.0 * (i + 1) / 16);
         await tester.pump(glassPumpStep);
       }
-      _measured['scene.keyboard bar ride'] = worst.take();
+      _table['scene.keyboard bar ride'] = worst.take();
       keyboard.announce(
         const GlassKeyboard(phase: GlassKeyboardPhase.shown, restHeight: 336),
       );
-      await settle(tester);
-      _measured['scene.keyboard bar shown'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.keyboard bar shown'] = worst.take();
       expect(
         tester.getRect(find.byType(GlassButton)).bottom,
         lessThan(874 - 336),
@@ -1196,42 +1196,12 @@ void main() {
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());
-      await settle(tester, 30);
+      await tester.pumpMotionFrames(30);
     }
   });
 
-  tearDownAll(() {
-    final lines = [
-      for (final MapEntry(key: key, value: cost) in _measured.entries)
-        '$key $cost',
-    ]..sort();
-    final file = File(_snapshot);
-    final text = '${_header.join('\n')}\n${lines.join('\n')}\n';
-    if (_update || !file.existsSync()) {
-      file.writeAsStringSync(text);
-      return;
-    }
-    final kept = {
-      for (final line in file.readAsLinesSync())
-        if (line.isNotEmpty && !line.startsWith('#')) line,
-    };
-    final now = lines.toSet();
-    final gone = kept.difference(now).toList()..sort();
-    final came = now.difference(kept).toList()..sort();
-    if (gone.isEmpty && came.isEmpty) return;
-    fail(
-      'The cost of glass changed; if that is meant, run with UPDATE_COST=1 '
-      'and commit test/cost.txt.\n'
-      'was:\n  ${gone.join('\n  ')}\nnow:\n  ${came.join('\n  ')}',
-    );
-  });
+  tearDownAll(_table.check);
 }
-
-const _header = [
-  '# What each conformance entry costs a frame on the liquid renderer, the',
-  '# worst frame of each phase: passes reads filters pictures layers.',
-  '# Rewrite with UPDATE_COST=1 when a change in cost is meant.',
-];
 
 /// The worst frame since the last [take]: passes, reads, filters built,
 /// pictures recorded, layers replayed, each its own worst.

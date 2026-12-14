@@ -243,15 +243,12 @@ const String behindLabel = 'Behind content';
 /// The text inside an overlay entry's content.
 const String overlayText = 'Overlay content';
 
-/// The phone the checks run on.
-const Size phone = Size(402, 874);
-
-/// Sets the test view to [phone].
-void usePhone(WidgetTester tester) {
-  tester.view.physicalSize = phone * 3;
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
-}
+/// The phone the checks run on: an iPhone's window without its safe area,
+/// so an entry has the whole screen.
+const phone = GlassTestWindow(
+  'iPhone portrait, no safe area',
+  size: Size(402, 874),
+);
 
 /// Builds [entry] on the conformance root; [wrap], such as an accessibility
 /// setting's, wraps the navigator under the root. The subject takes the
@@ -340,11 +337,45 @@ class const _Background({required final Widget child, super.key})
   );
 }
 
-/// Pumps [frames] frames of 16 ms.
-Future<void> settle(WidgetTester tester, [int frames = 60]) async {
-  for (var i = 0; i < frames; i++) {
-    await tester.pump(glassPumpStep);
+/// The frames the checks pump for an entry's motion to play out: a count,
+/// not a wait for rest, as an entry that spins never rests.
+const entryFrames = 60;
+
+/// Unmounts what a check pumped and lets its timers and motion run out, ten
+/// seconds of one-second frames, so none reaches the next test.
+Future<void> drainEntry(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(seconds: 1));
   }
+}
+
+/// Runs [body], with semantics on unless [semantics] is false, then
+/// [drainEntry]; the reason of the first error it throws or reports to
+/// [FlutterError], or null when there is none.
+Future<String?> guarded(
+  WidgetTester tester,
+  Future<void> Function() body, {
+  bool semantics = true,
+}) async {
+  final errors = <String>[];
+  final previous = FlutterError.onError;
+  FlutterError.onError = (details) => errors.add(reasonOf(details.exception));
+  final handle = semantics ? tester.ensureSemantics() : null;
+  try {
+    await body();
+  } on Object catch (error) {
+    errors.add(reasonOf(error));
+  } finally {
+    try {
+      await drainEntry(tester);
+    } on Object catch (error) {
+      errors.add(reasonOf(error));
+    }
+    FlutterError.onError = previous;
+    handle?.dispose();
+  }
+  return errors.firstOrNull;
 }
 
 /// Pumps [entry] at phone size and lets it settle.
@@ -361,7 +392,7 @@ Future<Probe> pumpEntry(
   Widget Function(Widget child)? wrap,
   Axis? unbounded,
 }) async {
-  usePhone(tester);
+  phone.apply(tester);
   final probe = Probe();
   await tester.pumpWidget(
     app(
@@ -378,7 +409,7 @@ Future<Probe> pumpEntry(
       unbounded: unbounded,
     ),
   );
-  await settle(tester);
+  await tester.pumpMotionFrames(entryFrames);
   return probe;
 }
 
@@ -495,7 +526,7 @@ Future<void> present(WidgetTester tester, Entry entry, Probe probe) async {
   } else {
     await tester.tap(entry.part ?? subject, warnIfMissed: false);
   }
-  await settle(tester, 90);
+  await tester.pumpMotionFrames(90);
   if (entry.marker != null && entry.marker!.evaluate().isEmpty) {
     throw TestFailure('the overlay did not open');
   }
@@ -504,17 +535,17 @@ Future<void> present(WidgetTester tester, Entry entry, Probe probe) async {
 /// Holds a finger at [at] long enough for a context menu, frame by frame.
 Future<void> hold(WidgetTester tester, Offset at) async {
   final gesture = await tester.startGesture(at);
-  await settle(tester);
+  await tester.pumpMotionFrames(entryFrames);
   await gesture.up();
 }
 
 /// Closes a presented overlay: Escape, then the entry's own way out.
 Future<void> close(WidgetTester tester, Entry entry) async {
   await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-  await settle(tester, 90);
+  await tester.pumpMotionFrames(90);
   if (entry.marker != null && entry.marker!.evaluate().isNotEmpty) {
     await tester.tapAt(const Offset(8, 860));
-    await settle(tester, 90);
+    await tester.pumpMotionFrames(90);
   }
 }
 

@@ -167,7 +167,7 @@ Future<bool> _focus(WidgetTester tester, Entry entry) async {
     );
   }
   stop.requestFocus();
-  await settle(tester, 10);
+  await tester.pumpMotionFrames(10);
   return true;
 }
 
@@ -230,10 +230,10 @@ Future<void> _guideline(
 }
 
 Future<void> _zeroSize(WidgetTester tester, Entry entry) async {
-  usePhone(tester);
+  phone.apply(tester);
   for (final size in const [Size.zero, Size(1, 1)]) {
     await tester.pumpWidget(app(entry, Probe(), box: size));
-    await settle(tester, 10);
+    await tester.pumpMotionFrames(10);
   }
 }
 
@@ -360,9 +360,9 @@ Future<void> _displayNoInput(WidgetTester tester, Entry entry) async {
     }
     final aim = _aim(tester, entry);
     await tester.tapAt(aim);
-    await settle(tester, 30);
+    await tester.pumpMotionFrames(30);
     await hold(tester, aim);
-    await settle(tester, 30);
+    await tester.pumpMotionFrames(30);
     if (log.count > 0) throw TestFailure('a touch plays feedback on a display');
     if (isInside(FocusManager.instance.primaryFocus?.context, subject)) {
       throw TestFailure('a touch focuses a display');
@@ -678,7 +678,7 @@ Future<void> _disabledInput(WidgetTester tester, Entry entry) async {
       int frames = 30,
       bool focus = false,
     }) async {
-      await settle(tester, frames);
+      await tester.pumpMotionFrames(frames);
       final event = probe.events.firstOrNull;
       if (event != null) {
         throw TestFailure('$input runs "$event" while disabled');
@@ -725,7 +725,7 @@ Future<void> _disabledInput(WidgetTester tester, Entry entry) async {
       await after(name, frames: 10);
     }
     FocusManager.instance.primaryFocus?.unfocus();
-    await settle(tester, 10);
+    await tester.pumpMotionFrames(10);
     final owner = tester.binding.renderViews.first.owner!.semanticsOwner!;
     final asked = [
       for (final node in subjectNodes(tester))
@@ -776,7 +776,7 @@ Future<void> _actions(WidgetTester tester, Entry entry) async {
       } else {
         await tester.tapAt(_aim(tester, entry));
       }
-      await settle(tester, 90);
+      await tester.pumpMotionFrames(90);
       final gestured = _activated(entry, byGesture);
       final gestureEvents = [...byGesture.events];
       final bySemantics = await _fresh(tester, entry);
@@ -788,7 +788,7 @@ Future<void> _actions(WidgetTester tester, Entry entry) async {
             ? SemanticsAction.longPress
             : SemanticsAction.tap,
       );
-      await settle(tester, 90);
+      await tester.pumpMotionFrames(90);
       if (!gestured) throw TestFailure('the gesture did nothing');
       if (!_activated(entry, bySemantics)) {
         throw TestFailure('the semantic action did nothing');
@@ -817,7 +817,7 @@ Future<void> _actions(WidgetTester tester, Entry entry) async {
           node.id,
           up ? SemanticsAction.increase : SemanticsAction.decrease,
         );
-        await settle(tester, 30);
+        await tester.pumpMotionFrames(30);
         final moved = _compare(probe.value, before);
         if (up ? moved <= 0 : moved >= 0) {
           throw TestFailure(
@@ -837,7 +837,7 @@ Future<void> _actions(WidgetTester tester, Entry entry) async {
       if (index < 0) throw TestFailure('no unselected item to choose');
       final before = byGesture.value;
       await tester.tapAt(globalRect(tester, items[index]).center);
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       final gestured = byGesture.value;
       final bySemantics = await _fresh(tester, entry);
       final again = _items(tester);
@@ -845,7 +845,7 @@ Future<void> _actions(WidgetTester tester, Entry entry) async {
         again[index].id,
         SemanticsAction.tap,
       );
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       if (gestured == before) throw TestFailure('a tap on an item did nothing');
       if (bySemantics.value != gestured) {
         throw TestFailure(
@@ -867,7 +867,7 @@ Future<void> _actions(WidgetTester tester, Entry entry) async {
           SemanticsAction.customAction,
           id,
         );
-        await settle(tester, 30);
+        await tester.pumpMotionFrames(30);
       }
       if (probe.events.length != ids.length) {
         throw TestFailure(
@@ -902,10 +902,10 @@ Future<void> _focusIndicator(WidgetTester tester, Entry entry) async {
   final probe = await pumpEntry(tester, entry);
   await _focusOrFail(tester, entry);
   final stop = FocusManager.instance.primaryFocus!;
-  await settle(tester, 30);
+  await tester.pumpMotionFrames(30);
   final keyboard = await _look(tester, entry, probe);
   stop.unfocus();
-  await settle(tester, 30);
+  await tester.pumpMotionFrames(30);
   final none = await _look(tester, entry, probe);
   if (!differs(keyboard, none)) {
     throw TestFailure(
@@ -916,10 +916,10 @@ Future<void> _focusIndicator(WidgetTester tester, Entry entry) async {
   }
   if (entry.kind == Kind.textInput) return;
   await tester.tapAt(const Offset(4, 870));
-  await settle(tester, 30);
+  await tester.pumpMotionFrames(30);
   final rest = await _look(tester, entry, probe);
   stop.requestFocus();
-  await settle(tester, 30);
+  await tester.pumpMotionFrames(30);
   final touch = await _look(tester, entry, probe);
   if (differs(touch, rest)) {
     throw TestFailure(
@@ -951,7 +951,7 @@ Future<void> _keyActivate(WidgetTester tester, Entry entry) async {
     await _focusOrFail(tester, entry);
     final before = probe.value;
     await tester.sendKeyEvent(key);
-    await settle(tester);
+    await tester.pumpMotionFrames(entryFrames);
     if (entry.kind == Kind.value) {
       if (probe.value != before || probe.events.isNotEmpty) {
         throw TestFailure(
@@ -974,13 +974,13 @@ Future<void> _gridActivate(
 ) async {
   await _enterGrid(tester);
   await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-  await settle(tester, 30);
+  await tester.pumpMotionFrames(30);
   final focused = _focusedItem(tester);
   if (focused == null) throw TestFailure('no item is focused');
   final label = focused.label;
   final before = probe.value;
   await tester.sendKeyEvent(key);
-  await settle(tester, 30);
+  await tester.pumpMotionFrames(30);
   final picked = _items(tester).where((node) => node.label == label);
   if (probe.value == before ||
       picked.isEmpty ||
@@ -1005,7 +1005,7 @@ Future<void> _keyRemap(WidgetTester tester, Entry entry) async {
     await _focusOrFail(tester, entry);
   }
   await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
-  await settle(tester);
+  await tester.pumpMotionFrames(entryFrames);
   if (!_activated(entry, probe)) {
     throw TestFailure('a key the app maps to ActivateIntent does nothing');
   }
@@ -1033,12 +1033,12 @@ Future<void> _arrows(
       : LogicalKeyboardKey.arrowRight;
   final before = probe.value;
   await tester.sendKeyEvent(forward);
-  await settle(tester, 30);
+  await tester.pumpMotionFrames(30);
   if (_compare(probe.value, before) <= 0) {
     throw TestFailure('${forward.debugName} does not step it forward');
   }
   await tester.sendKeyEvent(back);
-  await settle(tester, 30);
+  await tester.pumpMotionFrames(30);
   if (_compare(probe.value, before) != 0) {
     throw TestFailure('${back.debugName} does not step it back');
   }
@@ -1056,18 +1056,18 @@ Future<void> _keyHomeEnd(WidgetTester tester, Entry entry) async {
   await _focusOrFail(tester, entry);
   final before = probe.value;
   await tester.sendKeyEvent(LogicalKeyboardKey.home);
-  await settle(tester, 30);
+  await tester.pumpMotionFrames(30);
   if (_compare(probe.value, before) >= 0) {
     throw TestFailure('Home does not reach the start');
   }
   await tester.sendKeyEvent(LogicalKeyboardKey.end);
-  await settle(tester, 30);
+  await tester.pumpMotionFrames(30);
   final end = probe.value;
   if (_compare(end, before) <= 0) {
     throw TestFailure('End does not reach the end');
   }
   await tester.sendKeyEvent(LogicalKeyboardKey.end);
-  await settle(tester, 30);
+  await tester.pumpMotionFrames(30);
   if (_compare(probe.value, end) != 0) {
     throw TestFailure('End does not stop at the end');
   }
@@ -1113,7 +1113,7 @@ Future<String> _enterGrid(WidgetTester tester) async {
             _boxOf(a).size.longestSide <= _boxOf(b).size.longestSide ? a : b,
       )
       .requestFocus();
-  await settle(tester, 10);
+  await tester.pumpMotionFrames(10);
   final focused = _focusedItem(tester)?.label;
   if (focused != picked) {
     throw TestFailure(
@@ -1126,7 +1126,7 @@ Future<String> _enterGrid(WidgetTester tester) async {
 
 Future<String?> _press(WidgetTester tester, LogicalKeyboardKey key) async {
   await tester.sendKeyEvent(key);
-  await settle(tester, 30);
+  await tester.pumpMotionFrames(30);
   return _focusedItem(tester)?.label;
 }
 
@@ -1263,7 +1263,7 @@ Future<void> _keyEscape(WidgetTester tester, Entry entry) async {
   final probe = await pumpEntry(tester, entry);
   await present(tester, entry, probe);
   await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-  await settle(tester, 90);
+  await tester.pumpMotionFrames(90);
   if (entry.marker!.evaluate().isNotEmpty) {
     throw TestFailure('Escape leaves it open');
   }
@@ -1280,7 +1280,7 @@ Future<void> _keyRemapDismiss(WidgetTester tester, Entry entry) async {
   );
   await present(tester, entry, probe);
   await tester.sendKeyEvent(LogicalKeyboardKey.keyQ);
-  await settle(tester, 90);
+  await tester.pumpMotionFrames(90);
   if (entry.marker!.evaluate().isNotEmpty) {
     throw TestFailure('a key the app maps to DismissIntent leaves it open');
   }
@@ -1290,7 +1290,7 @@ Future<void> _keyContextMenu(WidgetTester tester, Entry entry) async {
   await pumpEntry(tester, entry);
   await _focusOrFail(tester, entry);
   await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
-  await settle(tester, 90);
+  await tester.pumpMotionFrames(90);
   if (entry.marker!.evaluate().isEmpty) {
     throw TestFailure('the context menu key does not open it');
   }
@@ -1368,7 +1368,7 @@ Future<void> _hover(WidgetTester tester, Entry entry) async {
     pointer: _mouse,
   );
   await gesture.addPointer(location: _aim(tester, entry));
-  await settle(tester, 30);
+  await tester.pumpMotionFrames(30);
   final hovered = await _look(tester, entry, probe);
   await gesture.removePointer();
   await tester.pump();
@@ -1388,7 +1388,7 @@ Future<void> _secondaryClick(WidgetTester tester, Entry entry) async {
     buttons: kSecondaryMouseButton,
     kind: PointerDeviceKind.mouse,
   );
-  await settle(tester, 90);
+  await tester.pumpMotionFrames(90);
   if (entry.marker!.evaluate().isEmpty) {
     throw TestFailure('a secondary click does not open its context menu');
   }
@@ -1401,7 +1401,7 @@ Future<void> _wheel(WidgetTester tester, Entry entry) async {
   final at = _aim(tester, entry);
   await tester.sendEventToBinding(pointer.hover(at));
   await tester.sendEventToBinding(pointer.scroll(const Offset(0, -40)));
-  await settle(tester, 30);
+  await tester.pumpMotionFrames(30);
   await tester.sendEventToBinding(pointer.removePointer());
   final stepped = _compare(probe.value, before) != 0;
   if (stepped && !entry.wheel) {
@@ -1433,7 +1433,7 @@ Future<void> _hapticsGestureOnly(WidgetTester tester, Entry entry) async {
     } else {
       await tester.tapAt(aim);
     }
-    await settle(tester);
+    await tester.pumpMotionFrames(entryFrames);
     if (probe.events.isEmpty && entry.kind != Kind.opener) return;
     final gesture = log.count > 0;
     await _fresh(tester, entry);
@@ -1444,7 +1444,7 @@ Future<void> _hapticsGestureOnly(WidgetTester tester, Entry entry) async {
         _ => LogicalKeyboardKey.space,
       };
       await tester.sendKeyEvent(key);
-      await settle(tester);
+      await tester.pumpMotionFrames(entryFrames);
       if (log.count > 0) {
         throw TestFailure(
           gesture
@@ -1468,7 +1468,7 @@ Future<void> _hapticsGestureOnly(WidgetTester tester, Entry entry) async {
             : SemanticsAction.longPress,
       );
     }
-    await settle(tester);
+    await tester.pumpMotionFrames(entryFrames);
     if (log.count > 0) {
       throw TestFailure(
         gesture
@@ -1609,7 +1609,7 @@ void _readAfterAnchor(WidgetTester tester, Entry entry) {
 Future<void> _barrierLabel(WidgetTester tester, Entry entry) async {
   final probe = await pumpEntry(tester, entry);
   await present(tester, entry, probe);
-  final screen = phone.width * phone.height;
+  final screen = phone.size.width * phone.size.height;
   final barrier = semanticsNodes(tester).where((node) {
     final data = node.getSemanticsData();
     final acts =
@@ -1640,7 +1640,7 @@ Future<void> _inertClosing(WidgetTester tester, Entry entry) async {
     problems.add('its content stays in the semantics tree while it closes');
   }
   if (_movedIn(before)) problems.add('focus stays inside while it closes');
-  await settle(tester, 120);
+  await tester.pumpMotionFrames(120);
   if (entry.marker!.evaluate().isNotEmpty) {
     throw TestFailure('Escape does not close it, so closing is not checked');
   }
@@ -1667,7 +1667,7 @@ Future<void> _startClosing(WidgetTester tester) async {
 }
 
 Future<void> _motionClock(WidgetTester tester, Entry entry) async {
-  usePhone(tester);
+  phone.apply(tester);
   final clock = ManualMotionClock();
   await tester.pumpWidget(
     MotionClockScope(clock: clock, child: app(entry, Probe())),
