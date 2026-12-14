@@ -961,7 +961,10 @@ class _SheetViewState()
               key: const ValueKey('sheet'),
               child: _SheetBox(
                 frame: _frame,
+                // The sheet's frame is a node of its own under its route's,
+                // which covers the screen: a test finds the sheet there.
                 child: Semantics(
+                  container: true,
                   explicitChildNodes: true,
                   child: InputRegion(
                     interactions: _interactions,

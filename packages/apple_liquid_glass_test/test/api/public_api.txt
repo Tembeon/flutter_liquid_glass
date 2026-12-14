@@ -87,12 +87,21 @@ class GlassTestScope extends GlassScope
   })
 extension GlassTester on WidgetTester
   Future<void> clearGlassField(Finder field)
+  Future<void> closeGlassFullScreen()
   Future<void> closeGlassSearch()
   Future<void> closeGlassSwipeActions(Finder row)
   Future<void> deleteGlassRow(Finder row)
   Future<void> dismissGlassPresentation()
   Future<void> dismissGlassToast(Finder toast)
+  Future<void> dragGlassSheet(Finder inSheet, double by)
+  Future<void> dragGlassSheetAway(Finder inSheet)
   Future<void> enterGlassText(Finder field, String text)
+  Future<void> flingGlassSheet(Finder inSheet, double velocity)
+  Future<void> holdAndSlideGlassMenu(
+    Finder anchor,
+    String title, {
+    List<String> submenus = ...,
+  })
   Future<void> insertGlassRow(Finder row)
   Future<void> openGlassContextMenu(Finder target)
   Future<void> openGlassSearch([Finder? search])

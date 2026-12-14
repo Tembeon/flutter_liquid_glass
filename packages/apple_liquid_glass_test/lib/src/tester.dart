@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass_test/src/finders.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -257,6 +258,78 @@ extension GlassTester on WidgetTester {
     await _pickInMenu(title, submenus);
   }
 
+  /// Presses [anchor], a menu button or another `GlassMenuAnchor`'s child,
+  /// holds it until its menu shows, slides the finger onto the entry
+  /// titled [title] and lifts it there, as a finger picks from a menu
+  /// without letting go, and waits for the menu to close; [submenus] are
+  /// the titles of the submenus on the way, outermost first, whose rows
+  /// the finger rests on until their cards open.
+  ///
+  /// The finger slides off the `GlassMenuAnchor` around [anchor] first (or
+  /// off [anchor] where none is), past the edge nearer the entry: a finger
+  /// that held a menu open chooses nothing until it has left what it held,
+  /// as on the platform.
+  ///
+  /// It holds until the menu's entries show rather than for a set time,
+  /// and fails when none shows within 3 s, or a submenu's card does not
+  /// open within 3 s of the finger resting on its row.
+  Future<void> holdAndSlideGlassMenu(
+    Finder anchor,
+    String title, {
+    List<String> submenus = const [],
+  }) async {
+    final semantics = ensureSemantics();
+    try {
+      final menuAnchor = find.ancestor(
+        of: anchor,
+        matching: find.byType(GlassMenuAnchor),
+        matchRoot: true,
+      );
+      final source = getRect(
+        menuAnchor.evaluate().isEmpty ? anchor : menuAnchor.first,
+      );
+      var at = getCenter(anchor);
+      final gesture = await startGesture(at);
+      await _holdUntil(
+        gesture,
+        find.semantics.byPredicate(isGlassMenuItem),
+        'No menu showed',
+      );
+      await settleMotion();
+      final path = [...submenus, title];
+      for (final (index, entry) in path.indexed) {
+        final found = find.semantics.glassMenuItem(entry).evaluate();
+        if (found.isEmpty) {
+          await gesture.up();
+          throw FlutterError('The menu shows no entry $entry.');
+        }
+        final to = _onScreen(found.last).center;
+        if (index == 0) {
+          final off = Offset(
+            at.dx,
+            to.dy >= at.dy ? source.bottom + 2 : source.top - 2,
+          );
+          await _slide(gesture, at, off - at);
+          at = off;
+        }
+        await _slide(gesture, at, to - at);
+        at = to;
+        if (index < submenus.length) {
+          await _holdUntil(
+            gesture,
+            find.semantics.glassMenuItem(path[index + 1]),
+            'The submenu $entry opened no card',
+          );
+          await settleMotion();
+        }
+      }
+      await gesture.up();
+      await settleMotion();
+    } finally {
+      semantics.dispose();
+    }
+  }
+
   /// Taps the action titled [title] of the alert or the action sheet on
   /// screen and waits for it to close.
   ///
@@ -329,6 +402,30 @@ extension GlassTester on WidgetTester {
     } finally {
       semantics.dispose();
     }
+  }
+
+  /// Sends Back to the app, as Android's back button does, which closes the
+  /// full screen on top (`showGlassFullScreen`), and waits.
+  ///
+  /// A full screen has no dimming for [dismissGlassPresentation] to act on:
+  /// Back is the dismissal a user has, which its route takes even where
+  /// `isDismissible` is false. A `PopScope` in it that vetoes Back keeps
+  /// it up and calls its `onDismissAttempt`. Back reaches the topmost route
+  /// of the app's navigator, which is where a full screen goes unless its
+  /// `level` says otherwise. It fails when the app takes no Back.
+  Future<void> closeGlassFullScreen() async {
+    const navigation = SystemChannels.navigation;
+    Object? took;
+    await binding.defaultBinaryMessenger.handlePlatformMessage(
+      navigation.name,
+      navigation.codec.encodeMethodCall(const MethodCall('popRoute')),
+      (reply) =>
+          took = reply == null ? null : navigation.codec.decodeEnvelope(reply),
+    );
+    if (took != true) {
+      throw FlutterError('The app took no Back: nothing it shows closes.');
+    }
+    await settleMotion();
   }
 
   /// Swipes the toast [toast] finds up, as a finger sends a toast away, and
@@ -807,6 +904,66 @@ extension GlassTester on WidgetTester {
       throw FlutterError('The sheet did not come to $detent.');
     } finally {
       semantics.dispose();
+    }
+  }
+
+  /// Drags the sheet [inSheet] lies in by [by] points, down where positive,
+  /// from just below its top edge, as a finger drags a sheet, holds still
+  /// before lifting and waits: the sheet settles on the detent nearest to
+  /// where it was let go, or goes away when let go low enough.
+  ///
+  /// Over plain content the sheet moves by [by]: the finger travels the
+  /// drag's slop on top (`InteractionSession.panHysteresis`), as the sheet
+  /// follows a finger less the slop. Over a control or a list the drag
+  /// starts past the gesture arena's larger slop and the sheet comes a few
+  /// points short. The sheet's frame is the dialog a screen reader hears
+  /// it as.
+  Future<void> dragGlassSheet(Finder inSheet, double by) async {
+    final top = _sheetFrame(inSheet).topCenter + const Offset(0, 8);
+    final travel = by + by.sign * InteractionSession.panHysteresis;
+    final (gesture, time) = await _stampedDrag(top, [
+      for (var i = 0; i < 24; i++) Offset(0, travel / 24),
+      for (var i = 0; i < 8; i++) Offset.zero,
+    ]);
+    await gesture.up(timeStamp: time);
+    await settleMotion();
+  }
+
+  /// Flings the sheet [inSheet] lies in from just below its top edge, the
+  /// finger lifting at [velocity] points a second, down where positive,
+  /// and waits for the sheet to settle where the release carries it.
+  ///
+  /// The finger jumps past the drag's slop, then moves a frame's worth of
+  /// [velocity] each frame for eight frames, its events stamped a frame
+  /// apart, and lifts with the last move, so the sheet reads [velocity] as
+  /// the release's.
+  Future<void> flingGlassSheet(Finder inSheet, double velocity) async {
+    final top = _sheetFrame(inSheet).topCenter + const Offset(0, 8);
+    final step = velocity * glassPumpStep.inMicroseconds / 1e6;
+    final (gesture, time) = await _stampedDrag(top, [
+      Offset(0, velocity.sign * 20),
+      for (var i = 0; i < 8; i++) Offset(0, step),
+    ]);
+    await gesture.up(timeStamp: time);
+    await settleMotion();
+  }
+
+  /// Drags the sheet [inSheet] lies in down by its whole height, as a
+  /// finger drags a sheet away, holds still before lifting and waits for
+  /// it to go.
+  ///
+  /// Let go at the bottom of the screen a sheet goes whatever its
+  /// detents. It fails when the sheet stays, as one shown with
+  /// `isDismissible` false or under a `PopScope` that vetoes it does,
+  /// springing back to its detent.
+  Future<void> dragGlassSheetAway(Finder inSheet) async {
+    await dragGlassSheet(inSheet, _sheetFrame(inSheet).height);
+    if (inSheet.evaluate().isNotEmpty &&
+        GlassSheet.maybeOf(element(inSheet)) != null) {
+      throw FlutterError(
+        'The sheet did not go: it is not dismissible, or a PopScope in it '
+        'vetoes the dismissal.',
+      );
     }
   }
 
@@ -1312,6 +1469,65 @@ extension on WidgetTester {
     } finally {
       semantics.dispose();
     }
+  }
+
+  // Holds [gesture] still, a frame at a time, until [shows] finds
+  // something, or lifts it and fails with [missing] after 3 s.
+  Future<void> _holdUntil(
+    TestGesture gesture,
+    FinderBase<SemanticsNode> shows,
+    String missing,
+  ) async {
+    var held = Duration.zero;
+    while (shows.evaluate().isEmpty) {
+      if (held > const Duration(seconds: 3)) {
+        await gesture.up();
+        throw FlutterError('$missing after a hold of $held.');
+      }
+      await pump(glassPumpStep);
+      held += glassPumpStep;
+    }
+  }
+
+  // The frame on screen of the sheet [inSheet] lies in: the node under
+  // the dialog a screen reader hears the sheet as, whose own node covers
+  // the screen.
+  Rect _sheetFrame(Finder inSheet) {
+    GlassSheet.of(element(inSheet));
+    final semantics = ensureSemantics();
+    try {
+      SemanticsNode? node = getSemantics(inSheet);
+      while (node != null &&
+          node.parent?.getSemanticsData().role != SemanticsRole.dialog) {
+        node = node.parent;
+      }
+      if (node == null) {
+        throw FlutterError('The sheet reads as no dialog to a screen reader.');
+      }
+      return _onScreen(node);
+    } finally {
+      semantics.dispose();
+    }
+  }
+
+  // Touches [from] and moves the finger by each of [moves], a frame apart,
+  // its events stamped a frame apart so the velocity a lift reads is that
+  // of the last moves; returns the finger and the time stamp of its last
+  // move, for its lift.
+  Future<(TestGesture, Duration)> _stampedDrag(
+    Offset from,
+    List<Offset> moves,
+  ) async {
+    var time = Duration.zero;
+    final gesture = await createGesture();
+    await gesture.down(from, timeStamp: time);
+    await pump(glassPumpStep);
+    for (final move in moves) {
+      time += glassPumpStep;
+      await gesture.moveBy(move, timeStamp: time);
+      await pump(glassPumpStep);
+    }
+    return (gesture, time);
   }
 
   // Moves a finger by [by] in small steps a frame apart, then holds it

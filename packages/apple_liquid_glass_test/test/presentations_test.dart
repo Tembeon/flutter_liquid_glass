@@ -498,4 +498,173 @@ void main() {
       expect(find.semantics.glassMenuItem('Kitchen'), findsNothing);
     },
   );
+
+  testWidgets('dragGlassSheet carries a sheet toward the detent it is '
+      'dragged to; flingGlassSheet throws it on; dragGlassSheetAway sends it '
+      'away', (tester) async {
+    _window(tester, _phone);
+    const content = Key('filters');
+    String? result = 'open';
+    await tester.pumpWidget(_app(const SizedBox.expand()));
+    unawaited(
+      showGlassSheet<String>(
+        _context,
+        detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+        builder: (context) => const SizedBox.expand(key: content),
+      ).then((value) => result = value),
+    );
+    await tester.settleMotion();
+    final sheet = GlassSheet.of(tester.element(find.byKey(content)));
+    double top() => tester.getRect(find.bySemanticsLabel('Sheet grabber')).top;
+    final medium = top();
+    sheet.animateTo(GlassSheetDetent.large);
+    await tester.settleMotion();
+    final gap = medium - top();
+    sheet.animateTo(GlassSheetDetent.medium);
+    await tester.settleMotion();
+
+    await tester.dragGlassSheet(find.byKey(content), -gap / 4);
+    expect(sheet.detent, GlassSheetDetent.medium);
+    expect(top(), moreOrLessEquals(medium, epsilon: 0.5));
+    await tester.dragGlassSheet(find.byKey(content), -gap * 3 / 4);
+    expect(sheet.detent, GlassSheetDetent.large);
+    await tester.dragGlassSheet(find.byKey(content), gap * 3 / 4);
+    expect(sheet.detent, GlassSheetDetent.medium);
+
+    await tester.flingGlassSheet(find.byKey(content), -1500);
+    expect(sheet.detent, GlassSheetDetent.large);
+    expect(result, 'open');
+
+    await tester.dragGlassSheetAway(find.byKey(content));
+    expect(find.byKey(content), findsNothing);
+    expect(result, isNull);
+  });
+
+  testWidgets('dragGlassSheet moves a sheet by what it is given, the slop '
+      'aside: let go 6 points short of halfway down it stays, 6 past it '
+      'goes', (tester) async {
+    _window(tester, _phone);
+    const content = Key('note');
+    await tester.pumpWidget(_app(const SizedBox.expand()));
+    Future<void> show() async {
+      unawaited(
+        showGlassSheet<void>(
+          _context,
+          builder: (context) => const SizedBox.expand(key: content),
+        ),
+      );
+      await tester.settleMotion();
+    }
+
+    await show();
+    final halfway = tester.getRect(find.byKey(content)).height / 2;
+    await tester.dragGlassSheet(find.byKey(content), halfway - 6);
+    expect(find.byKey(content), findsOneWidget);
+    await tester.dragGlassSheet(find.byKey(content), halfway + 6);
+    expect(find.byKey(content), findsNothing);
+  });
+
+  testWidgets('dragGlassSheetAway fails on a sheet that is not dismissible, '
+      'which springs back', (tester) async {
+    _window(tester, _phone);
+    var attempts = 0;
+    await tester.pumpWidget(_app(const SizedBox.expand()));
+    unawaited(
+      showGlassSheet<void>(
+        _context,
+        isDismissible: false,
+        onDismissAttempt: () => attempts++,
+        builder: (context) => const Center(child: Text('Draft')),
+      ),
+    );
+    await tester.settleMotion();
+    await expectLater(
+      tester.dragGlassSheetAway(find.text('Draft')),
+      throwsA(isA<FlutterError>()),
+    );
+    expect(find.text('Draft'), findsOneWidget);
+    expect(attempts, 1);
+  });
+
+  testWidgets('holdAndSlideGlassMenu holds a menu open, rests on a submenu '
+      'row until its card opens and lifts on the entry', (tester) async {
+    _window(tester, _phone);
+    final log = <String>[];
+    await tester.pumpWidget(
+      _app(
+        Center(
+          child: GlassMenuAnchor(
+            menuChildren: [
+              GlassMenuItem(title: 'Copy', onPressed: () => log.add('Copy')),
+              GlassSubmenu(
+                title: 'Sort By',
+                children: [
+                  GlassMenuItem(
+                    title: 'Name',
+                    onPressed: () => log.add('Name'),
+                  ),
+                  GlassMenuItem(
+                    title: 'Date',
+                    onPressed: () => log.add('Date'),
+                  ),
+                ],
+              ),
+            ],
+            builder: (context, controller, child) => GlassButton(
+              onPressed: controller.open,
+              child: const Text('More'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.holdAndSlideGlassMenu(find.text('More'), 'Copy');
+    expect(log, ['Copy']);
+    expect(find.semantics.glassMenuItem('Copy'), findsNothing);
+    await tester.holdAndSlideGlassMenu(
+      find.text('More'),
+      'Date',
+      submenus: ['Sort By'],
+    );
+    expect(log, ['Copy', 'Date']);
+    expect(find.semantics.glassMenuItem('Date'), findsNothing);
+  });
+
+  testWidgets('closeGlassFullScreen closes a full screen with Back, which a '
+      'PopScope may veto, and fails where nothing takes Back', (tester) async {
+    _window(tester, _phone);
+    var attempts = 0;
+    var canPop = true;
+    late StateSetter setPop;
+    String? result = 'open';
+    await tester.pumpWidget(_app(const SizedBox.expand()));
+    await expectLater(
+      tester.closeGlassFullScreen(),
+      throwsA(isA<FlutterError>()),
+    );
+    unawaited(
+      showGlassFullScreen<String>(
+        _context,
+        isDismissible: false,
+        onDismissAttempt: () => attempts++,
+        builder: (context) => StatefulBuilder(
+          builder: (context, set) {
+            setPop = set;
+            return PopScope(canPop: canPop, child: const Text('Player'));
+          },
+        ),
+      ).then((value) => result = value),
+    );
+    await tester.settleMotion();
+    setPop(() => canPop = false);
+    await tester.settleMotion();
+    await tester.closeGlassFullScreen();
+    expect(find.text('Player'), findsOneWidget);
+    expect(attempts, 1);
+    setPop(() => canPop = true);
+    await tester.settleMotion();
+    await tester.closeGlassFullScreen();
+    expect(find.text('Player'), findsNothing);
+    expect(result, isNull);
+  });
 }
