@@ -47,14 +47,13 @@ List<GlassMenuEntry> _entries(List<String> log, {int count = 2}) => [
 Widget _button(
   List<String> log, {
   int count = 3,
-  VoidCallback? onPressed,
   GlassMenuController? controller,
 }) => GlassMenuAnchor(
   controller: controller,
   menuChildren: _entries(log, count: count),
   builder: (context, controller, child) => GlassButton(
     key: const Key('button'),
-    onPressed: onPressed ?? controller.open,
+    onPressed: controller.open,
     semanticLabel: 'More',
     child: const Text('More'),
   ),
@@ -187,14 +186,8 @@ void main() {
       final controller = GlassMenuController();
       await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(
-        WidgetsApp(
-          color: const Color(0xFF000000),
-          pageRouteBuilder: <T>(settings, builder) =>
-              GlassPageRoute<T>(builder: builder, settings: settings),
-          builder: (context, child) => GlassTestScope(
-            theme: GlassThemeData(styles: [GlassMenuStyle(metrics: metrics)]),
-            child: child!,
-          ),
+        GlassTestApp(
+          theme: GlassThemeData(styles: [GlassMenuStyle(metrics: metrics)]),
           home: Align(
             alignment: const Alignment(0, -0.6),
             child: GlassMenuAnchor(
@@ -482,7 +475,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byKey(const Key('button')));
+    await tester.tap(_source);
     await tester.pump();
     expect(find.text('Copy'), findsNothing);
     await tester.pump(const Duration(milliseconds: 100));
@@ -627,7 +620,7 @@ void main() {
         ),
       ),
     );
-    await tester.tap(find.byKey(const Key('button')));
+    await tester.tap(_source);
     await tester.settleMotion();
     expect(log, ['pressed']);
     focus.requestFocus();
@@ -635,15 +628,18 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.settleMotion();
     expect(log, ['pressed', 'pressed']);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.settleMotion();
+    expect(log, ['pressed', 'pressed', 'pressed']);
     expect(find.text('Copy'), findsNothing);
     final gesture = await tester.startGesture(
-      tester.getCenter(find.byKey(const Key('button'))),
+      tester.getCenter(_source),
     );
     await tester.pumpMotionFrames(30);
     expect(find.text('Copy'), findsOneWidget);
     await gesture.up();
     await tester.settleMotion();
-    expect(log, ['pressed', 'pressed']);
+    expect(log, ['pressed', 'pressed', 'pressed']);
     expect(find.text('Copy'), findsOneWidget, reason: 'released on the button');
   });
 
