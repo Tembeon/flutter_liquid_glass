@@ -1,5 +1,5 @@
 name: liquid_glass_renderer_example
-description: "Liquid Glass playground for liquid_glass_renderer."
+description: "Examples of liquid_glass_renderer: a short program and the playground."
 publish_to: 'none'
 version: 0.1.0
 

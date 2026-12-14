@@ -91,7 +91,10 @@ melos version
 ### Running the Example App
 ```bash
 cd packages/liquid_glass_renderer/example
+# The short program (lib/main.dart)
 flutter run --enable-impeller --enable-flutter-gpu
+# The playground
+flutter run -t lib/playground_main.dart --enable-impeller --enable-flutter-gpu
 ```
 
 ## Architecture
