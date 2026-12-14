@@ -1,11 +1,14 @@
 import 'dart:async';
 
+import 'package:apple_liquid_glass/kinesis.dart' show MotionClock;
+import 'package:flutter_test/flutter_test.dart';
 import 'package:leak_tracker_flutter_testing/leak_tracker_flutter_testing.dart';
 
 import 'known.dart';
 
 /// Turns leak tracking on for the suite as Flutter's own test config does,
-/// and holds the leaks found to the known-failures list.
+/// and holds the leaks found to the known-failures list. Every test starts
+/// on a fresh motion clock.
 Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   LeakTesting.enable();
   LeakTracking.warnForUnsupportedPlatforms = false;
@@ -16,5 +19,6 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
     testHelperExceptions: [RegExp('/test/conformance/')],
   );
   LeakTesting.collectedLeaksReporter = reportLeaks;
+  setUp(MotionClock.debugReset);
   await testMain();
 }
