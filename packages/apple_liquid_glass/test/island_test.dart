@@ -124,38 +124,31 @@ class _TintsState() extends State<_Tints> {
 const _blue = Color(0xCC0088FF);
 const _red = Color(0xCCFF3B30);
 
-GlassFrame _frameOf(WidgetTester tester, String id) => tester
-    .widget<GlassSurface>(
-      find.descendant(
-        of: find.byKey(ValueKey(id)),
-        matching: find.byType(GlassSurface),
-      ),
-    )
-    .frame!
-    .value;
+GlassFrame _frameOf(WidgetTester tester, String id) =>
+    tester.probeGlassContainer().island(_island(id))!.frame;
+
+// The island keyed [id], or the one under the widget keyed [id].
+Finder _island(String id) => find.descendant(
+  of: find.byKey(ValueKey(id)),
+  matching: find.byType(GlassIsland),
+  matchRoot: true,
+);
 
 Rect _boxOf(WidgetTester tester, String id) =>
     tester.getRect(find.byKey(ValueKey(id)));
 
-Iterable<GlassSurface> _slots(WidgetTester tester) =>
-    tester.widgetList<GlassSurface>(
-      find.descendant(
-        of: find.byType(GlassContainer),
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is GlassSurface &&
-              widget.child.runtimeType.toString() == '_LeavingContentImage',
-        ),
-      ),
-    );
-
 // The bodies the container draws leaving now.
 List<GlassFrame> _ghosts(WidgetTester tester) => [
-  for (final slot in _slots(tester))
-    if (slot.frame!.value.opacity > 0) slot.frame!.value,
+  for (final body in tester.probeGlassContainer().leaving)
+    if (body.isShown) body.frame,
 ];
 
 GlassFrame _ghost(WidgetTester tester) => _ghosts(tester).single;
+
+// The surface that draws [frame], to reach the glass it paints.
+GlassSurface _surfaceDrawing(WidgetTester tester, GlassFrame frame) => tester
+    .widgetList<GlassSurface>(find.byType(GlassSurface))
+    .firstWhere((surface) => identical(surface.frame?.value, frame));
 
 // The liquid glass shape drawn first under [finder].
 /// The blend groups that gather the glass of the island [id]: an island that
@@ -558,9 +551,7 @@ void main() {
     expect(layers(), 1);
     final ghost = _shapeIn(
       tester,
-      find.byWidget(
-        _slots(tester).firstWhere((slot) => slot.frame!.value.opacity > 0),
-      ),
+      find.byWidget(_surfaceDrawing(tester, _ghost(tester))),
     );
     final gathering = {
       for (final blend
@@ -1124,7 +1115,7 @@ void main() {
     for (var i = 0; i < 20; i++) {
       await tester.pump(glassPumpStep);
       final leaving = [
-        for (final slot in _slots(tester)) slot.frame!.value.opacity,
+        for (final body in tester.probeGlassContainer().leaving) body.opacity,
       ].reduce(math.max);
       expect(
         leaving,
@@ -1314,9 +1305,7 @@ void main() {
     await tester.pump();
     tester.state<_ClearPairState>(find.byType(_ClearPair)).drop();
     await tester.pump();
-    final leaving = _slots(
-      tester,
-    ).where((slot) => slot.frame!.value.opacity > 0).single;
+    final leaving = _surfaceDrawing(tester, _ghost(tester));
     expect(leaving.glass, const Glass.clear());
     await tester.pumpAndSettle();
   });
@@ -1353,19 +1342,7 @@ void main() {
             ),
           ),
         );
-    GlassFrame body() => tester
-        .widget<GlassSurface>(
-          find.descendant(
-            of: find.byType(GlassContainer),
-            matching: find.byWidgetPredicate(
-              (widget) =>
-                  widget is GlassSurface &&
-                  widget.frame is! MotionSelection<GlassFrame>,
-            ),
-          ),
-        )
-        .frame!
-        .value;
+    GlassFrame body() => tester.probeGlassContainer().unions.single.frame;
     bool ownGlass(String id) => find
         .descendant(
           of: find.byKey(ValueKey(id)),
@@ -1407,6 +1384,65 @@ void main() {
       ),
     );
     expect(unionBody.glass, const Glass.clear());
+  });
+
+  testWidgets("the kit's container probe lists the bodies the container "
+      "builds, each as the kind that built it: islands' own, a union's and "
+      'one leaving', (tester) async {
+    Widget scene(List<String> ids) => _app(
+      GlassContainer(
+        spacing: 12,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final id in ids) ...[
+              if (id != ids.first) const SizedBox(width: 8),
+              GlassIsland(
+                key: ValueKey(id),
+                id: id,
+                union: id.startsWith('u') ? 'pair' : null,
+                child: SizedBox(width: id.length * 20.0, height: 44),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+    void expectProbeIsBuilt(String moment) {
+      final probe = tester.probeGlassContainer();
+      final kinds = Map<GlassFrame, GlassContainerBodyKind>.identity();
+      for (final body in probe.bodies) {
+        kinds[body.frame] = body.kind;
+      }
+      final built = find
+          .descendant(
+            of: find.byType(GlassContainer),
+            matching: find.byType(GlassSurface),
+          )
+          .evaluate();
+      expect(built, hasLength(probe.bodies.length), reason: moment);
+      for (final element in built) {
+        final surface = element.widget as GlassSurface;
+        final kind =
+            element.findAncestorWidgetOfExactType<GlassIsland>() != null
+            ? GlassContainerBodyKind.island
+            : surface.frame is MotionSelection<GlassFrame>
+            ? GlassContainerBodyKind.leaving
+            : GlassContainerBodyKind.union;
+        expect(kinds[surface.frame!.value], kind, reason: moment);
+      }
+    }
+
+    await tester.pumpWidget(scene(['abc', 'u1', 'u22', 'de']));
+    await tester.pump();
+    expectProbeIsBuilt('at rest');
+    expect(tester.probeGlassContainer().unions, hasLength(1));
+    await tester.pumpWidget(scene(['u1', 'u22', 'de']));
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(glassPumpStep);
+      expectProbeIsBuilt('frame $i of a leave');
+    }
+    expect(tester.probeGlassContainer().leaving, isNotEmpty);
   });
 
   testWidgets('clear and regular islands of one union draw a body each, '

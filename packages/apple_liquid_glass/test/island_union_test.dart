@@ -104,43 +104,19 @@ _BarState _bar(WidgetTester tester) =>
 /// The union bodies the container builds, whether they show or not, left
 /// to right as their bodies stand, in the container's coordinates.
 List<GlassFrame> _unions(WidgetTester tester) => [
-  for (final body in tester.widgetList<GlassSurface>(
-    find.descendant(
-      of: find.byType(GlassContainer),
-      matching: find.byWidgetPredicate(
-        (widget) =>
-            widget is GlassSurface &&
-            widget.frame is! MotionSelection<GlassFrame>,
-      ),
-    ),
-  ))
-    if (body.frame!.value.rect != Rect.zero) body.frame!.value,
+  for (final body in tester.probeGlassContainer().unions)
+    if (body.frame.rect != Rect.zero) body.frame,
 ]..sort((a, b) => a.rect!.left.compareTo(b.rect!.left));
 
 /// The bodies the container draws for islands leaving on their own glass.
 List<GlassFrame> _ghosts(WidgetTester tester) => [
-  for (final slot in tester.widgetList<GlassSurface>(
-    find.descendant(
-      of: find.byType(GlassContainer),
-      matching: find.byWidgetPredicate(
-        (widget) =>
-            widget is GlassSurface &&
-            widget.child.runtimeType.toString() == '_LeavingContentImage',
-      ),
-    ),
-  ))
-    if (slot.frame!.value.opacity > 0) slot.frame!.value,
+  for (final body in tester.probeGlassContainer().leaving)
+    if (body.isShown) body.frame,
 ];
 
 /// The island's own body as it draws now, while it draws one.
-GlassFrame? _own(WidgetTester tester, String id) {
-  final surfaces = find.descendant(
-    of: find.byKey(ValueKey(id)),
-    matching: find.byType(GlassSurface),
-  );
-  if (surfaces.evaluate().isEmpty) return null;
-  return tester.widget<GlassSurface>(surfaces.first).frame!.value;
-}
+GlassFrame? _own(WidgetTester tester, String id) =>
+    tester.probeGlassContainer().island(find.byKey(ValueKey(id)))?.frame;
 
 /// The liquid glass shape of the union body [body] of [_unions].
 RenderLiquidGlass _unionShape(WidgetTester tester, GlassFrame body) {

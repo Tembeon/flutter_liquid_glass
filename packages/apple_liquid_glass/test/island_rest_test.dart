@@ -14,7 +14,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 Widget _app(Widget child) => Directionality(
   textDirection: TextDirection.ltr,
   child: MotionTraitsOverride(
@@ -32,30 +31,15 @@ Widget _island(String id, {double width = 80}) => GlassIsland(
   child: SizedBox(width: width, height: 44),
 );
 
-GlassFrame _frameOf(WidgetTester tester, String id) => tester
-    .widget<GlassSurface>(
-      find.descendant(
-        of: find.byKey(ValueKey(id)),
-        matching: find.byType(GlassSurface),
-      ),
-    )
-    .frame!
-    .value;
+GlassFrame _frameOf(WidgetTester tester, String id) =>
+    tester.probeGlassContainer().island(find.byKey(ValueKey(id)))!.frame;
 
 Rect _boxOf(WidgetTester tester, String id) =>
     tester.getRect(find.byKey(ValueKey(id)));
 
 // Where island [id]'s body is drawn now, globally, its swell included.
-Rect _drawnOf(WidgetTester tester, String id) {
-  final box = _boxOf(tester, id);
-  final frame = _frameOf(tester, id);
-  final rect = frame.rect?.shift(box.topLeft) ?? box;
-  return Rect.fromCenter(
-    center: rect.center,
-    width: rect.width * frame.scaleX,
-    height: rect.height * frame.scaleY,
-  );
-}
+Rect _drawnOf(WidgetTester tester, String id) =>
+    tester.probeGlassContainer().island(find.byKey(ValueKey(id)))!.scaledRect;
 
 // Five islands in a row, as a toolbar holds them, over a list that scrolls
 // under them.

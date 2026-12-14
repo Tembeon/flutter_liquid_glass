@@ -5,7 +5,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 /// Islands in a row, each [_width] points per letter of its id and 44 tall,
 /// [gap] apart, in a container of [variant] with a spacing of 12; in a
 /// MotionLayout when [slides], all in one union when [united], under Reduce
@@ -80,38 +79,19 @@ class _RowState() extends State<_Row> {
 _RowState _row(WidgetTester tester) =>
     tester.state<_RowState>(find.byType(_Row));
 
-GlassFrame _frameOf(WidgetTester tester, String id) => tester
-    .widget<GlassSurface>(
-      find.descendant(
-        of: find.byKey(ValueKey(id)),
-        matching: find.byType(GlassSurface),
-      ),
-    )
-    .frame!
-    .value;
+GlassFrame _frameOf(WidgetTester tester, String id) =>
+    tester.probeGlassContainer().island(find.byKey(ValueKey(id)))!.frame;
 
 Rect _boxOf(WidgetTester tester, String id) =>
     tester.getRect(find.byKey(ValueKey(id)));
 
 /// Where island [id]'s body is drawn now, globally.
-Rect _drawnOf(WidgetTester tester, String id) {
-  final box = _boxOf(tester, id);
-  return _frameOf(tester, id).rect?.shift(box.topLeft) ?? box;
-}
+Rect _drawnOf(WidgetTester tester, String id) =>
+    tester.probeGlassContainer().island(find.byKey(ValueKey(id)))!.rect;
 
 // The bodies the container draws itself now: unions and islands leaving.
 List<GlassFrame> _bodies(WidgetTester tester) => [
-  for (final element
-      in find
-          .descendant(
-            of: find.byType(GlassContainer),
-            matching: find.byType(GlassSurface),
-          )
-          .evaluate())
-    if (element.findAncestorWidgetOfExactType<GlassIsland>() == null)
-      if ((element.widget as GlassSurface).frame?.value case final frame?
-          when frame.opacity > 0)
-        frame,
+  for (final body in tester.probeGlassContainer().shownByContainer) body.frame,
 ];
 
 /// How far a step on [spring] has come after [t] seconds.

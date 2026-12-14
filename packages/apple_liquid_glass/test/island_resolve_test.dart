@@ -5,7 +5,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 final class const _Island(
   final String id,
   final Rect rect, {
@@ -79,42 +78,24 @@ class _SceneState() extends State<_Scene> {
 _SceneState _scene(WidgetTester tester) =>
     tester.state<_SceneState>(find.byType(_Scene));
 
-GlassFrame _frameOf(WidgetTester tester, String id) => tester
-    .widget<GlassSurface>(
-      find.descendant(
-        of: find.byKey(ValueKey(id)),
-        matching: find.byType(GlassSurface),
-      ),
-    )
-    .frame!
-    .value;
+GlassFrame _frameOf(WidgetTester tester, String id) =>
+    tester.probeGlassContainer().island(_island(id))!.frame;
+
+// The island whose Positioned is keyed [id].
+Finder _island(String id) => find.descendant(
+  of: find.byKey(ValueKey(id)),
+  matching: find.byType(GlassIsland),
+);
 
 // Where an island's glass is seen, in the container's coordinates.
-Rect _drawn(WidgetTester tester, String id) {
-  final frame = _frameOf(tester, id);
-  final box = tester.getRect(find.byKey(ValueKey(id)));
-  final rect = frame.rect?.shift(box.topLeft) ?? box;
-  return Rect.fromCenter(
-    center: rect.center,
-    width: rect.width * frame.scaleX,
-    height: rect.height * frame.scaleY,
-  );
-}
+Rect _drawn(WidgetTester tester, String id) =>
+    tester.probeGlassContainer().island(_island(id))!.scaledRect;
 
 // The bodies the container draws leaving now, in the order their islands
 // joined it.
 List<GlassFrame> _ghosts(WidgetTester tester) => [
-  for (final slot in tester.widgetList<GlassSurface>(
-    find.descendant(
-      of: find.byType(GlassContainer),
-      matching: find.byWidgetPredicate(
-        (widget) =>
-            widget is GlassSurface &&
-            widget.child.runtimeType.toString() == '_LeavingContentImage',
-      ),
-    ),
-  ))
-    if (slot.frame!.value.opacity > 0) slot.frame!.value,
+  for (final body in tester.probeGlassContainer().leaving)
+    if (body.isShown) body.frame,
 ];
 
 // The union bodies the container draws, with their glass.
