@@ -1396,16 +1396,35 @@ extension GlassTester on WidgetTester {
         'or show the full-screen page or the sheet with one.',
       ),
     };
+    final before = getRect(inPage);
+    final under = _hitAt(from);
     final (gesture, time) = await _stampedDrag(from, [
       for (var i = 0; i < 24; i++) Offset(0, travel / 24),
       for (var i = 0; i < 8; i++) Offset.zero,
     ]);
+    final followed = getRect(inPage).top - before.top;
     await gesture.up(timeStamp: time);
     await settleMotion();
     if (route?.isActive ?? false) {
-      throw FlutterError('It came back instead of closing.');
+      throw FlutterError(
+        followed < _zoomTravel / 10
+            ? 'It never followed the finger: what it lies in moved '
+                  "${followed.toStringAsFixed(1)} of the finger's "
+                  '${travel.toStringAsFixed(0)} points. Something under the '
+                  'finger at $from kept the drag, or it may not be dismissed. '
+                  'Under the finger: $under.'
+            : 'It came back instead of closing: it followed the finger '
+                  '${followed.toStringAsFixed(1)} points, then a PopScope '
+                  'held it, or it may not be dismissed.',
+      );
     }
   }
+
+  // The first render objects a touch at [position] reaches, topmost first.
+  String _hitAt(Offset position) => [
+    for (final entry in hitTestOnBinding(position).path.take(6))
+      entry.target.runtimeType,
+  ].join(', ');
 
   static const double _zoomTravel = 240;
 

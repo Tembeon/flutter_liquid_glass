@@ -815,11 +815,22 @@ void galleryTests({bool onDevice = false}) {
       expect(pressed.interactive, isFalse);
       final controller = pressed.controller!;
       final box = tester.getRect(island(#pressed));
-      final finger = await tester.startGesture(tester.getCenter(pad));
+      final at = tester.getCenter(pad);
+      final scroll = Scrollable.of(tester.element(pad)).position;
+      final scrolling = scroll.isScrollingNotifier.value;
+      final under = [
+        for (final entry in tester.hitTestOnBinding(at).path.take(6))
+          entry.target.runtimeType,
+      ].join(', ');
+      final finger = await tester.startGesture(at);
       await _frames(tester, 20);
       final body = controller.bodyRect()!;
-      expect(body.width, greaterThan(box.width));
-      expect(body.height, greaterThan(box.height));
+      final why =
+          'the pad at $at did not lift the island; its scroll view '
+          '${scrolling ? 'still moved' : 'rested'} at ${scroll.pixels} when '
+          'the finger came down on $under';
+      expect(body.width, greaterThan(box.width), reason: why);
+      expect(body.height, greaterThan(box.height), reason: why);
       await finger.up();
       await _frames(tester, 90);
       expect(controller.bodyRect()!.width, moreOrLessEquals(box.width));
