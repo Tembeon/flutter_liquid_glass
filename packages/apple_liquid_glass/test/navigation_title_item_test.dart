@@ -5,7 +5,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 Widget _app(
   GlobalKey<NavigatorState> navigator,
   Widget home, {
@@ -70,16 +69,9 @@ Future<void> _settle(WidgetTester tester) async {
 
 // Every capsule body the bars draw now, in global coordinates.
 List<Rect> _capsules(WidgetTester tester) => [
-  for (final element in find.byType(GlassContainer).evaluate())
-    for (final frame in GlassContainer.debugDrawn(element).unions)
-      if (frame.rect case final rect? when frame.opacity > 0)
-        Rect.fromCenter(
-          center: (element.renderObject! as RenderBox).localToGlobal(
-            rect.center,
-          ),
-          width: rect.width * frame.scaleX,
-          height: rect.height * frame.scaleY,
-        ),
+  for (final probe in tester.probeGlassContainers())
+    for (final body in probe.unions)
+      if (body.frame.rect != null && body.isShown) body.scaledRect,
 ];
 
 Rect _capsuleAt(WidgetTester tester, Finder finder) => _capsules(

@@ -10,7 +10,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 final _barMenuOpens = Duration(
   microseconds:
       ((MenuTuning.standard.tapOpenDelay + MenuTuning.barItemTapLag) * 1e6)
@@ -111,16 +110,14 @@ bool _inMenu(Element element) =>
 
 // The opacity of each capsule body the bars draw, leaving ones included.
 List<double> _capsules(WidgetTester tester) => [
-  for (final element
-      in find
-          .descendant(
-            of: find.byType(GlassBarView),
-            matching: find.byType(GlassContainer),
-          )
-          .evaluate())
-    if (GlassContainer.debugDrawn(element) case final drawing)
-      for (final frame in [...drawing.unions, ...drawing.leaving])
-        if (frame.rect != Rect.zero) frame.opacity,
+  for (final probe in tester.probeGlassContainers(
+    find.descendant(
+      of: find.byType(GlassBarView),
+      matching: find.byType(GlassContainer),
+    ),
+  ))
+    for (final body in [...probe.unions, ...probe.leaving])
+      if (body.frame.rect != Rect.zero) body.opacity,
 ];
 
 void main() {

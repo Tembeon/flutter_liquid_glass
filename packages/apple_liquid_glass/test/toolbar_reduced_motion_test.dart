@@ -10,7 +10,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 // The centers of the pushed page's capsules, left to right, on the 402 pt
 // screen.
 const _archive = 52.0;
@@ -86,15 +85,13 @@ final _toolbar = find.byWidgetPredicate(
 ({List<GlassFrame> fused, List<GlassFrame> apart}) _capsules(
   WidgetTester tester,
 ) {
-  final drawing = GlassContainer.debugDrawn(
-    tester.element(
-      find.descendant(of: _toolbar, matching: find.byType(GlassContainer)),
-    ),
+  final probe = tester.probeGlassContainer(
+    find.descendant(of: _toolbar, matching: find.byType(GlassContainer)),
   );
-  expect(drawing.islands, isEmpty, reason: 'every capsule is a union');
+  expect(probe.islands, isEmpty, reason: 'every capsule is a union');
   final shown = [
-    for (final frame in [...drawing.unions, ...drawing.leaving])
-      if (frame.opacity > 0) frame,
+    for (final body in [...probe.unions, ...probe.leaving])
+      if (body.isShown) body.frame,
   ];
   return (
     fused: [

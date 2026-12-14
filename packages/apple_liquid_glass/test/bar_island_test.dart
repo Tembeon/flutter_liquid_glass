@@ -101,22 +101,9 @@ List<Rect> _drawn(
   Finder containers, {
   bool onlyLeaving = false,
 }) => [
-  for (final element in containers.evaluate())
-    if (GlassContainer.debugDrawn(element) case final drawing)
-      for (final (frame, box) in [
-        if (!onlyLeaving)
-          for (final MapEntry(key: island, value: frame)
-              in drawing.islands.entries)
-            (frame, island.findRenderObject()! as RenderBox),
-        for (final frame in [
-          if (!onlyLeaving) ...drawing.unions,
-          ...drawing.leaving,
-        ])
-          (frame, element.findRenderObject()! as RenderBox),
-      ])
-        if (frame.rect ?? Offset.zero & box.size case final rect
-            when frame.opacity > 0 && !rect.isEmpty)
-          rect.shift(box.localToGlobal(Offset.zero)),
+  for (final probe in tester.probeGlassContainers(containers))
+    for (final body in onlyLeaving ? probe.leaving : probe.bodies)
+      if (body.isShown && !body.rect.isEmpty) body.rect,
 ];
 
 // The glass the page's container draws of islands that left.

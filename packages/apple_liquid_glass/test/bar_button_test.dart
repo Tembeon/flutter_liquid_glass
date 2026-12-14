@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-
 Widget _app(Widget page) => MediaQuery(
   data: const MediaQueryData(
     size: Size(402, 874),
@@ -48,12 +47,9 @@ Future<void> _settle(WidgetTester tester) async {
 
 // The tint of every glass body the bars draw now.
 List<int?> _tints(WidgetTester tester) => [
-  for (final element in find.byType(GlassContainer).evaluate())
-    for (final frame in [
-      ...GlassContainer.debugDrawn(element).unions,
-      ...GlassContainer.debugDrawn(element).islands.values,
-    ])
-      frame.tint?.toARGB32(),
+  for (final probe in tester.probeGlassContainers())
+    for (final body in [...probe.unions, ...probe.islands])
+      body.frame.tint?.toARGB32(),
 ];
 
 void main() {

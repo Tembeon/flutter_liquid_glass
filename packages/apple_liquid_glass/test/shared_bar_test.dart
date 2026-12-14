@@ -10,7 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'conformance/harness.dart' show globalRect;
 
-
 Widget _app(
   GlobalKey<NavigatorState> navigator,
   Widget home, {
@@ -67,35 +66,27 @@ final _navigationBar = find.byWidgetPredicate(
 
 // The opacity of each glass body the navigation bar's islands draw now,
 // leaving ones included, under the fade of the bar's band.
-List<double> _barBodies(WidgetTester tester) => [
-  for (final element
-      in find
-          .descendant(of: _navigationBar, matching: find.byType(GlassContainer))
-          .evaluate())
-    for (final frame in [
-      ...GlassContainer.debugDrawn(element).islands.values,
-      ...GlassContainer.debugDrawn(element).unions,
-      ...GlassContainer.debugDrawn(element).leaving,
-    ])
-      if (frame.rect != Rect.zero) frame.opacity * _fadeAbove(element),
-];
+List<double> _barBodies(WidgetTester tester) {
+  final containers = find.descendant(
+    of: _navigationBar,
+    matching: find.byType(GlassContainer),
+  );
+  final probes = tester.probeGlassContainers(containers);
+  return [
+    for (final (i, element) in containers.evaluate().indexed)
+      for (final body in probes[i].bodies)
+        if (body.frame.rect != Rect.zero) body.opacity * _fadeAbove(element),
+  ];
+}
 
 // Where each union body of the navigation bar's islands draws now, its
 // lift's scale included, in global coordinates.
 List<Rect> _barUnions(WidgetTester tester) => [
-  for (final element
-      in find
-          .descendant(of: _navigationBar, matching: find.byType(GlassContainer))
-          .evaluate())
-    for (final frame in GlassContainer.debugDrawn(element).unions)
-      if (frame.rect case final rect? when frame.opacity > 0)
-        Rect.fromCenter(
-          center: (element.renderObject! as RenderBox).localToGlobal(
-            rect.center,
-          ),
-          width: rect.width * frame.scaleX,
-          height: rect.height * frame.scaleY,
-        ),
+  for (final probe in tester.probeGlassContainers(
+    find.descendant(of: _navigationBar, matching: find.byType(GlassContainer)),
+  ))
+    for (final body in probe.unions)
+      if (body.frame.rect != null && body.isShown) body.scaledRect,
 ];
 
 double _fadeAbove(Element element) {
@@ -1317,11 +1308,16 @@ void main() {
     );
     // The height of each capsule the toolbar draws, and of its band.
     void expectCapsules(double height, String reason) {
+      final containers = find.byType(GlassContainer);
+      final probes = tester.probeGlassContainers(containers);
       final drawn = [
-        for (final element in find.byType(GlassContainer).evaluate())
-          for (final frame in GlassContainer.debugDrawn(element).unions)
-            if (frame.rect case final rect? when frame.opacity > 0)
-              (rect.height, (element.renderObject! as RenderBox).size.height),
+        for (final (i, element) in containers.evaluate().indexed)
+          for (final body in probes[i].unions)
+            if (body.frame.rect != null && body.isShown)
+              (
+                body.rect.height,
+                (element.renderObject! as RenderBox).size.height,
+              ),
       ];
       expect(drawn, isNotEmpty, reason: reason);
       for (final (capsule, band) in drawn) {
@@ -1570,15 +1566,13 @@ void main() {
     // The capsules the toolbar's container draws, each the union of its
     // items' islands.
     List<GlassFrame> capsules() {
-      final drawing = GlassContainer.debugDrawn(
-        tester.element(
-          find.descendant(of: toolbar, matching: find.byType(GlassContainer)),
-        ),
+      final probe = tester.probeGlassContainer(
+        find.descendant(of: toolbar, matching: find.byType(GlassContainer)),
       );
-      expect(drawing.islands, isEmpty, reason: 'every capsule is a union');
+      expect(probe.islands, isEmpty, reason: 'every capsule is a union');
       return [
-        for (final frame in [...drawing.unions, ...drawing.leaving])
-          if (frame.opacity > 0) frame,
+        for (final body in [...probe.unions, ...probe.leaving])
+          if (body.isShown) body.frame,
       ];
     }
 
