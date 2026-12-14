@@ -62,20 +62,19 @@ List<({double t, bool pressed, double error})> glassErrors(
   m.advance(touches.first.t - 1);
   final from = rows.firstWhere((f) => f.t > touches.first.t && f.sx > 1.0005);
   final errors = <({double t, bool pressed, double error})>[];
-  var next = 0;
+  final cursor = StampCursor(touches, (touch) => touch.t);
   for (final f in rows) {
     if (f.t < from.t || f.t > until) continue;
-    while (next < touches.length && touches[next].t <= f.t) {
-      final touch = touches[next++];
+    cursor.until(f.t, (touch) {
       switch (touch.phase) {
-        case 0:
+        case TraceTouch.began:
           m.pointerDown(touch.t, touch.at);
-        case 3:
+        case TraceTouch.ended:
           m.pointerUp(touch.t, touch.at);
         case _:
           m.pointerMove(touch.t, touch.at);
       }
-    }
+    });
     m.advance(f.t);
     final pressed = m.isPressed;
     final target = pressed ? m.liftedScale : 1.0;

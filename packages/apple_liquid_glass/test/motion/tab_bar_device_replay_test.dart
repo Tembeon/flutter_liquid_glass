@@ -47,8 +47,6 @@ const _files = [
 const double _centerTolerance = 1.5;
 const double _sizeTolerance = 2.5;
 
-double _rms(List<double> e) => e.isEmpty ? 0 : rms(e);
-
 /// One recorded tap and the port's errors against the lens it moved.
 class _Tap(
   final String file,
@@ -71,8 +69,8 @@ class _Tap(
   bool get slowLift => count == 4 && (from == 2 || to == 2);
 
   String get label =>
-      '$file $from->$to: center ${_rms(center).toStringAsFixed(2)} '
-      'size ${_rms(size).toStringAsFixed(2)}';
+      '$file $from->$to: center ${rms(center).toStringAsFixed(2)} '
+      'size ${rms(size).toStringAsFixed(2)}';
 }
 
 /// The tab bar lens rows at the bar's level without UIKit's bar-local
@@ -146,7 +144,7 @@ List<_Tap> _replay(String file, {required bool alignToLift}) {
   var from = 0;
   for (final touch in trace.touches) {
     _Tap? tap;
-    if (touch.phase == 0) {
+    if (touch.phase == TraceTouch.began) {
       tap = _Tap(file, count, from, slotOf(touch.x), touch.t);
       from = tap.to;
       tap.onset = lensLiftStart(rows, touch.t) - touch.t;
@@ -160,25 +158,25 @@ List<_Tap> _replay(String file, {required bool alignToLift}) {
   }
 
   motion.advance(touches.first.$1.t - 0.5);
-  var next = 0;
+  final cursor = StampCursor(touches, (r) => r.$1.t);
   _Tap? current;
   double? previousX;
   double? previousLocal;
   double? previousHeight;
   for (final f in rows) {
-    while (next < touches.length && touches[next].$1.t <= f.t) {
-      final (touch, tap) = touches[next++];
+    cursor.until(f.t, (r) {
+      final (touch, tap) = r;
       switch (touch.phase) {
-        case 0:
+        case TraceTouch.began:
           current?.selected = motion.selected;
           current = tap;
           motion.pointerDown(touch.t, touch.x);
-        case 3:
+        case TraceTouch.ended:
           motion.pointerUp(touch.t, touch.x);
         case _:
           motion.pointerMove(touch.t, touch.x);
       }
-    }
+    });
     motion.advance(f.t);
     final heldSize = previousHeight == f.bh;
     previousHeight = f.bh;
@@ -220,8 +218,8 @@ List<_Tap> _all({required bool alignToLift}) => [
 /// [slowLift] picks the taps whose size is compared.
 List<String> _failures(Iterable<_Tap> taps, {required bool slowLift}) => [
   for (final tap in taps)
-    if (_rms(tap.center) >= _centerTolerance ||
-        (tap.slowLift == slowLift && _rms(tap.size) >= _sizeTolerance))
+    if (rms(tap.center) >= _centerTolerance ||
+        (tap.slowLift == slowLift && rms(tap.size) >= _sizeTolerance))
       tap.label,
 ];
 
@@ -316,20 +314,19 @@ void _drive(
   void Function(double t) compare,
 ) {
   motion.advance(touches.first.t - 0.5);
-  var next = 0;
+  final cursor = StampCursor(touches, (touch) => touch.t);
   for (final t in times) {
-    while (next < touches.length && touches[next].t <= t) {
-      final touch = touches[next++];
+    cursor.until(t, (touch) {
       final x = touch.x - left;
       switch (touch.phase) {
-        case 0:
+        case TraceTouch.began:
           motion.pointerDown(touch.t, x);
-        case 3:
+        case TraceTouch.ended:
           motion.pointerUp(touch.t, x);
         case _:
           motion.pointerMove(touch.t, x);
       }
-    }
+    });
     motion.advance(t);
     compare(t);
   }
@@ -359,7 +356,7 @@ class _Swell(
       '$file ${((up - down) * 1000).round()} ms: press '
       '${(onset.press * 1000).toStringAsFixed(1)} release '
       '${(onset.release * 1000).toStringAsFixed(1)} ms, growth '
-      '${_rms(growth).toStringAsFixed(3)} pt';
+      '${rms(growth).toStringAsFixed(3)} pt';
 }
 
 /// Replays the logged touches of [file] through a tab bar lens over the
@@ -389,8 +386,8 @@ List<_Swell> _replaySwell(String file, {required bool alignToSwell}) {
   final touches = <TraceTouch>[];
   TraceTouch? down;
   for (final touch in trace.touches) {
-    if (touch.phase == 0) down = touch;
-    if (touch.phase != 3 || down == null) continue;
+    if (touch.phase == TraceTouch.began) down = touch;
+    if (touch.phase != TraceTouch.ended || down == null) continue;
     final onset = pressOnsets(
       growth,
       down.t,
@@ -454,9 +451,9 @@ class _Scrub(final String file) {
 
   String get label =>
       '$file: release ${(release * 1000).toStringAsFixed(1)} ms, growth '
-      '${_rms(growth).toStringAsFixed(3)}, height '
-      '${_rms(height).toStringAsFixed(3)}, drift '
-      '${_rms(drift).toStringAsFixed(3)} pt';
+      '${rms(growth).toStringAsFixed(3)}, height '
+      '${rms(height).toStringAsFixed(3)}, drift '
+      '${rms(drift).toStringAsFixed(3)} pt';
 }
 
 /// Replays the logged touches of [file] at their stamps through a tab bar
@@ -545,14 +542,14 @@ void main() {
       expect(tap.selected, tap.to, reason: tap.label);
       expect(tap.landed, tap.to, reason: tap.label);
       if (!tap.slowLift) {
-        expect(_rms(tap.size), lessThan(_sizeTolerance), reason: tap.label);
+        expect(rms(tap.size), lessThan(_sizeTolerance), reason: tap.label);
       }
     }
     // The travel center follows each tap's own onset, so the typical tap
     // meets the aligned tolerance and the others stray by their onset.
     final centers = [
       for (final tap in taps)
-        if (tap.center.isNotEmpty) _rms(tap.center),
+        if (tap.center.isNotEmpty) rms(tap.center),
     ];
     expect(centers, hasLength(26));
     expect(median(centers), lessThan(_centerTolerance));
@@ -615,7 +612,7 @@ void main() {
       );
     }
     // Each tap strays by its own onsets: 0.08 - 0.64 pt, median 0.29.
-    expect(median([for (final s in taps) _rms(s.growth)]), lessThan(0.35));
+    expect(median([for (final s in taps) rms(s.growth)]), lessThan(0.35));
   });
 
   test('the tab bar swells like the device once its swell starts', () {
@@ -627,7 +624,7 @@ void main() {
       // the holds replay to 0.06 - 0.29 pt (a growth of 14.6 on one spring
       // left them 0.36 - 0.58).
       expect(
-        _rms(s.growth),
+        rms(s.growth),
         lessThan(s.held ? 0.3 : _growthTolerance),
         reason: s.label,
       );
@@ -660,9 +657,9 @@ void main() {
       // Counted from the stamps: 0.08 - 0.2 pt along the track (a growth of
       // 14.6 on one spring left 0.49 - 2.06), 0.016 - 0.04 pt across it,
       // 0.04 - 0.07 pt of shift.
-      expect(_rms(s.growth), lessThan(0.25), reason: s.label);
-      expect(_rms(s.height), lessThan(0.05), reason: s.label);
-      expect(_rms(s.drift), lessThan(0.1), reason: s.label);
+      expect(rms(s.growth), lessThan(0.25), reason: s.label);
+      expect(rms(s.height), lessThan(0.05), reason: s.label);
+      expect(rms(s.drift), lessThan(0.1), reason: s.label);
       // Every still hold, 30 - 330 pt from the touch and up to 55 pt past the
       // bar's end, sits on the native law: within 0.04 pt.
       for (final h in s.holds) {

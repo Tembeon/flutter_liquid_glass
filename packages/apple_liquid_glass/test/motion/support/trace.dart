@@ -22,6 +22,9 @@ class const TraceTouch(
   /// The [phase] of a touch's first sample.
   static const int began = 0;
 
+  /// The [phase] of a touch's samples as the finger moves.
+  static const int moved = 1;
+
   /// The [phase] of a touch's last sample, as the finger lifts.
   static const int ended = 3;
 }

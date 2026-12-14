@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/src/motions/switch_motion.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/onset.dart';
 import 'support/switch_lift.dart';
 import 'support/trace.dart';
 
@@ -24,8 +25,8 @@ List<TraceFrame> _knob(Trace trace) => [
 ({double center, double width}) _replayTap(String file, {required bool on}) {
   final trace = Trace.load('$_dir/$file');
   final frames = _knob(trace);
-  final down = trace.touches.firstWhere((t) => t.phase == 0);
-  final up = trace.touches.firstWhere((t) => t.phase == 3);
+  final down = trace.touches.firstWhere((t) => t.phase == TraceTouch.began);
+  final up = trace.touches.firstWhere((t) => t.phase == TraceTouch.ended);
   final rest = frames.first;
   final lifting = frames.firstWhere((f) => (f.opt('lpp') ?? 0) > 0.01);
   final liftLag = lifting.t - timeToLift(lifting.opt('lpp')!) - down.t;
@@ -59,10 +60,6 @@ List<TraceFrame> _knob(Trace trace) => [
   return (center: math.sqrt(center / n), width: math.sqrt(width / n));
 }
 
-double _rms(List<double> errors) => math.sqrt(
-  errors.fold<double>(0, (sum, e) => sum + e * e) / errors.length,
-);
-
 /// Replays every touch of the device capture [file] and returns the
 /// model's final value, the recorded one, the error of the settled knob
 /// and the rms error of the knob while the finger is down.
@@ -84,23 +81,22 @@ double _rms(List<double> errors) => math.sqrt(
   );
   final off = on ? rest - GlassSwitchMetrics.ios.travel : rest;
   motion.advance(first.t - 0.1);
-  var next = 0;
+  final cursor = trace.cursor();
   var down = false;
   final drag = <double>[];
   for (final f in frames) {
-    while (next < trace.touches.length && trace.touches[next].t <= f.t) {
-      final touch = trace.touches[next++];
+    cursor.until(f.t, (touch) {
       switch (touch.phase) {
-        case 0:
+        case TraceTouch.began:
           motion.pointerDown(touch.t, touch.x);
           down = true;
-        case 3:
+        case TraceTouch.ended:
           motion.pointerUp(touch.t, touch.x);
           down = false;
         case _:
           motion.pointerMove(touch.t, touch.x);
       }
-    }
+    });
     motion.advance(f.t);
     if (down) drag.add(off + motion.knob - f.x);
   }
@@ -109,7 +105,7 @@ double _rms(List<double> errors) => math.sqrt(
     value: motion.value,
     recorded: states.last,
     settled: (off + motion.knob - frames.last.x).abs(),
-    drag: drag.isEmpty ? 0 : _rms(drag),
+    drag: drag.isEmpty ? 0 : rms(drag),
   );
 }
 
@@ -142,9 +138,9 @@ void main() {
       motion.advance(trace.touches.first.t - 0.1);
       for (final touch in trace.touches) {
         switch (touch.phase) {
-          case 0:
+          case TraceTouch.began:
             motion.pointerDown(touch.t, touch.x);
-          case 3:
+          case TraceTouch.ended:
             motion.pointerUp(touch.t, touch.x);
           default:
             motion.pointerMove(touch.t, touch.x);
@@ -171,7 +167,7 @@ void main() {
         drag.add(e.drag);
       }
     }
-    expect(_rms(drag), lessThan(1.2));
+    expect(rms(drag), lessThan(1.2));
   });
 
   test("a switch of another size travels its own track and scales the "
@@ -228,7 +224,7 @@ void main() {
     // while the finger advances, so its touches cannot be replayed. The
     // release rule still holds on the knob it recorded.
     final trace = Trace.load('$_device/switch-off-drag-there-back.jsonl');
-    final up = trace.touches.lastWhere((t) => t.phase == 3).t;
+    final up = trace.touches.lastWhere((t) => t.phase == TraceTouch.ended).t;
     final frames = [
       for (final f in _knob(trace))
         if (f.t <= up) f,

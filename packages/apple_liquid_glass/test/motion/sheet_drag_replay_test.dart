@@ -8,6 +8,7 @@ import 'package:apple_liquid_glass/src/motions/sheet_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/fixtures.dart';
+import 'support/onset.dart';
 
 const _dir = 'test/fixtures/ios27/sheet-drag';
 const _deviceDir = 'test/fixtures/ios27-device/sheet-drag';
@@ -163,8 +164,6 @@ _replay(String name, {String dir = _dir, double frame = _frame}) {
   final model = motion.isDismissing ? -1 : motion.index;
   final last = cap.sheet.last;
   final recorded = cap.dismissed ? -1 : (last.bh > 800 && !largeOnly ? 1 : 0);
-  double rms(List<double> e) =>
-      math.sqrt(e.fold<double>(0, (a, b) => a + b * b) / e.length);
   return (
     rms: rms(errors),
     max: errors.fold<double>(0, (a, b) => math.max(a, b.abs())),

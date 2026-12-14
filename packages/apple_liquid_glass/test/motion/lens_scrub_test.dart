@@ -1,10 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/src/motions/lens_motion.dart';
 import 'package:apple_liquid_glass/src/motions/lens_tuning.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/onset.dart';
 import 'support/trace.dart';
 
 const _dir = 'test/fixtures/ios27-device/lens';
@@ -18,12 +17,6 @@ const Map<int, (List<double>, double)> _tabBars = {
   3: ([115, 201, 287], 94),
   5: ([63.5, 132.25, 201, 269.75, 338.5], 77),
 };
-
-double _rms(List<double> errors) => errors.isEmpty
-    ? double.nan
-    : math.sqrt(
-        errors.fold<double>(0, (sum, e) => sum + e * e) / errors.length,
-      );
 
 /// The errors of one replayed recording.
 class _Errors() {
@@ -58,7 +51,7 @@ _Errors _replay(
 }) {
   final trace = Trace.load('$_dir/$file');
   final down = trace.touches.first;
-  final up = trace.touches.lastWhere((t) => t.phase == 3);
+  final up = trace.touches.lastWhere((t) => t.phase == TraceTouch.ended);
   final motion = LensMotionInternal.create(
     tuning: tuning,
     slots: [for (final c in centers) (center: c, width: width)],
@@ -91,22 +84,21 @@ _Errors _replay(
   ];
   final errors = _Errors();
   var travel = 0.0;
-  var next = 0;
+  final cursor = trace.cursor();
   double? previous;
   double? previousHeight;
   for (final f in frames) {
-    while (next < trace.touches.length && trace.touches[next].t <= f.t) {
-      final touch = trace.touches[next++];
+    cursor.until(f.t, (touch) {
       travel = touch.x - down.x;
       switch (touch.phase) {
-        case 0:
+        case TraceTouch.began:
           motion.pointerDown(touch.t, touch.x);
-        case 3:
+        case TraceTouch.ended:
           motion.pointerUp(touch.t, touch.x);
         case _:
           motion.pointerMove(touch.t, touch.x);
       }
-    }
+    });
     motion.advance(f.t);
     final stale = previous == f.x;
     previous = f.x;
@@ -165,12 +157,12 @@ void main() {
       final e = _tabBar(file);
       all.addAll(e.scrub);
       expect(e.scrub.length, greaterThan(100), reason: file);
-      expect(_rms(e.scrub), lessThan(scrub), reason: '$file scrub');
-      expect(_rms(e.release), lessThan(release), reason: '$file release');
-      expect(_rms(e.lift), lessThan(0.8), reason: '$file lift');
+      expect(rms(e.scrub), lessThan(scrub), reason: '$file scrub');
+      expect(rms(e.release), lessThan(release), reason: '$file release');
+      expect(rms(e.lift), lessThan(0.8), reason: '$file lift');
       expect(e.selected, e.expected, reason: '$file selection');
     }
-    expect(_rms(all), lessThan(1.05));
+    expect(rms(all), lessThan(1.05));
   });
 
   test('the release picks the tab nearest the finger, not the lens', () {
@@ -195,9 +187,9 @@ void main() {
     };
     for (final MapEntry(key: file, value: e) in cases.entries) {
       expect(e.lift.length, greaterThan(80), reason: file);
-      expect(_rms(e.lift), lessThan(0.6), reason: '$file lift');
+      expect(rms(e.lift), lessThan(0.6), reason: '$file lift');
       final moved = [...e.scrub, ...e.release];
-      expect(_rms(moved), lessThan(0.1), reason: '$file center');
+      expect(rms(moved), lessThan(0.1), reason: '$file center');
       expect(e.selected, 0, reason: file);
     }
   });

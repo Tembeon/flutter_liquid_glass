@@ -7,6 +7,7 @@ import 'package:apple_liquid_glass/src/motions/small_lens.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/onset.dart';
 import 'support/slider_feed.dart';
 import 'support/trace.dart';
 
@@ -20,34 +21,11 @@ const _deviceDir = 'test/fixtures/ios27-device/controls';
 /// The window-space center of every control recorded on the device.
 const double _deviceControlX = 201;
 
-double _rms(Iterable<double> errors) {
-  var sum = 0.0;
-  var n = 0;
-  for (final e in errors) {
-    sum += e * e;
-    n++;
-  }
-  return n == 0 ? double.nan : math.sqrt(sum / n);
-}
-
-/// Feeds the touches of a trace delivered by a time into a feed, once
-/// each: a touch arrives a lag after its stamp.
-class _Touches(final Trace trace, {final double lag = 0}) {
-  int _next = 0;
-
-  void until(double t, void Function(TraceTouch touch) feed) {
-    while (_next < trace.touches.length && trace.touches[_next].t + lag <= t) {
-      feed(trace.touches[_next]);
-      _next++;
-    }
-  }
-}
-
 ({
   SliderMotion motion,
   double left,
   Trace trace,
-  _Touches touches,
+  StampCursor<TraceTouch> touches,
   Map<TraceTouch, bool> waits,
 })
 _slider(
@@ -68,7 +46,7 @@ _slider(
     motion: motion,
     left: (device ? _deviceControlX : _controlX) - width / 2,
     trace: trace,
-    touches: _Touches(trace, lag: lag),
+    touches: trace.cursor(lag: lag),
     waits: waitedBegins(trace, width, value, lag),
   );
 }
@@ -83,7 +61,7 @@ _slider(
 }) {
   final s = _slider(file, width: width, value: value, device: device);
   final feed = feedSlider(s.motion, s.left, s.waits);
-  final up = s.trace.touches.lastWhere((t) => t.phase == 3).t;
+  final up = s.trace.touches.lastWhere((t) => t.phase == TraceTouch.ended).t;
   final drag = <double>[];
   for (final e in s.trace.events) {
     if (e['e'] != 'valueChanged') continue;
@@ -93,7 +71,7 @@ _slider(
     s.motion.advance(t);
     drag.add((s.motion.value - (e['v']! as num).toDouble()) * width);
   }
-  return (drag: _rms(drag), n: drag.length);
+  return (drag: rms(drag), n: drag.length);
 }
 
 /// The time after a step's start at which [value] of the step is first
@@ -173,7 +151,7 @@ double _solveStart(
     width.add(size.width - f.bw);
     height.add(size.height - f.bh);
   }
-  return (progress: _rms(progress), width: _rms(width), height: _rms(height));
+  return (progress: rms(progress), width: rms(width), height: rms(height));
 }
 
 SmallLens _lens() => SmallLens(
@@ -193,7 +171,7 @@ SmallLens _lens() => SmallLens(
 ) {
   final trace = Trace.load('$_dir/$file');
   final rows = trace.layer('0.0');
-  final up = trace.touches.lastWhere((t) => t.phase == 3).t;
+  final up = trace.touches.lastWhere((t) => t.phase == TraceTouch.ended).t;
   final center = Offset(size.width / 2, size.height / 2);
   final moving = rows.indexWhere(
     (f) => f.t > trace.touches.first.t - 0.02 && f.sx > 1.0005,
@@ -242,8 +220,8 @@ SmallLens _lens() => SmallLens(
     (released ? release : press).add(m.scale - f.sx);
   }
   return (
-    press: _rms(press),
-    release: _rms(release),
+    press: rms(press),
+    release: rms(release),
     peak: m.liftedScale - plateau,
     releaseLag: releaseAt - up,
   );
@@ -259,8 +237,8 @@ SmallLens _lens() => SmallLens(
   final origin = Offset((device ? _deviceControlX : _controlX) - 60, 400 - 22);
   final m = GlassPress(size: size);
   m.advance(trace.touches.first.t - 1);
-  final touches = _Touches(trace);
-  final up = trace.touches.lastWhere((t) => t.phase == 3).t;
+  final touches = trace.cursor();
+  final up = trace.touches.lastWhere((t) => t.phase == TraceTouch.ended).t;
   final lean = <double>[];
   final stretch = <double>[];
   for (final f in trace.layer('0.0')) {
@@ -268,9 +246,9 @@ SmallLens _lens() => SmallLens(
     touches.until(f.t, (touch) {
       final p = Offset(touch.x, touch.y) - origin;
       switch (touch.phase) {
-        case 0:
+        case TraceTouch.began:
           m.pointerDown(touch.t, p);
-        case 3:
+        case TraceTouch.ended:
           m.pointerUp(touch.t, p);
         case _:
           m.pointerMove(touch.t, p);
@@ -280,7 +258,7 @@ SmallLens _lens() => SmallLens(
     lean.add(m.lean.dx - f.tx);
     stretch.add((m.scaleX - m.scaleY) - (f.sx - f.sy));
   }
-  return (lean: _rms(lean), stretch: _rms(stretch));
+  return (lean: rms(lean), stretch: rms(stretch));
 }
 
 /// The track ends and height of the slider in [file] against the model.
@@ -305,9 +283,9 @@ SmallLens _lens() => SmallLens(
     height.add(s.motion.currentTrackHeight - f.h);
   }
   return (
-    left: _rms(left),
-    right: _rms(right),
-    height: _rms(height),
+    left: rms(left),
+    right: rms(right),
+    height: rms(height),
     n: left.length,
   );
 }
@@ -321,7 +299,7 @@ SmallLens _lens() => SmallLens(
   required double value,
 }) {
   final s = _slider(file, width: width, value: value, device: true);
-  final up = s.trace.touches.lastWhere((t) => t.phase == 3).t;
+  final up = s.trace.touches.lastWhere((t) => t.phase == TraceTouch.ended).t;
   final atEnd = s.trace.events.where((e) {
     final v = (e['v']! as num).toDouble();
     return e['e'] == 'valueChanged' && (v == 0 || v == 1);
@@ -346,7 +324,7 @@ SmallLens _lens() => SmallLens(
     }
   }
   return (
-    thumb: _rms(thumb),
+    thumb: rms(thumb),
     lead: lead,
     modelLead: modelLead,
     n: thumb.length,
@@ -381,15 +359,15 @@ SmallLens _lens() => SmallLens(
     clock: ManualMotionClock(frameRate: 120),
   );
   final travel = motion.travel;
-  final up = trace.touches.lastWhere((t) => t.phase == 3).t;
+  final up = trace.touches.lastWhere((t) => t.phase == TraceTouch.ended).t;
   motion.advance(trace.touches.first.t - 0.5);
   for (final touch in trace.touches) {
     if (touch.t > up) break;
     final x = touch.x - left;
     switch (touch.phase) {
-      case 0:
+      case TraceTouch.began:
         motion.pointerDown(touch.t, x);
-      case 3:
+      case TraceTouch.ended:
         motion.pointerUp(touch.t, x);
       case _:
         motion.pointerMove(touch.t, x);
@@ -407,7 +385,9 @@ SmallLens _lens() => SmallLens(
     }
   }
   final from = changes[release];
-  final moves = trace.touches.where((t) => t.phase == 1 && t.t <= up).toList();
+  final moves = trace.touches
+      .where((t) => t.phase == TraceTouch.moved && t.t <= up)
+      .toList();
   final interval = moves.last.t - moves[moves.length - 2].t;
   final delay = math.max(from.t + interval - up, 0).toDouble();
   final glide = <double>[];
@@ -418,7 +398,7 @@ SmallLens _lens() => SmallLens(
   }
   motion.advance(up + 2);
   return (
-    glide: _rms(glide),
+    glide: rms(glide),
     end: (motion.value - model - (changes.last.v - from.v)) * travel,
   );
 }
@@ -500,7 +480,7 @@ const double _rowLag = 1 / 120;
       fill.add(s.motion.fillEnd + s.left - (f.x + f.w / 2));
     }
   }
-  return (fill: _rms(fill), thumb: _rms(thumb), stops: stops);
+  return (fill: rms(fill), thumb: rms(thumb), stops: stops);
 }
 
 void main() {
@@ -554,7 +534,7 @@ void main() {
         expect(e.end.abs(), lessThan(0.2), reason: '$file end');
         all.add(e.glide);
       }
-      expect(_rms(all), lessThan(0.5));
+      expect(rms(all), lessThan(0.5));
 
       final stale = _glideReplay('slider-w300-drag-slow.jsonl');
       expect(stale.glide, lessThan(1), reason: 'a release after a stop');

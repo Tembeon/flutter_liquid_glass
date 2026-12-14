@@ -35,8 +35,6 @@ const _drags = [
   'segmented-seg5-release-choice-rubberband.jsonl',
 ];
 
-double _rms(Iterable<double> errors) => rms(errors);
-
 /// The device recordings of taps and presses on segmented controls.
 const _onsetFiles = [
   'segmented-seg2-taps.jsonl',
@@ -59,8 +57,10 @@ List<({String label, bool pressedSelected, double onset})> _onsets(
   final out = <({String label, bool pressedSelected, double onset})>[];
   for (var i = 0; i < trace.touches.length; i++) {
     final down = trace.touches[i];
-    if (down.phase != 0) continue;
-    final up = trace.touches.skip(i).firstWhere((t) => t.phase == 3);
+    if (down.phase != TraceTouch.began) continue;
+    final up = trace.touches
+        .skip(i)
+        .firstWhere((t) => t.phase == TraceTouch.ended);
     final level = trace.frames.firstWhere(
       (f) => f.raw['ctl'] != null && (f.y - down.y).abs() < 6,
     );
@@ -159,7 +159,7 @@ class _Gesture(
   /// touch-up.
   Iterable<_Sample> get tap => samples.where((s) => s.t >= 0 && s.t <= 1.5);
 
-  double get liftRms => _rms([
+  double get liftRms => rms([
     for (final l in lift)
       if (l.t <= 0.8) l.error,
   ]);
@@ -221,7 +221,7 @@ List<_Gesture> _replay(
   ];
   final downs = [
     for (var i = 0; i < trace.touches.length; i++)
-      if (trace.touches[i].phase == 0) i,
+      if (trace.touches[i].phase == TraceTouch.began) i,
   ];
   final gestures = <_Gesture>[];
   for (var g = 0; g < downs.length; g++) {
@@ -230,7 +230,7 @@ List<_Gesture> _replay(
       g + 1 < downs.length ? downs[g + 1] : trace.touches.length,
     );
     final down = touches.first;
-    final up = touches.lastWhere((t) => t.phase == 3);
+    final up = touches.lastWhere((t) => t.phase == TraceTouch.ended);
     final end = g + 1 < downs.length
         ? trace.touches[downs[g + 1]].t
         : double.infinity;
@@ -262,18 +262,17 @@ List<_Gesture> _replay(
       startDelay: delay,
     );
     motion.advance(down.t - 0.5);
-    var next = 0;
+    final cursor = StampCursor(touches, (touch) => touch.t);
     var pressed = false;
     var previous = rest;
     var previousHeight = rest.bh;
     for (final f in frames) {
-      while (next < touches.length && touches[next].t <= f.t) {
-        final touch = touches[next++];
+      cursor.until(f.t, (touch) {
         switch (touch.phase) {
-          case 0:
+          case TraceTouch.began:
             pressed = true;
             motion.pointerDown(touch.t, touch.x);
-          case 3:
+          case TraceTouch.ended:
             if (motion.center != rest.x || motion.lift != 0) {
               gesture.modelStillUntilUp = false;
             }
@@ -282,7 +281,7 @@ List<_Gesture> _replay(
           case _:
             motion.pointerMove(touch.t, touch.x);
         }
-      }
+      });
       motion.advance(f.t);
       if (f.t < up.t && (f.x != rest.x || f.bw != rest.bw)) {
         gesture.stillUntilUp = false;
@@ -363,27 +362,27 @@ void main() {
         final tap = g.tap.toList();
         expect(tap.length, greaterThan(40), reason: g.label);
         expect(
-          _rms(tap.map((s) => s.center)),
+          rms(tap.map((s) => s.center)),
           lessThan(limit.center),
           reason: '${g.label} center',
         );
         expect(
-          _rms(tap.map((s) => s.width)),
+          rms(tap.map((s) => s.width)),
           lessThan(limit.width),
           reason: '${g.label} width',
         );
         expect(
-          _rms(tap.map((s) => s.height)),
+          rms(tap.map((s) => s.height)),
           lessThan(limit.height),
           reason: '${g.label} height',
         );
         expect(
-          _rms(tap.map((s) => s.sx)),
+          rms(tap.map((s) => s.sx)),
           lessThan(limit.sx),
           reason: '${g.label} sx',
         );
         expect(
-          _rms(tap.map((s) => s.sy)),
+          rms(tap.map((s) => s.sy)),
           lessThan(limit.sy),
           reason: '${g.label} sy',
         );
@@ -403,15 +402,15 @@ void main() {
     for (final g in drags) {
       final scrub = [for (final s in g.scrub) s.travel];
       expect(scrub.length, greaterThan(90), reason: g.label);
-      expect(_rms(scrub), lessThan(1.35), reason: '${g.label} travel');
+      expect(rms(scrub), lessThan(1.35), reason: '${g.label} travel');
       expect(
-        _rms(g.drag.map((s) => s.center)),
+        rms(g.drag.map((s) => s.center)),
         lessThan(1.6),
         reason: '${g.label} center',
       );
       all.addAll(scrub);
     }
-    expect(_rms(all), lessThan(1.05));
+    expect(rms(all), lessThan(1.05));
   });
 
   test('a release picks the segment nearest the finger, not the lens', () {
@@ -436,11 +435,11 @@ void main() {
       ).singleWhere((g) => !g.pressedSelected);
       final tap = g.tap.toList();
       expect(tap.length, greaterThan(40));
-      expect(_rms(tap.map((s) => s.center)), lessThan(1.6));
-      expect(_rms(tap.map((s) => s.width)), lessThan(1.8));
-      expect(_rms(tap.map((s) => s.height)), lessThan(0.85));
-      expect(_rms(tap.map((s) => s.sx)), lessThan(0.012));
-      expect(_rms(tap.map((s) => s.sy)), lessThan(0.009));
+      expect(rms(tap.map((s) => s.center)), lessThan(1.6));
+      expect(rms(tap.map((s) => s.width)), lessThan(1.8));
+      expect(rms(tap.map((s) => s.height)), lessThan(0.85));
+      expect(rms(tap.map((s) => s.sx)), lessThan(0.012));
+      expect(rms(tap.map((s) => s.sy)), lessThan(0.009));
     },
   );
 
@@ -496,7 +495,7 @@ void main() {
     // (travel center rms up to 0.4 per recording).
     for (final g in _deviceDrags()) {
       expect(
-        _rms(g.release.map((s) => s.travel)),
+        rms(g.release.map((s) => s.travel)),
         lessThan(0.4),
         reason: '${g.label} release',
       );
@@ -532,7 +531,7 @@ void main() {
         count++;
         expect(g.liftRms, lessThan(0.6), reason: '${g.label} lift');
         expect(
-          _rms(g.drag.map((s) => s.width)),
+          rms(g.drag.map((s) => s.width)),
           lessThan(1.8),
           reason: '${g.label} width',
         );
@@ -553,7 +552,7 @@ void main() {
       expect(drags.length, 4);
       for (final g in drags) {
         expect(
-          _rms(g.scrub.map((s) => s.travel)),
+          rms(g.scrub.map((s) => s.travel)),
           lessThan(1.35),
           reason: '${g.label} travel',
         );

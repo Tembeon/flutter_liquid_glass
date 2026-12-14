@@ -27,9 +27,9 @@ Map<TraceTouch, bool> waitedBegins(
   final touches = trace.touches;
   for (var i = 0; i < touches.length; i++) {
     final down = touches[i];
-    if (down.phase != 0) continue;
+    if (down.phase != TraceTouch.began) continue;
     var end = i + 1;
-    while (end < touches.length && touches[end].phase != 3) {
+    while (end < touches.length && touches[end].phase != TraceTouch.ended) {
       end++;
     }
     final up = end < touches.length ? touches[end].t : double.infinity;
@@ -79,9 +79,9 @@ void Function(TraceTouch) feedSlider(
   return (TraceTouch touch) {
     final x = touch.x - left;
     switch (touch.phase) {
-      case 0:
+      case TraceTouch.began:
         m.pointerDown(touch.t, x);
-      case 3:
+      case TraceTouch.ended:
         m.pointerUp(touch.t, x);
       case _:
         final wait = waits[touch];

@@ -48,8 +48,8 @@ List<({double t, double color})> _strip(Trace trace) {
     for (final f in trace.frames)
       if (f.cls == 'lens') f,
   ];
-  final down = trace.touches.firstWhere((t) => t.phase == 0);
-  final up = trace.touches.firstWhere((t) => t.phase == 3);
+  final down = trace.touches.firstWhere((t) => t.phase == TraceTouch.began);
+  final up = trace.touches.firstWhere((t) => t.phase == TraceTouch.ended);
   final rest = frames.first;
   final lifting = frames.firstWhere((f) => (f.opt('lpp') ?? 0) > 0.01);
   final liftLag = lifting.t - timeToLift(lifting.opt('lpp')!) - down.t;
@@ -109,23 +109,21 @@ List<double> _drag(String file, [double shift = 0]) {
   );
   final first = trace.touches.first.t + shift;
   motion.advance(first - 0.1);
-  var next = 0;
+  final cursor = trace.cursor(lag: shift);
   final errors = <double>[];
   for (final s in _strip(trace)) {
     if (s.t < first) continue;
-    while (next < trace.touches.length &&
-        trace.touches[next].t + shift <= s.t) {
-      final touch = trace.touches[next++];
+    cursor.until(s.t, (touch) {
       final t = touch.t + shift;
       switch (touch.phase) {
-        case 0:
+        case TraceTouch.began:
           motion.pointerDown(t, touch.x);
-        case 3:
+        case TraceTouch.ended:
           motion.pointerUp(t, touch.x);
         case _:
           motion.pointerMove(t, touch.x);
       }
-    }
+    });
     motion.advance(s.t);
     errors.add(motion.color - s.color);
   }

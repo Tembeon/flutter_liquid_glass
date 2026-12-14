@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/src/motions/page_control_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/onset.dart';
 import 'support/trace.dart';
 
 const _pages = 'test/fixtures/ios27/page_control';
@@ -41,8 +42,6 @@ void main() {
       final ids = indicators.keys.toList()..sort();
       final first = indicators[ids[0]]!;
       final leave = first.firstWhere((r) => r.d('w') < 27.2);
-      double rms(List<double> e) =>
-          math.sqrt(e.fold<double>(0, (a, b) => a + b * b) / e.length);
       ({double widths, double fade}) score(double start) {
         PageControlMotion started() {
           final m = PageControlMotion(
