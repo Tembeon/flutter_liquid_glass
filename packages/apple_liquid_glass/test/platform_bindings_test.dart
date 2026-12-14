@@ -15,22 +15,10 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../tool/ffigen.dart' as ffigen;
+import 'support/host_tools.dart';
 
 const _header = 'src/glass_platform.h';
 const _generated = ['lib/src/foundation/platform.g.dart', 'src/platform.g.m'];
-
-bool get _hasIOSSdk {
-  try {
-    return Process.runSync('xcrun', [
-          '--sdk',
-          'iphoneos',
-          '--show-sdk-path',
-        ]).exitCode ==
-        0;
-  } on ProcessException {
-    return false;
-  }
-}
 
 void main() {
   test(
@@ -56,6 +44,6 @@ void main() {
       }
     },
     timeout: const Timeout(Duration(minutes: 3)),
-    skip: _hasIOSSdk ? false : 'no iOS SDK (Xcode) for ffigen to parse with',
+    skip: hasIOSSdk ? false : 'no iOS SDK (Xcode) for ffigen to parse with',
   );
 }

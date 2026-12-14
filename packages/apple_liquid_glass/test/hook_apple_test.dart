@@ -19,6 +19,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks/hooks.dart';
 
 import '../hook/build.dart' as hook;
+import 'support/host_tools.dart';
 
 /// Flutter's oldest iOS and macOS, as its app templates set them.
 final _oldestIOS = AppleVersion(15);
@@ -26,20 +27,7 @@ final _oldestMacOS = AppleVersion(12);
 
 const _timeout = Timeout(Duration(minutes: 4));
 
-bool get _hasIOSSdk {
-  try {
-    return Process.runSync('xcrun', [
-          '--sdk',
-          'iphoneos',
-          '--show-sdk-path',
-        ]).exitCode ==
-        0;
-  } on ProcessException {
-    return false;
-  }
-}
-
-final Object _skip = _hasIOSSdk ? false : 'no iOS SDK (Xcode) to build with';
+final Object _skip = hasIOSSdk ? false : 'no iOS SDK (Xcode) to build with';
 
 /// The library the hook built, and its build version load command as
 /// `vtool` prints it.
