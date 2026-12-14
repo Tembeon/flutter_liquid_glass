@@ -48,25 +48,9 @@ void runRoundedClipReadTests(SubmittedSceneCapture binding) {
           Future<Uint8List> capture(_Reader? reader) async {
             await tester.pumpWidget(_scene(reader));
             await tester.pump();
-            binding
-              ..captured = null
-              ..captureNextScene = true
-              ..scheduleFrame();
-            await tester.pump();
-            final image = (await tester.runAsync(() => binding.captured!))!;
-            try {
-              final bytes = (await tester.runAsync(image.toByteData))!;
-              return Uint8List.fromList(
-                bytes.buffer.asUint8List(
-                  bytes.offsetInBytes,
-                  bytes.lengthInBytes,
-                ),
-              );
-            } finally {
-              image.dispose();
-              binding.captured = null;
-              await tester.pumpWidget(const SizedBox());
-            }
+            final pixels = await binding.nextFramePixels(tester);
+            await tester.pumpWidget(const SizedBox());
+            return pixels.bytes;
           }
 
           final plain = await capture(null);

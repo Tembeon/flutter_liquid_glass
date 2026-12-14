@@ -4,6 +4,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'shared.dart';
+
 /// Captures the submitted scene, without a second layer-tree traversal.
 class SubmittedSceneBinding extends AutomatedTestWidgetsFlutterBinding
     with SubmittedSceneCapture {}
@@ -25,6 +27,44 @@ mixin SubmittedSceneCapture on RendererBinding {
   /// The backdrop ids the backdrop filters of the last scene built pushed,
   /// in order: equal ids share one backdrop, null reads one of its own.
   final backdropIds = <int?>[];
+
+  /// Asks for the next scene built; the test's own pump builds it, and
+  /// [capturedImage] or [capturedPixels] reads it.
+  void armCapture() {
+    captured = null;
+    captureNextScene = true;
+  }
+
+  /// The scene [armCapture] asked for, which the caller disposes; fails
+  /// unless a pump since built it.
+  Future<ui.Image> capturedImage(WidgetTester tester) async {
+    expect(
+      captureNextScene,
+      isFalse,
+      reason: 'a pump since armCapture builds the scene it asked for',
+    );
+    final image = (await tester.runAsync(() => captured!))!;
+    captured = null;
+    return image;
+  }
+
+  /// The pixels of the scene [armCapture] asked for.
+  Future<RgbaImage> capturedPixels(WidgetTester tester) async {
+    final image = await capturedImage(tester);
+    try {
+      return await rgbaImageOf(tester, image);
+    } finally {
+      image.dispose();
+    }
+  }
+
+  /// The pixels of the next frame, which this schedules and pumps.
+  Future<RgbaImage> nextFramePixels(WidgetTester tester) async {
+    armCapture();
+    scheduleFrame();
+    await tester.pump();
+    return capturedPixels(tester);
+  }
 
   @override
   ui.SceneBuilder createSceneBuilder() {

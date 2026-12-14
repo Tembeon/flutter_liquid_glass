@@ -43,17 +43,12 @@ void runNativeFaceCopyTests(TestWidgetsFlutterBinding testBinding) {
           ),
         );
         await tester.pump();
-        binding
-          ..captureNextScene = true
-          ..scheduleFrame();
-        await tester.pump();
-        final image = (await tester.runAsync(() => binding.captured!))!;
-        final bytes = (await tester.runAsync(image.toByteData))!;
-        image.dispose();
-        final rgba = bytes.buffer.asUint8List();
-        final width = nativeFaceView.width.toInt();
-        final at = ((nativeFaceView.height ~/ 2) * width + width ~/ 2) * 4;
-        final drawn = [rgba[at], rgba[at + 1], rgba[at + 2]];
+        final frame = await binding.nextFramePixels(tester);
+        final (:r, :g, :b, a: _) = frame.rgbaAt(
+          frame.width ~/ 2,
+          frame.height ~/ 2,
+        );
+        final drawn = [r, g, b];
         final wanted = [
           (native.r * 255).round(),
           (native.g * 255).round(),
@@ -69,7 +64,7 @@ void runNativeFaceCopyTests(TestWidgetsFlutterBinding testBinding) {
             '${brightness?.name ?? 'clear'} ${size.height} pt at slider '
             '$slider over $page under $tint: drew $drawn, native $wanted';
         if (miss == 2) atTwo.add(line);
-        if (miss > 2) {
+        if (miss > nativeFaceTolerance) {
           off.add(line);
         }
         await tester.pumpWidget(const SizedBox());

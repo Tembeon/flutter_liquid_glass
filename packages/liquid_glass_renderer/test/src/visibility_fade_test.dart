@@ -113,16 +113,8 @@ void runVisibilityFadeTests(TestWidgetsFlutterBinding testBinding) {
               ),
             );
 
-            Future<Uint8List> capture() async {
-              binding
-                ..captureNextScene = true
-                ..scheduleFrame();
-              await tester.pump();
-              final image = (await tester.runAsync(() => binding.captured!))!;
-              final bytes = (await tester.runAsync(image.toByteData))!;
-              image.dispose();
-              return Uint8List.fromList(bytes.buffer.asUint8List());
-            }
+            Future<Uint8List> capture() async =>
+                (await binding.nextFramePixels(tester)).bytes;
 
             await tester.pumpWidget(scene(glass: false));
             await tester.pumpAndSettle();

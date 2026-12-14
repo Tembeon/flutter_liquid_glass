@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
@@ -10,6 +8,7 @@ import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'shared.dart';
 import 'submitted_scene_binding.dart';
 
 const _width = 240;
@@ -22,28 +21,12 @@ void main() {
   final binding = SubmittedSceneBinding()
     ..captureWidth = _width
     ..captureHeight = _height;
-  Future<Uint8List> capture(WidgetTester tester) async {
-    binding
-      ..captureNextScene = true
-      ..scheduleFrame();
-    await tester.pump();
-    final image = (await tester.runAsync(() => binding.captured!))!;
-    final bytes = (await tester.runAsync(image.toByteData))!;
-    image.dispose();
-    return Uint8List.fromList(bytes.buffer.asUint8List());
-  }
-
-  int differingBytes(Uint8List a, Uint8List b) {
+  int differingBytes(RgbaImage a, RgbaImage b) {
     var count = 0;
-    for (var i = 0; i < a.length; i++) {
-      if ((a[i] - b[i]).abs() > 2) count++;
+    for (var i = 0; i < a.bytes.length; i++) {
+      if ((a.bytes[i] - b.bytes[i]).abs() > 2) count++;
     }
     return count;
-  }
-
-  List<int> pixel(Uint8List bytes, ({int x, int y}) at) {
-    final i = (at.y * _width + at.x) * 4;
-    return bytes.sublist(i, i + 4);
   }
 
   for (final fake in [false, true]) {
@@ -119,29 +102,29 @@ void main() {
 
         await tester.pumpWidget(scene(null));
         await tester.pumpAndSettle();
-        final without = await capture(tester);
+        final without = await binding.nextFramePixels(tester);
 
         await tester.pumpWidget(scene(offstage));
         await tester.pumpAndSettle();
         expect(
-          differingBytes(without, await capture(tester)),
+          differingBytes(without, await binding.nextFramePixels(tester)),
           0,
           reason: 'the offstage shape draws nothing',
         );
 
         offstage.value = false;
         await tester.pumpAndSettle();
-        final onstage = await capture(tester);
+        final onstage = await binding.nextFramePixels(tester);
         expect(
-          pixel(onstage, _offstageSpot),
-          isNot(pixel(without, _offstageSpot)),
+          onstage.rgbaAt(_offstageSpot.x, _offstageSpot.y),
+          isNot(without.rgbaAt(_offstageSpot.x, _offstageSpot.y)),
           reason: 'the shape draws once it is onstage',
         );
 
         offstage.value = true;
         await tester.pumpAndSettle();
         expect(
-          differingBytes(without, await capture(tester)),
+          differingBytes(without, await binding.nextFramePixels(tester)),
           0,
           reason: 'the shape draws nothing once offstage again',
         );
@@ -161,15 +144,15 @@ void main() {
 
           await tester.pumpWidget(scene(offstage, alone: alone));
           await tester.pumpAndSettle();
-          final without = await capture(tester);
+          final without = await binding.nextFramePixels(tester);
 
           GlassWork.lateMarks = 0;
           offstage.value = false;
           // One frame: the capture's pump is the one the change lands in.
-          final onstage = await capture(tester);
+          final onstage = await binding.nextFramePixels(tester);
           expect(
-            pixel(onstage, _offstageSpot),
-            isNot(pixel(without, _offstageSpot)),
+            onstage.rgbaAt(_offstageSpot.x, _offstageSpot.y),
+            isNot(without.rgbaAt(_offstageSpot.x, _offstageSpot.y)),
             reason: 'the shape draws in the frame it comes onstage',
           );
           expect(
@@ -180,7 +163,7 @@ void main() {
 
           offstage.value = true;
           expect(
-            differingBytes(without, await capture(tester)),
+            differingBytes(without, await binding.nextFramePixels(tester)),
             0,
             reason: 'the shape draws nothing from the frame it goes offstage',
           );

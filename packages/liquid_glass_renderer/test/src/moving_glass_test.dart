@@ -2,7 +2,6 @@
 library;
 
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -130,22 +129,14 @@ void main() {
         addTearDown(() => GlassComposer.debugOnPlan = null);
 
         var frames = 0;
-        Future<Uint8List> frame(Offset at) async {
+        Future<RgbaImage> frame(Offset at) async {
           await tester.pumpWidget(_scene(frames++, at));
-          binding
-            ..captureNextScene = true
-            ..scheduleFrame();
-          await tester.pump();
-          final image = (await tester.runAsync(() => binding.captured!))!;
-          final bytes = (await tester.runAsync(image.toByteData))!;
-          image.dispose();
-          return bytes.buffer.asUint8List();
+          return binding.nextFramePixels(tester);
         }
 
-        final width = binding.captureWidth;
         // The most a block of 16 x 16 pixels in the middle of the glass
         // moves on average from [last] to [next].
-        double patchOf(Uint8List last, Uint8List next, Offset at) {
+        double patchOf(RgbaImage last, RgbaImage next, Offset at) {
           final middleX = ((at.dx + _lens / 2) * _dpr).round();
           final middleY = ((at.dy + _lens / 2) * _dpr).round();
           var worst = 0.0;
@@ -154,9 +145,10 @@ void main() {
               var sum = 0;
               for (var y = 0; y < 16; y++) {
                 for (var x = 0; x < 16; x++) {
+                  final column = middleX + bx * 16 + x;
                   final row = middleY + by * 16 + y;
-                  final at = (row * width + middleX + bx * 16 + x) * 4 + 1;
-                  sum += next[at] - last[at];
+                  sum +=
+                      next.rgbaAt(column, row).g - last.rgbaAt(column, row).g;
                 }
               }
               worst = math.max(worst, sum.abs() / 256);
