@@ -2,6 +2,8 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/stepper_hold.dart';
+
 Widget _app(Widget child) => MediaQuery(
   data: const MediaQueryData(),
   child: Directionality(
@@ -13,12 +15,6 @@ Widget _app(Widget child) => MediaQuery(
 Offset _half(WidgetTester tester, GlassStepperHalf half) => half
     .rectIn(tester.getRect(find.byType(RawGlassStepper)), TextDirection.ltr)
     .center;
-
-Future<void> _hold(WidgetTester tester, double seconds) async {
-  for (var t = 0.0; t < seconds - 1e-9; t += 0.01) {
-    await tester.pump(const Duration(milliseconds: 10));
-  }
-}
 
 void main() {
   testWidgets('with wraps a step past the maximum goes on from the minimum '
@@ -61,7 +57,7 @@ void main() {
     final gesture = await tester.startGesture(
       _half(tester, GlassStepperHalf.increment),
     );
-    await _hold(tester, 2);
+    await holdStepper(tester, 2);
     expect(values, isEmpty);
     await gesture.up();
     await tester.pump();
@@ -89,7 +85,7 @@ void main() {
       _half(tester, GlassStepperHalf.increment),
     );
     expect(starts, [3]);
-    await _hold(tester, 1.55);
+    await holdStepper(tester, 1.55);
     await gesture.up();
     await tester.pump();
     expect(steps, [4, 5, 6]);
@@ -186,7 +182,7 @@ void main() {
     final hold = await tester.startGesture(
       _half(tester, GlassStepperHalf.increment),
     );
-    await _hold(tester, 1.2);
+    await holdStepper(tester, 1.2);
     await hold.up();
     await tester.pump();
     expect(steps.length, greaterThanOrEqualTo(3));

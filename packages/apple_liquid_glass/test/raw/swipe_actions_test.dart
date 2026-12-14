@@ -5,15 +5,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _width = 400.0;
-const _actionWidth = 80.0;
-
-// The open strip: UIKit's 10 point margins and gap around the buttons.
-const _strip = 10 + _actionWidth + 10 + _actionWidth + 10;
-
-// A drag with no speed at its release opens the row only past half its
-// strip, 25 points of slop before it.
-const _open = 150.0;
+import '../support/swipe_rows.dart';
 
 Widget _row(String name, List<String> log) => RawGlassSwipeActions(
   trailing: [
@@ -21,7 +13,7 @@ Widget _row(String name, List<String> log) => RawGlassSwipeActions(
     GlassSwipeAction(title: 'B', onPressed: () => log.add('$name action 1')),
   ],
   actionBuilder: (context, details) => SizedBox(
-    width: _actionWidth,
+    width: swipeActionWidth,
     child: Text('$name ${details.index}'),
   ),
   child: GestureDetector(
@@ -34,42 +26,23 @@ Widget _row(String name, List<String> log) => RawGlassSwipeActions(
   ),
 );
 
-Widget _app(
-  Widget child, {
-  TextDirection direction = TextDirection.ltr,
-}) => WidgetsApp(
-  color: const Color(0xFF000000),
-  builder: (context, _) => Directionality(
-    textDirection: direction,
-    child: Align(
-      alignment: Alignment.topLeft,
-      child: SizedBox(width: _width, height: 400, child: child),
-    ),
-  ),
-);
-
-Future<void> _swipe(WidgetTester tester, String name, double dx) async {
-  await tester.drag(find.text(name), Offset(dx, 0), touchSlopX: 0);
-  await tester.settleMotion();
-}
-
-double _left(WidgetTester tester, String name) =>
-    tester.getTopLeft(find.text(name)).dx;
-
 void main() {
   testWidgets('a drag reveals the actions against the trailing edge', (
     tester,
   ) async {
     final log = <String>[];
-    await tester.pumpWidget(_app(_row('row', log)));
+    await tester.pumpWidget(swipeHost(_row('row', log)));
     expect(find.text('row 0'), findsNothing);
 
-    await _swipe(tester, 'row', -_open);
-    expect(_left(tester, 'row'), closeTo(-_strip, 0.5));
-    expect(_left(tester, 'row 0'), closeTo(_width - 10 - _actionWidth, 0.5));
+    await swipeRow(tester, 'row', -swipeOpen);
+    expect(leftOf(tester, 'row'), closeTo(-swipeStrip, 0.5));
     expect(
-      _left(tester, 'row 1'),
-      closeTo(_width - 20 - 2 * _actionWidth, 0.5),
+      leftOf(tester, 'row 0'),
+      closeTo(swipeHostWidth - 10 - swipeActionWidth, 0.5),
+    );
+    expect(
+      leftOf(tester, 'row 1'),
+      closeTo(swipeHostWidth - 20 - 2 * swipeActionWidth, 0.5),
     );
     expect(log, isEmpty);
   });
@@ -81,7 +54,7 @@ void main() {
     final states = WidgetStatesController();
     addTearDown(states.dispose);
     await tester.pumpWidget(
-      _app(
+      swipeHost(
         RawGlassSwipeActions(
           trailing: const [],
           statesController: states,
@@ -94,8 +67,8 @@ void main() {
         ),
       ),
     );
-    await _swipe(tester, 'row', -_open);
-    expect(_left(tester, 'row'), 0);
+    await swipeRow(tester, 'row', -swipeOpen);
+    expect(leftOf(tester, 'row'), 0);
     expect(states.value, {WidgetState.disabled});
     final owner = tester.binding.renderViews.first.owner!.semanticsOwner!;
     final nodes = <SemanticsNode>[];
@@ -121,8 +94,8 @@ void main() {
 
   testWidgets('a full swipe performs the first action', (tester) async {
     final log = <String>[];
-    await tester.pumpWidget(_app(_row('row', log)));
-    await _swipe(tester, 'row', -350);
+    await tester.pumpWidget(swipeHost(_row('row', log)));
+    await swipeRow(tester, 'row', -350);
     expect(log, ['row action 0']);
   });
 
@@ -131,7 +104,7 @@ void main() {
     final haptics = MotionHapticRecorder();
     final log = <String>[];
     await tester.pumpWidget(
-      MotionHapticScope(player: haptics, child: _app(_row('row', log))),
+      MotionHapticScope(player: haptics, child: swipeHost(_row('row', log))),
     );
     final finger = await tester.startGesture(
       tester.getCenter(find.text('row')),
@@ -157,12 +130,12 @@ void main() {
   testWidgets('a tap on the open row closes it and the content does not '
       'hear it; a tap on an action presses it', (tester) async {
     final log = <String>[];
-    await tester.pumpWidget(_app(_row('row', log)));
-    await _swipe(tester, 'row', -_open);
+    await tester.pumpWidget(swipeHost(_row('row', log)));
+    await swipeRow(tester, 'row', -swipeOpen);
 
     await tester.tapAt(const Offset(40, 22));
     await tester.settleMotion();
-    expect(_left(tester, 'row'), closeTo(0, 0.5));
+    expect(leftOf(tester, 'row'), closeTo(0, 0.5));
     expect(log, isEmpty);
 
     await tester.tap(find.text('row'));
@@ -170,18 +143,18 @@ void main() {
     expect(log, ['row content']);
 
     log.clear();
-    await _swipe(tester, 'row', -_open);
+    await swipeRow(tester, 'row', -swipeOpen);
     await tester.tap(find.text('row 1'));
     await tester.settleMotion();
     expect(log, ['row action 1']);
-    expect(_left(tester, 'row'), closeTo(0, 0.5));
+    expect(leftOf(tester, 'row'), closeTo(0, 0.5));
   });
 
   testWidgets('a touch outside the open row closes it as the finger comes '
       'down', (tester) async {
     final log = <String>[];
     await tester.pumpWidget(
-      _app(
+      swipeHost(
         Column(
           children: [
             _row('row', log),
@@ -190,13 +163,13 @@ void main() {
         ),
       ),
     );
-    await _swipe(tester, 'row', -_open);
-    expect(_left(tester, 'row'), closeTo(-_strip, 0.5));
+    await swipeRow(tester, 'row', -swipeOpen);
+    expect(leftOf(tester, 'row'), closeTo(-swipeStrip, 0.5));
     final finger = await tester.startGesture(
       tester.getCenter(find.text('below')),
     );
     await tester.settleMotion();
-    expect(_left(tester, 'row'), closeTo(0, 0.5));
+    expect(leftOf(tester, 'row'), closeTo(0, 0.5));
     await finger.up();
     expect(log, isEmpty);
   });
@@ -206,24 +179,24 @@ void main() {
   ) async {
     final log = <String>[];
     await tester.pumpWidget(
-      _app(
+      swipeHost(
         SwipeGroup(
           child: Column(children: [_row('first', log), _row('second', log)]),
         ),
       ),
     );
-    await _swipe(tester, 'first', -_open);
-    expect(_left(tester, 'first'), closeTo(-_strip, 0.5));
+    await swipeRow(tester, 'first', -swipeOpen);
+    expect(leftOf(tester, 'first'), closeTo(-swipeStrip, 0.5));
 
-    await _swipe(tester, 'second', -_open);
-    expect(_left(tester, 'second'), closeTo(-_strip, 0.5));
-    expect(_left(tester, 'first'), closeTo(0, 0.5));
+    await swipeRow(tester, 'second', -swipeOpen);
+    expect(leftOf(tester, 'second'), closeTo(-swipeStrip, 0.5));
+    expect(leftOf(tester, 'first'), closeTo(0, 0.5));
   });
 
   testWidgets('a scroll closes the open row', (tester) async {
     final log = <String>[];
     await tester.pumpWidget(
-      _app(
+      swipeHost(
         ListView(
           children: [
             _row('row', log),
@@ -233,30 +206,30 @@ void main() {
         ),
       ),
     );
-    await _swipe(tester, 'row', -_open);
-    expect(_left(tester, 'row'), closeTo(-_strip, 0.5));
+    await swipeRow(tester, 'row', -swipeOpen);
+    expect(leftOf(tester, 'row'), closeTo(-swipeStrip, 0.5));
 
     await tester.drag(find.text('3'), const Offset(0, -30));
     await tester.settleMotion();
-    expect(_left(tester, 'row'), closeTo(0, 0.5));
+    expect(leftOf(tester, 'row'), closeTo(0, 0.5));
   });
 
   testWidgets('right to left, the row swipes the other way and the actions '
       'open on the left', (tester) async {
     final log = <String>[];
     await tester.pumpWidget(
-      _app(_row('row', log), direction: TextDirection.rtl),
+      swipeHost(_row('row', log), direction: TextDirection.rtl),
     );
     final closed = tester.getTopRight(find.text('row')).dx;
-    await _swipe(tester, 'row', _open);
+    await swipeRow(tester, 'row', swipeOpen);
     expect(
       tester.getTopRight(find.text('row')).dx,
-      closeTo(closed + _strip, 0.5),
+      closeTo(closed + swipeStrip, 0.5),
     );
     expect(tester.getTopLeft(find.text('row 0')).dx, closeTo(10, 0.5));
     expect(
       tester.getTopLeft(find.text('row 1')).dx,
-      closeTo(20 + _actionWidth, 0.5),
+      closeTo(20 + swipeActionWidth, 0.5),
     );
 
     await tester.tap(find.text('row 0'));

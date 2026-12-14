@@ -6,6 +6,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/refresh.dart';
+
 Widget _app(
   GlassRefreshCallback onRefresh, {
   Widget? title,
@@ -48,59 +50,35 @@ Widget _app(
   ),
 );
 
-Future<void> _phone(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(402, 874) * 3;
-  tester.view.devicePixelRatio = 3;
-  addTearDown(tester.view.reset);
-}
-
-double _top(WidgetTester tester) =>
-    tester.getTopLeft(find.byKey(const ValueKey(0))).dy;
-
-Future<void> _settle(WidgetTester tester, [int frames = 90]) async {
-  for (var i = 0; i < frames; i++) {
-    await tester.pump(glassPumpStep);
-  }
-}
-
-Future<TestGesture> _pull(WidgetTester tester, double by) async {
-  final gesture = await tester.startGesture(const Offset(201, 300));
-  for (var moved = 0.0; moved < by; moved += 20) {
-    await gesture.moveBy(const Offset(0, 20));
-    await tester.pump(glassPumpStep);
-  }
-  return gesture;
-}
-
 void main() {
   testWidgets("a finger's pull readies the refresh's impact as it reveals "
       'the control, not in every frame of the pull, and the refresh plays '
       'it', (tester) async {
-    await _phone(tester);
+    refreshPhone.apply(tester);
     final player = MotionHapticRecorder();
     List<MotionHaptic?> prepared() => [
       for (final event in player.events)
         if (event.call == MotionHapticCall.prepare) event.haptic,
     ];
     await tester.pumpWidget(_app(() async {}, player: player));
-    final gesture = await _pull(tester, 60);
+    final gesture = await pullRefresh(tester, 60);
     expect(prepared(), [MotionHaptic.lightImpact]);
     expect(player.played, isEmpty);
     await gesture.up();
-    await _settle(tester);
-    final refresh = await _pull(tester, 700);
+    await tester.pumpMotionFrames(90);
+    final refresh = await pullRefresh(tester, 700);
     await tester.pump();
     expect(player.played, [MotionHaptic.lightImpact]);
     expect(prepared().length, inInclusiveRange(2, 3));
     expect(prepared().toSet(), {MotionHaptic.lightImpact});
     await refresh.up();
-    await _settle(tester);
+    await tester.pumpMotionFrames(90);
   });
 
   testWidgets('the content starts under the top inset', (tester) async {
-    await _phone(tester);
+    refreshPhone.apply(tester);
     await tester.pumpWidget(_app(() async {}));
-    expect(_top(tester), 62);
+    expect(firstRowTop(tester), 62);
   });
 
   for (final (height, trigger) in [(874.0, 173.1), (669.0, 132.5)]) {
@@ -115,41 +93,41 @@ void main() {
       final gesture = await tester.startGesture(const Offset(201, 300));
       var pulled = 0.0;
       for (var step = 0; step < 600 && refreshes == 0; step++) {
-        pulled = _top(tester) - 62;
+        pulled = firstRowTop(tester) - 62;
         await gesture.moveBy(const Offset(0, 2));
         await tester.pump(glassPumpStep);
       }
       expect(refreshes, 1);
       expect(pulled, lessThan(trigger + 0.05));
-      expect(_top(tester) - 62, greaterThanOrEqualTo(trigger - 0.05));
+      expect(firstRowTop(tester) - 62, greaterThanOrEqualTo(trigger - 0.05));
       await gesture.up();
-      await _settle(tester);
+      await tester.pumpMotionFrames(90);
     });
   }
 
   testWidgets('a short pull springs back without a refresh', (tester) async {
-    await _phone(tester);
+    refreshPhone.apply(tester);
     var refreshes = 0;
     await tester.pumpWidget(_app(() async => refreshes++));
     expect(find.byType(GlassSliverRefreshControl), isNot(paints..rrect()));
-    final gesture = await _pull(tester, 160);
-    expect(_top(tester), greaterThan(62));
+    final gesture = await pullRefresh(tester, 160);
+    expect(firstRowTop(tester), greaterThan(62));
     expect(
       find.byType(GlassSliverRefreshControl),
       paints..rrect(),
       reason: 'the ticks come in with the pull',
     );
     await gesture.up();
-    await _settle(tester);
+    await tester.pumpMotionFrames(90);
     expect(refreshes, 0);
-    expect(_top(tester), 62);
+    expect(firstRowTop(tester), 62);
   });
 
   testWidgets('a long pull refreshes with the finger still down, the '
       'content rests under the control, and goes back once done', (
     tester,
   ) async {
-    await _phone(tester);
+    refreshPhone.apply(tester);
     final done = Completer<void>();
     var refreshes = 0;
     await tester.pumpWidget(
@@ -158,18 +136,18 @@ void main() {
         return done.future;
       }),
     );
-    final gesture = await _pull(tester, 700);
+    final gesture = await pullRefresh(tester, 700);
     expect(refreshes, 1, reason: 'before the finger lifts');
     await gesture.up();
-    await _settle(tester);
-    expect(_top(tester), moreOrLessEquals(62 + 60, epsilon: 0.5));
+    await tester.pumpMotionFrames(90);
+    expect(firstRowTop(tester), moreOrLessEquals(62 + 60, epsilon: 0.5));
 
     done.complete();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 165));
-    expect(_top(tester), inExclusiveRange(62, 122));
-    await _settle(tester, 30);
-    expect(_top(tester), 62);
+    expect(firstRowTop(tester), inExclusiveRange(62, 122));
+    await tester.pumpMotionFrames(30);
+    expect(firstRowTop(tester), 62);
     expect(refreshes, 1);
   });
 
@@ -177,18 +155,18 @@ void main() {
       "gives its height back at once and the content doesn't jump", (
     tester,
   ) async {
-    await _phone(tester);
+    refreshPhone.apply(tester);
     final done = Completer<void>();
     await tester.pumpWidget(_app(() => done.future));
-    final gesture = await _pull(tester, 700);
-    final held = _top(tester);
+    final gesture = await pullRefresh(tester, 700);
+    final held = firstRowTop(tester);
     done.complete();
     await tester.pump();
     await tester.pump(glassPumpStep);
-    expect(_top(tester), moreOrLessEquals(held, epsilon: 0.5));
+    expect(firstRowTop(tester), moreOrLessEquals(held, epsilon: 0.5));
     await gesture.up();
-    await _settle(tester);
-    expect(_top(tester), 62);
+    await tester.pumpMotionFrames(90);
+    expect(firstRowTop(tester), 62);
   });
 
   double titleOpacity(WidgetTester tester) => tester
@@ -205,14 +183,14 @@ void main() {
 
   testWidgets("the pulled ticks draw the system's label under an app's "
       'label color', (tester) async {
-    await _phone(tester);
+    refreshPhone.apply(tester);
     await tester.pumpWidget(
       _app(
         () async {},
         colorScheme: const GlassColorScheme(label: Color(0xFFFF0000)),
       ),
     );
-    final gesture = await _pull(tester, 60);
+    final gesture = await pullRefresh(tester, 60);
     final ticks = find
         .descendant(
           of: find.byType(GlassSliverRefreshControl),
@@ -228,11 +206,11 @@ void main() {
       }),
     );
     await gesture.up();
-    await _settle(tester);
+    await tester.pumpMotionFrames(90);
   });
 
   testWidgets('the title keeps 12 points at every text size', (tester) async {
-    await _phone(tester);
+    refreshPhone.apply(tester);
     await tester.pumpWidget(
       _app(
         () async {},
@@ -247,22 +225,22 @@ void main() {
 
   testWidgets('once done the control hides as the content comes within 5 '
       'points of home', (tester) async {
-    await _phone(tester);
+    refreshPhone.apply(tester);
     final done = Completer<void>();
     await tester.pumpWidget(
       _app(() => done.future, title: const Text('Updating')),
     );
-    final gesture = await _pull(tester, 700);
+    final gesture = await pullRefresh(tester, 700);
     await gesture.up();
-    await _settle(tester);
+    await tester.pumpMotionFrames(90);
     expect(titleOpacity(tester), greaterThan(0));
     done.complete();
     await tester.pump();
-    var shown = _top(tester) - 62;
+    var shown = firstRowTop(tester) - 62;
     while (titleOpacity(tester) > 0) {
       expect(shown, greaterThan(5));
       await tester.pump(const Duration(milliseconds: 4));
-      shown = _top(tester) - 62;
+      shown = firstRowTop(tester) - 62;
     }
     expect(shown, lessThanOrEqualTo(5));
     expect(shown, greaterThan(0));
@@ -270,22 +248,22 @@ void main() {
 
   testWidgets('done while the finger holds, the control stays until the '
       'released content comes within 4 points of home', (tester) async {
-    await _phone(tester);
+    refreshPhone.apply(tester);
     final done = Completer<void>();
     await tester.pumpWidget(
       _app(() => done.future, title: const Text('Updating')),
     );
-    final gesture = await _pull(tester, 700);
+    final gesture = await pullRefresh(tester, 700);
     done.complete();
     await tester.pump();
     await tester.pump(glassPumpStep);
     expect(titleOpacity(tester), greaterThan(0));
     await gesture.up();
-    var shown = _top(tester) - 62;
+    var shown = firstRowTop(tester) - 62;
     while (titleOpacity(tester) > 0) {
       expect(shown, greaterThan(5));
       await tester.pump(const Duration(milliseconds: 4));
-      shown = _top(tester) - 62;
+      shown = firstRowTop(tester) - 62;
     }
     expect(shown, lessThanOrEqualTo(5));
   });
@@ -293,26 +271,26 @@ void main() {
   testWidgets('a screen reader hears the control while it refreshes', (
     tester,
   ) async {
-    await _phone(tester);
+    refreshPhone.apply(tester);
     final semantics = tester.ensureSemantics();
     final done = Completer<void>();
     await tester.pumpWidget(
       _app(() => done.future, title: const Text('Updating')),
     );
     expect(find.semantics.byLabel('Loading...'), findsNothing);
-    final gesture = await _pull(tester, 700);
+    final gesture = await pullRefresh(tester, 700);
     await gesture.up();
-    await _settle(tester);
+    await tester.pumpMotionFrames(90);
     expect(find.semantics.byLabel('Loading...'), findsOneWidget);
     done.complete();
-    await _settle(tester);
+    await tester.pumpMotionFrames(90);
     expect(find.semantics.byLabel('Loading...'), findsNothing);
     semantics.dispose();
   });
 
   testWidgets('a fling that carries the content past the trigger after the '
       'finger lifted starts no refresh', (tester) async {
-    await _phone(tester);
+    refreshPhone.apply(tester);
     var refreshes = 0;
     await tester.pumpWidget(_app(() async => refreshes++));
     await tester.fling(
@@ -320,16 +298,16 @@ void main() {
       const Offset(0, 90),
       6000,
     );
-    await _settle(tester);
+    await tester.pumpMotionFrames(90);
     expect(refreshes, 0);
-    expect(_top(tester), 62);
+    expect(firstRowTop(tester), 62);
   });
 
   testWidgets('a pull that starts the refresh plays a light impact once, '
       'and the content springing back past the trigger starts no other', (
     tester,
   ) async {
-    await _phone(tester);
+    refreshPhone.apply(tester);
     final haptics = MotionHapticRecorder();
     final done = Completer<void>();
     var refreshes = 0;
@@ -339,7 +317,7 @@ void main() {
         return done.future;
       }, player: haptics),
     );
-    final gesture = await _pull(tester, 120);
+    final gesture = await pullRefresh(tester, 120);
     expect(haptics.played, isEmpty);
     await gesture.moveBy(const Offset(0, 580));
     for (var i = 0; i < 4; i++) {
@@ -349,7 +327,7 @@ void main() {
     expect(haptics.played, [MotionHaptic.lightImpact]);
     await gesture.up();
     done.complete();
-    await _settle(tester);
+    await tester.pumpMotionFrames(90);
     expect(haptics.played, [MotionHaptic.lightImpact]);
     expect(
       refreshes,

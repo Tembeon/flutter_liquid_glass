@@ -6,6 +6,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 
+import 'support/text_caret.dart';
+
 const _size = Size(400, 600);
 const _dpr = 2.0;
 const _clear = Color(0x00000000);
@@ -219,15 +221,6 @@ Future<void> _frame(WidgetTester tester, [Duration? by]) async {
   );
 }
 
-Rect _caret(WidgetTester tester) {
-  final state = tester.state<EditableTextState>(find.byType(EditableText));
-  final editable = state.renderEditable;
-  final local = editable.getLocalRectForCaret(
-    state.textEditingValue.selection.extent,
-  );
-  return MatrixUtils.transformRect(editable.getTransformTo(null), local);
-}
-
 void main() {
   for (final (inset, boundary) in const [
     (Offset.zero, false),
@@ -261,7 +254,7 @@ void main() {
             .rect!
             .center;
         final focus = center + const Offset(0, 75);
-        expect(focus.dy, closeTo(_caret(tester).center.dy, 1e-6));
+        expect(focus.dy, closeTo(caretRect(tester).center.dy, 1e-6));
         final data = (await tester.runAsync(view.last!.toByteData))!;
         final pixels = data.buffer.asUint8List();
         // Read over a few pixels: the gradients are dithered, and the loupe
@@ -334,7 +327,7 @@ void main() {
         await _frame(tester, const Duration(milliseconds: 600));
         await _frame(tester, const Duration(seconds: 1));
         await _frame(tester);
-        final center = _caret(tester).center - const Offset(0, 75);
+        final center = caretRect(tester).center - const Offset(0, 75);
         final data = (await tester.runAsync(view.last!.toByteData))!;
         final pixels = data.buffer.asUint8List();
         final width = (_size.width * _dpr).round();
@@ -379,7 +372,7 @@ void main() {
         await _frame(tester, const Duration(milliseconds: 600));
         await _frame(tester, const Duration(seconds: 1));
         await _frame(tester);
-        final focus = _caret(tester).center;
+        final focus = caretRect(tester).center;
         final center = focus - const Offset(0, 75);
         final data = (await tester.runAsync(view.last!.toByteData))!;
         final pixels = data.buffer.asUint8List();

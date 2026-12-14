@@ -7,6 +7,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/text_caret.dart';
+
 Widget _app(Widget child) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) =>
@@ -36,15 +38,6 @@ List<RenderBackdropFilter> _magnifiers(WidgetTester tester) {
   return found;
 }
 
-Rect _caret(WidgetTester tester) {
-  final state = tester.state<EditableTextState>(find.byType(EditableText));
-  final editable = state.renderEditable;
-  final local = editable.getLocalRectForCaret(
-    state.textEditingValue.selection.extent,
-  );
-  return MatrixUtils.transformRect(editable.getTransformTo(null), local);
-}
-
 Future<TestGesture> _press(WidgetTester tester, Offset at) async {
   await tester.tapAt(at);
   await tester.pumpAndSettle();
@@ -69,7 +62,7 @@ void main() {
       expect(_lens, findsNothing);
       await tester.pump(const Duration(milliseconds: 300));
       await tester.pump(const Duration(seconds: 1));
-      final caret = _caret(tester);
+      final caret = caretRect(tester);
       var body = _loupe(tester).rect!;
       expect(body.width, closeTo(115, 0.01));
       expect(body.height, closeTo(85, 0.01));
@@ -81,7 +74,7 @@ void main() {
       await gesture.moveBy(const Offset(57, 0));
       await tester.pump();
       await tester.pump(const Duration(seconds: 1));
-      expect(_caret(tester).center.dx, greaterThan(caret.center.dx + 40));
+      expect(caretRect(tester).center.dx, greaterThan(caret.center.dx + 40));
       body = _loupe(tester).rect!;
       expect(body.center.dx, closeTo(finger.dx + 57, 0.5));
       expect(body.center.dy, closeTo(caret.center.dy - 75, 0.5));
@@ -129,7 +122,7 @@ void main() {
       final body = _loupe(tester).rect!;
       expect(body.width, closeTo(115, 0.01));
       expect(body.height, closeTo(85, 0.01));
-      expect(body.center.dy, closeTo(_caret(tester).center.dy - 75, 0.5));
+      expect(body.center.dy, closeTo(caretRect(tester).center.dy - 75, 0.5));
       await gesture.up();
       await tester.pumpAndSettle();
       expect(_lens, findsNothing);
@@ -152,7 +145,7 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 600));
       await tester.pump(const Duration(seconds: 1));
-      final caret = _caret(tester);
+      final caret = caretRect(tester);
       final body = _loupe(tester).rect!;
       expect(body.width, closeTo(115, 0.01));
       expect(body.height, closeTo(85, 0.01));
@@ -199,7 +192,7 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 600));
       await tester.pump(const Duration(seconds: 1));
-      final caret = _caret(tester);
+      final caret = caretRect(tester);
       final body = _loupe(tester).rect!;
       expect(body.width, closeTo(115, 0.01));
       expect(body.height, closeTo(85, 0.01));

@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/stepper_hold.dart';
+
 Widget _app(Widget child, {TextDirection direction = TextDirection.ltr}) =>
     MediaQuery(
       data: const MediaQueryData(),
@@ -33,12 +35,6 @@ Offset _half(
   TextDirection direction = TextDirection.ltr,
 }) =>
     half.rectIn(tester.getRect(find.byType(RawGlassStepper)), direction).center;
-
-Future<void> _hold(WidgetTester tester, double seconds) async {
-  for (var t = 0.0; t < seconds - 1e-9; t += 0.01) {
-    await tester.pump(const Duration(milliseconds: 10));
-  }
-}
 
 Widget _keyApp(Widget child, {TextDirection direction = TextDirection.ltr}) =>
     WidgetsApp(
@@ -149,11 +145,11 @@ void main() {
     final hold = await tester.startGesture(
       _half(tester, GlassStepperHalf.increment),
     );
-    await _hold(tester, 3.05);
+    await holdStepper(tester, 3.05);
     expect(values, hasLength(6));
-    await _hold(tester, 1.37);
+    await holdStepper(tester, 1.37);
     expect(values, hasLength(20));
-    await _hold(tester, 0.05);
+    await holdStepper(tester, 0.05);
     expect(values, hasLength(21));
     await hold.up();
     await tester.pump();
@@ -177,18 +173,18 @@ void main() {
     final hold = await tester.startGesture(
       _half(tester, GlassStepperHalf.increment),
     );
-    await _hold(tester, 3.15);
+    await holdStepper(tester, 3.15);
     expect(values, hasLength(7));
     await hold.moveBy(const Offset(0, 60));
-    await _hold(tester, 0.1);
+    await holdStepper(tester, 0.1);
     await hold.moveBy(const Offset(0, -60));
-    await _hold(tester, 0.4);
+    await holdStepper(tester, 0.4);
     expect(values, hasLength(7));
-    await _hold(tester, 0.1);
+    await holdStepper(tester, 0.1);
     expect(values, hasLength(8));
-    await _hold(tester, 0.45);
+    await holdStepper(tester, 0.45);
     expect(values, hasLength(8));
-    await _hold(tester, 0.1);
+    await holdStepper(tester, 0.1);
     expect(values, hasLength(9));
     await hold.up();
     await tester.pump();

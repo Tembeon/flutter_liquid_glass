@@ -6,15 +6,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _width = 400.0;
-const _actionWidth = 80.0;
+import '../support/swipe_rows.dart';
 
-// The open trailing strip of two actions, and the leading one of one.
-const _strip = 10 + _actionWidth + 10 + _actionWidth + 10;
-const _leadingStrip = 10 + _actionWidth + 10;
-
-// Opens past half the strip with no speed at the release.
-const _open = 150.0;
+// The open leading strip of one action.
+const _leadingStrip = 10 + swipeActionWidth + 10;
 
 Widget _row(
   String name,
@@ -43,7 +38,7 @@ Widget _row(
       ),
   ],
   actionBuilder: (context, details) => SizedBox(
-    width: _actionWidth,
+    width: swipeActionWidth,
     child: Text('$name ${details.side.name} ${details.index}'),
   ),
   child: GestureDetector(
@@ -51,28 +46,6 @@ Widget _row(
     child: SizedBox(width: double.infinity, height: 44, child: Text(name)),
   ),
 );
-
-Widget _app(
-  Widget child, {
-  TextDirection direction = TextDirection.ltr,
-}) => WidgetsApp(
-  color: const Color(0xFF000000),
-  builder: (context, _) => Directionality(
-    textDirection: direction,
-    child: Align(
-      alignment: Alignment.topLeft,
-      child: SizedBox(width: _width, height: 400, child: child),
-    ),
-  ),
-);
-
-Future<void> _swipe(WidgetTester tester, String name, double dx) async {
-  await tester.drag(find.text(name), Offset(dx, 0), touchSlopX: 0);
-  await tester.settleMotion();
-}
-
-double _left(WidgetTester tester, String name) =>
-    tester.getTopLeft(find.text(name)).dx;
 
 GlassSwipeActionsController _controller() {
   final controller = GlassSwipeActionsController();
@@ -128,7 +101,7 @@ void main() {
     final controller = _controller();
     final heard = _heard(controller);
     await tester.pumpWidget(
-      _app(
+      swipeHost(
         ListView(
           children: [
             SwipeGroup(
@@ -146,13 +119,13 @@ void main() {
       ),
     );
 
-    await _swipe(tester, 'first', -_open);
+    await swipeRow(tester, 'first', -swipeOpen);
     expect(controller.openSide, GlassSwipeSide.trailing);
     await tester.tapAt(const Offset(40, 22));
     await tester.settleMotion();
     expect(controller.openSide, isNull);
 
-    await _swipe(tester, 'first', _open);
+    await swipeRow(tester, 'first', swipeOpen);
     expect(controller.openSide, GlassSwipeSide.leading);
     await tester.drag(find.text('3'), const Offset(0, -30));
     await tester.settleMotion();
@@ -160,9 +133,9 @@ void main() {
     await tester.drag(find.text('3'), const Offset(0, 30));
     await tester.settleMotion();
 
-    await _swipe(tester, 'first', -_open);
-    await _swipe(tester, 'second', -_open);
-    expect(_left(tester, 'first'), closeTo(0, 0.5));
+    await swipeRow(tester, 'first', -swipeOpen);
+    await swipeRow(tester, 'second', -swipeOpen);
+    expect(leftOf(tester, 'first'), closeTo(0, 0.5));
     expect(controller.openSide, isNull);
     expect(heard, [
       GlassSwipeSide.trailing,
@@ -181,7 +154,7 @@ void main() {
     final controller = _controller();
     final heard = _heard(controller);
     await tester.pumpWidget(
-      _app(_row('row', log, controller: controller, withLeading: false)),
+      swipeHost(_row('row', log, controller: controller, withLeading: false)),
     );
     final finger = await tester.startGesture(
       tester.getCenter(find.text('row')),
@@ -197,7 +170,7 @@ void main() {
     }
     await finger.up();
     await tester.settleMotion();
-    expect(_left(tester, 'row'), closeTo(0, 0.5));
+    expect(leftOf(tester, 'row'), closeTo(0, 0.5));
     expect(heard, [GlassSwipeSide.trailing, null]);
   });
 
@@ -207,17 +180,17 @@ void main() {
     final log = <String>[];
     final controller = _controller();
     await tester.pumpWidget(
-      _app(
+      swipeHost(
         _row('row', log, controller: controller),
         direction: TextDirection.rtl,
       ),
     );
-    await _swipe(tester, 'row', _open);
+    await swipeRow(tester, 'row', swipeOpen);
     expect(controller.openSide, GlassSwipeSide.trailing);
     expect(tester.getTopLeft(find.text('row trailing 0')).dx, closeTo(10, 0.5));
     controller.close();
     await tester.settleMotion();
-    await _swipe(tester, 'row', -_open);
+    await swipeRow(tester, 'row', -swipeOpen);
     expect(controller.openSide, GlassSwipeSide.leading);
   });
 
@@ -227,22 +200,24 @@ void main() {
   ) async {
     final log = <String>[];
     final controller = _controller();
-    await tester.pumpWidget(_app(_row('first', log, controller: controller)));
+    await tester.pumpWidget(
+      swipeHost(_row('first', log, controller: controller)),
+    );
     controller.open();
     await tester.settleMotion();
-    expect(_left(tester, 'first'), closeTo(-_strip, 0.5));
+    expect(leftOf(tester, 'first'), closeTo(-swipeStrip, 0.5));
     expect(controller.openSide, GlassSwipeSide.trailing);
     controller.close();
     await tester.settleMotion();
-    expect(_left(tester, 'first'), closeTo(0, 0.5));
+    expect(leftOf(tester, 'first'), closeTo(0, 0.5));
     controller.open(GlassSwipeSide.leading);
     await tester.settleMotion();
-    expect(_left(tester, 'first'), closeTo(_leadingStrip, 0.5));
+    expect(leftOf(tester, 'first'), closeTo(_leadingStrip, 0.5));
     controller.close();
     await tester.settleMotion();
 
     await tester.pumpWidget(
-      _app(
+      swipeHost(
         Column(
           children: [
             _row('first', log, controller: controller),
@@ -253,29 +228,35 @@ void main() {
     );
     controller.open();
     await tester.settleMotion();
-    expect(_left(tester, 'second'), closeTo(-_strip, 0.5));
-    expect(_left(tester, 'first'), closeTo(0, 0.5));
+    expect(leftOf(tester, 'second'), closeTo(-swipeStrip, 0.5));
+    expect(leftOf(tester, 'first'), closeTo(0, 0.5));
     controller.close();
     await tester.settleMotion();
 
     await tester.pumpWidget(
-      _app(Column(children: [_row('second', log, controller: controller)])),
+      swipeHost(
+        Column(children: [_row('second', log, controller: controller)]),
+      ),
     );
     controller.open();
     await tester.settleMotion();
-    expect(_left(tester, 'second'), closeTo(-_strip, 0.5));
+    expect(leftOf(tester, 'second'), closeTo(-swipeStrip, 0.5));
     expect(controller.openSide, GlassSwipeSide.trailing);
   });
 
   testWidgets('a passed controller outlives its row', (tester) async {
     final log = <String>[];
     final controller = _controller();
-    await tester.pumpWidget(_app(_row('row', log, controller: controller)));
-    await _swipe(tester, 'row', -_open);
-    await tester.pumpWidget(_app(const SizedBox()));
+    await tester.pumpWidget(
+      swipeHost(_row('row', log, controller: controller)),
+    );
+    await swipeRow(tester, 'row', -swipeOpen);
+    await tester.pumpWidget(swipeHost(const SizedBox()));
     expect(controller.openSide, isNull);
     controller.close();
-    await tester.pumpWidget(_app(_row('row', log, controller: controller)));
+    await tester.pumpWidget(
+      swipeHost(_row('row', log, controller: controller)),
+    );
     controller.open();
     await tester.settleMotion();
     expect(controller.openSide, GlassSwipeSide.trailing);
@@ -287,7 +268,7 @@ void main() {
     final controller = _controller();
     final answer = Completer<bool>();
     await tester.pumpWidget(
-      _app(
+      swipeHost(
         _row(
           'row',
           log,
@@ -296,15 +277,15 @@ void main() {
         ),
       ),
     );
-    await _swipe(tester, 'row', -350);
-    expect(_left(tester, 'row'), lessThan(-_width + 1));
+    await swipeRow(tester, 'row', -350);
+    expect(leftOf(tester, 'row'), lessThan(-swipeHostWidth + 1));
     expect(log, isEmpty);
-    await _swipe(tester, 'row', 100);
-    expect(_left(tester, 'row'), lessThan(-_width + 1));
+    await swipeRow(tester, 'row', 100);
+    expect(leftOf(tester, 'row'), lessThan(-swipeHostWidth + 1));
 
     answer.complete(false);
     await tester.settleMotion();
-    expect(_left(tester, 'row'), closeTo(0, 0.5));
+    expect(leftOf(tester, 'row'), closeTo(0, 0.5));
     expect(controller.openSide, isNull);
     expect(log, isEmpty);
   });
@@ -314,13 +295,13 @@ void main() {
     final log = <String>[];
     final answer = Completer<bool>();
     await tester.pumpWidget(
-      _app(_row('row', log, confirm: () => answer.future)),
+      swipeHost(_row('row', log, confirm: () => answer.future)),
     );
-    await _swipe(tester, 'row', -350);
+    await swipeRow(tester, 'row', -350);
     answer.complete(true);
     await tester.settleMotion();
     expect(log, ['row A']);
-    expect(_left(tester, 'row'), lessThan(-_width + 1));
+    expect(leftOf(tester, 'row'), lessThan(-swipeHostWidth + 1));
   });
 
   testWidgets('a pending confirm keeps a tapped row open through a tap away, '
@@ -329,7 +310,7 @@ void main() {
     final controller = _controller();
     final answer = Completer<bool>();
     await tester.pumpWidget(
-      _app(
+      swipeHost(
         _row(
           'row',
           log,
@@ -338,21 +319,21 @@ void main() {
         ),
       ),
     );
-    await _swipe(tester, 'row', -_open);
+    await swipeRow(tester, 'row', -swipeOpen);
     await tester.tap(find.text('row trailing 0'));
     await tester.settleMotion();
-    expect(_left(tester, 'row'), closeTo(-_strip, 0.5));
+    expect(leftOf(tester, 'row'), closeTo(-swipeStrip, 0.5));
     await tester.tapAt(const Offset(40, 22));
     controller.close();
     await tester.settleMotion();
-    expect(_left(tester, 'row'), closeTo(-_strip, 0.5));
+    expect(leftOf(tester, 'row'), closeTo(-swipeStrip, 0.5));
     expect(controller.openSide, GlassSwipeSide.trailing);
     expect(log, isEmpty);
 
     answer.complete(true);
     await tester.settleMotion();
     expect(log, ['row A']);
-    expect(_left(tester, 'row'), closeTo(0, 0.5));
+    expect(leftOf(tester, 'row'), closeTo(0, 0.5));
     expect(controller.openSide, isNull);
   });
 
@@ -363,7 +344,7 @@ void main() {
     final log = <String>[];
     var asked = 0;
     await tester.pumpWidget(
-      _app(
+      swipeHost(
         _row(
           'row',
           log,
@@ -396,11 +377,11 @@ void main() {
     final log = <String>[];
     final answer = Completer<bool>();
     await tester.pumpWidget(
-      _app(_row('row', log, confirm: () => answer.future)),
+      swipeHost(_row('row', log, confirm: () => answer.future)),
     );
-    await _swipe(tester, 'row', -_open);
+    await swipeRow(tester, 'row', -swipeOpen);
     await tester.tap(find.text('row trailing 0'));
-    await tester.pumpWidget(_app(const SizedBox()));
+    await tester.pumpWidget(swipeHost(const SizedBox()));
     answer.complete(true);
     await tester.settleMotion();
     expect(log, ['row A']);
@@ -414,13 +395,13 @@ void main() {
       final controller = _controller();
       final heard = _heard(controller);
       await tester.pumpWidget(
-        _app(
+        swipeHost(
           _listening(controller, [_row('row', log, controller: controller)]),
         ),
       );
-      await _swipe(tester, 'row', -_open);
+      await swipeRow(tester, 'row', -swipeOpen);
       expect(find.text('side trailing'), findsOneWidget);
-      await tester.pumpWidget(_app(_listening(controller, const [])));
+      await tester.pumpWidget(swipeHost(_listening(controller, const [])));
       expect(heard, [GlassSwipeSide.trailing, null]);
       await tester.pump();
       expect(find.text('side null'), findsOneWidget);
@@ -432,20 +413,20 @@ void main() {
       final controller = _controller();
       final heard = _heard(controller);
       await tester.pumpWidget(
-        _app(
+        swipeHost(
           _listening(controller, [_row('first', log, controller: controller)]),
         ),
       );
-      await _swipe(tester, 'first', -_open);
+      await swipeRow(tester, 'first', -swipeOpen);
       await tester.pumpWidget(
-        _app(
+        swipeHost(
           _listening(controller, [
             _row('first', log, controller: controller),
             _row('second', log, controller: controller),
           ]),
         ),
       );
-      expect(_left(tester, 'first'), closeTo(-_strip, 0.5));
+      expect(leftOf(tester, 'first'), closeTo(-swipeStrip, 0.5));
       expect(controller.openSide, isNull);
       expect(heard, [GlassSwipeSide.trailing, null]);
       await tester.pump();
@@ -460,9 +441,9 @@ void main() {
       final next = _controller();
       final heardOld = _heard(old);
       final heardNext = _heard(next);
-      await tester.pumpWidget(_app(_row('row', log, controller: old)));
-      await _swipe(tester, 'row', -_open);
-      await tester.pumpWidget(_app(_row('row', log, controller: next)));
+      await tester.pumpWidget(swipeHost(_row('row', log, controller: old)));
+      await swipeRow(tester, 'row', -swipeOpen);
+      await tester.pumpWidget(swipeHost(_row('row', log, controller: next)));
       expect(old.openSide, isNull);
       expect(next.openSide, GlassSwipeSide.trailing);
       expect(heardOld, [GlassSwipeSide.trailing, null]);
@@ -475,9 +456,9 @@ void main() {
     testWidgets('a controller its owner disposes as its open row goes is '
         'not told after', (tester) async {
       final log = <String>[];
-      await tester.pumpWidget(_app(_Owner(log: log)));
-      await _swipe(tester, 'row', -_open);
-      await tester.pumpWidget(_app(const SizedBox()));
+      await tester.pumpWidget(swipeHost(_Owner(log: log)));
+      await swipeRow(tester, 'row', -swipeOpen);
+      await tester.pumpWidget(swipeHost(const SizedBox()));
       await tester.pump();
       expect(tester.takeException(), isNull);
     });
@@ -490,7 +471,7 @@ void main() {
     final heard = _heard(controller);
     final answer = Completer<bool>();
     await tester.pumpWidget(
-      _app(
+      swipeHost(
         _row(
           'row',
           log,
@@ -499,8 +480,8 @@ void main() {
         ),
       ),
     );
-    await _swipe(tester, 'row', 350);
-    expect(_left(tester, 'row'), closeTo(0, 0.5));
+    await swipeRow(tester, 'row', 350);
+    expect(leftOf(tester, 'row'), closeTo(0, 0.5));
     expect(log, isEmpty);
     expect(controller.openSide, isNull);
     expect(heard, [GlassSwipeSide.leading, null]);
@@ -518,13 +499,13 @@ void main() {
     final controller = _controller();
     final reported = <FlutterErrorDetails>[];
     final seen = <(double, GlassSwipeSide?)>[];
-    void see() => seen.add((_left(tester, 'row'), controller.openSide));
+    void see() => seen.add((leftOf(tester, 'row'), controller.openSide));
     final onError = FlutterError.onError;
     FlutterError.onError = reported.add;
     try {
       final answer = Completer<bool>();
       await tester.pumpWidget(
-        _app(
+        swipeHost(
           _row(
             'row',
             log,
@@ -533,14 +514,14 @@ void main() {
           ),
         ),
       );
-      await _swipe(tester, 'row', -350);
+      await swipeRow(tester, 'row', -350);
       see();
       answer.completeError(StateError('offline'));
       await tester.settleMotion();
       see();
 
       await tester.pumpWidget(
-        _app(
+        swipeHost(
           _row(
             'row',
             log,
@@ -549,25 +530,25 @@ void main() {
           ),
         ),
       );
-      await _swipe(tester, 'row', -_open);
+      await swipeRow(tester, 'row', -swipeOpen);
       await tester.tap(find.text('row trailing 0'));
       await tester.settleMotion();
       see();
 
       final late = Completer<bool>();
       await tester.pumpWidget(
-        _app(_row('row', log, confirm: () => late.future)),
+        swipeHost(_row('row', log, confirm: () => late.future)),
       );
-      await _swipe(tester, 'row', -_open);
+      await swipeRow(tester, 'row', -swipeOpen);
       await tester.tap(find.text('row trailing 0'));
-      await tester.pumpWidget(_app(const SizedBox()));
+      await tester.pumpWidget(swipeHost(const SizedBox()));
       late.completeError(StateError('late'));
       await tester.settleMotion();
     } finally {
       FlutterError.onError = onError;
     }
     expect(seen, [
-      (-_width, GlassSwipeSide.trailing),
+      (-swipeHostWidth, GlassSwipeSide.trailing),
       (0.0, null),
       (0.0, null),
     ]);
@@ -593,7 +574,7 @@ void main() {
     final controller = _controller();
     final answer = Completer<bool>();
     await tester.pumpWidget(
-      _app(
+      swipeHost(
         _row(
           'row',
           log,
@@ -605,7 +586,7 @@ void main() {
         ),
       ),
     );
-    await _swipe(tester, 'row', -_open);
+    await swipeRow(tester, 'row', -swipeOpen);
     final finger = await tester.startGesture(const Offset(100, 22));
     for (var i = 0; i < 3; i++) {
       await finger.moveBy(const Offset(-20, 0));
@@ -619,14 +600,14 @@ void main() {
     await finger.up();
     await tester.settleMotion();
     expect(asked, 1);
-    expect(_left(tester, 'row'), closeTo(-_strip, 0.5));
+    expect(leftOf(tester, 'row'), closeTo(-swipeStrip, 0.5));
     expect(controller.openSide, GlassSwipeSide.trailing);
     expect(log, isEmpty);
 
     answer.complete(true);
     await tester.settleMotion();
     expect(log, ['row A']);
-    expect(_left(tester, 'row'), closeTo(0, 0.5));
+    expect(leftOf(tester, 'row'), closeTo(0, 0.5));
     expect(controller.openSide, isNull);
   });
 }
