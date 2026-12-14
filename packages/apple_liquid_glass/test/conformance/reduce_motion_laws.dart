@@ -77,7 +77,7 @@ const _loupe = HeldBy(
   'under Reduce Motion the loupe opens, slides and closes the same',
 );
 const _datePicker = HeldBy(
-  'test/motion/date_picker_replay_test.dart',
+  'test/motion/date_picker_reduce_motion_test.dart',
   'reduced motion drops the label dim and fades the overlay',
 );
 const _wheel = Unchanged(
