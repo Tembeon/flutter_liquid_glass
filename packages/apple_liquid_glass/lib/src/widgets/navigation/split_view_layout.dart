@@ -1,48 +1,13 @@
 part of 'package:apple_liquid_glass/src/widgets/navigation/split_view.dart';
 
-// A column side by side reads the size class of its own width, the window
-// buttons at the window's edges it touches, and what the hardware covers in
-// its own coordinates: a status cluster beside the column still tells its
-// rows they share the status row. Its navigation bars keep the window's.
-class const _ColumnEnvironment({
-  // The navigation bar of the window around the view.
-  required final NavigationBarSize bars,
-  // Where the column's box starts in the view's, and how wide it is.
-  required final double left,
-  required final double width,
-  // The view's width.
-  required final double whole,
-  // The column's width past what covers its leading side.
-  required final double ownWidth,
-  required final Widget child,
-}) extends StatelessWidget {
-  static const double _tolerance = 0.5;
-
-  @override
-  Widget build(BuildContext context) {
-    final environment = GlassEnvironment.of(context);
-    final buttons = environment.windowControls;
-    final right = left + width;
-    return NavigationBarWindow(
-      size: bars,
-      child: GlassEnvironmentOverride(
-        horizontalSizeClass: ownWidth >= GlassEnvironment.regularWidthFrom
-            ? GlassSizeClass.regular
-            : GlassSizeClass.compact,
-        windowControls: GlassWindowControls(
-          left: left <= _tolerance ? buttons.left : null,
-          right: right >= whole - _tolerance ? buttons.right : null,
-          lineCenter: buttons.lineCenter,
-        ),
-        occlusions: [
-          for (final occlusion in environment.occlusions)
-            occlusion.shift(Offset(-left, 0)),
-        ],
-        child: child,
-      ),
-    );
-  }
-}
+// A column side by side reads the size class of its own width past what
+// covers its leading side, as UIKit gives a column its own trait collection.
+Widget _sizeClassOf(double width, Widget child) => GlassEnvironmentOverride(
+  horizontalSizeClass: width >= GlassEnvironment.regularWidthFrom
+      ? GlassSizeClass.regular
+      : GlassSizeClass.compact,
+  child: child,
+);
 
 // A column as a glass page of the collapsed stack; the page's latest child
 // shows.

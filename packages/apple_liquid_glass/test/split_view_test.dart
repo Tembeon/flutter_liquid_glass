@@ -1111,6 +1111,37 @@ void main() {
     expect(find.byKey(const Key('Secondary')), findsNothing);
   });
 
+  testWidgets('side by side the bar column of a window stays with the column '
+      'that reaches its side', (tester) async {
+    _window(tester, width: 1180, height: 820);
+    GlassBarColumn? primary;
+    GlassBarColumn? secondary;
+    Widget reader(String title, ValueChanged<GlassBarColumn> read) => Builder(
+      builder: (context) {
+        read(GlassEnvironment.of(context).barColumn);
+        return SizedBox.expand(key: Key(title));
+      },
+    );
+    const column = GlassBarColumn(
+      side: GlassBarColumnSide.right,
+      reservedWidth: 84,
+    );
+    await tester.pumpWidget(
+      _app(
+        GlassEnvironmentOverride(
+          barColumn: column,
+          child: _split(
+            primary: reader('Primary', (read) => primary = read),
+            secondary: reader('Secondary', (read) => secondary = read),
+          ),
+        ),
+      ),
+    );
+    await _settle(tester);
+    expect(primary, GlassBarColumn.none);
+    expect(secondary, column);
+  });
+
   testWidgets('side by side each column reads the size class of its own '
       'width, so a view nested in a narrow column collapses and one in a '
       'wide column does not, whatever the window reports', (tester) async {

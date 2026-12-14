@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui' show DisplayFeature, lerpDouble;
+import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
@@ -8,12 +8,12 @@ import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_navigators.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/column_divider.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/pane.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/sidebar_glyph.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -835,60 +835,6 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     onPressed: _toggle,
   );
 
-  // What a column [width] wide at [left] in the view gets of [media]: the
-  // safe area and the insets of the view's sides it touches ([start],
-  // [end]), [inner] on a side it does not, and the display features it
-  // overlaps in its own coordinates, but [band].
-  static MediaQueryData _slice(
-    MediaQueryData media, {
-    required double left,
-    required double width,
-    required bool start,
-    required bool end,
-    required TextDirection direction,
-    double inset = 0,
-    double inner = 0,
-    Rect? band,
-  }) {
-    final ltr = direction == TextDirection.ltr;
-    final touchesLeft = ltr ? start : end;
-    final touchesRight = ltr ? end : start;
-    EdgeInsets cut(EdgeInsets insets) => insets.copyWith(
-      left: !touchesLeft
-          ? inner
-          : ltr
-          ? math.max(insets.left, inset)
-          : null,
-      right: !touchesRight
-          ? inner
-          : ltr
-          ? null
-          : math.max(insets.right, inset),
-    );
-    final size = Size(width, media.size.height);
-    final box = Offset.zero & size;
-    return media.copyWith(
-      size: size,
-      padding: cut(media.padding),
-      viewPadding: cut(media.viewPadding),
-      viewInsets: media.viewInsets.copyWith(
-        left: touchesLeft ? null : 0,
-        right: touchesRight ? null : 0,
-      ),
-      displayFeatures: [
-        for (final feature in media.displayFeatures)
-          if (feature.bounds != band)
-            if (feature.bounds.shift(Offset(-left, 0)) case final bounds
-                when bounds.overlaps(box))
-              DisplayFeature(
-                bounds: bounds,
-                type: feature.type,
-                state: feature.state,
-              ),
-      ],
-    );
-  }
-
   // Whether the view collapses, where the window is [compact] across
   // unless the widget says, telling the controller; the listeners hear a
   // change after the frame.
@@ -972,10 +918,10 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
       context,
     );
     final compact = !GlassEnvironment.of(context).isRegularWidth;
-    final bars = BarRoom.navigationSizeOf(context);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = constraints.maxWidth;
+        final size = constraints.biggest;
+        final width = size.width;
         if (_collapse(compact: compact)) {
           return InputCommands(
             shortcuts: widget.shortcuts,
@@ -1016,40 +962,28 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
           descendantsAreFocusable: _shows,
           child: ExcludeSemantics(
             excluding: !_shows,
-            child: MediaQuery(
-              data: _slice(
-                media,
-                left: primaryLeft,
-                width: primaryWidth,
-                start: true,
-                end: false,
-                direction: direction,
-                inset: inset,
-                inner: primaryInner,
-                band: band,
+            child: GlassBandPane(
+              frame: Rect.fromLTWH(primaryLeft, 0, primaryWidth, size.height),
+              within: size,
+              band: band,
+              covered: EdgeInsetsDirectional.only(
+                start: inset,
+                end: primaryInner,
               ),
-              child: GlassPageBackground(
-                color: background,
-                child: GlassBarSupplement(
-                  trailing: _shows ? button : null,
-                  back: _shows ? back : null,
-                  child: GlassBarInset(
-                    leading: inset,
-                    trailing: primaryInner,
+              child: _sizeClassOf(
+                columnWidth,
+                GlassPageBackground(
+                  color: background,
+                  child: GlassBarSupplement(
+                    trailing: _shows ? button : null,
+                    back: _shows ? back : null,
                     child: GlassOwnBars(
-                      child: _ColumnEnvironment(
-                        bars: bars,
-                        left: primaryLeft,
-                        width: primaryWidth,
-                        whole: width,
-                        ownWidth: columnWidth,
-                        child: _SplitColumn(
-                          column: GlassSplitViewColumn.primary,
-                          beside: _shows,
-                          child: GlassMovableSubtree(
-                            key: _primaryKey,
-                            child: widget.primary,
-                          ),
+                      child: _SplitColumn(
+                        column: GlassSplitViewColumn.primary,
+                        beside: _shows,
+                        child: GlassMovableSubtree(
+                          key: _primaryKey,
+                          child: widget.primary,
                         ),
                       ),
                     ),
@@ -1063,37 +997,30 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
           focusNode: _secondaryFocus,
           skipTraversal: true,
           includeSemantics: false,
-          child: MediaQuery(
-            data: _slice(
-              media,
-              left: secondaryLeft,
-              width: secondaryWidth,
-              start: !_shows,
-              end: true,
-              direction: direction,
-              inset: inset,
-              inner: secondaryInner,
-              band: secondaryBand,
+          child: GlassBandPane(
+            frame: Rect.fromLTWH(
+              secondaryLeft,
+              0,
+              secondaryWidth,
+              size.height,
             ),
-            child: GlassBarSupplement(
-              beforeBack: _shows ? null : button,
-              back: _shows ? null : back,
-              child: GlassBarInset(
-                leading: _shows ? secondaryInner : inset,
+            within: size,
+            band: secondaryBand,
+            covered: EdgeInsetsDirectional.only(
+              start: _shows ? secondaryInner : inset,
+            ),
+            child: _sizeClassOf(
+              _shows ? rest - columnWidth : rest,
+              GlassBarSupplement(
+                beforeBack: _shows ? null : button,
+                back: _shows ? null : back,
                 child: GlassOwnBars(
-                  child: _ColumnEnvironment(
-                    bars: bars,
-                    left: secondaryLeft,
-                    width: secondaryWidth,
-                    whole: width,
-                    ownWidth: _shows ? rest - columnWidth : rest,
-                    child: _SplitColumn(
-                      column: GlassSplitViewColumn.secondary,
-                      beside: _shows,
-                      child: KeyedSubtree(
-                        key: _secondaryKey,
-                        child: widget.secondary,
-                      ),
+                  child: _SplitColumn(
+                    column: GlassSplitViewColumn.secondary,
+                    beside: _shows,
+                    child: KeyedSubtree(
+                      key: _secondaryKey,
+                      child: widget.secondary,
                     ),
                   ),
                 ),
