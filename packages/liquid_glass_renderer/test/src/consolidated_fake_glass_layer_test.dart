@@ -960,17 +960,13 @@ void main() {
       final paintCount = layer.debugPaintCount;
       var previous = localCenter(movingKey);
       final previousGlobal = tester.getCenter(find.byKey(movingKey));
-      binding
-        ..captured = null
-        ..captureNextScene = true;
+      binding.armCapture();
       offset.value = const Offset(48, 27);
       await tester.pump();
       var moved = localCenter(movingKey);
       final movedGlobal = tester.getCenter(find.byKey(movingKey));
 
-      expect(binding.captured, isNotNull);
-      final image = (await tester.runAsync(() => binding.captured!))!;
-      final pixels = await rgbaImageOf(tester, image);
+      final pixels = await binding.capturedPixels(tester);
       void expectPixel(Offset at, int r, int g, int b) {
         final drawn = pixels.rgbaAt(at.dx.round(), at.dy.round());
         expect(drawn.r, closeTo(r, 3));
@@ -982,7 +978,6 @@ void main() {
       expectPixel(movedGlobal + const Offset(0, -17), 255, 255, 255);
       expectPixel(previousGlobal, 0, 0, 0);
       expectPixel(tester.getCenter(find.byKey(stationaryKey)), 255, 255, 255);
-      image.dispose();
 
       expect(clipContains(moved), isTrue);
       expect(clipContains(previous), isFalse);

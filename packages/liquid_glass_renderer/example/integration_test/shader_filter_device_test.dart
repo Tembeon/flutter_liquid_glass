@@ -206,15 +206,9 @@ void main() {
                 break;
             }
           }
-          binding
-            ..captureNextScene = true
-            ..scheduleFrame();
-          await tester.pump();
-          final image = (await tester.runAsync(() => binding.captured!))!;
-          final bytes = (await tester.runAsync(image.toByteData))!;
-          image.dispose();
+          final pixels = await binding.nextFramePixels(tester);
           await tester.pumpWidget(const SizedBox());
-          return bytes.buffer.asUint8List();
+          return pixels.bytes;
         }
 
         ({int most, double mean, int off, int count}) apart(

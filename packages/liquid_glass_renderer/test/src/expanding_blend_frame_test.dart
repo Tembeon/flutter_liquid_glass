@@ -113,11 +113,11 @@ void main() {
             );
           }
           binding
-            ..captureNextScene = true
+            ..armCapture()
             ..scheduleFrame();
           await tester.pump();
-          final reference = await tester.runAsync(() => binding.captured!);
-          final expected = await tester.runAsync(reference!.toByteData);
+          final reference = await binding.capturedImage(tester);
+          final expected = await rgbaImageOf(tester, reference);
           if (!fake && !materials) {
             await expectMacOSGolden(
               reference,
@@ -141,14 +141,13 @@ void main() {
             );
           }
           final image = await tester.runAsync(() => pending.toImage(400, 320));
-          final actual = await tester.runAsync(image!.toByteData);
+          final actual = await rgbaImageOf(tester, image!);
           image.dispose();
           pending.dispose();
           var changed = 0;
           for (var y = 220; y < 310; y++) {
             for (var x = 280; x < 370; x++) {
-              final offset = (y * 400 + x) * 4;
-              if (actual!.getUint32(offset) != expected!.getUint32(offset)) {
+              if (actual.rgbaAt(x, y) != expected.rgbaAt(x, y)) {
                 changed++;
               }
             }

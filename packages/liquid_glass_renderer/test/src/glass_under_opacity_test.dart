@@ -172,14 +172,12 @@ void _fadeTest(
       Future<Uint8List> capture(double alpha) async {
         opacity.value = alpha;
         binding
-          ..captured = null
-          ..captureNextScene = true
+          ..armCapture()
           ..scheduleFrame();
         await tester.pump();
-        expect(binding.captureNextScene, isFalse);
-        final image = (await tester.runAsync(() => binding.captured!))!;
+        final image = await binding.capturedImage(tester);
         try {
-          final bytes = (await tester.runAsync(image.toByteData))!;
+          final pixels = (await rgbaImageOf(tester, image)).bytes;
           if (const bool.fromEnvironment('FAKE_FADE_DUMP')) {
             await tester.runAsync(() async {
               final png = await image.toByteData(
@@ -192,12 +190,6 @@ void _fadeTest(
               debugPrint('FAKE_FADE_IMAGE $path');
             });
           }
-          final pixels = Uint8List.fromList(
-            bytes.buffer.asUint8List(
-              bytes.offsetInBytes,
-              bytes.lengthInBytes,
-            ),
-          );
           var seeThrough = 0;
           for (var i = 3; i < pixels.length; i += 4) {
             if (pixels[i] != 255) seeThrough++;
@@ -212,7 +204,6 @@ void _fadeTest(
           return pixels;
         } finally {
           image.dispose();
-          binding.captured = null;
         }
       }
 

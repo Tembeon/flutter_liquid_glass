@@ -1,5 +1,4 @@
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
@@ -135,29 +134,8 @@ void runAppearanceOutputSplitTests(TestWidgetsFlutterBinding binding) {
               if (geometry.geometry != null) geometry.geometry!.revision,
           ];
 
-          Future<Uint8List> read(ui.Image image, int width, int height) async {
-            final data = (await tester.runAsync(image.toByteData))!;
-            final bytes = data.buffer.asUint8List(data.offsetInBytes);
-            return Uint8List.fromList([
-              for (var y = 0; y < height; y++)
-                ...bytes.sublist(
-                  y * image.width * 4,
-                  (y * image.width + width) * 4,
-                ),
-            ]);
-          }
-
-          Future<Uint8List> capture() async {
-            sceneCapture.captureNextScene = true;
-            binding.scheduleFrame();
-            await tester.pump();
-            final image = (await tester.runAsync(
-              () => sceneCapture.captured!,
-            ))!;
-            final bytes = await read(image, image.width, image.height);
-            image.dispose();
-            return bytes;
-          }
+          Future<Uint8List> capture() async =>
+              (await sceneCapture.nextFramePixels(tester)).bytes;
 
           // What the final shader reads of the geometry buffer.
           Future<Uint8List> atlasBytes() async {

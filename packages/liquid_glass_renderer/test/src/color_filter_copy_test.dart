@@ -144,16 +144,8 @@ void main() {
 
   setUp(() => debugLiquidGlassReadsCopies = true);
 
-  Future<Uint8List> capture(WidgetTester tester) async {
-    binding
-      ..captureNextScene = true
-      ..scheduleFrame();
-    await tester.pump();
-    final image = (await tester.runAsync(() => binding.captured!))!;
-    final bytes = (await tester.runAsync(image.toByteData))!;
-    image.dispose();
-    return bytes.buffer.asUint8List();
-  }
+  Future<Uint8List> capture(WidgetTester tester) async =>
+      (await binding.nextFramePixels(tester)).bytes;
 
   Future<List<LiquidGlassFrameReport>> scroll(
     WidgetTester tester, {
