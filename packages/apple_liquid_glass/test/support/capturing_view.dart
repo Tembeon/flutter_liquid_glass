@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -97,6 +98,24 @@ Future<RgbaPixels> readPixels(
     height: image.height,
     pixelRatio: pixelRatio,
   );
+}
+
+/// The pixels of the [RepaintBoundary] [boundary] finds, drawn at
+/// [pixelRatio].
+Future<RgbaPixels> boundaryPixels(
+  WidgetTester tester,
+  Finder boundary, {
+  double pixelRatio = 1,
+}) async {
+  final box = tester.renderObject<RenderRepaintBoundary>(boundary);
+  final image = (await tester.runAsync(
+    () => box.toImage(pixelRatio: pixelRatio),
+  ))!;
+  try {
+    return await readPixels(tester, image, pixelRatio: pixelRatio);
+  } finally {
+    image.dispose();
+  }
 }
 
 /// The RGBA bytes of an image, row by row, four bytes a pixel.
