@@ -410,7 +410,6 @@ GlassTabLayout
 GlassTabLayoutPolicy
 GlassTabLayoutState
 GlassTabListMode
-GlassTabPage
 GlassTabPlacement
 GlassTabScaffold
 GlassTabSidebar

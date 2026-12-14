@@ -30,7 +30,7 @@ Future<void> _openSlider(WidgetTester tester, {bool iPad = false}) async {
   await _frames(tester, 30);
   GlassTabStack.of(
     tester.element(find.byType(ComponentsPage)),
-  ).push(const SliderPage(), title: 'Slider');
+  ).push(const GlassPage(title: 'Slider', child: SliderPage()));
   await _frames(tester, 90);
 }
 

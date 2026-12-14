@@ -52,7 +52,7 @@ class const _Page(final String name, {final bool hidesTabBar = false})
             child: GestureDetector(
               onTap: () => GlassTabStack.of(
                 context,
-              ).push(_Page('$name.next', hidesTabBar: true)),
+              ).push(GlassPage(child: _Page('$name.next', hidesTabBar: true))),
               child: Text('$name page'),
             ),
           ),
@@ -710,7 +710,7 @@ void main() {
       );
       GlassTabStack.of(
         tester.element(find.text('One page', skipOffstage: false)),
-      ).push(const _Page('One.next'));
+      ).push(const GlassPage(child: _Page('One.next')));
       await _settle(tester);
       expect(
         _beside['One.next'],

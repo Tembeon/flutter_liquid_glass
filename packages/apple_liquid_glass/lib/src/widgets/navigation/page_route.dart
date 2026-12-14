@@ -498,6 +498,27 @@ final class const GlassPage<T>({
   Route<T> createRoute(BuildContext context) => _GlassPageRoute<T>(this);
 }
 
+/// A [GlassPage] under another key, for an owner of page lists.
+@internal
+extension GlassPageKeyed<T> on GlassPage<T> {
+  /// This page under [key]: the same page to its route, which a [Navigator]
+  /// tells from this one by the key.
+  GlassPage<T> keyed(LocalKey key) => GlassPage<T>(
+    key: key,
+    name: name,
+    arguments: arguments,
+    restorationId: restorationId,
+    title: title,
+    source: source,
+    zoomDismissShouldBegin: zoomDismissShouldBegin,
+    zoomDimmingColor: zoomDimmingColor,
+    requestFocus: requestFocus,
+    traversalEdgeBehavior: traversalEdgeBehavior,
+    directionalTraversalEdgeBehavior: directionalTraversalEdgeBehavior,
+    child: child,
+  );
+}
+
 // The route a GlassPage makes: it reads its child and its zoom options from
 // its current page.
 final class _GlassPageRoute<T>(GlassPage<T> page) extends GlassPageRoute<T> {

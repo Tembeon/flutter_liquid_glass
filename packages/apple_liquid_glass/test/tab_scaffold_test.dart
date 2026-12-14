@@ -232,7 +232,7 @@ void main() {
       await tester.tap(find.text('c 0'));
       await tester.pump();
       kept.scrolls['c']!.jumpTo(100);
-      controller.push('c', GlassTabPage(child: const Text('c page')));
+      controller.push('c', const GlassPage(child: Text('c page')));
       await _frames(tester);
       return (controller, kept);
     }
@@ -308,7 +308,7 @@ void main() {
         'nothing', (tester) async {
       await _phone(tester);
       final controller = GlassTabController(initialTab: 'gone')
-        ..push('a', GlassTabPage(child: const Text('a page')));
+        ..push('a', const GlassPage(child: Text('a page')));
       addTearDown(controller.dispose);
       final kept = _Kept();
       await show(tester, controller, kept, ['a', 'b']);
@@ -466,7 +466,7 @@ void main() {
     await tester.pump();
     expect(shared, 1);
 
-    tabs.push('one', GlassTabPage(child: const SizedBox.expand()));
+    tabs.push('one', const GlassPage(child: SizedBox.expand()));
     await _frames(tester);
     expect(bar.hitTestable(), findsOneWidget, reason: 'the page above shows');
     tabs.pop('one');

@@ -178,8 +178,9 @@ class _SettingsPageState extends State<SettingsPage> {
           Padding(
             padding: const EdgeInsets.all(16),
             child: GlassButton.prominent(
-              onPressed: () =>
-                  GlassTabStack.of(context).push(const AboutPage()),
+              onPressed: () => GlassTabStack.of(
+                context,
+              ).push(const GlassPage(title: 'About', child: AboutPage())),
               child: const Text('About'),
             ),
           ),
@@ -329,7 +330,7 @@ library can also be imported alone.
 | `GlassNavigationBar` | A navigation bar: leading and trailing items, a title or large title, an optional search field. |
 | `GlassToolbar` | Glass capsules floating over the bottom of the screen. |
 | `GlassTabScaffold` | The selected tab's page under a tab bar floating over the bottom of the screen, wide on a wide window, or on an iPad in landscape beside a tab sidebar that hides into its button. |
-| `GlassTab`, `GlassTabStack` | A tab of a `GlassTabScaffold`, and its stack of pages: `GlassTabStack.of(context).push(page)` opens a page over the tab on a phone, or beside the tab's list on a wider window. |
+| `GlassTab`, `GlassTabStack` | A tab of a `GlassTabScaffold`, and its stack of pages: `GlassTabStack.of(context).push(GlassPage(...))` opens a page over the tab on a phone, or beside the tab's list on a wider window. A tab given `pages` and `onDidRemovePage` shows the app's own list instead. |
 | `GlassTabController` | The selected tab, each tab's pages, whether the tab sidebar shows, its width and its rail, and each list's column, for links, notifications and restoring them. |
 | `GlassTabLayoutPolicy`, `GlassTabLayout` | Where a `GlassTabScaffold` stands its tabs for the window: `automatic()` as UIKit does, `desktop()` with a sidebar that folds into a rail, or `custom()`. |
 | `GlassTabSidebar` | The tab sidebar and its rail as a block of its own, with a header, a footer and tabs at its end, for a shell of your own. |

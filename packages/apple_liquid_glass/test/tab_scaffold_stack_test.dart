@@ -47,7 +47,8 @@ class const _List({final bool scrolls = false}) extends StatelessWidget {
       const _Counter('List'),
       for (final name in ['A', 'B'])
         GestureDetector(
-          onTap: () => GlassTabStack.of(context).push(_Opener(name)),
+          onTap: () =>
+              GlassTabStack.of(context).push(GlassPage(child: _Opener(name))),
           child: Text('open $name'),
         ),
       GestureDetector(
@@ -75,7 +76,9 @@ class const _Opener(final String name) extends StatelessWidget {
       children: [
         _Counter(name),
         GestureDetector(
-          onTap: () => GlassTabStack.of(context).push(_page('$name.next')),
+          onTap: () =>
+              GlassTabStack.of(context)
+                  .push(GlassPage(child: _page('$name.next'))),
           child: Text('deeper $name'),
         ),
       ],
@@ -118,6 +121,70 @@ Future<void> _pump(
               builder: (context) => _page('Plain'),
             ),
           ],
+        ),
+      ),
+    ),
+  );
+}
+
+// A scaffold whose mail tab shows the app's own pages, one [_Opener] for
+// each of [names], made afresh on every build; a removal the scaffold
+// reports is added to [removed] and taken out of [names].
+Future<void> _pumpOwned(
+  WidgetTester tester,
+  ValueNotifier<List<String>> names,
+  List<String> removed,
+  Size size, {
+  bool keyed = false,
+  GlassTabController? controller,
+}) async {
+  tester.view.physicalSize = size * 2;
+  tester.view.devicePixelRatio = 2;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    WidgetsApp(
+      color: const Color(0xFFFFFFFF),
+      pageRouteBuilder: <T>(settings, builder) => PageRouteBuilder<T>(
+        settings: settings,
+        pageBuilder: (context, _, _) => builder(context),
+      ),
+      home: GlassScope(
+        renderer: const FlatGlassRenderer(),
+        child: ValueListenableBuilder(
+          valueListenable: names,
+          builder: (context, shown, _) {
+            final pages = [
+              for (final name in shown)
+                GlassPage<Object?>(
+                  key: keyed ? ValueKey(name) : null,
+                  child: _Opener(name),
+                ),
+            ];
+            return GlassTabScaffold(
+              controller: controller,
+              tabs: [
+                GlassTab(
+                  id: 'mail',
+                  icon: const SizedBox.square(dimension: 24),
+                  label: const Text('Mail'),
+                  builder: (context) => const _List(),
+                  detailPlaceholder: (context) => const Text('Nothing open'),
+                  pages: pages,
+                  onDidRemovePage: (page) {
+                    final at = pages.indexOf(page);
+                    removed.add(shown[at]);
+                    names.value = [...names.value]..removeAt(at);
+                  },
+                ),
+                GlassTab(
+                  id: 'plain',
+                  icon: const SizedBox.square(dimension: 24),
+                  label: const Text('Plain'),
+                  builder: (context) => _page('Plain'),
+                ),
+              ],
+            );
+          },
         ),
       ),
     ),
@@ -186,12 +253,12 @@ void main() {
       addTearDown(controller.dispose);
       var heard = 0;
       controller.addListener(() => heard++);
-      final a = GlassTabPage(child: const SizedBox());
-      final b = GlassTabPage(child: const SizedBox());
+      const a = GlassPage<void>(key: ValueKey('a'), child: SizedBox());
+      const b = GlassPage<void>(key: ValueKey('b'), child: SizedBox());
       controller
         ..push('mail', a)
         ..push('mail', b)
-        ..push('plain', GlassTabPage(child: const SizedBox()));
+        ..push('plain', const GlassPage(child: SizedBox()));
       expect(controller.pagesOf('mail'), [a, b]);
       expect(controller.pagesOf('plain'), hasLength(1));
       controller.pop('mail');
@@ -343,7 +410,7 @@ void main() {
     final controller = GlassTabController(initialTab: 'plain');
     addTearDown(controller.dispose);
     await _pump(tester, controller, _phone);
-    GlassTabPage thread(int id) => GlassTabPage(
+    GlassPage<Object?> thread(int id) => GlassPage(
       key: ValueKey('thread $id'),
       arguments: id,
       child: Builder(
@@ -369,6 +436,22 @@ void main() {
     await _settle(tester);
     expect(find.text('Thread 0'), findsOneWidget);
     expect(find.text('arguments 8'), findsOneWidget);
+  });
+
+  testWidgets('on an iPad a row that opens another page in the detail '
+      'column opens a page of its own, not the one open there', (tester) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, _pad);
+    await tester.tap(find.text('open A'));
+    await _settle(tester);
+    await tester.tap(find.text('A 0'));
+    await tester.pump();
+    expect(find.text('A 1'), findsOneWidget);
+    await tester.tap(find.text('open B'));
+    await _settle(tester);
+    expect(find.text('B 0'), findsOneWidget);
+    expect(controller.pagesOf('mail'), hasLength(1));
   });
 
   testWidgets('a page keeps its state when the width flips under it', (
@@ -505,7 +588,7 @@ void main() {
     await _pump(tester, controller, _pad);
     await tester.tap(find.text('route List'));
     await _settle(tester);
-    controller.push('mail', GlassTabPage(child: _page('Pushed')));
+    controller.push('mail', GlassPage(child: _page('Pushed')));
     await _settle(tester);
     await tester.tap(find.text('route Pushed'));
     await _settle(tester);
@@ -560,7 +643,8 @@ void main() {
     expect(
       controller.selectedTab,
       isNull,
-      reason: 'the first tab shown for a controller that selects none is the '
+      reason:
+          'the first tab shown for a controller that selects none is the '
           'selected tab, and a tap on it writes nothing',
     );
     expect(find.text('List 0'), findsOneWidget);
@@ -611,10 +695,237 @@ void main() {
       await tester.tap(find.text('deeper A'));
       await _settle(tester);
       expect(controller.pagesOf('mail'), hasLength(2));
-      controller.setPages('mail', [GlassTabPage(child: const _Opener('B'))]);
+      controller.setPages('mail', [const GlassPage(child: _Opener('B'))]);
       await _settle(tester);
       expect(find.text('B bar'), findsWidgets);
       expect(find.text('A.next bar'), findsNothing);
     });
   }
+
+  testWidgets('a page leaving keeps its state until it is gone', (
+    tester,
+  ) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, _phone);
+    await tester.tap(find.text('open A'));
+    await _settle(tester);
+    await tester.tap(find.text('A 0'));
+    await tester.pump();
+    controller.popToRoot('mail');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('A 1'), findsOneWidget);
+    expect(find.text('A 0'), findsNothing);
+    await _settle(tester);
+    expect(find.text('A 1'), findsNothing);
+  });
+
+  testWidgets('a page pushed carries its arguments to its route, and its '
+      'stack answers with the page', (tester) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, _phone);
+    final page = GlassPage<Object?>(
+      arguments: 7,
+      child: Builder(
+        builder: (context) => Text(
+          'arguments ${ModalRoute.settingsOf(context)!.arguments}',
+        ),
+      ),
+    );
+    GlassTabStack.of(tester.element(find.text('open A'))).push(page);
+    await _settle(tester);
+    expect(find.text('arguments 7'), findsOneWidget);
+    expect(
+      GlassTabStack.of(tester.element(find.text('arguments 7'))).page,
+      same(page),
+    );
+  });
+
+  testWidgets('one const page pushed twice is two pages', (tester) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(tester, controller, _phone);
+    const page = GlassPage<Object?>(child: _Opener('Twice'));
+    controller
+      ..push('mail', page)
+      ..push('mail', page);
+    await _settle(tester);
+    expect(tester.takeException(), isNull);
+    expect(_backs(tester), ['Twice bar']);
+    await tester.tap(find.text('Twice 0'));
+    await tester.pump();
+    controller.pop('mail');
+    await _settle(tester);
+    expect(find.text('Twice 0'), findsOneWidget);
+    expect(_backs(tester), ['List bar']);
+  });
+
+  testWidgets('a page with a source zooms out of it', (tester) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    final link = MotionSource();
+    await _pump(tester, controller, _phone);
+    GlassTabStack.of(tester.element(find.text('open A'))).push(
+      GlassPage(
+        child: GlassPageScaffold(
+          child: Center(
+            child: GlassZoomSource(
+              source: link,
+              borderRadius: 16,
+              child: const SizedBox(
+                width: 160,
+                height: 100,
+                child: ColoredBox(color: Color(0xFF3478F6)),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await _settle(tester);
+    GlassTabStack.of(tester.element(find.byType(GlassZoomSource))).push(
+      GlassPage(source: link, child: _page('Zoomed')),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(
+      tester.allRenderObjects.where(
+        (object) => object.runtimeType.toString() == '_RenderZoom',
+      ),
+      isNotEmpty,
+    );
+    await _settle(tester);
+    expect(find.text('Zoomed 0'), findsOneWidget);
+  });
+
+  group("an app's own pages", () {
+    late ValueNotifier<List<String>> names;
+    late List<String> removed;
+    setUp(() {
+      names = ValueNotifier([]);
+      removed = [];
+    });
+    tearDown(() => names.dispose());
+
+    testWidgets('are the stack: a back swipe reports its page once', (
+      tester,
+    ) async {
+      names.value = ['A'];
+      await _pumpOwned(tester, names, removed, _phone);
+      await _settle(tester);
+      expect(find.text('A 0'), findsOneWidget);
+      await tester.timedDragFrom(
+        const Offset(2, 437),
+        const Offset(360, 0),
+        const Duration(milliseconds: 300),
+      );
+      await _settle(tester);
+      expect(removed, ['A']);
+      expect(names.value, isEmpty);
+      expect(find.text('List 0'), findsOneWidget);
+    });
+
+    testWidgets('a selection of the selected tab reports each page, top '
+        'first', (tester) async {
+      names.value = ['A', 'B'];
+      await _pumpOwned(tester, names, removed, _phone);
+      await _settle(tester);
+      expect(find.text('B 0'), findsOneWidget);
+      await tester.tap(find.text('Mail').last);
+      await _settle(tester);
+      expect(removed, ['B', 'A']);
+      expect(find.text('List 0'), findsOneWidget);
+    });
+
+    testWidgets('its stack pops through the app', (tester) async {
+      names.value = ['A', 'B'];
+      await _pumpOwned(tester, names, removed, _phone);
+      await _settle(tester);
+      GlassTabStack.of(tester.element(find.text('B 0'))).pop();
+      await _settle(tester);
+      expect(removed, ['B']);
+      expect(find.text('A 0'), findsOneWidget);
+    });
+
+    testWidgets("a push on their tab asserts, naming them, through the "
+        "tab's stack and through the controller", (tester) async {
+      final controller = GlassTabController();
+      addTearDown(controller.dispose);
+      await _pumpOwned(
+        tester,
+        names,
+        removed,
+        _phone,
+        controller: controller,
+      );
+      expect(
+        () => controller.push('mail', const GlassPage(child: SizedBox())),
+        throwsA(
+          isA<AssertionError>().having(
+            (error) => '${error.message}',
+            'message',
+            contains('GlassTab.pages'),
+          ),
+        ),
+      );
+      controller.popToRoot('mail');
+      expect(
+        () => GlassTabStack.of(
+          tester.element(find.text('open A')),
+        ).push(const GlassPage(child: SizedBox())),
+        throwsA(
+          isA<AssertionError>().having(
+            (error) => '${error.message}',
+            'message',
+            contains('GlassTab.pages'),
+          ),
+        ),
+      );
+    });
+
+    for (final keyed in [false, true]) {
+      testWidgets('a ${keyed ? 'keyed' : 'keyless'} page made afresh on '
+          'every build keeps its state as the width flips', (tester) async {
+        names.value = ['A'];
+        await _pumpOwned(tester, names, removed, _pad, keyed: keyed);
+        await _settle(tester);
+        await tester.tap(find.text('A 0'));
+        await tester.pump();
+        await _pumpOwned(tester, names, removed, _phone, keyed: keyed);
+        await _settle(tester);
+        expect(tester.takeException(), isNull);
+        expect(find.text('A 1'), findsOneWidget);
+        names.value = [...names.value];
+        await _settle(tester);
+        expect(find.text('A 1'), findsOneWidget);
+        await _pumpOwned(tester, names, removed, _pad, keyed: keyed);
+        await _settle(tester);
+        expect(find.text('A 1'), findsOneWidget);
+        expect(removed, isEmpty);
+      });
+    }
+
+    // Navigator matches pages without keys by their place: once A goes from
+    // under B, the route that showed A shows B, with the state A had, and
+    // B's own route leaves with its state. Keys keep each page its own.
+    for (final keyed in [false, true]) {
+      testWidgets('a ${keyed ? 'keyed' : 'keyless'} page whose page below '
+          'goes ${keyed ? 'keeps its state' : 'takes the state of the page '
+                    'it replaces'}', (tester) async {
+        names.value = ['A', 'B'];
+        await _pumpOwned(tester, names, removed, _phone, keyed: keyed);
+        await _settle(tester);
+        await tester.tap(find.text('B 0'));
+        await tester.pump();
+        await tester.tap(find.text('B 1'));
+        await tester.pump();
+        names.value = ['B'];
+        await _settle(tester);
+        expect(find.text(keyed ? 'B 2' : 'B 0'), findsOneWidget);
+        expect(removed, isEmpty);
+      });
+    }
+  });
 }

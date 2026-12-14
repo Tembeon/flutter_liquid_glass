@@ -10,3 +10,7 @@ Widget toaster(Widget app) => GlassToaster(maxShown: 2, child: app);
 Object listState() => GlassSplitViewState(primaryWidth: 300, showsPrimary: false);
 
 GlassSplitViewState? noListState() => null;
+
+Object tabPage() => GlassPage(title: 'About', child: const SizedBox());
+
+List<GlassPage> tabPages() => [];

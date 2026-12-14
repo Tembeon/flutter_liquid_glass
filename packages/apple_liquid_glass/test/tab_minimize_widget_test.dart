@@ -962,7 +962,7 @@ void main() {
     }) async {
       await _phone(tester);
       final tabs = GlassTabController(initialTab: 'One')
-        ..setPages('One', [GlassTabPage(child: _scrolling())]);
+        ..setPages('One', [GlassPage(child: _scrolling())]);
       addTearDown(tabs.dispose);
       var last = tabs.selectedTab;
       tabs.addListener(() {

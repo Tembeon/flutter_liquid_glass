@@ -772,10 +772,12 @@ void main() {
         find.byWidgetPredicate((widget) => widget is _Probe),
       ),
     ).push(
-      const GlassPageScaffold(
-        hidesTabBar: true,
-        navigationBar: GlassNavigationBar(title: Text('Next bar')),
-        child: SizedBox.expand(),
+      const GlassPage(
+        child: GlassPageScaffold(
+          hidesTabBar: true,
+          navigationBar: GlassNavigationBar(title: Text('Next bar')),
+          child: SizedBox.expand(),
+        ),
       ),
     );
     await _settle(tester);

@@ -179,8 +179,9 @@ class _SurfacePageState() extends State<SurfacePage> {
                 title: Text(title),
                 subtitle: Text(note),
                 accessories: const [GlassListAccessory.disclosureIndicator()],
-                onPressed: () =>
-                    GlassTabStack.of(context).push(page(), title: title),
+                onPressed: () => GlassTabStack.of(
+                  context,
+                ).push(GlassPage(title: title, child: page())),
               ),
           ],
         ),

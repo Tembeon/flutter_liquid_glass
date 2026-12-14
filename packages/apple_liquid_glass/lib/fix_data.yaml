@@ -429,3 +429,25 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'GlassSplitViewState'
+
+  - title: 'Use GlassPage'
+    date: 2026-12-14
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassTabPage'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['widgets.dart', 'apple_liquid_glass.dart']
+          constructor: ''
+          inClass: 'GlassPage'
+
+  - title: 'Rename to GlassPage'
+    date: 2026-12-14
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      class: 'GlassTabPage'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassPage'

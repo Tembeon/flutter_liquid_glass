@@ -16,6 +16,13 @@ part of 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 /// what the tab holds goes by it, so the tabs can be reordered, added and
 /// removed and each keeps its pages, its list and its state.
 ///
+/// The pages above the root are the [GlassTabController]'s, which
+/// [GlassTabStack.push] and the controller's `push` write, or, given
+/// [pages], the app's own list, as a [Navigator]'s `pages` are: an app that
+/// keeps its pages in its own store, to build them again from its state or
+/// to restore them, passes them here with [onDidRemovePage]. Neither is a
+/// router.
+///
 /// See also:
 ///
 ///  * [GlassTabScaffold], which shows its tabs.
@@ -57,6 +64,28 @@ final class const GlassTab({
   /// or its sidebar row, as an app scrolls the tab's page to its top; null
   /// pops the tab's stack to its root page, as UIKit does.
   final VoidCallback? onReselect,
+
+  /// The pages above the tab's root, bottom first, which the app owns, or
+  /// null for the pages the [GlassTabController] holds.
+  ///
+  /// The scaffold shows them as given and keeps no copy: a page goes when
+  /// the app's list no longer has it, and every page the user or the
+  /// scaffold takes off reaches [onDidRemovePage]. A page without a key is
+  /// matched by its place, as a [Navigator] matches its pages: a list built
+  /// again with new keyless pages keeps their state, and a keyless page put
+  /// where another stood takes over that page's state. Give a page that is a
+  /// thing of its own a key. [GlassTabStack.push] does not add to them; the
+  /// app adds a page to its list.
+  final List<GlassPage<Object?>>? pages,
+
+  /// Called with each page of [pages] the user or the scaffold takes off,
+  /// top first: a back swipe or the back button, [GlassTabStack.pop] and
+  /// [GlassTabStack.popToRoot], and a selection of the selected tab without
+  /// [onReselect]. The app removes the page from its list. A change of the
+  /// list by the app itself calls nothing, as with [Navigator.onDidRemovePage].
+  ///
+  /// Given exactly when [pages] is.
+  final ValueChanged<GlassPage<Object?>>? onDidRemovePage,
   super.selectedIcon,
   super.badge,
   super.enabled,
@@ -66,50 +95,14 @@ final class const GlassTab({
 }) extends GlassTabDestination {
   /// Creates a tab called [id] showing [icon] and [label] whose root page
   /// [builder] builds.
-  this;
+  this
+    : assert(
+        (pages == null) == (onDidRemovePage == null),
+        'A GlassTab takes pages and onDidRemovePage together, or neither.',
+      );
 
   @override
   String get id => super.id!;
-}
-
-/// A page on the stack of a tab of a [GlassTabScaffold], above the tab's
-/// root page.
-///
-/// The page keeps its state wherever the scaffold shows it: as a page
-/// covering the tab on a compact width, or in the detail column on a
-/// regular one. Each push makes a page of its own, so the same [child]
-/// pushed twice makes two pages, unless they share a [key].
-///
-/// See also:
-///
-///  * [GlassTabStack], which pushes pages from inside the tab.
-///  * [GlassTabController], which holds and sets them.
-final class GlassTabPage({
-  /// The page's content, usually a [GlassPageScaffold].
-  required final Widget child,
-
-  /// The page's name, as [GlassPageRoute.title] has it: what screen
-  /// readers announce and what the back button of the page above shows
-  /// when this page's navigation bar has no text title.
-  final String? title,
-
-  /// Which page this is, as Flutter's `Page.key` says: a page that
-  /// [GlassTabController.setPages] puts where a page of an equal key stood
-  /// takes over that page's state, so an app that builds its pages again from
-  /// its own state keeps them alive; null for a page that is only itself.
-  ///
-  /// The keys of one tab's pages differ.
-  final LocalKey? key,
-
-  /// What the page was opened with, for the app to read back from the
-  /// controller or from the page itself ([GlassTabStack.page]), as
-  /// [RouteSettings.arguments].
-  final Object? arguments,
-}) {
-  /// Creates a page showing [child].
-  this;
-
-  GlobalKey _key = GlobalKey(debugLabel: 'GlassTabPage');
 }
 
 /// The selected tab and the stack of pages on each tab of a
@@ -140,11 +133,13 @@ class GlassTabController({String? initialTab}) extends ChangeNotifier {
   this : _selectedTab = initialTab;
 
   String? _selectedTab;
-  final Map<String, List<GlassTabPage>> _stacks = {};
+  final Map<String, List<GlassPage<Object?>>> _stacks = {};
   bool? _sidebarShown;
   double? _sidebarWidth;
   bool _sidebarRail = false;
   bool _remembersSidebar = false;
+  // The tabs whose app owns their pages, of the scaffold this controls.
+  Set<String> _appOwned = const {};
   bool _restoring = false;
   final Map<String, GlassSplitViewController> _splits = {};
 
@@ -281,27 +276,35 @@ class GlassTabController({String? initialTab}) extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The pages pushed on the root of the tab [tab], bottom first.
-  List<GlassTabPage> pagesOf(String tab) =>
-      List.unmodifiable(_stacks[tab] ?? const <GlassTabPage>[]);
+  /// The pages pushed on the root of the tab [tab], bottom first; none for
+  /// a tab whose app owns its pages ([GlassTab.pages]).
+  List<GlassPage<Object?>> pagesOf(String tab) =>
+      List.unmodifiable(_stacks[tab] ?? const <GlassPage<Object?>>[]);
 
   /// Puts [pages] on the root of the tab [tab], in place of what it had;
   /// an empty list leaves the root alone.
-  void setPages(String tab, List<GlassTabPage> pages) {
-    final old = _stacks[tab] ?? const <GlassTabPage>[];
+  ///
+  /// It is an error to put pages on a tab whose app owns its pages
+  /// ([GlassTab.pages]), with this or with [push]: the app changes its list.
+  ///
+  /// Each page is a page of its own, as each push is: a page put where
+  /// another stood starts afresh unless the two share a key, and a page of
+  /// an equal key in a later list takes over the state of the one before,
+  /// so an app that builds its pages again keeps them alive by their keys.
+  /// The keys of one tab's pages differ.
+  void setPages(String tab, List<GlassPage<Object?>> pages) {
+    final old = _stacks[tab] ?? const <GlassPage<Object?>>[];
     if (listEquals(old, pages)) return;
+    assert(
+      !_appOwned.contains(tab),
+      "GlassTabController.setPages or push on the tab '$tab', whose app owns "
+      'its pages: change the GlassTab.pages of that tab instead.',
+    );
     assert(
       pages.map((page) => page.key).nonNulls.toSet().length ==
           pages.where((page) => page.key != null).length,
       "the keys of one tab's pages differ",
     );
-    for (final page in pages) {
-      final key = page.key;
-      if (key == null || old.contains(page)) continue;
-      for (final was in old) {
-        if (was.key == key) page._key = was._key;
-      }
-    }
     if (pages.isEmpty) {
       _stacks.remove(tab);
     } else {
@@ -311,7 +314,7 @@ class GlassTabController({String? initialTab}) extends ChangeNotifier {
   }
 
   /// Pushes [page] on top of the tab [tab].
-  void push(String tab, GlassTabPage page) =>
+  void push(String tab, GlassPage<Object?> page) =>
       setPages(tab, [...pagesOf(tab), page]);
 
   /// Takes the top page off the tab [tab]; the root stays.
@@ -326,16 +329,9 @@ class GlassTabController({String? initialTab}) extends ChangeNotifier {
 
   /// Keeps the pages of the tab [tab] up to [depth], the root being 0, and
   /// puts [page] above them.
-  void _pushAbove(String tab, int depth, GlassTabPage page) {
+  void _pushAbove(String tab, int depth, GlassPage<Object?> page) {
     final pages = pagesOf(tab);
     setPages(tab, [...pages.take(depth), page]);
-  }
-
-  void _remove(String tab, GlassTabPage page) {
-    final pages = pagesOf(tab);
-    final at = pages.indexOf(page);
-    if (at < 0) return;
-    setPages(tab, pages.sublist(0, at));
   }
 
   // Lets go of what the tabs [gone] held, which the scaffold no longer
@@ -370,7 +366,9 @@ class GlassTabController({String? initialTab}) extends ChangeNotifier {
 /// The stack of a tab of a [GlassTabScaffold] as a page on it sees it.
 ///
 /// ```dart
-/// onTap: () => GlassTabStack.of(context).push(MessagePage(message)),
+/// onTap: () => GlassTabStack.of(context).push(
+///   GlassPage(key: ValueKey(message), child: MessagePage(message)),
+/// ),
 /// ```
 ///
 /// [push] puts a page right above the page that calls it, dropping what was
@@ -382,10 +380,10 @@ class GlassTabController({String? initialTab}) extends ChangeNotifier {
 /// See also:
 ///
 ///  * [GlassTabController], which reaches every stack from outside.
-///  * [GlassTabPage], what it pushes.
+///  * [GlassPage], what it pushes.
 @immutable
 final class const GlassTabStack._(
-  final GlassTabController _controller,
+  final _GlassTabScaffoldState _scaffold,
 
   /// The id of the tab whose stack this is.
   final String tab,
@@ -410,56 +408,47 @@ final class const GlassTabStack._(
 
   /// The page at [depth], with what it was pushed with, or null for the
   /// tab's root page.
-  GlassTabPage? get page {
+  GlassPage<Object?>? get page {
     if (depth == 0) return null;
-    final pages = _controller.pagesOf(tab);
+    final pages = _scaffold._pagesOf(tab);
     return depth <= pages.length ? pages[depth - 1] : null;
   }
 
   /// Shows [page] right above this page, in place of the pages that were
-  /// above it; [key] and [arguments] are its [GlassTabPage]'s.
-  void push(
-    Widget page, {
-    String? title,
-    LocalKey? key,
-    Object? arguments,
-  }) => _controller._pushAbove(
-    tab,
-    depth,
-    GlassTabPage(child: page, title: title, key: key, arguments: arguments),
-  );
+  /// above it.
+  ///
+  /// The page is a page of its own, even where it takes the place of a page
+  /// without a key. It is an error to push on a tab whose app owns its pages
+  /// ([GlassTab.pages]): the app adds the page to its list.
+  void push(GlassPage<Object?> page) => _scaffold._pushAbove(tab, depth, page);
 
   /// Takes this page off the stack with the pages above it; the root page
   /// stays.
   void pop() {
-    if (depth == 0) return;
-    _controller.setPages(
-      tab,
-      _controller.pagesOf(tab).sublist(0, depth - 1),
-    );
+    if (depth > 0) _scaffold._popTo(tab, depth - 1);
   }
 
   /// Takes every page off the stack, down to the root page.
-  void popToRoot() => _controller.popToRoot(tab);
+  void popToRoot() => _scaffold._popTo(tab, 0);
 
   @override
   bool operator ==(Object other) =>
       other is GlassTabStack &&
-      identical(other._controller, _controller) &&
+      identical(other._scaffold, _scaffold) &&
       other.tab == tab &&
       other.depth == depth;
 
   @override
-  int get hashCode => Object.hash(_controller, tab, depth);
+  int get hashCode => Object.hash(_scaffold, tab, depth);
 }
 
 class _GlassTabStackScope({
-  required GlassTabController controller,
+  required _GlassTabScaffoldState scaffold,
   required String tab,
   required int depth,
   required super.child,
 }) extends InheritedWidget {
-  this : stack = GlassTabStack._(controller, tab, depth);
+  this : stack = GlassTabStack._(scaffold, tab, depth);
 
   final GlassTabStack stack;
 

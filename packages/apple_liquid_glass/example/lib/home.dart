@@ -46,7 +46,7 @@ class _GalleryHomeState() extends State<GalleryHome> {
 
   void _show(Widget page) {
     _open(GalleryTab.components);
-    _tabs.setPages(GalleryTab.components.name, [GlassTabPage(child: page)]);
+    _tabs.setPages(GalleryTab.components.name, [GlassPage(child: page)]);
   }
 
   @override

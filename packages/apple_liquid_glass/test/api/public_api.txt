@@ -5511,6 +5511,8 @@ final class GlassTab extends GlassTabDestination
     Widget Function(BuildContext)? detailPlaceholder,
     bool showsListButton = ...,
     void Function()? onReselect,
+    List<GlassPage<Object?>>? pages,
+    void Function(GlassPage<Object?>)? onDidRemovePage,
     Widget? selectedIcon,
     Widget? badge,
     bool enabled = ...,
@@ -5520,7 +5522,9 @@ final class GlassTab extends GlassTabDestination
   })
   final Widget Function(BuildContext) builder
   final Widget Function(BuildContext)? detailPlaceholder
+  final void Function(GlassPage<Object?>)? onDidRemovePage
   final void Function()? onReselect
+  final List<GlassPage<Object?>>? pages
   final bool showsListButton
   overrides: id
 enum GlassTabAccessoryPlacement
@@ -5747,13 +5751,13 @@ class GlassTabController extends ChangeNotifier
   GlassTabController({String? initialTab})
   GlassTabLayoutState get layoutState
   set layoutState(GlassTabLayoutState state)
-  List<GlassTabPage> pagesOf(String tab)
+  List<GlassPage<Object?>> pagesOf(String tab)
   void pop(String tab)
   void popToRoot(String tab)
-  void push(String tab, GlassTabPage page)
+  void push(String tab, GlassPage<Object?> page)
   String? get selectedTab
   set selectedTab(String? value)
-  void setPages(String tab, List<GlassTabPage> pages)
+  void setPages(String tab, List<GlassPage<Object?>> pages)
   bool get sidebarRail
   set sidebarRail(bool value)
   bool? get sidebarShown
@@ -5864,17 +5868,6 @@ enum GlassTabListMode
   stacked,
   hidden,
   beside,
-final class GlassTabPage
-  GlassTabPage({
-    required Widget child,
-    String? title,
-    LocalKey? key,
-    Object? arguments,
-  })
-  final Object? arguments
-  final Widget child
-  final LocalKey? key
-  final String? title
 enum GlassTabPlacement
   bottom,
   sidebar,
@@ -6051,10 +6044,10 @@ final class GlassTabStack
   final int depth
   static GlassTabStack? maybeOf(BuildContext context)
   static GlassTabStack of(BuildContext context)
-  GlassTabPage? get page
+  GlassPage<Object?>? get page
   void pop()
   void popToRoot()
-  void push(Widget page, {String? title, LocalKey? key, Object? arguments})
+  void push(GlassPage<Object?> page)
   final String tab
   overrides: ==, hashCode
 class GlassTextField extends StatelessWidget
@@ -12324,7 +12317,6 @@ class GlassTabLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabLayoutPolicy (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabLayoutState (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTabListMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassTabPage (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTabPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabScaffold (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabSidebar (see package:apple_liquid_glass/apple_liquid_glass.dart)

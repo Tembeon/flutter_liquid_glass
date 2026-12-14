@@ -16,7 +16,9 @@ class const _Page(final String name) extends StatelessWidget {
     child: ListView(
       children: [
         GestureDetector(
-          onTap: () => GlassTabStack.of(context).push(_Page('$name.next')),
+          onTap: () =>
+              GlassTabStack.of(context)
+                  .push(GlassPage(child: _Page('$name.next'))),
           child: Text('$name page'),
         ),
       ],

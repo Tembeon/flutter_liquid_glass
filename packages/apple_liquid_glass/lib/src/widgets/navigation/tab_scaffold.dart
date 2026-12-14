@@ -70,11 +70,12 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold_side.dart';
 /// ```
 ///
 /// Each tab is a stack: [GlassTab.builder] builds its root page, and a page
-/// opens the next with `GlassTabStack.of(context).push(page)`. Pages are
-/// [GlassPageRoute]s, so they slide in, share their navigation bar and go
-/// back with a swipe from the leading edge. The stacks live in a
-/// [GlassTabController], above any layout: a page keeps its state when the
-/// width changes and the scaffold shows it differently.
+/// opens the next with `GlassTabStack.of(context).push(GlassPage(...))`.
+/// Pages are [GlassPage]s, so they slide in or zoom out of a source, share
+/// their navigation bar and go back with a swipe from the leading edge. The
+/// stacks live in a [GlassTabController], or in the app's own list where a
+/// tab is given [GlassTab.pages], above any layout: a page keeps its state
+/// when the width changes and the scaffold shows it differently.
 ///
 /// The [layout] policy decides how the tabs stand for the environment and
 /// the size ([GlassTabLayoutPolicy.automatic], UIKit's, by default). With
@@ -353,6 +354,17 @@ class _GlassTabScaffoldState()
   final _stacks = <String, GlobalKey<NavigatorState>>{};
   final _columns = <String, GlobalKey<NavigatorState>>{};
   final _details = <String, GlobalKey<NavigatorState>>{};
+  // The state of each page above a tab's root, by the tab and the page's key,
+  // or its place for a keyless page of an app's own list, so that a page
+  // keeps its state as it moves between the stack and the detail column.
+  final _pageKeys = <(String, Object), GlobalKey>{};
+  // Where each page stood when last shown, for a page on its way out, which
+  // keeps its state and its stack until its route is gone.
+  final _placed = Expando<({int depth, GlobalKey key})>();
+  // The keyed pages a navigator shows for a keyless page the controller
+  // holds, one for each time the page stands in its stack, so that each page
+  // pushed is a route of its own, as each push is.
+  final _identified = Expando<List<GlassPage<Object?>>>();
   final _content = GlobalKey(debugLabel: 'GlassTabScaffold tabs');
   bool? _beside;
   final _searchFocus = _TabFocus('GlassTabScaffold search');
@@ -378,7 +390,8 @@ class _GlassTabScaffoldState()
     _ids = _identitiesOf(widget.tabs);
     _controller
       ..addListener(_changed)
-      .._remembersSidebar = widget.layout.remembersSidebar;
+      .._remembersSidebar = widget.layout.remembersSidebar
+      .._appOwned = _appOwnedOf(widget.tabs);
     widget.searchController?.addListener(_searchChanged);
     _searching = widget.searchController?.isOpen ?? false;
   }
@@ -402,7 +415,9 @@ class _GlassTabScaffoldState()
       search?.addListener(_searchChanged);
       _searching = search?.isOpen ?? false;
     }
-    _controller._remembersSidebar = widget.layout.remembersSidebar;
+    _controller
+      .._remembersSidebar = widget.layout.remembersSidebar
+      .._appOwned = _appOwnedOf(widget.tabs);
     final ids = _identitiesOf(widget.tabs);
     if (!listEquals(ids, _ids)) _retab(ids);
   }
@@ -419,6 +434,7 @@ class _GlassTabScaffoldState()
     forget(_stacks);
     forget(_columns);
     forget(_details);
+    _pageKeys.removeWhere((key, _) => !live.contains(key.$1));
     final gone = [
       for (final id in _focus.keys.where((id) => !live.contains(id)).toList())
         _focus.remove(id)!,
@@ -472,8 +488,94 @@ class _GlassTabScaffoldState()
     } else if (tab.onReselect case final reselect?) {
       reselect();
     } else {
-      controller.popToRoot(tab.id);
+      _popTo(tab.id, 0);
     }
+  }
+
+  GlassTab? _tabOf(String id) {
+    for (final tab in widget.tabs) {
+      if (tab.id == id) return tab;
+    }
+    return null;
+  }
+
+  // The pages above the root of the tab [id]: its app's, or the
+  // controller's.
+  List<GlassPage<Object?>> _pagesOf(String id) =>
+      _tabOf(id)?.pages ?? _controller.pagesOf(id);
+
+  void _pushAbove(String id, int depth, GlassPage<Object?> page) {
+    assert(
+      _tabOf(id)?.pages == null,
+      "GlassTabStack.push on the tab '$id', whose app owns its pages: add "
+      'the page to the GlassTab.pages of that tab instead.',
+    );
+    _controller._pushAbove(id, depth, page);
+  }
+
+  // Keeps the pages of the tab [id] up to [depth], the root being 0: the
+  // controller drops the rest, or the app hears of each, top first.
+  void _popTo(String id, int depth) {
+    final tab = _tabOf(id);
+    if (tab?.pages case final pages?) {
+      for (var i = pages.length - 1; i >= depth; i--) {
+        tab!.onDidRemovePage!(pages[i]);
+      }
+      return;
+    }
+    final pages = _controller.pagesOf(id);
+    if (pages.length > depth) {
+      _controller.setPages(id, pages.sublist(0, depth));
+    }
+  }
+
+  // The pages the navigators of [tab] show above its root: its app's as
+  // they are, or the controller's, each keyless one under a key of its own.
+  List<GlassPage<Object?>> _navigatorPages(GlassTab tab) {
+    if (tab.pages case final pages?) return pages;
+    final repeats = Map<GlassPage<Object?>, int>.identity();
+    GlassPage<Object?> identified(GlassPage<Object?> page) {
+      final repeat = repeats[page] = (repeats[page] ?? -1) + 1;
+      final made = _identified[page] ??= [];
+      while (made.length <= repeat) {
+        made.add(page.keyed(_PageIdentity(page, made.length)));
+      }
+      return made[repeat];
+    }
+
+    return [
+      for (final page in _controller.pagesOf(tab.id))
+        if (page.key == null) identified(page) else page,
+    ];
+  }
+
+  // Gives [tab]'s state key and stack to the child of a page it shows, or
+  // showed while its route is on its way out; other pages pass as they are.
+  Widget _wrapPage(
+    GlassTab tab,
+    List<GlassPage<Object?>> shown,
+    GlassPage<Object?> page,
+    Widget child,
+  ) {
+    final at = shown.indexOf(page);
+    final placed = at < 0
+        ? _placed[page]
+        : _placed[page] = (
+            depth: at + 1,
+            key: _pageKeys[(tab.id, page.key ?? at + 1)] ??= GlobalKey(
+              debugLabel: 'tab ${tab.id} page ${at + 1}',
+            ),
+          );
+    if (placed == null) return child;
+    return KeyedSubtree(
+      key: placed.key,
+      child: _GlassTabStackScope(
+        scaffold: this,
+        tab: tab.id,
+        depth: placed.depth,
+        child: child,
+      ),
+    );
   }
 
   // Shows the tab [id], closing the search over it, without the reselect of
@@ -580,38 +682,32 @@ class _GlassTabScaffoldState()
     final tab = widget.tabs[index];
     final id = _ids[index];
     final controller = _controller;
-    final pages = controller.pagesOf(id);
+    final entries = _navigatorPages(tab);
+    final keys = {
+      for (final (at, page) in entries.indexed) page.key ?? at + 1,
+    };
+    _pageKeys.removeWhere((key, _) => key.$1 == id && !keys.contains(key.$2));
     final root = GlassMovableSubtree(
       key: _keyOf(_roots, id, () => GlobalKey(debugLabel: 'tab $id')),
       child: _GlassTabStackScope(
-        controller: controller,
+        scaffold: this,
         tab: id,
         depth: 0,
         child: Builder(builder: tab.builder),
       ),
     );
-    final entries = [
-      for (var i = 0; i < pages.length; i++)
-        GlassPage<void>(
-          key: pages[i].key ?? ValueKey(pages[i]),
-          title: pages[i].title,
-          arguments: pages[i],
-          child: KeyedSubtree(
-            key: pages[i]._key,
-            child: _GlassTabStackScope(
-              controller: controller,
-              tab: id,
-              depth: i + 1,
-              child: pages[i].child,
-            ),
-          ),
-        ),
-    ];
+    // A navigator reports the pages it pops, its top ones.
     void removed(Page<Object?> page) {
-      if (page.arguments case final GlassTabPage entry) {
-        controller._remove(id, entry);
+      if (entries.indexOf(page as GlassPage<Object?>) case final at
+          when at >= 0) {
+        _popTo(id, at);
       }
     }
+
+    Widget wrapped(Widget child) => GlassPageWrap(
+      wrap: (context, page, child) => _wrapPage(tab, entries, page, child),
+      child: child,
+    );
 
     final placeholder = tab.detailPlaceholder;
     if (placeholder == null || !_split(index, layout)) {
@@ -622,14 +718,20 @@ class _GlassTabScaffoldState()
       );
       final child = GlassNestedPop(
         navigator: stack,
-        child: Navigator(
-          key: stack,
-          restorationScopeId: 'tab:$id',
-          pages: [
-            GlassPage<void>(key: _rootKey, restorationId: 'root', child: root),
-            ...entries,
-          ],
-          onDidRemovePage: removed,
+        child: wrapped(
+          Navigator(
+            key: stack,
+            restorationScopeId: 'tab:$id',
+            pages: [
+              GlassPage<void>(
+                key: _rootKey,
+                restorationId: 'root',
+                child: root,
+              ),
+              ...entries,
+            ],
+            onDidRemovePage: removed,
+          ),
         ),
       );
       return _TabInset(
@@ -667,12 +769,14 @@ class _GlassTabScaffoldState()
           )
         : GlassNestedPop(
             navigator: detail,
-            child: Navigator(
-              key: detail,
-              restorationScopeId: 'tab:$id:detail',
-              pages: entries,
-              transitionDelegate: const _DetailTransitions(),
-              onDidRemovePage: removed,
+            child: wrapped(
+              Navigator(
+                key: detail,
+                restorationScopeId: 'tab:$id:detail',
+                pages: entries,
+                transitionDelegate: const _DetailTransitions(),
+                onDidRemovePage: removed,
+              ),
             ),
           );
     return _TabInset(
@@ -1059,5 +1163,28 @@ List<String> _identitiesOf(List<GlassTab> tabs) {
   return ids;
 }
 
+Set<String> _appOwnedOf(List<GlassTab> tabs) => {
+  for (final tab in tabs)
+    if (tab.pages != null) tab.id,
+};
+
 // The key of a tab's root page in its navigator.
 const _rootKey = ValueKey<Object>(#glassTabRoot);
+
+// The key of a keyless page the controller holds, the [repeat]th time it
+// stands in its stack (a const page pushed twice is one object), which makes
+// it a route of its own.
+@immutable
+class const _PageIdentity(
+  final GlassPage<Object?> page,
+  final int repeat,
+) extends LocalKey {
+  @override
+  bool operator ==(Object other) =>
+      other is _PageIdentity &&
+      identical(other.page, page) &&
+      other.repeat == repeat;
+
+  @override
+  int get hashCode => Object.hash(identityHashCode(page), repeat);
+}

@@ -298,8 +298,9 @@ class const ComponentsPage({super.key}) extends StatelessWidget {
                     accessories: const [
                       GlassListAccessory.disclosureIndicator(),
                     ],
-                    onPressed: () =>
-                        GlassTabStack.of(context).push(page(), title: title),
+                    onPressed: () => GlassTabStack.of(
+                      context,
+                    ).push(GlassPage(title: title, child: page())),
                   ),
               ],
             ),

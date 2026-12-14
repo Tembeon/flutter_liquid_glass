@@ -207,7 +207,6 @@ export 'src/widgets/navigation/tab_scaffold.dart'
         GlassSelectTabIntent,
         GlassTab,
         GlassTabController,
-        GlassTabPage,
         GlassTabScaffold,
         GlassTabSidebar,
         GlassTabSidebarRow,
