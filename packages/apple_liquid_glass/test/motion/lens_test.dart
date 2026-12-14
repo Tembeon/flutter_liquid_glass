@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/kinesis/testing.dart';
+import 'package:apple_liquid_glass/src/motions/flex_spec.dart';
 import 'package:apple_liquid_glass/src/motions/lens_motion.dart';
 import 'package:apple_liquid_glass/src/motions/lens_tuning.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -329,6 +330,15 @@ void main() {
   });
 
   test('an extreme travel saturates the flex without NaN', () {
+    // The flex law eases a scale past its bounds by at most a third of
+    // their range (FlexInteraction.softClamp); the large loupe's bounds are
+    // the widest of the loupe sizes.
+    const loupe = FlexSpec.loupe;
+    final margin = (loupe.movementMaxScale - loupe.movementMinScale) / 3;
+    final saturated = inInclusiveRange(
+      loupe.movementMinScale - margin,
+      loupe.movementMaxScale + margin,
+    );
     for (final distance in [1e8, -1e8]) {
       final motion = _segmentedLens(distance: distance);
       motion.pointerDown(0, 60 + distance);
@@ -336,8 +346,8 @@ void main() {
       for (var i = 1; i <= 120; i++) {
         motion.advance(0.05 + i / 120);
         expect(motion.center.isFinite, isTrue);
-        expect(motion.scaleX.isFinite, isTrue);
-        expect(motion.scaleY.isFinite, isTrue);
+        expect(motion.scaleX, saturated);
+        expect(motion.scaleY, saturated);
       }
     }
   });
