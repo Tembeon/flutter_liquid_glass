@@ -1,7 +1,7 @@
 // The device check: a person with a phone we have never held runs the grid
 // with one tap and sends back a file. No computer, no touches.
 //
-//   flutter run --release -t lib/bench/device_check.dart
+// It is an app of its own: -t lib/bench/device_check.dart.
 //
 // What a phone tells an app: frame times, the frame rate, a rough time of the
 // GPU's work (see GridRunner), its thermal status and, on Android, the
@@ -31,6 +31,7 @@ Future<Map<String, Object?>?> _thermal() async =>
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  unawaited(precacheGlass(warmUp: true));
   runApp(const _DeviceCheckApp());
 }
 

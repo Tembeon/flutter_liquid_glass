@@ -7,8 +7,13 @@ live, over photographs so the glass has something to bend.
 
 ```sh
 cd packages/apple_liquid_glass/example
-flutter run --release
+flutter run --release -t lib/gallery_main.dart
 ```
+
+`lib/main.dart` is the short program instead: an app of two tabs with a
+navigation bar, a list, a switch, a sheet and a toast, in one file to copy.
+`lib/kinesis_main.dart` is the catalog of kinesis, the motion underneath. The
+benches and the stand they drive live in `lib/bench/`, apart from the gallery.
 
 It runs on iOS, Android and macOS with liquid glass. Flutter GPU and Impeller
 are turned on in `ios/Runner/Info.plist`, `macos/Runner/Info.plist` and
