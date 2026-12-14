@@ -1438,11 +1438,13 @@ void main() {
             controller: tabs,
             tabs: [
               GlassTab(
+                id: 'one',
                 icon: const SizedBox.square(dimension: 24),
                 label: const Text('One'),
                 builder: (context) => page(controller, focus: focus, bar: true),
               ),
               GlassTab(
+                id: 'two',
                 icon: const SizedBox.square(dimension: 24),
                 label: const Text('Two'),
                 builder: (context) => const GlassPageScaffold(
@@ -1462,10 +1464,10 @@ void main() {
       await tester.pump();
       expect(field(tester).left, 8);
       final risen = tester.getRect(find.text('Mail').last).top;
-      tabs.index = 1;
+      tabs.selectedTab = 'two';
       await settle(tester);
       await settle(tester);
-      tabs.index = 0;
+      tabs.selectedTab = 'one';
       await tester.pump();
       await keptOpen(
         tester,

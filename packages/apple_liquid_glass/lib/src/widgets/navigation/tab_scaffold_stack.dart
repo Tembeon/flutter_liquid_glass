@@ -12,20 +12,28 @@ part of 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 /// and the placeholder fills that place while nothing is pushed; on a
 /// compact width the pages cover the list as any stack does.
 ///
+/// It is the destination its bar and sidebar show, with its [id] required:
+/// what the tab holds goes by it, so the tabs can be reordered, added and
+/// removed and each keeps its pages, its list and its state.
+///
 /// See also:
 ///
 ///  * [GlassTabScaffold], which shows its tabs.
 ///  * [GlassTabDestination], a destination of a bar alone.
 ///  * [GlassTabController], which holds each tab's stack.
-@immutable
 final class const GlassTab({
+  /// What tells the tab apart: its selection, its pages, its list, what
+  /// restoration brings back and the saved layout go by it, as UIKit's
+  /// `UITab.identifier`. The ids of a scaffold's tabs differ.
+  required String super.id,
+
   /// The tab's glyph, 24 points by default.
   ///
   /// Source not recorded.
-  required final Widget icon,
+  required super.icon,
 
   /// The tab's title.
-  required final Widget label,
+  required super.label,
 
   /// Builds the tab's root page.
   required final WidgetBuilder builder,
@@ -45,54 +53,23 @@ final class const GlassTab({
   /// minimum.
   final bool showsListButton = true,
 
-  /// The glyph the tab shows while selected, or null for [icon].
-  final Widget? selectedIcon,
-
-  /// A mark at the top trailing corner of the glyph, usually a
-  /// [GlassBadge].
-  final Widget? badge,
-
-  /// Whether the tab can be selected.
-  final bool enabled = true,
-
-  /// What accessibility reads for the tab; null reads the text of its
-  /// label.
-  final String? semanticLabel,
-
-  /// What tells the tab apart across changes of the tabs, or null to tell
-  /// it by its position.
-  final Object? id,
-
   /// Called when the user selects the tab already selected, from its bar
   /// or its sidebar row, as an app scrolls the tab's page to its top; null
   /// pops the tab's stack to its root page, as UIKit does.
   final VoidCallback? onReselect,
-
-  /// Whether the tab's row stands at the end of the tab sidebar, below the
-  /// others, as an account tab stands
-  /// ([GlassTabDestination.atSidebarEnd]); the bars keep the tabs' order.
-  final bool atSidebarEnd = false,
-
-  /// Whether the tab bar draws the tab in a circle of its own
-  /// ([GlassTabDestination.prominent]).
-  final bool prominent = false,
-}) {
-  /// Creates a tab showing [icon] and [label] whose root page [builder]
-  /// builds.
+  super.selectedIcon,
+  super.badge,
+  super.enabled,
+  super.semanticLabel,
+  super.atSidebarEnd,
+  super.prominent,
+}) extends GlassTabDestination {
+  /// Creates a tab called [id] showing [icon] and [label] whose root page
+  /// [builder] builds.
   this;
 
-  /// The tab as its bar shows it.
-  GlassTabDestination get destination => GlassTabDestination(
-    icon: icon,
-    label: label,
-    selectedIcon: selectedIcon,
-    badge: badge,
-    enabled: enabled,
-    semanticLabel: semanticLabel,
-    id: id,
-    atSidebarEnd: atSidebarEnd,
-    prominent: prominent,
-  );
+  @override
+  String get id => super.id!;
 }
 
 /// A page on the stack of a tab of a [GlassTabScaffold], above the tab's
@@ -143,34 +120,46 @@ final class GlassTabPage({
 ///
 /// The scaffold makes one when it is given none. An app that opens a tab
 /// and its pages from outside, from a link or a notification, or keeps
-/// them across launches gives its own and sets [index] and [setPages].
-/// The scaffold writes here too: a tap on the bar selects, a back swipe
-/// pops, so listeners hear what the hand did.
+/// them across launches gives its own and sets [selectedTab] and
+/// [setPages]. The scaffold writes here too: a tap on the bar selects, a
+/// back swipe pops, so listeners hear what the hand did.
+///
+/// Everything here goes by the tabs' ids ([GlassTab.id]): reordering the
+/// scaffold's tabs moves nothing and tells the listeners nothing, and a tab
+/// the scaffold no longer has takes its pages and its list along, without
+/// a word to the listeners, as the app removed it.
 ///
 /// See also:
 ///
 ///  * [GlassTabScaffold], which it controls.
 ///  * [GlassTabStack], a stack as a page on it sees it.
 ///  * [GlassTabLayoutState], what it keeps of the layout.
-class GlassTabController({int initialIndex = 0}) extends ChangeNotifier {
-  /// Creates a controller with the tab at [initialIndex] selected.
-  this : assert(initialIndex >= 0, 'a tab index'), _index = initialIndex;
+class GlassTabController({String? initialTab}) extends ChangeNotifier {
+  /// Creates a controller with the tab [initialTab] selected, or the
+  /// scaffold's first enabled tab when it is null.
+  this : _selectedTab = initialTab;
 
-  int _index;
-  final Map<int, List<GlassTabPage>> _stacks = {};
+  String? _selectedTab;
+  final Map<String, List<GlassTabPage>> _stacks = {};
   bool? _sidebarShown;
   double? _sidebarWidth;
   bool _sidebarRail = false;
   bool _remembersSidebar = false;
   bool _restoring = false;
-  final Map<int, GlassSplitViewController> _splits = {};
+  final Map<String, GlassSplitViewController> _splits = {};
 
-  /// The selected tab.
-  int get index => _index;
-  set index(int value) {
-    assert(value >= 0, 'a tab index');
-    if (value == _index) return;
-    _index = value;
+  /// The id of the selected tab, or null for the scaffold's first enabled
+  /// tab.
+  ///
+  /// A tab the scaffold does not have, as one the app removed, shows the
+  /// scaffold's first enabled tab too and stays as it is here: the scaffold
+  /// writes back only what a hand does, so a tap on the tab shown then
+  /// selects it. Where this is null, a tap on that tab is a tap on the
+  /// selected tab ([GlassTab.onReselect]).
+  String? get selectedTab => _selectedTab;
+  set selectedTab(String? value) {
+    if (value == _selectedTab) return;
+    _selectedTab = value;
     notifyListeners();
   }
 
@@ -246,14 +235,14 @@ class GlassTabController({int initialIndex = 0}) extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The split view controller of the tab at [tab] where it shows its list
+  /// The split view controller of the tab [tab] where it shows its list
   /// column beside its pages ([GlassTab.detailPlaceholder]): the width a hand
   /// gave the column and whether it shows, kept across a change of tab and of
   /// width as the tab's pages are.
   ///
   /// This controller makes it the first time it is asked, its listeners hear
   /// its changes, and it goes with the tab.
-  GlassSplitViewController splitOf(int tab) =>
+  GlassSplitViewController splitOf(String tab) =>
       _splits[tab] ??= GlassSplitViewController()..addListener(_splitChanged);
 
   void _splitChanged() {
@@ -277,20 +266,13 @@ class GlassTabController({int initialIndex = 0}) extends ChangeNotifier {
     sidebarRail: _sidebarRail,
     lists: {
       for (final MapEntry(key: tab, value: split) in _splits.entries)
-        if (split.primaryWidth != null || split.showsPrimary != null)
-          tab: GlassTabListState(
-            width: split.primaryWidth,
-            shown: split.showsPrimary,
-          ),
+        if (split.state case final state when !state.isEmpty) tab: state,
     },
   );
   set layoutState(GlassTabLayoutState state) {
     _restoring = true;
     for (final tab in {..._splits.keys, ...state.lists.keys}) {
-      final list = state.lists[tab];
-      splitOf(tab)
-        ..primaryWidth = list?.width
-        ..showsPrimary = list?.shown;
+      splitOf(tab).state = state.lists[tab] ?? const GlassSplitViewState();
     }
     _restoring = false;
     _sidebarShown = state.sidebarShown;
@@ -299,13 +281,13 @@ class GlassTabController({int initialIndex = 0}) extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The pages pushed on the root of the tab at [tab], bottom first.
-  List<GlassTabPage> pagesOf(int tab) =>
+  /// The pages pushed on the root of the tab [tab], bottom first.
+  List<GlassTabPage> pagesOf(String tab) =>
       List.unmodifiable(_stacks[tab] ?? const <GlassTabPage>[]);
 
-  /// Puts [pages] on the root of the tab at [tab], in place of what it
-  /// had; an empty list leaves the root alone.
-  void setPages(int tab, List<GlassTabPage> pages) {
+  /// Puts [pages] on the root of the tab [tab], in place of what it had;
+  /// an empty list leaves the root alone.
+  void setPages(String tab, List<GlassTabPage> pages) {
     final old = _stacks[tab] ?? const <GlassTabPage>[];
     if (listEquals(old, pages)) return;
     assert(
@@ -328,103 +310,52 @@ class GlassTabController({int initialIndex = 0}) extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Pushes [page] on top of the tab at [tab].
-  void push(int tab, GlassTabPage page) =>
+  /// Pushes [page] on top of the tab [tab].
+  void push(String tab, GlassTabPage page) =>
       setPages(tab, [...pagesOf(tab), page]);
 
-  /// Takes the top page off the tab at [tab]; the root stays.
-  void pop(int tab) {
+  /// Takes the top page off the tab [tab]; the root stays.
+  void pop(String tab) {
     final pages = pagesOf(tab);
     if (pages.isEmpty) return;
     setPages(tab, pages.sublist(0, pages.length - 1));
   }
 
-  /// Takes every page off the tab at [tab], down to its root.
-  void popToRoot(int tab) => setPages(tab, const []);
+  /// Takes every page off the tab [tab], down to its root.
+  void popToRoot(String tab) => setPages(tab, const []);
 
-  /// Keeps the pages of the tab at [tab] up to [depth], the root being 0,
-  /// and puts [page] above them.
-  void _pushAbove(int tab, int depth, GlassTabPage page) {
+  /// Keeps the pages of the tab [tab] up to [depth], the root being 0, and
+  /// puts [page] above them.
+  void _pushAbove(String tab, int depth, GlassTabPage page) {
     final pages = pagesOf(tab);
     setPages(tab, [...pages.take(depth), page]);
   }
 
-  void _remove(int tab, GlassTabPage page) {
+  void _remove(String tab, GlassTabPage page) {
     final pages = pagesOf(tab);
     final at = pages.indexOf(page);
     if (at < 0) return;
     setPages(tab, pages.sublist(0, at));
   }
 
-  void _announce() => notifyListeners();
-
-  // Takes the pages, the splits and the selection held for the tabs at the
-  // positions of [was] to the positions of [now], tabs told apart by
-  // identity, and drops what the tabs that went held. Holds for a position
-  // past [was] stay while [now] has it. Returns whether anything moved or
-  // went, for the caller to tell the listeners once the tree is built.
-  bool _retab(
-    List<Object> was,
-    List<Object> now, {
-    required bool followsSelection,
-  }) {
-    final at = {for (final (i, id) in was.indexed) id: i};
-    final to = <int, int>{
-      for (final (i, id) in now.indexed)
-        if (at[id] case final old?) old: i,
-    };
-    Map<int, T> shifted<T>(Map<int, T> held) {
-      final moved = <int, T>{};
-      for (final MapEntry(:key, :value) in held.entries) {
-        if (to[key] case final next? when key < was.length) moved[next] = value;
+  // Lets go of what the tabs [gone] held, which the scaffold no longer
+  // has, telling no listener: the app removed them, and no tab shown reads
+  // them.
+  void _drop(Iterable<String> gone) {
+    final splits = [
+      for (final tab in gone) ?_splits.remove(tab),
+    ];
+    for (final tab in gone) {
+      _stacks.remove(tab);
+    }
+    if (splits.isEmpty) return;
+    // After the frame: the split views of the removed tabs listen to their
+    // controllers until they unmount in it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final split in splits) {
+        split.dispose();
       }
-      for (final MapEntry(:key, :value) in held.entries) {
-        if (key >= was.length && key < now.length) {
-          moved.putIfAbsent(key, () => value);
-        }
-      }
-      return moved;
-    }
-
-    var changed = false;
-    final stacks = shifted(_stacks);
-    if (!mapEquals(stacks, _stacks)) {
-      _stacks
-        ..clear()
-        ..addAll(stacks);
-      changed = true;
-    }
-    final splits = shifted(_splits);
-    if (!mapEquals(splits, _splits)) {
-      final gone = [
-        for (final split in _splits.values)
-          if (!splits.containsValue(split)) split,
-      ];
-      _splits
-        ..clear()
-        ..addAll(splits);
-      changed = true;
-      if (gone.isNotEmpty) {
-        // After the frame: the split views of the removed tabs listen to
-        // their controllers until they unmount in it.
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          for (final split in gone) {
-            split.dispose();
-          }
-        });
-      }
-    }
-    if (followsSelection && _index < was.length) {
-      if (to[_index] case final moved? when moved != _index) {
-        _index = moved;
-        changed = true;
-      }
-    }
-    if (now.isNotEmpty && _index >= now.length && now.length < was.length) {
-      _index = now.length - 1;
-      changed = true;
-    }
-    return changed;
+    });
   }
 
   @override
@@ -456,8 +387,8 @@ class GlassTabController({int initialIndex = 0}) extends ChangeNotifier {
 final class const GlassTabStack._(
   final GlassTabController _controller,
 
-  /// The tab whose stack this is.
-  final int tab,
+  /// The id of the tab whose stack this is.
+  final String tab,
 
   /// Where the page stands on the stack: 0 for the tab's root page, 1 for
   /// the first page pushed on it.
@@ -524,7 +455,7 @@ final class const GlassTabStack._(
 
 class _GlassTabStackScope({
   required GlassTabController controller,
-  required int tab,
+  required String tab,
   required int depth,
   required super.child,
 }) extends InheritedWidget {

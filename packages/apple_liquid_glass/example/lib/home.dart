@@ -41,12 +41,12 @@ class _GalleryHomeState() extends State<GalleryHome> {
 
   void _open(GalleryTab tab) {
     _search.closeView();
-    _tabs.index = tab.index;
+    _tabs.selectedTab = tab.name;
   }
 
   void _show(Widget page) {
     _open(GalleryTab.components);
-    _tabs.setPages(GalleryTab.components.index, [GlassTabPage(child: page)]);
+    _tabs.setPages(GalleryTab.components.name, [GlassTabPage(child: page)]);
   }
 
   @override
@@ -56,6 +56,7 @@ class _GalleryHomeState() extends State<GalleryHome> {
     layout: GallerySettingsScope.of(context).value.tabLayout.policy,
     tabs: [
       GlassTab(
+        id: 'components',
         icon: const Icon(CupertinoIcons.square_grid_2x2),
         selectedIcon: const Icon(CupertinoIcons.square_grid_2x2_fill),
         label: const Text('Components'),
@@ -63,12 +64,14 @@ class _GalleryHomeState() extends State<GalleryHome> {
         detailPlaceholder: (context) => const ComponentsPlaceholder(),
       ),
       GlassTab(
+        id: 'glass',
         icon: const Icon(CupertinoIcons.drop),
         selectedIcon: const Icon(CupertinoIcons.drop_fill),
         label: const Text('Glass'),
         builder: (context) => const GlassGalleryPage(),
       ),
       GlassTab(
+        id: 'motion',
         icon: const Icon(CupertinoIcons.wind),
         label: const Text('Motion'),
         builder: (context) => MotionPage(after: engineSlivers()),

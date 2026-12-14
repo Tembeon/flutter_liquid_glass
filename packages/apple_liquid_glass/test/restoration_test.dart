@@ -137,6 +137,7 @@ void main() {
           tabs: [
             for (final name in ['One', 'Two'])
               GlassTab(
+                id: name,
                 icon: const SizedBox.square(dimension: 24),
                 label: Text(name),
                 builder: (context) => Center(child: Text('Page $name')),
@@ -152,6 +153,84 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Page Two'), findsOneWidget);
     expect(find.text('Page One'), findsNothing);
+  });
+
+  testWidgets('a tab scaffold reopens its tab by its id after the app '
+      'reorders its tabs, and each tab keeps what its page restores', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(402 * 3, 874 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    var order = ['One', 'Two'];
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, _) => GlassTabScaffold(
+            restorationId: 'tabs',
+            tabs: [
+              for (final name in order)
+                GlassTab(
+                  id: name,
+                  icon: const SizedBox.square(dimension: 24),
+                  label: Text(name),
+                  builder: (context) => Center(child: _Count(name)),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('One 0'));
+    await tester.pump();
+    await tester.tap(find.text('Two'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Two 0'));
+    await tester.pump();
+    await tester.tap(find.text('Two 1'));
+    await tester.pump();
+    order = ['Two', 'One'];
+    await tester.restartAndRestore();
+    await tester.pumpAndSettle();
+    expect(find.text('Two 2'), findsOneWidget);
+    await tester.tap(find.text('One'));
+    await tester.pumpAndSettle();
+    expect(find.text('One 1'), findsOneWidget);
+  });
+
+  testWidgets('two tab scaffolds with the same tabs restore apart', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(804 * 3, 874 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    Widget scaffold(String id) => Expanded(
+      child: GlassTabScaffold(
+        restorationId: id,
+        tabs: [
+          for (final name in ['One', 'Two'])
+            GlassTab(
+              id: name,
+              icon: const SizedBox.square(dimension: 24),
+              label: Text(name),
+              builder: (context) => Center(child: _Count('$id $name')),
+            ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(
+      _app(
+        Row(
+          textDirection: TextDirection.ltr,
+          children: [scaffold('left'), scaffold('right')],
+        ),
+      ),
+    );
+    await tester.tap(find.text('left One 0'));
+    await tester.pump();
+    await tester.restartAndRestore();
+    expect(find.text('left One 1'), findsOneWidget);
+    expect(find.text('right One 0'), findsOneWidget);
   });
 
   testWidgets('a sheet pushed restorably comes back at the detent it rested '
@@ -315,4 +394,32 @@ void main() {
     expect(find.text('December 2026'), findsOneWidget);
     semantics.dispose();
   });
+}
+
+class const _Count(final String name) extends StatefulWidget {
+  @override
+  State<_Count> createState() => _CountState();
+}
+
+class _CountState() extends State<_Count> with RestorationMixin {
+  final _count = RestorableInt(0);
+
+  @override
+  String get restorationId => 'count';
+
+  @override
+  void restoreState(RestorationBucket? oldBucket, bool initialRestore) =>
+      registerForRestoration(_count, 'value');
+
+  @override
+  void dispose() {
+    _count.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: () => setState(() => _count.value++),
+    child: Text('${widget.name} ${_count.value}'),
+  );
 }

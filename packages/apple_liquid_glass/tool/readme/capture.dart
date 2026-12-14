@@ -971,6 +971,7 @@ class const _TabScreen() extends StatelessWidget {
         ('Light', CupertinoIcons.sun_max),
       ])
         GlassTab(
+          id: title,
           icon: Icon(icon),
           label: Text(title),
           builder: (context) => _PlantsScreen(title: title),

@@ -24,6 +24,7 @@ class const MusicPage({super.key}) extends StatelessWidget {
     tabs: [
       for (final (index, (name, icon, selected)) in _tabs.indexed)
         GlassTab(
+          id: name,
           icon: Icon(icon),
           selectedIcon: selected == null ? null : Icon(selected),
           label: Text(name),

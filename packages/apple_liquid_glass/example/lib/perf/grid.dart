@@ -250,6 +250,7 @@ class const _Scene({
             ('Three', CupertinoIcons.photo),
           ])
             GlassTab(
+              id: name,
               icon: Icon(icon),
               label: Text(name),
               builder: (context) => GlassPageScaffold(

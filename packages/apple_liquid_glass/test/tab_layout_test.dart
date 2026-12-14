@@ -192,8 +192,8 @@ void main() {
       sidebarWidth: 340,
       sidebarRail: true,
       lists: {
-        0: GlassTabListState(width: 360, shown: false),
-        3: GlassTabListState(shown: true),
+        'mail': GlassSplitViewState(primaryWidth: 360, showsPrimary: false),
+        'notes': GlassSplitViewState(showsPrimary: true),
       },
     );
     final json = jsonDecode(jsonEncode(state.toJson())) as Map<String, Object?>;
@@ -206,14 +206,17 @@ void main() {
         'sidebarWidth': -4,
         'sidebarRail': 1,
         'lists': {
-          'one': {'width': 300},
-          '-1': {'width': 300},
-          '2': 'wide',
-          '4': {'width': 'wide', 'shown': true, 'extra': 1},
+          'old': {'width': 300, 'shown': false},
+          'empty': <String, Object?>{},
+          'wide': 'wide',
+          'mail': {'primaryWidth': 'wide', 'showsPrimary': true, 'extra': 1},
+          'notes': {'primaryWidth': -1},
         },
         'unknown': true,
       }),
-      const GlassTabLayoutState(lists: {4: GlassTabListState(shown: true)}),
+      const GlassTabLayoutState(
+        lists: {'mail': GlassSplitViewState(showsPrimary: true)},
+      ),
     );
   });
 
@@ -226,25 +229,29 @@ void main() {
     controller.layoutState = const GlassTabLayoutState(
       sidebarShown: false,
       sidebarWidth: 340,
-      lists: {1: GlassTabListState(width: 300, shown: false)},
+      lists: {
+        'mail': GlassSplitViewState(primaryWidth: 300, showsPrimary: false),
+      },
     );
     expect(heard, 1);
     expect(controller.sidebarShown, isFalse);
     expect(controller.sidebarWidth, 340);
-    expect(controller.splitOf(1).primaryWidth, 300);
-    expect(controller.splitOf(1).showsPrimary, isFalse);
+    expect(controller.splitOf('mail').primaryWidth, 300);
+    expect(controller.splitOf('mail').showsPrimary, isFalse);
     expect(
       controller.layoutState,
       const GlassTabLayoutState(
         sidebarWidth: 340,
-        lists: {1: GlassTabListState(width: 300, shown: false)},
+        lists: {
+          'mail': GlassSplitViewState(primaryWidth: 300, showsPrimary: false),
+        },
       ),
     );
 
     controller.layoutState = const GlassTabLayoutState();
     expect(heard, 2);
-    expect(controller.splitOf(1).primaryWidth, isNull);
-    expect(controller.splitOf(1).showsPrimary, isNull);
+    expect(controller.splitOf('mail').primaryWidth, isNull);
+    expect(controller.splitOf('mail').showsPrimary, isNull);
     expect(controller.layoutState, const GlassTabLayoutState());
   });
 }

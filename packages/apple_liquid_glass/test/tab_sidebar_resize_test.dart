@@ -124,6 +124,7 @@ Future<void> _pump(
               sidebarStyle: sidebarStyle,
               tabs: [
                 GlassTab(
+                  id: 'one',
                   icon: const SizedBox.square(dimension: 24),
                   label: const Text('One'),
                   badge: const GlassBadge.count(3),
@@ -134,6 +135,7 @@ Future<void> _pump(
                   showsListButton: showsListButton,
                 ),
                 GlassTab(
+                  id: 'two',
                   icon: const SizedBox.square(dimension: 24),
                   label: const Text('Two'),
                   builder: (context) => const _Page('Two'),
@@ -505,7 +507,7 @@ void main() {
       final controller = GlassTabController();
       addTearDown(controller.dispose);
       await _pump(tester, controller, _landscape, list: true);
-      final split = controller.splitOf(0);
+      final split = controller.splitOf('one');
       final hand = await tester.startGesture(
         _dividerAt(tester, 280 + 320),
         kind: PointerDeviceKind.mouse,
@@ -515,13 +517,13 @@ void main() {
       await _settle(tester);
       expect(split.primaryWidth, 380);
 
-      controller.index = 1;
+      controller.selectedTab = 'two';
       await _settle(tester);
-      controller.index = 0;
+      controller.selectedTab = 'one';
       await _settle(tester);
       expect(_dividerAt(tester, 280 + 380), isNotNull);
       await _pump(tester, controller, _portrait, list: true);
-      expect(identical(controller.splitOf(0), split), isTrue);
+      expect(identical(controller.splitOf('one'), split), isTrue);
       final away = await tester.startGesture(_dividerAt(tester, 380));
       await _move(tester, away, -141);
       await _move(tester, away, -50);
@@ -548,7 +550,7 @@ void main() {
     await _move(tester, hand, -301);
     await hand.up();
     await _settle(tester);
-    final split = controller.splitOf(0);
+    final split = controller.splitOf('one');
     expect(split.isShowing(GlassSplitViewColumn.primary), isTrue);
     expect(split.primaryWidth, GlassTabLayout.defaultListWidth.minimum);
   });
@@ -781,7 +783,7 @@ void main() {
     expect(_glass(tester), const Rect.fromLTWH(92, 32, 44, 44));
     expect(_glassFrame(tester).opacity, 1);
     expect(tester.getRect(button), const Rect.fromLTWH(92, 32, 44, 44));
-    controller.popToRoot(0);
+    controller.popToRoot('one');
     await _settle(tester);
 
     await pump(direction: TextDirection.rtl);
@@ -912,7 +914,7 @@ void main() {
       'across a change of layout', (tester) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
-    final split = controller.splitOf(0);
+    final split = controller.splitOf('one');
     GlassSplitView view() => tester.widget(find.byType(GlassSplitView));
     await _pump(tester, controller, const Size(700, 834), list: true);
     expect(view().showsPrimaryByDefault, isFalse);
@@ -944,7 +946,7 @@ void main() {
     first
       ..sidebarWidth = 340
       ..sidebarShown = false
-      ..splitOf(0).primaryWidth = 300;
+      ..splitOf('one').primaryWidth = 300;
     await _settle(tester);
     final saved = jsonEncode(first.layoutState.toJson());
     await tester.pumpWidget(const SizedBox());
@@ -956,7 +958,7 @@ void main() {
     addTearDown(next.dispose);
     await _pump(tester, next, _landscape, list: true, layout: desktop);
     expect(_alone, findsOneWidget);
-    expect(next.splitOf(0).primaryWidth, 300);
+    expect(next.splitOf('one').primaryWidth, 300);
     next.sidebarShown = true;
     await _settle(tester);
     expect(_glass(tester).right, 340);

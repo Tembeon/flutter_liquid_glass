@@ -31,19 +31,18 @@ class _TabFocus(String debugLabel) extends FocusScopeNode {
 class _SelectTab(final _GlassTabScaffoldState _state)
     extends Action<GlassSelectTabIntent> {
   @override
-  bool isEnabled(GlassSelectTabIntent intent) {
-    final tabs = _state.widget.tabs;
-    return intent.index >= 0 &&
-        intent.index < tabs.length &&
-        tabs[intent.index].enabled;
-  }
+  bool isEnabled(GlassSelectTabIntent intent) =>
+      _state._tabFor(intent)?.enabled ?? false;
 
   @override
-  void invoke(GlassSelectTabIntent intent) => _state._show(intent.index);
+  void invoke(GlassSelectTabIntent intent) {
+    if (_state._tabFor(intent) case final tab?) _state._show(tab.id);
+  }
 }
 
-/// Selects the tab at [index] of the closest [GlassTabScaffold], as a tap on
-/// its bar or its sidebar row does, but a selected tab stays as it is.
+/// Selects a tab of the closest [GlassTabScaffold], as a tap on its bar or
+/// its sidebar row does, but a selected tab stays as it is: the tab [tab],
+/// or with [GlassSelectTabIntent.at] the tab at a position.
 ///
 /// UIKit: none; an app binds command-1 to command-9 itself. Flutter: an
 /// [Intent] that [Shortcuts] map keys to.
@@ -55,33 +54,42 @@ class _SelectTab(final _GlassTabScaffoldState _state)
 ///
 ///  * [GlassToggleSidebarIntent], which shows and hides the sidebar.
 ///  * [GlassTabController], which holds the selected tab.
-class const GlassSelectTabIntent(
-  /// The position of the tab in [GlassTabScaffold.tabs].
-  final int index,
-) extends Intent {
-  /// Creates the intent of selecting the tab at [index].
-  this;
+class const GlassSelectTabIntent._({
+  /// The id of the tab to select ([GlassTab.id]), or null for the tab at
+  /// [position].
+  final String? tab,
+
+  /// The position of the tab to select in [GlassTabScaffold.tabs], or null
+  /// for the tab [tab].
+  final int? position,
+}) extends Intent {
+  /// Creates the intent of selecting the tab [tab].
+  const GlassSelectTabIntent(String tab) : this._(tab: tab);
+
+  /// Creates the intent of selecting the tab at [position] of the
+  /// scaffold's tabs, as the number keys do.
+  const GlassSelectTabIntent.at(int position) : this._(position: position);
 
   /// Command-1 to command-9 to the first nine tabs, as a desktop app binds
   /// them, for [GlassTabScaffold.shortcuts].
   static const Map<ShortcutActivator, Intent> numberShortcuts = {
     SingleActivator(LogicalKeyboardKey.digit1, meta: true):
-        GlassSelectTabIntent(0),
+        GlassSelectTabIntent.at(0),
     SingleActivator(LogicalKeyboardKey.digit2, meta: true):
-        GlassSelectTabIntent(1),
+        GlassSelectTabIntent.at(1),
     SingleActivator(LogicalKeyboardKey.digit3, meta: true):
-        GlassSelectTabIntent(2),
+        GlassSelectTabIntent.at(2),
     SingleActivator(LogicalKeyboardKey.digit4, meta: true):
-        GlassSelectTabIntent(3),
+        GlassSelectTabIntent.at(3),
     SingleActivator(LogicalKeyboardKey.digit5, meta: true):
-        GlassSelectTabIntent(4),
+        GlassSelectTabIntent.at(4),
     SingleActivator(LogicalKeyboardKey.digit6, meta: true):
-        GlassSelectTabIntent(5),
+        GlassSelectTabIntent.at(5),
     SingleActivator(LogicalKeyboardKey.digit7, meta: true):
-        GlassSelectTabIntent(6),
+        GlassSelectTabIntent.at(6),
     SingleActivator(LogicalKeyboardKey.digit8, meta: true):
-        GlassSelectTabIntent(7),
+        GlassSelectTabIntent.at(7),
     SingleActivator(LogicalKeyboardKey.digit9, meta: true):
-        GlassSelectTabIntent(8),
+        GlassSelectTabIntent.at(8),
   };
 }

@@ -362,6 +362,7 @@ GlassSplitProperties
 GlassSplitView
 GlassSplitViewColumn
 GlassSplitViewController
+GlassSplitViewState
 GlassStackHost
 GlassStackedPresence
 GlassStepper
@@ -409,7 +410,6 @@ GlassTabLayout
 GlassTabLayoutPolicy
 GlassTabLayoutState
 GlassTabListMode
-GlassTabListState
 GlassTabPage
 GlassTabPlacement
 GlassTabScaffold

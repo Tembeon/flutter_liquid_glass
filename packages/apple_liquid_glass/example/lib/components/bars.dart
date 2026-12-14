@@ -644,6 +644,7 @@ class _GreenhouseState() extends State<_Greenhouse> {
         widget.tabs,
       ))
         GlassTab(
+          id: name,
           icon: Icon(icon),
           selectedIcon: selected == null ? null : Icon(selected),
           label: Text(name),

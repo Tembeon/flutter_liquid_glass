@@ -582,6 +582,7 @@ Widget _tabPage(
   tabs: [
     for (final name in ['Home', 'Search', 'Library'])
       GlassTab(
+        id: name,
         icon: const SizedBox.square(dimension: 24),
         label: Text(name),
         builder: (context) => GlassPageScaffold(

@@ -79,6 +79,7 @@ Widget _app({
           tabs: [
             for (final (i, name) in ['One', 'Two', 'Three'].indexed)
               GlassTab(
+                id: name,
                 icon: composited
                     ? RepaintBoundary(
                         key: Key('boundary $i'),
@@ -904,7 +905,7 @@ void main() {
     }
     await _settle(tester);
     expect(tester.getRect(bar).width, lessThan(rest - 0.1));
-    tabs.index = 1;
+    tabs.selectedTab = 'Two';
     await _settle(tester);
     expect(tester.getRect(bar).width, closeTo(rest, 1e-6));
     await gesture.up();
@@ -927,7 +928,7 @@ void main() {
       _app(behavior: GlassTabBarMinimizeBehavior.onScrollDown, tabs: tabs),
     );
     await tester.pump();
-    tabs.index = 1;
+    tabs.selectedTab = 'Two';
     await _settle(tester);
     await _dragUp(tester, 600);
     expect(_expanded(tester), isFalse);
@@ -935,14 +936,14 @@ void main() {
     await _settle(tester);
     expect(_expanded(tester), isTrue);
 
-    tabs.index = 0;
+    tabs.selectedTab = 'One';
     await _settle(tester);
     final gesture = await tester.startGesture(const Offset(201, 400));
     for (var i = 0; i < 4; i++) {
       await gesture.moveBy(const Offset(0, -2));
       await tester.pump(_frame);
     }
-    tabs.index = 1;
+    tabs.selectedTab = 'Two';
     await _settle(tester);
     await gesture.up();
     await _settle(tester);
@@ -956,17 +957,17 @@ void main() {
     // selection of the selected tab, which pops it, shows.
     Future<(Rect, GlassTabController)> minimized(
       WidgetTester tester, {
-      List<int>? selected,
+      List<String?>? selected,
       bool reduceMotion = false,
     }) async {
       await _phone(tester);
-      final tabs = GlassTabController()
-        ..setPages(0, [GlassTabPage(child: _scrolling())]);
+      final tabs = GlassTabController(initialTab: 'One')
+        ..setPages('One', [GlassTabPage(child: _scrolling())]);
       addTearDown(tabs.dispose);
-      var last = tabs.index;
+      var last = tabs.selectedTab;
       tabs.addListener(() {
-        if (tabs.index == last) return;
-        last = tabs.index;
+        if (tabs.selectedTab == last) return;
+        last = tabs.selectedTab;
         selected?.add(last);
       });
       await tester.pumpWidget(
@@ -983,7 +984,7 @@ void main() {
 
     testWidgets('lifts it to 64 points, and however long it stays, the lift '
         'expands the bar and selects nothing', (tester) async {
-      final selected = <int>[];
+      final selected = <String?>[];
       final (circle, tabs) = await minimized(tester, selected: selected);
       final gesture = await tester.startGesture(circle.center);
       await _settle(tester);
@@ -994,7 +995,7 @@ void main() {
       await _settle(tester);
       expect(_expanded(tester), isTrue);
       expect(selected, isEmpty);
-      expect(tabs.pagesOf(0), hasLength(1), reason: 'nothing popped');
+      expect(tabs.pagesOf('One'), hasLength(1), reason: 'nothing popped');
     });
 
     testWidgets('under Reduce Motion lifts nothing and still expands the '
@@ -1011,18 +1012,18 @@ void main() {
     testWidgets('a quick tap expands the bar and selects nothing', (
       tester,
     ) async {
-      final selected = <int>[];
+      final selected = <String?>[];
       final (circle, tabs) = await minimized(tester, selected: selected);
       await tester.tapAt(circle.center);
       await _settle(tester);
       expect(_expanded(tester), isTrue);
       expect(selected, isEmpty);
-      expect(tabs.pagesOf(0), hasLength(1), reason: 'nothing popped');
+      expect(tabs.pagesOf('One'), hasLength(1), reason: 'nothing popped');
     });
 
     testWidgets('moved along the bar, expands it under the finger and selects '
         'the tab it lifts over', (tester) async {
-      final selected = <int>[];
+      final selected = <String?>[];
       final (circle, _) = await minimized(tester, selected: selected);
       final gesture = await tester.startGesture(circle.center);
       await tester.pump(_frame);
@@ -1040,7 +1041,7 @@ void main() {
       expect(selected, isEmpty);
       await gesture.up();
       await _settle(tester);
-      expect(selected, [1]);
+      expect(selected, ['Two']);
       expect(_expanded(tester), isTrue);
     });
 

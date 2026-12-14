@@ -126,6 +126,7 @@ Widget _minimizing(
           tabs: [
             for (final (i, name) in ['One', 'Two', 'Three'].indexed)
               GlassTab(
+                id: name,
                 icon: RepaintBoundary(
                   key: Key('glyph $i'),
                   child: SizedBox.square(dimension: landscape ? 20 : 24),

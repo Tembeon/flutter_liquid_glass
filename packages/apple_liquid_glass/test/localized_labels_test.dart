@@ -67,6 +67,7 @@ void main() {
           tabs: [
             for (final name in ['Home', 'Library'])
               GlassTab(
+                id: name,
                 icon: const SizedBox.square(dimension: 24),
                 label: Text(name),
                 builder: (context) => const SizedBox(),

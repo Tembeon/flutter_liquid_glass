@@ -462,7 +462,7 @@ final class const _CustomTabLayoutPolicy(
 /// See also:
 ///
 ///  * [GlassTabController.layoutState], which reads and sets it.
-///  * [GlassTabListState], the part of one list tab.
+///  * [GlassSplitViewState], the part of one list tab.
 @immutable
 final class const GlassTabLayoutState({
   /// See [GlassTabController.sidebarShown].
@@ -474,9 +474,9 @@ final class const GlassTabLayoutState({
   /// See [GlassTabController.sidebarRail].
   final bool sidebarRail = false,
 
-  /// The list of each tab that has one, by the tab's index
+  /// The list of each tab that has one, by the tab's id
   /// ([GlassTabController.splitOf]).
-  final Map<int, GlassTabListState> lists = const {},
+  final Map<String, GlassSplitViewState> lists = const {},
 }) {
   /// Creates a state of the given choices; null leaves a choice to the
   /// layout.
@@ -492,16 +492,10 @@ final class const GlassTabLayoutState({
       lists: {
         if (lists is Map<String, Object?>)
           for (final MapEntry(:key, :value) in lists.entries)
-            if ((int.tryParse(key), value)
-                case (
-                  final int tab,
-                  final Map<String, Object?> list,
-                )
-                when tab >= 0)
-              tab: GlassTabListState(
-                width: _width(list['width']),
-                shown: _bool(list['shown']),
-              ),
+            if (value case final Map<String, Object?> list)
+              if (GlassSplitViewState.fromJson(list) case final state
+                  when !state.isEmpty)
+                key: state,
       },
     );
   }
@@ -518,8 +512,7 @@ final class const GlassTabLayoutState({
     if (sidebarRail) 'sidebarRail': true,
     if (lists.isNotEmpty)
       'lists': {
-        for (final MapEntry(:key, :value) in lists.entries)
-          '$key': value.toJson(),
+        for (final MapEntry(:key, :value) in lists.entries) key: value.toJson(),
       },
   };
 
@@ -546,41 +539,4 @@ final class const GlassTabLayoutState({
       'GlassTabLayoutState(sidebarShown: $sidebarShown, '
       'sidebarWidth: $sidebarWidth, sidebarRail: $sidebarRail, '
       'lists: $lists)';
-}
-
-/// What the user chose of a list tab's list beside its pages.
-///
-/// See also:
-///
-///  * [GlassTabLayoutState], which holds one for each list tab.
-///  * [GlassTabLayout.list], how the list shows.
-@immutable
-final class const GlassTabListState({
-  /// See [GlassSplitViewController.primaryWidth].
-  final double? width,
-
-  /// See [GlassSplitViewController.showsPrimary].
-  final bool? shown,
-}) {
-  /// Creates a state of the given choices; null leaves a choice to the
-  /// layout.
-  this;
-
-  /// The state as JSON values.
-  Map<String, Object?> toJson() => {
-    if (width case final width?) 'width': width,
-    if (shown case final shown?) 'shown': shown,
-  };
-
-  @override
-  bool operator ==(Object other) =>
-      other is GlassTabListState &&
-      other.width == width &&
-      other.shown == shown;
-
-  @override
-  int get hashCode => Object.hash(width, shown);
-
-  @override
-  String toString() => 'GlassTabListState(width: $width, shown: $shown)';
 }

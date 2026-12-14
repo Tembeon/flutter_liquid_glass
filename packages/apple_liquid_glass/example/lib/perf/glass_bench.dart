@@ -112,7 +112,9 @@ class _BenchAppState()
   Scene get _scene => _sceneShown;
   set _scene(Scene scene) {
     _sceneShown = scene;
-    _tabs.index = scene == Scene.scroll || scene == Scene.crowd ? 3 : 0;
+    _tabs.selectedTab = scene == Scene.scroll || scene == Scene.crowd
+        ? 'Photos'
+        : 'Liquid';
   }
 
   var _moving = false;
@@ -347,6 +349,7 @@ class _BenchAppState()
                   ('Photos', CupertinoIcons.photo_on_rectangle),
                 ].indexed)
                   GlassTab(
+                    id: name,
                     icon: Icon(icon),
                     label: Text(name),
                     builder: (context) => index == 3

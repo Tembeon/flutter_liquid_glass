@@ -756,6 +756,7 @@ void main() {
               tabs: [
                 for (final name in ['One', 'Two'])
                   GlassTab(
+                    id: name,
                     icon: const SizedBox(),
                     label: Text(name),
                     builder: (context) => _page(largeTitle: const Text('Big')),

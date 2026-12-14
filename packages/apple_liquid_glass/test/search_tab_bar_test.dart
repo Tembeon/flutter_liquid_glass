@@ -28,6 +28,7 @@ class const _Shell(
         'New',
       ].take(tabs).indexed)
         GlassTab(
+          id: name,
           icon: const SizedBox.square(dimension: 24),
           label: Text(name),
           builder: (context) => minimizes

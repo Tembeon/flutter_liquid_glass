@@ -94,6 +94,41 @@ Future<void> _settle(WidgetTester tester) async {
 void main() {
   setUp(MotionClock.debugReset);
 
+  test('the state of a split view is one value: set at once it tells its '
+      'listeners once, and it goes through JSON under its own keys', () {
+    final controller = GlassSplitViewController();
+    addTearDown(controller.dispose);
+    var heard = 0;
+    controller.addListener(() => heard++);
+    controller.state = const GlassSplitViewState(
+      primaryWidth: 300,
+      showsPrimary: false,
+    );
+    expect(heard, 1);
+    expect(controller.primaryWidth, 300);
+    expect(controller.showsPrimary, isFalse);
+    controller.state = const GlassSplitViewState(
+      primaryWidth: 300,
+      showsPrimary: false,
+    );
+    expect(heard, 1, reason: 'nothing changed');
+    controller.state = const GlassSplitViewState();
+    expect(heard, 2);
+    expect(controller.state.isEmpty, isTrue);
+
+    const state = GlassSplitViewState(primaryWidth: 300, showsPrimary: false);
+    expect(state.toJson(), {'primaryWidth': 300.0, 'showsPrimary': false});
+    expect(GlassSplitViewState.fromJson(state.toJson()), state);
+    expect(
+      GlassSplitViewState.fromJson(const {
+        'primaryWidth': -1,
+        'showsPrimary': 'no',
+        'width': 300,
+      }),
+      const GlassSplitViewState(),
+    );
+  });
+
   testWidgets('the primary column stands 320 wide beside the secondary, '
       'each column with its own bar, the sidebar button at the trailing end '
       'of the primary bar', (tester) async {

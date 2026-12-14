@@ -116,6 +116,7 @@ Future<void> _pump(
               sidebarTopBackground: sidebarTopBackground,
               tabs: [
                 GlassTab(
+                  id: 'one',
                   icon: const SizedBox.square(dimension: 24),
                   label: const Text('One'),
                   builder: one ?? (context) => const _Page('One'),
@@ -124,12 +125,14 @@ Future<void> _pump(
                       : null,
                 ),
                 GlassTab(
+                  id: 'two',
                   icon: const SizedBox.square(dimension: 24),
                   label: const Text('Two'),
                   builder: (context) => const _Page('Two'),
                 ),
                 for (var i = 0; i < more; i++)
                   GlassTab(
+                    id: 'More $i',
                     icon: const SizedBox.square(dimension: 24),
                     label: Text('More $i'),
                     builder: (context) => _Page('More $i'),
@@ -343,7 +346,7 @@ void main() {
     await _settle(tester);
     await tester.tap(find.descendant(of: _sidebar, matching: find.text('Two')));
     await _settle(tester);
-    expect(controller.index, 1);
+    expect(controller.selectedTab, 'two');
     expect(find.text('Two page'), findsOneWidget);
     expect(_sidebar, findsOneWidget);
   });
@@ -399,7 +402,11 @@ void main() {
     expect(under.top, lessThan(band.bottom - 10), reason: 'a row under it');
     await tester.tapAt(Offset(under.center.dx, band.bottom - 5));
     await _settle(tester);
-    expect(controller.index, 0, reason: 'the row under the band is not hit');
+    expect(
+      controller.selectedTab,
+      isNull,
+      reason: 'the row under the band is not hit',
+    );
 
     await _pump(
       tester,
@@ -516,7 +523,7 @@ void main() {
     await _pump(tester, controller, _landscape, search: search);
     await tester.tap(find.descendant(of: _sidebar, matching: find.text('Two')));
     await _settle(tester);
-    expect(controller.index, 1);
+    expect(controller.selectedTab, 'two');
     expect(find.text('Two page'), findsOneWidget);
     await tester.tap(
       find.descendant(of: _sidebar, matching: find.text('Search')),
@@ -536,7 +543,7 @@ void main() {
     await tester.tap(find.descendant(of: _sidebar, matching: find.text('One')));
     await _settle(tester);
     expect(search.isOpen, isFalse);
-    expect(controller.index, 0);
+    expect(controller.selectedTab, 'one');
     expect(find.text('One page'), findsOneWidget);
   });
 
@@ -640,7 +647,7 @@ void main() {
   testWidgets('the tab chosen is flagged selected in the bar and in the '
       'sidebar', (tester) async {
     final semantics = tester.ensureSemantics();
-    final controller = GlassTabController(initialIndex: 1);
+    final controller = GlassTabController(initialTab: 'two');
     addTearDown(controller.dispose);
     await _pump(tester, controller, _portrait);
     bool selected(String label) =>
@@ -910,6 +917,7 @@ void main() {
                 tabs: [
                   for (final name in ['One', 'Two'])
                     GlassTab(
+                      id: name,
                       icon: const SizedBox.square(dimension: 24),
                       label: Text(name),
                       builder: (context) => _Page(name),

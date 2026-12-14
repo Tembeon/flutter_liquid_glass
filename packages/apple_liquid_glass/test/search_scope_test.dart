@@ -25,6 +25,7 @@ Widget _app(GlassSearchController search) => MediaQuery(
         searchController: search,
         tabs: [
           GlassTab(
+            id: 'home',
             icon: const SizedBox.square(dimension: 24),
             label: const Text('Home'),
             builder: (context) => Center(
@@ -36,6 +37,7 @@ Widget _app(GlassSearchController search) => MediaQuery(
             ),
           ),
           GlassTab(
+            id: 'library',
             icon: const SizedBox.square(dimension: 24),
             label: const Text('Library'),
             builder: (context) => const SizedBox(),
@@ -102,11 +104,13 @@ void main() {
             searchController: controller,
             tabs: [
               GlassTab(
+                id: 'home',
                 icon: const SizedBox.square(dimension: 24),
                 label: const Text('Home'),
                 builder: (context) => const _Counter(),
               ),
               GlassTab(
+                id: 'library',
                 icon: const SizedBox.square(dimension: 24),
                 label: const Text('Library'),
                 builder: (context) => const SizedBox(),

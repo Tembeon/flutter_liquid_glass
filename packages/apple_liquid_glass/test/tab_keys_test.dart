@@ -61,6 +61,7 @@ Future<void> _pump(
                 : (context) => const _Page('Search'),
             tabs: [
               GlassTab(
+                id: 'one',
                 icon: const SizedBox.square(dimension: 24),
                 label: const Text('One'),
                 builder: (context) => const _Page('One'),
@@ -70,11 +71,13 @@ Future<void> _pump(
                     : null,
               ),
               GlassTab(
+                id: 'two',
                 icon: const SizedBox.square(dimension: 24),
                 label: const Text('Two'),
                 builder: (context) => const _Page('Two'),
               ),
               GlassTab(
+                id: 'three',
                 icon: const SizedBox.square(dimension: 24),
                 label: const Text('Three'),
                 builder: (context) => const _Page('Three'),
@@ -126,7 +129,7 @@ bool _focusEncloses(Finder finder) {
 void main() {
   testWidgets('control-command-S hides and shows the tab sidebar, with '
       'nothing focused by the test', (tester) async {
-    final controller = GlassTabController(initialIndex: 1);
+    final controller = GlassTabController(initialTab: 'two');
     addTearDown(controller.dispose);
     await _pump(tester, controller, _landscape);
     expect(find.byType(GlassTabSidebar), findsOneWidget);
@@ -140,7 +143,7 @@ void main() {
 
   testWidgets('the key shows the sidebar over the content too, and hides '
       'it', (tester) async {
-    final controller = GlassTabController(initialIndex: 1);
+    final controller = GlassTabController(initialTab: 'two');
     addTearDown(controller.dispose);
     await _pump(
       tester,
@@ -162,7 +165,7 @@ void main() {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
     await _pump(tester, controller, _landscape, list: true);
-    final split = controller.splitOf(0);
+    final split = controller.splitOf('one');
     expect(split.isShowing(GlassSplitViewColumn.primary), isTrue);
     await _toggle(tester);
     expect(split.isShowing(GlassSplitViewColumn.primary), isFalse);
@@ -175,7 +178,7 @@ void main() {
   testWidgets('an alert over the scaffold keeps the key from it', (
     tester,
   ) async {
-    final controller = GlassTabController(initialIndex: 1);
+    final controller = GlassTabController(initialTab: 'two');
     addTearDown(controller.dispose);
     await _pump(tester, controller, _landscape);
     unawaited(
@@ -212,7 +215,7 @@ void main() {
   });
 
   testWidgets('a scaffold given no shortcuts binds no keys', (tester) async {
-    final controller = GlassTabController(initialIndex: 1);
+    final controller = GlassTabController(initialTab: 'two');
     addTearDown(controller.dispose);
     await _pump(tester, controller, _landscape, shortcuts: const {});
     await _toggle(tester);
@@ -236,28 +239,53 @@ void main() {
       },
     );
     await _press(tester, LogicalKeyboardKey.digit2);
-    expect(controller.index, 1);
+    expect(controller.selectedTab, 'two');
     await _press(tester, LogicalKeyboardKey.digit3);
-    expect(controller.index, 1);
+    expect(controller.selectedTab, 'two');
     await _press(tester, LogicalKeyboardKey.digit9);
-    expect(controller.index, 1);
+    expect(controller.selectedTab, 'two');
     await _press(tester, LogicalKeyboardKey.digit1);
-    expect(controller.index, 0);
+    expect(controller.selectedTab, 'one');
+  });
+
+  testWidgets('a shortcut selects a tab by its id wherever the tab stands, '
+      'and a tab the scaffold lacks selects nothing', (tester) async {
+    final controller = GlassTabController();
+    addTearDown(controller.dispose);
+    await _pump(
+      tester,
+      controller,
+      _landscape,
+      shortcuts: const {
+        SingleActivator(LogicalKeyboardKey.keyT, meta: true):
+            GlassSelectTabIntent('three'),
+        SingleActivator(LogicalKeyboardKey.keyX, meta: true):
+            GlassSelectTabIntent('x'),
+        SingleActivator(LogicalKeyboardKey.keyS, meta: true):
+            GlassSelectTabIntent.at(1),
+      },
+    );
+    await _press(tester, LogicalKeyboardKey.keyT);
+    expect(controller.selectedTab, 'three');
+    await _press(tester, LogicalKeyboardKey.keyX);
+    expect(controller.selectedTab, 'three');
+    await _press(tester, LogicalKeyboardKey.keyS);
+    expect(controller.selectedTab, 'two');
   });
 
   testWidgets('the focus left in a tab goes to the tab shown', (tester) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
     await _pump(tester, controller, _phone);
-    controller.index = 1;
+    controller.selectedTab = 'two';
     await _settle(tester);
     await tester.tap(find.text('Two page'));
     await _settle(tester);
     expect(_focusEncloses(find.text('Two.next page')), isTrue);
-    controller.index = 0;
+    controller.selectedTab = 'one';
     await _settle(tester);
     expect(_focusEncloses(find.text('One page')), isTrue);
-    controller.index = 1;
+    controller.selectedTab = 'two';
     await _settle(tester);
     expect(
       _focusEncloses(find.text('Two.next page')),
@@ -286,14 +314,18 @@ void main() {
     expect(inSidebar(), isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await _settle(tester);
-    expect(controller.index, 1);
+    expect(controller.selectedTab, 'two');
     expect(inSidebar(), isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await _settle(tester);
-    expect(controller.index, 1, reason: 'the disabled tab is skipped');
+    expect(
+      controller.selectedTab,
+      'two',
+      reason: 'the disabled tab is skipped',
+    );
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowUp);
     await _settle(tester);
-    expect(controller.index, 0);
+    expect(controller.selectedTab, 'one');
     expect(inSidebar(), isTrue);
   });
 
@@ -315,7 +347,7 @@ void main() {
     expect(onBar(), isTrue);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await _settle(tester);
-    expect(controller.index, 1);
+    expect(controller.selectedTab, 'two');
     expect(onBar(), isTrue);
   });
 
@@ -327,11 +359,11 @@ void main() {
     await _pump(tester, controller, _phone, onReselect: () => reselected++);
     await tester.tap(find.text('One page'));
     await _settle(tester);
-    expect(controller.pagesOf(0), hasLength(1));
+    expect(controller.pagesOf('one'), hasLength(1));
     await tester.tap(find.text('One').last);
     await _settle(tester);
     expect(reselected, 1);
-    expect(controller.pagesOf(0), hasLength(1));
+    expect(controller.pagesOf('one'), hasLength(1));
   });
 
   testWidgets('a row of the sidebar calls onReselect too, but a row that '
@@ -360,7 +392,7 @@ void main() {
     await tester.tap(row('One'));
     await _settle(tester);
     expect(search.isOpen, isFalse);
-    expect(controller.index, 0);
+    expect(controller.selectedTab, 'one');
     expect(reselected, 1);
   });
 

@@ -39,7 +39,7 @@ class _StandHomeState() extends State<StandHome> {
 
   void _open(StandTab tab) {
     _search.closeView();
-    _tabs.index = tab.index;
+    _tabs.selectedTab = tab.name;
   }
 
   @override
@@ -48,28 +48,33 @@ class _StandHomeState() extends State<StandHome> {
     searchController: _search,
     tabs: [
       GlassTab(
+        id: 'liquid',
         icon: const Icon(CupertinoIcons.drop),
         selectedIcon: const Icon(CupertinoIcons.drop_fill),
         label: const Text('Liquid'),
         builder: (context) => const LiquidPage(),
       ),
       GlassTab(
+        id: 'controls',
         icon: const Icon(CupertinoIcons.slider_horizontal_3),
         label: const Text('Controls'),
         builder: (context) => const ControlsPage(),
       ),
       GlassTab(
+        id: 'present',
         icon: const Icon(CupertinoIcons.square_stack_3d_up),
         selectedIcon: const Icon(CupertinoIcons.square_stack_3d_up_fill),
         label: const Text('Present'),
         builder: (context) => const PresentPage(),
       ),
       GlassTab(
+        id: 'motion',
         icon: const Icon(CupertinoIcons.wind),
         label: const Text('Motion'),
         builder: (context) => const MotionPage(),
       ),
       GlassTab(
+        id: 'photos',
         icon: const Icon(CupertinoIcons.photo_on_rectangle),
         selectedIcon: const Icon(CupertinoIcons.photo_fill_on_rectangle_fill),
         label: const Text('Photos'),

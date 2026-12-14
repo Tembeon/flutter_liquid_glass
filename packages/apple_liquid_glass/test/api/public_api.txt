@@ -4387,9 +4387,11 @@ class GlassSegmentedStyle extends GlassStyle<GlassSegmentedStyle>
   final WidgetStateProperty<Color?>? thumbColor
   overrides: ==, debugFillProperties, hashCode, lerp, merge
 class GlassSelectTabIntent extends Intent
-  const GlassSelectTabIntent(int index)
-  final int index
+  const GlassSelectTabIntent.at(int position)
+  const GlassSelectTabIntent(String tab)
   static const Map<ShortcutActivator, Intent> numberShortcuts
+  final int? position
+  final String? tab
 class GlassSelectorBody extends StatelessWidget
   const GlassSelectorBody({
     required GlassSelectorDetails details,
@@ -4955,6 +4957,16 @@ class GlassSplitViewController extends ChangeNotifier
   void show(GlassSplitViewColumn column)
   bool? get showsPrimary
   set showsPrimary(bool? value)
+  GlassSplitViewState get state
+  set state(GlassSplitViewState value)
+final class GlassSplitViewState
+  factory GlassSplitViewState.fromJson(Map<String, Object?> json)
+  const GlassSplitViewState({double? primaryWidth, bool? showsPrimary})
+  bool get isEmpty
+  final double? primaryWidth
+  final bool? showsPrimary
+  Map<String, Object?> toJson()
+  overrides: ==, hashCode, toString
 abstract interface class GlassStackHost
   GlassStackHost()
   abstract double get dock
@@ -5488,36 +5500,27 @@ class GlassSwitchTrack extends StatefulWidget
   final Color offColor
   final Color onColor
   overrides: createState
-final class GlassTab
+final class GlassTab extends GlassTabDestination
   const GlassTab({
+    required String id,
     required Widget icon,
     required Widget label,
     required Widget Function(BuildContext) builder,
     Widget Function(BuildContext)? detailPlaceholder,
     bool showsListButton = ...,
+    void Function()? onReselect,
     Widget? selectedIcon,
     Widget? badge,
     bool enabled = ...,
     String? semanticLabel,
-    Object? id,
-    void Function()? onReselect,
     bool atSidebarEnd = ...,
     bool prominent = ...,
   })
-  final bool atSidebarEnd
-  final Widget? badge
   final Widget Function(BuildContext) builder
-  GlassTabDestination get destination
   final Widget Function(BuildContext)? detailPlaceholder
-  final bool enabled
-  final Widget icon
-  final Object? id
-  final Widget label
   final void Function()? onReselect
-  final bool prominent
-  final Widget? selectedIcon
-  final String? semanticLabel
   final bool showsListButton
+  overrides: id
 enum GlassTabAccessoryPlacement
   expanded,
   inline,
@@ -5739,25 +5742,25 @@ final class GlassTabBarTrailingDetails
   final GlassTabBarMetrics metrics
   final ValueListenable<double> minimized
 class GlassTabController extends ChangeNotifier
-  GlassTabController({int initialIndex = ...})
-  int get index
-  set index(int value)
+  GlassTabController({String? initialTab})
   GlassTabLayoutState get layoutState
   set layoutState(GlassTabLayoutState state)
-  List<GlassTabPage> pagesOf(int tab)
-  void pop(int tab)
-  void popToRoot(int tab)
-  void push(int tab, GlassTabPage page)
-  void setPages(int tab, List<GlassTabPage> pages)
+  List<GlassTabPage> pagesOf(String tab)
+  void pop(String tab)
+  void popToRoot(String tab)
+  void push(String tab, GlassTabPage page)
+  String? get selectedTab
+  set selectedTab(String? value)
+  void setPages(String tab, List<GlassTabPage> pages)
   bool get sidebarRail
   set sidebarRail(bool value)
   bool? get sidebarShown
   set sidebarShown(bool? value)
   double? get sidebarWidth
   set sidebarWidth(double? value)
-  GlassSplitViewController splitOf(int tab)
+  GlassSplitViewController splitOf(String tab)
   overrides: dispose
-final class GlassTabDestination
+base class GlassTabDestination
   const GlassTabDestination({
     required Widget icon,
     required Widget label,
@@ -5765,7 +5768,7 @@ final class GlassTabDestination
     Widget? badge,
     bool enabled = ...,
     String? semanticLabel,
-    Object? id,
+    String? id,
     bool atSidebarEnd = ...,
     bool prominent = ...,
   })
@@ -5773,7 +5776,7 @@ final class GlassTabDestination
   final Widget? badge
   final bool enabled
   final Widget icon
-  final Object? id
+  final String? id
   final Widget label
   final bool prominent
   final Widget? selectedIcon
@@ -5847,9 +5850,9 @@ final class GlassTabLayoutState
     bool? sidebarShown,
     double? sidebarWidth,
     bool sidebarRail = ...,
-    Map<int, GlassTabListState> lists = ...,
+    Map<String, GlassSplitViewState> lists = ...,
   })
-  final Map<int, GlassTabListState> lists
+  final Map<String, GlassSplitViewState> lists
   final bool sidebarRail
   final bool? sidebarShown
   final double? sidebarWidth
@@ -5859,12 +5862,6 @@ enum GlassTabListMode
   stacked,
   hidden,
   beside,
-final class GlassTabListState
-  const GlassTabListState({double? width, bool? shown})
-  final bool? shown
-  Map<String, Object?> toJson()
-  final double? width
-  overrides: ==, hashCode, toString
 final class GlassTabPage
   GlassTabPage({
     required Widget child,
@@ -6056,7 +6053,7 @@ final class GlassTabStack
   void pop()
   void popToRoot()
   void push(Widget page, {String? title, LocalKey? key, Object? arguments})
-  final int tab
+  final String tab
   overrides: ==, hashCode
 class GlassTextField extends StatelessWidget
   const GlassTextField({
@@ -12294,6 +12291,7 @@ class GlassSliverRefreshControl (see package:apple_liquid_glass/apple_liquid_gla
 class GlassSplitView (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassSplitViewColumn (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSplitViewController (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSplitViewState (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassStepper (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassStepperPlatter (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassStepperSign (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12322,7 +12320,6 @@ class GlassTabLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabLayoutPolicy (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabLayoutState (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTabListMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassTabListState (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabPage (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTabPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabScaffold (see package:apple_liquid_glass/apple_liquid_glass.dart)

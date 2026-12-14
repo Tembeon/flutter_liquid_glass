@@ -122,6 +122,26 @@ class GlassSplitViewController({
     notifyListeners();
   }
 
+  /// What a hand or code chose of the primary column, to keep across
+  /// launches: [primaryWidth] and [showsPrimary].
+  ///
+  /// ```dart
+  /// controller.state = GlassSplitViewState.fromJson(saved);
+  /// controller.addListener(() => store(controller.state.toJson()));
+  /// ```
+  ///
+  /// Setting it replaces both and tells the listeners once.
+  GlassSplitViewState get state => GlassSplitViewState(
+    primaryWidth: _primaryWidth,
+    showsPrimary: _showsPrimary,
+  );
+  set state(GlassSplitViewState value) {
+    if (value == state) return;
+    _primaryWidth = value.primaryWidth;
+    _showsPrimary = value.showsPrimary;
+    notifyListeners();
+  }
+
   /// Whether the view shows its columns as one stack, as of its last
   /// layout; the listeners hear a change after the frame it happened in.
   bool get isCollapsed => _collapsed;
@@ -167,6 +187,63 @@ class GlassSplitViewController({
     _secondaryOnTop = secondary;
     notifyListeners();
   }
+}
+
+/// What a hand or code chose of a [GlassSplitView]'s primary column, as
+/// [GlassSplitViewController.state] keeps it across launches.
+///
+/// See also:
+///
+///  * [GlassSplitViewController.state], which reads and sets it.
+///  * `GlassTabLayoutState.lists`, which holds one for each list tab of a
+///    tab scaffold.
+@immutable
+final class const GlassSplitViewState({
+  /// See [GlassSplitViewController.primaryWidth].
+  final double? primaryWidth,
+
+  /// See [GlassSplitViewController.showsPrimary].
+  final bool? showsPrimary,
+}) {
+  /// Creates a state of the given choices; null leaves a choice to the
+  /// view.
+  this;
+
+  /// Reads a state [toJson] wrote, leaving out what it does not recognize.
+  factory GlassSplitViewState.fromJson(Map<String, Object?> json) =>
+      GlassSplitViewState(
+        primaryWidth: switch (json['primaryWidth']) {
+          final num width when width.isFinite && width >= 0 => width.toDouble(),
+          _ => null,
+        },
+        showsPrimary: switch (json['showsPrimary']) {
+          final bool shows => shows,
+          _ => null,
+        },
+      );
+
+  /// Whether the state leaves both choices to the view.
+  bool get isEmpty => primaryWidth == null && showsPrimary == null;
+
+  /// The state as JSON values, under the names of its fields.
+  Map<String, Object?> toJson() => {
+    if (primaryWidth case final width?) 'primaryWidth': width,
+    if (showsPrimary case final shows?) 'showsPrimary': shows,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassSplitViewState &&
+      other.primaryWidth == primaryWidth &&
+      other.showsPrimary == showsPrimary;
+
+  @override
+  int get hashCode => Object.hash(primaryWidth, showsPrimary);
+
+  @override
+  String toString() =>
+      'GlassSplitViewState(primaryWidth: $primaryWidth, '
+      'showsPrimary: $showsPrimary)';
 }
 
 /// Two columns side by side: a sidebar, the primary column, at the leading

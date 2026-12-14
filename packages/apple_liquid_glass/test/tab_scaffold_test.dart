@@ -35,6 +35,7 @@ class const _Shell({required final List<int> built}) extends StatelessWidget {
     tabs: [
       for (final (i, name) in [(0, 'One'), (1, 'Two')])
         GlassTab(
+          id: name,
           icon: const SizedBox.square(dimension: 24),
           label: Text(name),
           builder: (context) {
@@ -64,7 +65,7 @@ class const _Bare() extends StatefulWidget {
 }
 
 class _BareState() extends State<_Bare> {
-  final controller = GlassTabController(initialIndex: 1);
+  final controller = GlassTabController(initialTab: 'barred');
 
   @override
   void dispose() {
@@ -77,11 +78,13 @@ class _BareState() extends State<_Bare> {
     controller: controller,
     tabs: [
       GlassTab(
+        id: 'bare',
         icon: const SizedBox.square(dimension: 24),
         label: const Text('Bare'),
         builder: (context) => const SizedBox.expand(),
       ),
       GlassTab(
+        id: 'barred',
         icon: const SizedBox.square(dimension: 24),
         label: const Text('Barred'),
         builder: (context) => GlassPageScaffold(
@@ -171,7 +174,6 @@ class const _Dynamic({
   required final List<String> names,
   required final GlassTabController controller,
   required final _Kept kept,
-  final bool ids = true,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -179,14 +181,14 @@ class const _Dynamic({
     builder: (context, _) => Column(
       textDirection: TextDirection.ltr,
       children: [
-        Text('selected ${controller.index}'),
+        Text('selected ${controller.selectedTab}'),
         Expanded(
           child: GlassTabScaffold(
             controller: controller,
             tabs: [
               for (final name in names)
                 GlassTab(
-                  id: ids ? name : null,
+                  id: name,
                   icon: const SizedBox.square(dimension: 24),
                   label: Text('Tab $name'),
                   builder: (context) => _Probe(name, kept),
@@ -207,18 +209,10 @@ void main() {
       WidgetTester tester,
       GlassTabController controller,
       _Kept kept,
-      List<String> names, {
-      bool ids = true,
-    }) async {
+      List<String> names,
+    ) async {
       await tester.pumpWidget(
-        _app(
-          _Dynamic(
-            names: names,
-            controller: controller,
-            kept: kept,
-            ids: ids,
-          ),
-        ),
+        _app(_Dynamic(names: names, controller: controller, kept: kept)),
       );
       await _frames(tester);
     }
@@ -231,14 +225,14 @@ void main() {
       addTearDown(controller.dispose);
       final kept = _Kept();
       await show(tester, controller, kept, ['a', 'b', 'c']);
-      controller.index = 1;
+      controller.selectedTab = 'b';
       await _frames(tester);
-      controller.index = 2;
+      controller.selectedTab = 'c';
       await _frames(tester);
       await tester.tap(find.text('c 0'));
       await tester.pump();
       kept.scrolls['c']!.jumpTo(100);
-      controller.push(2, GlassTabPage(child: const Text('c page')));
+      controller.push('c', GlassTabPage(child: const Text('c page')));
       await _frames(tester);
       return (controller, kept);
     }
@@ -249,14 +243,14 @@ void main() {
       final scrollOfC = kept.scrolls['c']!;
       final scopeOfC = kept.scopes['c']!;
       await show(tester, controller, kept, ['b', 'c']);
-      expect(controller.index, 1);
-      expect(find.text('selected 1'), findsOneWidget);
+      expect(controller.selectedTab, 'c');
+      expect(find.text('selected c'), findsOneWidget);
       expect(kept.scrolls['c'], same(scrollOfC));
       expect(scrollOfC.offset, 100);
       expect(find.text('c 1', skipOffstage: false), findsOneWidget);
       expect(find.text('c page'), findsOneWidget);
-      expect(controller.pagesOf(1), hasLength(1));
-      expect(controller.pagesOf(2), isEmpty);
+      expect(controller.pagesOf('c'), hasLength(1));
+      expect(controller.pagesOf('a'), isEmpty);
       expect(kept.scopes['c'], same(scopeOfC));
       scopeOfC.addListener(() {});
     });
@@ -267,13 +261,35 @@ void main() {
       final (controller, kept) = await built(tester);
       final scrollOfC = kept.scrolls['c']!;
       await show(tester, controller, kept, ['c', 'a', 'b']);
-      expect(controller.index, 0);
+      expect(controller.selectedTab, 'c');
       expect(kept.scrolls['c'], same(scrollOfC));
       expect(find.text('c 1', skipOffstage: false), findsOneWidget);
       expect(find.text('c page'), findsOneWidget);
-      expect(controller.pagesOf(0), hasLength(1));
-      expect(controller.pagesOf(1), isEmpty);
-      expect(controller.pagesOf(2), isEmpty);
+      expect(controller.pagesOf('c'), hasLength(1));
+      expect(controller.pagesOf('a'), isEmpty);
+      expect(controller.pagesOf('b'), isEmpty);
+    });
+
+    testWidgets('a reorder or a removal of the tabs tells the listeners '
+        'nothing', (tester) async {
+      final (controller, kept) = await built(tester);
+      controller.splitOf('a').primaryWidth = 200;
+      controller.splitOf('c').primaryWidth = 300;
+      var heard = 0;
+      controller.addListener(() => heard++);
+      await show(tester, controller, kept, ['c', 'a', 'b']);
+      await _frames(tester);
+      expect(controller.layoutState.lists, {
+        'a': const GlassSplitViewState(primaryWidth: 200),
+        'c': const GlassSplitViewState(primaryWidth: 300),
+      });
+      await show(tester, controller, kept, ['c', 'b']);
+      await _frames(tester);
+      expect(heard, 0);
+      expect(controller.selectedTab, 'c');
+      expect(controller.layoutState.lists, {
+        'c': const GlassSplitViewState(primaryWidth: 300),
+      });
     });
 
     testWidgets('the focus scope of a tab that goes is disposed with it', (
@@ -282,45 +298,34 @@ void main() {
       final (controller, kept) = await built(tester);
       final scopeOfB = kept.scopes['b']!;
       await show(tester, controller, kept, ['a', 'c']);
-      expect(controller.index, 1);
+      expect(controller.selectedTab, 'c');
       expect(() => scopeOfB.addListener(() {}), throwsFlutterError);
       expect(() => kept.scopes['c']!.addListener(() {}), returnsNormally);
     });
 
-    testWidgets('the selection of the controller stays among the tabs', (
-      tester,
-    ) async {
+    testWidgets('a selection the scaffold does not have shows its first tab '
+        'and stays as it is; a tap on that tab selects it, once, popping '
+        'nothing', (tester) async {
       await _phone(tester);
-      final controller = GlassTabController(initialIndex: 2);
+      final controller = GlassTabController(initialTab: 'gone')
+        ..push('a', GlassTabPage(child: const Text('a page')));
       addTearDown(controller.dispose);
       final kept = _Kept();
-      await show(tester, controller, kept, ['a', 'b', 'c'], ids: false);
-      await show(tester, controller, kept, ['a', 'b'], ids: false);
-      expect(controller.index, 1);
-      expect(find.text('selected 1'), findsOneWidget);
-      await show(tester, controller, kept, ['a', 'b', 'c'], ids: false);
-      expect(controller.index, 1);
-    });
-
-    testWidgets('tabs without an id go by their position, as they did', (
-      tester,
-    ) async {
-      await _phone(tester);
-      final controller = GlassTabController(initialIndex: 2);
-      addTearDown(controller.dispose);
-      final kept = _Kept();
-      await show(tester, controller, kept, ['a', 'b', 'c'], ids: false);
-      await tester.tap(find.text('c 0'));
-      await tester.pump();
-      controller.index = 0;
+      await show(tester, controller, kept, ['a', 'b']);
+      expect(controller.selectedTab, 'gone');
+      expect(find.text('selected gone'), findsOneWidget);
+      expect(find.text('a page'), findsOneWidget);
+      var heard = 0;
+      controller.addListener(() => heard++);
+      await tester.tap(find.text('Tab a').first);
       await _frames(tester);
-      await tester.tap(find.text('a 0'));
-      await tester.pump();
-      await show(tester, controller, kept, ['a', 'b'], ids: false);
-      expect(controller.index, 0);
-      expect(find.text('a 1'), findsOneWidget);
-      await show(tester, controller, kept, ['x', 'y'], ids: false);
-      expect(find.text('x 1'), findsOneWidget);
+      expect(controller.selectedTab, 'a');
+      expect(heard, 1);
+      expect(controller.pagesOf('a'), hasLength(1));
+      expect(find.text('a page'), findsOneWidget);
+      await tester.tap(find.text('Tab a').first);
+      await _frames(tester);
+      expect(controller.pagesOf('a'), isEmpty, reason: 'a reselect pops');
     });
   });
 
@@ -426,6 +431,7 @@ void main() {
               controller: tabs,
               tabs: [
                 GlassTab(
+                  id: 'one',
                   icon: const SizedBox.square(dimension: 24),
                   label: const Text('One'),
                   builder: (context) => GlassPageScaffold(
@@ -442,6 +448,7 @@ void main() {
                   ),
                 ),
                 GlassTab(
+                  id: 'two',
                   icon: const SizedBox.square(dimension: 24),
                   label: const Text('Two'),
                   builder: (context) => const SizedBox.expand(),
@@ -459,17 +466,17 @@ void main() {
     await tester.pump();
     expect(shared, 1);
 
-    tabs.push(0, GlassTabPage(child: const SizedBox.expand()));
+    tabs.push('one', GlassTabPage(child: const SizedBox.expand()));
     await _frames(tester);
     expect(bar.hitTestable(), findsOneWidget, reason: 'the page above shows');
-    tabs.pop(0);
+    tabs.pop('one');
     await _frames(tester);
     expect(bar.hitTestable(), findsNothing);
 
-    tabs.index = 1;
+    tabs.selectedTab = 'two';
     await _frames(tester);
     expect(bar.hitTestable(), findsOneWidget, reason: 'another tab shows');
-    tabs.index = 0;
+    tabs.selectedTab = 'one';
     await _frames(tester);
     expect(bar.hitTestable(), findsNothing);
 
@@ -498,6 +505,7 @@ void main() {
             return GlassTabScaffold(
               tabs: [
                 GlassTab(
+                  id: 'one',
                   icon: const SizedBox.square(dimension: 24),
                   label: const Text('One'),
                   builder: (context) => GlassPageScaffold(
@@ -511,6 +519,7 @@ void main() {
                   ),
                 ),
                 GlassTab(
+                  id: 'two',
                   icon: const SizedBox.square(dimension: 24),
                   label: const Text('Two'),
                   builder: (context) => const SizedBox.expand(),
@@ -572,6 +581,7 @@ void main() {
                         tabs: [
                           for (final name in ['One', 'Two'])
                             GlassTab(
+                              id: name,
                               icon: const SizedBox.square(dimension: 24),
                               label: Text(name),
                               builder: (context) => GlassPageScaffold(

@@ -53,11 +53,13 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold_side.dart';
 /// GlassTabScaffold(
 ///   tabs: [
 ///     GlassTab(
+///       id: 'home',
 ///       icon: const Icon(CupertinoIcons.house),
 ///       label: const Text('Home'),
 ///       builder: (context) => const HomePage(),
 ///     ),
 ///     GlassTab(
+///       id: 'inbox',
 ///       icon: const Icon(CupertinoIcons.tray),
 ///       label: const Text('Inbox'),
 ///       builder: (context) => const InboxList(),
@@ -216,10 +218,12 @@ class const GlassTabScaffold({
   final GlassTabController? controller,
 
   /// Restores the selected tab of the scaffold's own [controller] under this
-  /// id, as a `CupertinoTabScaffold` restores its own; null restores nothing.
+  /// id, as a `CupertinoTabScaffold` restores its own, and what the tabs
+  /// restore: each tab's pages and the state its pages keep, by the tab's
+  /// id, so a reorder of the tabs keeps them. Null restores nothing.
   ///
   /// A scaffold given a controller is restored by its owner, from the
-  /// controller's `index` and `layoutState`.
+  /// controller's `selectedTab` and `layoutState`.
   final String? restorationId,
 
   /// The search of the bar's search tab, or null for a bar without one
@@ -324,7 +328,7 @@ class _GlassTabScaffoldState()
     extends State<GlassTabScaffold>
     with RestorationMixin<GlassTabScaffold> {
   GlassTabController? _own;
-  final _restoredTab = RestorableInt(0);
+  final _restoredTab = RestorableStringN(null);
   bool _restoresTab = false;
 
   @override
@@ -333,22 +337,22 @@ class _GlassTabScaffoldState()
   @override
   void restoreState(RestorationBucket? oldBucket, bool initialRestore) {
     if (widget.controller != null) return;
-    registerForRestoration(_restoredTab, 'tab');
+    registerForRestoration(_restoredTab, 'selectedTab');
     _restoresTab = true;
-    if (_restoredTab.value != _controller.index) {
-      _controller.index = _restoredTab.value;
+    if (_restoredTab.value case final tab?
+        when tab != _controller.selectedTab) {
+      _controller.selectedTab = tab;
     }
   }
 
-  // What a tab holds goes by its identity: its id, else its position.
-  late List<_TabId> _ids;
-  int? _builtIndex;
-  final _built = <_TabId>{};
-  final _focus = <_TabId, _TabFocus>{};
-  final _roots = <_TabId, GlobalKey>{};
-  final _stacks = <_TabId, GlobalKey<NavigatorState>>{};
-  final _columns = <_TabId, GlobalKey<NavigatorState>>{};
-  final _details = <_TabId, GlobalKey<NavigatorState>>{};
+  // What a tab holds goes by its id.
+  late List<String> _ids;
+  final _built = <String>{};
+  final _focus = <String, _TabFocus>{};
+  final _roots = <String, GlobalKey>{};
+  final _stacks = <String, GlobalKey<NavigatorState>>{};
+  final _columns = <String, GlobalKey<NavigatorState>>{};
+  final _details = <String, GlobalKey<NavigatorState>>{};
   final _content = GlobalKey(debugLabel: 'GlassTabScaffold tabs');
   bool? _beside;
   final _searchFocus = _TabFocus('GlassTabScaffold search');
@@ -365,13 +369,16 @@ class _GlassTabScaffoldState()
   late final _selectAction = _SelectTab(this);
 
   GlassTabController get _controller =>
-      widget.controller ?? (_own ??= GlassTabController());
+      widget.controller ??
+      (_own ??= GlassTabController(initialTab: widget.tabs.firstOrNull?.id));
 
   @override
   void initState() {
     super.initState();
     _ids = _identitiesOf(widget.tabs);
-    _controller.addListener(_changed);
+    _controller
+      ..addListener(_changed)
+      .._remembersSidebar = widget.layout.remembersSidebar;
     widget.searchController?.addListener(_searchChanged);
     _searching = widget.searchController?.isOpen ?? false;
   }
@@ -395,19 +402,17 @@ class _GlassTabScaffoldState()
       search?.addListener(_searchChanged);
       _searching = search?.isOpen ?? false;
     }
+    _controller._remembersSidebar = widget.layout.remembersSidebar;
     final ids = _identitiesOf(widget.tabs);
-    if (!listEquals(ids, _ids)) {
-      _retab(ids, remap: identical(oldController, _controller));
-    }
+    if (!listEquals(ids, _ids)) _retab(ids);
   }
 
-  // Takes what the tabs hold to the tabs' new places, and lets go of what
-  // the tabs that went held.
-  void _retab(List<_TabId> ids, {required bool remap}) {
-    final was = _ids;
-    _ids = ids;
+  // Lets go of what the tabs that went held, here and in the controller.
+  void _retab(List<String> ids) {
     final live = ids.toSet();
-    void forget<T>(Map<_TabId, T> held) =>
+    _controller._drop(_ids.where((id) => !live.contains(id)));
+    _ids = ids;
+    void forget<T>(Map<String, T> held) =>
         held.removeWhere((id, _) => !live.contains(id));
     _built.removeWhere((id) => !live.contains(id));
     forget(_roots);
@@ -424,18 +429,6 @@ class _GlassTabScaffoldState()
       WidgetsBinding.instance.addPostFrameCallback((_) {
         for (final node in gone) {
           node.dispose();
-        }
-      });
-    }
-    if (!remap) return;
-    final controller = _controller;
-    final follows = controller.index == _builtIndex;
-    if (controller._retab(was, ids, followsSelection: follows)) {
-      // After the frame: a listener of the controller that rebuilds cannot
-      // be told while the tree builds.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && identical(controller, _controller)) {
-          controller._announce();
         }
       });
     }
@@ -456,7 +449,7 @@ class _GlassTabScaffoldState()
 
   void _changed() {
     if (widget.controller == null && _restoresTab) {
-      _restoredTab.value = _controller.index;
+      _restoredTab.value = _controller.selectedTab;
     }
     setState(() {});
   }
@@ -468,23 +461,49 @@ class _GlassTabScaffoldState()
     if (open != _searching) setState(() => _searching = open);
   }
 
+  // Selects the tab at [index] as a tap on it does, or reselects it where it
+  // is the controller's, or shown for a controller that selects none.
   void _select(int index) {
+    final tab = widget.tabs[index];
     final controller = _controller;
-    if (index != controller.index) {
-      controller.index = index;
-    } else if (widget.tabs[index].onReselect case final reselect?) {
+    final selected = controller.selectedTab ?? widget.tabs[_selectedIndex()].id;
+    if (tab.id != selected) {
+      controller.selectedTab = tab.id;
+    } else if (tab.onReselect case final reselect?) {
       reselect();
     } else {
-      controller.popToRoot(index);
+      controller.popToRoot(tab.id);
     }
   }
 
-  // Shows the tab at [index], closing the search over it, without the
-  // reselect of a tap on the tab selected.
-  void _show(int index) {
+  // Shows the tab [id], closing the search over it, without the reselect of
+  // a tap on the tab selected.
+  void _show(String id) {
     final search = widget.searchController;
     if (search?.isOpen ?? false) search!.closeView();
-    _controller.index = index;
+    _controller.selectedTab = id;
+  }
+
+  // The tab [intent] names, or null where the scaffold has none.
+  GlassTab? _tabFor(GlassSelectTabIntent intent) {
+    final tabs = widget.tabs;
+    if (intent.position case final at?) {
+      return at >= 0 && at < tabs.length ? tabs[at] : null;
+    }
+    for (final tab in tabs) {
+      if (tab.id == intent.tab) return tab;
+    }
+    return null;
+  }
+
+  // The position of the tab shown: the controller's, else the first that
+  // can be selected; -1 without tabs.
+  int _selectedIndex() {
+    final tabs = widget.tabs;
+    final selected = _controller.selectedTab;
+    final at = tabs.indexWhere((tab) => tab.id == selected);
+    if (at >= 0 || tabs.isEmpty) return at;
+    return math.max(tabs.indexWhere((tab) => tab.enabled), 0);
   }
 
   // Moves the focus left in a tab or the search no longer shown to the tab
@@ -504,12 +523,12 @@ class _GlassTabScaffoldState()
     }
   }
 
-  _TabFocus _focusOf(_TabId id) =>
-      _focus[id] ??= _TabFocus('GlassTabScaffold tab ${_ids.indexOf(id)}');
+  _TabFocus _focusOf(String id) =>
+      _focus[id] ??= _TabFocus('GlassTabScaffold tab $id');
 
   T _keyOf<T extends GlobalKey>(
-    Map<_TabId, T> keys,
-    _TabId id,
+    Map<String, T> keys,
+    String id,
     T Function() make,
   ) => keys[id] ??= make();
 
@@ -532,7 +551,7 @@ class _GlassTabScaffoldState()
     if (!_split(index, layout) || !widget.tabs[index].showsListButton) {
       return null;
     }
-    final split = _controller.splitOf(index);
+    final split = _controller.splitOf(_ids[index]);
     return () => split.isShowing(GlassSplitViewColumn.primary)
         ? split.hide(GlassSplitViewColumn.primary)
         : split.show(GlassSplitViewColumn.primary);
@@ -561,12 +580,12 @@ class _GlassTabScaffoldState()
     final tab = widget.tabs[index];
     final id = _ids[index];
     final controller = _controller;
-    final pages = controller.pagesOf(index);
+    final pages = controller.pagesOf(id);
     final root = GlassMovableSubtree(
-      key: _keyOf(_roots, id, () => GlobalKey(debugLabel: 'tab $index')),
+      key: _keyOf(_roots, id, () => GlobalKey(debugLabel: 'tab $id')),
       child: _GlassTabStackScope(
         controller: controller,
-        tab: index,
+        tab: id,
         depth: 0,
         child: Builder(builder: tab.builder),
       ),
@@ -581,7 +600,7 @@ class _GlassTabScaffoldState()
             key: pages[i]._key,
             child: _GlassTabStackScope(
               controller: controller,
-              tab: index,
+              tab: id,
               depth: i + 1,
               child: pages[i].child,
             ),
@@ -590,7 +609,7 @@ class _GlassTabScaffoldState()
     ];
     void removed(Page<Object?> page) {
       if (page.arguments case final GlassTabPage entry) {
-        controller._remove(index, entry);
+        controller._remove(id, entry);
       }
     }
 
@@ -599,14 +618,15 @@ class _GlassTabScaffoldState()
       final stack = _keyOf(
         _stacks,
         id,
-        () => GlobalKey<NavigatorState>(debugLabel: 'tab $index stack'),
+        () => GlobalKey<NavigatorState>(debugLabel: 'tab $id stack'),
       );
       final child = GlassNestedPop(
         navigator: stack,
         child: Navigator(
           key: stack,
+          restorationScopeId: 'tab:$id',
           pages: [
-            GlassPage<void>(key: _rootKey, child: root),
+            GlassPage<void>(key: _rootKey, restorationId: 'root', child: root),
             ...entries,
           ],
           onDidRemovePage: removed,
@@ -621,19 +641,22 @@ class _GlassTabScaffoldState()
     final column = _keyOf(
       _columns,
       id,
-      () => GlobalKey<NavigatorState>(debugLabel: 'tab $index column'),
+      () => GlobalKey<NavigatorState>(debugLabel: 'tab $id column'),
     );
     final detail = _keyOf(
       _details,
       id,
-      () => GlobalKey<NavigatorState>(debugLabel: 'tab $index detail'),
+      () => GlobalKey<NavigatorState>(debugLabel: 'tab $id detail'),
     );
     final primary = GlassNestedPop(
       navigator: column,
       active: entries.isEmpty,
       child: Navigator(
         key: column,
-        pages: [GlassPage<void>(key: _rootKey, child: root)],
+        restorationScopeId: 'tab:$id:list',
+        pages: [
+          GlassPage<void>(key: _rootKey, restorationId: 'root', child: root),
+        ],
         onDidRemovePage: removed,
       ),
     );
@@ -646,6 +669,7 @@ class _GlassTabScaffoldState()
             navigator: detail,
             child: Navigator(
               key: detail,
+              restorationScopeId: 'tab:$id:detail',
               pages: entries,
               transitionDelegate: const _DetailTransitions(),
               onDidRemovePage: removed,
@@ -655,7 +679,7 @@ class _GlassTabScaffoldState()
       settled: inset,
       live: live,
       child: GlassSplitView(
-        controller: controller.splitOf(index),
+        controller: controller.splitOf(id),
         collapsed: false,
         leadingInset: inset,
         resizable: widget.resizable,
@@ -674,10 +698,9 @@ class _GlassTabScaffoldState()
   @override
   Widget build(BuildContext context) {
     final count = widget.tabs.length;
-    final selected = count == 0 ? -1 : _controller.index.clamp(0, count - 1);
+    final selected = _selectedIndex();
     final searchBuilder = widget.searchBuilder;
     final searching = _searching && searchBuilder != null;
-    _builtIndex = _controller.index;
     if (selected >= 0 && !searching) _built.add(_ids[selected]);
     if (searching) _searchBuilt = true;
     final shown = (selected, searching);
@@ -695,7 +718,7 @@ class _GlassTabScaffoldState()
       context,
     );
     final bar = GlassTabBar(
-      destinations: [for (final tab in widget.tabs) tab.destination],
+      destinations: widget.tabs,
       selectedIndex: selected < 0 ? 0 : selected,
       onDestinationSelected: _select,
       style: widget.style,
@@ -707,7 +730,6 @@ class _GlassTabScaffoldState()
     );
     final outer = GlassBarSupplement.maybeOf(context);
     final pushed = ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
-    _controller._remembersSidebar = widget.layout.remembersSidebar;
     Widget tabs({
       required GlassTabLayout layout,
       required double inset,
@@ -719,60 +741,63 @@ class _GlassTabScaffoldState()
       back: pushed ? _leave : outer?.back,
       child: KeyedSubtree(
         key: _content,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            for (var i = 0; i < count; i++)
-              if (_built.contains(_ids[i]))
-                Offstage(
-                  key: ValueKey(_ids[i]),
-                  offstage: searching || i != selected,
-                  child: TickerMode(
-                    enabled: !searching && i == selected,
-                    child: GlassTabShown(
-                      shown: !searching && i == selected,
-                      child: FocusScope(
-                        node: _focusOf(_ids[i]),
-                        child: _tab(
-                          i,
-                          layout: layout,
-                          inset: inset,
-                          live: !searching && i == selected,
+        child: UnmanagedRestorationScope(
+          bucket: bucket,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              for (var i = 0; i < count; i++)
+                if (_built.contains(_ids[i]))
+                  Offstage(
+                    key: _TabKey(_ids[i]),
+                    offstage: searching || i != selected,
+                    child: TickerMode(
+                      enabled: !searching && i == selected,
+                      child: GlassTabShown(
+                        shown: !searching && i == selected,
+                        child: FocusScope(
+                          node: _focusOf(_ids[i]),
+                          child: _tab(
+                            i,
+                            layout: layout,
+                            inset: inset,
+                            live: !searching && i == selected,
+                          ),
                         ),
                       ),
                     ),
                   ),
-                ),
-            if (_searchBuilt && searchBuilder != null)
-              Offstage(
-                key: const ValueKey('search'),
-                offstage: !searching,
-                child: TickerMode(
-                  enabled: searching,
-                  child: GlassTabShown(
-                    shown: searching,
-                    child: FocusScope(
-                      node: _searchFocus,
-                      child: _TabInset(
-                        settled: inset,
-                        live: searching,
-                        child: _Beside(
-                          inset: inset,
-                          child: GlassSearchSupplement(
-                            field: pageSearch
-                                ? GlassSearchField(
-                                    controller: widget.searchController,
-                                  )
-                                : null,
-                            child: Builder(builder: searchBuilder),
+              if (_searchBuilt && searchBuilder != null)
+                Offstage(
+                  key: const ValueKey('search'),
+                  offstage: !searching,
+                  child: TickerMode(
+                    enabled: searching,
+                    child: GlassTabShown(
+                      shown: searching,
+                      child: FocusScope(
+                        node: _searchFocus,
+                        child: _TabInset(
+                          settled: inset,
+                          live: searching,
+                          child: _Beside(
+                            inset: inset,
+                            child: GlassSearchSupplement(
+                              field: pageSearch
+                                  ? GlassSearchField(
+                                      controller: widget.searchController,
+                                    )
+                                  : null,
+                              child: Builder(builder: searchBuilder),
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -889,7 +914,7 @@ class _GlassTabScaffoldState()
         !searching &&
         selected >= 0 &&
         _split(selected, layout) &&
-        (controller.splitOf(selected).showsPrimary ??
+        (controller.splitOf(_ids[selected]).showsPrimary ??
             _listByDefault(selected, layout));
     final strings = GlassLocalizations.of(context);
     final sideToggle = layout.sidebarHides
@@ -914,7 +939,7 @@ class _GlassTabScaffoldState()
       child: _RegularChrome(
         size: size,
         items: [
-          for (final tab in widget.tabs) tab.destination,
+          ...widget.tabs,
           if (search != null)
             GlassTabDestination(
               icon: const GlassSearchIcon(),
@@ -926,7 +951,7 @@ class _GlassTabScaffoldState()
           if (index == count) {
             search?.openView();
           } else if (search?.isOpen ?? false) {
-            _show(index);
+            _show(widget.tabs[index].id);
           } else {
             _select(index);
           }
@@ -1021,15 +1046,12 @@ class const _DetailTransitions() extends TransitionDelegate<void> {
   }
 }
 
-// What tells a tab apart across changes of the tabs: its id, else its
-// position, as the bar tells its destinations apart.
-typedef _TabId = (Object?, int?);
+// The key of a tab's place among the tabs, which no key of the app's tabs
+// equals.
+class const _TabKey(super.value) extends ValueKey<String>;
 
-_TabId _identityOf(GlassTab tab, int index) =>
-    tab.id == null ? (null, index) : (tab.id, null);
-
-List<_TabId> _identitiesOf(List<GlassTab> tabs) {
-  final ids = [for (final (i, tab) in tabs.indexed) _identityOf(tab, i)];
+List<String> _identitiesOf(List<GlassTab> tabs) {
+  final ids = [for (final tab in tabs) tab.id];
   assert(
     ids.toSet().length == ids.length,
     'the ids of the tabs of a GlassTabScaffold differ',

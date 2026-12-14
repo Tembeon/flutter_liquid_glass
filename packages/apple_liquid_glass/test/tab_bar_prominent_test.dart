@@ -400,6 +400,7 @@ void main() {
               tabs: [
                 for (final (i, name) in ['One', 'Two', 'Three', 'Add'].indexed)
                   GlassTab(
+                    id: name,
                     icon: SizedBox.square(key: Key('glyph $i'), dimension: 24),
                     label: Text(name),
                     prominent: i == 3,
@@ -460,7 +461,7 @@ void main() {
     await scrub.up();
     await _frames(tester, 120);
 
-    expect(controller.index, 1);
+    expect(controller.selectedTab, 'Two');
     expect(find.text('expanded'), findsOneWidget);
     final restoredCircle = tester.getRect(find.byType(RawGlassButton));
     expect(restoredCircle.size.width, moreOrLessEquals(62, epsilon: 0.5));
@@ -475,7 +476,7 @@ void main() {
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
-    final controller = GlassTabController(initialIndex: 3);
+    final controller = GlassTabController(initialTab: 'Add');
     addTearDown(controller.dispose);
 
     Widget scrollingPage() => GlassPageScaffold(
@@ -505,6 +506,7 @@ void main() {
               tabs: [
                 for (final (i, name) in ['One', 'Two', 'Three', 'Add'].indexed)
                   GlassTab(
+                    id: name,
                     icon: SizedBox.square(key: Key('glyph $i'), dimension: 24),
                     label: Text(name),
                     prominent: i == 3,
@@ -542,7 +544,7 @@ void main() {
     await scrub.up();
     await _frames(tester, 120);
 
-    expect(controller.index, 1);
+    expect(controller.selectedTab, 'Two');
     expect(_lens(tester), 1);
   });
 

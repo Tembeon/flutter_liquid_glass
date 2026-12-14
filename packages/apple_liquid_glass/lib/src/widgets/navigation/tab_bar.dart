@@ -38,7 +38,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_search.dart';
 ///  * [GlassTabBar] and `GlassTabSidebar`, which show destinations.
 ///  * `GlassTab`, a destination with its page.
 @immutable
-final class const GlassTabDestination({
+base class const GlassTabDestination({
   /// The tab's glyph, 24 points by default, 20 beside the title of a wide
   /// bar.
   ///
@@ -88,7 +88,7 @@ final class const GlassTabDestination({
   ///
   /// Fitted to iOS 27.2 simulator frames (tab bar passport, "Hiding, tabs,
   /// prominence and badges").
-  final Object? id,
+  final String? id,
 
   /// Whether a tab sidebar stands the tab's row at its end, below the
   /// others, as an account tab stands; a tab bar keeps the tabs' order.

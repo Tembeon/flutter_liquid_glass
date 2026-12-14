@@ -56,6 +56,7 @@ Future<void> _pumpScaffold(
           tabs: [
             for (final name in const ['One', 'Two', 'Three'])
               GlassTab(
+                id: name,
                 icon: const SizedBox.square(dimension: 24),
                 label: Text(name),
                 builder: (context) => _Page(name),

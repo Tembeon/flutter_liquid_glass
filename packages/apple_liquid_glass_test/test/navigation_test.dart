@@ -28,6 +28,7 @@ Widget _page(String name) => GlassPageScaffold(
 
 List<GlassTab> _tabs({bool list = false}) => [
   GlassTab(
+    id: 'inbox',
     icon: const SizedBox.square(dimension: 24),
     label: const Text('Inbox'),
     builder: (context) => _page('Inbox'),
@@ -40,6 +41,7 @@ List<GlassTab> _tabs({bool list = false}) => [
     builder: (context) => _page('Drafts'),
   ),
   GlassTab(
+    id: 'sent',
     icon: const SizedBox.square(dimension: 24),
     label: const Text('Sent'),
     builder: (context) => _page('Sent'),
@@ -164,7 +166,7 @@ void main() {
     );
     await tester.settleMotion();
     await tester.selectGlassTab('Sent');
-    expect(controller.index, 2);
+    expect(controller.selectedTab, 'sent');
     expect(find.text('Sent page'), findsOneWidget);
   });
 
@@ -179,7 +181,7 @@ void main() {
     await tester.settleMotion();
     expect(find.byType(GlassTabSidebar), findsOneWidget);
     await tester.selectGlassTab('drafts');
-    expect(controller.index, 1);
+    expect(controller.selectedTab, 'drafts');
     expect(find.text('Drafts page'), findsOneWidget);
   });
 
@@ -200,7 +202,7 @@ void main() {
     await tester.settleMotion();
     expect(find.glassTab('Sent'), findsNothing);
     await tester.selectGlassTab('Sent');
-    expect(controller.index, 2);
+    expect(controller.selectedTab, 'sent');
   });
 
   testWidgets('toggleGlassSidebar hides and shows the list column of a '
@@ -254,7 +256,7 @@ void main() {
       ),
     );
     await tester.toggleGlassSidebar(find.byType(GlassSplitView));
-    expect(controller.splitOf(0).showsPrimary, isFalse);
+    expect(controller.splitOf('inbox').showsPrimary, isFalse);
     await tester.toggleGlassSidebar(find.byType(GlassTabScaffold));
     expect(controller.sidebarShown, isTrue);
   });

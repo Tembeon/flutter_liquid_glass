@@ -105,12 +105,14 @@ Future<void> _pump(
           controller: controller,
           tabs: [
             GlassTab(
+              id: 'mail',
               icon: const SizedBox.square(dimension: 24),
               label: const Text('Mail'),
               builder: (context) => _List(scrolls: scrolls),
               detailPlaceholder: (context) => const Text('Nothing open'),
             ),
             GlassTab(
+              id: 'plain',
               icon: const SizedBox.square(dimension: 24),
               label: const Text('Plain'),
               builder: (context) => _page('Plain'),
@@ -187,25 +189,25 @@ void main() {
       final a = GlassTabPage(child: const SizedBox());
       final b = GlassTabPage(child: const SizedBox());
       controller
-        ..push(0, a)
-        ..push(0, b)
-        ..push(1, GlassTabPage(child: const SizedBox()));
-      expect(controller.pagesOf(0), [a, b]);
-      expect(controller.pagesOf(1), hasLength(1));
-      controller.pop(0);
-      expect(controller.pagesOf(0), [a]);
-      controller.popToRoot(1);
-      expect(controller.pagesOf(1), isEmpty);
+        ..push('mail', a)
+        ..push('mail', b)
+        ..push('plain', GlassTabPage(child: const SizedBox()));
+      expect(controller.pagesOf('mail'), [a, b]);
+      expect(controller.pagesOf('plain'), hasLength(1));
+      controller.pop('mail');
+      expect(controller.pagesOf('mail'), [a]);
+      controller.popToRoot('plain');
+      expect(controller.pagesOf('plain'), isEmpty);
       controller
-        ..setPages(0, [b])
-        ..index = 1;
-      expect(controller.pagesOf(0), [b]);
-      expect(controller.index, 1);
+        ..setPages('mail', [b])
+        ..selectedTab = 'plain';
+      expect(controller.pagesOf('mail'), [b]);
+      expect(controller.selectedTab, 'plain');
       expect(heard, 7);
       controller
-        ..pop(1)
-        ..index = 1
-        ..setPages(0, [b]);
+        ..pop('plain')
+        ..selectedTab = 'plain'
+        ..setPages('mail', [b]);
       expect(heard, 7, reason: 'nothing changed');
     });
   });
@@ -220,14 +222,14 @@ void main() {
     expect(find.text('List bar'), findsOneWidget);
     await tester.tap(find.text('open A'));
     await _settle(tester);
-    expect(controller.pagesOf(0), hasLength(1));
+    expect(controller.pagesOf('mail'), hasLength(1));
     expect(find.text('A 0'), findsOneWidget);
     expect(find.text('List 0'), findsNothing);
     expect(_backs(tester), ['List bar']);
     final handled = await tester.binding.handlePopRoute();
     expect(handled, isTrue);
     await _settle(tester);
-    expect(controller.pagesOf(0), isEmpty);
+    expect(controller.pagesOf('mail'), isEmpty);
     expect(find.text('List 0'), findsOneWidget);
     semantics.dispose();
   });
@@ -253,12 +255,12 @@ void main() {
     );
     await tester.tap(find.text('open B'));
     await _settle(tester);
-    expect(controller.pagesOf(0), hasLength(1));
+    expect(controller.pagesOf('mail'), hasLength(1));
     expect(find.text('B 0'), findsOneWidget);
     expect(find.text('A 0'), findsNothing);
     await tester.tap(find.text('deeper B'));
     await _settle(tester);
-    expect(controller.pagesOf(0), hasLength(2));
+    expect(controller.pagesOf('mail'), hasLength(2));
     expect(find.text('B.next 0'), findsOneWidget);
     expect(find.text('List 0'), findsOneWidget);
     expect(_backs(tester), ['B bar']);
@@ -328,7 +330,7 @@ void main() {
       moreOrLessEquals(column, epsilon: 1),
       reason: 'the route covers the column alone',
     );
-    expect(controller.pagesOf(0), isEmpty);
+    expect(controller.pagesOf('mail'), isEmpty);
     final handled = await tester.binding.handlePopRoute();
     expect(handled, isTrue);
     await _settle(tester);
@@ -338,7 +340,7 @@ void main() {
 
   testWidgets('a page set again with the same key keeps its state, and a '
       'page reads the arguments it was pushed with', (tester) async {
-    final controller = GlassTabController(initialIndex: 1);
+    final controller = GlassTabController(initialTab: 'plain');
     addTearDown(controller.dispose);
     await _pump(tester, controller, _phone);
     GlassTabPage thread(int id) => GlassTabPage(
@@ -354,16 +356,16 @@ void main() {
         ),
       ),
     );
-    controller.setPages(1, [thread(7)]);
+    controller.setPages('plain', [thread(7)]);
     await _settle(tester);
     expect(find.text('arguments 7'), findsOneWidget);
     await tester.tap(find.text('Thread 0'));
     await tester.pump();
-    controller.setPages(1, [thread(7)]);
+    controller.setPages('plain', [thread(7)]);
     await _settle(tester);
     expect(find.text('Thread 1'), findsOneWidget);
-    expect(controller.pagesOf(1).single.key, const ValueKey('thread 7'));
-    controller.setPages(1, [thread(8)]);
+    expect(controller.pagesOf('plain').single.key, const ValueKey('thread 7'));
+    controller.setPages('plain', [thread(8)]);
     await _settle(tester);
     expect(find.text('Thread 0'), findsOneWidget);
     expect(find.text('arguments 8'), findsOneWidget);
@@ -406,7 +408,7 @@ void main() {
     expect(_taps(tester, 'A'), 2);
     await tester.binding.handlePopRoute();
     await _settle(tester);
-    expect(controller.pagesOf(0), isEmpty);
+    expect(controller.pagesOf('mail'), isEmpty);
     expect(find.text('List 1'), findsOneWidget);
   });
 
@@ -471,7 +473,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await _settle(tester);
     expect(
-      controller.pagesOf(0),
+      controller.pagesOf('mail'),
       hasLength(1),
       reason: 'the tab left keeps its page',
     );
@@ -493,7 +495,7 @@ void main() {
     expect(handled, isTrue);
     await _settle(tester);
     expect(find.text('Plain 0'), findsOneWidget);
-    expect(controller.pagesOf(0), hasLength(1));
+    expect(controller.pagesOf('mail'), hasLength(1));
   });
 
   testWidgets('on an iPad one system back pops one page, the detail '
@@ -503,7 +505,7 @@ void main() {
     await _pump(tester, controller, _pad);
     await tester.tap(find.text('route List'));
     await _settle(tester);
-    controller.push(0, GlassTabPage(child: _page('Pushed')));
+    controller.push('mail', GlassTabPage(child: _page('Pushed')));
     await _settle(tester);
     await tester.tap(find.text('route Pushed'));
     await _settle(tester);
@@ -517,7 +519,7 @@ void main() {
     await _settle(tester);
     expect(find.text('List.routed 0'), findsOneWidget);
     expect(
-      controller.pagesOf(0),
+      controller.pagesOf('mail'),
       hasLength(1),
       reason:
           'the first page '
@@ -527,7 +529,7 @@ void main() {
 
   testWidgets('a route a page pushes on its tab goes back with the system '
       'back, under the tab bar', (tester) async {
-    final controller = GlassTabController(initialIndex: 1);
+    final controller = GlassTabController(initialTab: 'plain');
     addTearDown(controller.dispose);
     await _pump(tester, controller, _phone);
     await tester.tap(find.text('route Plain'));
@@ -551,10 +553,16 @@ void main() {
     await _settle(tester);
     await tester.tap(find.text('deeper A'));
     await _settle(tester);
-    expect(controller.pagesOf(0), hasLength(2));
+    expect(controller.pagesOf('mail'), hasLength(2));
     await tester.tap(find.text('Mail').last);
     await _settle(tester);
-    expect(controller.pagesOf(0), isEmpty);
+    expect(controller.pagesOf('mail'), isEmpty);
+    expect(
+      controller.selectedTab,
+      isNull,
+      reason: 'the first tab shown for a controller that selects none is the '
+          'selected tab, and a tap on it writes nothing',
+    );
     expect(find.text('List 0'), findsOneWidget);
   });
 
@@ -583,7 +591,7 @@ void main() {
 
     await tester.tap(find.text('Mail').last);
     await _settle(tester);
-    expect(controller.pagesOf(0), isEmpty);
+    expect(controller.pagesOf('mail'), isEmpty);
     expect(find.text('Nothing open'), findsOneWidget);
     expect(_splitSidebar('Show Sidebar'), findsOneWidget);
     tester.semantics.tap(_splitSidebar('Show Sidebar'));
@@ -602,8 +610,8 @@ void main() {
       await _settle(tester);
       await tester.tap(find.text('deeper A'));
       await _settle(tester);
-      expect(controller.pagesOf(0), hasLength(2));
-      controller.setPages(0, [GlassTabPage(child: const _Opener('B'))]);
+      expect(controller.pagesOf('mail'), hasLength(2));
+      controller.setPages('mail', [GlassTabPage(child: const _Opener('B'))]);
       await _settle(tester);
       expect(find.text('B bar'), findsWidgets);
       expect(find.text('A.next bar'), findsNothing);
