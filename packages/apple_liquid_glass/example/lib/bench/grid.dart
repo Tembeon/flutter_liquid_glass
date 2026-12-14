@@ -3,8 +3,6 @@
 // flips between flat (A) and glass (B) every window, in ABBA order. A cell
 // takes seconds, so a run covers more content than a walk through the gallery
 // does in the same time.
-// ignore_for_file: invalid_use_of_protected_member
-// ignore_for_file: use_build_context_synchronously
 
 import 'dart:async';
 import 'dart:convert';
@@ -113,6 +111,8 @@ class GridStageController() {
   BuildContext? _context;
 }
 
+final _root = GlobalKey();
+
 /// The root both ways of running the grid share, so that what they measure
 /// holds the same tree: nothing of the gallery stays behind it.
 class const GridApp({
@@ -128,25 +128,28 @@ class const GridApp({
   this;
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: renderer,
-    builder: (context, renderer, _) => WidgetsApp(
-      color: const Color(0xFF007AFF),
-      debugShowCheckedModeBanner: false,
-      pageRouteBuilder: <T>(settings, builder) =>
-          GlassPageRoute<T>(builder: builder, settings: settings),
-      builder: (context, child) => GlassScope(
-        renderer: renderer,
-        child: Builder(
-          builder: (context) => DefaultTextStyle(
-            style: TextStyle(
-              color: GlassDynamicColor.resolve(GlassColors.label, context),
+  Widget build(BuildContext context) => RepaintBoundary(
+    key: _root,
+    child: ValueListenableBuilder(
+      valueListenable: renderer,
+      builder: (context, renderer, _) => WidgetsApp(
+        color: const Color(0xFF007AFF),
+        debugShowCheckedModeBanner: false,
+        pageRouteBuilder: <T>(settings, builder) =>
+            GlassPageRoute<T>(builder: builder, settings: settings),
+        builder: (context, child) => GlassScope(
+          renderer: renderer,
+          child: Builder(
+            builder: (context) => DefaultTextStyle(
+              style: TextStyle(
+                color: GlassDynamicColor.resolve(GlassColors.label, context),
+              ),
+              child: child!,
             ),
-            child: child!,
           ),
         ),
+        home: home,
       ),
-      home: home,
     ),
   );
 }
@@ -641,10 +644,11 @@ class GridRunner({
     setGlass(on: false);
     stage._cell.value = cell;
     await _nextFrame();
-    final navigator = cell.glass == GridGlass.sheet
-        ? Navigator.of(stage._context!)
+    final context = stage._context!;
+    final navigator = cell.glass == GridGlass.sheet && context.mounted
+        ? Navigator.of(context)
         : null;
-    if (navigator != null) {
+    if (navigator != null && navigator.mounted) {
       unawaited(
         showGlassSheet<void>(
           navigator.context,
@@ -740,11 +744,12 @@ class GridRunner({
     return steps;
   }
 
+  // The app's root boundary holds every layer of the view, the sheet's too.
   Future<ui.Image> _viewImage(double pixelRatio) {
-    final view = RendererBinding.instance.renderViews.first;
-    final layer = view.layer! as OffsetLayer;
-    final size = view.flutterView.physicalSize;
-    return layer.toImage(Offset.zero & size, pixelRatio: pixelRatio);
+    final root = _root.currentContext!;
+    final boundary = root.findRenderObject()! as RenderRepaintBoundary;
+    final ratio = View.of(root).devicePixelRatio;
+    return boundary.toImage(pixelRatio: ratio * pixelRatio);
   }
 
   // Timed work the GPU has to finish before the app can read a pixel of it,

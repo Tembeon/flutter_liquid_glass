@@ -6,10 +6,9 @@
 //
 // With BENCH_CENSUS the steps run short and, instead of timing, the bench
 // walks the layer tree after every frame and prints what each step asks the
-// GPU for: layers by type and the renderer's offscreen images.
-// ignore_for_file: implementation_imports, invalid_use_of_internal_member
-// ignore_for_file: invalid_use_of_protected_member
-// ignore_for_file: invalid_use_of_visible_for_testing_member
+// GPU for: layers by type and the renderer's offscreen images. Only the
+// census listens to the composer's frame reports and wraps the app in a
+// probe whose layer it walks: timed frames carry neither.
 
 import 'dart:async';
 import 'dart:convert';
@@ -27,8 +26,6 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
-import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
-import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 
 const _census = bool.fromEnvironment('BENCH_CENSUS');
 const _measured = Duration(
@@ -88,15 +85,31 @@ class const _Crowd() extends StatelessWidget {
 
 final _clock = Stopwatch();
 
+final _probe = GlobalKey();
+
+/// The census's root: a repaint boundary whose layer holds every layer the
+/// app paints.
+class const _Probe({required super.child, super.key})
+    extends SingleChildRenderObjectWidget {
+  @override
+  RenderObject createRenderObject(BuildContext context) => _RenderProbe();
+}
+
+class _RenderProbe() extends RenderProxyBox {
+  @override
+  bool get isRepaintBoundary => true;
+
+  ContainerLayer? get root => layer;
+}
+
 double _seconds() => _clock.elapsedMicroseconds / 1e6;
 
 void main() {
   _clock.start();
   WidgetsFlutterBinding.ensureInitialized();
   unawaited(precacheLiquidGlass());
-  runApp(
-    GalleryApp(settings: _settings, home: const StandHome()),
-  );
+  final app = GalleryApp(settings: _settings, home: const StandHome());
+  runApp(_census ? _Probe(key: _probe, child: app) : app);
   unawaited(_Journey().run());
 }
 
@@ -256,7 +269,10 @@ class _Journey() {
   Future<void> run() async {
     if (_live) debugLiquidGlassReadsCopies = false;
     SchedulerBinding.instance.addTimingsCallback(_timings);
-    if (_census) SchedulerBinding.instance.addPersistentFrameCallback(_frame);
+    if (_census) {
+      LiquidGlassFrameReports.addListener(_reported);
+      SchedulerBinding.instance.addPersistentFrameCallback(_frame);
+    }
     await wait(4000);
     final view = WidgetsBinding.instance.platformDispatcher.implicitView!;
     screen = Offset.zero & (view.physicalSize / view.devicePixelRatio);
@@ -288,8 +304,6 @@ class _Journey() {
     }
     final window = _Window(step.name, _seconds());
     debugPrint('APP_BENCH_START ${step.name}');
-    final images = GlassWork.images;
-    final composed = _composed();
     _open = window;
     final end = window.start + _measured.inMicroseconds / 1e6;
     bool open() => _seconds() < end;
@@ -302,26 +316,20 @@ class _Journey() {
     _open = null;
     window.end = _seconds();
     window.wallEnd = DateTime.now().millisecondsSinceEpoch / 1e3;
-    window.images = GlassWork.images - images;
-    final (frames, sites) = _composed();
-    if (frames > composed.$1) {
-      window.misses['composer frames'] = frames - composed.$1;
-      window.misses['composer sites'] = sites - composed.$2;
-    }
     _windows.add(window);
     debugPrint('GLASS_BENCH ${step.name} ${window.start}..${window.end}');
   }
 
-  (int, int) _composed() {
-    var frames = 0;
-    var sites = 0;
-    for (final composer in GlassFrames.debugAllUnder(
-      RendererBinding.instance.rootPipelineOwner,
-    )) {
-      frames += composer.census.frames;
-      sites += composer.census.tracked;
-    }
-    return (frames, sites);
+  void _reported(LiquidGlassFrameReport report) {
+    final open = _open;
+    if (open == null) return;
+    open.images += report.imagesDrawn;
+    open.misses.update('composer frames', (n) => n + 1, ifAbsent: () => 1);
+    open.misses.update(
+      'composer reads',
+      (n) => n + report.reads.length,
+      ifAbsent: () => report.reads.length,
+    );
   }
 
   void _timings(List<FrameTiming> timings) {
@@ -339,9 +347,8 @@ class _Journey() {
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (_open != open) return;
       open.walked++;
-      for (final view in RendererBinding.instance.renderViews) {
-        _walk(view.layer, open.layers);
-      }
+      final probe = _probe.currentContext?.findRenderObject();
+      if (probe is _RenderProbe) _walk(probe.root, open.layers);
     });
   }
 
@@ -399,7 +406,7 @@ class _Journey() {
         'raster_p50': pct(w.raster, 0.5),
         'raster_p90': pct(w.raster, 0.9),
         'build_p50': pct(w.build, 0.5),
-        'images_per_s': w.images / seconds,
+        if (_census) 'images_per_s': w.images / seconds,
       };
       lines.add(line);
       debugPrint('GLASS_BENCH_WINDOW ${jsonEncode(line)}', wrapWidth: 1 << 20);
