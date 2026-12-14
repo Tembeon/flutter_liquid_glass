@@ -99,10 +99,22 @@ class const NavigationBarWindow({
   /// The least top of the navigation row in the box, or null for the top
   /// padding: a sheet's bar stands [sheetRowTop] below the sheet's top.
   final double? rowTop,
+
+  /// Whether the box is a sheet's, where a tab bar takes the sheet's
+  /// insets once the sheet ends above the window's bottom
+  /// ([GlassTabBarMetrics.sheetBottomInset]).
+  final bool sheet = false,
   super.key,
 }) extends InheritedWidget {
   /// Gives [child]'s bars [size].
   this;
+
+  /// Whether the bars of [context] stand in a sheet's box.
+  static bool sheetOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<NavigationBarWindow>()
+          ?.sheet ??
+      false;
 
   /// How far a sheet's navigation row stands below the sheet's top, past the
   /// band its grabber sits in: 16 of the sheet's unscaled points, so the
@@ -115,7 +127,9 @@ class const NavigationBarWindow({
 
   @override
   bool updateShouldNotify(NavigationBarWindow oldWidget) =>
-      size != oldWidget.size || rowTop != oldWidget.rowTop;
+      size != oldWidget.size ||
+      rowTop != oldWidget.rowTop ||
+      sheet != oldWidget.sheet;
 }
 
 /// How far a row of bar items stands from its box's left and right sides.

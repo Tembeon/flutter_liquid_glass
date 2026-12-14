@@ -5647,6 +5647,8 @@ final class GlassTabBarMetrics
     required double inlineAccessoryHeight,
     required double searchFieldHeight,
     required double? searchFieldShare,
+    double sheetBottomInset = ...,
+    double sheetSideInset = ...,
     double titleBottom = ...,
     double badgeInset = ...,
     double badgeDrop = ...,
@@ -5672,6 +5674,8 @@ final class GlassTabBarMetrics
     double? height,
     double? bottomInset,
     double? sideInset,
+    double? sheetBottomInset,
+    double? sheetSideInset,
     bool? titlesBeside,
     double? glyphSize,
     double? glyphCenter,
@@ -5715,6 +5719,8 @@ final class GlassTabBarMetrics
   static GlassTabBarMetrics of(GlassEnvironment environment, double width)
   final double searchFieldHeight
   final double? searchFieldShare
+  final double sheetBottomInset
+  final double sheetSideInset
   final double sideInset
   final bool sizesToContent
   final double slotInset

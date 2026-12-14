@@ -136,6 +136,24 @@ final class const GlassTabBarMetrics({
   /// 8 points at each side.
   required final double? searchFieldShare,
 
+  /// The space between the bar and the bottom of a sheet that ends above
+  /// the window's bottom, such as a form card: in such a sheet the bar takes
+  /// it for [bottomInset], and the side inset clamps it between
+  /// [sheetSideInset] and [sideInset].
+  ///
+  /// From UIKit's code (tab-bar passport, "The tab bar inside a sheet"):
+  /// its sheet records, 13 on both. NEAR: the records also hold a maximum
+  /// vertical inset no reader was found for; nothing caps the bottom here.
+  final double sheetBottomInset = 13,
+
+  /// The least space between the bar group and the sides of a sheet that
+  /// ends above the window's bottom.
+  ///
+  /// From UIKit's code (tab-bar passport, "The tab bar inside a sheet"):
+  /// 18 under the bar's title, 38 beside it, where the side inset is 38
+  /// alone.
+  final double sheetSideInset = 18,
+
   /// The height of a tab's title's bottom edge in the bar: a title in a
   /// taller script grows upward from it.
   ///
@@ -240,6 +258,7 @@ final class const GlassTabBarMetrics({
     height: 44,
     bottomInset: 20,
     sideInset: 38,
+    sheetSideInset: 38,
     titlesBeside: true,
     glyphSize: 20,
     glyphCenter: 22,
@@ -288,6 +307,8 @@ final class const GlassTabBarMetrics({
     double? height,
     double? bottomInset,
     double? sideInset,
+    double? sheetBottomInset,
+    double? sheetSideInset,
     bool? titlesBeside,
     double? glyphSize,
     double? glyphCenter,
@@ -316,6 +337,8 @@ final class const GlassTabBarMetrics({
     height: height ?? this.height,
     bottomInset: bottomInset ?? this.bottomInset,
     sideInset: sideInset ?? this.sideInset,
+    sheetBottomInset: sheetBottomInset ?? this.sheetBottomInset,
+    sheetSideInset: sheetSideInset ?? this.sheetSideInset,
     titlesBeside: titlesBeside ?? this.titlesBeside,
     glyphSize: glyphSize ?? this.glyphSize,
     glyphCenter: glyphCenter ?? this.glyphCenter,
@@ -365,6 +388,8 @@ final class const GlassTabBarMetrics({
       height: at((m) => m.height),
       bottomInset: at((m) => m.bottomInset),
       sideInset: at((m) => m.sideInset),
+      sheetBottomInset: at((m) => m.sheetBottomInset),
+      sheetSideInset: at((m) => m.sheetSideInset),
       titlesBeside: snap((m) => m.titlesBeside),
       glyphSize: at((m) => m.glyphSize),
       glyphCenter: at((m) => m.glyphCenter),
@@ -400,6 +425,8 @@ final class const GlassTabBarMetrics({
     height,
     bottomInset,
     sideInset,
+    sheetBottomInset,
+    sheetSideInset,
     titlesBeside,
     glyphSize,
     glyphCenter,

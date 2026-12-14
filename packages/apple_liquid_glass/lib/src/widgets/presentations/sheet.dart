@@ -654,6 +654,7 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
     return _content = (context) => NavigationBarWindow(
       size: bars,
       rowTop: NavigationBarWindow.sheetRowTop,
+      sheet: true,
       child: GlassEnvironmentOverride(
         windowControls: GlassWindowControls.none,
         barColumn: GlassBarColumn.none,

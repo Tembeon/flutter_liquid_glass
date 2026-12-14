@@ -368,10 +368,12 @@ typedef GlassTabBarAccessoryBuilder = Widget Function(
 /// centres the content of each tab, where iOS puts the glyph 3 points nearer
 /// the leading edge. Not measured: a wide bar searching without the focus; the
 /// focus ring and the hover response, which are approximations of the platform.
-/// Not ported: in a sheet that ends above the home indicator UIKit gives the
-/// bar smaller minimums, 18 at the sides and 13 below. In a sheet that reaches
-/// the screen's bottom, as every iPhone sheet does, it places the bar as
-/// outside one.
+/// In a sheet that ends above the window's bottom, such as a form card, the
+/// bar stands 13 above the sheet's bottom and 18 from its sides, as UIKit's
+/// sheet records give it; in a sheet that reaches the screen's bottom, as
+/// every iPhone sheet does, it stands as outside one. NEAR: whether a sheet
+/// reaches the bottom is read from its bottom view padding, where UIKit
+/// adds a home-affordance allowance it sets at run time.
 ///
 /// See also:
 ///
@@ -526,17 +528,33 @@ class const GlassTabBar({
   /// metrics, else the theme's ([GlassTabBarStyle.metrics]), else the
   /// window's: wide where the window is regular across, or compact up and
   /// down and at least [GlassTabBarMetrics.wideFrom] wide, compact
-  /// elsewhere.
+  /// elsewhere. In a sheet that ends above the window's bottom the record's
+  /// [GlassTabBarMetrics.sheetBottomInset] stands for its bottom inset and
+  /// its side inset clamps that between
+  /// [GlassTabBarMetrics.sheetSideInset] and the record's own.
   static GlassTabBarMetrics metricsOf(
     BuildContext context, {
     GlassTabBarStyle? style,
-  }) =>
-      style?.metrics ??
-      GlassTheme.styleOf<GlassTabBarStyle>(context)?.metrics ??
-      GlassTabBarMetrics.of(
-        GlassEnvironment.of(context),
-        MediaQuery.sizeOf(context).width,
-      );
+  }) {
+    final metrics =
+        style?.metrics ??
+        GlassTheme.styleOf<GlassTabBarStyle>(context)?.metrics ??
+        GlassTabBarMetrics.of(
+          GlassEnvironment.of(context),
+          MediaQuery.sizeOf(context).width,
+        );
+    if (!NavigationBarWindow.sheetOf(context) ||
+        MediaQuery.viewPaddingOf(context).bottom > 0) {
+      return metrics;
+    }
+    final bottom = metrics.sheetBottomInset;
+    return metrics.copyWith(
+      bottomInset: bottom,
+      sideInset: metrics.sheetSideInset < metrics.sideInset
+          ? clampDouble(bottom, metrics.sheetSideInset, metrics.sideInset)
+          : metrics.sheetSideInset,
+    );
+  }
 
   /// A style from plain colors, text styles and metrics; a null value
   /// leaves the field to the theme, then the default.

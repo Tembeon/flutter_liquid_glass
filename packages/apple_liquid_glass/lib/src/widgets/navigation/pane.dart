@@ -254,11 +254,12 @@ Widget _writePane(
   final barLeft = left ? math.max(barInset.left, cover.left) : cover.left;
   final barRight = right ? math.max(barInset.right, cover.right) : cover.right;
   final ltr = direction == TextDirection.ltr;
+  final window = context
+      .dependOnInheritedWidgetOfExactType<NavigationBarWindow>();
   final carriers = NavigationBarWindow(
     size: BarRoom.navigationSizeOf(context),
-    rowTop: context
-        .dependOnInheritedWidgetOfExactType<NavigationBarWindow>()
-        ?.rowTop,
+    rowTop: window?.rowTop,
+    sheet: window?.sheet ?? false,
     child: GlassEnvironmentOverride(
       windowControls: controls.isEmpty ? GlassWindowControls.none : controls,
       barColumn: switch (column.side) {
