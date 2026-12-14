@@ -750,6 +750,10 @@ false)` from `package:liquid_glass_renderer/composer.dart` before `runApp`.
   a test's body, before its `addTearDown` callbacks run. A test there lets go
   of the motions it started inside its body; from 3.50 the check runs after
   the tear-downs.
+- On Windows on Arm, an app's build links the `jni` package's plugin (the
+  Android edit menu's) against the JDK CMake finds. An x64 JDK there fails
+  the link (`LNK4272`, then `JNI_CreateJavaVM` unresolved); set `JAVA_HOME`
+  to an ARM64 JDK before `flutter build windows`.
 
 ## Example
 
@@ -758,8 +762,10 @@ presentation, with the renderer switchable live:
 
 ```sh
 cd packages/apple_liquid_glass/example
-flutter run --release
+flutter run --release -t lib/gallery_main.dart
 ```
+
+Its `lib/main.dart` is a short app of two tabs to copy from.
 
 ## License
 
