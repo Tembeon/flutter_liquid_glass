@@ -46,21 +46,34 @@ void main() {
   group('contract', () {
     testWidgets('every variant draws with a default for every required field '
         'in every state', (tester) async {
+      final states = WidgetStatesController();
+      addTearDown(states.dispose);
       final variants = <Widget Function(VoidCallback?)>[
-        (onPressed) =>
-            GlassButton(onPressed: onPressed, child: const Text('Go')),
+        (onPressed) => GlassButton(
+          onPressed: onPressed,
+          statesController: states,
+          child: const Text('Go'),
+        ),
         (onPressed) => GlassButton.prominent(
           onPressed: onPressed,
+          statesController: states,
           child: const Text('Go'),
         ),
-        (onPressed) =>
-            GlassButton.clear(onPressed: onPressed, child: const Text('Go')),
+        (onPressed) => GlassButton.clear(
+          onPressed: onPressed,
+          statesController: states,
+          child: const Text('Go'),
+        ),
         (onPressed) => GlassButton.prominentClear(
           onPressed: onPressed,
+          statesController: states,
           child: const Text('Go'),
         ),
-        (onPressed) =>
-            GlassButton.plain(onPressed: onPressed, child: const Text('Go')),
+        (onPressed) => GlassButton.plain(
+          onPressed: onPressed,
+          statesController: states,
+          child: const Text('Go'),
+        ),
       ];
       GlassButtonLabel label() =>
           tester.widget<GlassButtonLabel>(find.byType(GlassButtonLabel));
@@ -81,10 +94,12 @@ void main() {
           tester.getCenter(find.byType(GlassButton)),
         );
         await tester.pump();
+        expect(states.value, contains(WidgetState.pressed));
         expectDrawn();
         await gesture.up();
         await tester.pump();
         await tester.pumpWidget(_app(variant(null)));
+        expect(states.value, contains(WidgetState.disabled));
         expectDrawn();
       }
     });
