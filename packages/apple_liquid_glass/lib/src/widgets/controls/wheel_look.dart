@@ -2,7 +2,6 @@ import 'package:apple_liquid_glass/src/widgets/controls/wheel_frame.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:liquid_glass_renderer/painting.dart';
 
 /// The type of an iOS picker wheel's rows, the date picker's and
 /// `UIPickerView`'s alike.

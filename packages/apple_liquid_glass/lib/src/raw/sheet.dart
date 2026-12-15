@@ -16,7 +16,14 @@ import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart'
     show GlassSheetDetent, GlassStackHost;
-export 'package:apple_liquid_glass/motions.dart' show SheetMotion, SheetStance;
+export 'package:apple_liquid_glass/motions.dart'
+    show
+        EdgeAttachedSheetStance,
+        FloatingSheetStance,
+        FormSheetStance,
+        FullScreenSheetStance,
+        SheetMotion,
+        SheetStance;
 
 part 'package:apple_liquid_glass/src/raw/sheet_detents.dart';
 part 'package:apple_liquid_glass/src/raw/sheet_placement.dart';

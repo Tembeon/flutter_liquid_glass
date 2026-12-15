@@ -61,6 +61,9 @@ export 'src/widgets/controls/button.dart'
         GlassButtonRole,
         GlassControlSize,
         GlassTextRole,
+        LiquidOval,
+        LiquidRoundedRectangle,
+        LiquidRoundedSuperellipse,
         LiquidShape;
 export 'src/widgets/controls/button_style.dart'
     show GlassButtonDetails, GlassButtonStyle;
@@ -193,7 +196,12 @@ export 'src/widgets/controls/text_view.dart'
 export 'src/widgets/controls/wheel_frame.dart'
     show GlassWheelFade, GlassWheelFadeStop, GlassWheelFrame;
 export 'src/widgets/navigation/arrangement.dart'
-    show GlassArrangement, GlassArrangementLayout, GlassArrangementState;
+    show
+        GlassArrangement,
+        GlassArrangementLayout,
+        GlassArrangementState,
+        GlassOverlayArrangement,
+        GlassSplitArrangement;
 export 'src/widgets/navigation/bar.dart'
     show GlassBackChevron, debugIsGlassBarItem;
 export 'src/widgets/navigation/bar_entry.dart'
@@ -372,6 +380,10 @@ export 'src/widgets/presentations/popover.dart'
         showGlassPopover;
 export 'src/widgets/presentations/sheet.dart'
     show
+        EdgeAttachedSheetStance,
+        FloatingSheetStance,
+        FormSheetStance,
+        FullScreenSheetStance,
         GlassFrame,
         GlassSheetBackground,
         GlassSheetBackgroundBuilder,

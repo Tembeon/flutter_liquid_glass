@@ -12,7 +12,12 @@ import 'package:flutter/widgets.dart';
 export 'package:apple_liquid_glass/foundation.dart' show GlassOutline;
 export 'package:apple_liquid_glass/kinesis/motion.dart'
     show MotionClock, MotionTraits;
-export 'package:liquid_glass_renderer/painting.dart' show LiquidShape;
+export 'package:liquid_glass_renderer/painting.dart'
+    show
+        LiquidOval,
+        LiquidRoundedRectangle,
+        LiquidRoundedSuperellipse,
+        LiquidShape;
 
 /// The one rule by which every interactive part shows the keyboard focus
 /// and the pointer over it: a glass body through its renderer, a part that

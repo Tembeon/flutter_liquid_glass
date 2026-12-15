@@ -37,6 +37,9 @@ export 'src/surfaces/highlight.dart'
         GlassHighlightPaint,
         GlassHighlights,
         GlassOutline,
+        LiquidOval,
+        LiquidRoundedRectangle,
+        LiquidRoundedSuperellipse,
         LiquidShape,
         MotionClock,
         MotionTraits;
@@ -81,6 +84,8 @@ export 'src/surfaces/scroll_edge.dart'
     show
         GlassScrollEdgeMask,
         LiquidGlassFrostBand,
+        LiquidGlassHardFrostBand,
+        LiquidGlassSoftFrostBand,
         RenderMotionFollowMixin,
         RenderScrollEdge,
         RenderScrollEdgeMasked,

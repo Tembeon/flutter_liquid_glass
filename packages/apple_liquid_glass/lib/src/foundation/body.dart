@@ -7,6 +7,8 @@ import 'package:liquid_glass_renderer/painting.dart';
 export 'package:liquid_glass_renderer/painting.dart'
     show
         LiquidGlassBody,
+        LiquidGlassPathSilhouette,
+        LiquidGlassShapeSilhouette,
         LiquidGlassSilhouette,
         LiquidOval,
         LiquidRoundedRectangle,

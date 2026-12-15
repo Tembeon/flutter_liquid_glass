@@ -25,7 +25,13 @@ import 'package:flutter/widgets.dart';
 export 'package:apple_liquid_glass/foundation.dart'
     show GlassFrame, GlassSheetDetent;
 export 'package:apple_liquid_glass/kinesis/motion.dart' show Projection;
-export 'package:apple_liquid_glass/motions.dart' show SheetStance;
+export 'package:apple_liquid_glass/motions.dart'
+    show
+        EdgeAttachedSheetStance,
+        FloatingSheetStance,
+        FormSheetStance,
+        FullScreenSheetStance,
+        SheetStance;
 export 'package:apple_liquid_glass/raw.dart'
     show
         GlassSheetController,

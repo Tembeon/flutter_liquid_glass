@@ -53,6 +53,8 @@ export 'src/foundation/body.dart'
         GlassBody,
         GlassCornerRadii,
         LiquidGlassBody,
+        LiquidGlassPathSilhouette,
+        LiquidGlassShapeSilhouette,
         LiquidGlassSilhouette,
         LiquidOval,
         LiquidRoundedRectangle,

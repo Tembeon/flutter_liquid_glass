@@ -5,7 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/api_listing.dart';
 
 void main() {
-  test('each library exports the types its own signatures name', () {
+  test('each library exports the types its own signatures name, and the '
+      'subtypes of a sealed one', () {
     final declarations = readApiListing(
       File('test/api/public_api.txt').readAsStringSync(),
     );
@@ -36,6 +37,32 @@ void main() {
       }
     }
 
+    final sealed = <String>{};
+    final subtypes = <String, Set<String>>{};
+    for (final declaration in [
+      ...readApiListing(
+        File(
+          '../liquid_glass_renderer/test/api/public_api.txt',
+        ).readAsStringSync(),
+      ),
+      ...declarations,
+    ]) {
+      final name = declaration.name;
+      if (declaration.byReference || name == null) continue;
+      if (declaration.header.startsWith('sealed ')) sealed.add(name);
+      final supertypes = [
+        ?declaration.superclass,
+        ...?_implements
+            .firstMatch(declaration.header)
+            ?.group(1)
+            ?.split(',')
+            .map((type) => type.trim().split('<').first),
+      ];
+      for (final supertype in supertypes) {
+        (subtypes[supertype] ??= {}).add(name);
+      }
+    }
+
     final word = RegExp(r'\b[A-Z]\w*');
     final missing = <String>[];
     for (final MapEntry(key: library, value: names) in exported.entries) {
@@ -51,6 +78,20 @@ void main() {
               (namedBy[type] ??= {}).add(name);
             }
           }
+        }
+      }
+      final pending = [...names, ...namedBy.keys];
+      while (pending.isNotEmpty) {
+        final type = pending.removeLast();
+        if (!sealed.contains(type)) continue;
+        for (final subtype in subtypes[type] ?? const <String>{}) {
+          if (names.contains(subtype) ||
+              namedBy.containsKey(subtype) ||
+              (full[subtype]?.library.endsWith('/testing.dart') ?? false)) {
+            continue;
+          }
+          namedBy[subtype] = {'$type, which is sealed'};
+          pending.add(subtype);
         }
       }
       for (final type in namedBy.keys.toList()..sort()) {
@@ -83,6 +124,8 @@ Set<String> _reexportedBy(String library) {
         for (final name in match.group(1)!.split(',')) name.trim(),
   };
 }
+
+final _implements = RegExp(r'\bimplements ([^{]+)');
 
 final _reexport = RegExp(
   r"^export 'package:(?!apple_liquid_glass/src/)[^']+'\s+show\s+([^;]+);",

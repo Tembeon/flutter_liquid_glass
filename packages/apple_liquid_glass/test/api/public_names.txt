@@ -534,12 +534,16 @@ LiquidGlassFrameReport
 LiquidGlassFrameReportCallback
 LiquidGlassFrameReports
 LiquidGlassFrostBand
+LiquidGlassHardFrostBand
+LiquidGlassPathSilhouette
 LiquidGlassPendingSupport
 LiquidGlassReadReport
 LiquidGlassReadSource
 LiquidGlassRenderer
 LiquidGlassReportOverlay
+LiquidGlassShapeSilhouette
 LiquidGlassSilhouette
+LiquidGlassSoftFrostBand
 LiquidGlassSupport
 LiquidGlassUnavailableSupport
 LiquidLensContent

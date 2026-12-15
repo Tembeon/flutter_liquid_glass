@@ -11,7 +11,12 @@ import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart' show GlassTextRole;
 export 'package:apple_liquid_glass/raw.dart' show GlassButtonRole;
-export 'package:liquid_glass_renderer/painting.dart' show LiquidShape;
+export 'package:liquid_glass_renderer/painting.dart'
+    show
+        LiquidOval,
+        LiquidRoundedRectangle,
+        LiquidRoundedSuperellipse,
+        LiquidShape;
 
 /// A button's constructor: whether it is prominent and how it draws.
 enum _Variant(

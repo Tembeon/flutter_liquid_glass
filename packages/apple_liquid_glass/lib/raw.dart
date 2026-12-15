@@ -98,7 +98,12 @@ export 'src/raw/section_index.dart'
         GlassSectionIndexTitleBuilder,
         GlassSectionIndexTitleDetails,
         RawGlassSectionIndex;
-export 'src/raw/selector.dart' show RawGlassSelector, SelectorLayout;
+export 'src/raw/selector.dart'
+    show
+        RawGlassSelector,
+        SegmentedSelectorLayout,
+        SelectorLayout,
+        TabBarSelectorLayout;
 export 'src/raw/selector_values.dart'
     show
         GlassLensContent,
@@ -110,6 +115,10 @@ export 'src/raw/selector_values.dart'
         MotionSelection;
 export 'src/raw/sheet.dart'
     show
+        EdgeAttachedSheetStance,
+        FloatingSheetStance,
+        FormSheetStance,
+        FullScreenSheetStance,
         GlassSheet,
         GlassSheetCapsule,
         GlassSheetController,
@@ -137,6 +146,9 @@ export 'src/raw/source.dart'
         GlassSourceContent,
         GlassSourceDescription,
         GlassSourceScope,
+        LiquidOval,
+        LiquidRoundedRectangle,
+        LiquidRoundedSuperellipse,
         LiquidShape;
 export 'src/raw/stepper.dart'
     show

@@ -5,7 +5,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/motions.dart'
-    show GlassArrangementLayout, GlassArrangementState;
+    show
+        GlassArrangementLayout,
+        GlassArrangementState,
+        GlassOverlayArrangement,
+        GlassSplitArrangement;
 
 /// Two children laid out by an arrangement: side by side, stacked, one
 /// alone, or one over the other.

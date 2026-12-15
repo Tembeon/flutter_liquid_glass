@@ -11630,11 +11630,15 @@ re-exported from package:liquid_glass_renderer:
   LiquidGlassFrameReportCallback
   LiquidGlassFrameReports
   LiquidGlassFrostBand
+  LiquidGlassHardFrostBand
+  LiquidGlassPathSilhouette
   LiquidGlassPendingSupport
   LiquidGlassReadReport
   LiquidGlassReadSource
   LiquidGlassReportOverlay
+  LiquidGlassShapeSilhouette
   LiquidGlassSilhouette
+  LiquidGlassSoftFrostBand
   LiquidGlassSupport
   LiquidGlassUnavailableSupport
   LiquidOval
@@ -11717,6 +11721,8 @@ variable glassTargetReach (see package:apple_liquid_glass/apple_liquid_glass.dar
 re-exported from package:liquid_glass_renderer:
   LiquidGlassBody
   LiquidGlassField
+  LiquidGlassPathSilhouette
+  LiquidGlassShapeSilhouette
   LiquidGlassSilhouette
   LiquidOval
   LiquidRoundedRectangle
@@ -12415,9 +12421,16 @@ function resolveGlassArrangement (see package:apple_liquid_glass/apple_liquid_gl
 function searchTabLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function tabBarGroupGeometry (see package:apple_liquid_glass/apple_liquid_glass.dart)
 re-exported from package:liquid_glass_renderer:
+  LiquidOval
+  LiquidRoundedRectangle
+  LiquidRoundedSuperellipse
   LiquidShape
 
 # package:apple_liquid_glass/raw.dart
+class EdgeAttachedSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class FloatingSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class FormSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class FullScreenSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassAnchor (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassButtonBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassButtonDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12534,11 +12547,16 @@ class RawGlassTextField (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassWheel (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin RawTooltipClaim (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawTooltipScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class SegmentedSelectorLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SelectorLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SheetMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SwipeGroup (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class TabBarSelectorLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 re-exported from package:liquid_glass_renderer:
+  LiquidOval
+  LiquidRoundedRectangle
+  LiquidRoundedSuperellipse
   LiquidShape
 
 # package:apple_liquid_glass/surfaces.dart
@@ -12599,11 +12617,20 @@ class ScrollEdgeMasked (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function withGlassContainerAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 re-exported from package:liquid_glass_renderer:
   LiquidGlassFrostBand
+  LiquidGlassHardFrostBand
+  LiquidGlassSoftFrostBand
+  LiquidOval
+  LiquidRoundedRectangle
+  LiquidRoundedSuperellipse
   LiquidShape
 
 # package:apple_liquid_glass/widgets.dart
 class AdjustRange (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class EdgeAttachedSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class FloatingSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class FormSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FullScreenMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class FullScreenSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Glass (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassActivityIndicator (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassActivityIndicatorBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12721,6 +12748,7 @@ class GlassMenuWidget (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMonthYearPicker (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassNavigationBar (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassNavigationBarStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassOverlayArrangement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPage (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPageControl (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassPageControlBackground (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12798,6 +12826,7 @@ class GlassSliderThumb (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSliderTrack (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSliverListSection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSliverRefreshControl (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSplitArrangement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSplitView (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassSplitViewColumn (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSplitViewController (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12919,4 +12948,7 @@ function showGlassPopover (see package:apple_liquid_glass/apple_liquid_glass.dar
 function showGlassSheet (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function showGlassToast (see package:apple_liquid_glass/apple_liquid_glass.dart)
 re-exported from package:liquid_glass_renderer:
+  LiquidOval
+  LiquidRoundedRectangle
+  LiquidRoundedSuperellipse
   LiquidShape
