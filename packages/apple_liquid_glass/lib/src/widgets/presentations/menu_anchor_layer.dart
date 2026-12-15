@@ -392,8 +392,8 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
 }
 
 /// Tells the host's motion where the source stands, and the host whether the
-/// room the menu was laid out in still stands, in every frame's resolve
-/// phase while the menu shows.
+/// room the menu was laid out in still stands, in each frame's resolve phase
+/// in which either changed while the menu shows.
 class const _SourceFollower({
   required final _MenuHost<StatefulWidget> host,
   super.child,
@@ -413,7 +413,7 @@ class _RenderSourceFollower(var _MenuHost<StatefulWidget> host)
     extends RenderProxyBox
     with MotionResolveHost {
   @override
-  bool get resolvesEveryFrame => true;
+  bool get resolvesEveryFrame => host._wantsResolve();
 
   @override
   void resolve() => host._resolve();

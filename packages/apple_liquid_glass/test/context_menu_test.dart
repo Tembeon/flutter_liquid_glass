@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'menu/menu_stage.dart';
 import 'presentations/support.dart';
+import 'support/resolve_rounds.dart';
 
 const _held = Key('held');
 
@@ -24,37 +25,44 @@ Widget _app({
   VoidCallback? onClose,
   WidgetStatesController? statesController,
   FocusNode? focusNode,
+  ValueNotifier<int>? tick,
 }) => GlassTestApp(
   home: ColoredBox(
     color: const Color(0xFFF2F2F7),
-    child: Align(
-      alignment: alignment,
-      child: GlassContextMenu(
-        previewBuilder: previewBuilder,
-        order: order,
-        onOpen: onOpen,
-        onClose: onClose,
-        statesController: statesController,
-        focusNode: focusNode,
-        menuChildren: [
-          for (final title in ['Copy', 'Share', 'Delete'])
-            GlassMenuItem(title: title, onPressed: () => log.add(title)),
-        ],
-        child:
-            held ??
-            GestureDetector(
-              onTap: onTap,
-              child: const SizedBox(
-                key: _held,
-                width: 120,
-                height: 80,
-                child: ColoredBox(color: Color(0xFF3478F6)),
+    child: _ticking(
+      tick,
+      Align(
+        alignment: alignment,
+        child: GlassContextMenu(
+          previewBuilder: previewBuilder,
+          order: order,
+          onOpen: onOpen,
+          onClose: onClose,
+          statesController: statesController,
+          focusNode: focusNode,
+          menuChildren: [
+            for (final title in ['Copy', 'Share', 'Delete'])
+              GlassMenuItem(title: title, onPressed: () => log.add(title)),
+          ],
+          child:
+              held ??
+              GestureDetector(
+                onTap: onTap,
+                child: const SizedBox(
+                  key: _held,
+                  width: 120,
+                  height: 80,
+                  child: ColoredBox(color: Color(0xFF3478F6)),
+                ),
               ),
-            ),
+        ),
       ),
     ),
   ),
 );
+
+Widget _ticking(ValueNotifier<int>? tick, Widget child) =>
+    tick == null ? child : withRepaintTick(tick, child);
 
 void main() {
   testWidgets('a list row under the menu carries its actions and the long '
@@ -602,6 +610,42 @@ void main() {
     expect(
       menuPanels(tester).firstOrNull!.rect!.top,
       closeTo(click.dy + 16, 0.5),
+    );
+  });
+
+  testWidgets('an open context menu at rest runs no resolve round in frames '
+      'drawn for something else', (tester) async {
+    final tick = ValueNotifier(0);
+    addTearDown(tick.dispose);
+    await tester.pumpWidget(_app(log: [], tick: tick));
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(_held)),
+    );
+    await tester.pumpMotionFrames(60);
+    await gesture.up();
+    await tester.settleMotion();
+    expect(menuLayerMotion(tester)!.isOpen, isTrue);
+
+    expect(
+      await viewFlushesPerFrame(
+        tester,
+        frames: 4,
+        frame: () => frameDrivenElsewhere(tester),
+      ),
+      [1, 1, 1, 1],
+      reason: 'frames driven elsewhere',
+    );
+    expect(
+      await viewFlushesPerFrame(
+        tester,
+        frames: 4,
+        frame: () {
+          tick.value++;
+          return tester.pump(const Duration(milliseconds: 16));
+        },
+      ),
+      [1, 1, 1, 1],
+      reason: 'another repaint boundary repaints',
     );
   });
 }

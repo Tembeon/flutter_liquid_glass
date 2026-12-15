@@ -392,10 +392,9 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   /// resize springs. The keyboard is neither: the menu takes the focus from
   /// a field it was opened from, whose keyboard then leaves.
   void _onEnvironmentChanged(_MenuChange change) {
-    final motion = _motion;
-    if (motion == null || !motion.isPresented || _roomLeft) return;
+    if (!_hearsChanges) return;
     if (_change != _MenuChange.room) _change = change;
-    final clock = motion.clock;
+    final clock = _motion!.clock;
     _cancelChange ??= clock.schedule(clock.now, (_) {
       final change = _change;
       _change = null;
@@ -409,6 +408,13 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
         case null:
       }
     });
+  }
+
+  // Whether a change under the menu is answered: it shows, and has not
+  // left its room.
+  bool get _hearsChanges {
+    final motion = _motion;
+    return motion != null && motion.isPresented && !_roomLeft;
   }
 
   void _leaveRoom() {
@@ -586,14 +592,8 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     final motion = _motion;
     final overlayBox = _overlayBox;
     if (motion == null || overlayBox == null || !mounted) return;
-    if (motion.isPresented && !_followsShownSource && !_roomLeft) return;
-    final source = _sourceNow(overlayBox);
-    final current = motion.source;
-    if (source.body == current.body &&
-        source.shape == current.shape &&
-        source.radius == current.radius) {
-      return;
-    }
+    final source = _movedSource(motion, overlayBox);
+    if (source == null) return;
     if (motion.isPresented) {
       motion.moveSource(_now, source);
       _sourceMoved(source);
@@ -609,15 +609,43 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     _room = _roomOf(overlayBox);
   }
 
+  // The source where it stands now, when the motion takes it there and has
+  // it elsewhere; null when the motion keeps the source it has.
+  MenuSource? _movedSource(MenuMotion motion, RenderBox overlayBox) {
+    if (motion.isPresented && !_followsShownSource && !_roomLeft) return null;
+    final source = _sourceNow(overlayBox);
+    final current = motion.source;
+    return source.body == current.body &&
+            source.shape == current.shape &&
+            source.radius == current.radius
+        ? null
+        : source;
+  }
+
   /// The shown menu took [source] where it stands now.
   void _sourceMoved(MenuSource source) {}
 
-  // In every frame's resolve phase while the menu shows, after layout: the
+  bool _roomChanged(RenderBox overlayBox) {
+    final room = _room;
+    return room != null && _roomOf(overlayBox) != room;
+  }
+
+  // Asked at the start of each round of a frame's resolve phase while the
+  // menu shows: whether [_resolve] has a change to answer there, as a
+  // source can move without laying the menu out.
+  bool _wantsResolve() {
+    final motion = _motion;
+    final overlayBox = _overlayBox;
+    if (motion == null || overlayBox == null || !mounted) return false;
+    return _hearsChanges && _roomChanged(overlayBox) ||
+        _movedSource(motion, overlayBox) != null;
+  }
+
+  // In the frame's resolve phase while the menu shows, after layout: the
   // room it was laid out in, then the source.
   void _resolve() {
-    final room = _room;
     final overlayBox = _overlayBox;
-    if (room != null && overlayBox != null && _roomOf(overlayBox) != room) {
+    if (overlayBox != null && _roomChanged(overlayBox)) {
       _onEnvironmentChanged(_MenuChange.room);
     }
     _followSource();

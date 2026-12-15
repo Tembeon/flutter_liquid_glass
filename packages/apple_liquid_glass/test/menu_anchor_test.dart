@@ -12,6 +12,7 @@ import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 import 'menu/menu_stage.dart';
 import 'paint_probe.dart';
+import 'support/resolve_rounds.dart';
 
 const _titles = ['Copy', 'Share', 'Rename', 'Move', 'Delete'];
 
@@ -1271,5 +1272,70 @@ void main() {
     }
     expect(menuPanels(tester).firstOrNull, isNull);
     expect(last, greaterThan(0.95));
+  });
+
+  testWidgets('a shown menu takes its source where a scroll under it moves '
+      'it, in the frame of the scroll', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      _app(
+        ListView(
+          controller: scroll,
+          children: [
+            const SizedBox(height: 200),
+            Center(child: _button(<String>[])),
+            const SizedBox(height: 2000),
+          ],
+        ),
+        alignment: Alignment.topCenter,
+      ),
+    );
+    await tester.tap(find.byKey(const Key('button')));
+    await tester.settleMotion();
+    final before = menuLayerMotion(tester)!.source.body;
+    expect(before, tester.getRect(find.byKey(const Key('button'))));
+
+    for (var i = 1; i <= 3; i++) {
+      scroll.jumpTo(i * 30.0);
+      await tester.pump();
+      expect(
+        menuLayerMotion(tester)!.source.body,
+        before.shift(Offset(0, -i * 30.0)),
+        reason: 'scroll $i',
+      );
+    }
+  });
+
+  testWidgets('a shown menu at rest runs no resolve round in frames drawn for '
+      'something else', (tester) async {
+    final tick = ValueNotifier(0);
+    addTearDown(tick.dispose);
+    await tester.pumpWidget(_app(withRepaintTick(tick, _button(<String>[]))));
+    await tester.tap(find.byKey(const Key('button')));
+    await tester.settleMotion();
+    expect(menuLayerMotion(tester)!.isOpen, isTrue);
+
+    expect(
+      await viewFlushesPerFrame(
+        tester,
+        frames: 4,
+        frame: () => frameDrivenElsewhere(tester),
+      ),
+      [1, 1, 1, 1],
+      reason: 'frames driven elsewhere',
+    );
+    expect(
+      await viewFlushesPerFrame(
+        tester,
+        frames: 4,
+        frame: () {
+          tick.value++;
+          return tester.pump(const Duration(milliseconds: 16));
+        },
+      ),
+      [1, 1, 1, 1],
+      reason: 'another repaint boundary repaints',
+    );
   });
 }
