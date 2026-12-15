@@ -401,13 +401,14 @@ final class WritableSiteFacts extends SiteFacts {
     _settleClip();
   }
 
-  /// Takes what its site asks this frame; true when it differs from the last
-  /// ask.
+  /// Takes what its site asks this frame; true when it asks the plan for
+  /// something else than the last ask ([SiteAsk.plansAs]).
   bool takeAsk(SiteAsk ask) {
     if (ask == _ask) return false;
+    final plansAsBefore = ask.plansAs(_ask);
     _ask = ask;
     _settleClip();
-    return true;
+    return !plansAsBefore;
   }
 
   /// Notes the [state], [clip] and hiding the dirty log now knows, after

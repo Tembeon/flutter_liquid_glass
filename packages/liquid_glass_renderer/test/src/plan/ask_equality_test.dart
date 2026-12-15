@@ -6,7 +6,8 @@ import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 
 // A plan is kept while its sites ask as they did, so an ask that differs in
-// anything the plan reads must not equal the last.
+// anything the plan reads must not plan as the last; one that differs only in
+// what it paints still marks the reads over it.
 SiteAsk _ask({
   Rect drawn = const Rect.fromLTWH(10, 20, 100, 40),
   Rect reads = const Rect.fromLTWH(0, 10, 120, 60),
@@ -65,6 +66,7 @@ void main() {
     };
     for (final MapEntry(key: field, value: other) in others.entries) {
       expect(other, isNot(_ask()), reason: field);
+      expect(other.plansAs(_ask()), field == 'paints', reason: field);
     }
   });
 }

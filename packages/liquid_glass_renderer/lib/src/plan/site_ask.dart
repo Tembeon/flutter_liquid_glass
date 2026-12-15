@@ -103,7 +103,9 @@ final class FilterLook {
 /// What a site asks of a frame, in the screen's logical pixels.
 ///
 /// A site makes one each frame and the form keeps the last while they are
-/// equal, so the plan's inputs from a site changed exactly when its ask did.
+/// equal. The plan's inputs from a site changed exactly when the ask stops
+/// planning as the last ([plansAs]); what it [paints] only tells the reads
+/// over it what they hold changed.
 @immutable
 final class SiteAsk {
   /// Creates the ask of a site that draws this frame.
@@ -175,9 +177,9 @@ final class SiteAsk {
   /// Whether it draws nothing this frame.
   final bool hidden;
 
-  @override
-  bool operator ==(Object other) =>
-      other is SiteAsk &&
+  /// Whether [other] asks the plan for what this ask does: equal in all but
+  /// what they [paints].
+  bool plansAs(SiteAsk other) =>
       other.drawn == drawn &&
       other.reads == reads &&
       other.look == look &&
@@ -185,10 +187,13 @@ final class SiteAsk {
       other.noJoin == noJoin &&
       other.groupsBackdrop == groupsBackdrop &&
       other.backdropOnly == backdropOnly &&
-      other.paints == paints &&
       other.clip == clip &&
       other.glows == glows &&
       other.hidden == hidden;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SiteAsk && other.paints == paints && plansAs(other);
 
   @override
   int get hashCode => Object.hash(
