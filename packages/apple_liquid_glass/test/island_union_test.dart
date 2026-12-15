@@ -4,6 +4,7 @@
 // element; timing: what a match holds is its appearance).
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/surfaces/island.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -555,12 +556,12 @@ void main() {
     );
     await tester.pump();
     final before = _unions(tester).last;
-    final snapshots = GlassIsland.debugSnapshots;
+    final snapshots = debugGlassIslandSnapshots;
     _bar(tester).show(const [
       ('a', ['x']),
     ]);
     await tester.pump();
-    expect(GlassIsland.debugSnapshots, snapshots + 2);
+    expect(debugGlassIslandSnapshots, snapshots + 2);
     var widest = 1.0;
     for (var i = 0; i < 12; i++) {
       await tester.pump(glassPumpStep);
@@ -637,7 +638,7 @@ void main() {
     );
     await tester.pump();
     final y = _content(tester, 'y');
-    final snapshots = GlassIsland.debugSnapshots;
+    final snapshots = debugGlassIslandSnapshots;
     withGlassContainerAnimation(
       () => _bar(tester).show(const [
         ('a', ['x']),
@@ -654,7 +655,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('y')), findsNothing);
     expect(_unions(tester), hasLength(1));
-    expect(GlassIsland.debugSnapshots, snapshots);
+    expect(debugGlassIslandSnapshots, snapshots);
   });
 
   testWidgets("a container's only union leaving whole from a MotionLayout "

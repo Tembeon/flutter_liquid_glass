@@ -13,6 +13,7 @@ import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/surfaces/island.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
@@ -699,10 +700,10 @@ void main() {
     testWidgets("$name draws the bars' glass as recorded, live", (
       tester,
     ) async {
-      final images = GlassIsland.debugSnapshots;
+      final images = debugGlassIslandSnapshots;
       final now = _rounded(await _run(tester, scene))! as List<Object?>;
       expect(
-        GlassIsland.debugSnapshots,
+        debugGlassIslandSnapshots,
         images,
         reason: '$name: an island left on an image of its glass',
       );

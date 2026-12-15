@@ -2155,7 +2155,6 @@ class GlassIsland extends StatefulWidget
   })
   final Widget child
   final GlassIslandController? controller
-  @visibleForTesting static int debugSnapshots
   final Glass glass
   final Object? id
   final bool interactive
@@ -7947,8 +7946,6 @@ final class MenuMotion extends Motion with Presented
   List<MenuEvent> drainEvents()
   bool get drawsSource
   bool get fadesInPlace
-  @visibleForTesting ({double value, double velocity}) get flexPulse
-  @visibleForTesting Rect get flexedMenuRect
   bool get fused
   double get fusionRadius
   double get glassOpacity
@@ -7972,7 +7969,6 @@ final class MenuMotion extends Motion with Presented
   void moveSource(double t, MenuSource source)
   void openAfterTap(double t)
   void openCard(double t, int index)
-  @visibleForTesting bool get opensDown
   static ({bool down, Rect rect}) place({
     required Rect button,
     required Size size,

@@ -2671,6 +2671,11 @@ class _RenderLeavingContent(var ValueListenable<_LeavingContent?> _content)
   }
 }
 
+/// How many images of leaving content islands have taken: a test's check
+/// that an island its presence owner keeps built leaves with its content
+/// live.
+int debugGlassIslandSnapshots = 0;
+
 /// A glass body with an identity: in a [GlassContainer] it fuses with its
 /// neighbours, and when it comes, goes or takes the identity from another
 /// island its glass morphs instead of cutting.
@@ -2760,12 +2765,6 @@ class const GlassIsland({
 }) extends StatefulWidget {
   /// Draws [child] on a glass island.
   this;
-
-  /// How many images of leaving content islands have taken: a test's check
-  /// that an island its presence owner keeps built leaves with its content
-  /// live.
-  @visibleForTesting
-  static int debugSnapshots = 0;
 
   @override
   State<GlassIsland> createState() => _GlassIslandState();
@@ -3189,7 +3188,7 @@ class _GlassIslandState() extends State<GlassIsland> {
 
   ui.Image? _snapshot() {
     assert(() {
-      GlassIsland.debugSnapshots++;
+      debugGlassIslandSnapshots++;
       return true;
     }(), 'counts snapshots in debug only');
     return _content.box?.snapshot(_pixelRatio);

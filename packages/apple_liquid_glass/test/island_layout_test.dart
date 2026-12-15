@@ -3,6 +3,7 @@
 // draws its own leave, its content live.
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/surfaces/island.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -297,7 +298,7 @@ void main() {
     await tester.pump();
     final neighbour = _boxOf(tester, 'ab');
     final box = _boxOf(tester, 'cdef');
-    final snapshots = GlassIsland.debugSnapshots;
+    final snapshots = debugGlassIslandSnapshots;
     withSpring(Spring.smooth, () => _row(tester).change(['ab']));
     await tester.pump();
     await tester.pumpMotionFrames(6);
@@ -315,7 +316,7 @@ void main() {
     expect(find.text('cdef 1'), findsOneWidget);
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('cdef')), findsNothing);
-    expect(GlassIsland.debugSnapshots, snapshots);
+    expect(debugGlassIslandSnapshots, snapshots);
     expect(neighbour, _boxOf(tester, 'ab'));
   });
 
@@ -325,13 +326,13 @@ void main() {
     addTearDown(count.dispose);
     await tester.pumpWidget(IslandRow(ids: const ['ab', 'cdef'], count: count));
     await tester.pump();
-    final snapshots = GlassIsland.debugSnapshots;
+    final snapshots = debugGlassIslandSnapshots;
     withSpring(Spring.smooth, () => _row(tester).change(['ab']));
     await tester.pump();
     await tester.pumpMotionFrames(2);
     expect(find.byKey(const ValueKey('cdef')), findsNothing);
     expect(_bodies(tester), hasLength(1));
-    expect(GlassIsland.debugSnapshots, snapshots + 1);
+    expect(debugGlassIslandSnapshots, snapshots + 1);
   });
 
   testWidgets('inside withGlassContainerAnimation an island leaving its '

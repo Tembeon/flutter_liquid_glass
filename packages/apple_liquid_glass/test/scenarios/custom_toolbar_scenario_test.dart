@@ -4,6 +4,7 @@
 // ranked list in the bars-on-public-islands plan.
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/surfaces/island.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -168,14 +169,14 @@ void main() {
   ) async {
     await tester.pumpWidget(const CustomToolbar(capsules: start));
     await tester.pump();
-    final snapshots = GlassIsland.debugSnapshots;
+    final snapshots = debugGlassIslandSnapshots;
     _toolbar(tester).show([
       ('leading', ['back']),
       ('trailing', ['share']),
     ]);
     await tester.pump();
     expect(showsContent('plus'), isFalse);
-    expect(GlassIsland.debugSnapshots, snapshots + 1);
+    expect(debugGlassIslandSnapshots, snapshots + 1);
     expect(tester.probeGlassContainer().shownByContainer, hasLength(2));
     expect(_trailing(tester).$1.width, moreOrLessEquals(2 * _itemWidth));
     var swell = 1.0;
@@ -313,7 +314,7 @@ void main() {
     await tester.pump();
     final before = _capsules(tester).last;
     final plus = contentOf(tester, 'plus');
-    final snapshots = GlassIsland.debugSnapshots;
+    final snapshots = debugGlassIslandSnapshots;
     withSpring(Spring.smooth, () {
       _toolbar(tester).show([
         ('leading', ['back']),
@@ -335,7 +336,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(showsContent('plus'), isFalse);
     expect(_capsules(tester).last.width, moreOrLessEquals(_itemWidth));
-    expect(GlassIsland.debugSnapshots, snapshots);
+    expect(debugGlassIslandSnapshots, snapshots);
   });
 
   testWidgets('a push swaps the trailing items: the back capsule stays, the '
@@ -346,7 +347,7 @@ void main() {
     await tester.pump();
     final back = contentOf(tester, 'back');
     final before = _capsules(tester).last;
-    final snapshots = GlassIsland.debugSnapshots;
+    final snapshots = debugGlassIslandSnapshots;
     _toolbar(tester).show([
       ('leading', ['back']),
       ('trailing', ['edit']),
@@ -354,7 +355,7 @@ void main() {
     await tester.pump();
     expect(contentOf(tester, 'back'), back);
     expect(showsContent('share'), isFalse);
-    expect(GlassIsland.debugSnapshots, snapshots + 2);
+    expect(debugGlassIslandSnapshots, snapshots + 2);
     expect(contentOf(tester, 'edit').width, lessThan(_itemWidth / 2));
     final bodies = tester.probeGlassContainer().shownByContainer;
     expect(bodies, hasLength(2), reason: 'no leaving glass of its own');

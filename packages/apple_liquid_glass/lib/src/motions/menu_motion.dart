@@ -663,11 +663,6 @@ final class MenuMotion._({
   /// The cards of the menu, the root list first.
   List<MenuCard> get cards => _frame.cards;
 
-  /// Whether the menu opens below the button; otherwise it opens above it
-  /// and its content is reversed.
-  @visibleForTesting
-  bool get opensDown => _down;
-
   /// The scale of the button's press growth.
   double get pressScale => _press.scaleAt(now);
 
@@ -891,17 +886,6 @@ final class MenuMotion._({
   /// The top submenu card without the flex (`from`) and with it (`to`), or
   /// null while no card is on top or nothing flexes it.
   MenuStretch? get _cardStretch => _frame.cardStretch;
-
-  /// What the flex's pulse channel ([MenuTuning.flexPulseSpring])
-  /// last published: its value and its velocity per second of its own
-  /// clock.
-  @visibleForTesting
-  ({double value, double velocity}) get flexPulse => _flex.pulse;
-
-  /// [menuRect] flexed by the finger on the menu, without the morph from the
-  /// button: the frame the native menu's list takes.
-  @visibleForTesting
-  Rect get flexedMenuRect => flexedRect(menuRect, _frame.flex);
 
   /// The root list's glass shape, scaled about its top center by
   /// [MenuTuning.parentScale] per open card, independently of the vessel
@@ -1490,6 +1474,19 @@ extension MenuMotionInternal on MenuMotion {
     attachment: attachment,
     clock: clock,
   );
+
+  /// Whether the menu opens below the button; otherwise it opens above it
+  /// and its content is reversed.
+  bool get opensDown => _down;
+
+  /// What the flex's pulse channel ([MenuTuning.flexPulseSpring])
+  /// last published: its value and its velocity per second of its own
+  /// clock.
+  ({double value, double velocity}) get flexPulse => _flex.pulse;
+
+  /// [MenuMotion.menuRect] flexed by the finger on the menu, without the
+  /// morph from the button: the frame the native menu's list takes.
+  Rect get flexedMenuRect => flexedRect(menuRect, _frame.flex);
 
   /// How far, in points, a finger that touched off the open menu travels
   /// before the menu closes under it ([MenuTuning.outsideMoveClose]): the
