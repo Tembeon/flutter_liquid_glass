@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:apple_liquid_glass/src/motions/glass_press.dart';
+import 'package:apple_liquid_glass/src/motions/glass_press_motion.dart';
 import 'package:apple_liquid_glass/src/motions/island_motion.dart'
     show GlassContainerTuning;
 import 'package:apple_liquid_glass/src/motions/liquid_morph_tuning.dart';
@@ -416,7 +416,7 @@ SearchTabGeometry searchTabLayout({
 /// resting at 0.1 pt keeps a cancel two frames longer.
 ///
 /// The field's touch lift is the glass search field's own press
-/// ([GlassPress.search]).
+/// ([GlassPressMotion.search]).
 ///
 /// Times are seconds on the motion's timeline.
 ///

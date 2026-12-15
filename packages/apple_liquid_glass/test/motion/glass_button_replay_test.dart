@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:apple_liquid_glass/src/motions/glass_press.dart';
+import 'package:apple_liquid_glass/src/motions/glass_press_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/controls.dart';
@@ -77,7 +77,7 @@ double _tapReleaseLag(
 /// press and release starts solved from the first moving frames because
 /// the simulator delivers touches 16 to 45 ms late; `releaseLag` is the
 /// model's release stamp, which the model takes up
-/// [GlassPress.touchDelay] later, minus the recorded one.
+/// [GlassPressMotion.touchDelay] later, minus the recorded one.
 ({double press, double release, double peak, double releaseLag}) _simulatorHold(
   String file,
   Size size,
@@ -92,7 +92,7 @@ double _tapReleaseLag(
   final first = rows[moving];
   final pressDt = timeToReach(
     (dt) {
-      final m = GlassPress(size: size);
+      final m = GlassPressMotion(size: size);
       m.pointerDown(0, center);
       m.advance(dt);
       return m.scale;
@@ -107,7 +107,7 @@ double _tapReleaseLag(
   final drop = rows[dropping];
   final releaseDt = timeToReach(
     (dt) {
-      final m = GlassPress(size: size);
+      final m = GlassPressMotion(size: size);
       m.pointerDown(-5, center);
       m.pointerUp(0, center);
       m.advance(dt);
@@ -117,7 +117,7 @@ double _tapReleaseLag(
     span: 0.1,
   );
   final releaseAt = drop.t - releaseDt;
-  final m = GlassPress(size: size);
+  final m = GlassPressMotion(size: size);
   m.advance(first.t - pressDt - 0.1);
   m.pointerDown(first.t - pressDt, center);
   final press = <double>[];
@@ -150,7 +150,7 @@ double _tapReleaseLag(
     capture.controlX - 60,
     400 - 22,
   );
-  final m = GlassPress(size: size);
+  final m = GlassPressMotion(size: size);
   m.advance(trace.touches.first.t - 1);
   final touches = trace.cursor();
   final up = trace.touches.lastWhere((t) => t.phase == TraceTouch.ended).t;
@@ -271,7 +271,7 @@ void main() {
       expect(e.release, lessThan(_scaleTolerance), reason: '$file release');
       expect(e.peak.abs(), lessThan(1e-4), reason: '$file lifted scale');
       expect(
-        (e.releaseLag + GlassPress.touchDelay).abs(),
+        (e.releaseLag + GlassPressMotion.touchDelay).abs(),
         lessThan(0.02),
         reason: '$file release',
       );
@@ -279,7 +279,7 @@ void main() {
   });
 
   test('a glass button leans after a finger that drags off', () {
-    // The flex takes up each touch GlassPress.touchDelay
+    // The flex takes up each touch GlassPressMotion.touchDelay
     // after its stamp, as UIKit's does: the device lean halves (0.065 to
     // 0.026 pt rms) and the stretch, against the touches taken up at
     // once, grows from 0.0015 / 0.0016 to 0.0024 / 0.0026.

@@ -1805,3 +1805,48 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'maybeLayoutOf'
+
+  - title: "Rename to 'GlassPressMotion'"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      class: 'GlassPress'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassPressMotion'
+
+  - title: "Rename to 'ContextHoldMotion'"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      class: 'ContextHold'
+    changes:
+      - kind: 'rename'
+        newName: 'ContextHoldMotion'
+
+  - title: "Rename to 'SmallLensMotion'"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      class: 'SmallLens'
+    changes:
+      - kind: 'rename'
+        newName: 'SmallLensMotion'
+
+  - title: "Rename to 'SegmentHighlightMotion'"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      class: 'SegmentHighlight'
+    changes:
+      - kind: 'rename'
+        newName: 'SegmentHighlightMotion'
+
+  - title: "Rename to 'ListRowHighlightMotion'"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      class: 'ListRowHighlight'
+    changes:
+      - kind: 'rename'
+        newName: 'ListRowHighlightMotion'

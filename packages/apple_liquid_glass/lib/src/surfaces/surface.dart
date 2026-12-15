@@ -169,7 +169,7 @@ class GlassSurface extends StatefulWidget {
 
 class _GlassSurfaceState() extends State<GlassSurface> {
   final _child = GlobalKey(debugLabel: 'GlassSurface.child');
-  late final _press = GlassPress(clock: MotionClockScope.of(context));
+  late final _press = GlassPressMotion(clock: MotionClockScope.of(context));
   late final _follow = [FollowInteraction(_press)];
   (LiquidShape, MotionSelection<GlassFrame>)? _pressed;
 

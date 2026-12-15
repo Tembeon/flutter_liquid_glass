@@ -3,7 +3,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/bar_layout.dart';
-import 'package:apple_liquid_glass/src/motions/glass_press.dart';
+import 'package:apple_liquid_glass/src/motions/glass_press_motion.dart';
 import 'package:apple_liquid_glass/src/motions/search_motion.dart';
 import 'package:apple_liquid_glass/src/motions/tab_bar_layout.dart';
 import 'package:flutter/widgets.dart';
@@ -14,7 +14,7 @@ import 'support/onset.dart';
 import 'support/seen_at.dart';
 import 'support/trace.dart';
 
-GlassPress _lift(Size size) => GlassPress.search(size: size);
+GlassPressMotion _lift(Size size) => GlassPressMotion.search(size: size);
 
 const _dir = 'test/fixtures/ios27/search';
 
@@ -459,7 +459,7 @@ void main() {
       }
 
       // The device rows are compared as stamped: the lift shows 0.034 s
-      // after the contact, GlassPress.searchDelay less the one 60 Hz
+      // after the contact, GlassPressMotion.searchDelay less the one 60 Hz
       // frame the simulator rows are shifted by.
       final (at, rms) = bestStart(down - 0.05, 0.1, errors);
       expect(rms, lessThan(0.4));

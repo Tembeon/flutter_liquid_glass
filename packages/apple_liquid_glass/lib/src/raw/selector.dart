@@ -450,8 +450,8 @@ class _RawGlassSelectorState()
         input.time,
         slot,
         dimmed: dark
-            ? SegmentHighlight.darkDimmedOpacity
-            : SegmentHighlight.dimmedOpacity,
+            ? SegmentHighlightMotion.darkDimmedOpacity
+            : SegmentHighlightMotion.dimmedOpacity,
       );
     }
     if (selected == null) {

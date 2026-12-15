@@ -127,7 +127,7 @@ final class const GlassButtonDetails({
 ///
 ///  * `GlassButton`, the glass button built on it.
 ///  * `GlassButtonStyle`, the look of that button.
-///  * [GlassPress], the press its body moves by.
+///  * [GlassPressMotion], the press its body moves by.
 class const RawGlassButton({
   /// Called when the button is pressed; null disables it.
   required final VoidCallback? onPressed,
@@ -183,7 +183,7 @@ class const RawGlassButton({
 class _RawGlassButtonState()
     extends State<RawGlassButton>
     with ControlStates<RawGlassButton>, RawTooltipClaim<RawGlassButton> {
-  late final GlassPress _press = GlassPress(
+  late final GlassPressMotion _press = GlassPressMotion(
     clock: MotionClockScope.of(context),
   );
   late final _repeat = _HoldRepeat(

@@ -1,7 +1,7 @@
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:apple_liquid_glass/src/motions/glass_press.dart';
+import 'package:apple_liquid_glass/src/motions/glass_press_motion.dart';
 import 'package:apple_liquid_glass/src/motions/liquid_morph_tuning.dart';
 import 'package:apple_liquid_glass/src/motions/tab_bar_layout.dart';
 import 'package:meta/meta.dart';
@@ -442,7 +442,7 @@ final class TabBarMinimizeMotion({
     ),
   );
   late final _press = own(
-    GlassPress(
+    GlassPressMotion(
       size: Size.square(GlassTabBarMetrics.compact.minimizedSize),
       law: TabBarMinimizeTuning.press,
     ),

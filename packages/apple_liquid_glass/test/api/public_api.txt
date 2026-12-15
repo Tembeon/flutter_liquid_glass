@@ -128,8 +128,8 @@ abstract class ContentTransition
   const factory ContentTransition.slide({Offset offset})
   AlignmentGeometry get alignment
   abstract MotionPose poseAt(double progress, {required bool incoming})
-final class ContextHold extends Motion
-  ContextHold({MotionClock? clock})
+final class ContextHoldMotion extends Motion
+  ContextHoldMotion({MotionClock? clock})
   static const double commitAfter
   void down(double t)
   double get growth
@@ -2355,7 +2355,7 @@ final class GlassIslandMotion extends Motion
   GlassIslandMomentum? momentumAt(double t, {RectVelocity velocity = ...})
   void place(Rect? rect)
   Rect? get placed
-  late final GlassPress press
+  late final GlassPressMotion press
   void react(
     double t, {
     required Size box,
@@ -3834,9 +3834,19 @@ class GlassPresentationBoundary extends StatelessWidget
   static GlassStackHost? maybeStackHostOf(BuildContext context)
   final GlassStackHost? stackHost
   overrides: build, debugFillProperties
-final class GlassPress extends Motion implements PointerFollower
-  GlassPress({Size size = ..., FlexLaw law = ..., MotionClock? clock})
-  GlassPress.search({Size size = ..., MotionClock? clock})
+final class GlassPressContent
+  const GlassPressContent({
+    required MotionSelection<Offset> offset,
+    required MotionSelection<double> scaleX,
+    required MotionSelection<double> scaleY,
+  })
+  final MotionSelection<Offset> offset
+  final MotionSelection<double> scaleX
+  final MotionSelection<double> scaleY
+  overrides: ==, hashCode, toString
+final class GlassPressMotion extends Motion implements PointerFollower
+  GlassPressMotion({Size size = ..., FlexLaw law = ..., MotionClock? clock})
+  GlassPressMotion.search({Size size = ..., MotionClock? clock})
   bool get isActive
   bool get isAtRest
   bool get isPressed
@@ -3859,17 +3869,7 @@ final class GlassPress extends Motion implements PointerFollower
   GlassTouchGlow? get touchGlow
   FlexValues get values
   overrides: cancel, down, hover, move, up
-final class GlassPressContent
-  const GlassPressContent({
-    required MotionSelection<Offset> offset,
-    required MotionSelection<double> scaleX,
-    required MotionSelection<double> scaleY,
-  })
-  final MotionSelection<Offset> offset
-  final MotionSelection<double> scaleX
-  final MotionSelection<double> scaleY
-  overrides: ==, hashCode, toString
-extension GlassPressing on GlassPress
+extension GlassPressing on GlassPressMotion
   GlassFrame pressing(GlassFrame base)
   GlassPressContent selectContent()
 class GlassProgressBar extends StatelessWidget
@@ -7582,8 +7582,8 @@ final class ListReorderPlacement
   final int at
   final double slotTop
   overrides: ==, hashCode, toString
-final class ListRowHighlight extends Motion implements PointerFollower
-  ListRowHighlight({MotionClock? clock})
+final class ListRowHighlightMotion extends Motion implements PointerFollower
+  ListRowHighlightMotion({MotionClock? clock})
   void clear(double t)
   static const Curve fadeCurve
   static const double fadeDuration
@@ -10391,8 +10391,8 @@ class SecondaryClickInteraction extends Interaction
   })
   final void Function(double, Offset)? onClick
   overrides: accepts, handle, takes
-final class SegmentHighlight extends Motion
-  SegmentHighlight()
+final class SegmentHighlightMotion extends Motion
+  SegmentHighlightMotion()
   static const Curve curve
   static const double darkDimmedOpacity
   static const double dimDuration
@@ -10706,7 +10706,7 @@ final class SliderMotion extends Motion
   bool get isAnimatingValueChange
   bool get isDragging
   bool get isGliding
-  late final SmallLens lens
+  late final SmallLensMotion lens
   GlassSliderMetrics get metrics
   set metrics(GlassSliderMetrics value)
   static const double minSquish
@@ -10767,8 +10767,8 @@ class SliverMotionList extends StatefulWidget
   final Object? raised
   final MotionSemanticsPolicy semanticsPolicy
   overrides: createState, debugFillProperties
-final class SmallLens extends Motion
-  SmallLens({
+final class SmallLensMotion extends Motion
+  SmallLensMotion({
     required Size restSize,
     required Size liftedSize,
     double Function(double)? position,
@@ -10954,7 +10954,7 @@ final class SwitchMotion extends Motion
   static const double deadZoneWindow
   static const double flipDistance
   bool get isTouched
-  late final SmallLens lens
+  late final SmallLensMotion lens
   GlassSwitchMetrics get metrics
   set metrics(GlassSwitchMetrics value)
   final void Function(SwitchEvent)? onEvent
@@ -12147,7 +12147,7 @@ class AlertMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ColumnFold (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ColumnFoldStep (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ColumnForm (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class ContextHold (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class ContextHoldMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class DatePickerCalendarMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class DatePickerLabelMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class DatePickerMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12192,8 +12192,8 @@ class GlassNavigationBarOverflow (see package:apple_liquid_glass/apple_liquid_gl
 class GlassOverlayArrangement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPartnerMotionStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPickerCylinder (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassPress (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPressContent (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassPressMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension GlassPressing (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassScrollIndicatorShade (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSegmentedMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12217,7 +12217,7 @@ class LensSlot (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ListEditMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ListReorder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ListReorderPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class ListRowHighlight (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class ListRowHighlightMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ListRowPlanner (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MenuActivated (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MenuArea (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12265,7 +12265,7 @@ class ScrollIndicatorMotion (see package:apple_liquid_glass/apple_liquid_glass.d
 class SearchMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SearchTabGeometry (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SearchTabMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class SegmentHighlight (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class SegmentHighlightMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SegmentedSelectorLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SelectorGeometry (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SelectorLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12285,7 +12285,7 @@ class SliderEvent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliderFelt (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliderMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliderTrackEnds (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class SmallLens (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class SmallLensMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SplitViewMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class StackedSearchMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SwipeActionsMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)

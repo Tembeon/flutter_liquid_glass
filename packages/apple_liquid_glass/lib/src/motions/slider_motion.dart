@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:apple_liquid_glass/src/motions/small_lens.dart';
+import 'package:apple_liquid_glass/src/motions/small_lens_motion.dart';
 import 'package:meta/meta.dart';
 
 /// The springs of an iOS 27 slider.
@@ -303,7 +303,7 @@ final class SliderMotion({
       ),
     );
     lens = own(
-      SmallLens(
+      SmallLensMotion(
         restSize: _metrics.thumbSize,
         liftedSize: _metrics.liftedThumbSize,
         position: _thumbAt,
@@ -468,7 +468,7 @@ final class SliderMotion({
   bool _detented = false;
 
   /// The thumb's lens; it follows the thumb.
-  late final SmallLens lens;
+  late final SmallLensMotion lens;
 
   _Press? _press;
   static const _release = #release;

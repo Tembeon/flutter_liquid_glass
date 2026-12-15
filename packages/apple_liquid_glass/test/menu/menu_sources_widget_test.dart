@@ -311,9 +311,9 @@ void main() {
         'chooses it on release', (tester) async {
       final s = await held(tester);
       final finger = await s.down(0, center);
-      await s.runTo(ContextHold.openAfter - 1e-6);
+      await s.runTo(ContextHoldMotion.openAfter - 1e-6);
       expect(s.isOpen, isFalse);
-      await s.runTo(ContextHold.openAfter + 1e-6);
+      await s.runTo(ContextHoldMotion.openAfter + 1e-6);
       expect(s.isOpen, isTrue);
       await s.runTo(1);
       await s.move(finger, 1.1, s.centerOf('Share'));
@@ -329,14 +329,14 @@ void main() {
         'and chooses nothing', (tester) async {
       final s = await held(tester);
       var finger = await s.down(0, center);
-      await s.up(finger, ContextHold.commitAfter - 1e-3);
+      await s.up(finger, ContextHoldMotion.commitAfter - 1e-3);
       await s.runTo(1.5);
       expect(s.isOpen, isFalse);
       expect(s.haptics.played, isEmpty);
       finger = await s.down(2, center);
-      await s.runTo(2 + ContextHold.commitAfter - 1e-6);
+      await s.runTo(2 + ContextHoldMotion.commitAfter - 1e-6);
       expect(s.haptics.played, isEmpty);
-      await s.runTo(2 + ContextHold.commitAfter + 1e-6);
+      await s.runTo(2 + ContextHoldMotion.commitAfter + 1e-6);
       expect(s.haptics.played, [MotionHaptic.heavyImpact]);
       await s.up(finger, 2.5);
       await s.runTo(3.5);

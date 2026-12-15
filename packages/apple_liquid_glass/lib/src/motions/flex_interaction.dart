@@ -45,7 +45,7 @@ final class const FlexValues({
 
 /// The targets of the glass press iOS gives, the one machine that lifts,
 /// stretches and shifts every flexible glass surface under a finger
-/// (`GlassPress` runs it), and the menu's variant with its pulse channel
+/// (`GlassPressMotion` runs it), and the menu's variant with its pulse channel
 /// ([menuTargets]).
 ///
 /// Each of the four channels moves on the spec's [FlexSpec.channelSpring]

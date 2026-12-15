@@ -455,7 +455,7 @@ void main() {
     await tester.pumpMotionFrames(60);
     expect(islandOf(tester, 'share'), isNull);
     final (pressed, swell) = _trailing(tester);
-    final lifted = GlassPress(size: before.size).liftedScale;
+    final lifted = GlassPressMotion(size: before.size).liftedScale;
     expect(swell, moreOrLessEquals(lifted, epsilon: 0.005));
     expect(pressed.center, before.center);
     final riding = contentOf(tester, 'plus');
@@ -481,7 +481,10 @@ void main() {
     final alone = islandOf(tester, 'back')!;
     expect(
       alone.swell,
-      moreOrLessEquals(GlassPress(size: back.size).liftedScale, epsilon: 0.005),
+      moreOrLessEquals(
+        GlassPressMotion(size: back.size).liftedScale,
+        epsilon: 0.005,
+      ),
     );
     expect(_trailing(tester), (before, 1.0));
     expect(contentOf(tester, 'plus'), content);

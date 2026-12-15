@@ -11,7 +11,7 @@ import 'package:meta/meta.dart';
 abstract final class SmallLensTuning() {
   /// The spring that lifts the lens: UIKit's small lens lift tuning, which
   /// grows it past its lifted size (peak 1.12) with
-  /// [SmallLens.liftVelocity].
+  /// [SmallLensMotion.liftVelocity].
   ///
   /// From UIKit's code (lens-and-flex passport, "Spec").
   static const liftSpring = Spring.response(0.27, dampingRatio: 0.625);
@@ -68,7 +68,7 @@ abstract final class SmallLensTuning() {
 ///  * [SmallLensTuning], its springs.
 ///  * `LensMotion`, the selection lens of a segmented control or tab bar.
 ///  * `SwitchMotion` and `SliderMotion`, which run it.
-final class SmallLens({
+final class SmallLensMotion({
   /// The resting size of the lens; a new one takes effect at once.
   required var Size restSize,
 

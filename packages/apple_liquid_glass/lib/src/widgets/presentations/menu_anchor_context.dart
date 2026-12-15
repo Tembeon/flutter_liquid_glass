@@ -162,7 +162,9 @@ extension GlassContextMenuInternal on GlassContextMenu {
 }
 
 class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
-  late final _holdGrowth = ContextHold(clock: MotionClockScope.of(context));
+  late final _holdGrowth = ContextHoldMotion(
+    clock: MotionClockScope.of(context),
+  );
   late final _growth = _holdGrowth.select((hold) => hold.growth);
 
   late final _rest = FollowInteraction(
@@ -173,9 +175,9 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   // The travel that drops the hold is not measured on iOS.
   late final _hold = _SourceHold(
     this,
-    duration: ContextHold.openAfter,
+    duration: ContextHoldMotion.openAfter,
     allowableMovement: TravelLimit.touchSlop,
-    armAfter: ContextHold.commitAfter,
+    armAfter: ContextHoldMotion.commitAfter,
     onStart: (t) => _openUnder(t, _holdGrowth.release(t)),
     onCommit: _lifted,
     onFail: _drop,

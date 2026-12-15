@@ -3,7 +3,7 @@ import 'dart:ui';
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/flex_interaction.dart';
-import 'package:apple_liquid_glass/src/motions/glass_press.dart';
+import 'package:apple_liquid_glass/src/motions/glass_press_motion.dart';
 import 'package:apple_liquid_glass/src/motions/lens_tuning.dart';
 import 'package:apple_liquid_glass/src/motions/lens_values.dart';
 import 'package:apple_liquid_glass/src/motions/loupe_deformation.dart';
@@ -45,7 +45,7 @@ import 'package:meta/meta.dart';
 ///
 ///  * [LensTuning], the springs and delays it runs.
 ///  * [LensEvent], what it tells its host.
-///  * `SmallLens`, the lens of a switch's or slider's thumb.
+///  * `SmallLensMotion`, the lens of a switch's or slider's thumb.
 final class LensMotion._({
   required final LensTuning _tuning,
   required List<LensSlot> slots,
@@ -92,7 +92,7 @@ final class LensMotion._({
       ),
     );
     _chrome = own(
-      GlassPress(
+      GlassPressMotion(
         size: _tuning.chromeFlexes ? chromeSize : Size.zero,
         law: FlexLaw(activationDelay: _tuning.chromeLag),
       ),
@@ -218,7 +218,7 @@ final class LensMotion._({
   late final MotionValue<double> _travel;
   late final MotionValue<double> _width;
   late final MotionValue<double> _lift;
-  late final GlassPress _chrome;
+  late final GlassPressMotion _chrome;
   _Pointer? _chromePointer;
   late final LoupeDeformation _deformation;
   late final LensDeformationLoop _loop;

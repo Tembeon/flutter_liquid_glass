@@ -1,7 +1,7 @@
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:apple_liquid_glass/src/motions/small_lens.dart';
+import 'package:apple_liquid_glass/src/motions/small_lens_motion.dart';
 import 'package:meta/meta.dart';
 
 /// The springs of an iOS 27 switch.
@@ -173,7 +173,7 @@ final class SwitchMotion({
       ),
     );
     lens = own(
-      SmallLens(
+      SmallLensMotion(
         restSize: _metrics.thumbSize,
         liftedSize: _metrics.liftedThumbSize,
         position: _thumb.valueAt,
@@ -241,7 +241,7 @@ final class SwitchMotion({
   late final MotionValue<double> _color;
 
   /// The thumb's lens; it follows the thumb.
-  late final SmallLens lens;
+  late final SmallLensMotion lens;
 
   static const _colorSlot = #color;
   double? _downX;

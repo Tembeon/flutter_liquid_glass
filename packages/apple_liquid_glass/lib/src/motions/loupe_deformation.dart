@@ -94,7 +94,7 @@ final class LoupeDeformation({
 }
 
 /// Shared frame-stepped [MotionLoop] for loupe deformation motions
-/// (`LensMotion` and `SmallLens`).
+/// (`LensMotion` and `SmallLensMotion`).
 @internal
 final class LensDeformationLoop({
   /// Advances one frame at `t`; returns true while another frame is needed.

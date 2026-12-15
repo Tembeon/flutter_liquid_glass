@@ -108,11 +108,11 @@ void main() {
     Future<(List<double>, MenuTuning)> open(GlassMenuStyle? style) async {
       final s = await _context(tester, style: style);
       final finger = await s.down(1, tester.getCenter(find.text('Card')));
-      await s.runTo(1 + ContextHold.openAfter + 0.05);
+      await s.runTo(1 + ContextHoldMotion.openAfter + 0.05);
       expect(s.isOpen, isTrue);
       final progress = <double>[];
       for (var k = 1; k <= 8; k++) {
-        await s.runTo(1 + ContextHold.openAfter + 0.05 + k * 0.05);
+        await s.runTo(1 + ContextHoldMotion.openAfter + 0.05 + k * 0.05);
         progress.add(menuLayerMotion(tester)!.progress);
       }
       final tuning = menuLayerMotion(tester)!.tuning;

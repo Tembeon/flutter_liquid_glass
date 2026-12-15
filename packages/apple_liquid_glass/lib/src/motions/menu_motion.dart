@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:apple_liquid_glass/src/motions/glass_press.dart';
+import 'package:apple_liquid_glass/src/motions/glass_press_motion.dart';
 import 'package:apple_liquid_glass/src/motions/menu_event.dart';
 import 'package:apple_liquid_glass/src/motions/menu_flex.dart';
 import 'package:apple_liquid_glass/src/motions/menu_fusion.dart';
@@ -270,8 +270,8 @@ final class MenuMotion._({
   double _dimAtClose = 1;
   Offset _shift = Offset.zero;
   late final MotionValue<double> _radius;
-  late final GlassPress _press = own(
-    GlassPress(
+  late final GlassPressMotion _press = own(
+    GlassPressMotion(
       size: _source.shape.size,
       law: FlexLaw(stretches: false, activationDelay: _tuning.pressDelay),
     ),

@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/src/motions/slider_motion.dart';
-import 'package:apple_liquid_glass/src/motions/small_lens.dart';
+import 'package:apple_liquid_glass/src/motions/small_lens_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/controls.dart';
@@ -123,7 +123,7 @@ _slider(
   return (progress: rms(progress), width: rms(width), height: rms(height));
 }
 
-SmallLens _lens() => SmallLens(
+SmallLensMotion _lens() => SmallLensMotion(
   restSize: GlassSliderMetrics.ios.thumbSize,
   liftedSize: GlassSliderMetrics.ios.liftedThumbSize,
   clock: ManualMotionClock(frameRate: 60),

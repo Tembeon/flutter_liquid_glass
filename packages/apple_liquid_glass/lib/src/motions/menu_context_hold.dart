@@ -16,7 +16,7 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 ///
 ///  * `MenuMotion.context`, the menu the hold opens.
 ///  * `GlassContextMenu`, the widget that runs both.
-final class ContextHold({super.clock}) extends Motion {
+final class ContextHoldMotion({super.clock}) extends Motion {
   /// Creates a hold no finger rests on.
   this;
 

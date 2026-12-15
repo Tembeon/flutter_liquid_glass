@@ -2,7 +2,7 @@ import 'dart:ui';
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:apple_liquid_glass/src/motions/glass_press.dart';
+import 'package:apple_liquid_glass/src/motions/glass_press_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
@@ -10,8 +10,8 @@ const _size = Size(120, 44);
 const _center = Offset(60, 22);
 
 /// A press whose finger dragged far right and a little down, at time 1.
-GlassPress _leaning() {
-  final press = GlassPress(size: _size);
+GlassPressMotion _leaning() {
+  final press = GlassPressMotion(size: _size);
   press.pointerDown(0, _center);
   press.pointerMove(0.1, const Offset(260, 40));
   press.advance(1);
@@ -21,7 +21,7 @@ GlassPress _leaning() {
 void main() {
   group('pressing', () {
     test('a press at rest draws the base as it is', () {
-      final press = GlassPress(size: _size);
+      final press = GlassPressMotion(size: _size);
       const base = GlassFrame(
         rect: Rect.fromLTWH(4, 0, 120, 44),
         scaleX: 1.2,
@@ -61,7 +61,7 @@ void main() {
         leaning.pressing(const GlassFrame()).rect,
         (Offset.zero & _size).shift(leaning.lean),
       );
-      final lifting = GlassPress.search(size: _size);
+      final lifting = GlassPressMotion.search(size: _size);
       lifting.pointerDown(0, _center);
       lifting.advance(0.5);
       final drawn = lifting.pressing(const GlassFrame());
@@ -92,7 +92,7 @@ void main() {
       dampingRatio: 0.9,
       tracking: Spring.response(0.2, dampingRatio: 0.7),
     );
-    final press = GlassPress(
+    final press = GlassPressMotion(
       size: _size,
       law: FlexLawInternal.fitted(stretches: false, spring: spring),
     );

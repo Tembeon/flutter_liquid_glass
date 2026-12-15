@@ -3485,7 +3485,7 @@ final class _IslandPress(final GlassIslandController _controller)
 // merge, the touch moved from the screen into the box [_place] gives as the
 // pointer touches down.
 final class _BodyPress(
-  final GlassPress _press,
+  final GlassPressMotion _press,
   final (Matrix4, Size)? Function() _place,
 ) extends PointerFollower {
   int? _pointer;

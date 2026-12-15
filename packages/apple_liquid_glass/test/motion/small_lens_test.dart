@@ -1,5 +1,5 @@
 import 'package:apple_liquid_glass/kinesis/testing.dart';
-import 'package:apple_liquid_glass/src/motions/small_lens.dart';
+import 'package:apple_liquid_glass/src/motions/small_lens_motion.dart';
 import 'package:apple_liquid_glass/src/motions/switch_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -26,7 +26,7 @@ void main() {
   });
 
   test('extreme position samples never invert the small lens', () {
-    final lens = SmallLens(
+    final lens = SmallLensMotion(
       restSize: GlassSwitchMetrics.ios.thumbSize,
       liftedSize: GlassSwitchMetrics.ios.liftedThumbSize,
       position: (t) => t < 0.1 ? 0 : 1000000,

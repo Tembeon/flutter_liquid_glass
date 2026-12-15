@@ -1,11 +1,11 @@
 import 'package:apple_liquid_glass/kinesis/testing.dart';
-import 'package:apple_liquid_glass/src/motions/small_lens.dart';
+import 'package:apple_liquid_glass/src/motions/small_lens_motion.dart';
 import 'package:apple_liquid_glass/src/motions/switch_motion.dart';
 
 import 'onset.dart';
 
 /// A switch thumb's lens at the iOS metrics, on a clock of [frameRate].
-SmallLens thumbLens({double frameRate = 60}) => SmallLens(
+SmallLensMotion thumbLens({double frameRate = 60}) => SmallLensMotion(
   restSize: GlassSwitchMetrics.ios.thumbSize,
   liftedSize: GlassSwitchMetrics.ios.liftedThumbSize,
   clock: ManualMotionClock(frameRate: frameRate),

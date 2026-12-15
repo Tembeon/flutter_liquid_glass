@@ -451,7 +451,7 @@ void main() {
     // A held finger keeps the card lifted: the wait is counted, past the
     // lift's plateau.
     await tester.pumpMotionFrames(60);
-    final lifted = GlassPress(size: rest.size).liftedScale;
+    final lifted = GlassPressMotion(size: rest.size).liftedScale;
     expect(lifted, greaterThan(1));
     final held = tester.getRect(card);
     expect(held.center.dx, moreOrLessEquals(rest.center.dx, epsilon: 1e-3));

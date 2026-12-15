@@ -15,7 +15,7 @@ ColumnFoldStep
 ColumnForm
 CommandInteraction
 ContentTransition
-ContextHold
+ContextHoldMotion
 ContextMenuInput
 ContextMenuIntent
 ControlStates
@@ -276,8 +276,8 @@ GlassPopoverDetails
 GlassPopoverGlassBuilder
 GlassPopoverStyle
 GlassPresentationBoundary
-GlassPress
 GlassPressContent
+GlassPressMotion
 GlassPressing
 GlassProgressBar
 GlassProgressView
@@ -545,7 +545,7 @@ LiquidShape
 ListEditMotion
 ListReorder
 ListReorderPlacement
-ListRowHighlight
+ListRowHighlightMotion
 ListRowPlanner
 LongPressArmEvent
 LongPressInput
@@ -738,7 +738,7 @@ SearchMotion
 SearchTabGeometry
 SearchTabMotion
 SecondaryClickInteraction
-SegmentHighlight
+SegmentHighlightMotion
 SegmentedSelectorLayout
 SelectorGeometry
 SelectorLayout
@@ -760,7 +760,7 @@ SliderFelt
 SliderMotion
 SliderTrackEnds
 SliverMotionList
-SmallLens
+SmallLensMotion
 SourceGeometry
 SourceGeometryTransform
 Sourced

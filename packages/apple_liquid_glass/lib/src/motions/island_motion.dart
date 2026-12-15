@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:apple_liquid_glass/src/motions/glass_press.dart';
+import 'package:apple_liquid_glass/src/motions/glass_press_motion.dart';
 import 'package:flutter/painting.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:meta/meta.dart';
@@ -706,7 +706,7 @@ final class GlassIslandMotion({
 
   /// The press of a touch on the island, drawn on its body ([frame]) once
   /// a host feeds it touches.
-  late final GlassPress press = own(GlassPress());
+  late final GlassPressMotion press = own(GlassPressMotion());
 
   late final GlassPartnerMotion _partner = own(GlassPartnerMotion());
 
@@ -1820,7 +1820,7 @@ final class GlassUnionMotion({super.clock}) extends Motion {
 
   /// The press of a touch on an interactive member, which lifts the whole
   /// body ([frameAt]) once a member feeds it touches, its size the body's.
-  late final GlassPress press = own(GlassPress());
+  late final GlassPressMotion press = own(GlassPressMotion());
 
   /// Where the bounds stand at [t], or null before they are placed.
   Rect? boundsAt(double t) => _placed ? _bounds.valueAt(t) : null;

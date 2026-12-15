@@ -7,7 +7,7 @@ import 'package:apple_liquid_glass/src/motions/flex_spec.dart';
 import 'package:apple_liquid_glass/src/motions/lens_motion.dart';
 import 'package:apple_liquid_glass/src/motions/lens_tuning.dart';
 import 'package:apple_liquid_glass/src/motions/lens_values.dart';
-import 'package:apple_liquid_glass/src/motions/segment_highlight.dart';
+import 'package:apple_liquid_glass/src/motions/segment_highlight_motion.dart';
 import 'package:apple_liquid_glass/src/motions/tab_bar_layout.dart';
 import 'package:apple_liquid_glass/src/motions/touch_glow.dart';
 import 'package:flutter/animation.dart' show Curve;
@@ -422,7 +422,7 @@ final class const SelectorGeometry._({
 /// See also:
 ///
 ///  * [LensMotion], its selection lens.
-///  * [SegmentHighlight], the dimming of a pressed segment.
+///  * [SegmentHighlightMotion], the dimming of a pressed segment.
 ///  * [GlassSelectorMotion], which control it moves as.
 final class SelectorMotion._({
   /// The control this motion follows.
@@ -440,7 +440,7 @@ final class SelectorMotion._({
   this : _pending = selected;
 
   /// The dimming of a pressed segment.
-  late final highlight = own(SegmentHighlight());
+  late final highlight = own(SegmentHighlightMotion());
 
   /// The glow a finger raises on a tab bar.
   late final glow = own(TouchGlowMotion.tabBar());

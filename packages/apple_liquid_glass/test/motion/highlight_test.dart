@@ -1,11 +1,11 @@
 import 'package:apple_liquid_glass/src/motions/list_highlight.dart';
-import 'package:apple_liquid_glass/src/motions/segment_highlight.dart';
+import 'package:apple_liquid_glass/src/motions/segment_highlight_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('list row', () {
     test('waits the touch delay, then fades after the tap', () {
-      final motion = ListRowHighlight();
+      final motion = ListRowHighlightMotion();
       motion.press(0.1, contact: 0);
       expect(motion.isSettled, isFalse);
       motion.advance(0.149);
@@ -22,7 +22,7 @@ void main() {
     });
 
     test('a tap released before the delay shows at the release', () {
-      final motion = ListRowHighlight();
+      final motion = ListRowHighlightMotion();
       motion.press(0.067, contact: 0);
       motion.fadeOut(0.067);
       expect(motion.opacity, 1);
@@ -31,7 +31,7 @@ void main() {
     });
 
     test('a scroll removes it at once', () {
-      final motion = ListRowHighlight();
+      final motion = ListRowHighlightMotion();
       motion.press(0.1, contact: 0);
       motion.advance(0.2);
       expect(motion.opacity, 1);
@@ -42,7 +42,7 @@ void main() {
 
     test('a selected row stays highlighted through touches and fades when '
         'deselected', () {
-      final motion = ListRowHighlight();
+      final motion = ListRowHighlightMotion();
       motion.setSelected(0, selected: true);
       expect(motion.opacity, 1);
       motion.press(0.1, contact: 0);
@@ -59,7 +59,7 @@ void main() {
     });
 
     test('a pending highlight wakes the clock at its time', () {
-      final motion = ListRowHighlight();
+      final motion = ListRowHighlightMotion();
       motion.press(0, contact: 0);
       expect(motion.wakeTime, 0.15);
     });
@@ -67,7 +67,7 @@ void main() {
 
   group('segment label', () {
     test('dims on the measured curve and returns faster', () {
-      final motion = SegmentHighlight();
+      final motion = SegmentHighlightMotion();
       motion.press(0, 1);
       expect(motion.opacity(1), 1);
       expect(motion.opacity(0), 1);
@@ -83,7 +83,7 @@ void main() {
     });
 
     test('a quick tap returns from where the dimming reached', () {
-      final motion = SegmentHighlight();
+      final motion = SegmentHighlightMotion();
       motion.press(0, 2);
       motion.advance(0.067);
       final reached = motion.opacity(2);
@@ -95,8 +95,8 @@ void main() {
 
     test('the dimming follows the finger: the segment it reaches dims, the '
         'one it left returns, both over 0.47 s; out of reach and back', () {
-      final motion = SegmentHighlight();
-      motion.press(0, 0, dimmed: SegmentHighlight.darkDimmedOpacity);
+      final motion = SegmentHighlightMotion();
+      motion.press(0, 0, dimmed: SegmentHighlightMotion.darkDimmedOpacity);
       motion.advance(0.47);
       expect(motion.opacity(0), closeTo(0.4, 1e-9));
       motion.move(0.5, 2);
@@ -115,7 +115,7 @@ void main() {
     });
 
     test('a second release does not start the return again', () {
-      final motion = SegmentHighlight();
+      final motion = SegmentHighlightMotion();
       motion.press(0, 1);
       motion.advance(0.47);
       motion.release(1);

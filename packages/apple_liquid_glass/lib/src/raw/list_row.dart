@@ -27,7 +27,7 @@ final class const GlassListRowDetails({
   required final Set<WidgetState> states,
 
   /// How strongly the row shows highlighted, 0 to 1, with the measured
-  /// timing of `ListRowHighlight`: a builder hands it to what paints the
+  /// timing of `ListRowHighlightMotion`: a builder hands it to what paints the
   /// row's fill (`GlassHighlightPaint.pressed`), which follows it without a
   /// build.
   required final ValueListenable<double> highlight,
@@ -48,9 +48,9 @@ final class const GlassListRowDetails({
 /// `List`. Flutter: `CupertinoListTile`.
 ///
 /// With [onPressed] the row is a button: its highlight shows while a finger
-/// is down on it, with UIKit's timing (`ListRowHighlight`: inside a scroll
-/// view after its 0.15 s touch delay, gone at once when a scroll takes the
-/// touch, faded out over 0.5 s after a tap), and Space and Enter press it.
+/// is down on it, with UIKit's timing (`ListRowHighlightMotion`: inside a
+/// scroll view after its 0.15 s touch delay, gone at once when a scroll takes
+/// the touch, faded out over 0.5 s after a tap), and Space and Enter press it.
 /// With [onLongPress], a finger held still on the row for 0.5 s calls it,
 /// as a `UILongPressGestureRecognizer` on a cell does: the highlight goes at
 /// once and the release presses nothing; a screen reader offers it as its
@@ -93,7 +93,7 @@ final class const GlassListRowDetails({
 ///
 ///  * `GlassListRow`, the iOS row built on it.
 ///  * `GlassListStyle`, the look of that row.
-///  * [ListRowHighlight], the timing of its highlight.
+///  * [ListRowHighlightMotion], the timing of its highlight.
 ///  * `RawGlassList`, whose rows it can be.
 class const RawGlassListRow({
   /// Builds the row's look.
@@ -171,7 +171,7 @@ extension RawGlassListRowInternal on RawGlassListRow {
 class _RawGlassListRowState()
     extends State<RawGlassListRow>
     with ControlStates<RawGlassListRow> {
-  late final _highlight = ListRowHighlight(
+  late final _highlight = ListRowHighlightMotion(
     clock: MotionClockScope.of(context),
   );
   late final _strength = _highlight.select((h) => h.opacity);

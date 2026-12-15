@@ -1665,7 +1665,8 @@ const Map<String, String> nonInteractive = {
   'GlassSwipeActionButton':
       "an action's look inside a swiped row, whose zone takes its input; "
       'GlassSwipeActions covers it',
-  'ContextHold': 'the measured growth of a held context menu view; no widget',
+  'ContextHoldMotion':
+      'the measured growth of a held context menu view; no widget',
   'GlassScrollIndicator':
       'a bar over a scroll view that a held finger scrubs, which keys and '
       "screen readers do not reach, as UIKit's indicator; "

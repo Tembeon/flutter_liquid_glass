@@ -208,7 +208,7 @@ const _libBans = [
   Ban(
     'flex-interaction',
     r'(?<!class )\bFlexInteraction\(',
-    reason: 'A press is a GlassPress.',
+    reason: 'A press is a GlassPressMotion.',
   ),
   Ban(
     'card-material',

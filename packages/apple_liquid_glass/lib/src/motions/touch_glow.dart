@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/flex_spec.dart' show FlexSpec;
-import 'package:apple_liquid_glass/src/motions/glass_press.dart'
-    show GlassPress;
+import 'package:apple_liquid_glass/src/motions/glass_press_motion.dart'
+    show GlassPressMotion;
 import 'package:apple_liquid_glass/src/motions/tab_bar_layout.dart'
     show GlassTabBarMetrics;
 import 'package:flutter/painting.dart';
@@ -29,8 +29,8 @@ abstract final class TouchGlowTuning() {
 /// of the glass press iOS gives, on iOS 27's tab bar and open menu, which share
 /// the law and differ in [diameter], [riseLag] and their peaks.
 ///
-/// A glass button glows by the same law ([GlassPress]), with [buttonDiameter]
-/// and its touch delay as [riseLag].
+/// A glass button glows by the same law ([GlassPressMotion]), with
+/// [buttonDiameter] and its touch delay as [riseLag].
 ///
 /// A touch raises both glows on a critically damped
 /// [TouchGlowTuning.riseSpring] after [riseLag]; they hold while the
@@ -61,7 +61,7 @@ abstract final class TouchGlowTuning() {
 ///
 /// See also:
 ///
-///  * [GlassPress], which runs it under a finger.
+///  * [GlassPressMotion], which runs it under a finger.
 ///  * `GlassTouchGlow`, what the renderer draws.
 final class TouchGlowMotion._({
   required var FlexSpec _flex,

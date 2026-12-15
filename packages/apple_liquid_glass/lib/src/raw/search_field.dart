@@ -87,14 +87,14 @@ final class const GlassSearchFieldDetails._(
 /// UIKit: `UISearchTextField`. SwiftUI: the field of `searchable`. Flutter:
 /// `CupertinoSearchTextField`.
 ///
-/// It is [height] tall. A touch lifts it [GlassPress.searchDelay] seconds later
-/// on the glass button's lift, without stretching, and a tap focuses it. Its
-/// text follows the scale the builder draws it at. The keyboard offers no
-/// suggestions, as UIKit's search field does not. On iOS a long press shows the
-/// system edit menu; other platforms show none.
+/// It is [height] tall. A touch lifts it [GlassPressMotion.searchDelay] seconds
+/// later on the glass button's lift, without stretching, and a tap focuses
+/// it. Its text follows the scale the builder draws it at. The keyboard offers
+/// no suggestions, as UIKit's search field does not. On iOS a long press shows
+/// the system edit menu; other platforms show none.
 ///
 /// Fidelity. Fitted to the iOS 27 frames: the delay of the lift,
-/// [GlassPress.searchDelay] (search passport, "Spec - field").
+/// [GlassPressMotion.searchDelay] (search passport, "Spec - field").
 ///
 /// See also:
 ///
@@ -296,7 +296,7 @@ class _RawGlassSearchFieldState()
   @override
   String? get restorationId => widget.restorationId;
 
-  late final GlassPress _press = GlassPress.search(
+  late final GlassPressMotion _press = GlassPressMotion.search(
     size: const Size(346, RawGlassSearchField.height),
     clock: MotionClockScope.of(context),
   );

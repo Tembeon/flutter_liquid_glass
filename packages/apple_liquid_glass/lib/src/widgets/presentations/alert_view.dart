@@ -438,7 +438,7 @@ mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
 class _GlassAlertState()
     extends State<GlassAlert>
     with _AlertActionsHost<GlassAlert> {
-  late final _press = GlassPress(clock: _clock);
+  late final _press = GlassPressMotion(clock: _clock);
   late final _lifted = _press.selectContent();
   // A scroll of the content takes the touch from the platter and from the
   // actions, which cancels the lift and the press.

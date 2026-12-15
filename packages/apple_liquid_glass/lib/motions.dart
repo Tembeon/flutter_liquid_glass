@@ -61,8 +61,8 @@ export 'src/motions/date_picker_motion.dart'
         placeDatePicker;
 export 'src/motions/flex_interaction.dart' show FlexValues;
 export 'src/motions/full_screen_motion.dart' show FullScreenMotion;
-export 'src/motions/glass_press.dart'
-    show FlexLaw, GlassPress, GlassPressContent, GlassPressing;
+export 'src/motions/glass_press_motion.dart'
+    show FlexLaw, GlassPressContent, GlassPressMotion, GlassPressing;
 export 'src/motions/hold_repeat.dart' show HoldRepeat;
 export 'src/motions/island_motion.dart'
     show
@@ -82,7 +82,7 @@ export 'src/motions/island_motion.dart'
 export 'src/motions/large_title_snap.dart' show LargeTitleSnap;
 export 'src/motions/lens_motion.dart' show LensMotion;
 export 'src/motions/lens_values.dart' show LensEvent, LensSelected, LensSlot;
-export 'src/motions/list_highlight.dart' show ListRowHighlight;
+export 'src/motions/list_highlight.dart' show ListRowHighlightMotion;
 export 'src/motions/list_reorder.dart' show ListReorder, ListReorderPlacement;
 export 'src/motions/list_row_animation.dart'
     show
@@ -90,7 +90,7 @@ export 'src/motions/list_row_animation.dart'
         ListEditMotion,
         ListRowPlanner,
         OutlineDisclosureMotion;
-export 'src/motions/menu_context_hold.dart' show ContextHold;
+export 'src/motions/menu_context_hold.dart' show ContextHoldMotion;
 export 'src/motions/menu_event.dart'
     show MenuActivated, MenuEvent, MenuHighlightChanged;
 export 'src/motions/menu_layout.dart' show MenuLayout;
@@ -134,7 +134,7 @@ export 'src/motions/scroll_indicator_motion.dart'
 export 'src/motions/search_motion.dart'
     show SearchMotion, SearchTabGeometry, TabBarGroupSpan, searchTabLayout;
 export 'src/motions/search_tab_motion.dart' show SearchTabMotion;
-export 'src/motions/segment_highlight.dart' show SegmentHighlight;
+export 'src/motions/segment_highlight_motion.dart' show SegmentHighlightMotion;
 export 'src/motions/selector_motion.dart'
     show
         GlassSegmentedMetrics,
@@ -166,7 +166,7 @@ export 'src/motions/slider_motion.dart'
         SliderFelt,
         SliderMotion,
         SliderTrackEnds;
-export 'src/motions/small_lens.dart' show SmallLens;
+export 'src/motions/small_lens_motion.dart' show SmallLensMotion;
 export 'src/motions/split_view_motion.dart' show SplitViewMotion;
 export 'src/motions/stacked_search_motion.dart' show StackedSearchMotion;
 export 'src/motions/swipe_actions_motion.dart'

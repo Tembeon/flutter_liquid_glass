@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:apple_liquid_glass/src/motions/glass_press.dart';
+import 'package:apple_liquid_glass/src/motions/glass_press_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/glass_button_replay.dart';
@@ -27,7 +27,7 @@ typedef _Replay = ({
 });
 
 /// The alert's platter in [file] against the press it wears, a
-/// [GlassPress] of the platter's size fed every touch at its stamp in the
+/// [GlassPressMotion] of the platter's size fed every touch at its stamp in the
 /// platter's box, at each platter row from the touch-down on.
 _Replay _replay(String file) {
   final trace = Trace.load('$_dir/$file');
@@ -40,7 +40,7 @@ _Replay _replay(String file) {
   final center = Offset(rest.d('x'), rest.d('y'));
   final size = Size(rest.d('bw'), rest.d('bh'));
   final origin = center - size.center(Offset.zero);
-  final m = GlassPress(size: size);
+  final m = GlassPressMotion(size: size);
   m.advance(down - 1);
   final touches = trace.cursor();
   final lift = <double>[];
@@ -75,7 +75,7 @@ void main() {
     // it), so the tap's lift peaks at 322.06 pt where the model reaches
     // 322.52; with the touch-down fitted alone both replay to 0.11.
     expect(
-      GlassPress(size: const Size(320, 264)).liftedScale * 320,
+      GlassPressMotion(size: const Size(320, 264)).liftedScale * 320,
       closeTo(324, 1e-6),
     );
     for (final (file, rows) in [

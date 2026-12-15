@@ -9,12 +9,12 @@ import 'package:apple_liquid_glass/src/motions/flex_spec.dart';
 import 'package:apple_liquid_glass/src/motions/touch_glow.dart';
 import 'package:meta/meta.dart';
 
-/// How a [GlassPress] takes a touch: whether it stretches after a dragging
-/// finger and glows, and how late it takes the touch up.
+/// How a [GlassPressMotion] takes a touch: whether it stretches after a
+/// dragging finger and glows, and how late it takes the touch up.
 ///
 /// See also:
 ///
-///  * [GlassPress], the press that reads it.
+///  * [GlassPressMotion], the press that reads it.
 @immutable
 final class FlexLaw {
   /// Creates a law that rides the springs of the surface's size.
@@ -34,8 +34,11 @@ final class FlexLaw {
   });
 
   /// A glass button's: it stretches, glows and takes every touch
-  /// [GlassPress.touchDelay] after its stamp.
-  static const button = FlexLaw(glows: true, touchDelay: GlassPress.touchDelay);
+  /// [GlassPressMotion.touchDelay] after its stamp.
+  static const button = FlexLaw(
+    glows: true,
+    touchDelay: GlassPressMotion.touchDelay,
+  );
 
   /// Whether a dragging finger stretches the surface and shifts it after
   /// the finger; without it the flex only lifts.
@@ -122,7 +125,7 @@ extension FlexLawInternal on FlexLaw {
 ///
 ///  * [FlexLaw], how it takes a touch.
 ///  * [TouchGlowMotion], its touch glow.
-final class GlassPress({
+final class GlassPressMotion({
   var Size _size = Size.zero,
 
   /// How the press takes a touch.
@@ -137,7 +140,7 @@ final class GlassPress({
   /// button of its size [searchDelay] after the contact.
   ///
   /// No drag on it was measured, so it does not stretch.
-  GlassPress.search({Size size = Size.zero, MotionClock? clock})
+  GlassPressMotion.search({Size size = Size.zero, MotionClock? clock})
     : this(
         size: size,
         law: const FlexLaw(stretches: false, activationDelay: searchDelay),
@@ -352,9 +355,9 @@ final class GlassPress({
       Offset(p.dx.clamp(0.0, _size.width), p.dy.clamp(0.0, _size.height));
 }
 
-/// Package-internal members of [GlassPress].
+/// Package-internal members of [GlassPressMotion].
 @internal
-extension GlassPressInternal on GlassPress {
+extension GlassPressInternal on GlassPressMotion {
   /// What the finger asks of the channels now: its dynamic targets while the
   /// flex is active ([FlexInteraction.dynamicTargets]), rest otherwise.
   ///
@@ -383,13 +386,13 @@ extension GlassPressInternal on GlassPress {
 ///  * [GlassPressing.selectContent], which binds them.
 @immutable
 final class const GlassPressContent({
-  /// The surface's lean ([GlassPress.lean]).
+  /// The surface's lean ([GlassPressMotion.lean]).
   required final MotionSelection<Offset> offset,
 
-  /// The surface's width scale about its center ([GlassPress.scaleX]).
+  /// The surface's width scale about its center ([GlassPressMotion.scaleX]).
   required final MotionSelection<double> scaleX,
 
-  /// The surface's height scale about its center ([GlassPress.scaleY]).
+  /// The surface's height scale about its center ([GlassPressMotion.scaleY]).
   required final MotionSelection<double> scaleY,
 }) {
   /// Creates the content's selections.
@@ -409,17 +412,17 @@ final class const GlassPressContent({
   String toString() => 'GlassPressContent($offset, $scaleX, $scaleY)';
 }
 
-/// What a [GlassPress] does to the surface it presses: the one mapping from
-/// a press to what is drawn.
-extension GlassPressing on GlassPress {
-  /// [base] as the press draws it: its body shifted by [GlassPress.lean],
-  /// its scales times [GlassPress.scaleX] and [GlassPress.scaleY], lit by
-  /// [GlassPress.touchGlow].
+/// What a [GlassPressMotion] does to the surface it presses: the one mapping
+/// from a press to what is drawn.
+extension GlassPressing on GlassPressMotion {
+  /// [base] as the press draws it: its body shifted by [GlassPressMotion.lean],
+  /// its scales times [GlassPressMotion.scaleX] and [GlassPressMotion.scaleY],
+  /// lit by [GlassPressMotion.touchGlow].
   ///
   /// A body that fills its box ([GlassFrame.rect] null) keeps filling it
   /// until the press leans it, and then is the press's box
-  /// ([GlassPress.size]) shifted. A press at rest, and an outline body, draw
-  /// [base] as it is. The surface's content moves with the body, as
+  /// ([GlassPressMotion.size]) shifted. A press at rest, and an outline body,
+  /// draw [base] as it is. The surface's content moves with the body, as
   /// renderers draw a frame; content drawn apart from the surface, such as
   /// a bar's items over their capsule, follows the body this frame draws
   /// (`GlassBody`).
@@ -439,8 +442,8 @@ extension GlassPressing on GlassPress {
   }
 
   /// The press as content worn whole by the surface follows it, an alert's
-  /// platter: [GlassPress.lean], [GlassPress.scaleX] and
-  /// [GlassPress.scaleY], each a selection to bind once.
+  /// platter: [GlassPressMotion.lean], [GlassPressMotion.scaleX] and
+  /// [GlassPressMotion.scaleY], each a selection to bind once.
   GlassPressContent selectContent() => GlassPressContent(
     offset: select((press) => press.lean),
     scaleX: select((press) => press.scaleX),
