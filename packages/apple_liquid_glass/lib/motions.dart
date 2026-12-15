@@ -2,10 +2,11 @@
 /// alert, search, text loupe and page zoom move, as pure classes on
 /// kinesis's `Motion`, and the bar and menu layouts as plain math.
 ///
-/// For the controls of this package, and for the tests that replay
-/// recordings from an iPhone against the same laws. A host tells a law
-/// what happened and reads its values; the springs and tuning classes
-/// stay inside.
+/// For the authors of components that move as iOS does, as this package's
+/// controls do, and for the tests that replay recordings from an iPhone
+/// against the same laws. The main import, `apple_liquid_glass.dart`, leaves
+/// it out: import it on its own. A host tells a law what happened and reads
+/// its values; the springs and tuning classes stay inside.
 ///
 /// It promises that a number that comes from iOS says where it comes from, in
 /// its dartdoc or in its class's: "From UIKit's code", read from UIKit or

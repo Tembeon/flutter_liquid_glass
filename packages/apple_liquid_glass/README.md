@@ -285,9 +285,9 @@ from libwebp.
 
 ## What is in the package
 
-`package:apple_liquid_glass/apple_liquid_glass.dart` exports every library
-of the package but `motions.dart`, the part of kinesis an app uses (springs,
-`MotionValue`, `withSpring`, the presentation routes, `MotionHapticScope`),
+`package:apple_liquid_glass/apple_liquid_glass.dart` exports kinesis's app
+tier (springs, `MotionValue`, `withSpring`, the presentation routes,
+`MotionHapticScope`), every other library of the package but `motions.dart`,
 and through `foundation.dart` the glass renderer's shapes (`LiquidShape` and
 its kinds) and fields (`LiquidGlassField`). `widgets.dart` holds the controls, navigation and
 presentations below, and `surfaces.dart` the surfaces. The others are

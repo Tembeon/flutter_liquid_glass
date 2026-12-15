@@ -2,8 +2,9 @@
 /// UIKit's measured motion.
 ///
 /// This library is the one import for an app, as Flutter's `material.dart`
-/// is: it exports every library below and the glass renderer's shapes and
-/// fields, which the controls take.
+/// is: it exports kinesis's app tier, every other library below but
+/// `motions.dart`, and, through `foundation.dart`, the glass renderer's
+/// shapes and fields, which the controls take.
 ///
 /// ## Where to start
 ///
@@ -44,13 +45,17 @@
 /// on one layer imports that layer's library alone.
 ///
 ///  * `kinesis.dart`, with its parts under `kinesis/`: the motion, input and
-///    overlay engine everything runs on, which stands on Flutter alone.
+///    overlay engine everything runs on, which stands on Flutter alone. This
+///    library shows its app tier: springs, `MotionValue` and `withSpring`,
+///    `MotionTransition` and `MotionLayout`, the presentation routes and
+///    `MotionHapticScope`. The rest is imported by name.
 ///  * `foundation.dart`: the iOS design language as values: colours, type,
 ///    the theme, the traits and the environment, the values that describe a
 ///    body of glass, and the values an app hands the controls (a sheet's
 ///    detents, the controls' metrics).
-///  * `motions.dart`: the measured laws of iOS motion as pure classes, for a
-///    component of your own that moves as iOS does.
+///  * `motions.dart`: the measured laws of iOS motion as pure classes, for
+///    the author of a component that moves as iOS does and for tests. This
+///    library leaves it out: import it on its own.
 ///  * `surfaces.dart`: `GlassSurface`, a body of glass of your own, and
 ///    `GlassRenderer`, the seam a renderer implements.
 ///  * `liquid.dart`: the glass renderers and `GlassScope`, the only layer
