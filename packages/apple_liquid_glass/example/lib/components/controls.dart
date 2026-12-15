@@ -548,7 +548,8 @@ class _SliderPageState() extends State<SliderPage> {
       ticks: _ticks,
       neutralValue: _neutral ? 0.5 : null,
       snapsToTicks: _snaps,
-      enabledBounds: _bounded ? (0.2, 0.8) : null,
+      enabledMin: _bounded ? 0.2 : null,
+      enabledMax: _bounded ? 0.8 : null,
       showsThumb: _thumb,
       minimumValueLabel: _labels
           ? const Icon(CupertinoIcons.speaker_fill, size: 17)
@@ -566,7 +567,8 @@ class _SliderPageState() extends State<SliderPage> {
           ticks: _ticks,
           neutralValue: _neutral ? 0.5 : null,
           snapsToTicks: _snaps,
-          enabledBounds: _bounded ? (0.2, 0.8) : null,
+          enabledMin: _bounded ? 0.2 : null,
+          enabledMax: _bounded ? 0.8 : null,
           showsThumb: _thumb,
           metrics: metrics,
           semanticLabel: 'Slider',

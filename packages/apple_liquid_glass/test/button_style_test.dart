@@ -44,33 +44,48 @@ Color? _tint(WidgetTester tester) => GlassDynamicColor.maybeResolve(
 
 void main() {
   group('contract', () {
-    testWidgets('every variant has a default for every required field and '
-        'state', (
-      tester,
-    ) async {
-      for (final button in [
-        GlassButton(onPressed: () {}, child: const Text('Go')),
-        GlassButton.prominent(onPressed: () {}, child: const Text('Go')),
-        GlassButton.clear(onPressed: () {}, child: const Text('Go')),
-        GlassButton.prominentClear(onPressed: () {}, child: const Text('Go')),
-        GlassButton.plain(onPressed: () {}, child: const Text('Go')),
-      ]) {
-        await tester.pumpWidget(_app(button));
-        final style = button.defaultStyleOf(
-          tester.element(find.byType(GlassButton)),
+    testWidgets('every variant draws with a default for every required field '
+        'in every state', (tester) async {
+      final variants = <Widget Function(VoidCallback?)>[
+        (onPressed) =>
+            GlassButton(onPressed: onPressed, child: const Text('Go')),
+        (onPressed) => GlassButton.prominent(
+          onPressed: onPressed,
+          child: const Text('Go'),
+        ),
+        (onPressed) =>
+            GlassButton.clear(onPressed: onPressed, child: const Text('Go')),
+        (onPressed) => GlassButton.prominentClear(
+          onPressed: onPressed,
+          child: const Text('Go'),
+        ),
+        (onPressed) =>
+            GlassButton.plain(onPressed: onPressed, child: const Text('Go')),
+      ];
+      GlassButtonLabel label() =>
+          tester.widget<GlassButtonLabel>(find.byType(GlassButtonLabel));
+      void expectDrawn() {
+        expect(tester.takeException(), isNull);
+        expect(label().controlSize, GlassControlSize.medium);
+        expect(label().foregroundColor.a, greaterThan(0));
+        expect(label().textStyle?.fontSize, isNotNull);
+        expect(label().padding, isNotNull);
+        expect(label().iconSize, greaterThan(0));
+        expect(label().minimumSize.isFinite, isTrue);
+      }
+
+      for (final variant in variants) {
+        await tester.pumpWidget(_app(variant(() {})));
+        expectDrawn();
+        final gesture = await tester.startGesture(
+          tester.getCenter(find.byType(GlassButton)),
         );
-        expect(style.controlSize, GlassControlSize.medium);
-        for (final states in [
-          <WidgetState>{},
-          {WidgetState.pressed},
-          {WidgetState.disabled},
-        ]) {
-          expect(style.foregroundColor!.resolve(states), isNotNull);
-          expect(style.textStyle!.resolve(states), isNotNull);
-          expect(style.padding!.resolve(states), isNotNull);
-          expect(style.minimumSize!.resolve(states), isNotNull);
-          expect(style.iconSize!.resolve(states), isNotNull);
-        }
+        await tester.pump();
+        expectDrawn();
+        await gesture.up();
+        await tester.pump();
+        await tester.pumpWidget(_app(variant(null)));
+        expectDrawn();
       }
     });
 

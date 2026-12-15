@@ -488,8 +488,8 @@ class GlassButton extends StatelessWidget {
 
   static const _transparent = Color(0x00000000);
 
-  /// The button's own look at [context]: every field but
-  /// [GlassButtonStyle.iconColor], which takes the foreground's,
+  /// The button's own look at [context] under the [given] style: every
+  /// field but [GlassButtonStyle.iconColor], which takes the foreground's,
   /// [GlassButtonStyle.shape], whose absence gives a flat fill its control
   /// size's corner, and [GlassButtonStyle.builder] is set, and
   /// [GlassButtonStyle.backgroundColor] only on a prominent or flat button.
@@ -500,9 +500,6 @@ class GlassButton extends StatelessWidget {
   /// theme's sets; the text is its role's style from the theme
   /// ([GlassTheme.textStyleOf]), semibold on a [GlassButtonRole.primary]
   /// button.
-  GlassButtonStyle defaultStyleOf(BuildContext context) =>
-      _defaultsOf(context, GlassTheme.givenStyle(context, style));
-
   GlassButtonStyle _defaultsOf(BuildContext context, GlassButtonStyle? given) {
     final disabledLabel = GlassTheme.colorsOf(context).tertiaryLabel;
     final size = given?.controlSize ?? GlassControlSize.medium;

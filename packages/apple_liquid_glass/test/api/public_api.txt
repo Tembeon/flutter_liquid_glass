@@ -1148,7 +1148,6 @@ class GlassButton extends StatelessWidget
   final bool autofocus
   final bool autorepeat
   final Widget child
-  GlassButtonStyle defaultStyleOf(BuildContext context)
   final FocusNode? focusNode
   final bool loading
   final void Function()? onPressed
@@ -4702,7 +4701,8 @@ class GlassSlider extends StatefulWidget
     int ticks = ...,
     double? neutralValue,
     bool snapsToTicks = ...,
-    (double, double)? enabledBounds,
+    double? enabledMin,
+    double? enabledMax,
     double? adjustmentStep,
     bool animated = ...,
     GlassSliderStyle? style,
@@ -4721,7 +4721,8 @@ class GlassSlider extends StatefulWidget
   final bool autofocus
   static const GlassDynamicColor defaultInactiveTrackColor
   static const GlassDynamicColor defaultTickColor
-  final (double, double)? enabledBounds
+  final double? enabledMax
+  final double? enabledMin
   final FocusNode? focusNode
   final double max
   final Widget? maximumValueLabel
@@ -9688,7 +9689,8 @@ class RawGlassSlider extends StatefulWidget
     double? neutralValue,
     double? adjustmentStep,
     bool snapsToTicks = ...,
-    (double, double)? enabledBounds,
+    double? enabledMin,
+    double? enabledMax,
     bool animated = ...,
     WidgetStatesController? statesController,
     FocusNode? focusNode,
@@ -9703,7 +9705,8 @@ class RawGlassSlider extends StatefulWidget
   final bool animated
   final bool autofocus
   final Widget Function(BuildContext, GlassSliderDetails) builder
-  final (double, double)? enabledBounds
+  final double? enabledMax
+  final double? enabledMin
   final FocusNode? focusNode
   final double max
   final GlassSliderMetrics metrics

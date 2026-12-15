@@ -189,10 +189,15 @@ class const RawGlassSlider({
   /// From UIKit's code (slider passport, "Spec").
   final bool snapsToTicks = true,
 
-  /// The least and the most, between [min] and [max], a drag can take the
-  /// value to, as UIKit's `enabledRange` and SwiftUI's `enabledBounds`;
-  /// nothing is drawn for it.
-  final (double, double)? enabledBounds,
+  /// The least a drag can take the value to, between [min] and [max], as
+  /// the lower end of UIKit's `enabledRange` and SwiftUI's `enabledBounds`;
+  /// null leaves [min]. Nothing is drawn for it.
+  final double? enabledMin,
+
+  /// The most a drag can take the value to, between [min] and [max], as
+  /// the upper end of UIKit's `enabledRange` and SwiftUI's `enabledBounds`;
+  /// null leaves [max]. Nothing is drawn for it.
+  final double? enabledMax,
 
   /// Whether a new [value] from outside moves the thumb on UIKit's
   /// programmatic spring instead of jumping; a stepped slider always jumps.
@@ -399,13 +404,13 @@ class _RawGlassSliderState()
     );
   }
 
-  double get _enabledMin => switch (widget.enabledBounds) {
-    final bounds? => _unit(bounds.$1),
+  double get _enabledMin => switch (widget.enabledMin) {
+    final least? => _unit(least),
     null => 0,
   };
 
-  double get _enabledMax => switch (widget.enabledBounds) {
-    final bounds? => _unit(bounds.$2),
+  double get _enabledMax => switch (widget.enabledMax) {
+    final most? => _unit(most),
     null => 1,
   };
 

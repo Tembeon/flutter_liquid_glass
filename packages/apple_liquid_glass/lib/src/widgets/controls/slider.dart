@@ -171,10 +171,15 @@ class const GlassSlider({
   /// See [RawGlassSlider.snapsToTicks].
   final bool snapsToTicks = true,
 
-  /// The least and the most a drag can take the value to.
+  /// The least a drag can take the value to.
   ///
-  /// See [RawGlassSlider.enabledBounds].
-  final (double, double)? enabledBounds,
+  /// See [RawGlassSlider.enabledMin].
+  final double? enabledMin,
+
+  /// The most a drag can take the value to.
+  ///
+  /// See [RawGlassSlider.enabledMax].
+  final double? enabledMax,
 
   /// How much a key or a screen reader's step changes the value.
   ///
@@ -316,7 +321,8 @@ class _GlassSliderState() extends State<GlassSlider> {
       ticks: widget.ticks,
       neutralValue: widget.neutralValue,
       snapsToTicks: widget.snapsToTicks,
-      enabledBounds: widget.enabledBounds,
+      enabledMin: widget.enabledMin,
+      enabledMax: widget.enabledMax,
       adjustmentStep: widget.adjustmentStep,
       animated: widget.animated,
       statesController: widget.statesController,
