@@ -60,20 +60,14 @@ final class LiquidGlassThemeData with Diagnosticable {
   /// linearly; the brightness, contrast, Reduce Transparency, the wish for
   /// less resource use and fallback switch halfway, as the system switches
   /// them.
-  factory LiquidGlassThemeData.lerp(
+  static LiquidGlassThemeData lerp(
     LiquidGlassThemeData a,
     LiquidGlassThemeData b,
     double t,
   ) {
     if (identical(a, b)) return a;
-    final near = t < 0.5 ? a : b;
-    return LiquidGlassThemeData(
-      brightness: near.brightness,
-      highContrast: near.highContrast,
-      sliderPosition: lerpDouble(a.sliderPosition, b.sliderPosition, t)!,
-      reduceTransparency: near.reduceTransparency,
-      prefersReducedResourceUsage: near.prefersReducedResourceUsage,
-      fallback: near.fallback,
+    return (t < 0.5 ? a : b).copyWith(
+      sliderPosition: lerpDouble(a.sliderPosition, b.sliderPosition, t),
     );
   }
 

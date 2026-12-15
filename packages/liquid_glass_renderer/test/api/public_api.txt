@@ -520,11 +520,6 @@ class LiquidGlassTheme extends InheritedTheme
   static LiquidGlassThemeData of(BuildContext context)
   overrides: debugFillProperties, updateShouldNotify, wrap
 final class LiquidGlassThemeData with Diagnosticable
-  factory LiquidGlassThemeData.lerp(
-    LiquidGlassThemeData a,
-    LiquidGlassThemeData b,
-    double t,
-  )
   const LiquidGlassThemeData({
     Brightness? brightness,
     bool? highContrast,
@@ -545,6 +540,11 @@ final class LiquidGlassThemeData with Diagnosticable
   LiquidGlassFallback get effectiveFallback
   final LiquidGlassFallback fallback
   final bool? highContrast
+  static LiquidGlassThemeData lerp(
+    LiquidGlassThemeData a,
+    LiquidGlassThemeData b,
+    double t,
+  )
   final bool prefersReducedResourceUsage
   final bool reduceTransparency
   final double sliderPosition
