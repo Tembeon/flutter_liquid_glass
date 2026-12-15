@@ -566,6 +566,21 @@ class const LargeTitleScrollPhysics({
         parent: buildParent(ancestor),
       );
 
+  // A scroll view replaces its position when the behavior that holds these
+  // physics notifies, which compares them by value: each build makes new
+  // physics, and the page's next build must not replace the position.
+  @override
+  bool operator ==(Object other) =>
+      other is LargeTitleScrollPhysics &&
+      other.runtimeType == runtimeType &&
+      other.collapseExtent == collapseExtent &&
+      other.released == released &&
+      other.parent == parent;
+
+  @override
+  int get hashCode =>
+      Object.hash(runtimeType, collapseExtent, released, parent);
+
   @override
   Simulation? createBallisticSimulation(
     ScrollMetrics position,

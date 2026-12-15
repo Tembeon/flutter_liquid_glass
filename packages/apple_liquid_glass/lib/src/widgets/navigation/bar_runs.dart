@@ -257,6 +257,28 @@ extension _BarRuns on _Bar {
     if (_mayOverflow(page)) buttons[_moreIdOf(page)] = _moreButton(page);
   }
 
+  /// Takes a declaration of [page] that draws as its last did
+  /// ([GlassBarHost._drawnAlike]) with no build of the view: the page's
+  /// buttons, and their callbacks in their inputs, which a build would set.
+  /// Only while the page stands alone in the bar with no change waiting and
+  /// nothing in its overflow menu, whose rows the view builds from the
+  /// buttons; false leaves it to a build.
+  bool handOver(GlassPageBarLink page) {
+    if (changes.isNotEmpty ||
+        _overflows[page] != null ||
+        !identical(host._shown, page) ||
+        host._measured(this).length != 1) {
+      return false;
+    }
+    rememberButtons(page);
+    for (final MapEntry(key: id, value: input) in _inputs.entries) {
+      if (buttons[id] case final button?) {
+        input.onPressed = _actionOf(button).onPressed;
+      }
+    }
+    return true;
+  }
+
   // Whether the page's bar may need an overflow button: a navigation bar's
   // lone trailing item never overflows on its own (iOS 27.2), the page's
   // leading items do; a toolbar builds its button once its layout folded

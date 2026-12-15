@@ -795,6 +795,18 @@ final class GlassBarHost {
       same: same,
       edited: edited,
       restyled: same && _movesGlass(previous.look, declaration.look),
+      drawnAlike:
+          edited &&
+          _drawnAlike([?previous.beforeBack], [?declaration.beforeBack]) &&
+          _drawnAlike([?previous.titleItem], [?declaration.titleItem]) &&
+          _drawnAlike(
+            [?previous.leadingSupplement],
+            [?declaration.leadingSupplement],
+          ) &&
+          _drawnAlike(previous.leading, declaration.leading) &&
+          _drawnAlike(previous.trailing, declaration.trailing) &&
+          previous.look.itemStyle == declaration.look.itemStyle &&
+          identical(previous.look.itemBuilder, declaration.look.itemBuilder),
     );
     if (previous == null) _slid();
     if (same) return;
@@ -837,17 +849,18 @@ final class GlassBarHost {
     }
     final same =
         previous != null && items != null && _sameEntries(previous, items);
+    final lookEdited =
+        before != null &&
+        (before.itemStyle != look.itemStyle ||
+            !identical(before.itemBuilder, look.itemBuilder));
     _declared(
       _bars[GlassBarKind.toolbar]!,
       link,
       first: previous == null && !link._declaredToolbar,
       same: same || (previous == null && items == null),
-      edited:
-          same && !_identicalEntries(previous, items) ||
-          before != null &&
-              (before.itemStyle != look.itemStyle ||
-                  !identical(before.itemBuilder, look.itemBuilder)),
+      edited: same && !_identicalEntries(previous, items) || lookEdited,
       restyled: before != null && _movesGlass(before, look),
+      drawnAlike: same && !lookEdited && _drawnAlike(previous, items),
     );
     link._declaredToolbar = true;
   }
@@ -919,8 +932,10 @@ final class GlassBarHost {
     required bool same,
     bool edited = false,
     bool restyled = false,
+    bool drawnAlike = false,
   }) {
     if (same) {
+      if (edited && drawnAlike && !restyled && bar.handOver(link)) return;
       bar.rememberButtons(link);
       if (restyled && identical(link, _shown)) {
         bar.restyle();
@@ -972,6 +987,41 @@ final class GlassBarHost {
     List<GlassBarEntry> x,
     List<GlassBarEntry> y,
   ) => x.length == y.length && _BarRuns._identicalAll(x, y);
+
+  // Whether entries the same in structure ([_sameEntries]) also draw alike:
+  // they differ at most in the callbacks of buttons with no menu, which the
+  // bar hands to their inputs with no build ([_BarRuns.handOver]).
+  static bool _drawnAlike(List<GlassBarEntry> x, List<GlassBarEntry> y) {
+    if (x.length != y.length) return false;
+    for (var i = 0; i < x.length; i++) {
+      final alike = switch ((x[i], y[i])) {
+        (final p, final q) when identical(p, q) => true,
+        (final GlassBarSpacer p, final GlassBarSpacer q) =>
+          p.flexible == q.flexible && p.width == q.width,
+        (final GlassBarButton p, final GlassBarButton q) =>
+          p.key == q.key &&
+              identical(p.icon, q.icon) &&
+              identical(p.label, q.label) &&
+              p.semanticLabel == q.semanticLabel &&
+              identical(p.menuChildren, q.menuChildren) &&
+              (p.menuChildren == null || identical(p.onPressed, q.onPressed)) &&
+              (p.onPressed == null) == (q.onPressed == null) &&
+              p.menuOrder == q.menuOrder &&
+              p.selected == q.selected &&
+              identical(p.badge, q.badge) &&
+              p.tint == q.tint &&
+              identical(p.zoomSource, q.zoomSource) &&
+              identical(p.statesController, q.statesController) &&
+              identical(p.focusNode, q.focusNode) &&
+              p.sharesBackground == q.sharesBackground &&
+              p.visibilityPriority == q.visibilityPriority &&
+              identical(p.menuRepresentation, q.menuRepresentation),
+        _ => false,
+      };
+      if (!alike) return false;
+    }
+    return true;
+  }
 
   static bool _sameEntries(List<GlassBarEntry> x, List<GlassBarEntry> y) {
     if (x.length != y.length) return false;
