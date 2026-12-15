@@ -243,7 +243,7 @@ final class const GlassVibrancy({
   int get hashCode => Object.hash(light, dark);
 
   @override
-  String toString() => 'GlassVibrancy(light: $light, dark: $dark)';
+  String toString() => 'GlassVibrancy($light, $dark)';
 }
 
 /// A box filled as iOS 27 fills a cell on a sheet's glass: the glass under

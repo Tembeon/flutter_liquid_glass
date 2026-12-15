@@ -90,8 +90,7 @@ final class const GlassRefreshSpin({
   int get hashCode => Object.hash(turns, spinning, Object.hashAll(ticks));
 
   @override
-  String toString() =>
-      'GlassRefreshSpin(turns: $turns, ticks: $ticks, spinning: $spinning)';
+  String toString() => 'GlassRefreshSpin($turns, $ticks, $spinning)';
 }
 
 /// Starts, ends and reads the refresh of a refresh control from code.

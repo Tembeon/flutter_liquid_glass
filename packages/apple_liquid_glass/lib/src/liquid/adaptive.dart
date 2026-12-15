@@ -105,8 +105,7 @@ final class const AdaptiveGlassRenderer({
   int get hashCode => Object.hash(capable, fallback);
 
   @override
-  String toString() =>
-      'AdaptiveGlassRenderer(capable: $capable, fallback: $fallback)';
+  String toString() => 'AdaptiveGlassRenderer($capable, $fallback)';
 }
 
 class const _Resolve(

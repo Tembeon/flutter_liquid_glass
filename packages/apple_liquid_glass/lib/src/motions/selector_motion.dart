@@ -291,8 +291,7 @@ final class const TabBarSelectorLayout({
   int get hashCode => Object.hash(spans, host, metrics);
 
   @override
-  String toString() =>
-      'TabBarSelectorLayout(spans: $spans, host: $host, metrics: $metrics)';
+  String toString() => 'TabBarSelectorLayout($spans, $host, $metrics)';
 
   @override
   double get height => metrics.height;

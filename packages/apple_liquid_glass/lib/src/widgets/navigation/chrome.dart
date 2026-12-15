@@ -60,7 +60,7 @@ final class const GlassScrollEdgeEffects({
   int get hashCode => Object.hash(top, bottom);
 
   @override
-  String toString() => 'GlassScrollEdgeEffects(top: $top, bottom: $bottom)';
+  String toString() => 'GlassScrollEdgeEffects($top, $bottom)';
 }
 
 /// How a page's scroll edge meets a bar, which picks the edge effect a

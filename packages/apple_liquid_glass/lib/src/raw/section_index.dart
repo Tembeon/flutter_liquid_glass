@@ -121,8 +121,7 @@ final class const GlassSectionIndexMetrics({
 
   @override
   String toString() =>
-      'GlassSectionIndexMetrics(width: $width, titlePitch: $titlePitch, '
-      'touchPitch: $touchPitch)';
+      'GlassSectionIndexMetrics($width, $titlePitch, $touchPitch)';
 }
 
 /// A strip of section titles along the trailing edge of [child] that a
