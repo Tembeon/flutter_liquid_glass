@@ -33,6 +33,7 @@ LiquidGlassIos27Settings
 LiquidGlassLayer
 LiquidGlassLayerFrame
 LiquidGlassLens
+LiquidGlassMaskFade
 LiquidGlassPathSilhouette
 LiquidGlassPendingSupport
 LiquidGlassPlace
@@ -40,6 +41,7 @@ LiquidGlassReadBackdrop
 LiquidGlassReadReport
 LiquidGlassReadSource
 LiquidGlassReportOverlay
+LiquidGlassSeededMaskLayer
 LiquidGlassSettings
 LiquidGlassShaderFilterEffect
 LiquidGlassShadow

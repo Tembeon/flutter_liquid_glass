@@ -13,6 +13,7 @@ import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
+import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/plan/scenery.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 import 'package:liquid_glass_renderer/src/rendering/ancestor_clip.dart';
@@ -23,6 +24,7 @@ import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
 import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
 import 'package:liquid_glass_renderer/src/rendering/retained_glass_clip.dart';
+import 'package:liquid_glass_renderer/src/rendering/seeded_mask_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/transform_tracking_render_object_mixin.dart';
 
 part 'package:liquid_glass_renderer/src/composer/glass_form_layers.dart';
@@ -30,6 +32,9 @@ part 'package:liquid_glass_renderer/src/composer/glass_form_nodes.dart';
 part 'package:liquid_glass_renderer/src/composer/glass_form_open.dart';
 
 const Rect _everywhere = Rect.largest;
+
+// What a site inside a seeded mask reads this frame.
+enum _Reads { nothing, backdrop, copy }
 
 Rect _union(Rect a, Rect b) {
   if (a.isEmpty) return b;
@@ -117,6 +122,8 @@ final class GlassForm implements PlanScenery {
   // The containers a copy draws as a layer apart, each after what it holds.
   final List<OpenNode> _withPasses = [];
 
+  final List<SeedMaskNode> _seedMasks = [];
+
   int _suppress = 0;
   int _next = 0;
   OpenNode? _owner;
@@ -131,6 +138,7 @@ final class GlassForm implements PlanScenery {
     _volatileCount = 0;
     _foreignSeen = false;
     _withPasses.clear();
+    _seedMasks.clear();
     final recycled = _lastSites;
     _lastSites = _sites;
     _sites = recycled;
@@ -162,6 +170,61 @@ final class GlassForm implements PlanScenery {
       _sites.length == _siteNodes.length,
       'Every site has exactly one site node.',
     );
+  }
+
+  /// Has each seeded mask of the frame ([LiquidGlassSeededMaskLayer]) seed
+  /// its pass while something inside it reads its backdrop this frame, a
+  /// backdrop filter that reads its own or a site the plan has read the
+  /// backdrop, and no site inside draws from a copy: a copy drawn inside a
+  /// seeded pass leaves the pass transparent under it (flutter_tester), so
+  /// such a mask draws as masks, as before it seeded. Runs once the sites
+  /// know their fates, before the scene is built, so a seed is never a
+  /// frame late.
+  void seedMasks() {
+    for (final mask in _seedMasks) {
+      (mask.layer as LiquidGlassSeededMaskLayer).seeded = _seeds(mask);
+    }
+  }
+
+  bool _seeds(SeedMaskNode mask) {
+    var reads = false;
+    for (final node in _siteNodes) {
+      if (node.order <= mask.order) continue;
+      if (node.order >= mask.end) break;
+      switch (_readOf(node.site)) {
+        case _Reads.backdrop:
+          reads = true;
+        case _Reads.copy:
+          return false;
+        case _Reads.nothing:
+          break;
+      }
+    }
+    if (reads) return true;
+    for (var i = 0; i < _volatileCount; i++) {
+      if (_volatile[i] case final VolatileNode node
+          when node.kind == VolatileKind.backdropFilter &&
+              node.order > mask.order &&
+              node.order < mask.end) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  static _Reads _readOf(PlanSite site) {
+    if (site
+        case TrackedPlanSite(
+          tracked: final LiquidGlassRenderObject glass,
+        )
+        when glass.attached && glass.readsBackdrop) {
+      return _Reads.backdrop;
+    }
+    return switch (site.fate) {
+      HiddenFate() => _Reads.nothing,
+      ShownFate(read: GlassRead(source: BackdropRead())) => _Reads.backdrop,
+      ShownFate() => _Reads.copy,
+    };
   }
 
   void _checkForeign(Duration _) {

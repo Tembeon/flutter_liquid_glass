@@ -376,6 +376,81 @@ final class MaskNode extends OpenNode {
   }
 }
 
+/// A seeded mask ([LiquidGlassSeededMaskLayer]): a shader mask for each of
+/// its fades. A copy replays the masks, never the seed, which the frame's
+/// plan decides ([GlassForm.seedMasks]).
+@internal
+final class SeedMaskNode extends OpenNode {
+  /// Creates the node.
+  SeedMaskNode(LiquidGlassSeededMaskLayer super.layer);
+
+  StateChain? _chain;
+  StateChain? _chainParent;
+  List<LiquidGlassMaskFade>? _fades;
+  Rect _extra = Rect.zero;
+
+  @override
+  Rect get extra => _extra;
+
+  @override
+  bool refreshIn(GlassForm form, FormWorld outside) {
+    form._seedMasks.add(this);
+    return super.refreshIn(form, outside);
+  }
+
+  @override
+  int passes({required bool flat}) =>
+      (layer as LiquidGlassSeededMaskLayer).fades.length;
+
+  @override
+  void enter(SceneOut out, Rect footprint) {
+    for (final fade in (layer as LiquidGlassSeededMaskLayer).fades) {
+      out.push(
+        (builder) =>
+            builder.pushShaderMask(fade.shader, fade.rect, BlendMode.dstOut),
+      );
+    }
+  }
+
+  @override
+  bool updateWorld(FormWorld outside) {
+    final fades = (layer as LiquidGlassSeededMaskLayer).fades;
+    final shaded = fades.any((fade) => fade.shader is ui.FragmentShader);
+    if (shaded || !identical(fades, _fades)) edited = true;
+    if (fades.isEmpty) {
+      _fades = fades;
+      _extra = Rect.zero;
+      return world.inherit(outside);
+    }
+    if (_chain == null ||
+        shaded ||
+        !identical(_chainParent, outside.state) ||
+        !identical(_fades, fades)) {
+      var chain = outside.state;
+      var extra = Rect.zero;
+      for (final fade in fades) {
+        chain = StateChain(
+          StateChain(chain, fade.rect),
+          fade.shader is ui.FragmentShader ? Object() : fade.shader,
+        );
+        extra = _union(extra, outside.reaching(fade.rect));
+      }
+      _chain = chain;
+      _chainParent = outside.state;
+      _fades = fades;
+      _extra = extra;
+    }
+    return world.set(
+      outside.base,
+      outside.dx,
+      outside.dy,
+      outside.clip,
+      _chain!,
+      spread: outside.spread,
+    );
+  }
+}
+
 /// A clip of any shape.
 @internal
 final class ClipNode extends OpenNode {

@@ -5,6 +5,7 @@ import 'package:liquid_glass_renderer/src/rendering/ancestor_clip.dart';
 import 'package:liquid_glass_renderer/src/rendering/clip_shape.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/opacity_pass_seed.dart';
+import 'package:liquid_glass_renderer/src/rendering/seeded_mask_layer.dart';
 import 'package:meta/meta.dart';
 
 /// A clip of a layer above a backdrop read, added again around the read:
@@ -80,6 +81,7 @@ List<HeldClip> heldClipsAround(Layer layer, ContainerLayer? from) {
 bool _drawsInPassOfItsOwn(ContainerLayer layer) => switch (layer) {
   OpacityLayer(:final alpha) => alpha != 255,
   final OpacitySeedLayer seed => seed.seeded,
+  LiquidGlassSeededMaskLayer(:final fades) => fades.isNotEmpty,
   ImageFilterLayer _ ||
   ColorFilterLayer _ ||
   ShaderMaskLayer _ ||

@@ -676,6 +676,16 @@ final class LiquidGlassBentContent
     Path? clip,
     LiquidGlassLens? parting,
   })
+typedef LiquidGlassMaskFade = ({Rect rect, Shader shader})
+class LiquidGlassSeededMaskLayer extends ContainerLayer
+  LiquidGlassSeededMaskLayer()
+  List<({Rect rect, Shader shader})> get fades
+  set fades(List<({Rect rect, Shader shader})> value)
+  Rect get seedClip
+  set seedClip(Rect value)
+  @internal set seeded(bool value)
+  bool get seeded
+  overrides: addToScene, debugFillProperties, dispose, updateSubtreeNeedsAddToScene
 class RenderLiquidGlassBackdropFilter extends RenderProxyBox with LiquidGlassBackdropFilterHost
   RenderLiquidGlassBackdropFilter({
     required LiquidGlassFilterEffect effect,

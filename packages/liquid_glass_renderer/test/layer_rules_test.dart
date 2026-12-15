@@ -59,7 +59,9 @@ const _rules = LayerRules(
           'own detached layer tree that is never part of a frame, the '
           "shader filter's one image is the empty pixel bound "
           'where a draw has no image of its own, the consolidated fake '
-          'glass layer shares one capture among its own reads, bent '
+          'glass layer shares one capture among its own reads, a seeded '
+          'mask reads the backdrop its content fades over, as the planner '
+          'decides where one is installed, bent '
           'content draws a picture of what lies over a shape, which the '
           'caller paints and which holds nothing of the screen, and a '
           "fake field body's node image holds the field's samples.",
@@ -71,6 +73,7 @@ const _rules = LayerRules(
         'lib/src/rendering/consolidated_fake_glass_layer.dart',
         'lib/src/rendering/fake_glass_field_image.dart',
         'lib/src/rendering/opacity_pass_seed.dart',
+        'lib/src/rendering/seeded_mask_layer.dart',
         'lib/src/rendering/shader_filter.dart',
         'lib/src/rendering/warm_up.dart',
       },

@@ -84,6 +84,7 @@ final class GlassComposer implements GlassPlanner {
     }
     final compiled = clock.elapsed;
     if (shows) _emit.emit(_last!, form);
+    form.seedMasks();
     for (final node in form.siteNodes) {
       node.frameSite.endFrame();
     }

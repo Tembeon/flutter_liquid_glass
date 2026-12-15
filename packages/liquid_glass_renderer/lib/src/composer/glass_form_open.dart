@@ -249,6 +249,8 @@ FormNode _nodeOf(Layer layer) {
       return ShiftNode(layer);
     case ColorFilterLayer():
       return ColorNode(layer);
+    case LiquidGlassSeededMaskLayer():
+      return SeedMaskNode(layer);
     case ShaderMaskLayer():
       return MaskNode(layer);
     case ClipRectLayer() ||
