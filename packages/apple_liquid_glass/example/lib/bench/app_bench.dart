@@ -129,6 +129,16 @@ class _Window(final String step, final double start) {
   final misses = <String, int>{};
 }
 
+/// The height of a navigation bar's row below the status bar.
+const _barRow = 44.0;
+
+Future<void> _toggleSwitch(_Journey j, bool Function() open) async {
+  while (open()) {
+    await j.tap(j.center(j.find<GlassSwitch>()));
+    await j.wait(700);
+  }
+}
+
 /// One step of the journey: [enter] brings the app to the screen, [act]
 /// keeps using it until the window closes.
 class const _Step(
@@ -186,15 +196,19 @@ final _steps = <_Step>[
       }
     },
   ),
+  // The page stands where each step puts it, not where the fling before left
+  // it: under the navigation bar's band the switch's frames read through two
+  // more copies. The switch clear of the band goes last, so the steps that
+  // follow start from that page.
+  _Step(
+    'controls_switch_under_bar',
+    enter: (j) => j.placeAt<GlassSwitch>(j.topInset + _barRow + 2),
+    act: _toggleSwitch,
+  ),
   _Step(
     'controls_switch',
-    enter: (j) => j.scrollTo<GlassSwitch>(),
-    act: (j, open) async {
-      while (open()) {
-        await j.tap(j.center(j.find<GlassSwitch>()));
-        await j.wait(700);
-      }
-    },
+    enter: (j) => j.placeAt<GlassSwitch>(300),
+    act: _toggleSwitch,
   ),
   _Step(
     'tabbar_drag',
@@ -455,6 +469,9 @@ class _Journey() {
   _Window? _open;
   var _pointer = 1;
   late final Rect screen;
+
+  /// The status bar's height, where a navigation bar's row begins.
+  late final double topInset;
   late final NavigatorState _root;
 
   Future<void> run() async {
@@ -467,6 +484,7 @@ class _Journey() {
     await wait(4000);
     final view = WidgetsBinding.instance.platformDispatcher.implicitView!;
     screen = Offset.zero & (view.physicalSize / view.devicePixelRatio);
+    topInset = view.padding.top / view.devicePixelRatio;
     _root = _elements()
         .whereType<StatefulElement>()
         .map((e) => e.state)
@@ -901,6 +919,24 @@ class _Journey() {
 
   Future<void> scrollToText(String text) =>
       _scrollUntil((w) => w is Text && w.data == text, '"$text"');
+
+  /// Brings the first [T] on screen, then jumps its page so its top stands
+  /// at [y]: the same scene in every launch.
+  Future<void> placeAt<T extends Widget>(double y) async {
+    await scrollTo<T>();
+    final position = _page().position;
+    position.jumpTo(
+      (position.pixels + rect(find<T>()).top - y).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      ),
+    );
+    await wait(500);
+    final top = rect(find<T>()).top;
+    if ((top - y).abs() > 1) {
+      throw StateError('app bench: $T stands at $top, not $y');
+    }
+  }
 
   /// Moves the page's own scroll position, not a finger: getting to a
   /// control is not what a step measures.
