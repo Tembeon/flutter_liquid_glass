@@ -11,7 +11,7 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///
 /// See also:
 ///
-///  * [GlassFrame.bodyIn], which gives a frame's body in a box.
+///  * [GlassFrame], whose body [GlassBody.of] gives in a box.
 ///  * [GlassOutline], the edge of a body that no shape describes.
 ///  * [LiquidGlassBody], the renderer's body it extends.
 @immutable

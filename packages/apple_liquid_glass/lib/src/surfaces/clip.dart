@@ -9,7 +9,7 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///
 /// See also:
 ///
-///  * [GlassFrame.bodyIn], the body each frame draws.
+///  * [GlassBody.of], the body each frame draws.
 ///  * `GlassSurface`, which clips its content so by itself.
 ///  * [ClipPath], Flutter's clip to a path.
 class GlassClip extends StatelessWidget {
@@ -62,7 +62,7 @@ class GlassClip extends StatelessWidget {
 /// See also:
 ///
 ///  * [GlassClip.live], the widget that clips with it.
-///  * [GlassFrame.bodyIn], the body it clips to.
+///  * [GlassBody.of], the body it clips to.
 @internal
 class GlassFrameClipper(final ValueListenable<GlassFrame> frame)
     extends CustomClipper<Path> {
@@ -70,7 +70,7 @@ class GlassFrameClipper(final ValueListenable<GlassFrame> frame)
   this : super(reclip: frame);
 
   @override
-  Path getClip(Size size) => frame.value.bodyIn(size).edgeInBox;
+  Path getClip(Size size) => GlassBody.of(frame.value, size).edgeInBox;
 
   @override
   bool shouldReclip(GlassFrameClipper oldClipper) => oldClipper.frame != frame;

@@ -380,6 +380,35 @@ final class _RoleTextScaler(final TextScaler base, final GlassTextRole role)
   int get hashCode => Object.hash(base, role);
 }
 
+/// The size of a text laid out at a [GlassTextScale] and the number of lines
+/// it takes ([GlassTextScale.measure], [GlassTextScale.measureSpan]).
+@immutable
+final class const GlassTextMeasure({
+  /// The size of the laid out text.
+  required final Size size,
+
+  /// The number of lines the text takes.
+  required final int lines,
+}) with Diagnosticable {
+  /// Creates a measure.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassTextMeasure && other.size == size && other.lines == lines;
+
+  @override
+  int get hashCode => Object.hash(size, lines);
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<Size>('size', size))
+      ..add(IntProperty('lines', lines));
+  }
+}
+
 /// The text scale glass text draws at, and the one way glass widgets
 /// resolve, measure and scale text at it.
 ///
@@ -516,7 +545,7 @@ final class const GlassTextScale._(
 
   /// The size of [text] in [style], resolved as [resolve] does, laid out at
   /// this scale within [maxWidth], and the number of lines it takes.
-  ({Size size, int lines}) measure(
+  GlassTextMeasure measure(
     String text,
     TextStyle style, {
     required TextDirection textDirection,
@@ -535,7 +564,7 @@ final class const GlassTextScale._(
   /// `Text.rich` label measured as it draws.
   ///
   /// The span holds text alone; a [PlaceholderSpan] has no size to lay out.
-  ({Size size, int lines}) measureSpan(
+  GlassTextMeasure measureSpan(
     InlineSpan span,
     TextStyle style, {
     required TextDirection textDirection,
@@ -552,7 +581,7 @@ final class const GlassTextScale._(
       textScaler: scaler,
       maxLines: maxLines,
     )..layout(maxWidth: maxWidth);
-    final measured = (
+    final measured = GlassTextMeasure(
       size: painter.size,
       lines: painter.computeLineMetrics().length,
     );

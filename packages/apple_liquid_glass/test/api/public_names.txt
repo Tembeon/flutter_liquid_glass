@@ -440,6 +440,7 @@ GlassTextFieldStyle
 GlassTextLoupe
 GlassTextLoupeBuilder
 GlassTextLoupeDetails
+GlassTextMeasure
 GlassTextRole
 GlassTextScale
 GlassTextTheme
@@ -800,7 +801,6 @@ glassCornerRadii
 glassFullScreenRoute
 glassKeyboardDuration
 glassLabelTextOf
-glassMinimumTarget
 glassMinimumTargetExtent
 glassPopoverRoute
 glassSheetRoute

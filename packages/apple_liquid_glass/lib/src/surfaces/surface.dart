@@ -275,7 +275,7 @@ class _Border({
     paint.color = color.withValues(
       alpha: color.a * now.drawnOpacity,
     );
-    final body = now.bodyIn(size);
+    final body = GlassBody.of(now, size);
     if (body.outline != null) {
       canvas.drawPath(body.edgeInBox, paint);
       return;

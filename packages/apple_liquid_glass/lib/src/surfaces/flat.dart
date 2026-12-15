@@ -374,7 +374,7 @@ class RenderFlatGlass({
 
   void _paintSurface(PaintingContext context, Offset offset) {
     final frame = _frame.value;
-    final body = frame.bodyIn(size);
+    final body = GlassBody.of(frame, size);
     final tint = frame.tint;
     final color = tint == null
         ? _look.fill

@@ -234,7 +234,7 @@ final class BentLensContent() implements GlassLensContent {
     required Size size,
     required PaintingContextCallback content,
   }) {
-    final placed = frame.bodyIn(size);
+    final placed = GlassBody.of(frame, size);
     final body = placed.drawnRect;
     if (frame.lift <= GlassFrame.restingLift ||
         frame.outline != null ||

@@ -32,7 +32,10 @@ mixin RenderGlassBodyContent on RenderProxyBox {
     if (read == null || size == null) return;
     final frame = bodyFrame;
     if (frame.opacity > 0 == read &&
-        MatrixUtils.matrixEquals(frame.bodyIn(size).childToBox, _readMoved)) {
+        MatrixUtils.matrixEquals(
+          GlassBody.of(frame, size).childToBox,
+          _readMoved,
+        )) {
       return;
     }
     _readShown = null;
@@ -54,13 +57,13 @@ mixin RenderGlassBodyContent on RenderProxyBox {
     final size = hasSize ? this.size : null;
     _readShown = shown;
     _readSize = size;
-    _readMoved = size == null ? null : frame.bodyIn(size).childToBox;
+    _readMoved = size == null ? null : GlassBody.of(frame, size).childToBox;
     if (shown) super.visitChildrenForSemantics(visitor);
   }
 
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
-    if (bodyFrame.bodyIn(size).childToBox case final toBox?) {
+    if (GlassBody.of(bodyFrame, size).childToBox case final toBox?) {
       transform.multiply(toBox);
     }
   }

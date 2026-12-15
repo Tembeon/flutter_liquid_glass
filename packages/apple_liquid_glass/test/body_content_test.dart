@@ -57,7 +57,7 @@ void main() {
     await tester.pumpWidget(app(first));
     final (opacity, transform, blur) = chain();
     expect(opacity.alpha, 128);
-    expect(transform.transform, first.bodyIn(_size).childToBox);
+    expect(transform.transform, GlassBody.of(first, _size).childToBox);
     expect(blur.imageFilter, _decalBlur(3));
 
     const second = GlassFrame(
@@ -72,7 +72,7 @@ void main() {
     expect(again.$2, same(transform));
     expect(again.$3, same(blur));
     expect(opacity.alpha, 64);
-    expect(transform.transform, second.bodyIn(_size).childToBox);
+    expect(transform.transform, GlassBody.of(second, _size).childToBox);
     expect(blur.imageFilter, _decalBlur(5));
   });
 
@@ -160,6 +160,6 @@ class _RenderContent(var GlassFrame _frame)
   void paint(PaintingContext context, Offset offset) =>
       _layers.paintFaded(context, offset, _frame.opacity, _paintMoved);
 
-  void _paintMoved(PaintingContext context, Offset offset) =>
-      _layers.paintContent(context, offset, _frame.bodyIn(size), super.paint);
+  void _paintMoved(PaintingContext context, Offset offset) => _layers
+      .paintContent(context, offset, GlassBody.of(_frame, size), super.paint);
 }

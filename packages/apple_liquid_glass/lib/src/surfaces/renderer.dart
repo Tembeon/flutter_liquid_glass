@@ -16,8 +16,8 @@ import 'package:flutter/widgets.dart';
 /// The package draws with `FlatGlassRenderer` (this library) and with
 /// `LiquidGlassRenderer`, `FakeGlassRenderer` and `AdaptiveGlassRenderer`
 /// (the `liquid` library). An app's own renderer extends this class with
-/// public API only: [GlassSurfaceDetails] says what to draw; a frame's
-/// [GlassFrame.bodyIn] gives its [GlassBody], where the body and its
+/// public API only: [GlassSurfaceDetails] says what to draw;
+/// [GlassBody.of] gives a frame's [GlassBody], where the body and its
 /// content go and its edge, drawn in the body's own coordinates under
 /// [GlassBody.paintIn]; [GlassFrame.glassnessAt] says how far a lens has
 /// turned into glass.

@@ -200,7 +200,6 @@ void main() {
           const GlassAlertAction.cancel(child: Text('Cancel')),
           GlassAlertAction(
             isDefaultAction: true,
-            enabled: false,
             enabledListenable: ready,
             child: const Text('OK'),
           ),

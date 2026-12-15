@@ -567,7 +567,7 @@ final class _UnionSlot(final _GlassContainerState _container, var Glass glass) {
     }
     return MatrixUtils.transformRect(
       host.getTransformTo(null),
-      frame.bodyIn(host.size).drawnRect,
+      GlassBody.of(frame, host.size).drawnRect,
     );
   }
 }
@@ -2592,7 +2592,7 @@ class _RenderMemberLeaves(
       canvas
         ..save()
         ..translate(box.left, box.top);
-      if (frame.bodyIn(box.size).childToBox case final toBox?) {
+      if (GlassBody.of(frame, box.size).childToBox case final toBox?) {
         canvas.transform(toBox.storage);
       }
       canvas.saveLayer(null, layer);
@@ -2859,7 +2859,7 @@ class _GlassIslandState() extends State<GlassIsland> {
     if (box is! RenderBox || !box.attached || !box.hasSize) return null;
     return MatrixUtils.transformRect(
       box.getTransformTo(null),
-      _drawn.value.bodyIn(box.size).drawnRect,
+      GlassBody.of(_drawn.value, box.size).drawnRect,
     );
   }
 
@@ -3595,8 +3595,13 @@ class _RenderMemberContent(
   );
 
   // The content blurs as it comes into its union or leaves it.
-  void _paintMoved(PaintingContext context, Offset offset) => _content
-      .paintContent(context, offset, _frame.value.bodyIn(size), _childPainter);
+  void _paintMoved(PaintingContext context, Offset offset) =>
+      _content.paintContent(
+        context,
+        offset,
+        GlassBody.of(_frame.value, size),
+        _childPainter,
+      );
 
   void _paintChild(PaintingContext context, Offset offset) {
     if (child case final child?) context.paintChild(child, offset);

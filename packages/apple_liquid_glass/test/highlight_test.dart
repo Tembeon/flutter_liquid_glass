@@ -279,7 +279,7 @@ void main() {
       await tester.pump();
       expect(tester.state(find.byType(GlassSurface)), same(built));
       final right = 30 + _body.width / 2 + _body.width * 0.6;
-      final toBody = Matrix4.inverted(frame.value.bodyIn(_body).toBox!);
+      final toBody = Matrix4.inverted(GlassBody.of(frame.value, _body).toBox!);
       bool ringHas(Offset inBox) => _rings(
         tester,
         find.byType(GlassSurface),

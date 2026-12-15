@@ -333,36 +333,8 @@ final class const GlassThemeData({
   /// two has switches at the middle. Equal ends give [a] back, and so does
   /// each color, scheme and style the two share, so a reader of what does
   /// not change sees an equal value on every frame of a spring.
-  factory GlassThemeData.lerp(
-    GlassThemeData a,
-    GlassThemeData b,
-    double t,
-  ) {
-    if (t == 0 || a == b) return a;
-    if (t == 1) return b;
-    final from = _byType(a.styles);
-    final to = _byType(b.styles);
-    return GlassThemeData(
-      primaryColor: GlassDynamicColor.lerp(a.primaryColor, b.primaryColor, t),
-      primaryContrastingColor: GlassDynamicColor.lerp(
-        a.primaryContrastingColor,
-        b.primaryContrastingColor,
-        t,
-      ),
-      fontFamily: b.fontFamily,
-      textTheme: GlassTextTheme.lerp(a.textTheme, b.textTheme, t),
-      colorScheme: GlassColorScheme.lerp(a.colorScheme, b.colorScheme, t),
-      styles: [
-        for (final type in {...from.keys, ...to.keys})
-          if (switch ((from[type], to[type])) {
-                (final a?, final b?) => a.lerp(b, t) as GlassStyle<Object>,
-                (final a, final b) => t < 0.5 ? a : b,
-              }
-              case final style?)
-            style,
-      ],
-    );
-  }
+  static GlassThemeData lerp(GlassThemeData a, GlassThemeData b, double t) =>
+      _lerpTheme(a, b, t);
 
   /// The style of type [T] in [styles], or null when there is none.
   ///
@@ -812,4 +784,32 @@ class const _GlassThemeScope({
       },
     );
   }
+}
+
+// The theme between [a] and [b] at [t] ([GlassThemeData.lerp]).
+GlassThemeData _lerpTheme(GlassThemeData a, GlassThemeData b, double t) {
+  if (t == 0 || a == b) return a;
+  if (t == 1) return b;
+  final from = GlassThemeData._byType(a.styles);
+  final to = GlassThemeData._byType(b.styles);
+  return GlassThemeData(
+    primaryColor: GlassDynamicColor.lerp(a.primaryColor, b.primaryColor, t),
+    primaryContrastingColor: GlassDynamicColor.lerp(
+      a.primaryContrastingColor,
+      b.primaryContrastingColor,
+      t,
+    ),
+    fontFamily: b.fontFamily,
+    textTheme: GlassTextTheme.lerp(a.textTheme, b.textTheme, t),
+    colorScheme: GlassColorScheme.lerp(a.colorScheme, b.colorScheme, t),
+    styles: [
+      for (final type in {...from.keys, ...to.keys})
+        if (switch ((from[type], to[type])) {
+              (final a?, final b?) => a.lerp(b, t) as GlassStyle<Object>,
+              (final a, final b) => t < 0.5 ? a : b,
+            }
+            case final style?)
+          style,
+    ],
+  );
 }

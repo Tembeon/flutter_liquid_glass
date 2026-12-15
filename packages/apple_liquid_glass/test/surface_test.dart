@@ -54,7 +54,7 @@ void main() {
       scaleX: 1.2,
       scaleY: 0.5,
     );
-    final body = frame.bodyIn(size);
+    final body = GlassBody.of(frame, size);
     expect(
       body.drawnRect,
       Rect.fromCenter(center: const Offset(60, 20), width: 120, height: 20),
@@ -67,7 +67,7 @@ void main() {
       MatrixUtils.transformRect(body.toBox!, body.bounds),
       body.drawnRect,
     );
-    expect(const GlassFrame().bodyIn(size).childToBox, isNull);
+    expect(GlassBody.of(const GlassFrame(), size).childToBox, isNull);
   });
 
   for (final renderer in const [
@@ -387,7 +387,7 @@ void main() {
       }
 
       final (opacity, clip, transform, blur) = chain(128);
-      expect(transform.transform, first.bodyIn(size).childToBox);
+      expect(transform.transform, GlassBody.of(first, size).childToBox);
       expect(blur.imageFilter, _decalBlur(3));
 
       const second = GlassFrame(
@@ -402,7 +402,7 @@ void main() {
       expect(again.$2, same(clip));
       expect(again.$3, same(transform));
       expect(again.$4, same(blur));
-      expect(transform.transform, second.bodyIn(size).childToBox);
+      expect(transform.transform, GlassBody.of(second, size).childToBox);
       expect(blur.imageFilter, _decalBlur(5));
 
       for (final still in const [

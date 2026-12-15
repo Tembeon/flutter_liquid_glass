@@ -72,11 +72,7 @@ export 'src/foundation/platform.dart'
 export 'src/foundation/presentation_stack.dart'
     show GlassStackHost, GlassStackedPresence;
 export 'src/foundation/target.dart'
-    show
-        glassButtonReach,
-        glassMinimumTarget,
-        glassMinimumTargetExtent,
-        glassTargetReach;
+    show glassButtonReach, glassMinimumTargetExtent, glassTargetReach;
 export 'src/foundation/theme.dart'
     show
         GlassColorScheme,
@@ -94,4 +90,9 @@ export 'src/foundation/traits.dart'
         GlassTraitsOverride,
         GlassTraitsOverrideData;
 export 'src/foundation/typography.dart'
-    show GlassDefaultTextStyle, GlassTextRole, GlassTextScale, GlassTextTheme;
+    show
+        GlassDefaultTextStyle,
+        GlassTextMeasure,
+        GlassTextRole,
+        GlassTextScale,
+        GlassTextTheme;

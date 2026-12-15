@@ -269,7 +269,7 @@ class _RawGlassListRowState()
     );
     final infoBuilder = widget.infoBuilder;
     if (infoBuilder == null) return row;
-    const target = glassMinimumTarget;
+    const target = Size.square(glassMinimumTargetExtent);
     // The info button lies over the row, not inside its region, so a
     // pointer on it hovers the button alone.
     return Semantics(

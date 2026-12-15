@@ -387,7 +387,7 @@ class _RenderSelectorRow({
     final collapse = _collapse;
     final morph = collapse?.morph.value ?? 0;
     final frame = _frames.lens.value;
-    final body = frame.bodyIn(size);
+    final body = GlassBody.of(frame, size);
     final rect = body.drawnRect;
     final mask = _hasSelection || frame.opacity > 0
         ? RSuperellipse.fromRectAndRadius(
@@ -489,7 +489,7 @@ class _RenderSelectorRow({
     final progress = morph.clamp(0.0, 1.0);
     final left = 1 - progress;
     if (left <= 0) return;
-    final body = _frames.body.value.bodyIn(size).drawnRect;
+    final body = GlassBody.of(_frames.body.value, size).drawnRect;
     final metrics = _tabBarMetrics;
     final scale = 1 + (metrics.minimizedSize / metrics.height - 1) * progress;
     final from = _motion.bar.topLeft;

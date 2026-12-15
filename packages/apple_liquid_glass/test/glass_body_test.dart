@@ -54,7 +54,7 @@ void main() {
         );
         final content = tester.renderObject<RenderBox>(find.byKey(_content));
         final seen = content.getTransformTo(surface);
-        final said = frame.bodyIn(_box).childToBox ?? Matrix4.identity();
+        final said = GlassBody.of(frame, _box).childToBox ?? Matrix4.identity();
         for (final point in const [
           Offset.zero,
           Offset(120, 0),
@@ -75,7 +75,7 @@ void main() {
 
   for (final MapEntry(key: name, value: frame) in _frames.entries) {
     test('the edge an overlay draws is the drawn body: $name', () {
-      final body = frame.bodyIn(_box);
+      final body = GlassBody.of(frame, _box);
       expect(
         body.edgeInBox.getBounds(),
         rectMoreOrLessEquals(body.drawnRect, epsilon: 1e-4),
@@ -97,18 +97,21 @@ void main() {
       scaleX: 1.5,
       scaleY: 1.5,
     );
-    final body = frame.bodyIn(_box);
+    final body = GlassBody.of(frame, _box);
     expect(body.radius, 8);
     expect(body.drawnRadius, 12);
   });
 
   test('bodies are equal when they draw the same shape in the same place', () {
     final bodies = [
-      for (final frame in _frames.values) () => frame.bodyIn(_box),
-      () => const GlassFrame(
-        shape: LiquidRoundedRectangle(radius: 8),
-      ).bodyIn(_box),
-      () => const GlassFrame().bodyIn(const Size(120, 50)),
+      for (final frame in _frames.values) () => GlassBody.of(frame, _box),
+      () => GlassBody.of(
+        const GlassFrame(
+          shape: LiquidRoundedRectangle(radius: 8),
+        ),
+        _box,
+      ),
+      () => GlassBody.of(const GlassFrame(), const Size(120, 50)),
     ];
     for (final (i, a) in bodies.indexed) {
       for (final (j, b) in bodies.indexed) {
@@ -117,8 +120,8 @@ void main() {
       }
     }
     expect(
-      const GlassFrame().bodyIn(_box),
-      const GlassFrame(rect: Rect.fromLTWH(0, 0, 120, 44)).bodyIn(_box),
+      GlassBody.of(const GlassFrame(), _box),
+      GlassBody.of(const GlassFrame(rect: Rect.fromLTWH(0, 0, 120, 44)), _box),
       reason: 'no rect is the whole box',
     );
   });

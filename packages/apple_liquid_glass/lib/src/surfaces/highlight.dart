@@ -460,7 +460,7 @@ class RenderGlassHighlight({
     final frame = _frame.value;
     final opacity = frame.drawnOpacity;
     if (opacity <= 0) return;
-    final body = frame.bodyIn(size);
+    final body = GlassBody.of(frame, size);
     final canvas = context.canvas;
     if (body.outline case final outline?) {
       canvas.save();

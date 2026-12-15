@@ -1999,7 +1999,6 @@ final class GlassFrame
   })
   final bool apart
   final double blur
-  GlassBody bodyIn(Size size)
   Rect? get bodyRect
   final double contentBlur
   GlassFrame copyWith({
@@ -6391,6 +6390,11 @@ typedef GlassTextLoupeBuilder = Widget Function(BuildContext, GlassTextLoupeDeta
 final class GlassTextLoupeDetails
   final MotionSelection<GlassFrame> frame
   final MotionSelection<Matrix4> lens
+final class GlassTextMeasure with Diagnosticable
+  const GlassTextMeasure({required Size size, required int lines})
+  final int lines
+  final Size size
+  overrides: ==, debugFillProperties, hashCode
 enum GlassTextRole
   extraLargeTitle,
   extraLargeTitle2,
@@ -6427,14 +6431,14 @@ final class GlassTextScale
   })
   Widget apply(Widget child)
   bool get isAccessibilitySize
-  ({int lines, Size size}) measure(
+  GlassTextMeasure measure(
     String text,
     TextStyle style, {
     required TextDirection textDirection,
     int? maxLines,
     double maxWidth = ...,
   })
-  ({int lines, Size size}) measureSpan(
+  GlassTextMeasure measureSpan(
     InlineSpan span,
     TextStyle style, {
     required TextDirection textDirection,
@@ -6577,7 +6581,6 @@ class GlassTheme extends StatefulWidget
   })
   overrides: createState, debugFillProperties
 final class GlassThemeData with Diagnosticable
-  factory GlassThemeData.lerp(GlassThemeData a, GlassThemeData b, double t)
   const GlassThemeData({
     Color? primaryColor,
     Color? primaryContrastingColor,
@@ -6596,6 +6599,7 @@ final class GlassThemeData with Diagnosticable
     List<GlassStyle<Object>>? styles,
   })
   final String? fontFamily
+  static GlassThemeData lerp(GlassThemeData a, GlassThemeData b, double t)
   GlassThemeData merge(GlassThemeData? other)
   final Color? primaryColor
   final Color? primaryContrastingColor
@@ -11251,7 +11255,6 @@ PresentationPageRoute<T> glassFullScreenRoute<T>({
 })
 const Duration glassKeyboardDuration
 String? glassLabelTextOf(Widget? label)
-const Size glassMinimumTarget
 const double glassMinimumTargetExtent
 PresentationRoute<T> glassPopoverRoute<T>({
   required BuildContext context,
@@ -11537,6 +11540,7 @@ enum GlassSizeClass (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassStackHost (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassStackedPresence (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTextMeasure (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTextRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextScale (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextTheme (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -11554,7 +11558,6 @@ variable glassButtonReach (see package:apple_liquid_glass/apple_liquid_glass.dar
 function glassCornerRadii (see package:apple_liquid_glass/apple_liquid_glass.dart)
 variable glassKeyboardDuration (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function glassLabelTextOf (see package:apple_liquid_glass/apple_liquid_glass.dart)
-variable glassMinimumTarget (see package:apple_liquid_glass/apple_liquid_glass.dart)
 variable glassMinimumTargetExtent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 variable glassTargetReach (see package:apple_liquid_glass/apple_liquid_glass.dart)
 

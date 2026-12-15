@@ -175,9 +175,6 @@ final class const GlassFrame({
   /// null to fill the box.
   Rect? get bodyRect => outline?.bounds ?? rect;
 
-  /// Where this frame draws the body in a box of [size].
-  GlassBody bodyIn(Size size) => GlassBody.of(this, size);
-
   @override
   bool operator ==(Object other) =>
       other is GlassFrame &&

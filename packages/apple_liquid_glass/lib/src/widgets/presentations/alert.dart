@@ -172,7 +172,11 @@ class GlassAlertAction {
     this.isDefaultAction = false,
     this.enabled = true,
     this.enabledListenable,
-  }) : _role = _Role.normal;
+  }) : assert(
+         enabledListenable == null || enabled,
+         'enabledListenable decides; leave enabled true.',
+       ),
+       _role = _Role.normal;
 
   /// Creates the action that cancels: it goes first in a row of two buttons
   /// and last in a column, and Escape, Back and a screen reader's dismiss
@@ -183,7 +187,11 @@ class GlassAlertAction {
     this.isDefaultAction = false,
     this.enabled = true,
     this.enabledListenable,
-  }) : _role = _Role.cancel;
+  }) : assert(
+         enabledListenable == null || enabled,
+         'enabledListenable decides; leave enabled true.',
+       ),
+       _role = _Role.cancel;
 
   /// Creates an action that destroys data: its label is red.
   const GlassAlertAction.destructive({
@@ -192,7 +200,11 @@ class GlassAlertAction {
     this.isDefaultAction = false,
     this.enabled = true,
     this.enabledListenable,
-  }) : _role = _Role.destructive;
+  }) : assert(
+         enabledListenable == null || enabled,
+         'enabledListenable decides; leave enabled true.',
+       ),
+       _role = _Role.destructive;
 
   /// The button's label.
   ///
@@ -224,6 +236,9 @@ class GlassAlertAction {
   /// Whether the button takes taps as it changes while the alert shows, in
   /// place of [enabled]: an OK that waits for a field's text (UIKit
   /// `isEnabled` set from a text field's handler).
+  ///
+  /// The listenable alone decides, so an action that passes one leaves
+  /// [enabled] true.
   final ValueListenable<bool>? enabledListenable;
 
   /// Whether the button takes taps now.

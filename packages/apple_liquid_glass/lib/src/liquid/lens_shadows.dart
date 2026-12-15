@@ -230,9 +230,7 @@ class RenderGlassLensShadows({
     final frame = _frame.value;
     if (_shownOf(frame) <= 0) return bounds;
     return bounds.expandToInclude(
-      frame
-          .bodyIn(size)
-          .drawnRect
+      GlassBody.of(frame, size).drawnRect
           .shift(const Offset(0, GlassLensShadowLaw.ringDrop))
           .inflate(_ringOutside),
     );
@@ -252,7 +250,7 @@ class RenderGlassLensShadows({
     final shown = _shownOf(frame);
     _painted = shown > 0;
     if (!_painted) return;
-    final placed = frame.bodyIn(size);
+    final placed = GlassBody.of(frame, size);
     final body = placed.drawnRect;
     if (body.isEmpty) return;
     final box = body.size;
