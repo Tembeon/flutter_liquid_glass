@@ -17,7 +17,7 @@ Rect _thumb({
   EdgeInsets insets = const EdgeInsets.only(top: 62, bottom: 34),
   BorderRadius corners = _corners,
   bool reversed = false,
-  bool rtl = false,
+  TextDirection textDirection = TextDirection.ltr,
   bool crossShown = false,
 }) => ScrollIndicatorMotion.thumbRect(
   box: _screen,
@@ -28,7 +28,7 @@ Rect _thumb({
   insets: insets,
   corners: corners,
   reversed: reversed,
-  rtl: rtl,
+  textDirection: textDirection,
   crossShown: crossShown,
 )!;
 
@@ -124,7 +124,7 @@ void main() {
       _thumb(insets: EdgeInsets.zero, corners: BorderRadius.zero).top,
       3,
     );
-    expect(_thumb(rtl: true).left, 3);
+    expect(_thumb(textDirection: TextDirection.rtl).left, 3);
     expect(_thumb(reversed: true).bottom, closeTo(809, 1e-9));
   });
 

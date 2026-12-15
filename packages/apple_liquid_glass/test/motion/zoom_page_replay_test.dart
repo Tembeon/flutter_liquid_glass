@@ -165,7 +165,7 @@ void main() {
             0,
             first,
             from: Offset(edge[1], edge[2]),
-            rtl: false,
+            textDirection: TextDirection.ltr,
           );
         }
         var stop = 0.0;

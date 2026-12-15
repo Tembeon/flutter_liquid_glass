@@ -339,7 +339,7 @@ class _RenderSelectorRow({
                 item.getMaxIntrinsicWidth(_height),
                 metrics.glyphSize,
                 metrics,
-                rtl: _direction == TextDirection.rtl,
+                textDirection: _direction,
               )
         : slot.center.dx;
     final home = Offset(x, metrics.glyphCenter);

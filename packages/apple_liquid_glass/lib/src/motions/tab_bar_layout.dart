@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui' show Rect, Size, lerpDouble;
+import 'dart:ui' show Rect, Size, TextDirection, lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/motions/search_motion.dart';
@@ -698,7 +698,8 @@ final class const TabBarLayout._({
   /// The glyph and its title, [natural] wide together with
   /// [GlassTabBarMetrics.besideGap] between them, center in the slot as
   /// one, no wider than the slot less its outset; the glyph, [glyphWidth]
-  /// wide, stands at their leading end, the right one when [rtl]. The tab
+  /// wide, stands at their leading end, the right one when [textDirection] is
+  /// right-to-left. The tab
   /// places its glyph here, and a bar collapsing into its circle starts the
   /// selected glyph's travel here.
   static double glyphCenterBeside(
@@ -706,14 +707,16 @@ final class const TabBarLayout._({
     double natural,
     double glyphWidth,
     GlassTabBarMetrics metrics, {
-    bool rtl = false,
+    TextDirection textDirection = TextDirection.ltr,
   }) {
     final content = math.min(
       natural,
       slotWidth - 2 * (metrics.slotInset - buttonInset),
     );
     final start = (slotWidth - content) / 2;
-    return rtl ? start + content - glyphWidth / 2 : start + glyphWidth / 2;
+    return textDirection == TextDirection.rtl
+        ? start + content - glyphWidth / 2
+        : start + glyphWidth / 2;
   }
 }
 
@@ -749,13 +752,14 @@ final class const TabBarGroupGeometry({
 }
 
 /// Computes the canonical [TabBarGroupGeometry] for a box of [size] under
-/// [metrics], with optional [hosted] bounding, [hasTrailing] circle, and [rtl].
+/// [metrics], with optional [hosted] bounding, [hasTrailing] circle, and
+/// [textDirection].
 TabBarGroupGeometry tabBarGroupGeometry({
   required Size size,
   required GlassTabBarMetrics metrics,
   bool hosted = true,
   bool hasTrailing = false,
-  bool rtl = false,
+  TextDirection textDirection = TextDirection.ltr,
 }) {
   final limit = hosted ? metrics.hostedMaximum : null;
   final width = limit == null ? size.width : math.min(size.width, limit);
@@ -764,7 +768,7 @@ TabBarGroupGeometry tabBarGroupGeometry({
   final minSize = metrics.minimizedSize;
   final circle = metrics.circleSize;
 
-  Rect mirror(Rect rect) => rtl
+  Rect mirror(Rect rect) => textDirection == TextDirection.rtl
       ? Rect.fromLTRB(
           size.width - rect.right,
           rect.top,

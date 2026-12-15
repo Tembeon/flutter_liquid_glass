@@ -1179,7 +1179,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       leadingInset: side,
       trailingInset: side,
       metrics: metrics,
-      rtl: rtl,
+      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
     );
     if (search == null) return (layout: layout, overflow: overflowed);
     final fields = {

@@ -205,7 +205,7 @@ class _RenderArrangement({
       _arrangement,
       size: size,
       regularWidth: _regularWidth,
-      rtl: _rtl,
+      textDirection: _rtl ? TextDirection.rtl : TextDirection.ltr,
       intrinsic: (placement, axis) {
         final child = placement == GlassArrangementPlacement.primary
             ? _primary

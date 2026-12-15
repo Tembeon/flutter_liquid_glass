@@ -2,6 +2,7 @@
 // set of items, widths and priorities, beside the cases bar_layout_test
 // reads from iOS.
 import 'dart:math' as math;
+import 'dart:ui' show TextDirection;
 
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -107,18 +108,19 @@ void main() {
         metrics: GlassBarMetrics.navigation,
         title: glassBarTitleMinWidth,
       );
-      List<GlassBarCapsuleLayout> lay({required bool rtl}) => layoutGlassBar(
-        leading: shown.leading,
-        trailing: shown.trailing,
-        width: width,
-        top: 0,
-        leadingInset: _inset,
-        trailingInset: _inset,
-        metrics: GlassBarMetrics.navigation,
-        rtl: rtl,
-      );
-      final ltr = lay(rtl: false);
-      final rtl = lay(rtl: true);
+      List<GlassBarCapsuleLayout> lay({required TextDirection textDirection}) =>
+          layoutGlassBar(
+            leading: shown.leading,
+            trailing: shown.trailing,
+            width: width,
+            top: 0,
+            leadingInset: _inset,
+            trailingInset: _inset,
+            metrics: GlassBarMetrics.navigation,
+            textDirection: textDirection,
+          );
+      final ltr = lay(textDirection: TextDirection.ltr);
+      final rtl = lay(textDirection: TextDirection.rtl);
       final rects = [for (final c in ltr) c.rect]
         ..sort((a, b) => a.left.compareTo(b.left));
       for (var i = 0; i + 1 < rects.length; i++) {
@@ -186,18 +188,19 @@ void main() {
         run.insert(random.nextInt(run.length + 1), capsule);
       }
       final width = 200 + random.nextDouble() * 800;
-      List<GlassBarCapsuleLayout> lay({required bool rtl}) => layoutGlassBar(
-        leading: runs[0],
-        center: [runs[1]],
-        trailing: runs[2],
-        width: width,
-        top: 0,
-        leadingInset: _inset,
-        trailingInset: _inset,
-        metrics: metrics,
-        rtl: rtl,
-      );
-      final ltr = lay(rtl: false);
+      List<GlassBarCapsuleLayout> lay({required TextDirection textDirection}) =>
+          layoutGlassBar(
+            leading: runs[0],
+            center: [runs[1]],
+            trailing: runs[2],
+            width: width,
+            top: 0,
+            leadingInset: _inset,
+            trailingInset: _inset,
+            metrics: metrics,
+            textDirection: textDirection,
+          );
+      final ltr = lay(textDirection: TextDirection.ltr);
       final rects = [for (final c in ltr) c.rect]
         ..sort((a, b) => a.left.compareTo(b.left));
       GlassBarCapsuleLayout laidOf(GlassBarCapsuleSpec capsule) =>
@@ -238,7 +241,7 @@ void main() {
           );
         }
       }
-      final rtl = lay(rtl: true);
+      final rtl = lay(textDirection: TextDirection.rtl);
       for (final capsule in ltr) {
         final mirrored = rtl.firstWhere((c) => c.id == capsule.id);
         expect(

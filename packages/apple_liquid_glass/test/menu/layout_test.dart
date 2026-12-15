@@ -561,7 +561,7 @@ void main() {
     test('right to left mirrors the cells', () {
       final layout = MenuLayout.build(
         menuSpecs(_rich2, loadingLabel: 'Loading...'),
-        rtl: true,
+        textDirection: TextDirection.rtl,
       );
       final palette = layout.elements
           .where((MenuPlaced e) => e.kind == MenuPlacedKind.palette)

@@ -178,7 +178,7 @@ final class ScrollIndicatorMotion({super.clock}) extends Motion {
   /// The track runs from the larger of the adjusted inset and the display's
   /// corner radius at each end, [margin] in from it: the scroll view's
   /// [insets] and the [corners] at the indicator's edge, the trailing one for
-  /// a vertical indicator ([rtl] picks it) and the bottom for a horizontal
+  /// a vertical indicator, by [textDirection], and the bottom for a horizontal
   /// one. On it the thumb is `L = T * H / (C + a + b)` long, no shorter than
   /// [minLength], and lies `(T - L) * offset / range` along it, from its far
   /// end when [reversed]; past either end it shrinks by the overscroll,
@@ -200,9 +200,10 @@ final class ScrollIndicatorMotion({super.clock}) extends Motion {
     EdgeInsets insets = EdgeInsets.zero,
     BorderRadius corners = BorderRadius.zero,
     bool reversed = false,
-    bool rtl = false,
+    TextDirection textDirection = TextDirection.ltr,
     bool crossShown = false,
   }) {
+    final rtl = textDirection == TextDirection.rtl;
     final track = _trackOf(box, axis, insets, corners, rtl: rtl);
     if (track == null || range <= 0) return null;
     final (start, end) = track;
@@ -248,9 +249,15 @@ final class ScrollIndicatorMotion({super.clock}) extends Motion {
     required double range,
     EdgeInsets insets = EdgeInsets.zero,
     BorderRadius corners = BorderRadius.zero,
-    bool rtl = false,
+    TextDirection textDirection = TextDirection.ltr,
   }) {
-    final track = _trackOf(box, axis, insets, corners, rtl: rtl);
+    final track = _trackOf(
+      box,
+      axis,
+      insets,
+      corners,
+      rtl: textDirection == TextDirection.rtl,
+    );
     if (track == null || range <= 0) return 0;
     final room = track.$2 - track.$1;
     final travel = room - _lengthOf(room, box, axis, range);

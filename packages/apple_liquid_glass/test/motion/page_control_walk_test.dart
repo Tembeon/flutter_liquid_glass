@@ -1,3 +1,5 @@
+import 'dart:ui' show TextDirection;
+
 import 'package:apple_liquid_glass/src/motions/page_control_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -163,7 +165,10 @@ void main() {
     final (motion, picks) = _recorded(count: 12, page: 9);
     motion.count = 5;
     expect(motion.page, 4);
-    expect(motion.indicatorRects(rtl: false), hasLength(5));
+    expect(
+      motion.indicatorRects(textDirection: TextDirection.ltr),
+      hasLength(5),
+    );
     expect([for (var i = 0; i < 5; i++) motion.scaleOf(i)], everyElement(1));
     expect(
       motion.size.width,

@@ -7779,7 +7779,7 @@ class MenuLayout
     List<MenuSpec> specs, {
     MenuMetrics metrics = ...,
     bool reversed = ...,
-    bool rtl = ...,
+    TextDirection textDirection = ...,
     MenuRowSpec? header,
     double? Function(Object)? widgetHeight,
     int Function(String, double, int, {required bool subtitle})? titleLines,
@@ -8793,11 +8793,11 @@ final class PageControlMotion extends Motion
   })
   double center(int index)
   double get contentWidth
-  double contentX(double x, {required bool rtl})
+  double contentX(double x, {required TextDirection textDirection})
   int get count
   set count(int value)
   double fillOpacity(int index)
-  List<Rect> indicatorRects({required bool rtl})
+  List<Rect> indicatorRects({required TextDirection textDirection})
   double get indicatorSize
   set indicatorSize(double value)
   static double indicatorSizeFor(double footnote)
@@ -10231,7 +10231,7 @@ final class ScrollIndicatorMotion extends Motion
     required double range,
     EdgeInsets insets = ...,
     BorderRadius corners = ...,
-    bool rtl = ...,
+    TextDirection textDirection = ...,
   })
   void setExpanded(double t, {required bool expanded, bool animated = ...})
   void show(double t, {bool animated = ...})
@@ -10245,7 +10245,7 @@ final class ScrollIndicatorMotion extends Motion
     EdgeInsets insets = ...,
     BorderRadius corners = ...,
     bool reversed = ...,
-    bool rtl = ...,
+    TextDirection textDirection = ...,
     bool crossShown = ...,
   })
 final class ScrollStep
@@ -10939,7 +10939,7 @@ final class TabBarLayout
     double natural,
     double glyphWidth,
     GlassTabBarMetrics metrics, {
-    bool rtl = ...,
+    TextDirection textDirection = ...,
   })
   static const double inlineGap
   static const double minimumItem
@@ -11173,7 +11173,7 @@ final class WiggleSymbolEffect extends SymbolEffect
   overrides: ==, cycleDuration, hashCode, toString
 final class ZoomPageMotion extends PageMotion with Sourced
   ZoomPageMotion({Rect page = ..., bool commits = ..., MotionClock? clock})
-  bool? allowsDrag(Offset delta, {bool rtl = ...})
+  bool? allowsDrag(Offset delta, {TextDirection textDirection = ...})
   final bool commits
   (double, Offset) get contentPlacement
   bool get coversBackdrop
@@ -11192,7 +11192,7 @@ final class ZoomPageMotion extends PageMotion with Sourced
     double t,
     Offset position, {
     required Offset from,
-    required bool rtl,
+    required TextDirection textDirection,
   })
   double get fade
   bool get isDragging
@@ -11301,7 +11301,7 @@ List<GlassBarCapsuleLayout> layoutGlassBar({
   required double trailingInset,
   required GlassBarMetrics metrics,
   List<List<GlassBarCapsuleSpec>> center = ...,
-  bool rtl = ...,
+  TextDirection textDirection = ...,
 })
 ({List<GlassBarCapsuleSpec> leading, bool more, List<Object> overflowed, double title, List<GlassBarCapsuleSpec> trailing}) overflowGlassNavigationBar({
   required List<GlassBarCapsuleSpec> fixed,
@@ -11352,7 +11352,7 @@ Future<LiquidGlassSupport> precacheGlass({bool warmUp = ...})
   GlassArrangementLayout layout, {
   required Size size,
   required bool regularWidth,
-  bool rtl = ...,
+  TextDirection textDirection = ...,
   double Function(GlassArrangementPlacement, Axis)? intrinsic,
 })
 Offset scrollOffsetOf(RenderObject node, {RenderObject? ancestor})
@@ -11360,7 +11360,7 @@ SearchTabGeometry searchTabLayout({
   required Size size,
   required double barWidth,
   double keyboard = ...,
-  bool rtl = ...,
+  TextDirection textDirection = ...,
   GlassTabBarMetrics metrics = ...,
   double? bottomInset,
 })
@@ -11457,7 +11457,7 @@ TabBarGroupGeometry tabBarGroupGeometry({
   required GlassTabBarMetrics metrics,
   bool hosted = ...,
   bool hasTrailing = ...,
-  bool rtl = ...,
+  TextDirection textDirection = ...,
 })
 void withAnimation(
   MotionAnimation animation,

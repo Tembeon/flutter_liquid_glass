@@ -76,7 +76,7 @@ class MenuContent({
     ),
     metrics: metrics,
     reversed: reversed && order != GlassMenuOrder.fixed,
-    rtl: rtl,
+    textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
     widgetHeight: _heightOf,
     titleLines: _lines,
   );
@@ -93,7 +93,7 @@ class MenuContent({
         selection: selection,
       ),
       metrics: metrics,
-      rtl: rtl,
+      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
       header: menuRowSpec(entry),
       widgetHeight: _heightOf,
       titleLines: _lines,

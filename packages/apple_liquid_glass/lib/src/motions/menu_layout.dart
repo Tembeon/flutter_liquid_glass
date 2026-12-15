@@ -74,12 +74,13 @@ class const MenuLayout({
   /// height of a free-form row (keyed by its key or its place);
   /// [titleLines] answers how many lines a title takes when it may wrap to
   /// more than one. [reversed] reverses the groups and the rows inside
-  /// them, for a menu opening upward; [rtl] mirrors the frames.
+  /// them, for a menu opening upward; a right-to-left [textDirection] mirrors
+  /// the frames.
   factory MenuLayout.build(
     List<MenuSpec> specs, {
     MenuMetrics metrics = MenuMetrics.standard,
     bool reversed = false,
-    bool rtl = false,
+    TextDirection textDirection = TextDirection.ltr,
     MenuRowSpec? header,
     double? Function(Object key)? widgetHeight,
     int Function(
@@ -173,7 +174,7 @@ class const MenuLayout({
 
     final elements = <MenuPlaced>[];
     final targets = <MenuTarget>[];
-    Rect mirror(Rect r) => rtl
+    Rect mirror(Rect r) => textDirection == TextDirection.rtl
         ? Rect.fromLTRB(width - r.right, r.top, width - r.left, r.bottom)
         : r;
     void place(

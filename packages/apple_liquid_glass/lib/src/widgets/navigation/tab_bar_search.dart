@@ -291,7 +291,9 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
                         final g = searchTabLayout(
                           size: constraints.biggest,
                           barWidth: 0,
-                          rtl: rtl,
+                          textDirection: rtl
+                              ? TextDirection.rtl
+                              : TextDirection.ltr,
                           metrics: metrics,
                           bottomInset: bottomInset,
                         );
@@ -436,7 +438,7 @@ class _SearchBarStaticLayout({
     final g = searchTabLayout(
       size: size,
       barWidth: bar.width,
-      rtl: rtl,
+      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
       metrics: metrics,
       bottomInset: bottomInset,
     );
@@ -469,7 +471,7 @@ class _SearchOverlayLayout({
       size: size,
       barWidth: 0,
       keyboard: keyboard.value,
-      rtl: rtl,
+      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
       metrics: metrics,
       bottomInset: bottomInset,
     );

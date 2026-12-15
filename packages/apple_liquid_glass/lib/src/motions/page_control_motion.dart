@@ -769,8 +769,8 @@ final class PageControlMotion({
 
   /// Each page's indicator box in the control's box, a dot tall and as
   /// wide as the indicator less the dot's inset, vertically centered;
-  /// mirrored when [rtl].
-  List<Rect> indicatorRects({required bool rtl}) {
+  /// mirrored when [textDirection] is right-to-left.
+  List<Rect> indicatorRects({required TextDirection textDirection}) {
     final dot = indicatorSize - PageControlTuning.dotInset;
     const inset = PageControlTuning.dotInset / 2;
     final box = size;
@@ -779,7 +779,7 @@ final class PageControlMotion({
       final w = width(i);
       final scale = scaleOf(i);
       var cx = _padding + center(i);
-      if (rtl) cx = box.width - cx;
+      if (textDirection == TextDirection.rtl) cx = box.width - cx;
       rects.add(
         Rect.fromCenter(
           center: Offset(cx, box.height / 2),
@@ -792,9 +792,10 @@ final class PageControlMotion({
   }
 
   /// The position along the dots, from their start, of a touch at [x] in
-  /// the control's box; [rtl] counts from the right edge.
-  double contentX(double x, {required bool rtl}) =>
-      (rtl ? size.width - x : x) - _padding;
+  /// the control's box; a right-to-left [textDirection] counts from the
+  /// right edge.
+  double contentX(double x, {required TextDirection textDirection}) =>
+      (textDirection == TextDirection.rtl ? size.width - x : x) - _padding;
 
   /// The center of indicator [index] from the start of the dots; a page
   /// outside the window stands at the window's end nearest it.

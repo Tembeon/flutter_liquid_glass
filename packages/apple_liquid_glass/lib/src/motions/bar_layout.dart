@@ -410,7 +410,7 @@ enum GlassBarSegment() {
 ///
 /// Capsules are anonymous, keyed by their place from their run's edge, so a
 /// change pairs them by the nearest center within their segment, as UIKit's
-/// bars pair their groups. [rtl] mirrors the bar.
+/// bars pair their groups. A right-to-left [textDirection] mirrors the bar.
 ///
 /// See also:
 ///
@@ -425,7 +425,7 @@ List<GlassBarCapsuleLayout> layoutGlassBar({
   required double trailingInset,
   required GlassBarMetrics metrics,
   List<List<GlassBarCapsuleSpec>> center = const [],
-  bool rtl = false,
+  TextDirection textDirection = TextDirection.ltr,
 }) {
   final runs = [leading, ...center, trailing];
   final flexible = runs
@@ -509,7 +509,7 @@ List<GlassBarCapsuleLayout> layoutGlassBar({
       }
     }
   }
-  if (!rtl) return out;
+  if (textDirection == TextDirection.ltr) return out;
   return [
     for (final c in out)
       GlassBarCapsuleLayout(

@@ -8,7 +8,7 @@ GlassArrangementFrames _split({
   Set<Axis> axes = const {Axis.horizontal},
   Size size = const Size(1000, 300),
   bool regularWidth = true,
-  bool rtl = false,
+  TextDirection textDirection = TextDirection.ltr,
 }) => resolveGlassArrangement(
   GlassArrangementLayout.split(
     axes: axes,
@@ -17,7 +17,7 @@ GlassArrangementFrames _split({
   ),
   size: size,
   regularWidth: regularWidth,
-  rtl: rtl,
+  textDirection: textDirection,
   intrinsic: (_, _) => 1,
 );
 
@@ -154,7 +154,7 @@ void main() {
     expect(overlay.secondary, const Rect.fromLTWH(0, 0, 402, 874));
     expect(overlay.primaryOnTop, isTrue);
     final rtl = _split(
-      rtl: true,
+      textDirection: TextDirection.rtl,
       primary: _width(preferred: const GlassDimension.absolute(300)),
     );
     expect(rtl.primary, const Rect.fromLTWH(700, 0, 300, 300));

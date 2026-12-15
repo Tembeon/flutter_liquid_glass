@@ -552,7 +552,7 @@ final class ZoomPageMotion({
   }
 
   /// A finger that touched the page's leading edge at [position] at time
-  /// [t] drags it toward the trailing side ([rtl] mirrors it) once
+  /// [t] drags it toward the trailing side of [textDirection] once
   /// [dragUpdate] carries it [NavigationPopMotion.edgeHysteresis] inward,
   /// counting the translation from [from], the touch before the one that
   /// begins the pan, as the navigation's edge pan does; [dragEnd] weighs it
@@ -561,11 +561,13 @@ final class ZoomPageMotion({
     double t,
     Offset position, {
     required Offset from,
-    required bool rtl,
+    required TextDirection textDirection,
   }) {
     dragStart(t, position);
     _edgeFrom = from;
-    _direction = rtl ? AxisDirection.left : AxisDirection.right;
+    _direction = textDirection == TextDirection.rtl
+        ? AxisDirection.left
+        : AxisDirection.right;
   }
 
   /// Two fingers began to pinch the page in about [focal], the point
@@ -729,12 +731,15 @@ final class ZoomPageMotion({
 
   /// Whether the page follows a finger that has travelled [delta] since
   /// the touch: null while the travel is within [ZoomPageTuning.panSlop],
-  /// then true once it heads down or toward the trailing edge ([rtl]
-  /// mirrors it) within [ZoomPageTuning.dragAngle], and false once it has
+  /// then true once it heads down or toward the trailing edge of
+  /// [textDirection] within [ZoomPageTuning.dragAngle], and false once it has
   /// gone [ZoomPageTuning.dragAnglePadding] farther outside those cones.
-  bool? allowsDrag(Offset delta, {bool rtl = false}) {
+  bool? allowsDrag(
+    Offset delta, {
+    TextDirection textDirection = TextDirection.ltr,
+  }) {
     if (!_pastSlop(delta)) return null;
-    final along = rtl ? -delta.dx : delta.dx;
+    final along = textDirection == TextDirection.rtl ? -delta.dx : delta.dx;
     final limit = math.cos(ZoomPageTuning.dragAngle) * delta.distance;
     if (delta.dy >= limit || (along >= limit && delta.dy >= 0)) return true;
     final waits =

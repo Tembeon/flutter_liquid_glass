@@ -223,7 +223,7 @@ class const SearchTabGeometry({
 /// Lays out a tab bar [barWidth] wide with a search tab in a screen of [size],
 /// above a keyboard [keyboard] tall, as iOS 27 does, by [metrics].
 ///
-/// [rtl] mirrors it.
+/// A right-to-left [textDirection] mirrors it.
 ///
 /// At rest the bar, [TabBarLayout.circleGap] and the search circle stand as one
 /// group ([SearchTabGeometry.groupIn]) [bottomInset] above the bottom,
@@ -249,7 +249,7 @@ SearchTabGeometry searchTabLayout({
   required Size size,
   required double barWidth,
   double keyboard = 0,
-  bool rtl = false,
+  TextDirection textDirection = TextDirection.ltr,
   GlassTabBarMetrics metrics = GlassTabBarMetrics.compact,
   double? bottomInset,
 }) {
@@ -328,7 +328,7 @@ SearchTabGeometry searchTabLayout({
       tab.top - accessoryGap,
     ),
   );
-  if (!rtl) return geometry;
+  if (textDirection == TextDirection.ltr) return geometry;
   Rect mirror(Rect r) =>
       Rect.fromLTRB(w - r.right, r.top, w - r.left, r.bottom);
   return SearchTabGeometry(

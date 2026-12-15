@@ -223,7 +223,7 @@ class _CircleSlotLayout({
       size: size,
       metrics: metrics,
       hasTrailing: true,
-      rtl: rtl,
+      textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
     );
     final t = minimized?.value ?? 0;
     if (t == 0) return g.trailingCircle;

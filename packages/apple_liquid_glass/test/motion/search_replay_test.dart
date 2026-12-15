@@ -694,7 +694,7 @@ void main() {
       final rtl = searchTabLayout(
         size: const Size(402, 874),
         barWidth: 290,
-        rtl: true,
+        textDirection: TextDirection.rtl,
       );
       expect(rtl.minimizedSearch, const Rect.fromLTWH(28, 798, 48, 48));
       expect(rtl.inlineAccessory, const Rect.fromLTRB(90, 798, 312, 846));

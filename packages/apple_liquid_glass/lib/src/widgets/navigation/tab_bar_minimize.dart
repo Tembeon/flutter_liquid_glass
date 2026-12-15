@@ -378,7 +378,7 @@ _AccessoryPlaces _accessoryPlaces(
     size: size,
     metrics: metrics,
     hasTrailing: hasCircle,
-    rtl: rtl,
+    textDirection: rtl ? TextDirection.rtl : TextDirection.ltr,
   );
   return (
     expanded: g.expandedAccessory,

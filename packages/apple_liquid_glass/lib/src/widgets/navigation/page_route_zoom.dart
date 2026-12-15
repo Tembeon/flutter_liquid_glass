@@ -122,10 +122,10 @@ class _ZoomState() extends State<_Zoom> {
     double t,
     Offset position, {
     required Offset from,
-    required bool rtl,
+    required TextDirection textDirection,
   }) {
     route.beginInteraction();
-    motion.edgePanStart(t, position, from: from, rtl: rtl);
+    motion.edgePanStart(t, position, from: from, textDirection: textDirection);
   }
 
   void _pinchStarted(double t, Offset focal) {
@@ -534,7 +534,7 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
   this : super(role: InteractionRole.gesture);
 
   bool _touching = false;
-  bool _rtl = false;
+  TextDirection _textDirection = TextDirection.ltr;
   Offset _start = Offset.zero;
   Offset _last = Offset.zero;
   double _downTime = 0;
@@ -568,7 +568,7 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
     switch (input) {
       case PointerDownInput() when accepts(input):
         _touching = true;
-        _rtl = input.textDirection == TextDirection.rtl;
+        _textDirection = input.textDirection;
         _start = input.position;
         _last = input.position;
         _downTime = input.time;
@@ -587,11 +587,18 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
         final delta = input.position - _start;
         if (!_dragging) {
           if (_fromEdge) {
-            final travel = _rtl ? -delta.dx : delta.dx;
+            final travel = _textDirection == TextDirection.rtl
+                ? -delta.dx
+                : delta.dx;
             if (travel > NavigationPopMotion.edgeHysteresis) {
               if (!_mayBegin) return _fail();
               _dragging = true;
-              _zoom._edgePanStarted(input.time, _start, from: last, rtl: _rtl);
+              _zoom._edgePanStarted(
+                input.time,
+                _start,
+                from: last,
+                textDirection: _textDirection,
+              );
               motion.dragUpdate(input.time, input.position);
               return const InteractionUpdate(verdict: .recognized);
             }
@@ -599,12 +606,16 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
             if (delta.dy.abs() > drift) {
               _fromEdge = false;
             } else if (delta.dy.abs() < delta.dx.abs() ||
-                motion.allowsDrag(delta, rtl: _rtl) != true) {
+                motion.allowsDrag(delta, textDirection: _textDirection) !=
+                    true) {
               // The edge pan still waits; a swipe down may take the touch.
               break;
             }
           }
-          final allowed = motion.allowsDrag(delta, rtl: _rtl);
+          final allowed = motion.allowsDrag(
+            delta,
+            textDirection: _textDirection,
+          );
           if (allowed == null) break;
           final scrolls = delta.dy.abs() >= delta.dx.abs()
               ? _scrolls.vertical

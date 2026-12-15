@@ -20,7 +20,7 @@ const _back = GlassBarCapsuleSpec([
 List<GlassBarCapsuleLayout> _nav({
   List<GlassBarCapsuleSpec> leading = const [],
   List<GlassBarCapsuleSpec> trailing = const [],
-  bool rtl = false,
+  TextDirection textDirection = TextDirection.ltr,
 }) => layoutGlassBar(
   leading: leading,
   trailing: trailing,
@@ -29,7 +29,7 @@ List<GlassBarCapsuleLayout> _nav({
   leadingInset: 16,
   trailingInset: 16,
   metrics: GlassBarMetrics.navigation,
-  rtl: rtl,
+  textDirection: textDirection,
 );
 
 void _expectCapsule(
@@ -151,7 +151,7 @@ void main() {
       trailing: [
         _icons(['share']),
       ],
-      rtl: true,
+      textDirection: TextDirection.rtl,
     );
     _expectCapsule(rtl[0], cx: 402 - 38, w: 44);
     _expectCapsule(rtl[1], cx: 402 - 364, w: 44);
@@ -324,22 +324,23 @@ void main() {
     test("as a navigation bar's title item fills the room between the "
         'sides, 12 from each, its button the capsule less its padding, '
         'mirrored in right to left', () {
-      List<GlassBarCapsuleLayout> bar({required bool rtl}) => layoutGlassBar(
-        leading: [_back],
-        trailing: [
-          _icons(['a', 'b']),
-        ],
-        center: [
-          [flexible('title', 60)],
-        ],
-        width: 402,
-        top: 62,
-        leadingInset: 16,
-        trailingInset: 16,
-        metrics: GlassBarMetrics.navigation,
-        rtl: rtl,
-      );
-      final ltr = bar(rtl: false);
+      List<GlassBarCapsuleLayout> bar({required TextDirection textDirection}) =>
+          layoutGlassBar(
+            leading: [_back],
+            trailing: [
+              _icons(['a', 'b']),
+            ],
+            center: [
+              [flexible('title', 60)],
+            ],
+            width: 402,
+            top: 62,
+            leadingInset: 16,
+            trailingInset: 16,
+            metrics: GlassBarMetrics.navigation,
+            textDirection: textDirection,
+          );
+      final ltr = bar(textDirection: TextDirection.ltr);
       final title = of(ltr, 'title');
       expect(title.segment, (GlassBarSegment.center, 0));
       expect(title.rect.left, closeTo(of(ltr, 'back').rect.right + 12, 1e-9));
@@ -349,7 +350,7 @@ void main() {
         closeTo(402 - 16 - 44 - 12 - 12 - 96 - 16, 1e-9),
       );
       expect(title.items.single.rect, title.rect.deflate(4));
-      final mirrored = of(bar(rtl: true), 'title');
+      final mirrored = of(bar(textDirection: TextDirection.rtl), 'title');
       expect(mirrored.rect.left, closeTo(402 - title.rect.right, 1e-9));
       expect(mirrored.rect.width, closeTo(title.rect.width, 1e-9));
     });

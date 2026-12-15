@@ -284,7 +284,8 @@ typedef GlassArrangementFrames = ({
 });
 
 /// The frames of [layout]'s children in an arrangement of [size], under a
-/// regular horizontal size class when [regularWidth], mirrored when [rtl];
+/// regular horizontal size class when [regularWidth], mirrored when
+/// [textDirection] is right-to-left;
 /// [intrinsic] answers a child's own length along an axis.
 ///
 /// An automatic split takes equal halves; a fraction is of the arrangement, an
@@ -302,7 +303,7 @@ GlassArrangementFrames resolveGlassArrangement(
   GlassArrangementLayout layout, {
   required Size size,
   required bool regularWidth,
-  bool rtl = false,
+  TextDirection textDirection = TextDirection.ltr,
   double Function(GlassArrangementPlacement placement, Axis axis)? intrinsic,
 }) {
   final states = glassArrangementStates(layout, regularWidth: regularWidth);
@@ -336,7 +337,7 @@ GlassArrangementFrames resolveGlassArrangement(
         primaryOnTop: onTop,
       );
     }
-    return rtl
+    return textDirection == TextDirection.rtl
         ? (
             primary: Rect.fromLTWH(size.width - lead, 0, lead, size.height),
             secondary: Rect.fromLTWH(0, 0, size.width - lead, size.height),

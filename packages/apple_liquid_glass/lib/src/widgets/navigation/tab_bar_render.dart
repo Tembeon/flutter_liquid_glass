@@ -223,7 +223,7 @@ class _RenderTabItem(
       glyph.width + _metrics.besideGap + title.width,
       glyph.width,
       _metrics,
-      rtl: _rtl,
+      textDirection: _direction,
     );
     final middle = size.height / 2;
     final glyphLeft = center - glyph.width / 2;

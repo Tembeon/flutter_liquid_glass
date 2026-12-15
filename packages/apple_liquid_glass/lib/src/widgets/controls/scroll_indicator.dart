@@ -487,7 +487,7 @@ class RenderGlassScrollIndicator({
       insets: _insets,
       corners: _displayCorners,
       reversed: axisDirectionIsReversed(position.axisDirection),
-      rtl: _textDirection == TextDirection.rtl,
+      textDirection: _textDirection,
     );
   }
 
@@ -502,7 +502,7 @@ class RenderGlassScrollIndicator({
       range: position.maxScrollExtent - position.minScrollExtent,
       insets: _insets,
       corners: _displayCorners,
-      rtl: _textDirection == TextDirection.rtl,
+      textDirection: _textDirection,
     );
   }
 
