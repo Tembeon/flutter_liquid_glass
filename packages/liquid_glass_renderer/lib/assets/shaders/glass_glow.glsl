@@ -11,9 +11,30 @@
 // 16-bit mediump, as on a Mali-G615, dot(r, r) overflows 256 px from the finger:
 // the spot stops there with a hard edge, and once it has faded and the falloff
 // is 0, 0 * infinity makes the whole lit surface past that line white.
+
+vec3 glowSlotOf(
+    vec3 color,
+    highp vec2 p,
+    highp vec4 spot,
+    highp vec4 fence,
+    float wash,
+    float visibility
+) {
+    highp vec2 q = abs(p - fence.xy) - fence.zw;
+    float cover = clamp(0.5 - max(q.x, q.y), 0.0, 1.0);
+    highp vec2 r = p - spot.xy;
+    highp float m = 1.0 + spot.w * exp2(-spot.z * dot(r, r));
+    float multiplier = m / (m - visibility * (m - 1.0));
+    vec3 lit = min((color + vec3(wash)) * multiplier, vec3(1.0));
+    return mix(color, lit, cover);
+}
+
+#define GLOW_SLOT(slot) glowSlotOf( \
+    color, p, glowSpot(slot), glowFence(slot), glowWash(slot), \
+    glowVisibility(slot))
+
 vec3 glowOf(vec3 color) {
-    int count = int(uGlowCount);
-    if (count <= 0) {
+    if (uGlowCount < 1.0) {
         return color;
     }
     // The matte coordinate is derived again, so no register holds it across
@@ -23,20 +44,26 @@ vec3 glowOf(vec3 color) {
         dot(uFilterToMatteBasis.xy, fragCoord),
         dot(uFilterToMatteBasis.zw, fragCoord)
     ) + uFilterToMatteOffset;
-    for (int slot = 0; slot < GLOW_SLOTS; slot++) {
-        if (slot >= count) {
-            break;
-        }
-        highp vec4 fence = glowFence(slot);
-        highp vec2 q = abs(p - fence.xy) - fence.zw;
-        float cover = clamp(0.5 - max(q.x, q.y), 0.0, 1.0);
-        highp vec4 spot = glowSpot(slot);
-        highp vec2 r = p - spot.xy;
-        highp float m = 1.0 + spot.w * exp2(-spot.z * dot(r, r));
-        float visibility = glowVisibility(slot);
-        float multiplier = m / (m - visibility * (m - 1.0));
-        vec3 lit = min((color + vec3(glowWash(slot))) * multiplier, vec3(1.0));
-        color = mix(color, lit, cover);
+    // Each slot is written out with constant indices: the D3D compiler behind
+    // ANGLE on Windows crashes on a loop over them.
+    color = GLOW_SLOT(0);
+    #if GLOW_SLOTS > 1
+    if (uGlowCount >= 2.0) {
+        color = GLOW_SLOT(1);
     }
+    #endif
+    #if GLOW_SLOTS > 2
+    if (uGlowCount >= 3.0) {
+        color = GLOW_SLOT(2);
+    }
+    #endif
+    #if GLOW_SLOTS > 3
+    if (uGlowCount >= 4.0) {
+        color = GLOW_SLOT(3);
+    }
+    #endif
+    #if GLOW_SLOTS > 4
+    #error glowOf writes out at most 4 slots
+    #endif
     return color;
 }
