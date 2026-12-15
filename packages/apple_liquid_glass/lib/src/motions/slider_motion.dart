@@ -208,8 +208,8 @@ final class const GlassSliderMetrics({
 /// The motion of an iOS 27 slider: value, thumb lens and track stretch.
 ///
 /// Only the thumb is a handle: a press on it lifts the thumb lens, a tap
-/// or a drag that starts on the track does nothing, except on a [thumbless]
-/// slider, whose whole track is the handle. A drag begins once
+/// or a drag that starts on the track does nothing, except on a slider
+/// without [showsThumb], whose whole track is the handle. A drag begins once
 /// the finger has moved [panSlop] pixels and maps its travel beyond that
 /// distance onto the value by the full track width, as UIKit's pan
 /// removes its hysteresis from the translation (a drag whose start had to
@@ -564,14 +564,14 @@ final class SliderMotion({
         : (left: near, right: width + far);
   }
 
-  /// Whether the slider draws no thumb: its track is the metrics' thumbless
-  /// height, a touch anywhere on it grabs it and drags the value from where
-  /// it stands, and the track grows to the pressed thumbless height under
-  /// the finger.
+  /// Whether the slider draws its thumb; without, its track is the metrics'
+  /// thumbless height, a touch anywhere on it grabs it and drags the value
+  /// from where it stands, and the track grows to the pressed thumbless
+  /// height under the finger.
   ///
   /// Measured on the iOS 27.2 simulator (slider passport, "Thumbless and
   /// default drag mapping, overdrag stretch").
-  bool thumbless = false;
+  bool showsThumb = true;
 
   late final MotionValue<double> _pressed = own(
     MotionValue<double>(0, converter: MotionConverter.opacity),
@@ -580,7 +580,7 @@ final class SliderMotion({
   /// The track height: a thumbless track grown under a finger, and thinner
   /// while stretched.
   double get currentTrackHeight {
-    final rest = thumbless
+    final rest = !showsThumb
         ? lerpDouble(
             metrics.thumblessTrackHeight,
             metrics.pressedThumblessTrackHeight,
@@ -598,7 +598,7 @@ final class SliderMotion({
 
   /// Whether a press at [x] grabs the thumb: anywhere on a thumbless track.
   bool hitsThumb(double x) =>
-      thumbless ||
+      !showsThumb ||
       (x - thumbCenter).abs() <=
           math.max(metrics.thumbSize.width, minThumbHitSize) / 2;
 
@@ -616,7 +616,7 @@ final class SliderMotion({
     _stopProgrammatic(t);
     _press = _Press(t, x);
     lens.lift(t);
-    if (thumbless) {
+    if (!showsThumb) {
       _pressed.retarget(t, 1, spring: SliderTuning.thumblessPressSpring);
     }
   }

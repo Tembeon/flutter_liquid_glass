@@ -148,7 +148,7 @@ class GlassButton extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     this.loading = false,
-    this.repeats = false,
+    this.autorepeat = false,
     this.subtitle,
     this.role = GlassButtonRole.normal,
     super.key,
@@ -168,7 +168,7 @@ class GlassButton extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     this.loading = false,
-    this.repeats = false,
+    this.autorepeat = false,
     this.subtitle,
     this.role = GlassButtonRole.normal,
     super.key,
@@ -187,7 +187,7 @@ class GlassButton extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     this.loading = false,
-    this.repeats = false,
+    this.autorepeat = false,
     this.subtitle,
     this.role = GlassButtonRole.normal,
     super.key,
@@ -211,7 +211,7 @@ class GlassButton extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     this.loading = false,
-    this.repeats = false,
+    this.autorepeat = false,
     this.subtitle,
     this.role = GlassButtonRole.normal,
     super.key,
@@ -247,7 +247,7 @@ class GlassButton extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     this.loading = false,
-    this.repeats = false,
+    this.autorepeat = false,
     this.subtitle,
     this.role = GlassButtonRole.normal,
     super.key,
@@ -279,7 +279,7 @@ class GlassButton extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     this.loading = false,
-    this.repeats = false,
+    this.autorepeat = false,
     this.subtitle,
     this.role = GlassButtonRole.normal,
     super.key,
@@ -304,7 +304,7 @@ class GlassButton extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     this.loading = false,
-    this.repeats = false,
+    this.autorepeat = false,
     this.subtitle,
     this.role = GlassButtonRole.normal,
     super.key,
@@ -325,7 +325,7 @@ class GlassButton extends StatelessWidget {
     this.autofocus = false,
     this.semanticLabel,
     this.loading = false,
-    this.repeats = false,
+    this.autorepeat = false,
     this.subtitle,
     this.role = GlassButtonRole.normal,
     super.key,
@@ -371,11 +371,11 @@ class GlassButton extends StatelessWidget {
 
   /// Whether a held button presses again 0.5 s after the touch and on UIKit's
   /// autorepeat clock after, as SwiftUI's `buttonRepeatBehavior(.enabled)`
-  /// ([RawGlassButton.repeats]).
+  /// ([RawGlassButton.autorepeat]).
   ///
   /// From UIKit's code: the stepper's clock (stepper passport, "The repeat
   /// clock").
-  final bool repeats;
+  final bool autorepeat;
 
   /// A second line under [child], as UIKit's `UIButton.Configuration`
   /// `subtitle`: footnote text, 13 points regular at the default text size, 1
@@ -594,7 +594,7 @@ class GlassButton extends StatelessWidget {
       focusNode: focusNode,
       autofocus: autofocus,
       semanticLabel: semanticLabel,
-      repeats: repeats,
+      autorepeat: autorepeat,
       role: role,
       builder:
           look.builder ??

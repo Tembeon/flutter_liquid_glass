@@ -76,3 +76,31 @@ Widget rawSwipeRow(Widget row) => RawGlassSwipeActions(
 );
 
 bool rawSwipesFully(RawGlassSwipeActions actions) => actions.trailingFullSwipe;
+
+Widget rawRepeatingButton(VoidCallback onPressed) => RawGlassButton(
+  onPressed: onPressed,
+  autorepeat: true,
+  builder: (context, details) => details.label,
+  child: const SizedBox(),
+);
+
+bool rawButtonRepeats(RawGlassButton button) => button.autorepeat;
+
+Widget rawStepper(double value) => RawGlassStepper(
+  value: value,
+  onChanged: null,
+  decrementSemanticLabel: 'Less',
+  incrementSemanticLabel: 'More',
+  builder: (context, details) => const SizedBox(),
+);
+
+Widget rawCustomStepper() => RawGlassStepper.custom(
+  onIncrement: null,
+  onDecrement: null,
+  decrementSemanticLabel: 'Back',
+  incrementSemanticLabel: 'Next',
+  builder: (context, details) => const SizedBox(),
+);
+
+String? rawStepperLabel(RawGlassStepper stepper) =>
+    stepper.incrementSemanticLabel ?? stepper.decrementSemanticLabel;

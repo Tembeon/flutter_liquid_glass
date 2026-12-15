@@ -779,8 +779,8 @@ void main() {
                       Positioned.fill(
                         child: GlassSwitchTrack(
                           details: details,
-                          offColor: const Color(0xFF888888),
-                          onColor: const Color(0xFF3366FF),
+                          activeColor: const Color(0xFF3366FF),
+                          inactiveColor: const Color(0xFF888888),
                         ),
                       ),
                       Positioned.fill(

@@ -207,8 +207,8 @@ class const GlassSwitch({
         Positioned.fill(
           child: GlassSwitchTrack(
             details: details,
-            offColor: off,
-            onColor: on,
+            activeColor: on,
+            inactiveColor: off,
             focusColor: look.focusColor,
             hoverColor: look.hoverColor,
           ),
@@ -334,8 +334,8 @@ class _OnOffLabels({
 }
 
 /// The track of a glass switch, a part of its look a raw switch's builder
-/// may keep: glass tinted from [offColor] to [onColor] as the switch's
-/// progress turns, with the switch's focus ring and hover response.
+/// may keep: glass tinted from [inactiveColor] to [activeColor] as the
+/// switch's progress turns, with the switch's focus ring and hover response.
 ///
 /// It fills its box; put it under a [GlassSwitchThumb] in the switch's box.
 ///
@@ -348,11 +348,11 @@ class const GlassSwitchTrack({
   /// The switch, as its raw core describes it.
   required final GlassSwitchDetails details,
 
-  /// The track's tint while off, resolved.
-  required final Color offColor,
-
   /// The track's tint while on, resolved.
-  required final Color onColor,
+  required final Color activeColor,
+
+  /// The track's tint while off, resolved.
+  required final Color inactiveColor,
 
   /// The focus ring's color, or null for the renderer's.
   final Color? focusColor,
@@ -374,8 +374,8 @@ class _GlassSwitchTrackState() extends State<GlassSwitchTrack> {
   // The colors are not motion reads, so a selection made for other colors
   // cannot notice them change.
   MotionSelection<GlassFrame> _tint() {
-    final off = widget.offColor;
-    final on = widget.onColor;
+    final off = widget.inactiveColor;
+    final on = widget.activeColor;
     final progress = widget.details.progress;
     return MotionSelection(
       () => GlassFrame(
@@ -388,8 +388,8 @@ class _GlassSwitchTrackState() extends State<GlassSwitchTrack> {
   @override
   void didUpdateWidget(GlassSwitchTrack old) {
     super.didUpdateWidget(old);
-    if (old.offColor != widget.offColor ||
-        old.onColor != widget.onColor ||
+    if (old.inactiveColor != widget.inactiveColor ||
+        old.activeColor != widget.activeColor ||
         old.details.progress != widget.details.progress) {
       _frame = _tint();
     }

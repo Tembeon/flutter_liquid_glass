@@ -1042,7 +1042,7 @@ class GlassButton extends StatelessWidget
     bool autofocus = ...,
     String? semanticLabel,
     bool loading = ...,
-    bool repeats = ...,
+    bool autorepeat = ...,
     Widget? subtitle,
     GlassButtonRole role = ...,
     Key? key,
@@ -1056,7 +1056,7 @@ class GlassButton extends StatelessWidget
     bool autofocus = ...,
     String? semanticLabel,
     bool loading = ...,
-    bool repeats = ...,
+    bool autorepeat = ...,
     Widget? subtitle,
     GlassButtonRole role = ...,
     Key? key,
@@ -1070,7 +1070,7 @@ class GlassButton extends StatelessWidget
     bool autofocus = ...,
     String? semanticLabel,
     bool loading = ...,
-    bool repeats = ...,
+    bool autorepeat = ...,
     Widget? subtitle,
     GlassButtonRole role = ...,
     Key? key,
@@ -1084,7 +1084,7 @@ class GlassButton extends StatelessWidget
     bool autofocus = ...,
     String? semanticLabel,
     bool loading = ...,
-    bool repeats = ...,
+    bool autorepeat = ...,
     Widget? subtitle,
     GlassButtonRole role = ...,
     Key? key,
@@ -1098,7 +1098,7 @@ class GlassButton extends StatelessWidget
     bool autofocus = ...,
     String? semanticLabel,
     bool loading = ...,
-    bool repeats = ...,
+    bool autorepeat = ...,
     Widget? subtitle,
     GlassButtonRole role = ...,
     Key? key,
@@ -1112,7 +1112,7 @@ class GlassButton extends StatelessWidget
     bool autofocus = ...,
     String? semanticLabel,
     bool loading = ...,
-    bool repeats = ...,
+    bool autorepeat = ...,
     Widget? subtitle,
     GlassButtonRole role = ...,
     Key? key,
@@ -1126,7 +1126,7 @@ class GlassButton extends StatelessWidget
     bool autofocus = ...,
     String? semanticLabel,
     bool loading = ...,
-    bool repeats = ...,
+    bool autorepeat = ...,
     Widget? subtitle,
     GlassButtonRole role = ...,
     Key? key,
@@ -1140,18 +1140,18 @@ class GlassButton extends StatelessWidget
     bool autofocus = ...,
     String? semanticLabel,
     bool loading = ...,
-    bool repeats = ...,
+    bool autorepeat = ...,
     Widget? subtitle,
     GlassButtonRole role = ...,
     Key? key,
   })
   final bool autofocus
+  final bool autorepeat
   final Widget child
   GlassButtonStyle defaultStyleOf(BuildContext context)
   final FocusNode? focusNode
   final bool loading
   final void Function()? onPressed
-  final bool repeats
   final GlassButtonRole role
   final String? semanticLabel
   final WidgetStatesController? statesController
@@ -5089,8 +5089,8 @@ class GlassStepper extends StatelessWidget
     GlassStepperStyle? style,
     Widget? decrementIcon,
     Widget? incrementIcon,
-    String? decrementLabel,
-    String? incrementLabel,
+    String? decrementSemanticLabel,
+    String? incrementSemanticLabel,
     String? semanticLabel,
     WidgetStatesController? statesController,
     FocusNode? focusNode,
@@ -5110,8 +5110,8 @@ class GlassStepper extends StatelessWidget
     GlassStepperStyle? style,
     Widget? decrementIcon,
     Widget? incrementIcon,
-    String? decrementLabel,
-    String? incrementLabel,
+    String? decrementSemanticLabel,
+    String? incrementSemanticLabel,
     String Function(double)? semanticFormatterCallback,
     String? semanticLabel,
     WidgetStatesController? statesController,
@@ -5122,10 +5122,10 @@ class GlassStepper extends StatelessWidget
   final bool autofocus
   final bool autorepeat
   final Widget? decrementIcon
-  final String? decrementLabel
+  final String? decrementSemanticLabel
   final FocusNode? focusNode
   final Widget? incrementIcon
-  final String? incrementLabel
+  final String? incrementSemanticLabel
   final double max
   final double min
   final void Function(double)? onChangeEnd
@@ -5590,17 +5590,17 @@ class GlassSwitchThumb extends StatelessWidget
 class GlassSwitchTrack extends StatefulWidget
   const GlassSwitchTrack({
     required GlassSwitchDetails details,
-    required Color offColor,
-    required Color onColor,
+    required Color activeColor,
+    required Color inactiveColor,
     Color? focusColor,
     Color? hoverColor,
     Key? key,
   })
+  final Color activeColor
   final GlassSwitchDetails details
   final Color? focusColor
   final Color? hoverColor
-  final Color offColor
-  final Color onColor
+  final Color inactiveColor
   overrides: createState
 final class GlassTab extends GlassTabDestination
   const GlassTab({
@@ -9294,7 +9294,7 @@ class RawGlassButton extends StatefulWidget
     required void Function()? onPressed,
     required Widget Function(BuildContext, GlassButtonDetails) builder,
     required Widget child,
-    bool repeats = ...,
+    bool autorepeat = ...,
     LiquidShape shape = ...,
     WidgetStatesController? statesController,
     GlassButtonRole role = ...,
@@ -9304,11 +9304,11 @@ class RawGlassButton extends StatefulWidget
     Key? key,
   })
   final bool autofocus
+  final bool autorepeat
   final Widget Function(BuildContext, GlassButtonDetails) builder
   final Widget child
   final FocusNode? focusNode
   final void Function()? onPressed
-  final bool repeats
   final GlassButtonRole role
   final String? semanticLabel
   final LiquidShape shape
@@ -9739,8 +9739,8 @@ class RawGlassStepper extends StatefulWidget
     required void Function()? onDecrement,
     required Widget Function(BuildContext, GlassStepperDetails) builder,
     bool autorepeat = ...,
-    String? decrementLabel,
-    String? incrementLabel,
+    String? decrementSemanticLabel,
+    String? incrementSemanticLabel,
     String? semanticLabel,
     WidgetStatesController? statesController,
     FocusNode? focusNode,
@@ -9759,8 +9759,8 @@ class RawGlassStepper extends StatefulWidget
     double step = ...,
     bool wraps = ...,
     bool autorepeat = ...,
-    String? decrementLabel,
-    String? incrementLabel,
+    String? decrementSemanticLabel,
+    String? incrementSemanticLabel,
     String Function(double)? semanticFormatterCallback,
     String? semanticLabel,
     WidgetStatesController? statesController,
@@ -9772,9 +9772,9 @@ class RawGlassStepper extends StatefulWidget
   final bool autofocus
   final bool autorepeat
   final Widget Function(BuildContext, GlassStepperDetails) builder
-  final String? decrementLabel
+  final String? decrementSemanticLabel
   final FocusNode? focusNode
-  final String? incrementLabel
+  final String? incrementSemanticLabel
   final double max
   final GlassStepperMetrics metrics
   final double min
@@ -10622,12 +10622,12 @@ final class SliderMotion extends Motion
   static const double releaseHold
   double get reportedValue
   void setValue(double t, double value, {bool animated = ...})
+  bool showsThumb
   bool snapsToTicks
   static const double squish
   double get stretch
   static const double stretchAmount
   double get thumbCenter
-  bool thumbless
   List<double> get tickCenters
   static const double tickExponent
   static const double tickProjectionThreshold

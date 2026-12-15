@@ -145,7 +145,7 @@ class const RawGlassButton({
   ///
   /// From UIKit's code: the stepper's clock (stepper passport, "The repeat
   /// clock").
-  final bool repeats = false,
+  final bool autorepeat = false,
 
   /// The outline of the button's body.
   final LiquidShape shape = LiquidRoundedSuperellipse.capsule,
@@ -187,7 +187,7 @@ class _RawGlassButtonState()
     clock: MotionClockScope.of(context),
   );
   late final _repeat = _HoldRepeat(
-    repeats: () => widget.repeats,
+    repeats: () => widget.autorepeat,
     onRepeat: () => widget.onPressed?.call(),
   );
   late final _tap = PressInteraction(

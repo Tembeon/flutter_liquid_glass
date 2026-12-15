@@ -1373,3 +1373,252 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'sliderThumb'
+
+  - title: "Rename to 'autorepeat'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassButton'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'repeats'
+        newName: 'autorepeat'
+
+  - title: "Rename to 'autorepeat'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'clear'
+      inClass: 'GlassButton'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'repeats'
+        newName: 'autorepeat'
+
+  - title: "Rename to 'autorepeat'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'filled'
+      inClass: 'GlassButton'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'repeats'
+        newName: 'autorepeat'
+
+  - title: "Rename to 'autorepeat'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'gray'
+      inClass: 'GlassButton'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'repeats'
+        newName: 'autorepeat'
+
+  - title: "Rename to 'autorepeat'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'plain'
+      inClass: 'GlassButton'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'repeats'
+        newName: 'autorepeat'
+
+  - title: "Rename to 'autorepeat'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'prominent'
+      inClass: 'GlassButton'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'repeats'
+        newName: 'autorepeat'
+
+  - title: "Rename to 'autorepeat'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'prominentClear'
+      inClass: 'GlassButton'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'repeats'
+        newName: 'autorepeat'
+
+  - title: "Rename to 'autorepeat'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'tinted'
+      inClass: 'GlassButton'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'repeats'
+        newName: 'autorepeat'
+
+  - title: "Rename to 'autorepeat'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'repeats'
+      inClass: 'GlassButton'
+    changes:
+      - kind: 'rename'
+        newName: 'autorepeat'
+
+  - title: "Rename to 'autorepeat'"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'RawGlassButton'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'repeats'
+        newName: 'autorepeat'
+
+  - title: "Rename to 'autorepeat'"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      field: 'repeats'
+      inClass: 'RawGlassButton'
+    changes:
+      - kind: 'rename'
+        newName: 'autorepeat'
+
+  - title: "Rename to 'decrementSemanticLabel' and 'incrementSemanticLabel'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassStepper'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'decrementLabel'
+        newName: 'decrementSemanticLabel'
+      - kind: 'renameParameter'
+        oldName: 'incrementLabel'
+        newName: 'incrementSemanticLabel'
+
+  - title: "Rename to 'decrementSemanticLabel' and 'incrementSemanticLabel'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: 'custom'
+      inClass: 'GlassStepper'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'decrementLabel'
+        newName: 'decrementSemanticLabel'
+      - kind: 'renameParameter'
+        oldName: 'incrementLabel'
+        newName: 'incrementSemanticLabel'
+
+  - title: "Rename to 'decrementSemanticLabel'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'decrementLabel'
+      inClass: 'GlassStepper'
+    changes:
+      - kind: 'rename'
+        newName: 'decrementSemanticLabel'
+
+  - title: "Rename to 'incrementSemanticLabel'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'incrementLabel'
+      inClass: 'GlassStepper'
+    changes:
+      - kind: 'rename'
+        newName: 'incrementSemanticLabel'
+
+  - title: "Rename to 'decrementSemanticLabel' and 'incrementSemanticLabel'"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'RawGlassStepper'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'decrementLabel'
+        newName: 'decrementSemanticLabel'
+      - kind: 'renameParameter'
+        oldName: 'incrementLabel'
+        newName: 'incrementSemanticLabel'
+
+  - title: "Rename to 'decrementSemanticLabel' and 'incrementSemanticLabel'"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      constructor: 'custom'
+      inClass: 'RawGlassStepper'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'decrementLabel'
+        newName: 'decrementSemanticLabel'
+      - kind: 'renameParameter'
+        oldName: 'incrementLabel'
+        newName: 'incrementSemanticLabel'
+
+  - title: "Rename to 'decrementSemanticLabel'"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      field: 'decrementLabel'
+      inClass: 'RawGlassStepper'
+    changes:
+      - kind: 'rename'
+        newName: 'decrementSemanticLabel'
+
+  - title: "Rename to 'incrementSemanticLabel'"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      field: 'incrementLabel'
+      inClass: 'RawGlassStepper'
+    changes:
+      - kind: 'rename'
+        newName: 'incrementSemanticLabel'
+
+  - title: "Rename to 'inactiveColor' and 'activeColor'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassSwitchTrack'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'offColor'
+        newName: 'inactiveColor'
+      - kind: 'renameParameter'
+        oldName: 'onColor'
+        newName: 'activeColor'
+
+  - title: "Rename to 'inactiveColor'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'offColor'
+      inClass: 'GlassSwitchTrack'
+    changes:
+      - kind: 'rename'
+        newName: 'inactiveColor'
+
+  - title: "Rename to 'activeColor'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'onColor'
+      inClass: 'GlassSwitchTrack'
+    changes:
+      - kind: 'rename'
+        newName: 'activeColor'

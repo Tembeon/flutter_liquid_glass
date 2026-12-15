@@ -122,3 +122,37 @@ Widget swipeRow(Widget row) =>
     GlassSwipeActions(trailing: const [], fullSwipe: false, child: row);
 
 bool swipesFully(GlassSwipeActions actions) => actions.fullSwipe;
+
+Widget repeatingButton(VoidCallback onPressed) =>
+    GlassButton.tinted(onPressed: onPressed, repeats: true, child: const Text('+'));
+
+Widget repeatingPlainButton(VoidCallback onPressed) =>
+    GlassButton(onPressed: onPressed, repeats: true, child: const Text('+'));
+
+bool buttonRepeats(GlassButton button) => button.repeats;
+
+Widget labelledStepper(double value) => GlassStepper(
+  value: value,
+  onChanged: null,
+  decrementLabel: 'Less',
+  incrementLabel: 'More',
+);
+
+Widget customStepper() => GlassStepper.custom(
+  onIncrement: null,
+  onDecrement: null,
+  decrementLabel: 'Back',
+  incrementLabel: 'Next',
+);
+
+String? stepperLabel(GlassStepper stepper) =>
+    stepper.incrementLabel ?? stepper.decrementLabel;
+
+Widget switchTrack(GlassSwitchDetails details) => GlassSwitchTrack(
+  details: details,
+  offColor: const Color(0xFF888888),
+  onColor: const Color(0xFF3366FF),
+);
+
+Color switchTrackTint(GlassSwitchTrack track, {required bool on}) =>
+    on ? track.onColor : track.offColor;

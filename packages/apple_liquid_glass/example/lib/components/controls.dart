@@ -40,7 +40,7 @@ class _ButtonPageState() extends State<ButtonPage> {
   var _loading = false;
   var _rounded = false;
   var _subtitle = false;
-  var _repeats = false;
+  var _autorepeat = false;
   var _poured = 0;
   var _sort = 'Thirst';
   var _room = 'Kitchen';
@@ -91,7 +91,7 @@ class _ButtonPageState() extends State<ButtonPage> {
           semanticLabel: 'Water now',
           style: style,
           loading: _loading,
-          repeats: _repeats,
+          autorepeat: _autorepeat,
           subtitle: subtitle,
           child: child,
         ),
@@ -100,7 +100,7 @@ class _ButtonPageState() extends State<ButtonPage> {
           semanticLabel: 'Water now',
           style: style,
           loading: _loading,
-          repeats: _repeats,
+          autorepeat: _autorepeat,
           subtitle: subtitle,
           child: child,
         ),
@@ -109,7 +109,7 @@ class _ButtonPageState() extends State<ButtonPage> {
           semanticLabel: 'Water now',
           style: style,
           loading: _loading,
-          repeats: _repeats,
+          autorepeat: _autorepeat,
           subtitle: subtitle,
           child: child,
         ),
@@ -118,7 +118,7 @@ class _ButtonPageState() extends State<ButtonPage> {
           semanticLabel: 'Water now',
           style: style,
           loading: _loading,
-          repeats: _repeats,
+          autorepeat: _autorepeat,
           subtitle: subtitle,
           child: child,
         ),
@@ -167,8 +167,8 @@ class _ButtonPageState() extends State<ButtonPage> {
         ),
         ToggleKnob(
           'Repeats when held',
-          value: _repeats,
-          onChanged: (on) => setState(() => _repeats = on),
+          value: _autorepeat,
+          onChanged: (on) => setState(() => _autorepeat = on),
         ),
         ToggleKnob(
           'Enabled',
@@ -759,7 +759,7 @@ class _StepperPageState() extends State<StepperPage> {
   var _value = 4.0;
   var _step = 1.0;
   var _wraps = false;
-  var _repeats = true;
+  var _autorepeat = true;
   var _chevrons = false;
   var _brand = Brand.system;
   var _days = 7.0;
@@ -794,7 +794,7 @@ class _StepperPageState() extends State<StepperPage> {
           max: 40,
           step: _step,
           wraps: _wraps,
-          autorepeat: _repeats,
+          autorepeat: _autorepeat,
           decrementIcon: _chevrons
               ? const Icon(CupertinoIcons.chevron_down)
               : null,
@@ -827,8 +827,8 @@ class _StepperPageState() extends State<StepperPage> {
       ),
       ToggleKnob(
         'Repeats when held',
-        value: _repeats,
-        onChanged: (on) => setState(() => _repeats = on),
+        value: _autorepeat,
+        onChanged: (on) => setState(() => _autorepeat = on),
       ),
       ToggleKnob(
         'Chevrons for minus and plus',

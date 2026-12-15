@@ -249,8 +249,8 @@ class RawGlassStepper extends StatefulWidget {
     this.step = 1,
     this.wraps = false,
     this.autorepeat = true,
-    this.decrementLabel,
-    this.incrementLabel,
+    this.decrementSemanticLabel,
+    this.incrementSemanticLabel,
     this.semanticFormatterCallback,
     this.semanticLabel,
     this.statesController,
@@ -271,8 +271,8 @@ class RawGlassStepper extends StatefulWidget {
     required this.onDecrement,
     required this.builder,
     this.autorepeat = true,
-    this.decrementLabel,
-    this.incrementLabel,
+    this.decrementSemanticLabel,
+    this.incrementSemanticLabel,
     this.semanticLabel,
     this.statesController,
     this.focusNode,
@@ -336,11 +336,11 @@ class RawGlassStepper extends StatefulWidget {
 
   /// What screen readers announce for the minus half; null reads
   /// [GlassLocalizations.decrementLabel].
-  final String? decrementLabel;
+  final String? decrementSemanticLabel;
 
   /// What screen readers announce for the plus half; null reads
   /// [GlassLocalizations.incrementLabel].
-  final String? incrementLabel;
+  final String? incrementSemanticLabel;
 
   /// Formats the value each half announces; null uses up to twelve
   /// significant digits without binary floating-point tails.
@@ -531,11 +531,11 @@ class _RawGlassStepperState()
           zones: [
             half(
               GlassStepperHalf.decrement,
-              widget.decrementLabel ?? strings.decrementLabel,
+              widget.decrementSemanticLabel ?? strings.decrementLabel,
             ),
             half(
               GlassStepperHalf.increment,
-              widget.incrementLabel ?? strings.incrementLabel,
+              widget.incrementSemanticLabel ?? strings.incrementLabel,
             ),
           ],
           frameOf: (half) => InputZoneFrame(

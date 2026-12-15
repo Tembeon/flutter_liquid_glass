@@ -5,14 +5,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/windows.dart';
 
-Widget _app({required VoidCallback onPressed, required bool repeats}) =>
+Widget _app({required VoidCallback onPressed, required bool autorepeat}) =>
     WidgetsApp(
       color: const Color(0xFF000000),
       builder: (context, _) => GlassTestScope(
         child: Center(
           child: GlassButton(
             onPressed: onPressed,
-            repeats: repeats,
+            autorepeat: autorepeat,
             child: const Text('More'),
           ),
         ),
@@ -20,7 +20,7 @@ Widget _app({required VoidCallback onPressed, required bool repeats}) =>
     );
 
 void main() {
-  testWidgets('a held button with repeats presses 0.5 s after the touch and '
+  testWidgets('a held button with autorepeat presses 0.5 s after the touch and '
       'every 0.5 s after, and its release presses nothing more', (
     tester,
   ) async {
@@ -30,7 +30,7 @@ void main() {
       _app(
         onPressed: () =>
             times.add(tester.binding.clock.now().difference(start)),
-        repeats: true,
+        autorepeat: true,
       ),
     );
     final down = tester.binding.clock.now().difference(start);
@@ -49,11 +49,13 @@ void main() {
     }
   });
 
-  testWidgets('without repeats a held button presses once, at its release', (
+  testWidgets('without autorepeat a held button presses once, at its release', (
     tester,
   ) async {
     var presses = 0;
-    await tester.pumpWidget(_app(onPressed: () => presses++, repeats: false));
+    await tester.pumpWidget(
+      _app(onPressed: () => presses++, autorepeat: false),
+    );
     final finger = await tester.startGesture(
       tester.getCenter(find.text('More')),
     );

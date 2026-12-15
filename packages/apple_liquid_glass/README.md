@@ -670,7 +670,8 @@ In a widget tree, `MotionClockScope` gives a subtree its clock, such as a
 What the widgets do today:
 
 - Semantics: controls take a `semanticLabel`. The stepper also takes
-  `incrementLabel`, `decrementLabel` and `semanticFormatterCallback`. The
+  `incrementSemanticLabel`, `decrementSemanticLabel` and
+  `semanticFormatterCallback`. The
   words the widgets say to assistive technology come from
   `GlassLocalizations`: English (`DefaultGlassLocalizations`) unless the app
   lists a `LocalizationsDelegate<GlassLocalizations>` of its own in

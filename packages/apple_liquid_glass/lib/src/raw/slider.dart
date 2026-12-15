@@ -292,7 +292,7 @@ class _RawGlassSliderState()
   SliderMotion _bound(SliderMotion motion) {
     return motion
       ..metrics = widget.metrics
-      ..thumbless = !widget.showsThumb
+      ..showsThumb = widget.showsThumb
       ..snapsToTicks = widget.snapsToTicks
       ..enabledMin = _enabledMin
       ..enabledMax = _enabledMax;

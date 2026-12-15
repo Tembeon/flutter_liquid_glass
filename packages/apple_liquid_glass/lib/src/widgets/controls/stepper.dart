@@ -115,8 +115,8 @@ class GlassStepper extends StatelessWidget {
     this.style,
     this.decrementIcon,
     this.incrementIcon,
-    this.decrementLabel,
-    this.incrementLabel,
+    this.decrementSemanticLabel,
+    this.incrementSemanticLabel,
     this.semanticFormatterCallback,
     this.semanticLabel,
     this.statesController,
@@ -138,8 +138,8 @@ class GlassStepper extends StatelessWidget {
     this.style,
     this.decrementIcon,
     this.incrementIcon,
-    this.decrementLabel,
-    this.incrementLabel,
+    this.decrementSemanticLabel,
+    this.incrementSemanticLabel,
     this.semanticLabel,
     this.statesController,
     this.focusNode,
@@ -230,13 +230,13 @@ class GlassStepper extends StatelessWidget {
 
   /// What screen readers announce for the minus half.
   ///
-  /// See [RawGlassStepper.decrementLabel].
-  final String? decrementLabel;
+  /// See [RawGlassStepper.decrementSemanticLabel].
+  final String? decrementSemanticLabel;
 
   /// What screen readers announce for the plus half.
   ///
-  /// See [RawGlassStepper.incrementLabel].
-  final String? incrementLabel;
+  /// See [RawGlassStepper.incrementSemanticLabel].
+  final String? incrementSemanticLabel;
 
   /// Formats the value each half announces.
   ///
@@ -312,8 +312,8 @@ class GlassStepper extends StatelessWidget {
         onIncrement: onIncrement,
         onDecrement: onDecrement,
         autorepeat: autorepeat,
-        decrementLabel: decrementLabel,
-        incrementLabel: incrementLabel,
+        decrementSemanticLabel: decrementSemanticLabel,
+        incrementSemanticLabel: incrementSemanticLabel,
         semanticLabel: semanticLabel,
         statesController: statesController,
         focusNode: focusNode,
@@ -332,8 +332,8 @@ class GlassStepper extends StatelessWidget {
       step: step,
       wraps: wraps,
       autorepeat: autorepeat,
-      decrementLabel: decrementLabel,
-      incrementLabel: incrementLabel,
+      decrementSemanticLabel: decrementSemanticLabel,
+      incrementSemanticLabel: incrementSemanticLabel,
       semanticFormatterCallback: semanticFormatterCallback,
       semanticLabel: semanticLabel,
       statesController: statesController,
