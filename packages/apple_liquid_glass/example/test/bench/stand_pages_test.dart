@@ -16,14 +16,11 @@ Future<void> _frames(WidgetTester tester, [int count = 60]) async {
   }
 }
 
-// The test font's glyphs are wider than San Francisco's: the Controls
-// page's date row needs a wider screen than 402 points in it.
 Future<void> _open(
   WidgetTester tester,
-  String tab, {
-  double width = 402,
-}) async {
-  tester.view.physicalSize = Size(width, 874) * 3;
+  String tab,
+) async {
+  tester.view.physicalSize = const Size(402, 874) * 3;
   tester.view.devicePixelRatio = 3;
   tester.view.padding = const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
   addTearDown(tester.view.reset);
@@ -84,7 +81,7 @@ void main() {
 
   testWidgets('Controls: cities add and remove; reminders insert and swipe '
       'away', (tester) async {
-    await _open(tester, 'Controls', width: 480);
+    await _open(tester, 'Controls');
     await _show(tester, ControlsPage, find.text('Oslo'));
     await tester.tap(find.bySemanticsLabel('Add city'));
     await _frames(tester);
