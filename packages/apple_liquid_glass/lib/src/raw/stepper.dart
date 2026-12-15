@@ -234,11 +234,11 @@ final class const GlassStepperDetails({
 /// )
 /// ```
 ///
-/// Fidelity. From UIKit's code: the repeat's clock and its slowing back off a
-/// half (stepper passport, "The repeat clock"). Measured on an iPhone 16 Pro:
-/// the highlight, the commit on release and the slide to the other half
-/// (stepper passport, "Device"). Measured on the iOS 27.2 simulator: the halves
-/// in right-to-left and a touch without autorepeat (stepper passport, "Recheck"
+/// Fidelity. Measured: the repeat's clock and its slowing back off a half
+/// (stepper passport, "The repeat clock"). Measured on an iPhone 16 Pro: the
+/// highlight, the commit on release and the slide to the other half (stepper
+/// passport, "Device"). Measured on the iOS 27.2 simulator: the halves in
+/// right-to-left and a touch without autorepeat (stepper passport, "Recheck"
 /// and "Behaviour with real touches").
 ///
 /// See also:

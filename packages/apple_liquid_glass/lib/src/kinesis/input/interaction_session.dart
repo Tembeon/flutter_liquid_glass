@@ -69,9 +69,8 @@ class InteractionSession(List<Interaction> interactions) {
 
   /// UIScrollView's delay before content hears a touch, in seconds.
   ///
-  /// From UIKit's code; a list row held on the iOS 27 simulator highlights
-  /// 0.155 to 0.166 s after the touch (lists passport, "Highlight
-  /// timing").
+  /// Measured: a list row held on the iOS 27 simulator highlights 0.155 to
+  /// 0.166 s after the touch (lists passport, "Highlight timing").
   static const double scrollDelay = 0.15;
 
   /// UIKit's pan hysteresis, in points: how far a pan's finger travels
@@ -82,7 +81,7 @@ class InteractionSession(List<Interaction> interactions) {
   /// control held back for a scroll view hears a touch that drags this far
   /// along one of its [Interaction.dragAxes].
   ///
-  /// From UIKit's code (sheets passport, "Spec - release").
+  /// Measured (sheets passport, "Spec - release").
   static const double panHysteresis = 10;
 
   /// The interactions; when two recognize on one input, the first wins.

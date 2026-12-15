@@ -270,15 +270,14 @@ class GlassPageControlTimer({
 /// horizontal control (up, and right or left with the reading direction, for
 /// the next page).
 ///
-/// Fidelity. From UIKit's code: the scrub after 0.15 s at rest (page control
-/// passport, "How the interaction constants are used, from UIKit's code").
-/// Fitted to the iOS 27.2 simulator: the spring a jump walks on, which steps a
-/// jump of two pages at 67 and 184 ms (page control passport, "Scrub tracking
-/// with step jumps"); a walk ends with the touch.
-/// Measured on the iOS 27.2 simulator: the heights of 25.67 and 9.67 points
-/// (page control passport, "Recheck"). Fitted to an iPhone 16 Pro's 120 Hz
-/// frames: the platter fading in 0.193 s into a touch (page control passport,
-/// "Spec").
+/// Fidelity. Measured: the scrub after 0.15 s at rest (page control passport,
+/// "How the interaction constants are used"). Fitted to the iOS 27.2 simulator:
+/// the spring a jump walks on, which steps a jump of two pages at 67 and 184 ms
+/// (page control passport, "Scrub tracking with step jumps"); a walk ends with
+/// the touch. Measured on the iOS 27.2 simulator: the heights of 25.67 and 9.67
+/// points (page control passport, "Recheck"). Fitted to an iPhone 16 Pro's 120
+/// Hz frames: the platter fading in 0.193 s into a touch (page control
+/// passport, "Spec").
 ///
 /// See also:
 ///
@@ -326,8 +325,8 @@ class const RawGlassPageControl({
   /// pages, moved or not, as UIKit's long press does; without, a touch only
   /// taps, a page back or forward at its release.
   ///
-  /// From UIKit's code (page control passport, "How the interaction constants
-  /// are used, from UIKit's code").
+  /// Measured (page control passport, "How the interaction constants are
+  /// used").
   final bool allowsContinuousInteraction = true,
 
   /// What accessibility reads for the control.

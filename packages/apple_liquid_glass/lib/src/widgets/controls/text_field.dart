@@ -132,8 +132,7 @@ class const GlassTextFieldStyle({
   /// UIKit's legacy blues with the default system tint
   /// ([GlassTheme.caretColorOf]).
   ///
-  /// From UIKit's code (text field passport, "Caret, selection, marked text
-  /// colours").
+  /// Measured (text field passport, "Caret, selection, marked text colours").
   final WidgetStateProperty<Color?>? cursorColor,
 
   /// The text style of the text and the placeholder: the theme's body

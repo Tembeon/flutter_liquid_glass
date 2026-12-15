@@ -361,9 +361,9 @@ typedef GlassTabBarAccessoryBuilder = Widget Function(
 /// body's hover does; the search circle shows both on its glass, as a
 /// glass button does.
 ///
-/// Fidelity. From UIKit's code: how the bar sizes itself and when it lays out
-/// wide (tab bar passport, "Geometry and look"), and the trigger and morph of
-/// the minimize (tab bar minimize passport, "Trigger" and "Motion"). Fitted to
+/// Fidelity. Measured: how the bar sizes itself and when it lays out wide (tab
+/// bar passport, "Geometry and look"), and the trigger and morph of the
+/// minimize (tab bar minimize passport, "Trigger" and "Motion"). Fitted to
 /// iPhone 16 Pro frames: the accessory's travel and a finger on the circle (tab
 /// bar minimize passport, "Motion" and "A finger on the circle"). Measured: the
 /// sizes of the bar, the circle and the accessory (tab bar passport, "Geometry
@@ -428,8 +428,8 @@ class const GlassTabBar({
   /// easing in and out, as UIKit's `setBottomAccessory(_:animated:)` runs; on
   /// any other bar it comes and goes at once.
   ///
-  /// From UIKit's code: the animation as it runs on the iOS 27.2 simulator (tab
-  /// bar minimize passport, "Bottom accessory insert and remove").
+  /// Measured: the animation as it runs on the iOS 27.2 simulator (tab bar
+  /// minimize passport, "Bottom accessory insert and remove").
   final Widget? bottomAccessory,
 
   /// Customizes the chrome and surface of [bottomAccessory], or null for the

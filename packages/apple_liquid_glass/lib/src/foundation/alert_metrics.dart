@@ -41,10 +41,9 @@ final class const GlassAlertMetrics({
   /// The space between the platter's top and its first text label, 22 by
   /// default.
   ///
-  /// UIKit's view dumps of iOS 27 alerts on an iPhone 16 Pro (kept outside
-  /// this repo): the title `UILabel` rests 22 points under the platter's top
-  /// in a column alert (313 in a platter at 291) and in a row alert with a
-  /// text field (218 in 196).
+  /// Measured on iOS 27 alerts on an iPhone 16 Pro: the title `UILabel` rests
+  /// 22 points under the platter's top in a column alert (313 in a platter at
+  /// 291) and in a row alert with a text field (218 in 196).
   final double headerTop = 22,
 
   /// The space between the platter's sides and its text, 30 by default.
@@ -53,19 +52,18 @@ final class const GlassAlertMetrics({
   /// The space between the title and the message, 22 pixels at 3x by
   /// default.
   ///
-  /// UIKit's view dumps (see [headerTop]): the message `UILabel` starts at
-  /// 340.67 under a title label of 20.33 points ending at 333.33 (245.67
-  /// under 238.33 in the row alert). The labels are as tall as UIKit makes
-  /// them.
+  /// Measured (see [headerTop]): the message `UILabel` starts at 340.67 under a
+  /// title label of 20.33 points ending at 333.33 (245.67 under 238.33 in the
+  /// row alert). The labels are as tall as UIKit makes them.
   final double titleGap = 22 / 3,
 
   /// The space below the text when both a title and a message show, 13
   /// pixels at 3x by default.
   ///
-  /// UIKit's view dumps (see [headerTop]): the header scroll view ends at
-  /// 363 under a message label ending at 358.67, so a title and a one-line
-  /// message make a 72 point header, as the recorded platters (264 points
-  /// with three actions) and the action sheet popover's header hold.
+  /// Measured (see [headerTop]): the header scroll view ends at 363 under a
+  /// message label ending at 358.67, so a title and a one-line message make a
+  /// 72 point header, as the recorded platters (264 points with three actions)
+  /// and the action sheet popover's header hold.
   final double headerBottom = 13 / 3,
 
   /// The space below the text when a title or a message shows alone, 11

@@ -57,8 +57,7 @@ class const GlassSearchFieldStyle({
   /// 0.35 in dark; with the default caret they are 20, 111, 225 and 0, 84, 166
   /// instead.
   ///
-  /// From UIKit's code (text field passport, "Caret, selection, marked text
-  /// colours").
+  /// Measured (text field passport, "Caret, selection, marked text colours").
   final WidgetStateProperty<Color?>? cursorColor,
 
   /// The text style of the text and the placeholder: 17 points, medium, by

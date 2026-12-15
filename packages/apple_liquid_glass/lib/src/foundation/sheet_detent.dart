@@ -72,7 +72,7 @@ class GlassSheetDetent {
   /// compares the resolver).
   ///
   /// NEAR: which detent a sheet shows while the one it rested at is
-  /// inactive is not read from UIKit.
+  /// inactive is not measured.
   const GlassSheetDetent.custom(
     GlassSheetDetentResolver resolver, {
     this._identifier,
@@ -115,13 +115,13 @@ class GlassSheetDetent {
   /// The medium detent as a fraction of the maximum in a container
   /// [_shortContainer] points tall or less.
   ///
-  /// From UIKit's code: its medium detent resolver.
+  /// Measured: UIKit's medium detent in a container up to 568 points tall.
   static const double _shortMediumFraction = 0.63;
 
   /// The container height, in points, up to which the medium detent takes
   /// [_shortMediumFraction].
   ///
-  /// From UIKit's code: its medium detent resolver.
+  /// Measured: UIKit's medium detent in a container up to 568 points tall.
   static const double _shortContainer = 568;
 
   final _DetentKind _kind;

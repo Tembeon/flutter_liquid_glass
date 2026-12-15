@@ -259,15 +259,15 @@ class _CountDownState() extends State<GlassCountDownPicker> {
   }
 }
 
-/// Where a count-down's numbers and units stand in its 320 points (tree
-/// dump of the iOS 27.2 simulator's picker): the numbers right-aligned to
-/// 103.33 and 188.33 points in, the units at 112.67 and 197.67, their 21.33
-/// point line 98.33 down. Each wheel takes the touches of its column,
-/// UIKit's 78 to 158 and 163 to 243 (date picker passport): the hour wheel
-/// from the start to 158, its unit included, and the minute wheel from 158
-/// to 243. A wheel magnifies its band about its box's middle, where UIKit
-/// grows the number from its leading edge: the band's hours stand within a
-/// point of UIKit's, its minutes about 5 points before them (NEAR).
+/// Where a count-down's numbers and units stand in its 320 points (measured on
+/// the iOS 27.2 simulator's picker): the numbers right-aligned to 103.33 and
+/// 188.33 points in, the units at 112.67 and 197.67, their 21.33 point line
+/// 98.33 down. Each wheel takes the touches of its column, UIKit's 78 to 158
+/// and 163 to 243 (date picker passport): the hour wheel from the start to 158,
+/// its unit included, and the minute wheel from 158 to 243. A wheel magnifies
+/// its band about its box's middle, where UIKit grows the number from its
+/// leading edge: the band's hours stand within a point of UIKit's, its minutes
+/// about 5 points before them (NEAR).
 abstract final class _CountDownMetrics() {
   static const double hoursEnd = 103.33;
   static const double minutesEnd = 188.33;

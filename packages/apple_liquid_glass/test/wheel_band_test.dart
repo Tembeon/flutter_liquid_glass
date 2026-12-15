@@ -77,9 +77,9 @@ final _wheels = <String, Widget>{
 };
 
 void main() {
-  // Picker passport, "Wheel geometry from UIKit's code", and date picker
-  // passport, "Spec - month and year wheels": the band is quaternary system
-  // fill, 0x14747480 light and 0x2E767680 dark.
+  // Picker passport, "Wheel geometry", and date picker passport, "Spec - month
+  // and year wheels": the band is quaternary system fill, 0x14747480 light and
+  // 0x2E767680 dark.
   for (final MapEntry(key: name, value: picker) in _wheels.entries) {
     for (final (brightness, band) in [
       (Brightness.light, const Color(0x14747480)),

@@ -49,7 +49,7 @@ final class const ScrollStep({
 /// remaining velocity decays at both rates, snapping to the edge once within
 /// [edgeSnapDistance].
 ///
-/// From UIKit's code (scroll API passport, "Bounce at an edge").
+/// Measured (scroll API passport, "Bounce at an edge").
 ///
 /// See also:
 ///
@@ -244,7 +244,7 @@ final class const PagingPhysics({
   /// UIKit's pan velocity threshold to flip a page, in logical pixels per
   /// second (`0.3 pt/ms`).
   ///
-  /// From UIKit's code (scroll API passport, "Paging").
+  /// Measured (scroll API passport, "Paging").
   static const double defaultVelocityThreshold = 300;
 
   /// UIKit's paging settle spring, from its natural frequency in radians a

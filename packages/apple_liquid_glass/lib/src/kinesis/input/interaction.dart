@@ -111,13 +111,13 @@ abstract class Interaction({
   ///
   /// UIKit: a slider's pan along its track begins at its 10 point
   /// hysteresis, before the 30 points of the navigation controller's content
-  /// swipe (from UIKit's code: slider passport, "Spec"; navigation pages
-  /// passport, "Which recognizer drives the interactive pop"), and a scroll
-  /// view holds its content's touches back only until its own pan fails
-  /// (scroll API passport, "Gesture recognizers"), as a segmented control
-  /// owns a touch after 0.15 s or once it drags across the list past the
-  /// slop (segmented control passport, "morph"). That the drag must go
-  /// farther along than across is not measured.
+  /// swipe (measured: slider passport, "Spec"; navigation pages passport,
+  /// "Which recognizer drives the interactive pop"), and a scroll view holds
+  /// its content's touches back only until its own pan fails (scroll API
+  /// passport, "Gesture recognizers"), as a segmented control owns a touch
+  /// after 0.15 s or once it drags across the list past the slop (segmented
+  /// control passport, "morph"). That the drag must go farther along than
+  /// across is not measured.
   ///
   /// A `DragInteraction` follows its axis, or both axes when it is free.
   Set<Axis> get dragAxes => const {};

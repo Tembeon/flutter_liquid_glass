@@ -204,7 +204,7 @@ void main() {
 
   test('every container variant keeps its response, critically damped, '
       'under Reduce Motion: the default 0.5 / 0.7, the toolbar 0.416 / 0.75, '
-      'the search 0.25 / 0.9 (read from the code)', () {
+      'the search 0.25 / 0.9 (measured)', () {
     for (final (spring, response, damping) in [
       (GlassContainerTuning.standard, 0.5, 0.7),
       (GlassContainerTuning.toolbar, 0.416, 0.75),

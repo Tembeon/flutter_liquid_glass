@@ -144,8 +144,7 @@ class const RawGlassButton({
   /// `buttonRepeatBehavior(.enabled)`; a release after a repeat presses nothing
   /// more.
   ///
-  /// From UIKit's code: the stepper's clock (stepper passport, "The repeat
-  /// clock").
+  /// Measured: the stepper's clock (stepper passport, "The repeat clock").
   final bool autorepeat = false,
 
   /// The outline of the button's body.

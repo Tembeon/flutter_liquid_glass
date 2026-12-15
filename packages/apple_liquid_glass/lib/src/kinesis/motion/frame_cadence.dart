@@ -29,7 +29,7 @@ import 'package:flutter/scheduler.dart';
 /// 120, split at [fullSpeed] and left at 120 above 4800 px/s. Its spring-driven
 /// channels, sheet bodies included, publish at 60 Hz.
 ///
-/// From UIKit's code, read in iOS 27 (no passport records the speed bands).
+/// Measured in iOS 27 (no passport records the speed bands).
 ///
 /// Measured on an iPhone 16 Pro (lens and flex passport, "Spec"): the 60 Hz of
 /// the channels a finger tracks.

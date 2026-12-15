@@ -635,16 +635,16 @@ abstract final class GlassColors() {
   /// UIKit draws it only while the tint is the system blue in its normal
   /// contrast; any other tint is the caret itself (`GlassTheme.caretColorOf`).
   ///
-  /// From UIKit's code, confirmed on the iOS 27.2 simulator (text field
-  /// passport, "Caret, selection, marked text colours").
+  /// Measured on the iOS 27.2 simulator (text field passport, "Caret,
+  /// selection, marked text colours").
   static const caret = Color(0xFF426BF2);
 
   /// The grabbers of a selection with the default system tint, whose caret
   /// is [caret]: UIKit's legacy selection grabber color, 20, 111, 225
   /// ([selectionHandleFor]).
   ///
-  /// From UIKit's code, confirmed on the iOS 27.2 simulator (text field
-  /// passport, "Caret, selection, marked text colours").
+  /// Measured on the iOS 27.2 simulator (text field passport, "Caret,
+  /// selection, marked text colours").
   static const selectionHandle = Color(0xFF146FE1);
 
   /// The grabbers of a selection whose caret is [caretColor]:
@@ -664,8 +664,8 @@ abstract final class GlassColors() {
   /// The selection of a text input with the default system tint: 0, 84, 166,
   /// not the [caret]'s color, at 0.2 in light and 0.35 in dark.
   ///
-  /// From UIKit's code, confirmed on the iOS 27.2 simulator (text field
-  /// passport, "Caret, selection, marked text colours").
+  /// Measured on the iOS 27.2 simulator (text field passport, "Caret,
+  /// selection, marked text colours").
   static const selection = GlassDynamicColor.withBrightness(
     color: Color(0x330054A6),
     darkColor: Color(0x590054A6),

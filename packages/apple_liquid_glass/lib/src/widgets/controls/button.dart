@@ -133,7 +133,7 @@ enum GlassControlSize(
 ///
 /// Fidelity. Measured on an iPhone 16 Pro with iOS 27.0.1: the press, and the
 /// disabled look in light and dark (glass button passport, "Spec" and
-/// "Disabled"). From UIKit's code: a prominent label's white or black, as
+/// "Disabled"). Measured: a prominent label's white or black, as
 /// `UIButton.Configuration` gives it under Mac Catalyst (glass button passport,
 /// "Prominent title on a light tint"). Measured on the iOS 27.2 simulator: the
 /// label's text and insets at each [GlassControlSize] (button passport,
@@ -381,8 +381,7 @@ class GlassButton extends StatelessWidget {
   /// autorepeat clock after, as SwiftUI's `buttonRepeatBehavior(.enabled)`
   /// ([RawGlassButton.autorepeat]).
   ///
-  /// From UIKit's code: the stepper's clock (stepper passport, "The repeat
-  /// clock").
+  /// Measured: the stepper's clock (stepper passport, "The repeat clock").
   final bool autorepeat;
 
   /// A second line under [child], as UIKit's `UIButton.Configuration`

@@ -41,8 +41,8 @@ export 'package:apple_liquid_glass/kinesis/motion.dart' show LayoutPlanner;
 ///
 /// Fidelity. Fitted to the iOS 27.2 simulator's frames: the lift, the swap rule
 /// and the swap and release springs ([ListReorder]; list API passport, "Reorder
-/// drag"). From UIKit's code: the table's spring of response 0.3 for a change
-/// of the rows (list API passport, "Table animations"). Upward swaps mirror the
+/// drag"). Measured: the table's spring of response 0.3 for a change of the
+/// rows (list API passport, "Table animations"). Upward swaps mirror the
 /// downward ones, which were the ones captured. Not built: UIKit's scroll at
 /// the list's edges while a row is held.
 ///

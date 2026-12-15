@@ -33,7 +33,7 @@ enum GlassSheetSizing() {
 /// 25 points in from the window's leading or trailing side, or in its middle.
 ///
 /// Measured on the iOS 27.2 simulator, on an iPad Pro 11 inch (sheets passport,
-/// "Laws from UIKit's code").
+/// "Laws").
 enum GlassSheetPlacement() {
   /// The system's choice: the middle.
   automatic,

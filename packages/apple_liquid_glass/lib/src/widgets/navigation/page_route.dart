@@ -106,8 +106,8 @@ part 'package:apple_liquid_glass/src/widgets/navigation/page_route_zoom.dart';
 /// Fidelity. Fitted to iPhone 16 Pro frames: the push and pop springs, the
 /// parallax, the card and the dim, and the zoom's springs (navigation pages
 /// passport, "Push/pop and edge swipe", "The card and the dim" and "Push
-/// zoom"). From UIKit's code: the swipe's edge region, slop, angles and release
-/// rule (navigation pages passport, "Push/pop and edge swipe" and "Edge swipe
+/// zoom"). Measured: the swipe's edge region, slop, angles and release rule
+/// (navigation pages passport, "Push/pop and edge swipe" and "Edge swipe
 /// recognition"), the cross-fade under Prefer Cross-Fade Transitions (liquid
 /// morph transitions passport, "Spec"), and the zoom's drag, pinch and release
 /// rules (navigation pages passport, "Zoom interactive dismiss"). NEAR: a

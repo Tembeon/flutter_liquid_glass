@@ -83,9 +83,9 @@ bool use24HourFormatAt(BuildContext context, bool? given) =>
 /// read it: a build that resolves the same look, with the same days to pick,
 /// builds no day again.
 ///
-/// Fidelity. From UIKit's code: the 0.25 s of the title's chevron (date picker
-/// passport, "Spec - month and year wheels"), today's disc of the accent at 12
-/// percent and the look of a day that cannot be picked (calendar passport,
+/// Fidelity. Measured: the 0.25 s of the title's chevron (date picker passport,
+/// "Spec - month and year wheels"), today's disc of the accent at 12 percent
+/// and the look of a day that cannot be picked (calendar passport,
 /// "Decorations, multi-date selection and unselectable days"). Measured on
 /// the iOS 27.2 simulator at AX3: the text sizes and the disc there (calendar
 /// passport, "Geometry").

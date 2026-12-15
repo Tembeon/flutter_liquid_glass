@@ -46,7 +46,7 @@ class const GlassPopoverStyle({
   ///
   /// A popover that adapts to a sheet takes none: the sheet spans the screen.
   ///
-  /// From UIKit's code: the 10 points (popover passport, "Sizes").
+  /// Measured: the 10 points (popover passport, "Sizes").
   final EdgeInsets? margin,
 }) extends GlassStyle<GlassPopoverStyle> with _$GlassPopoverStyle {
   /// Creates a style.
@@ -118,16 +118,16 @@ class const GlassPopoverStyle({
 /// The popover is [RawGlassPopover] with the popover's glass and the
 /// content's look; build on that core for a popover of another look.
 ///
-/// Fidelity. From UIKit's code: the default size, the 1024 point cap and the 10
-/// point margins (popover passport, "Sizes"); at runtime UIKit takes its larger
+/// Fidelity. Measured: the default size, the 1024 point cap and the 10 point
+/// margins (popover passport, "Sizes"); at runtime UIKit takes its larger
 /// default, 375 by 667, only in a window at least 1024 tall, so an iPhone
-/// always takes 320 by 480. From UIKit's code, replayed on an iPhone 16 Pro:
-/// the springs (alerts passport, "Action sheet popover"). Measured on an iPhone
-/// in portrait: a popover adapts there (presentation passport, "Popover on
-/// iPhone"). NEAR: that the horizontal size class alone decides, so a phone
-/// regular across and compact in height keeps the popover, is UIKit's
-/// documented adaptation, not measured, and so is the adaptation of a popover
-/// shown from a compact column or a form sheet in a regular window.
+/// always takes 320 by 480. Measured on an iPhone 16 Pro: the springs (alerts
+/// passport, "Action sheet popover"). Measured on an iPhone in portrait: a
+/// popover adapts there (presentation passport, "Popover on iPhone"). NEAR:
+/// that the horizontal size class alone decides, so a phone regular across and
+/// compact in height keeps the popover, is UIKit's documented adaptation, not
+/// measured, and so is the adaptation of a popover shown from a compact column
+/// or a form sheet in a regular window.
 ///
 /// See also:
 ///

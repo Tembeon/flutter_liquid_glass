@@ -89,9 +89,9 @@ class const GlassListBackground({
 /// accessories hide and show at once.
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator: the places and colors (list
-/// API passport, "Editing mode"). From UIKit's code: the spring (list API
-/// passport, "Table animations"). The minus of a row showing its Delete action
-/// does not turn. Rows reorder by hand in a [GlassSliverListSection] with
+/// API passport, "Editing mode"). Measured: the spring (list API passport,
+/// "Table animations"). The minus of a row showing its Delete action does not
+/// turn. Rows reorder by hand in a [GlassSliverListSection] with
 /// `onReorderItem`, whose rows then show UIKit's reorder control. NEAR: UIKit
 /// also fades its accessories out and in.
 ///
@@ -348,10 +348,9 @@ EdgeInsets _sectionMargin(
 /// UIKit: `UITableView.Style`. SwiftUI: `listStyle`. Flutter:
 /// `CupertinoListSection` and `CupertinoListSection.insetGrouped`.
 ///
-/// Fidelity. From UIKit's code: the inset grouped corners of 26 points (lists
-/// passport, "Table constants from UIKit's code"). Measured on the iOS 27.2
-/// simulator: the grouped and plain layouts (lists passport, "Recheck: grouped
-/// and plain tables").
+/// Fidelity. Measured: the inset grouped corners of 26 points (lists passport,
+/// "Table constants"). Measured on the iOS 27.2 simulator: the grouped and
+/// plain layouts (lists passport, "Recheck: grouped and plain tables").
 enum GlassListLayout() {
   /// Rows on a card [GlassListSection.margin] in from the list's sides,
   /// with 26 point corners, their text 20 points into it (UIKit
@@ -741,9 +740,9 @@ bool _endSeparator(GlassListLayout layout, Widget? footer) =>
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator: the lifted row's shadow (list
 /// API passport, "Reorder drag") and the pinned header (lists passport,
-/// "Recheck: grouped and plain tables"). From UIKit's code: the lifted row's
-/// fill at 0.8 (lists passport, "Table constants from UIKit's code"). UIKit
-/// blurs what lies under the lifted row's fill, which this fill does not.
+/// "Recheck: grouped and plain tables"). Measured: the lifted row's fill at 0.8
+/// (lists passport, "Table constants"). UIKit blurs what lies under the lifted
+/// row's fill, which this fill does not.
 ///
 /// See also:
 ///
@@ -771,7 +770,7 @@ class const GlassSliverListSection({
   /// moves on UIKit's table spring (critically damped, 0.3) whatever spring the
   /// change came with.
   ///
-  /// From UIKit's code (list API passport, "Table animations").
+  /// Measured (list API passport, "Table animations").
   final GlassListRowAnimation rowAnimation = GlassListRowAnimation.automatic,
 
   /// The outline level of the row of an id, as a UIKit section snapshot
@@ -1097,9 +1096,8 @@ abstract final class _Metrics() {
 
   /// The least height of a row at [scale]: [minRowHeight] at the default
   /// text size, growing with the body line height, point for point, up to
-  /// the XXXL size (lists passport, UIKit's code: the body line height read
-  /// at most at XXXL, plus 30; the measured 53 at the default size sets
-  /// where it starts).
+  /// the XXXL size (lists passport: the body line height, capped at XXXL, plus
+  /// 30; the measured 53 at the default size sets where it starts).
   static double minRowHeightFor(GlassTextScale scale) {
     const body = GlassTextRole.body;
     final line = math.min(

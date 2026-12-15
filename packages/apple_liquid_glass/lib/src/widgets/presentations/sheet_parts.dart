@@ -155,7 +155,7 @@ class const GlassSheetBackground({
 /// ([GlassSheetDragHandleDetails.shown]).
 ///
 /// Measured: 60 by 4 points, its top 6 below the sheet's (sheets passport,
-/// "Spec - laws from UIKit's code").
+/// "Spec - laws").
 ///
 /// See also:
 ///

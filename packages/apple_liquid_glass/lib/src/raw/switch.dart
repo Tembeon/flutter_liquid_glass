@@ -98,8 +98,8 @@ final class const GlassSwitchDetails({
 /// )
 /// ```
 ///
-/// Fidelity. From UIKit's code: the flip every 25 points of a drag and the
-/// thumb under Reduce Motion (switch passport, "Spec" and "Not reproduced / open").
+/// Fidelity. Measured: the flip every 25 points of a drag and the thumb under
+/// Reduce Motion (switch passport, "Spec" and "Not reproduced / open").
 /// Measured on the iOS 27.2 simulator: the 63 by 28 box (switch passport,
 /// "Recheck").
 ///

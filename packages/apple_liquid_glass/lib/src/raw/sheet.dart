@@ -412,7 +412,7 @@ ValueListenable<double> glassSheetGlassOf(BuildContext context) {
 /// it, and the glass sheet's drag handle draws it.
 ///
 /// Measured: 60 by 4 points, its top 6 below the sheet's (sheets passport,
-/// "Spec - laws from UIKit's code").
+/// "Spec - laws").
 @internal
 const Size glassSheetDragHandleSize = Size(60, 4);
 

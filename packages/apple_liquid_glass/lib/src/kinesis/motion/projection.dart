@@ -80,8 +80,8 @@ final class const Projection({
   /// UIKit projects a sheet's release to its detent this far, a zoomed
   /// page's dismissal and a stepped slider's stop.
   ///
-  /// From UIKit's code (navigation pages passport, "Zoom interactive dismiss";
-  /// sheets passport, "Spec - release").
+  /// Measured (navigation pages passport, "Zoom interactive dismiss"; sheets
+  /// passport, "Spec - release").
   static const Projection fast = Projection(lookahead: 0.099);
 
   /// A copy with the given fields replaced.

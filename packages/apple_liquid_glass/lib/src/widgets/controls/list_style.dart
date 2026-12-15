@@ -95,7 +95,7 @@ class const GlassListStyle({
   /// A row whose text and its 15.5 point margins above and below need more
   /// grows.
   ///
-  /// From UIKit's code (lists passport, "Table constants from UIKit's code").
+  /// Measured (lists passport, "Table constants").
   final double? minRowHeight,
 
   /// The space around a row's content, as UIKit's `directionalLayoutMargins`

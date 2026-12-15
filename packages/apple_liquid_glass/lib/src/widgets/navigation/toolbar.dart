@@ -91,8 +91,8 @@ class const GlassToolbarStyle({
 /// and "Container spacing"; toolbar passport, "Which height when"). Fitted to
 /// iPhone 16 Pro frames: the change of the items (bars passport, "Per-segment
 /// transitions") and the delays of the bottom search (search passport, "Bottom
-/// search toolbar"). From UIKit's code: the bottom search's spring (search
-/// passport, "Bottom search toolbar").
+/// search toolbar"). Measured: the bottom search's spring (search passport,
+/// "Bottom search toolbar").
 ///
 /// See also:
 ///

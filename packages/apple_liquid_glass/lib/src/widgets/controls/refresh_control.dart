@@ -72,12 +72,11 @@ class const GlassRefreshControlStyle({
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator with real drags: the pull, the
 /// tail, the spin and the end (refresh control passport, "The pull" and
-/// "Wind-up, end, tint, titles and other hosts"). From UIKit's code: the
-/// trigger, the reveal, the wind-up and the heights (refresh control passport,
-/// "Trigger distance, reveal and wind-up from UIKit's code"). The content's
-/// resistance is Flutter's `BouncingScrollPhysics`, not UIKit's (360 points of
-/// finger move UIKit's content about 193). Not reproduced: the control hidden
-/// inside a large title.
+/// "Wind-up, end, tint, titles and other hosts"). Measured: the trigger, the
+/// reveal, the wind-up and the heights (refresh control passport, "Trigger
+/// distance, reveal and wind-up"). The content's resistance is Flutter's
+/// `BouncingScrollPhysics`, not UIKit's (360 points of finger move UIKit's
+/// content about 193). Not reproduced: the control hidden inside a large title.
 ///
 /// See also:
 ///

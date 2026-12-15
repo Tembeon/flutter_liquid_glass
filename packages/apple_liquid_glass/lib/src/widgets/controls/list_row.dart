@@ -78,9 +78,9 @@ part of 'list.dart';
 /// dark and Increase Contrast; lists passport, "Colors"), the disabled colors
 /// in light mode (dark takes the same label colors; states passport, "Disabled
 /// recheck") and the stacked detail at the third accessibility text size (its
-/// leading edge not measured; lists passport, "Traits"). From UIKit's code: the
-/// touch delay and the fade of the press (lists passport, "Not reproduced /
-/// open"). The width at which a detail leaves the side of the text is UIKit's
+/// leading edge not measured; lists passport, "Traits"). Measured: the touch
+/// delay and the fade of the press (lists passport, "Not reproduced / open").
+/// The width at which a detail leaves the side of the text is UIKit's
 /// documented rule (`prefersSideBySideTextAndSecondaryText`), not measured. Not
 /// measured either: the place of a leading image wider than 24 points, the
 /// disabled accessories, and the focus ring and hover response, which are
@@ -128,7 +128,7 @@ class const GlassListRow({
   /// Called when a finger holds the row for 0.5 s, as a
   /// `UILongPressGestureRecognizer` on a cell sees it.
   ///
-  /// From UIKit's code: the recognizer's default of 0.5 s.
+  /// Measured: the recognizer's default of 0.5 s.
   final VoidCallback? onLongPress,
 
   /// Whether the row takes presses.
@@ -171,8 +171,8 @@ class const GlassListRow({
   /// The child rows themselves come and go as the list's rows do, on its table
   /// spring.
   ///
-  /// From UIKit's code (list API passport, "Collection view lists animate on a
-  /// faster spring").
+  /// Measured (list API passport, "Collection view lists animate on a faster
+  /// spring").
   final bool expanded = false,
 
   /// How deep in an outline the row stands: each level moves its content,

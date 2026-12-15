@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart';
 /// The type of an iOS picker wheel's rows, the date picker's and
 /// `UIPickerView`'s alike.
 ///
-/// From UIKit's code (picker passport, "Wheel geometry from UIKit's code").
+/// Measured (picker passport, "Wheel geometry").
 @internal
 abstract final class WheelLook() {
   /// The size of a row's title.

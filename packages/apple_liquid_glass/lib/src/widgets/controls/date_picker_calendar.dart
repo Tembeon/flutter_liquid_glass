@@ -131,10 +131,10 @@ class const GlassDatePickerArrowChevron({
 /// keyboard, the cell draws its focus ring inside the disc's edge, and a mouse
 /// over it washes the disc, in [highlights].
 ///
-/// From UIKit's code: today's disc and the look of a day that cannot be
-/// picked (calendar passport, "Decorations, multi-date selection and
-/// unselectable days"). Measured on the iOS 27.2 simulator: the 44 point disc
-/// at AX3 (calendar passport, "Geometry").
+/// Measured: today's disc and the look of a day that cannot be picked (calendar
+/// passport, "Decorations, multi-date selection and unselectable days").
+/// Measured on the iOS 27.2 simulator: the 44 point disc at AX3 (calendar
+/// passport, "Geometry").
 ///
 /// See also:
 ///

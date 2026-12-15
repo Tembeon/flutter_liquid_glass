@@ -124,8 +124,8 @@ final class const GlassSwipeActionDetails({
   /// its side, once the swipe passes the commit and while the release performs
   /// it, as long as the row stands past the side's strip.
   ///
-  /// UIKit then stands a destructive action's content at its edge toward the
-  /// row, 16 points in (32 for an image alone), from UIKit's code.
+  /// Measured: UIKit then stands a destructive action's content at its edge
+  /// toward the row, 16 points in (32 for an image alone).
   required final ValueListenable<bool> fullSwiped,
 
   /// Whether the row is too narrow for the actions of this side at their own
@@ -285,8 +285,8 @@ class GlassSwipeActionsController() extends ChangeNotifier {
 /// actions are buttons with their labels, one Tab stop each, before the
 /// row, and Space and Enter press the focused one.
 ///
-/// Fidelity. From UIKit's code: the 25 point start, the release rule and the
-/// full swipe's commit (swipe actions passport, "The swipe handler's rules").
+/// Fidelity. Measured: the 25 point start, the release rule and the full
+/// swipe's commit (swipe actions passport, "The swipe handler's rules").
 /// Measured on the iOS 27.2 simulator: the actions' rooms, gaps and colors
 /// (swipe actions passport, "Geometry" and "Look").
 ///

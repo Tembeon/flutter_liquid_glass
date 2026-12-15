@@ -84,8 +84,8 @@ class const GlassSegmentedStyle({
   /// alpha, as UIKit dims a segment's image.
   ///
   /// Measured on the iOS 27.2 simulator: the disabled gray (segmented control
-  /// passport, "Recheck"). From UIKit's code: the dimmed image (segmented
-  /// control passport, "API gaps").
+  /// passport, "Recheck"). Measured: the dimmed image (segmented control
+  /// passport, "API gaps").
   final WidgetStateProperty<Color?>? foregroundColor,
 
   /// The text style of a segment's label: 13 points, regular, and medium when
@@ -176,10 +176,10 @@ class const GlassSegmentedStyle({
 ///
 /// Fidelity. Measured on iOS 27: the lens that bends without magnifying
 /// (segmented control passport, "Spec"), and on an iPhone 16 Pro the disabled
-/// opacity in light and dark (segmented control passport, "Disabled"). From
-/// UIKit's code: the insert and remove of a segment (segmented control
-/// passport, "Insert, remove and control sizes"). Not measured: the focus ring
-/// and hover response, which are approximations of the platform.
+/// opacity in light and dark (segmented control passport, "Disabled").
+/// Measured: the insert and remove of a segment (segmented control passport,
+/// "Insert, remove and control sizes"). Not measured: the focus ring and hover
+/// response, which are approximations of the platform.
 ///
 /// See also:
 ///

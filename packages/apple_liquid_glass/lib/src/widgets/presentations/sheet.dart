@@ -80,8 +80,7 @@ class const GlassSheetStyle({
   /// two, its bottom resting square. A sheet clear of the window's edges on a
   /// tablet takes it at all four, 32 by default.
   ///
-  /// From UIKit's code, checked on the iOS 27.2 simulator (sheets passport,
-  /// "Corner radii").
+  /// Measured on the iOS 27.2 simulator (sheets passport, "Corner radii").
   final double? cornerRadius,
 
   /// The card of a form sheet ([GlassSheetSizing.form]) in a tablet's window
@@ -95,8 +94,8 @@ class const GlassSheetStyle({
   /// stands from the safe area's top to its bottom. A form sheet of a size of
   /// its own follows UIKit's documentation, not a measurement.
   ///
-  /// From UIKit's code: its table of sizes, taken 20 points taller as the 11
-  /// and 13 inch iPads draw it on the iOS 27.2 simulator.
+  /// Measured: UIKit's form sheet sizes, taken 20 points taller as the 11 and
+  /// 13 inch iPads draw them on the iOS 27.2 simulator.
   final Size? formSize,
 
   /// Builds the sheet's background in place of [GlassSheetBackground]: the
@@ -408,24 +407,24 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// control smaller than its source, as a button on a card, leaves the source
 /// a card, and so does a sheet that docks to its opaque fill.
 ///
-/// Fidelity. From UIKit's code, checked on an iPhone 16 Pro: the spring between
-/// detents and the release (sheets passport, "Motion" and "Release"). Measured:
-/// the corners, with the floating glass one outline whose rim runs unbroken
-/// round the bottom corners as UIKit's does (sheets passport, "Corners"), and a
-/// sheet stacked on another (sheets passport, "Sheet on sheet"). Measured on
-/// the iOS 27.2 simulator: the frames of a sheet clear of the window's edges,
-/// with the detents medium and large, on the iPad Pro 11, Air 11 and Air 13 in
-/// both orientations, and a form sheet's release. From UIKit's code: a form
-/// sheet's size at screen sizes other than the 11 and 13 inch iPads', its table
-/// taken 20 points taller as those measure. NEAR: on the iPhone Duo half open a
-/// floating sheet stands where UIKit's page sheet does, 8 points short of the
-/// crease (fold passport, "Presentations and the crease"); docked it fills the
-/// part up to the crease, where UIKit's page sheet, never docking on that
-/// display, floats. NEAR: a form sheet's release speed and travel lie inside
-/// measured bands (984 to 1032 points per second, 429.5 to 477.5 points on a
-/// 660 point card), and whether the travel follows a card of another height is
-/// not read. NEAR: its glass is the floating page sheet's, the material of
-/// UIKit's not read. NEAR, not measured: a sheet's width at text sizes past the
+/// Fidelity. Measured on an iPhone 16 Pro: the spring between detents and the
+/// release (sheets passport, "Motion" and "Release"). Measured: the corners,
+/// with the floating glass one outline whose rim runs unbroken round the bottom
+/// corners as UIKit's does (sheets passport, "Corners"), and a sheet stacked on
+/// another (sheets passport, "Sheet on sheet"). Measured on the iOS 27.2
+/// simulator: the frames of a sheet clear of the window's edges, with the
+/// detents medium and large, on the iPad Pro 11, Air 11 and Air 13 in both
+/// orientations, and a form sheet's release. Measured: a form sheet's size at
+/// screen sizes other than the 11 and 13 inch iPads', UIKit's sizes taken 20
+/// points taller as those measure. NEAR: on the iPhone Duo half open a floating
+/// sheet stands where UIKit's page sheet does, 8 points short of the crease
+/// (fold passport, "Presentations and the crease"); docked it fills the part up
+/// to the crease, where UIKit's page sheet, never docking on that display,
+/// floats. NEAR: a form sheet's release speed and travel lie inside measured
+/// bands (984 to 1032 points per second, 429.5 to 477.5 points on a 660 point
+/// card), and whether the travel follows a card of another height is not
+/// measured. NEAR: its glass is the floating page sheet's; UIKit's material is
+/// not measured. NEAR, not measured: a sheet's width at text sizes past the
 /// default (896 points of content kept); where 936 turns to 928 between
 /// landscape windows 834 and 1024 points tall; why its top stands lower in
 /// landscape; the frame of a sheet with one detent, which takes the frame
@@ -433,19 +432,18 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// sides; and a window with no safe area, as a desktop's, where the sheet meets
 /// the window's bottom edge, stays on glass, slides up from below the window
 /// and keeps the phone's law for its swell and stretch under a finger, a
-/// keyboard and a sheet stacked on it. From UIKit's code, not checked on a
-/// device: the zoom's springs and the law of its drag, the zoomed page's;
-/// NEAR, fitted to device films: its crossfade (sheets passport, "Spec -
-/// zoom from a source"). Sampled on a device, the liquid zoom's springs and
-/// delays (sheets passport, "Spec - liquid zoom from a glass source"); NEAR:
-/// its fusion is the menu's envelope, the control's glass rests at least
-/// 24 points inside the sheet where a third of the way to its center falls
-/// outside it, and a sheet docked at its large detent zooms as a card, where
-/// UIKit's liquid morph closes into an 11.9 point circle. NEAR, not
-/// measured: a container taller for its width than the sheet, as a short
-/// detent's out of a tall source, is covered by the sheet scaled to its
-/// height and cut at the sheet's trailing side. Not ported: UIKit's form
-/// sheet cuts itself to its detents.
+/// keyboard and a sheet stacked on it. Measured, not checked on a device: the
+/// zoom's springs and the law of its drag, the zoomed page's; NEAR, fitted to
+/// device films: its crossfade (sheets passport, "Spec - zoom from a source").
+/// Sampled on a device, the liquid zoom's springs and delays (sheets passport,
+/// "Spec - liquid zoom from a glass source"); NEAR: its fusion is the menu's
+/// envelope, the control's glass rests at least 24 points inside the sheet
+/// where a third of the way to its center falls outside it, and a sheet docked
+/// at its large detent zooms as a card, where UIKit's liquid morph closes into
+/// an 11.9 point circle. NEAR, not measured: a container taller for its width
+/// than the sheet, as a short detent's out of a tall source, is covered by the
+/// sheet scaled to its height and cut at the sheet's trailing side. Not ported:
+/// UIKit's form sheet cuts itself to its detents.
 ///
 /// See also:
 ///

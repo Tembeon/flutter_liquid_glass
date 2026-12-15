@@ -166,7 +166,7 @@ void _cases() {
 
   testWidgets('a drag from the leading edge takes the page with no cones '
       'and pops it only past 200 points from where it began, where a drag '
-      'elsewhere pops past 150 (UIKit code)', (tester) async {
+      'elsewhere pops past 150 (measured)', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();
@@ -208,7 +208,7 @@ void _cases() {
   testWidgets('two fingers pinching in shrink the page about the point '
       'between them, held over a quarter of its size by a rubber band, and '
       'pop it when released under half its size or 200 points lower; '
-      'otherwise it returns (UIKit code)', (tester) async {
+      'otherwise it returns (measured)', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
     final link = MotionSource();

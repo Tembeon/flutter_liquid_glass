@@ -53,8 +53,8 @@ class const GlassDatePickerStyle({
   /// neither today's nor the chosen day's shows on it; quaternaryLabel by
   /// default, as UIKit draws a day its delegate cannot select.
   ///
-  /// From UIKit's code (calendar passport, "Decorations, multi-date selection
-  /// and unselectable days").
+  /// Measured (calendar passport, "Decorations, multi-date selection and
+  /// unselectable days").
   final Color? unavailableDayTextColor,
 
   /// The keyboard focus ring of a part; by default the ring Flutter's

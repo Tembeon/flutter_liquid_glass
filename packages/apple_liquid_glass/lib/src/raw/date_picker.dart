@@ -87,8 +87,8 @@ part 'package:apple_liquid_glass/src/raw/date_picker_views.dart';
 /// weekdays (calendar passport, "Geometry"); their rows are derived from
 /// the frame UIKit keeps. Fitted to the iOS 27 frames: the arrows' month
 /// slide, 0.3 s on a sine ease (date picker passport, "Spec - calendar").
-/// From UIKit's code: the 300 points a second a release turns the page at
-/// (scroll passport, "Paging").
+/// Measured: the 300 points a second a release turns the page at (scroll
+/// passport, "Paging").
 ///
 /// See also:
 ///

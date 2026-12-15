@@ -36,8 +36,7 @@ class const GlassTextViewStyle({
   /// UIKit's legacy blues with the default system tint
   /// ([GlassTheme.caretColorOf]).
   ///
-  /// From UIKit's code (text field passport, "Caret, selection, marked text
-  /// colours").
+  /// Measured (text field passport, "Caret, selection, marked text colours").
   final WidgetStateProperty<Color?>? cursorColor,
 
   /// The space between the view's edges and its text; by default 8 at the

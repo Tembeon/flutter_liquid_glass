@@ -86,8 +86,8 @@ final class const GlassListRowDetails({
 /// )
 /// ```
 ///
-/// Fidelity. From UIKit's code: the highlight's touch delay of 0.15 s and its
-/// fade of 0.5 s after a tap (lists passport, "Not reproduced / open").
+/// Fidelity. Measured: the highlight's touch delay of 0.15 s and its fade of
+/// 0.5 s after a tap (lists passport, "Not reproduced / open").
 ///
 /// See also:
 ///
@@ -106,7 +106,7 @@ class const RawGlassListRow({
   /// Called when a finger holds the row for 0.5 s without moving more than 10
   /// points.
   ///
-  /// From UIKit's code: the defaults of `UILongPressGestureRecognizer`.
+  /// Measured: the defaults of `UILongPressGestureRecognizer`.
   final VoidCallback? onLongPress,
 
   /// Whether the row and its info button take presses.

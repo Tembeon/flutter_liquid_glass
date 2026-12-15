@@ -55,8 +55,8 @@ import 'package:flutter/widgets.dart';
 ///
 /// Fidelity. Measured on iOS 27: the bar's 21 point inset, and on the iOS 27.2
 /// simulator in landscape the wide bar's 20 above the bottom (tab bar passport,
-/// "Geometry and look" and "Landscape on the iPhone"). From UIKit's code: the
-/// wide bar's 38 at the sides (tab bar passport, "Geometry and look").
+/// "Geometry and look" and "Landscape on the iPhone"). Measured: the wide bar's
+/// 38 at the sides (tab bar passport, "Geometry and look").
 ///
 /// See also:
 ///

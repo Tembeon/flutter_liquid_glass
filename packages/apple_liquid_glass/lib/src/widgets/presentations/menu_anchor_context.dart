@@ -121,8 +121,8 @@ class const GlassContextMenu({
   /// over the page's background color. UIKit's "popped" haptic at the tap is
   /// not played (its kind is not measured).
   ///
-  /// From UIKit's code, checked on the iOS 27.2 simulator: the preview's commit
-  /// (context menu passport, "Preview commit animation").
+  /// Measured on the iOS 27.2 simulator: the preview's commit (context menu
+  /// passport, "Preview commit animation").
   final ValueChanged<MotionSource>? onPreviewPressed,
 
   /// Receives the states of the held view's region: hovered, focused and

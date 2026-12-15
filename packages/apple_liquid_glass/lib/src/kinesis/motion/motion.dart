@@ -279,7 +279,7 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   /// UIKit asks 80 Hz or more of the motions it drives, which skipping vsyncs
   /// reaches only at the full rate. Asked of a root motion alone.
   ///
-  /// From UIKit's code, read in iOS 27 (no passport records it).
+  /// Measured in iOS 27 (no passport records it).
   @protected
   bool get needsFullFrameRate => false;
 

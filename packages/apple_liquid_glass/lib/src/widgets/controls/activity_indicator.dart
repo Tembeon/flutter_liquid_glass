@@ -123,13 +123,12 @@ class const GlassActivityIndicatorStyle({
 /// both in the secondary label color, as SwiftUI lays out a `ProgressView`
 /// with labels; they stay while a stopped indicator hides.
 ///
-/// Fidelity. From UIKit's code: the turn of 0.8 s in 16 steps (activity
-/// indicator passport, "Spoke cycle from UIKit's code"). Measured on the iOS
-/// 27.2 simulator: the sizes, the spokes' geometry and the places of the labels
-/// (activity indicator passport, "Recheck" and "Caption and SwiftUI sizes").
-/// Measured on an iPhone 16 Pro: the start and stop (activity indicator
-/// passport, "Device"). The brightness of a spoke between two steps is this
-/// package's reading of UIKit's images.
+/// Fidelity. Measured: the turn of 0.8 s in 16 steps (activity indicator
+/// passport, "Spoke cycle"). Measured on the iOS 27.2 simulator: the sizes, the
+/// spokes' geometry and the places of the labels (activity indicator passport,
+/// "Recheck" and "Caption and SwiftUI sizes"). Measured on an iPhone 16 Pro:
+/// the start and stop (activity indicator passport, "Device"). The brightness
+/// of a spoke between two steps is this package's reading of UIKit's images.
 ///
 /// See also:
 ///

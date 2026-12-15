@@ -20,9 +20,9 @@ export 'package:liquid_glass_renderer/painting.dart'
 ///
 /// Radii come to Gaussian sigmas by [blurSigmaOf].
 ///
-/// From UIKit's code, confirmed layer by layer on the iOS 27.2 simulator (bars
-/// passport, "Scroll edge pocket: how UIKit's pocket settings produce the
-/// measured bands" and "Scroll edge pocket, measured layer by layer").
+/// Measured layer by layer on the iOS 27.2 simulator (bars passport, "Scroll
+/// edge pocket: how UIKit's pocket settings produce the measured bands" and
+/// "Scroll edge pocket, measured layer by layer").
 @internal
 abstract final class ScrollEdgeTuning() {
   /// The longest the soft band dissolves over past the system's own inset

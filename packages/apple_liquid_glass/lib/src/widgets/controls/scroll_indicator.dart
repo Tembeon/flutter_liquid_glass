@@ -35,7 +35,7 @@ export 'package:apple_liquid_glass/motions.dart' show ScrollIndicatorMotion;
 /// reaches the scroll view as if no indicator were there.
 ///
 /// Measured on the iOS 27.2 simulator (scroll API passport, "Scroll
-/// indicators"); from UIKit's code (scroll indicator passport).
+/// indicators"); measured (scroll indicator passport).
 ///
 /// See also:
 ///

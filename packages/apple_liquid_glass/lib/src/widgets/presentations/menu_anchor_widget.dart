@@ -90,12 +90,11 @@ typedef GlassMenuAnchorChildBuilder = Widget Function(
 /// s and damping 0.96, for a button's and a bar item's menu.
 ///
 /// Fidelity. Measured on iOS 27: the press (menu button passport, "Placement
-/// and triggers"). From UIKit's code, checked on iPhone 16 Pro frames: the
-/// morph's springs (menu button passport, "Progress and shapes"). Fitted to iOS
-/// 27.2 simulator frames: the fade under Reduce Motion (context menu passport,
-/// "Reduce Motion and large Dynamic Type, button menu"). NEAR: under Reduce
-/// Motion the open starts at once, where iOS starts it about 0.15 s after the
-/// call.
+/// and triggers"). Measured on iPhone 16 Pro frames: the morph's springs (menu
+/// button passport, "Progress and shapes"). Fitted to iOS 27.2 simulator
+/// frames: the fade under Reduce Motion (context menu passport, "Reduce Motion
+/// and large Dynamic Type, button menu"). NEAR: under Reduce Motion the open
+/// starts at once, where iOS starts it about 0.15 s after the call.
 ///
 /// See also:
 ///

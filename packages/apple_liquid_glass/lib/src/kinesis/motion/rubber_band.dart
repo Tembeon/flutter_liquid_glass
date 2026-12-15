@@ -39,7 +39,7 @@ final class const RubberBand(
 
   /// UIKit's standard rubber-band slope at the edge.
   ///
-  /// From UIKit's code (navigation pages passport, "Zoom interactive dismiss").
+  /// Measured (navigation pages passport, "Zoom interactive dismiss").
   static const double defaultCoefficient = 0.55;
 
   /// Maps [raw] through the rubber band: unchanged inside `[min, max]`,

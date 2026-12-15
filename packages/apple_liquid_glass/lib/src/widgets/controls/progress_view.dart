@@ -12,9 +12,9 @@ const double _labelGap = 4;
 
 /// The kind of bar a [GlassProgressView] draws.
 ///
-/// Fidelity. From UIKit's code: the heights of the two bars (progress view
-/// passport, "Heights and track from UIKit's code"). Measured on the iOS 27
-/// simulator: the narrowest fill of 8 points (progress view passport, "Spec").
+/// Fidelity. Measured: the heights of the two bars (progress view passport,
+/// "Heights and track"). Measured on the iOS 27 simulator: the narrowest fill
+/// of 8 points (progress view passport, "Spec").
 enum GlassProgressViewKind(
   /// The bar's height.
   final double height, {
@@ -123,12 +123,12 @@ class const GlassProgressViewStyle({
 /// Increase Contrast and the places of the labels (progress view passport,
 /// "Recheck" and "SwiftUI labels, circular determinate and sizes"). Measured on
 /// an iPhone 16 Pro: the speed, the fade and the additive changes (progress
-/// view passport, "Device"). From UIKit's code: the bars' heights (progress
-/// view passport, "Heights and track from UIKit's code"). The dark track under
-/// Increase Contrast is not measured and keeps the dark one.
-/// [GlassProgressView.timer] runs as SwiftUI's `ProgressView(timerInterval:)`
-/// is documented to, not measured. UIKit's track and progress images and
-/// `observedProgress` have no counterpart.
+/// view passport, "Device"). Measured: the bars' heights (progress view
+/// passport, "Heights and track"). The dark track under Increase Contrast is
+/// not measured and keeps the dark one. [GlassProgressView.timer] runs as
+/// SwiftUI's `ProgressView(timerInterval:)` is documented to, not measured.
+/// UIKit's track and progress images and `observedProgress` have no
+/// counterpart.
 ///
 /// See also:
 ///

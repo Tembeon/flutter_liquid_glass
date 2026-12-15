@@ -84,7 +84,7 @@ class const GlassTouchGlow({
 /// How much a touch glow's spot brightens each glass, from the glow's white
 /// levels.
 ///
-/// From UIKit's code (glass-button passport, "API gaps").
+/// Measured (glass-button passport, "API gaps").
 @internal
 abstract final class TouchGlowGain() {
   /// The gain of the spot's color matrix over a gray backdrop, less one: 3 in

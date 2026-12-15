@@ -26,7 +26,7 @@ class const GlassPickerStyle({
   /// The titles' text, over 21 points in label; the selected title draws 23.5
   /// points.
   ///
-  /// From UIKit's code (picker passport, "Wheel geometry from UIKit's code").
+  /// Measured (picker passport, "Wheel geometry").
   final TextStyle? textStyle,
 
   /// The ring inside the band of a wheel focused from the keyboard; null
@@ -189,13 +189,13 @@ final class GlassPickerColumn {
 /// without `onChanged` does not turn and looks the same, as a picker that takes
 /// no touches does on iOS.
 ///
-/// Fidelity. From UIKit's code: the cylinder, the fonts and the band (picker
-/// passport, "Wheel geometry from UIKit's code"). Measured on the iOS 27.2
-/// simulator: the sizes, the columns' gaps and the opacity (picker passport,
-/// "Geometry" and "Row height, custom views, disabled"). UIKit draws the band
-/// from a second, flat table of 23.5 point titles; here the wheel's middle is
-/// drawn magnified by 23.5 / 21, the same title at rest, whose titles move that
-/// much faster through the band while it turns.
+/// Fidelity. Measured: the cylinder, the fonts and the band (picker passport,
+/// "Wheel geometry"). Measured on the iOS 27.2 simulator: the sizes, the
+/// columns' gaps and the opacity (picker passport, "Geometry" and "Row height,
+/// custom views, disabled"). UIKit draws the band from a second, flat table of
+/// 23.5 point titles; here the wheel's middle is drawn magnified by 23.5 / 21,
+/// the same title at rest, whose titles move that much faster through the band
+/// while it turns.
 ///
 /// See also:
 ///

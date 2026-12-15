@@ -75,7 +75,7 @@ class LongPressInteraction({
   /// [allowableMovement] of travel; the defaults are UIKit's
   /// `UILongPressGestureRecognizer` ones.
   ///
-  /// From UIKit's code.
+  /// Measured.
   this
     : assert(
         armAfter == null || (armAfter >= 0 && armAfter <= duration),

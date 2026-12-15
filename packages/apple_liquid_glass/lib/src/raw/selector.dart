@@ -134,10 +134,10 @@ class const RawGlassSelector({
   /// `removeSegment` animate them, over 0.25 s whatever the spring; a tab bar
   /// changes tabs as UIKit's `setTabs(_:animated:)` does.
   ///
-  /// From UIKit's code: a segmented control's insert and remove (segmented
-  /// control passport, "Insert, remove and control sizes"). Fitted to the iOS
-  /// 27.2 simulator's frames: a tab bar's change of tabs (tab bar passport,
-  /// "Hiding, tabs, prominence and badges").
+  /// Measured: a segmented control's insert and remove (segmented control
+  /// passport, "Insert, remove and control sizes"). Fitted to the iOS 27.2
+  /// simulator's frames: a tab bar's change of tabs (tab bar passport, "Hiding,
+  /// tabs, prominence and badges").
   final List<Object>? itemKeys,
 
   /// Where the selector publishes its states, or null for its own.

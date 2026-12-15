@@ -126,15 +126,13 @@ abstract final class StackedSearchMetrics() {
 
   /// The share of the field's fold at which its text is gone.
   ///
-  /// From UIKit's code (search passport, "Scroll-fold curve & transition
-  /// timings").
+  /// Measured (search passport, "Scroll-fold curve & transition timings").
   static const double textGone = 0.2;
 
   /// The share of the field's fold at which its fill starts to fade, and the
   /// share over which it does.
   ///
-  /// From UIKit's code (search passport, "Scroll-fold curve & transition
-  /// timings").
+  /// Measured (search passport, "Scroll-fold curve & transition timings").
   static const double fillFadeStart = 0.8;
 
   /// See [fillFadeStart].

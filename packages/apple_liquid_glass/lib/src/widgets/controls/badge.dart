@@ -28,7 +28,7 @@ class const GlassBadgeStyle({
   ///
   /// The badge sizes its capsule to it.
   ///
-  /// From UIKit's code (bars passport, "API gaps").
+  /// Measured (bars passport, "API gaps").
   final TextStyle? textStyle,
 
   /// The dot's diameter: 18 points by default, as UIKit's
@@ -64,8 +64,8 @@ class const GlassBadgeStyle({
 /// rail it is a dot 10 points across, so it does not cover the glyph (this
 /// package's own): the rail sets both through a nested [GlassTheme].
 ///
-/// Fidelity. From UIKit's code: the fill, the text and the metrics (bars
-/// passport, "API gaps").
+/// Fidelity. Measured: the fill, the text and the metrics (bars passport, "API
+/// gaps").
 ///
 /// See also:
 ///

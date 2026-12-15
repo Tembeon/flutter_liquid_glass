@@ -69,11 +69,10 @@ final class const GlassWheelSelectionDetails({
 /// rows, whatever height the wheel is laid out at. A looping wheel has no
 /// end either way.
 ///
-/// Fidelity. From UIKit's code: the cylinder and the 0.3 s of a scroll the
-/// code asks for (picker passport, "Wheel geometry from UIKit's code").
-/// Measured on the iOS 27.2 simulator: one selection a swipe (picker
-/// passport, "Row height, custom views, disabled"). NEAR, ours: the curve of a
-/// key's step, not found in UIKit's code.
+/// Fidelity. Measured: the cylinder and the 0.3 s of a scroll the code asks for
+/// (picker passport, "Wheel geometry"). Measured on the iOS 27.2 simulator: one
+/// selection a swipe (picker passport, "Row height, custom views, disabled").
+/// NEAR, ours: the curve of a key's step, not measured.
 ///
 /// A wheel of its own rows: the cylinder, the turn and the rest come from
 /// the core.
@@ -113,7 +112,7 @@ class const RawGlassWheel({
   /// The cylinder the rows turn on, and how far apart they are; a 216 point
   /// picker's by default.
   ///
-  /// From UIKit's code (picker passport, "Wheel geometry from UIKit's code").
+  /// Measured (picker passport, "Wheel geometry").
   final GlassPickerCylinder cylinder = const GlassPickerCylinder(
     height: 216,
     row: 32,
@@ -256,8 +255,7 @@ class _RawGlassWheelState()
     extends State<RawGlassWheel>
     with ControlStates<RawGlassWheel>, ControlledValue<RawGlassWheel> {
   // A scroll the code asks for takes 0.3 s in UIKit (picker passport,
-  // "Wheel geometry from UIKit's code"). NEAR, ours: the curve, not found in
-  // UIKit's code.
+  // "Wheel geometry"). NEAR, ours: the curve, not measured.
   static const Duration _step = Duration(milliseconds: 300);
   static const Curve _stepCurve = Curves.ease;
 

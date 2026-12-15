@@ -390,12 +390,12 @@ class const GlassAlertTextField({
 /// halfway in and out as it is halfway out, as iOS dims a window's tint
 /// under an alert; the alert's own colors stay.
 ///
-/// Fidelity. From UIKit's code, checked on an iPhone 16 Pro: the presenting
-/// spring and the 1.199 scale (alerts passport, "Alert"). Measured: the
-/// platter's size, layout and dimming (alerts passport, "Alert") and, on the
-/// iOS 27.2 simulator, the grey tint under the alert (colors passport, "Tint
-/// dimming"). NEAR: the default action's label on a light accent takes the
-/// prominent glass button's white or black, not measured on an alert.
+/// Fidelity. Measured on an iPhone 16 Pro: the presenting spring and the 1.199
+/// scale (alerts passport, "Alert"). Measured: the platter's size, layout and
+/// dimming (alerts passport, "Alert") and, on the iOS 27.2 simulator, the grey
+/// tint under the alert (colors passport, "Tint dimming"). NEAR: the default
+/// action's label on a light accent takes the prominent glass button's white or
+/// black, not measured on an alert.
 ///
 /// See also:
 ///

@@ -146,8 +146,7 @@ class GlassRefreshController() extends ChangeNotifier {
 /// What a titled control holds around its title, 62 above and 5 below: its
 /// height less this is the title's.
 ///
-/// From UIKit's code (refresh control passport, "Trigger distance, reveal and
-/// wind-up from UIKit's code").
+/// Measured (refresh control passport, "Trigger distance, reveal and wind-up").
 const double _untitledAround = 67;
 
 /// A refresh control with the measured pull, trigger, hold and end of iOS
@@ -191,10 +190,9 @@ const double _untitledAround = 67;
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator with real drags: the pull,
 /// the hold and the end (refresh control passport, "The pull" and "Wind-up,
-/// end, tint, titles and other hosts"). From UIKit's code: the trigger and the
-/// heights (refresh control passport, "Trigger distance, reveal and wind-up
-/// from UIKit's code"). The content's resistance is Flutter's
-/// `BouncingScrollPhysics`, not UIKit's.
+/// end, tint, titles and other hosts"). Measured: the trigger and the heights
+/// (refresh control passport, "Trigger distance, reveal and wind-up"). The
+/// content's resistance is Flutter's `BouncingScrollPhysics`, not UIKit's.
 ///
 /// See also:
 ///

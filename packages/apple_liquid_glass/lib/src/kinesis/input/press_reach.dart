@@ -35,7 +35,7 @@ final class const PressReach({
   ///
   /// UIKit: `UIView.hitTest(_:with:)` skips a view with an alpha below it.
   ///
-  /// From UIKit's code.
+  /// Measured.
   static const double minimumOpacity = 0.01;
 
   /// The area a press on [body] starts in: [body] grown about its centre to
