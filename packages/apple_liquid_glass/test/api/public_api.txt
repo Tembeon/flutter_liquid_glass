@@ -10367,6 +10367,7 @@ class SearchTabGeometry
   final Rect searchingAccessory
   final Rect tab
   static const double wideFocusedShare
+  overrides: ==, hashCode, toString
 final class SearchTabMotion extends Motion
   SearchTabMotion({required bool open, MotionClock? clock})
   bool get activated
@@ -10531,7 +10532,7 @@ final class SheetLayout
     required bool compactHeight,
   })
   final GlassSizeClass verticalSizeClass
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced
   SheetMotion({
     required List<double> heights,
@@ -11027,6 +11028,7 @@ final class TabBarGroupGeometry
   final Rect leadingCircle
   final Rect minimizedTrailingCircle
   final Rect trailingCircle
+  overrides: ==, hashCode, toString
 final class TabBarGroupSpan
   const TabBarGroupSpan({required double left, required double width})
   final double left
@@ -11064,6 +11066,7 @@ final class TabBarLayout
   static const double minimumItem
   static const double titleMargin
   final double width
+  overrides: ==, hashCode, toString
 final class TabBarMinimizeMotion extends Motion
   TabBarMinimizeMotion({
     GlassTabBarMinimizeBehavior behavior = ...,

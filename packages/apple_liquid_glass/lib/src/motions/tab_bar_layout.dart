@@ -722,6 +722,18 @@ final class const TabBarLayout._({
         ? start + content - glyphWidth / 2
         : start + glyphWidth / 2;
   }
+
+  @override
+  bool operator ==(Object other) =>
+      other is TabBarLayout &&
+      other.width == width &&
+      listEquals(other.buttons, buttons);
+
+  @override
+  int get hashCode => Object.hash(width, Object.hashAll(buttons));
+
+  @override
+  String toString() => 'TabBarLayout($width, $buttons)';
 }
 
 /// Where a tab's button stands along its bar.
@@ -782,6 +794,29 @@ final class const TabBarGroupGeometry({
 }) {
   /// Creates a tab bar group geometry record.
   this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TabBarGroupGeometry &&
+      other.group == group &&
+      other.leadingCircle == leadingCircle &&
+      other.trailingCircle == trailingCircle &&
+      other.minimizedTrailingCircle == minimizedTrailingCircle &&
+      other.expandedAccessory == expandedAccessory &&
+      other.inlineAccessory == inlineAccessory;
+
+  @override
+  int get hashCode => Object.hash(
+    group,
+    leadingCircle,
+    trailingCircle,
+    minimizedTrailingCircle,
+    expandedAccessory,
+    inlineAccessory,
+  );
+
+  @override
+  String toString() => 'TabBarGroupGeometry($group)';
 }
 
 /// Computes the canonical [TabBarGroupGeometry] for a box of [size] under

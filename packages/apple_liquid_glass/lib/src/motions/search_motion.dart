@@ -215,6 +215,37 @@ class const SearchTabGeometry({
   /// (search-tab-bar passport, "Search with `bottomAccessory`, landscape, and
   /// iPad").
   static const double wideFocusedShare = 0.68;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SearchTabGeometry &&
+      other.bar == bar &&
+      other.search == search &&
+      other.minimizedSearch == minimizedSearch &&
+      other.tab == tab &&
+      other.field == field &&
+      other.focusedField == focusedField &&
+      other.close == close &&
+      other.accessory == accessory &&
+      other.inlineAccessory == inlineAccessory &&
+      other.searchingAccessory == searchingAccessory;
+
+  @override
+  int get hashCode => Object.hash(
+    bar,
+    search,
+    minimizedSearch,
+    tab,
+    field,
+    focusedField,
+    close,
+    accessory,
+    inlineAccessory,
+    searchingAccessory,
+  );
+
+  @override
+  String toString() => 'SearchTabGeometry(bar: $bar, search: $search)';
 }
 
 /// Where a tab bar's group stands across its box.

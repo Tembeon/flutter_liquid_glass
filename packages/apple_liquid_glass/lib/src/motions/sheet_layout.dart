@@ -409,6 +409,11 @@ final class const SheetLayout({
     horizontalSizeClass,
     verticalSizeClass,
   );
+
+  @override
+  String toString() =>
+      'SheetLayout($size, detents: $detents, selected: $selected, '
+      'stance: $stance, keyboard: $keyboard)';
 }
 
 /// A sheet's detents as [SheetLayout.resolve] resolves them: their heights,
