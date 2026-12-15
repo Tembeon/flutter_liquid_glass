@@ -832,6 +832,38 @@ void main() {
     Rect field(WidgetTester tester) =>
         tester.getRect(find.byKey(const Key('field')));
 
+    testWidgets('pressed on full glass, it lifts with its glass in every '
+        'frame', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final controller = GlassSearchController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(402, 874),
+            devicePixelRatio: 3,
+            padding: EdgeInsets.only(top: 62, bottom: 34),
+            viewPadding: EdgeInsets.only(top: 62, bottom: 34),
+          ),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: GlassScope(
+              renderer: const LiquidGlassRenderer(),
+              child: page(controller),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final press = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('field'))),
+      );
+      await tester.pumpMotionFrames(20);
+      await press.up();
+      await tester.pumpMotionFrames(20);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('fills the room between the items at rest', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
       final controller = GlassSearchController();

@@ -93,14 +93,13 @@ class _RenderBarItems(
 
   final Map<RenderBox, LayerHandle<ContainerLayer>> _layers = {};
   final Map<Object, GlassHighlight> _shown = {};
+  List<Object> _laidOut = const [];
 
-  // The items' highlights, and the lifts of their islands' bodies, which
-  // carry them.
+  // The buttons' highlights, and the lift of every item's island, a search
+  // field's too, which carries the item.
   void _hearHighlights() => motionFollow.hear([
-    for (final MapEntry(key: id, value: highlight) in _shown.entries) ...[
-      (highlight, markNeedsPaint),
-      (bar.inputOf(id).island.lift, markNeedsPaint),
-    ],
+    for (final highlight in _shown.values) (highlight, markNeedsPaint),
+    for (final id in _laidOut) (bar.inputOf(id).island.lift, markNeedsPaint),
   ]);
 
   GlassHighlight _highlightOf(Object id) {
@@ -190,7 +189,11 @@ class _RenderBarItems(
     }
     final before = _shown.length;
     _shown.removeWhere((id, _) => !widths.containsKey(id));
-    if (_shown.length != before) _hearHighlights();
+    final laidOut = widths.keys.toList();
+    if (_shown.length != before || !listEquals(laidOut, _laidOut)) {
+      _laidOut = laidOut;
+      _hearHighlights();
+    }
     bar.measured(
       widths,
       size.width,
