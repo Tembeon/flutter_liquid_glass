@@ -3067,7 +3067,7 @@ class GlassMenuMotionStyle with Diagnosticable
   const GlassMenuMotionStyle({
     Spring? open,
     Spring? close,
-    Duration? holdDelay,
+    double? holdDelay,
     Spring? submenu,
     Spring? highlight,
   })
@@ -3075,12 +3075,12 @@ class GlassMenuMotionStyle with Diagnosticable
   GlassMenuMotionStyle copyWith({
     Spring? open,
     Spring? close,
-    Duration? holdDelay,
+    double? holdDelay,
     Spring? submenu,
     Spring? highlight,
   })
   final Spring? highlight
-  final Duration? holdDelay
+  final double? holdDelay
   static GlassMenuMotionStyle? lerp(
     GlassMenuMotionStyle? a,
     GlassMenuMotionStyle? b,
@@ -3471,11 +3471,11 @@ class GlassPageControlStyle extends GlassStyle<GlassPageControlStyle>
   overrides: ==, debugFillProperties, hashCode, lerp, merge
 class GlassPageControlTimer extends ChangeNotifier
   GlassPageControlTimer({
-    required Duration duration,
+    required double duration,
     bool resetsToInitialPageAfterEnd = ...,
     bool Function(int)? shouldAdvanceToPage,
   })
-  Duration duration
+  double duration
   bool get isRunning
   void pause()
   double get progress

@@ -186,9 +186,9 @@ final class const GlassPageControlPose({
 ///  * [RawGlassPageControl.timer], which runs one.
 ///  * `GlassPageControl`, which takes one as `timer`.
 class GlassPageControlTimer({
-  /// How long a page lasts; a page that starts takes it, the one running
+  /// Seconds a page lasts; a page that starts takes it, the one running
   /// keeps its own.
-  required var Duration duration,
+  required var double duration,
 
   /// Whether the timer goes on from the first page after the last.
   var bool resetsToInitialPageAfterEnd = false,
@@ -197,7 +197,7 @@ class GlassPageControlTimer({
   /// timer on the current page, full.
   var bool Function(int page)? shouldAdvanceToPage,
 }) extends ChangeNotifier {
-  /// Creates a paused timer that gives each page [duration].
+  /// Creates a paused timer that gives each page [duration] seconds.
   this;
 
   _RawGlassPageControlState? _control;
@@ -208,9 +208,6 @@ class GlassPageControlTimer({
 
   /// How far the current page has run, 0 to 1; 0 with no control.
   double get progress => _control?._motion.timerProgress ?? 0;
-
-  double get _seconds =>
-      duration.inMicroseconds / Duration.microsecondsPerSecond;
 
   /// Runs the timer on from where it stands.
   void resume() {
@@ -415,7 +412,7 @@ class _RawGlassPageControlState()
     }
     _motion.pauseTimer(now);
     if (timer == null) return;
-    _motion.startTimerPage(now, timer._seconds);
+    _motion.startTimerPage(now, timer.duration);
     if (timer.isRunning) _motion.resumeTimer(now);
   }
 
@@ -440,7 +437,7 @@ class _RawGlassPageControlState()
     if (timer.shouldAdvanceToPage?.call(next) == false) {
       return _stopTimer(timer, t);
     }
-    _motion.startTimerPage(t, timer._seconds);
+    _motion.startTimerPage(t, timer.duration);
     notifyChanged(() {
       if (next != _page) widget.onChanged?.call(next);
     });
@@ -489,7 +486,7 @@ class _RawGlassPageControlState()
     if (page == _motion.page) return;
     _motion.setPage(_motion.clock.now, page);
     if (_timer case final timer?) {
-      _motion.startTimerPage(_motion.clock.now, timer._seconds);
+      _motion.startTimerPage(_motion.clock.now, timer.duration);
     }
   }
 

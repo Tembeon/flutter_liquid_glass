@@ -141,7 +141,7 @@ void main() {
       tester,
       theme: const GlassMenuStyle(motion: GlassMenuMotionStyle(open: _slow)),
       style: const GlassMenuStyle(
-        motion: GlassMenuMotionStyle(holdDelay: Duration(milliseconds: 500)),
+        motion: GlassMenuMotionStyle(holdDelay: 0.5),
       ),
     );
     final finger = await s.down(1, tester.getCenter(find.text('Face')));

@@ -258,7 +258,7 @@ void main() {
   testWidgets('a page control swapped for another inside one scroll view '
       'hands its timer to the new one', (tester) async {
     final timer = GlassPageControlTimer(
-      duration: const Duration(milliseconds: 1500),
+      duration: 1.5,
     );
     addTearDown(timer.dispose);
     final picks = <int>[];
@@ -278,7 +278,7 @@ void main() {
     tester,
   ) async {
     final timer = GlassPageControlTimer(
-      duration: const Duration(milliseconds: 1500),
+      duration: 1.5,
     );
     addTearDown(timer.dispose);
     final first = <int>[];

@@ -256,7 +256,7 @@ mixin _$GlassMenuMotionStyle on Diagnosticable {
   GlassMenuMotionStyle copyWith({
     Spring? open,
     Spring? close,
-    Duration? holdDelay,
+    double? holdDelay,
     Spring? submenu,
     Spring? highlight,
   }) {
@@ -305,11 +305,7 @@ mixin _$GlassMenuMotionStyle on Diagnosticable {
       DiagnosticsProperty<Spring>('close', self.close, defaultValue: null),
     );
     properties.add(
-      DiagnosticsProperty<Duration>(
-        'holdDelay',
-        self.holdDelay,
-        defaultValue: null,
-      ),
+      DoubleProperty('holdDelay', self.holdDelay, defaultValue: null),
     );
     properties.add(
       DiagnosticsProperty<Spring>('submenu', self.submenu, defaultValue: null),
@@ -334,7 +330,7 @@ GlassMenuMotionStyle? _$lerpGlassMenuMotionStyle(
   return GlassMenuMotionStyle(
     open: GlassStyle.lerpNullable(Spring.lerp)(a.open, b.open, t),
     close: GlassStyle.lerpNullable(Spring.lerp)(a.close, b.close, t),
-    holdDelay: t < 0.5 ? a.holdDelay : b.holdDelay,
+    holdDelay: GlassStyle.lerpNullable(lerpDouble)(a.holdDelay, b.holdDelay, t),
     submenu: GlassStyle.lerpNullable(Spring.lerp)(a.submenu, b.submenu, t),
     highlight: GlassStyle.lerpNullable(Spring.lerp)(
       a.highlight,
