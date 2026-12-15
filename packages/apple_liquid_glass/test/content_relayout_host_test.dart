@@ -6,8 +6,11 @@
 // host paints itself there must lie outside that boundary, or each tap in
 // the content re-records it and every read over it is bought again.
 
+import 'dart:ui' show Picture;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
@@ -153,10 +156,6 @@ Widget _app(_Host host) => WidgetsApp(
   ),
 );
 
-bool _held(LiquidGlassReadReport read) =>
-    read.source == LiquidGlassReadSource.image ||
-    read.source == LiquidGlassReadSource.heldImage;
-
 void main() {
   setUp(() {
     final copies = debugLiquidGlassReadsCopies;
@@ -165,8 +164,8 @@ void main() {
   });
 
   for (final MapEntry(key: name, value: host) in _hosts.entries) {
-    testWidgets('a tap in content a $name holds re-records nothing outside '
-        'the content, and far reads keep their images', (tester) async {
+    testWidgets('a tap in content a $name holds re-records no picture '
+        'outside the content', (tester) async {
       tester.view
         ..physicalSize = _size * _dpr
         ..devicePixelRatio = _dpr
@@ -181,37 +180,38 @@ void main() {
       await reads.pumpFrames(tester, 90);
 
       final toggle = find.byType(GlassSwitch);
-      final content = tester.renderObject(find.byKey(_content));
-      // The switch's thumb lifts past its content while it is pressed.
-      final near = MatrixUtils.transformRect(
-        content.getTransformTo(null),
-        content.paintBounds,
-      ).inflate(40);
-      expect(
-        reads.last.reads.where(
-          (read) => read.footprint.contains(_farGlass.center),
-        ),
-        hasLength(1),
-      );
-      final still = {
-        for (final read in reads.last.reads)
-          if (!read.footprint.overlaps(near) &&
-              (!reads.last.planned || !read.changed))
-            read.footprint: _held(read),
+      final content = tester.renderObject(find.byKey(_content)).debugLayer!;
+      bool inContent(Layer layer) {
+        for (Layer? at = layer; at != null; at = at.parent) {
+          if (identical(at, content)) return true;
+        }
+        return false;
+      }
+
+      Map<PictureLayer, Picture?> outside() => {
+        for (final layer in tester.layers)
+          if (layer is PictureLayer && !inContent(layer)) layer: layer.picture,
       };
+      final idle = outside();
+      await reads.pumpFrames(tester, 1);
+      final kept = outside()
+        ..removeWhere((layer, picture) => !identical(idle[layer], picture));
+      expect(kept, isNotEmpty);
+
       final was = tester.widget<GlassSwitch>(toggle).value;
       await tester.tap(toggle);
       await pacedFrame(tester, glassPumpStep);
 
       expect(tester.widget<GlassSwitch>(toggle).value, isNot(was));
-      final tapped = reads.last;
-      if (!tapped.planned) return;
-      for (final read in tapped.reads) {
-        final held = still[read.footprint];
-        if (held == null) continue;
-        expect(read.changed, isFalse, reason: '${read.footprint} changed');
-        if (held) expect(_held(read), isTrue, reason: '${read.footprint}');
-      }
+      final after = outside();
+      kept.forEach((layer, picture) {
+        expect(
+          identical(after[layer], picture),
+          isTrue,
+          reason: '${layer.parent} re-recorded a picture outside the content',
+        );
+      });
+      expect(reads.last.reads, isNotEmpty);
     }, skip: skipWithoutCopies);
   }
 }
