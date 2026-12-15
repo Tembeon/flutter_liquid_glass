@@ -246,18 +246,19 @@ class const _IndicatorBox({
   @override
   RenderGlassScrollIndicator createRenderObject(BuildContext context) =>
       RenderGlassScrollIndicator(
-        controller: controller,
-        motion: motion,
-        axis: axis,
-        insets: insets,
-        displayCorners: displayCorners,
-        shade: shade,
-        brightness: GlassTraits.of(context).brightness,
-        textDirection: Directionality.of(context),
-        luma: luma,
-        flashTrigger: flashTrigger,
-        following: followsMotion(context),
-      ).._follow(scrollable);
+          controller: controller,
+          motion: motion,
+          axis: axis,
+          insets: insets,
+          displayCorners: displayCorners,
+          shade: shade,
+          brightness: GlassTraits.of(context).brightness,
+          textDirection: Directionality.of(context),
+          luma: luma,
+          flashTrigger: flashTrigger,
+        )
+        ..following = followsMotion(context)
+        .._follow(scrollable);
 
   @override
   void updateRenderObject(
@@ -296,11 +297,9 @@ class RenderGlassScrollIndicator({
   required var TextDirection _textDirection,
   required var ValueListenable<double>? _luma,
   required var ValueListenable<Object?>? _flashTrigger,
-  required bool following,
 }) extends RenderProxyBox with RenderMotionFollowMixin {
   /// Creates the scroll indicator render object.
   this {
-    this.following = following;
     _flashed = _flashTrigger?.value;
     _hear();
   }

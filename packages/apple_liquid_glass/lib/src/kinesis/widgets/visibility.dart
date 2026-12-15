@@ -53,8 +53,7 @@ class const MotionVisibility({
     maintainPaint: maintainPaint,
     maintainInteractivity: maintainInteractivity,
     maintainSemantics: maintainSemantics,
-    following: followsMotion(context),
-  );
+  )..following = followsMotion(context);
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
@@ -100,10 +99,8 @@ class _RenderVisibility(
   required var bool _maintainPaint,
   required var bool _maintainInteractivity,
   required var bool _maintainSemantics,
-  required bool following,
 }) extends RenderProxyBox with RenderMotionFollowMixin {
   this : _shown = _visible.value {
-    this.following = following;
     motionFollow.hear([(_visible, _changed)]);
   }
 

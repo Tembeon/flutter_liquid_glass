@@ -28,8 +28,7 @@ class const _Swipe({
     compact: compact,
     swipedColor: swipedColor,
     revealColor: revealColor,
-    following: followsMotion(context),
-  );
+  )..following = followsMotion(context);
 
   @override
   void updateRenderObject(BuildContext context, _RenderSwipe renderObject) {
@@ -74,14 +73,12 @@ class _RenderSwipe({
   required var _CompactSides compact,
   required var Color? _swipedColor,
   required var Color? _revealColor,
-  required bool following,
 }) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _SwipeParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _SwipeParentData>,
         RenderMotionFollowMixin {
   this {
-    this.following = following;
     _hear();
   }
 

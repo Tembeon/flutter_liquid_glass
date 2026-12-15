@@ -471,8 +471,7 @@ class const _ActionLayout({
         stacks: stacks,
         compact: compact,
         stretched: stretched,
-        following: followsMotion(context),
-      );
+      )..following = followsMotion(context);
 
   @override
   void updateRenderObject(
@@ -512,14 +511,12 @@ class _RenderActionLayout({
   required var bool _stacks,
   required var ValueListenable<bool> _compact,
   required var ValueListenable<bool>? _stretched,
-  required bool following,
 }) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _ActionLayoutParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _ActionLayoutParentData>,
         RenderMotionFollowMixin {
   this {
-    this.following = following;
     _hear();
   }
 

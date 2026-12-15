@@ -183,9 +183,8 @@ class const MotionNumericText(
       transition: transition,
       traits: ambient.traits,
       semanticsLabel: semanticsLabel,
-      following: ambient.following,
       clock: MotionClockScope.of(context),
-    );
+    )..following = ambient.following;
   }
 
   @override
@@ -270,12 +269,10 @@ class RenderMotionNumericText({
   required var NumericTextTransition _transition,
   required MotionTraits traits,
   required var String? _semanticsLabel,
-  required bool following,
   required final MotionClock _clock,
 }) extends RenderBox with RenderMotionFollowMixin, MotionTransactionReader {
   /// Lays [text] out and starts its motion on `clock`.
   this {
-    this.following = following;
     _laidOut = _layOut(text);
     _motion = NumericTextMotion(
       text,

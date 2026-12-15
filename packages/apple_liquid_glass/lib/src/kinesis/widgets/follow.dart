@@ -136,16 +136,20 @@ final class MotionFollow {
 /// is attached and [following]: the follow attaches after the render
 /// object and detaches before it.
 ///
+/// It follows from the start; a widget sets [following] after it creates the
+/// render object, as it does on each update, and the follow starts as the
+/// render object attaches.
+///
 /// ```dart
-/// class RenderFade({
-///   required final ValueListenable<double> _opacity,
-///   required bool following,
-/// }) extends RenderProxyBox with RenderMotionFollowMixin {
+/// class RenderFade(final ValueListenable<double> _opacity)
+///     extends RenderProxyBox
+///     with RenderMotionFollowMixin {
 ///   this {
-///     this.following = following;
 ///     motionFollow.hear([(_opacity, markNeedsPaint)]);
 ///   }
 /// }
+///
+/// // createRenderObject: RenderFade(opacity)..following = followsMotion(context);
 /// ```
 ///
 /// See also:

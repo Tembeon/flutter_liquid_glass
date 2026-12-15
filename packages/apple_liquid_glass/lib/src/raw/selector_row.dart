@@ -40,8 +40,7 @@ class const _SelectorRow({
         hasLensChild: hasLensChild,
         lensContent: lensContent,
         direction: Directionality.maybeOf(context) ?? TextDirection.ltr,
-        following: followsMotion(context),
-      );
+      )..following = followsMotion(context);
 
   @override
   void updateRenderObject(

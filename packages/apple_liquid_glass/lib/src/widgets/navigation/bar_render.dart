@@ -14,8 +14,7 @@ class const _BarItems({
     bottomInset: bottomInset,
     zones: zones,
     look: GlassHighlightLook.of(context),
-    following: followsMotion(context),
-  );
+  )..following = followsMotion(context);
 
   // The bar rebuilds only for a change, which its layout applies.
   @override
@@ -47,17 +46,12 @@ class _RenderBarItems(
   required var double _bottomInset,
   required var InputZonesController<Object> _zones,
   required var GlassHighlightLook _look,
-  required bool following,
 }) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _ItemData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _ItemData>,
         MotionResolveHost,
         RenderMotionFollowMixin {
-  this {
-    this.following = following;
-  }
-
   bool get rtl => _rtl;
   set rtl(bool value) {
     if (value == _rtl) return;

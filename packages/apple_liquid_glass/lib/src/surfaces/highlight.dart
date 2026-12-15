@@ -417,8 +417,7 @@ class const GlassHighlightBox({
           states: states,
           clock: MotionClockScope.of(context),
         ),
-        following: followsMotion(context),
-      );
+      )..following = followsMotion(context);
 
   @override
   void updateRenderObject(
@@ -439,11 +438,9 @@ class RenderGlassHighlight({
 
   /// Whether the body shows focus and hover, and in what.
   required final GlassHighlight highlight,
-  required bool following,
 }) extends RenderProxyBox with RenderMotionFollowMixin {
   /// Paints the highlights of a body that follows [frame].
   this {
-    this.following = following;
     _hear();
   }
 
@@ -626,8 +623,7 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget {
       pressColor: press,
       pressed: pressed,
       focusFillColor: GlassDynamicColor.maybeResolve(focusFillColor, context),
-      following: followsMotion(context),
-    );
+    )..following = followsMotion(context);
   }
 
   @override
@@ -696,14 +692,12 @@ class RenderGlassHighlightPaint({
   required var LiquidShape _shape,
   required var bool _inside,
   required var bool _wash,
-  required bool following,
   var Color? _pressColor,
   var ValueListenable<double>? _pressed,
   var Color? _focusFillColor,
 }) extends RenderProxyBox with RenderMotionFollowMixin {
   /// Paints the highlights a part's [highlight] shows.
   this {
-    this.following = following;
     _hear();
   }
 

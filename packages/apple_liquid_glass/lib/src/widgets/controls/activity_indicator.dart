@@ -307,8 +307,7 @@ class const GlassActivityIndicatorSpokes({
     size: details.size,
     color: color,
     shown: details.shown,
-    following: followsMotion(context),
-  );
+  )..following = followsMotion(context);
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
@@ -337,10 +336,8 @@ class _RenderSpokes({
   required var GlassActivityIndicatorSize _size,
   required var Color _color,
   required var bool _shown,
-  required bool following,
 }) extends RenderBox with RenderMotionFollowMixin {
   this {
-    this.following = following;
     motionFollow.hear([(_image, markNeedsPaint)]);
   }
 

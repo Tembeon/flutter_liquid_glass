@@ -370,8 +370,7 @@ class const _ContentHost({
         textDirection: Directionality.maybeOf(context),
         clipBehavior: clipBehavior,
         progress: progress,
-        following: followsMotion(context),
-      );
+      )..following = followsMotion(context);
 
   @override
   void updateRenderObject(
@@ -401,7 +400,6 @@ class _RenderContentHost({
   required var TextDirection? _textDirection,
   required var Clip _clipBehavior,
   required var ValueListenable<List<double>> _progress,
-  required bool following,
 }) extends RenderBox
     with
         ContainerRenderObjectMixin<_RenderContentSlot, _ContentHostParentData>,
@@ -412,7 +410,6 @@ class _RenderContentHost({
         RenderMotionFollowMixin,
         MotionTransactionReader {
   this {
-    this.following = following;
     motionFollow.hear([(_progress, _progressed)]);
   }
 
@@ -633,8 +630,8 @@ class const _ContentSlot({
           transition: transition,
           traits: MotionTraitsOverride.of(context),
           textDirection: Directionality.maybeOf(context),
-          following: followsMotion(context),
         )
+        ..following = followsMotion(context)
         ..hitPolicy = hitPolicy
         ..semanticsPolicy = semanticsPolicy;
 
@@ -666,10 +663,8 @@ class _RenderContentSlot({
   required var ContentTransition _transition,
   required var MotionTraits _traits,
   required var TextDirection? _textDirection,
-  required bool following,
 }) extends RenderProxyBox with RenderMotionFollowMixin, RenderMotionDrawnMixin {
   this {
-    this.following = following;
     _hear();
   }
 

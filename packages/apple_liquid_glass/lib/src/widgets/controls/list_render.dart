@@ -23,8 +23,7 @@ class const _RowSeparator({
         endIndent: endIndent,
         leadingWidth: leadingWidth,
         direction: direction,
-        following: followsMotion(context),
-      );
+      )..following = followsMotion(context);
 
   @override
   void updateRenderObject(
@@ -53,10 +52,8 @@ class _RenderRowSeparator({
   required var double _endIndent,
   required var ValueListenable<double>? _leadingWidth,
   required var TextDirection _direction,
-  required bool following,
 }) extends RenderProxyBox with RenderMotionFollowMixin {
   this {
-    this.following = following;
     _hear();
   }
 
@@ -576,8 +573,7 @@ class const _EditPadding({
         editEnd: editEnd,
         progress: progress,
         direction: direction,
-        following: followsMotion(context),
-      );
+      )..following = followsMotion(context);
 
   @override
   void updateRenderObject(
@@ -602,10 +598,8 @@ class _RenderEditPadding({
   required var double _editEnd,
   required var ValueListenable<double> _progress,
   required var TextDirection _direction,
-  required bool following,
 }) extends RenderShiftedBox with RenderMotionFollowMixin {
   this : super(null) {
-    this.following = following;
     _hear();
   }
 

@@ -7586,7 +7586,6 @@ class RenderGlassScrollIndicator extends RenderProxyBox with RenderMotionFollowM
     required TextDirection textDirection,
     required ValueListenable<double>? luma,
     required ValueListenable<Object?>? flashTrigger,
-    required bool following,
   })
   Axis get axis
   set axis(Axis value)
@@ -7623,7 +7622,6 @@ class RenderScrollEdge extends RenderBox with RenderMotionFollowMixin
     required GlassScrollEdgeDetails details,
     required Brightness brightness,
     required double devicePixelRatio,
-    required bool following,
     bool reduceTransparency = ...,
   })
   @protected LiquidGlassFrostBand bandAt(double presence)

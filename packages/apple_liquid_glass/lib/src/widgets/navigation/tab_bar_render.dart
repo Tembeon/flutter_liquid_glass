@@ -32,9 +32,8 @@ class const _TabItem({
     titleGoneAt,
     metrics,
     Directionality.of(context),
-    following: followsMotion(context),
     circleBadge: circleBadge,
-  );
+  )..following = followsMotion(context);
 
   @override
   void updateRenderObject(BuildContext context, _RenderTabItem renderObject) {
@@ -54,7 +53,6 @@ class _RenderTabItem(
   var double? _titleGoneAt,
   var GlassTabBarMetrics _metrics,
   var TextDirection _direction, {
-  required bool following,
   var bool _circleBadge = false,
 }) extends RenderBox
     with
@@ -62,7 +60,6 @@ class _RenderTabItem(
         RenderBoxContainerDefaultsMixin<RenderBox, _TabItemParentData>,
         RenderMotionFollowMixin {
   this {
-    this.following = following;
     _hear();
   }
 

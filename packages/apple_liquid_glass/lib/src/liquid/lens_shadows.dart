@@ -139,8 +139,7 @@ class const GlassLensShadows({
         frame: details.frame,
         small: details.lens.small,
         brightness: GlassTraits.of(context).brightness,
-        following: followsMotion(context),
-      );
+      )..following = followsMotion(context);
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
@@ -166,11 +165,9 @@ class RenderGlassLensShadows({
   required var ValueListenable<GlassFrame> _frame,
   required var bool _small,
   required var Brightness _brightness,
-  required bool following,
 }) extends RenderBox with RenderMotionFollowMixin {
   /// Creates the render object of [GlassLensShadows].
   this {
-    this.following = following;
     _hear();
   }
 

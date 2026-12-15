@@ -129,8 +129,8 @@ class const MotionTransition({
           alignment: alignment,
           textDirection: Directionality.maybeOf(context),
           borderRadius: borderRadius,
-          following: followsMotion(context),
         )
+        ..following = followsMotion(context)
         ..hitPolicy = hitPolicy
         ..semanticsPolicy = semanticsPolicy;
 
@@ -280,11 +280,9 @@ class RenderMotionTransition({
   var AlignmentGeometry _alignment = Alignment.center,
   var TextDirection? _textDirection,
   var BorderRadius? _borderRadius,
-  bool following = true,
 }) extends RenderProxyBox with RenderMotionFollowMixin, RenderMotionDrawnMixin {
   /// Creates the render object of a [MotionTransition].
   this {
-    this.following = following;
     _hear();
   }
 

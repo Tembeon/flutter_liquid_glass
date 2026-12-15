@@ -308,8 +308,7 @@ class const _DayCell({
       states: states,
       clock: MotionClockScope.of(context),
     ),
-    following: followsMotion(context),
-  );
+  )..following = followsMotion(context);
 
   @override
   void updateRenderObject(BuildContext context, _RenderDayCell renderObject) {
@@ -340,10 +339,8 @@ class _RenderDayCell({
   required var double disc,
   required var Color? fill,
   required final GlassHighlight highlight,
-  required bool following,
 }) extends RenderProxyBox with RenderMotionFollowMixin {
   this {
-    this.following = following;
     motionFollow.hear([(highlight, markNeedsPaint)]);
   }
 

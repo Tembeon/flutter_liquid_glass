@@ -249,8 +249,7 @@ class const _FlatEdgePaint({
     brightness: brightness,
     devicePixelRatio: devicePixelRatio,
     reduceTransparency: reduceTransparency,
-    following: followsMotion(context),
-  );
+  )..following = followsMotion(context);
 
   @override
   void updateRenderObject(BuildContext context, RenderScrollEdge renderObject) {
@@ -276,12 +275,10 @@ class RenderScrollEdge({
   required var GlassScrollEdgeDetails _details,
   required var Brightness _brightness,
   required var double _devicePixelRatio,
-  required bool following,
   var bool _reduceTransparency = false,
 }) extends RenderBox with RenderMotionFollowMixin {
   /// Creates the band.
   this {
-    this.following = following;
     _hear();
   }
 

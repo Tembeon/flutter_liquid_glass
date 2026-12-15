@@ -20,7 +20,6 @@ class _RenderSelectorRow({
   required var bool _hasLensChild,
   required var ValueListenable<GlassLensContent?> _lensContent,
   required var TextDirection _direction,
-  required bool following,
 }) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _RowParentData>,
@@ -28,7 +27,6 @@ class _RenderSelectorRow({
         MotionResolveHost,
         RenderMotionFollowMixin {
   this {
-    this.following = following;
     _hear();
   }
 

@@ -232,8 +232,7 @@ class _PopoverLayout({
     textDirection: textDirection,
     permittedArrowDirections: permittedArrowDirections,
     canOverlapAnchor: canOverlapAnchor,
-    following: followsMotion(context),
-  );
+  )..following = followsMotion(context);
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
@@ -279,7 +278,6 @@ class _RenderPopover({
   required var TextDirection _textDirection,
   required var Set<GlassPopoverArrowDirection> _permittedArrowDirections,
   required var bool _canOverlapAnchor,
-  required bool following,
 }) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _PopoverParentData>,
@@ -287,7 +285,6 @@ class _RenderPopover({
         MotionResolveHost,
         RenderMotionFollowMixin {
   this {
-    this.following = following;
     motionFollow.hear([(scale, _scaled), (opacity, markNeedsPaint)]);
   }
 

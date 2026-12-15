@@ -208,8 +208,7 @@ class const _ZoomBox({
     page: page,
     dimColor: dimColor,
     coverColor: coverColor,
-    following: followsMotion(context),
-  );
+  )..following = followsMotion(context);
 
   @override
   void updateRenderObject(BuildContext context, _RenderZoom renderObject) {
@@ -234,13 +233,11 @@ class _RenderZoom({
   required var Size _page,
   required var Color _dimColor,
   required var Color _coverColor,
-  required bool following,
 }) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _ZoomParentData>,
         RenderMotionFollowMixin {
   this {
-    this.following = following;
     _hear();
   }
 

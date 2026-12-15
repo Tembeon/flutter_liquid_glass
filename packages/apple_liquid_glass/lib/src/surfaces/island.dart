@@ -2552,7 +2552,7 @@ class const _MemberLeavesView(
 ) extends LeafRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderMemberLeaves(drawn, following: followsMotion(context));
+      _RenderMemberLeaves(drawn)..following = followsMotion(context);
 
   @override
   void updateRenderObject(
@@ -2564,11 +2564,9 @@ class const _MemberLeavesView(
 }
 
 class _RenderMemberLeaves(
-  final ValueListenable<List<(ui.Image, Rect, GlassFrame)>> _drawn, {
-  required bool following,
-}) extends RenderBox with RenderMotionFollowMixin {
+  final ValueListenable<List<(ui.Image, Rect, GlassFrame)>> _drawn,
+) extends RenderBox with RenderMotionFollowMixin {
   this {
-    this.following = following;
     motionFollow.hear([(_drawn, markNeedsPaint)]);
   }
 
@@ -3541,7 +3539,7 @@ class const _MemberContent({
 }) extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderMemberContent(frame, following: followsMotion(context));
+      _RenderMemberContent(frame)..following = followsMotion(context);
 
   @override
   void updateRenderObject(
@@ -3554,12 +3552,10 @@ class const _MemberContent({
   }
 }
 
-class _RenderMemberContent(
-  var ValueListenable<GlassFrame> _frame, {
-  required bool following,
-}) extends RenderProxyBox with RenderMotionFollowMixin, RenderGlassBodyContent {
+class _RenderMemberContent(var ValueListenable<GlassFrame> _frame)
+    extends RenderProxyBox
+    with RenderMotionFollowMixin, RenderGlassBodyContent {
   this {
-    this.following = following;
     _hear();
   }
 

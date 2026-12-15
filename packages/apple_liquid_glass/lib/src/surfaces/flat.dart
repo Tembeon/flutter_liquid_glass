@@ -247,8 +247,7 @@ class const _FlatSurface({
   RenderFlatGlass createRenderObject(BuildContext context) => RenderFlatGlass(
     frame: frame,
     look: look,
-    following: followsMotion(context),
-  );
+  )..following = followsMotion(context);
 
   @override
   void updateRenderObject(BuildContext context, RenderFlatGlass renderObject) {
@@ -263,12 +262,10 @@ class const _FlatSurface({
 class RenderFlatGlass({
   required var ValueListenable<GlassFrame> _frame,
   required var FlatGlassLook _look,
-  required bool following,
 }) extends RenderProxyBox with RenderMotionFollowMixin, RenderGlassBodyContent {
   /// Creates a body that follows [frame].
   this
     : _fading = _frame.value.opacity < 1, _blurring = _blursIn(_frame.value) {
-    this.following = following;
     _hear();
   }
 

@@ -359,8 +359,7 @@ class _OverlayBox({
         padding: padding,
         displayFeatures: displayFeatures,
         direction: direction,
-        following: followsMotion(context),
-      );
+      )..following = followsMotion(context);
 
   @override
   void updateRenderObject(
@@ -394,7 +393,6 @@ class _RenderOverlayBox({
   required var EdgeInsets _padding,
   required var List<DisplayFeature> _displayFeatures,
   required var TextDirection _direction,
-  required bool following,
 }) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _OverlayParentData>,
@@ -402,7 +400,6 @@ class _RenderOverlayBox({
         MotionResolveHost,
         RenderMotionFollowMixin {
   this {
-    this.following = following;
     motionFollow.hear([(pose, _moved)]);
   }
 

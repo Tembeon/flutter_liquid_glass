@@ -134,8 +134,7 @@ class const _Seat({
     ride: ride,
     gap: gap,
     rest: rest,
-    following: following,
-  );
+  )..following = following;
 
   @override
   void updateRenderObject(BuildContext context, _RenderSeat renderObject) =>
@@ -150,13 +149,11 @@ class _RenderSeat({
   required var ValueListenable<double> _ride,
   required var double _gap,
   required var double _rest,
-  required bool following,
 }) extends RenderBox
     with
         SlottedContainerRenderObjectMixin<_SeatSlot, RenderBox>,
         RenderMotionFollowMixin {
   this {
-    this.following = following;
     motionFollow.hear([(_ride, markNeedsLayout)]);
   }
 

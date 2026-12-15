@@ -156,8 +156,7 @@ class const _StackedLayout({
         offset: offset,
         fill: fill,
         rtl: context.isRightToLeft,
-        following: followsMotion(context),
-      );
+      )..following = followsMotion(context);
 
   @override
   void updateRenderObject(
@@ -183,14 +182,12 @@ class _RenderStackedLayout({
   required final ValueListenable<double> _offset,
   required var Color _fill,
   required var bool _rtl,
-  required bool following,
 }) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _StackedData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _StackedData>,
         RenderMotionFollowMixin {
   this {
-    this.following = following;
     motionFollow.hear([
       (shown, markNeedsLayout),
       (glass, markNeedsPaint),

@@ -73,8 +73,7 @@ class const MotionText(
       locale: ambient.locale,
       textScaler: ambient.scaler,
       semanticsLabel: semanticsLabel,
-      following: ambient.following,
-    );
+    )..following = ambient.following;
   }
 
   @override
@@ -171,7 +170,6 @@ final class _RenderMotionText({
   required super.locale,
   required super.textScaler,
   required var String? _semanticsLabel,
-  required bool following,
 }) extends RenderParagraph with RenderMotionFollowMixin {
   this
     : super(
@@ -181,7 +179,6 @@ final class _RenderMotionText({
           semanticsLabel: _semanticsLabel,
         ),
       ) {
-    this.following = following;
     motionFollow.hear([(_styleListenable, _syncSpan)]);
   }
 

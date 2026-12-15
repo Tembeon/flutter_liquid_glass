@@ -44,8 +44,7 @@ class const _EdgePaint({
       details: details,
       brightness: brightness,
       devicePixelRatio: devicePixelRatio,
-      following: followsMotion(context),
-    );
+    )..following = followsMotion(context);
   }
 
   @override
@@ -65,7 +64,6 @@ class _RenderEdge({
   required super.details,
   required super.brightness,
   required super.devicePixelRatio,
-  required super.following,
 }) extends RenderScrollEdge with LiquidGlassBackdropFilterHost {
   final _blur = LayerHandle<LiquidGlassBackdropFilterLayer>();
 

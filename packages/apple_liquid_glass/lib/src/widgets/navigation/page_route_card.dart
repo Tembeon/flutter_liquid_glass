@@ -17,8 +17,7 @@ class const _Card({
     radius: _cardRadius(context),
     rtl: context.isRightToLeft,
     top: top,
-    following: followsMotion(context),
-  );
+  )..following = followsMotion(context);
 
   @override
   void updateRenderObject(BuildContext context, _RenderCard renderObject) {
@@ -37,10 +36,8 @@ class _RenderCard({
   required var BorderRadius _radius,
   required var bool _rtl,
   required final bool top,
-  required bool following,
 }) extends RenderProxyBox with RenderMotionFollowMixin {
   this {
-    this.following = following;
     _hear();
   }
 
@@ -280,8 +277,7 @@ class const _Covered({
     cover: cover,
     radius: _cardRadius(context),
     rtl: context.isRightToLeft,
-    following: followsMotion(context),
-  );
+  )..following = followsMotion(context);
 
   @override
   void updateRenderObject(BuildContext context, _RenderCovered renderObject) {
@@ -305,7 +301,6 @@ class _RenderCovered({
   required var ValueListenable<GlassPageRoute<Object?>?> _cover,
   required super.radius,
   required super.rtl,
-  required super.following,
 }) extends _RenderCard {
   this
     : super(
