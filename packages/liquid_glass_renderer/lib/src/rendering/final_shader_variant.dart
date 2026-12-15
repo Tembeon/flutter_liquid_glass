@@ -107,7 +107,10 @@ final class FinalShaderVariant {
   ///
   /// Measured on a Mali-G78: with any glow, the tint variant of every color
   /// model spills and the band variant that reads an atlas leaves 32
-  /// registers, so they light none.
+  /// registers, so they light none. The atlas variant that draws the band
+  /// under the glass lights none either: glass that may join a band takes
+  /// the slots of both band variants, so a pressed bar button keeps the glow
+  /// painted over it.
   int get glowSlots => switch (this) {
     FinalShaderVariant(
       kind: FinalShaderKind.tint,
