@@ -52,7 +52,7 @@ abstract final class ListReorder() {
   /// outward. [slotTop] is where the held row's place starts; the answer gives
   /// the new index and place. Upward swaps mirror the downward ones UIKit was
   /// captured making.
-  static ({int at, double slotTop}) place(
+  static ListReorderPlacement place(
     int count,
     double? Function(int index) heightOf, {
     required int at,
@@ -68,7 +68,7 @@ abstract final class ListReorder() {
       slot += next;
       index++;
     }
-    if (index != at) return (at: index, slotTop: slot);
+    if (index != at) return ListReorderPlacement(at: index, slotTop: slot);
     while (index > 0) {
       final previous = heightOf(index - 1);
       if (previous == null) break;
@@ -77,6 +77,32 @@ abstract final class ListReorder() {
       slot = above;
       index--;
     }
-    return (at: index, slotTop: slot);
+    return ListReorderPlacement(at: index, slotTop: slot);
   }
+}
+
+/// Where [ListReorder.place] stands a held row: its index among the rows
+/// and where its place starts.
+@immutable
+final class const ListReorderPlacement({
+  /// The index the held row stands at.
+  required final int at,
+
+  /// Where the held row's place starts along the list.
+  required final double slotTop,
+}) {
+  /// Creates a placement.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ListReorderPlacement &&
+      other.at == at &&
+      other.slotTop == slotTop;
+
+  @override
+  int get hashCode => Object.hash(at, slotTop);
+
+  @override
+  String toString() => 'ListReorderPlacement($at, $slotTop)';
 }

@@ -356,11 +356,11 @@ final class LensMotion._({
       _travel.valueAt(t) + _deformation.drift.valueAt(t);
 
   /// The lens bounds before the deformation scale: rest size plus lift.
-  ({double width, double height}) get size {
+  Size get size {
     final lift = _lift.valueAt(now);
-    return (
-      width: _width.valueAt(now) + _tuning.liftWidth * lift,
-      height: height + _tuning.liftHeight * lift,
+    return Size(
+      _width.valueAt(now) + _tuning.liftWidth * lift,
+      height + _tuning.liftHeight * lift,
     );
   }
 

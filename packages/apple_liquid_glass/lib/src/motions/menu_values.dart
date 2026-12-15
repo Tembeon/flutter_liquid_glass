@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/menu_layout.dart';
 import 'package:apple_liquid_glass/src/motions/menu_motion.dart';
@@ -431,4 +432,96 @@ final class MenuCapsuleSource({
   ///
   /// [alone] says that the item is the only one in the capsule.
   this : super._capsule(shape: capsule, body: item, origin: item.center);
+}
+
+/// How a flex moves a frame: the shift of its center and the growth of its
+/// width and height.
+///
+/// See also:
+///
+///  * [MenuMotion.cardFlex], the flex of a submenu card.
+@immutable
+final class const MenuFlexShape({
+  /// How far the frame's center moves.
+  required final Offset shift,
+
+  /// How much wider the frame grows.
+  required final double width,
+
+  /// How much taller the frame grows.
+  required final double height,
+}) {
+  /// Creates a flex.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MenuFlexShape &&
+      other.shift == shift &&
+      other.width == width &&
+      other.height == height;
+
+  @override
+  int get hashCode => Object.hash(shift, width, height);
+
+  @override
+  String toString() => 'MenuFlexShape($shift, $width, $height)';
+}
+
+/// Where a menu stands once open ([MenuMotion.place],
+/// [MenuMotion.placeAttached]): its frame, whether it opens downward, and
+/// how far a context menu's preview moves with it.
+@immutable
+final class const MenuPlacement({
+  /// The menu's final frame.
+  required final Rect rect,
+
+  /// Whether the menu opens downward, below its button's top or its
+  /// preview.
+  required final bool down,
+
+  /// How far the preview moves with a context menu; zero for a button's
+  /// menu.
+  final Offset shift = Offset.zero,
+}) {
+  /// Creates a placement.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MenuPlacement &&
+      other.rect == rect &&
+      other.down == down &&
+      other.shift == shift;
+
+  @override
+  int get hashCode => Object.hash(rect, down, shift);
+
+  @override
+  String toString() => 'MenuPlacement($rect, ${down ? 'down' : 'up'}, $shift)';
+}
+
+/// The glass body of the root menu in a frame ([MenuMotion.rootBody]): its
+/// rounded rect [shape], and the [outline] the menu and its source draw as
+/// one, or null when the shape alone is drawn.
+@immutable
+final class const MenuBody({
+  /// The root menu's rounded rect.
+  required final RRect shape,
+
+  /// The outline of the menu and its source as one body, or null.
+  final GlassOutline? outline,
+}) {
+  /// Creates a body.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MenuBody && other.shape == shape && other.outline == outline;
+
+  @override
+  int get hashCode => Object.hash(shape, outline);
+
+  @override
+  String toString() => 'MenuBody($shape, $outline)';
 }

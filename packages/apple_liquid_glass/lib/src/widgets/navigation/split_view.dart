@@ -946,7 +946,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
       max: column.max,
     );
     if (by == 0) return;
-    final (form, width) = ColumnFold.step(
+    final ColumnFoldStep(:form, :width) = ColumnFold.step(
       forms,
       form: forms.length - 1,
       width: from,

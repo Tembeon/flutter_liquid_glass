@@ -58,13 +58,31 @@ void main() {
   test('a step folds from a limit and unfolds from a fixed form', () {
     expect(
       ColumnFold.step(_forms, form: 2, width: 250, by: -43),
-      (2, 207),
+      const ColumnFoldStep(form: 2, width: 207),
     );
-    expect(ColumnFold.step(_forms, form: 2, width: 207, by: -43), (2, 200));
-    expect(ColumnFold.step(_forms, form: 2, width: 200, by: -43), (1, 72));
-    expect(ColumnFold.step(_forms, form: 1, width: 72, by: -43), (0, 0));
-    expect(ColumnFold.step(_forms, form: 0, width: 0, by: -43), (0, 0));
-    expect(ColumnFold.step(_forms, form: 1, width: 72, by: 43), (2, 280));
-    expect(ColumnFold.step(_forms, form: 2, width: 400, by: 43), (2, 400));
+    expect(
+      ColumnFold.step(_forms, form: 2, width: 207, by: -43),
+      const ColumnFoldStep(form: 2, width: 200),
+    );
+    expect(
+      ColumnFold.step(_forms, form: 2, width: 200, by: -43),
+      const ColumnFoldStep(form: 1, width: 72),
+    );
+    expect(
+      ColumnFold.step(_forms, form: 1, width: 72, by: -43),
+      const ColumnFoldStep(form: 0, width: 0),
+    );
+    expect(
+      ColumnFold.step(_forms, form: 0, width: 0, by: -43),
+      const ColumnFoldStep(form: 0, width: 0),
+    );
+    expect(
+      ColumnFold.step(_forms, form: 1, width: 72, by: 43),
+      const ColumnFoldStep(form: 2, width: 280),
+    );
+    expect(
+      ColumnFold.step(_forms, form: 2, width: 400, by: 43),
+      const ColumnFoldStep(form: 2, width: 400),
+    );
   });
 }

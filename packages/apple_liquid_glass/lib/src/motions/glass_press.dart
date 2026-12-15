@@ -377,11 +377,37 @@ extension GlassPressInternal on GlassPress {
 /// What content worn whole by a pressed surface follows, each bound once as
 /// a selection: the surface's lean and its scales about its center, the
 /// offset, scaleX and scaleY of a `MotionTransition`.
-typedef GlassPressContent = ({
-  MotionSelection<Offset> offset,
-  MotionSelection<double> scaleX,
-  MotionSelection<double> scaleY,
-});
+///
+/// See also:
+///
+///  * [GlassPressing.selectContent], which binds them.
+@immutable
+final class const GlassPressContent({
+  /// The surface's lean ([GlassPress.lean]).
+  required final MotionSelection<Offset> offset,
+
+  /// The surface's width scale about its center ([GlassPress.scaleX]).
+  required final MotionSelection<double> scaleX,
+
+  /// The surface's height scale about its center ([GlassPress.scaleY]).
+  required final MotionSelection<double> scaleY,
+}) {
+  /// Creates the content's selections.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassPressContent &&
+      other.offset == offset &&
+      other.scaleX == scaleX &&
+      other.scaleY == scaleY;
+
+  @override
+  int get hashCode => Object.hash(offset, scaleX, scaleY);
+
+  @override
+  String toString() => 'GlassPressContent($offset, $scaleX, $scaleY)';
+}
 
 /// What a [GlassPress] does to the surface it presses: the one mapping from
 /// a press to what is drawn.
@@ -415,7 +441,7 @@ extension GlassPressing on GlassPress {
   /// The press as content worn whole by the surface follows it, an alert's
   /// platter: [GlassPress.lean], [GlassPress.scaleX] and
   /// [GlassPress.scaleY], each a selection to bind once.
-  GlassPressContent selectContent() => (
+  GlassPressContent selectContent() => GlassPressContent(
     offset: select((press) => press.lean),
     scaleX: select((press) => press.scaleX),
     scaleY: select((press) => press.scaleY),

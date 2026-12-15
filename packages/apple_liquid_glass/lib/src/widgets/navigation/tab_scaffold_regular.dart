@@ -428,7 +428,7 @@ class _RegularChromeState() extends State<_RegularChrome> {
     }
   }
 
-  (int, double) _stepped(double by) =>
+  ColumnFoldStep _stepped(double by) =>
       ColumnFold.step(_forms, form: _form, width: _formWidth, by: by);
 
   void _step(ValueCommand command) {
@@ -443,8 +443,8 @@ class _RegularChromeState() extends State<_RegularChrome> {
       max: shape.max,
     );
     if (by == 0) return;
-    final (to, width) = _stepped(by);
-    _go(form, to, width);
+    final to = _stepped(by);
+    _go(form, to.form, to.width);
   }
 
   Widget _edge({required bool rtl}) {
@@ -469,8 +469,8 @@ class _RegularChromeState() extends State<_RegularChrome> {
             max: widget.maxSidebarWidth,
           ),
           value: value(_formWidth),
-          increasedValue: value(_stepped(step).$2),
-          decreasedValue: value(_stepped(-step).$2),
+          increasedValue: value(_stepped(step).width),
+          decreasedValue: value(_stepped(-step).width),
           onDragStart: _dragStarted,
           onDragUpdate: _dragged,
           onDragEnd: _released,

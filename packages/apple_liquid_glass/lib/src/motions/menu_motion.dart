@@ -703,8 +703,7 @@ final class MenuMotion._({
   /// growth of its width and height.
   ///
   /// Its content rides it 1:1.
-  ({Offset shift, double width, double height}) cardFlex(int index) =>
-      _stack.flex(index, menuRect, now);
+  MenuFlexShape cardFlex(int index) => _stack.flex(index, menuRect, now);
 
   final List<MenuEvent> _events = [];
 
@@ -842,14 +841,14 @@ final class MenuMotion._({
   /// drawn, the menu covers it or the two fade in place
   /// ([fadesInPlace]); else the plain union of the menu and [buttonBlob]
   /// as the `outline`.
-  ({RRect shape, GlassOutline? outline}) get rootBody {
+  MenuBody get rootBody {
     final root = rootBlob.rrect;
-    if (fused) return (shape: root, outline: silhouette);
+    if (fused) return MenuBody(shape: root, outline: silhouette);
     final source = drawsSource && !fadesInPlace ? buttonBlob.rrect : null;
     if (source == null || encloses(root, source)) {
-      return (shape: root, outline: null);
+      return MenuBody(shape: root);
     }
-    return (shape: root, outline: unionOutline([root, source]));
+    return MenuBody(shape: root, outline: unionOutline([root, source]));
   }
 
   /// The vertical kick of the menu shape, positive toward the side the
@@ -1238,7 +1237,7 @@ final class MenuMotion._({
   /// when that keeps [edgeMargin] from the safe area's sides, and aligns
   /// with the button's nearer edge otherwise; the result is then clamped
   /// into the safe area.
-  static ({Rect rect, bool down}) place({
+  static MenuPlacement place({
     required Rect button,
     required Size size,
     required Size bounds,
@@ -1260,7 +1259,7 @@ final class MenuMotion._({
     var top = down ? button.top : button.bottom - size.height;
     final maxBottom = bounds.height - padding.bottom;
     top = math.max(padding.top, math.min(top, maxBottom - size.height));
-    return (
+    return MenuPlacement(
       rect: Rect.fromLTWH(left, top, size.width, size.height),
       down: down,
     );
@@ -1279,7 +1278,7 @@ final class MenuMotion._({
   /// centers on the preview when that keeps [edgeMargin] from the safe
   /// area and aligns with the preview's nearer edge otherwise; a preview
   /// that leaves the safe area moves back into it.
-  static ({Rect rect, bool down, Offset shift}) placeAttached({
+  static MenuPlacement placeAttached({
     required MenuAttachment attachment,
     required Size size,
     required Size bounds,
@@ -1322,7 +1321,7 @@ final class MenuMotion._({
     final y = down
         ? math.min(shifted.bottom + gap, bottom - size.height)
         : shifted.top - attachment.accessory - gap - size.height;
-    return (
+    return MenuPlacement(
       rect: Rect.fromLTWH(x, y, size.width, size.height),
       down: down,
       shift: Offset(dx, dy),

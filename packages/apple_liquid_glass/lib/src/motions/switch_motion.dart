@@ -226,10 +226,16 @@ final class SwitchMotion({
   /// From UIKit's code, confirmed by device drags (switch passport, "Spec").
   static const double flipDistance = 25;
 
-  /// The rubber band past each end as (limit, stiffness).
+  /// How far past each end the thumb can ever show, in points at a scale
+  /// of 1 ([RubberBand.dimension]).
   ///
   /// Fitted to device drags (switch passport, "Spec").
-  static const (double, double) overdrag = (12, 0.54);
+  static const double overdragDimension = 12;
+
+  /// The slope of the rubber band at each end ([RubberBand.coefficient]).
+  ///
+  /// Fitted to device drags (switch passport, "Spec").
+  static const double overdragCoefficient = 0.54;
 
   late final MotionValue<double> _thumb;
   late final MotionValue<double> _color;
@@ -364,12 +370,11 @@ final class SwitchMotion({
   }
 
   double _band(double position) {
-    final (limit, stiffness) = overdrag;
     return RubberBand(
       0,
       travel,
-      dimension: limit * metrics.scale,
-      coefficient: stiffness,
+      dimension: overdragDimension * metrics.scale,
+      coefficient: overdragCoefficient,
     ).apply(position);
   }
 }

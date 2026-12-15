@@ -97,27 +97,22 @@ extension _MenuMorph on MenuMotion {
     final height = _visibleRoot(_root);
     final size = Size(menuWidth, height);
     final attachment = _attachment;
-    final ({Rect rect, bool down}) placed;
-    if (attachment != null) {
-      final attached = MenuMotion.placeAttached(
-        attachment: attachment,
-        size: size,
-        bounds: _bounds,
-        padding: _padding,
-        edgeMargin: _tuning.edgeMargin,
-      );
-      placed = (rect: attached.rect, down: attached.down);
-      _shift = attached.shift;
-    } else {
-      placed = MenuMotion.place(
-        button: pressed,
-        size: size,
-        bounds: _bounds,
-        padding: _padding,
-        edgeMargin: _tuning.edgeMargin,
-      );
-      _shift = Offset.zero;
-    }
+    final placed = attachment != null
+        ? MenuMotion.placeAttached(
+            attachment: attachment,
+            size: size,
+            bounds: _bounds,
+            padding: _padding,
+            edgeMargin: _tuning.edgeMargin,
+          )
+        : MenuMotion.place(
+            button: pressed,
+            size: size,
+            bounds: _bounds,
+            padding: _padding,
+            edgeMargin: _tuning.edgeMargin,
+          );
+    _shift = placed.shift;
     _left = placed.rect.left;
     _down = placed.down;
     _anchor = _down ? placed.rect.top : placed.rect.bottom;

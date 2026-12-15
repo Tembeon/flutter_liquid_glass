@@ -123,7 +123,7 @@ final class ColumnFold(
   /// maximum.
   ///
   /// Returns the form and the width.
-  static (int, double) step(
+  static ColumnFoldStep step(
     List<ColumnForm> forms, {
     required int form,
     required double width,
@@ -131,11 +131,38 @@ final class ColumnFold(
   }) {
     final shape = forms[form];
     if (by < 0 && width <= shape.min && form > 0) {
-      return (form - 1, forms[form - 1].entry);
+      return ColumnFoldStep(form: form - 1, width: forms[form - 1].entry);
     }
     if (by > 0 && width >= shape.max && form < forms.length - 1) {
-      return (form + 1, forms[form + 1].entry);
+      return ColumnFoldStep(form: form + 1, width: forms[form + 1].entry);
     }
-    return (form, (width + by).clamp(shape.min, shape.max));
+    return ColumnFoldStep(
+      form: form,
+      width: (width + by).clamp(shape.min, shape.max),
+    );
   }
+}
+
+/// Where a step of [ColumnFold.step] takes a column: the index of its form
+/// and its width.
+@immutable
+final class const ColumnFoldStep({
+  /// The index of the column's form among the forms of the step.
+  required final int form,
+
+  /// The column's width.
+  required final double width,
+}) {
+  /// Creates a step's result.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ColumnFoldStep && other.form == form && other.width == width;
+
+  @override
+  int get hashCode => Object.hash(form, width);
+
+  @override
+  String toString() => 'ColumnFoldStep($form, $width)';
 }

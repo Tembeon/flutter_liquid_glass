@@ -48,7 +48,8 @@ export 'src/motions/bar_layout.dart'
         layoutGlassBar,
         overflowGlassNavigationBar,
         overflowGlassToolbar;
-export 'src/motions/column_fold.dart' show ColumnFold, ColumnForm;
+export 'src/motions/column_fold.dart'
+    show ColumnFold, ColumnFoldStep, ColumnForm;
 export 'src/motions/date_picker_motion.dart'
     show
         DatePickerCalendarMotion,
@@ -80,7 +81,7 @@ export 'src/motions/large_title_snap.dart' show LargeTitleSnap;
 export 'src/motions/lens_motion.dart' show LensMotion;
 export 'src/motions/lens_values.dart' show LensEvent, LensSelected, LensSlot;
 export 'src/motions/list_highlight.dart' show ListRowHighlight;
-export 'src/motions/list_reorder.dart' show ListReorder;
+export 'src/motions/list_reorder.dart' show ListReorder, ListReorderPlacement;
 export 'src/motions/list_row_animation.dart'
     show
         GlassListRowAnimation,
@@ -109,8 +110,11 @@ export 'src/motions/menu_values.dart'
         MenuArea,
         MenuAttachment,
         MenuBlob,
+        MenuBody,
         MenuCapsuleSource,
         MenuCard,
+        MenuFlexShape,
+        MenuPlacement,
         MenuSource;
 export 'src/motions/navigation_motion.dart'
     show NavigationPopMotion, PageFadeOpacity, PageMotion, PageSlideMotion;

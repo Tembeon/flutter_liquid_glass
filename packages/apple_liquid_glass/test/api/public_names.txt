@@ -11,6 +11,7 @@ BounceSymbolEffect
 BreatheSymbolEffect
 CaretBlinkMotion
 ColumnFold
+ColumnFoldStep
 ColumnForm
 CommandInteraction
 ContentTransition
@@ -541,6 +542,7 @@ LiquidRoundedSuperellipse
 LiquidShape
 ListEditMotion
 ListReorder
+ListReorderPlacement
 ListRowHighlight
 ListRowPlanner
 LongPressArmEvent
@@ -558,10 +560,12 @@ MenuActivated
 MenuArea
 MenuAttachment
 MenuBlob
+MenuBody
 MenuCapsuleSource
 MenuCard
 MenuDividerSpec
 MenuEvent
+MenuFlexShape
 MenuHighlightChanged
 MenuLayout
 MenuLoadingSpec
@@ -569,6 +573,7 @@ MenuMetrics
 MenuMotion
 MenuPlaced
 MenuPlacedKind
+MenuPlacement
 MenuRowSpec
 MenuSectionSpec
 MenuSource

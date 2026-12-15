@@ -27,7 +27,7 @@ GlassFrame menuFrame(
   final present = morphs && drawsSourceWhole
       ? opacity * (1 - motion.buttonLookOpacity.clamp(0.0, 1.0))
       : opacity;
-  final (:shape, :outline) = motion.rootBody;
+  final MenuBody(:shape, :outline) = motion.rootBody;
   final glow = motion.rootGlow?.shift(
     -(outline?.bounds.topLeft ?? shape.outerRect.topLeft),
   );

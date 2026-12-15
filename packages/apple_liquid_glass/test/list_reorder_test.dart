@@ -321,7 +321,7 @@ void main() {
   test('a row gives way when the held center passes the edge the two will '
       'share after the swap, not the middle of the taller one', () {
     const heights = <double?>[53, 69.33, 53, 53];
-    ({int at, double slotTop}) at(double center) => ListReorder.place(
+    ListReorderPlacement at(double center) => ListReorder.place(
       heights.length,
       (i) => heights[i],
       at: 0,
@@ -334,7 +334,7 @@ void main() {
     expect(at(328.2).at, 1);
     expect(at(328.4).at, 2);
     expect(at(328.4).slotTop, moreOrLessEquals(328.33));
-    ({int at, double slotTop}) up(double center) => ListReorder.place(
+    ListReorderPlacement up(double center) => ListReorder.place(
       heights.length,
       (i) => heights[i],
       at: 2,

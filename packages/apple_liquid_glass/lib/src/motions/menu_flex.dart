@@ -3,13 +3,9 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/flex_interaction.dart';
 import 'package:apple_liquid_glass/src/motions/menu_tuning.dart';
+import 'package:apple_liquid_glass/src/motions/menu_values.dart';
 import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
-
-/// How a flex moves a frame: the shift of its center and the growth of its
-/// width and height.
-@internal
-typedef MenuFlexShape = ({Offset shift, double width, double height});
 
 /// A frame without the flex (`from`) and with it (`to`): what shows at a
 /// point of `from` shows at the point the one affine map from `from` onto
@@ -19,7 +15,11 @@ typedef MenuStretch = ({Rect from, Rect to});
 
 /// The flex that moves nothing.
 @internal
-const MenuFlexShape noMenuFlex = (shift: Offset.zero, width: 0, height: 0);
+const MenuFlexShape noMenuFlex = MenuFlexShape(
+  shift: Offset.zero,
+  width: 0,
+  height: 0,
+);
 
 /// The flex of [frame] under the scales and drifts [values] of a menu on
 /// [side] (+1 below its button, -1 above it): the width scales about the
@@ -32,7 +32,7 @@ MenuFlexShape menuFlexOf(FlexValues values, Rect frame, double side) {
     return noMenuFlex;
   }
   final grow = frame.height * (scaleY - 1);
-  return (
+  return MenuFlexShape(
     shift: Offset(driftX, driftY + side * grow / 2),
     width: frame.width * (scaleX - 1),
     height: grow,
