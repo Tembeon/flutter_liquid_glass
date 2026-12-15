@@ -364,7 +364,7 @@ class _RenderBarItems(
           _ => null,
         },
         opacity: frame.presence,
-        blur: frame.blur <= 0.05 ? 0 : frame.blur / 2,
+        blur: GlassFrame.visibleBlur(frame.blur / 2),
       );
       handle.layer = layer;
       context.pushLayer(layer, (context, _) {

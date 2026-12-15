@@ -230,15 +230,13 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
   }) => menuDriven(frames, template, child: child, key: key);
 
   // A blur too small to see costs a layer and shows nothing.
-  static double _visible(double sigma) => sigma > 0.01 ? sigma : 0;
-
   late final _contentBlur = MotionSelection<double>(() {
     final motion = frames.value;
-    return _visible(motion.contentBlur / motion.contentScale);
+    return GlassFrame.visibleBlur(motion.contentBlur / motion.contentScale);
   }, clock: frames.clock);
 
   late final _lookBlur = MotionSelection<double>(
-    () => _visible(frames.value.buttonLookBlur),
+    () => GlassFrame.visibleBlur(frames.value.buttonLookBlur),
     clock: frames.clock,
   );
 

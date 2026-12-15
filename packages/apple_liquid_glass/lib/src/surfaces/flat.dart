@@ -309,7 +309,8 @@ class RenderFlatGlass({
   bool _blurring;
 
   static bool _blursIn(GlassFrame frame) =>
-      frame.blur > 0 || frame.contentBlur > 0;
+      GlassFrame.visibleBlur(frame.blur) > 0 ||
+      GlassFrame.visibleBlur(frame.contentBlur) > 0;
 
   // A partly present body draws through an opacity layer of its own, and a
   // blurred one, or one whose content blurs, through a blur.
@@ -355,7 +356,7 @@ class RenderFlatGlass({
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    final blur = _frame.value.blur;
+    final blur = GlassFrame.visibleBlur(_frame.value.blur);
     if (blur <= 0) {
       _blur.layer = null;
       _paintFaded(context, offset);

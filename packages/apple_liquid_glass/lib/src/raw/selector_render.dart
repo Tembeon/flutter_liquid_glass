@@ -527,7 +527,9 @@ class _RenderSelectorRow({
     );
 
     void dissolved(PaintingContext context, Offset offset) {
-      final sigma = TabBarMinimizeMotion.contentBlur * progress;
+      final sigma = GlassFrame.visibleBlur(
+        TabBarMinimizeMotion.contentBlur * progress,
+      );
       if (sigma <= 0) return items(context, offset);
       final layer = _dissolveBlur.at(0) ?? ImageFilterLayer();
       layer.imageFilter = ImageFilter.blur(sigmaX: sigma, sigmaY: sigma);

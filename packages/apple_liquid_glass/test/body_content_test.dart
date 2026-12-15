@@ -94,6 +94,20 @@ void main() {
       same(layerOf(tester, _contentKey)),
     ]);
 
+    // A spring easing the blur out ends under the floor, where a blur draws
+    // nothing visible: no layer.
+    await tester.pumpWidget(app(const GlassFrame(contentBlur: 0.04)));
+    expect(_children(layerOf(tester, _rootKey)), [
+      same(layerOf(tester, _contentKey)),
+    ]);
+    await tester.pumpWidget(
+      app(const GlassFrame(contentBlur: GlassFrame.blurFloor)),
+    );
+    expect(
+      _only<ImageFilterLayer>(layerOf(tester, _rootKey)).imageFilter,
+      _decalBlur(GlassFrame.blurFloor),
+    );
+
     await tester.pumpWidget(
       app(
         const GlassFrame(

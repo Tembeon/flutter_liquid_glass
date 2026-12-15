@@ -89,7 +89,7 @@ class _LiquidGroupState() extends State<_LiquidGroup> {
     _layer.value = LiquidGlassLayerFrame(
       settings: _settings,
       field: body?.outline?.field,
-      contentBlurSigma: body?.blur ?? 0,
+      contentBlurSigma: GlassFrame.visibleBlur(body?.blur ?? 0),
     );
   }
 

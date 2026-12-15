@@ -117,6 +117,16 @@ final class const GlassFrame({
 
   static const double _glassLiftSpan = 0.25;
 
+  /// Below this sigma, in logical pixels, a Gaussian blur draws nothing: at
+  /// 3 device pixels a logical one it reaches 0.15 device pixels and moves
+  /// a pixel beside a full-contrast edge by under half a level, invisible,
+  /// NEAR. A spring easing a blur out spends its last frames there.
+  static const double blurFloor = 0.05;
+
+  /// The sigma a blur of [sigma] logical pixels draws with: none below
+  /// [blurFloor], where a blur layer would draw nothing visible.
+  static double visibleBlur(double sigma) => sigma < blurFloor ? 0 : sigma;
+
   /// How far a lens or knob lifted by [lift] has turned into glass, 0 an
   /// opaque platter to 1 all glass: the one curve every renderer and every
   /// control that draws under a lens follows.

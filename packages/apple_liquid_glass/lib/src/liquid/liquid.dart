@@ -382,11 +382,13 @@ class _RenderContentBlur(
   this : _sigma = _sigmaOf(_frame.value, takesBodyBlur: _takesBodyBlur);
 
   static double _sigmaOf(GlassFrame frame, {required bool takesBodyBlur}) =>
-      takesBodyBlur
-      ? math.sqrt(
-          frame.blur * frame.blur + frame.contentBlur * frame.contentBlur,
-        )
-      : frame.contentBlur;
+      GlassFrame.visibleBlur(
+        takesBodyBlur
+            ? math.sqrt(
+                frame.blur * frame.blur + frame.contentBlur * frame.contentBlur,
+              )
+            : frame.contentBlur,
+      );
 
   ValueListenable<GlassFrame> get frame => _frame;
   set frame(ValueListenable<GlassFrame> value) {

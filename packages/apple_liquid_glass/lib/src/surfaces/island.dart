@@ -2688,7 +2688,7 @@ class _RenderMemberLeaves(
       // Asked for only here: a canvas asked for records a picture.
       final canvas = context.canvas;
       final box = rect.shift(offset);
-      final blur = frame.contentBlur;
+      final blur = GlassFrame.visibleBlur(frame.contentBlur);
       final layer = Paint()..color = Color.fromRGBO(0, 0, 0, opacity);
       if (blur > 0) {
         layer.imageFilter = ui.ImageFilter.blur(

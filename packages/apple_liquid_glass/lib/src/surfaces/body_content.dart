@@ -154,7 +154,7 @@ final class GlassContentLayers(final RenderGlassBodyContent _owner) {
 
   void _paintBlurred(PaintingContext context, Offset offset) {
     final child = _child!;
-    final sigma = _owner.bodyFrame.contentBlur;
+    final sigma = GlassFrame.visibleBlur(_owner.bodyFrame.contentBlur);
     if (sigma <= 0) {
       _blur.layer = null;
       child(context, offset);
