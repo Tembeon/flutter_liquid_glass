@@ -26,8 +26,8 @@ class const GlassRefreshControlStyle({
   /// color, at every text size, as UIKit draws a title without attributes
   /// of its own.
   ///
-  /// The control stays [GlassSliverRefreshControl.titledHeight] tall
-  /// whatever the title's size; UIKit's grows with it (not reproduced).
+  /// The control stays 81.33 points tall whatever the title's size;
+  /// UIKit's grows with it (not reproduced).
   final TextStyle? titleTextStyle,
 }) extends GlassStyle<GlassRefreshControlStyle>
     with _$GlassRefreshControlStyle {
@@ -56,7 +56,7 @@ class const GlassRefreshControlStyle({
 /// It stands first in a `CustomScrollView`, and its pull, hold and end are
 /// [RawGlassSliverRefreshControl]'s: it keeps the content clear of the bars,
 /// so the slivers after it need no top padding of their own, and the control
-/// is [height] points tall, [titledHeight] with a [title].
+/// is 60 points tall, 81.33 with a [title].
 ///
 /// Pulled, its eight ticks come in one by one clockwise from 12 o'clock as the
 /// content moves down; a pull of half the scroll view, at most 173.1 points in
@@ -106,10 +106,10 @@ class const GlassSliverRefreshControl({
   this;
 
   /// The control's height without a title.
-  static const double height = 60;
+  static const double _height = 60;
 
   /// The control's height with a title.
-  static const double titledHeight = 81.33;
+  static const double _titledHeight = 81.33;
 
   static GlassRefreshControlStyle _defaults(BuildContext context) =>
       GlassRefreshControlStyle(
@@ -122,7 +122,7 @@ class const GlassSliverRefreshControl({
     return RawGlassSliverRefreshControl(
       onRefresh: onRefresh,
       controller: controller,
-      extent: title == null ? height : titledHeight,
+      extent: title == null ? _height : _titledHeight,
       builder: (context, details) =>
           _RefreshLook(details: details, look: look, title: title),
     );

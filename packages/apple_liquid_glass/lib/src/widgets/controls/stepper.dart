@@ -439,7 +439,7 @@ class const GlassStepperPlatter({
   this;
 
   /// The held half's shade.
-  static const pressedShade = Color(0x14000000);
+  static const _pressedShade = Color(0x14000000);
 
   @override
   Widget build(BuildContext context) {
@@ -459,7 +459,7 @@ class const GlassStepperPlatter({
     return GlassHighlightPaint(
       states: listenable,
       focusColor: focusColor,
-      hoverColor: hoverColor ?? GlassHighlights.hoverFillOf(pressedShade),
+      hoverColor: hoverColor ?? GlassHighlights.hoverFillOf(_pressedShade),
       child: painted,
     );
   }
@@ -493,7 +493,7 @@ class _PlatterPainter({
     }
     if (pressed case final side?) {
       final shade = Paint();
-      shade.color = GlassStepperPlatter.pressedShade;
+      shade.color = GlassStepperPlatter._pressedShade;
       canvas.drawRect(halves[side]!, shade);
     }
     canvas.restore();

@@ -1438,7 +1438,7 @@ void main() {
     );
     expect(
       placeholder.style!.color!.toARGB32(),
-      GlassTextField.placeholderColor.color.toARGB32(),
+      0x4C3C3C43,
     );
     await tester.enterText(find.byType(EditableText).first, 'Ann');
     await tester.pump();

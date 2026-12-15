@@ -609,6 +609,13 @@ class _RenderAside(
   }
 }
 
+/// How close glass items come before they fuse: the spacing of the glass
+/// container a bar's capsules share, constant through item changes.
+///
+/// Measured on an iPhone 16 Pro and the iOS simulator (bars passport,
+/// "Container spacing").
+const double _fusion = 12;
+
 /// The bar's glass as an app draws it: one container of the toolbar
 /// variant over the bar's box, an island per item that draws glass at its
 /// slice of its capsule, and a union per capsule. The items draw above, on
@@ -637,7 +644,7 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
     ];
     return IgnorePointer(
       child: GlassContainer(
-        spacing: GlassToolbar.fusion,
+        spacing: _fusion,
         variant: GlassContainerVariant.toolbar,
         controller: bar.islands,
         child: MotionLayout(

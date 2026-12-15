@@ -1,4 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart'
+    show SearchFieldTuning;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -102,7 +104,7 @@ void main() {
     );
     final surface = tester.widget<GlassSurface>(find.byType(GlassSurface));
     expect(surface.role, GlassRole.track);
-    expect(surface.glass.tint, GlassSearchField.disabledFill);
+    expect(surface.glass.tint, SearchFieldTuning.disabledFill);
     await tester.tap(find.byType(GlassSearchField), warnIfMissed: false);
     await tester.settleMotion();
     expect(focus.hasFocus, isFalse);
@@ -188,7 +190,7 @@ void main() {
         textScaler: const TextScaler.linear(2),
       ),
     );
-    expect(drawn(), 17 * GlassSearchField.maxTextScale);
+    expect(drawn(), 17 * SearchFieldTuning.maxTextScale);
   });
 
   testWidgets('a raw field types through its look and clears on request', (

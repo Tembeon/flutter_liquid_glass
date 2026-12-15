@@ -115,7 +115,7 @@ class _RenderSplit(
       0,
     );
     if (divider != null) {
-      const zone = GlassSplitView.dividerWidth;
+      const zone = GlassColumnDivider.width;
       divider.layout(
         BoxConstraints.tight(Size(zone, height)),
       );

@@ -687,7 +687,7 @@ void main() {
       paints
         ..rect(color: const Color(0xFFFF0000))
         ..rect(color: const Color(0xFFFF0000))
-        ..rect(color: GlassStepperPlatter.pressedShade)
+        ..rect(color: const Color(0x14000000))
         ..rect(color: const Color(0xFF0000FF)),
     );
     expect(

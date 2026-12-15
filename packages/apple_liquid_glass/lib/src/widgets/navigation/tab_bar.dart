@@ -137,13 +137,13 @@ class const GlassTabBarStyle({
   /// A tint over the bar's glass (UIKit `barTintColor`); none by default.
   final WidgetStateProperty<Color?>? backgroundColor,
 
-  /// The resting lens under the selected tab; [GlassTabBar.thumb] by
-  /// default.
+  /// The resting lens under the selected tab; by default UITabBar's,
+  /// measured: black at 7 percent in light and 69 percent in dark.
   final WidgetStateProperty<Color?>? thumbColor,
 
   /// The color of a tab's glyph and title: inside the lens the theme's
-  /// primary color, else [GlassTabBar.selected]; outside it
-  /// [GlassTabBar.unselected]; by default.
+  /// primary color, else UIKit's measured blue tint; outside it a near black
+  /// in light and a near white in dark; by default.
   final WidgetStateProperty<Color?>? foregroundColor,
 
   /// The text style of a tab's title: 10 points, medium, and semibold inside
@@ -478,38 +478,6 @@ class const GlassTabBar({
           ? TabBarLayout.accessoryGap + TabBarLayout.accessoryHeight
           : 0);
 
-  /// UITabBar's resting lens: what UIKit's color matrices make of the
-  /// measured bar under the selection, over a plain page.
-  ///
-  /// Measured (tab bar passport, "Geometry and look").
-  static const thumb = GlassDynamicColor.withBrightness(
-    color: Color(0x13000000),
-    darkColor: Color(0xAF000000),
-  );
-
-  /// The tabs outside the lens: UIKit's vibrant glyph color over the measured
-  /// bar.
-  ///
-  /// Measured on an iPhone 16 Pro (tab bar passport, "Geometry and look").
-  static const unselected = GlassDynamicColor.withBrightness(
-    color: Color(0xFF0D0D0D),
-    darkColor: Color(0xFFFAFAFA),
-  );
-
-  /// The tabs inside the lens without a primary color: UIKit's tint over the
-  /// measured bar; under Increase Contrast the tint's own variant, the one
-  /// thing the bar changes there.
-  ///
-  /// Measured on an iPhone 16 Pro (tab bar passport, "Geometry and look"), and
-  /// under Increase Contrast on the iOS 27.2 simulator (tab bar passport,
-  /// "Minimize moments, sheet variants, IC and text size").
-  static const selected = GlassDynamicColor.withBrightnessAndContrast(
-    color: Color(0xFF0082FC),
-    darkColor: Color(0xFF0397FF),
-    highContrastColor: Color(0xFF1E6EF4),
-    darkHighContrastColor: Color(0xFF5CB8FF),
-  );
-
   /// A title under its glyph: 10 points, no text style's size, at every
   /// text size (tab bar passport, "Recheck").
   static const _title = TextStyle(fontSize: 10, fontWeight: FontWeight.w500);
@@ -590,10 +558,13 @@ class const GlassTabBar({
     BuildContext context,
     GlassTabBarMetrics metrics,
   ) => GlassTabBarStyle(
-    thumbColor: const WidgetStatePropertyAll(thumb),
+    thumbColor: const WidgetStatePropertyAll(TabBarLook.thumb),
     foregroundColor: WidgetStateMapper<Color?>({
-      WidgetState.selected: GlassTheme.tintOf(context, fallback: selected),
-      WidgetState.any: unselected,
+      WidgetState.selected: GlassTheme.tintOf(
+        context,
+        fallback: TabBarLook.selected,
+      ),
+      WidgetState.any: TabBarLook.unselected,
     }),
     textStyle: metrics.titlesBeside
         ? const WidgetStateMapper<TextStyle?>({
@@ -754,6 +725,42 @@ class const GlassTabBar({
       bar: bar,
     );
   }
+}
+
+/// The measured colors of [GlassTabBar]'s defaults.
+@internal
+abstract final class TabBarLook() {
+  /// UITabBar's resting lens: what UIKit's color matrices make of the
+  /// measured bar under the selection, over a plain page.
+  ///
+  /// Measured (tab bar passport, "Geometry and look").
+  static const thumb = GlassDynamicColor.withBrightness(
+    color: Color(0x13000000),
+    darkColor: Color(0xAF000000),
+  );
+
+  /// The tabs outside the lens: UIKit's vibrant glyph color over the measured
+  /// bar.
+  ///
+  /// Measured on an iPhone 16 Pro (tab bar passport, "Geometry and look").
+  static const unselected = GlassDynamicColor.withBrightness(
+    color: Color(0xFF0D0D0D),
+    darkColor: Color(0xFFFAFAFA),
+  );
+
+  /// The tabs inside the lens without a primary color: UIKit's tint over the
+  /// measured bar; under Increase Contrast the tint's own variant, the one
+  /// thing the bar changes there.
+  ///
+  /// Measured on an iPhone 16 Pro (tab bar passport, "Geometry and look"), and
+  /// under Increase Contrast on the iOS 27.2 simulator (tab bar passport,
+  /// "Minimize moments, sheet variants, IC and text size").
+  static const selected = GlassDynamicColor.withBrightnessAndContrast(
+    color: Color(0xFF0082FC),
+    darkColor: Color(0xFF0397FF),
+    highContrastColor: Color(0xFF1E6EF4),
+    darkHighContrastColor: Color(0xFF5CB8FF),
+  );
 }
 
 final ValueNotifier<double> _alwaysZero = ValueNotifier<double>(0);

@@ -41,8 +41,8 @@ class const GlassTextViewStyle({
   /// colours").
   final WidgetStateProperty<Color?>? cursorColor,
 
-  /// The space between the view's edges and its text;
-  /// [GlassTextView.textInset] by default.
+  /// The space between the view's edges and its text; by default 8 at the
+  /// top and the bottom and 5 at the sides.
   final EdgeInsetsGeometry? padding,
 }) extends GlassStyle<GlassTextViewStyle> with _$GlassTextViewStyle {
   /// Creates a style.
@@ -135,19 +135,19 @@ class const GlassTextView({
   /// The space between the view's edges and its text by default
   /// ([GlassTextViewStyle.padding]): 8 at the top and the bottom, 5 at the
   /// sides.
-  static const EdgeInsets textInset = EdgeInsets.symmetric(
+  static const EdgeInsets _textInset = EdgeInsets.symmetric(
     horizontal: 5,
     vertical: 8,
   );
 
   /// The scroll indicator: black at 0.35 in light, white at 0.35 in dark.
-  static const indicatorColor = GlassDynamicColor.withBrightness(
+  static const _indicatorColor = GlassDynamicColor.withBrightness(
     color: Color(0x59000000),
     darkColor: Color(0x59FFFFFF),
   );
 
   /// The scroll indicator's width.
-  static const double indicatorThickness = 3;
+  static const double _indicatorThickness = 3;
 
   @override
   State<GlassTextView> createState() => _GlassTextViewState();
@@ -174,7 +174,7 @@ class _GlassTextViewState() extends State<GlassTextView> {
           ).copyWith(color: GlassTheme.colorsOf(context).label),
         ),
         cursorColor: WidgetStatePropertyAll(GlassTheme.caretColorOf(context)),
-        padding: GlassTextView.textInset,
+        padding: GlassTextView._textInset,
       );
 
   @override
@@ -224,10 +224,10 @@ class _GlassTextViewState() extends State<GlassTextView> {
     final text = look.textStyle!.resolve(states)!;
     return RawScrollbar(
       controller: scroll,
-      thickness: GlassTextView.indicatorThickness,
-      radius: const Radius.circular(GlassTextView.indicatorThickness / 2),
+      thickness: GlassTextView._indicatorThickness,
+      radius: const Radius.circular(GlassTextView._indicatorThickness / 2),
       thumbColor: GlassDynamicColor.resolve(
-        GlassTextView.indicatorColor,
+        GlassTextView._indicatorColor,
         context,
       ),
       child: Padding(

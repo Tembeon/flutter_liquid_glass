@@ -160,3 +160,5 @@ Listenable? statusBarTaps(BuildContext context) =>
 
 Object? barNamespace(BuildContext context) =>
     GlassNavigationBar.maybeNamespaceOf(context);
+
+double splitDividerWidth() => GlassColumnDivider.width;

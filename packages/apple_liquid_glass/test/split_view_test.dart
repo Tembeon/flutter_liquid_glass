@@ -1011,7 +1011,7 @@ void main() {
       ),
     );
     await tester.tapAt(const Offset(322, 250));
-    await tester.tapAt(const Offset(320 + GlassSplitView.dividerWidth, 250));
+    await tester.tapAt(const Offset(320 + GlassColumnDivider.width, 250));
     expect(taps, ['secondary']);
   });
 

@@ -174,13 +174,6 @@ class const GlassToolbar({
   /// Measured (bars passport, "Metrics").
   static double sideInsetOf(BuildContext context) => _inset;
 
-  /// How close glass items come before they fuse: the spacing of the glass
-  /// container a bar's capsules share, constant through item changes.
-  ///
-  /// Measured on an iPhone 16 Pro and the iOS simulator (bars passport,
-  /// "Container spacing").
-  static const double fusion = 12;
-
   /// The geometry of the capsules and buttons of a toolbar at [context]:
   /// the theme's [GlassToolbarStyle.metrics], else iOS's,
   /// [GlassBarMetrics.toolbar] in a window regular in height and

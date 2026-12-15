@@ -77,8 +77,8 @@ class const GlassToggleSidebarIntent() extends Intent {
 ///  * [GlassColumnDividerStyle], the look of its divider.
 @immutable
 class const GlassSplitViewStyle({
-  /// The background of the primary column's pages;
-  /// [GlassSplitView.sidebarColor] by default.
+  /// The background of the primary column's pages; by default a blue gray,
+  /// 0xEAEFF2 in light and 0x181D20 in dark.
   final Color? primaryBackgroundColor,
 
   /// The look of the sidebar button over the bar's items' style: its glyph
@@ -739,20 +739,16 @@ class const GlassSplitView({
   /// window width").
   static const double defaultMinimumSecondaryWidth = 448;
 
-  /// The width of the divider's hit zone, centered on the boundary of the
-  /// columns; the package's own.
-  static const double dividerWidth = GlassColumnDivider.width;
-
   /// The tint of the primary column's background, in light and dark.
   ///
   /// Measured on the iOS 27.2 simulator (split view passport, "Look").
-  static const sidebarColor = GlassDynamicColor.withBrightness(
+  static const _sidebarColor = GlassDynamicColor.withBrightness(
     color: Color(0xFFEAEFF2),
     darkColor: Color(0xFF181D20),
   );
 
   static const _defaults = GlassSplitViewStyle(
-    primaryBackgroundColor: sidebarColor,
+    primaryBackgroundColor: _sidebarColor,
   );
 
   /// The column of the nearest split view that [context] stands in, or

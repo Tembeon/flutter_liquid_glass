@@ -1752,3 +1752,16 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'GlassPartnerMotionStyle'
+
+  - title: 'Use GlassColumnDivider.width'
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'dividerWidth'
+      inClass: 'GlassSplitView'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['widgets.dart', 'apple_liquid_glass.dart']
+          field: 'width'
+          inClass: 'GlassColumnDivider'

@@ -34,15 +34,15 @@ const double _clearInset = 13.33;
 @immutable
 class const GlassSearchFieldStyle({
   /// A tint over the field's glass, or, disabled, the plain fill that
-  /// replaces it; [GlassSearchField.disabledFill] when disabled and no tint
-  /// otherwise, by default.
+  /// replaces it; by default no tint, and disabled 0x767680 at 6 percent in
+  /// light and 12 percent in dark.
   final WidgetStateProperty<Color?>? backgroundColor,
 
   /// The color of the text; the label of [GlassTheme.colorsOf] by default.
   final WidgetStateProperty<Color?>? foregroundColor,
 
-  /// The color of the placeholder; [GlassSearchField.placeholderColors]
-  /// by default.
+  /// The color of the placeholder; by default secondaryLabel while the field
+  /// has the focus, and lighter on the glass without it.
   final WidgetStateProperty<Color?>? placeholderColor,
 
   /// The color of the magnifier and of the clear button's disc;
@@ -261,46 +261,6 @@ class const GlassSearchField({
   static Widget _editMenu(BuildContext context, EditableTextState state) =>
       GlassEditMenu.editableText(editableTextState: state);
 
-  /// The space between the field's leading edge and the magnifier.
-  ///
-  /// Measured on an iPhone 16 Pro (search passport, "Spec - field").
-  static const double glyphInset = 12;
-
-  /// The space between the field's leading edge and its text.
-  ///
-  /// Measured on an iPhone 16 Pro (search passport, "Spec - field").
-  static const double textInset = 40.67;
-
-  /// The largest text scale the field's text follows, not measured.
-  static const double maxTextScale = 1.5;
-
-  /// The plain fill of a disabled field: 0x767680 at 6 percent in light and 12
-  /// percent in dark.
-  ///
-  /// Measured on an iPhone 16 Pro with iOS 27.0.1 (search passport, "Disabled
-  /// field").
-  static const disabledFill = GlassDynamicColor.withBrightness(
-    color: Color(0x0F767680),
-    darkColor: Color(0x1F767680),
-  );
-
-  /// The placeholder: secondaryLabel while the field has the focus, and lighter
-  /// on the glass without it.
-  ///
-  /// Measured on an iPhone 16 Pro (search passport, "Spec - field").
-  static final WidgetStateProperty<Color?> placeholderColors =
-      WidgetStateProperty.resolveWith(
-        (states) => states.contains(WidgetState.focused)
-            ? const GlassDynamicColor.withBrightness(
-                color: Color(0x993C3C43),
-                darkColor: Color(0x8AEBEBF5),
-              )
-            : const GlassDynamicColor.withBrightness(
-                color: Color(0x69000000),
-                darkColor: Color(0x59FFFFFF),
-              ),
-      );
-
   static const _ownText = TextStyle(fontWeight: FontWeight.w500, height: 1.2);
 
   /// A style from plain values: each `disabled` value applies to a disabled
@@ -385,11 +345,11 @@ class const GlassSearchField({
     final label = GlassTheme.colorsOf(context).label;
     return GlassSearchFieldStyle(
       backgroundColor: const WidgetStateMapper<Color?>({
-        WidgetState.disabled: GlassSearchField.disabledFill,
+        WidgetState.disabled: SearchFieldTuning.disabledFill,
         WidgetState.any: null,
       }),
       foregroundColor: WidgetStatePropertyAll(label),
-      placeholderColor: GlassSearchField.placeholderColors,
+      placeholderColor: SearchFieldTuning.placeholderColors,
       iconColor: WidgetStatePropertyAll(label),
       cursorColor: WidgetStatePropertyAll(GlassTheme.caretColorOf(context)),
       textStyle: WidgetStatePropertyAll(
@@ -400,6 +360,51 @@ class const GlassSearchField({
       ),
     );
   }
+}
+
+/// The measured insets and colors of [GlassSearchField] and the tab bar's
+/// search tab.
+@internal
+abstract final class SearchFieldTuning() {
+  /// The space between the field's leading edge and the magnifier.
+  ///
+  /// Measured on an iPhone 16 Pro (search passport, "Spec - field").
+  static const double glyphInset = 12;
+
+  /// The space between the field's leading edge and its text.
+  ///
+  /// Measured on an iPhone 16 Pro (search passport, "Spec - field").
+  static const double textInset = 40.67;
+
+  /// The largest text scale the field's text follows, not measured.
+  static const double maxTextScale = 1.5;
+
+  /// The plain fill of a disabled field: 0x767680 at 6 percent in light and 12
+  /// percent in dark.
+  ///
+  /// Measured on an iPhone 16 Pro with iOS 27.0.1 (search passport, "Disabled
+  /// field").
+  static const disabledFill = GlassDynamicColor.withBrightness(
+    color: Color(0x0F767680),
+    darkColor: Color(0x1F767680),
+  );
+
+  /// The placeholder: secondaryLabel while the field has the focus, and lighter
+  /// on the glass without it.
+  ///
+  /// Measured on an iPhone 16 Pro (search passport, "Spec - field").
+  static final WidgetStateProperty<Color?> placeholderColors =
+      WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.focused)
+            ? const GlassDynamicColor.withBrightness(
+                color: Color(0x993C3C43),
+                darkColor: Color(0x8AEBEBF5),
+              )
+            : const GlassDynamicColor.withBrightness(
+                color: Color(0x69000000),
+                darkColor: Color(0x59FFFFFF),
+              ),
+      );
 }
 
 class const _SearchFieldLook({
@@ -436,7 +441,7 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
     final placeholderColor = color(look.placeholderColor);
     final scale = GlassTextScale.of(
       context,
-      max: GlassSearchField.maxTextScale,
+      max: SearchFieldTuning.maxTextScale,
       role: _textRole,
     );
     final text = scale.resolve(
@@ -492,15 +497,15 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
     );
     final content = Padding(
       padding: const EdgeInsetsDirectional.only(
-        start: GlassSearchField.glyphInset,
+        start: SearchFieldTuning.glyphInset,
       ),
       child: Row(
         children: [
           GlassSearchIcon(color: icon),
           SizedBox(
             width:
-                GlassSearchField.textInset -
-                GlassSearchField.glyphInset -
+                SearchFieldTuning.textInset -
+                SearchFieldTuning.glyphInset -
                 GlassSearchIcon.defaultSize.width,
           ),
           Expanded(

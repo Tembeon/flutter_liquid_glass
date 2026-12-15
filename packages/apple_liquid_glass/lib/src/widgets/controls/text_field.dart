@@ -111,19 +111,19 @@ enum GlassTextFieldBorderStyle({
 ///  * [RawGlassTextField], its core.
 @immutable
 class const GlassTextFieldStyle({
-  /// The fill of the field; [GlassColors.systemBackground] by default and
-  /// [GlassTextField.disabledFill] when disabled.
+  /// The fill of the field; [GlassColors.systemBackground] by default and,
+  /// when disabled, a gray of 250 in light and 5 in dark.
   final WidgetStateProperty<Color?>? backgroundColor,
 
-  /// The hairline around the field; [GlassTextField.hairline] by default
-  /// and [errorColor] with an error.
+  /// The hairline around the field; by default black at a fifth in light and
+  /// white at a fifth in dark, and [errorColor] with an error.
   final WidgetStateProperty<Color?>? borderColor,
 
   /// The color of the text; the label of [GlassTheme.colorsOf] by default.
   final WidgetStateProperty<Color?>? foregroundColor,
 
-  /// The color of the placeholder; [GlassTextField.placeholderColor] by
-  /// default.
+  /// The color of the placeholder; by default UIKit's placeholderText at
+  /// standard contrast, whatever the contrast.
   final WidgetStateProperty<Color?>? placeholderColor,
 
   /// The color of the text cursor, of the selection's grabbers, and at a fifth
@@ -212,8 +212,8 @@ class const GlassTextFieldStyle({
 /// the text runs up to [suffix]: a glyph button there, such as one that
 /// shows a password or pastes, brings its own padding. [clearButtonMode]
 /// shows UIKit's clear button ([GlassClearButton.textField]) over text,
-/// before [suffix], [clearButtonInset] from the edge with the text ending
-/// [clearButtonGap] before it. [obscureText] shows
+/// before [suffix], 5.33 points from the edge with the text ending 9.67
+/// points before it. [obscureText] shows
 /// the text as dots, as a password field does. With [errorText] the rim
 /// turns red and the error stands under the field in red footnote text,
 /// where screen readers read it after the field. [labelText] stands above
@@ -426,51 +426,51 @@ class const GlassTextField({
       GlassEditMenu.editableText(editableTextState: state);
 
   /// The space between the field and its label, its helper or its error.
-  static const double errorGap = 6;
+  static const double _errorGap = 6;
 
   /// The space between the text and the clear button.
   ///
   /// Measured on the iOS 27.2 simulator (text field passport, "leftView /
   /// rightView, clear button").
-  static const double clearButtonGap = 9.67;
+  static const double _clearButtonGap = 9.67;
 
   /// The space between the clear button and the field's trailing edge.
   ///
   /// Measured on the iOS 27.2 simulator (text field passport, "leftView /
   /// rightView, clear button").
-  static const double clearButtonInset = 5.33;
+  static const double _clearButtonInset = 5.33;
 
   /// The rim of a rounded rect field, one pixel wide: black at a fifth in
   /// light and white at a fifth in dark.
-  static const hairline = GlassDynamicColor.withBrightness(
+  static const _hairline = GlassDynamicColor.withBrightness(
     color: Color(0x33000000),
     darkColor: Color(0x33FFFFFF),
   );
 
   /// The line of a line field: black in light, white in dark.
-  static const lineColor = GlassDynamicColor.withBrightness(
+  static const _lineColor = GlassDynamicColor.withBrightness(
     color: Color(0xFF000000),
     darkColor: Color(0xFFFFFFFF),
   );
 
   /// The outer line of a bezel field: 128 in light and in dark.
-  static const bezelColor = Color(0xFF808080);
+  static const _bezelColor = Color(0xFF808080);
 
   /// The inner line of a bezel field: 170 in light, 85 in dark.
-  static const bezelInnerColor = GlassDynamicColor.withBrightness(
+  static const _bezelInnerColor = GlassDynamicColor.withBrightness(
     color: Color(0xFFAAAAAA),
     darkColor: Color(0xFF555555),
   );
 
   /// The fill of a disabled field: 250 in light and 5 in dark.
-  static const disabledFill = GlassDynamicColor.withBrightness(
+  static const _disabledFill = GlassDynamicColor.withBrightness(
     color: Color(0xFFFAFAFA),
     darkColor: Color(0xFF050505),
   );
 
   /// The placeholder: 60, 60, 67 at 0.298 in light (UIKit's
   /// placeholderText), whatever the contrast.
-  static const placeholderColor = GlassDynamicColor.withBrightness(
+  static const _placeholderColor = GlassDynamicColor.withBrightness(
     color: Color(0x4C3C3C43),
     darkColor: Color(0x4CEBEBF5),
   );
@@ -587,7 +587,7 @@ class const GlassTextField({
       backgroundColor: switch (border) {
         GlassTextFieldBorderStyle.roundedRect =>
           const WidgetStateMapper<Color?>({
-            WidgetState.disabled: GlassTextField.disabledFill,
+            WidgetState.disabled: GlassTextField._disabledFill,
             WidgetState.any: GlassColors.systemBackground,
           }),
         GlassTextFieldBorderStyle.filled => const WidgetStatePropertyAll(
@@ -600,9 +600,9 @@ class const GlassTextField({
         WidgetState.any: switch (border) {
           GlassTextFieldBorderStyle.none ||
           GlassTextFieldBorderStyle.filled => clear,
-          GlassTextFieldBorderStyle.line => GlassTextField.lineColor,
-          GlassTextFieldBorderStyle.bezel => GlassTextField.bezelColor,
-          GlassTextFieldBorderStyle.roundedRect => GlassTextField.hairline,
+          GlassTextFieldBorderStyle.line => GlassTextField._lineColor,
+          GlassTextFieldBorderStyle.bezel => GlassTextField._bezelColor,
+          GlassTextFieldBorderStyle.roundedRect => GlassTextField._hairline,
         },
       }),
       borderStyle: border,
@@ -610,7 +610,7 @@ class const GlassTextField({
         GlassTheme.colorsOf(context).label,
       ),
       placeholderColor: const WidgetStatePropertyAll(
-        GlassTextField.placeholderColor,
+        GlassTextField._placeholderColor,
       ),
       cursorColor: WidgetStatePropertyAll(GlassTheme.caretColorOf(context)),
       textStyle: WidgetStatePropertyAll(
@@ -663,7 +663,7 @@ class const _TextFieldLook({
                     style: text.copyWith(
                       color: resolve(
                         style.placeholderColor,
-                        GlassTextField.placeholderColor,
+                        GlassTextField._placeholderColor,
                       ),
                     ),
                     textScaler: scale.scaler,
@@ -684,7 +684,7 @@ class const _TextFieldLook({
       ],
     );
     final border = style.borderStyle ?? GlassTextFieldBorderStyle.none;
-    final lineColor = resolve(style.borderColor, GlassTextField.hairline);
+    final lineColor = resolve(style.borderColor, GlassTextField._hairline);
     final content = ConstrainedBox(
       constraints: BoxConstraints(
         minHeight: math.max(
@@ -695,7 +695,7 @@ class const _TextFieldLook({
       child: _withClearButton(text, scale, (clear) {
         final end = clear == null
             ? (suffix == null ? border.textInset : 0.0)
-            : GlassTextField.clearButtonGap;
+            : GlassTextField._clearButtonGap;
         return Row(
           children: [
             ?prefix,
@@ -733,7 +733,7 @@ class const _TextFieldLook({
         foregroundPainter: _Bezel(
           outer: lineColor,
           inner: GlassDynamicColor.resolve(
-            GlassTextField.bezelInnerColor,
+            GlassTextField._bezelInnerColor,
             context,
           ),
         ),
@@ -785,7 +785,7 @@ class const _TextFieldLook({
             padding: EdgeInsetsDirectional.only(
               start: border.textInset,
               end: border.textInset,
-              bottom: GlassTextField.errorGap,
+              bottom: GlassTextField._errorGap,
             ),
             child: ExcludeSemantics(
               child: GlassDefaultTextStyle(
@@ -800,7 +800,7 @@ class const _TextFieldLook({
             padding: EdgeInsetsDirectional.only(
               start: border.textInset,
               end: border.textInset,
-              top: GlassTextField.errorGap,
+              top: GlassTextField._errorGap,
             ),
             child: GlassDefaultTextStyle(
               role: GlassTextRole.footnote,
@@ -838,7 +838,7 @@ class const _TextFieldLook({
     final controller = details.controller;
     final button = Padding(
       padding: const EdgeInsetsDirectional.only(
-        end: GlassTextField.clearButtonInset,
+        end: GlassTextField._clearButtonInset,
       ),
       child: GlassClearButton.textField(
         onPressed: clear,

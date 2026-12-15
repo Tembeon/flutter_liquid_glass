@@ -365,7 +365,7 @@ class const _LayoutScope({
 // sidebar button) draws with when the app sets nothing: the tab bar's
 // unselected glyph color and no tint.
 const _barDefaults = GlassTabBarStyle(
-  foregroundColor: WidgetStatePropertyAll(GlassTabBar.unselected),
+  foregroundColor: WidgetStatePropertyAll(TabBarLook.unselected),
 );
 
 class _GlassTabScaffoldState()

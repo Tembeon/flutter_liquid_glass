@@ -53,7 +53,7 @@ class const _SearchCircle({
                           style: scale.resolve(
                             barLabelStyleOf(context).copyWith(
                               color: StateColors(context, const {})(
-                                GlassSearchField.placeholderColors,
+                                SearchFieldTuning.placeholderColors,
                                 GlassTheme.colorsOf(context).secondaryLabel,
                               ),
                             ),
@@ -91,17 +91,17 @@ class _CircleLayout({
     final box = Size(glyph.width * grown, glyph.height * grown);
     final start = Offset(
       rtl
-          ? size.width - GlassSearchField.glyphInset - glyph.width / 2
-          : GlassSearchField.glyphInset + glyph.width / 2,
+          ? size.width - SearchFieldTuning.glyphInset - glyph.width / 2
+          : SearchFieldTuning.glyphInset + glyph.width / 2,
       size.height / 2,
     );
     final center = Offset.lerp(size.center(Offset.zero), start, t)!;
     layoutChild(0, BoxConstraints.tight(box));
     positionChild(0, center - Offset(box.width / 2, box.height / 2));
     final text = Rect.fromLTRB(
-      rtl ? 8 : GlassSearchField.textInset,
+      rtl ? 8 : SearchFieldTuning.textInset,
       0,
-      rtl ? size.width - GlassSearchField.textInset : size.width - 8,
+      rtl ? size.width - SearchFieldTuning.textInset : size.width - 8,
       size.height,
     );
     layoutChild(

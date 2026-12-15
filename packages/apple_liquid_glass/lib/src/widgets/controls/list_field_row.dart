@@ -61,10 +61,10 @@ class const GlassTextFieldRow({
   this;
 
   /// The height of a form row holding a text field.
-  static const double rowHeight = 52;
+  static const double _rowHeight = 52;
 
   /// The space above and below the field.
-  static const double fieldPadding = 15;
+  static const double _fieldPadding = 15;
 
   @override
   Widget build(BuildContext context) {
@@ -76,10 +76,10 @@ class const GlassTextFieldRow({
       leading: leading,
       showsSeparator: showsSeparator,
       style: look.copyWith(
-        minRowHeight: look.minRowHeight ?? rowHeight,
+        minRowHeight: look.minRowHeight ?? _rowHeight,
         contentPadding:
             look.contentPadding ??
-            EdgeInsets.symmetric(horizontal: inset, vertical: fieldPadding),
+            EdgeInsets.symmetric(horizontal: inset, vertical: _fieldPadding),
       ),
       child: field,
     );

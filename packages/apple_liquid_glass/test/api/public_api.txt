@@ -4135,15 +4135,12 @@ class GlassSearchField extends StatelessWidget
   final TextEditingController? controller
   final Radius? cursorRadius
   final double cursorWidth
-  static const GlassDynamicColor disabledFill
   final bool enabled
   final FocusNode? focusNode
-  static const double glyphInset
   final List<TextInputFormatter>? inputFormatters
   final Brightness? keyboardAppearance
   final TextInputType? keyboardType
   final int? maxLength
-  static const double maxTextScale
   final MouseCursor? mouseCursor
   final void Function(String)? onChanged
   final void Function()? onEditingComplete
@@ -4151,7 +4148,6 @@ class GlassSearchField extends StatelessWidget
   final void Function()? onTap
   final void Function(PointerDownEvent)? onTapOutside
   final String? placeholder
-  static final WidgetStateProperty<Color?> placeholderColors
   final bool readOnly
   final String? restorationId
   final ScrollController? scrollController
@@ -4177,7 +4173,6 @@ class GlassSearchField extends StatelessWidget
   })
   final TextCapitalization textCapitalization
   final TextInputAction textInputAction
-  static const double textInset
   final UndoHistoryController? undoController
   overrides: build
 typedef GlassSearchFieldBuilder = Widget Function(BuildContext, GlassSearchFieldDetails)
@@ -4906,11 +4901,9 @@ class GlassSliverRefreshControl extends StatelessWidget
     Key? key,
   })
   final GlassRefreshController? controller
-  static const double height
   final Future<void> Function()? onRefresh
   final GlassRefreshControlStyle? style
   final Widget? title
-  static const double titledHeight
   overrides: build, debugFillProperties
 class GlassSolidBackdrop extends InheritedWidget
   const GlassSolidBackdrop({
@@ -5001,7 +4994,6 @@ class GlassSplitView extends StatefulWidget
   final GlassSplitViewController? controller
   static const double defaultMinimumSecondaryWidth
   static const GlassWidthRange defaultPrimaryWidth
-  static const double dividerWidth
   final double leadingInset
   final double minimumSecondaryWidth
   final GlassSplitViewMode? mode
@@ -5016,7 +5008,6 @@ class GlassSplitView extends StatefulWidget
   final Map<ShortcutActivator, Intent>? shortcuts
   final bool showsSidebarButton
   final Widget Function(BuildContext, GlassSidebarButtonDetails)? sidebarButtonBuilder
-  static const GlassDynamicColor sidebarColor
   final GlassSplitViewStyle? style
   final GlassSplitViewColumn topColumnWhenCollapsed
   overrides: createState
@@ -5214,7 +5205,6 @@ class GlassStepperPlatter extends StatelessWidget
   final Color dividerColor
   final Color? focusColor
   final Color? hoverColor
-  static const Color pressedShade
   overrides: build
 class GlassStepperSign extends StatelessWidget
   const GlassStepperSign({
@@ -5663,7 +5653,6 @@ class GlassTabBar extends StatelessWidget
   })
   final GlassTabBarMinimizeBehavior minimizeBehavior
   final void Function(int)? onDestinationSelected
-  static const GlassDynamicColor selected
   final int selectedIndex
   final String? semanticLabel
   final WidgetStatesController? statesController
@@ -5677,9 +5666,7 @@ class GlassTabBar extends StatelessWidget
     TextStyle? selectedTextStyle,
     GlassTabBarMetrics? metrics,
   })
-  static const GlassDynamicColor thumb
   final GlassTabBarTrailing? trailing
-  static const GlassDynamicColor unselected
   overrides: build
 typedef GlassTabBarAccessoryBuilder = Widget Function(BuildContext, GlassTabBarAccessoryDetails)
 final class GlassTabBarAccessoryDetails
@@ -6228,29 +6215,21 @@ class GlassTextField extends StatelessWidget
   final bool autocorrect
   final Iterable<String>? autofillHints
   final bool autofocus
-  static const Color bezelColor
-  static const GlassDynamicColor bezelInnerColor
-  static const double clearButtonGap
-  static const double clearButtonInset
   final GlassClearButtonMode clearButtonMode
   final Widget Function(BuildContext, EditableTextState)? contextMenuBuilder
   final TextEditingController? controller
   final Radius? cursorRadius
   final double cursorWidth
-  static const GlassDynamicColor disabledFill
   final bool enableSuggestions
   final bool enabled
-  static const double errorGap
   final String? errorText
   final bool expands
   final FocusNode? focusNode
-  static const GlassDynamicColor hairline
   final String? helperText
   final List<TextInputFormatter>? inputFormatters
   final Brightness? keyboardAppearance
   final TextInputType? keyboardType
   final String? labelText
-  static const GlassDynamicColor lineColor
   final int? maxLength
   final int? maxLines
   final int? minLines
@@ -6262,7 +6241,6 @@ class GlassTextField extends StatelessWidget
   final void Function()? onTap
   final void Function(PointerDownEvent)? onTapOutside
   final String? placeholder
-  static const GlassDynamicColor placeholderColor
   final Widget? prefix
   final bool readOnly
   final String? restorationId
@@ -6335,9 +6313,7 @@ class GlassTextFieldRow extends StatelessWidget
     Key? key,
   })
   final Widget field
-  static const double fieldPadding
   final Widget? leading
-  static const double rowHeight
   final bool? showsSeparator
   final GlassListStyle? style
   overrides: build
@@ -6520,8 +6496,6 @@ class GlassTextView extends StatefulWidget
   final bool enableSuggestions
   final bool enabled
   final FocusNode? focusNode
-  static const GlassDynamicColor indicatorColor
-  static const double indicatorThickness
   final TextInputType keyboardType
   final void Function(String)? onChanged
   final bool readOnly
@@ -6531,7 +6505,6 @@ class GlassTextView extends StatefulWidget
   final WidgetStatesController? statesController
   final GlassTextViewStyle? style
   final TextCapitalization textCapitalization
-  static const EdgeInsets textInset
   overrides: createState
 class GlassTextViewStyle extends GlassStyle<GlassTextViewStyle>
   const GlassTextViewStyle({
@@ -6776,7 +6749,6 @@ class GlassToolbar extends StatefulWidget implements GlassScaffoldBar
   })
   static double bottomInsetOf(BuildContext context)
   final String? closeSemanticLabel
-  static const double fusion
   static double heightOf(BuildContext context)
   final Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder
   final List<GlassBarEntry> items
