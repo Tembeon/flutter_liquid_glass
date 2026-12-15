@@ -146,8 +146,8 @@ final class const SheetZoom({
 /// on every drag recording"); the zoom's springs and its drag law (sheets
 /// passport, "Spec - zoom from a source"; navigation-pages passport for the
 /// law), not checked on a device. Films of the native sheet fit its release at
-/// 100 points or 1050 points a second and its return on a faster spring (0.196
-/// s); the measured values stand until a film of this sheet checks them.
+/// 100 points or 1050 points a second and its return on a faster spring
+/// (0.196 s); the measured values stand until a film of this sheet checks them.
 ///
 /// See also:
 ///
