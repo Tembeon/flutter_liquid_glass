@@ -101,6 +101,20 @@ class const RawGlassList({
 
   @override
   State<RawGlassList> createState() => _RawGlassListState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<Object>('ids', ids))
+      ..add(DiagnosticsProperty<LayoutPlanner>('planner', planner))
+      ..add(
+        ObjectFlagProperty<void Function(int fromIndex, int toIndex)>.has(
+          'onReorderItem',
+          onReorderItem,
+        ),
+      );
+  }
 }
 
 class _RawGlassListState() extends State<RawGlassList> {
@@ -361,6 +375,14 @@ class const RawGlassReorderHandle({
 
   @override
   State<RawGlassReorderHandle> createState() => _RawGlassReorderHandleState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(DiagnosticsProperty<bool>('enabled', enabled, defaultValue: true));
+  }
 }
 
 class _RawGlassReorderHandleState() extends State<RawGlassReorderHandle> {

@@ -10,6 +10,7 @@ import 'package:apple_liquid_glass/src/raw/control_group.dart';
 import 'package:apple_liquid_glass/src/raw/date_picker_header.dart';
 import 'package:apple_liquid_glass/src/raw/date_picker_values.dart';
 import 'package:apple_liquid_glass/src/raw/still.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -180,6 +181,69 @@ class const RawGlassDatePicker({
 
   @override
   State<RawGlassDatePicker> createState() => _RawGlassDatePickerState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<DateTime>('value', value))
+      ..add(
+        ObjectFlagProperty<ValueChanged<DateTime>>.has('onChanged', onChanged),
+      )
+      ..add(
+        DiagnosticsProperty<DateTime>(
+          'minimumDate',
+          minimumDate,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<DateTime>(
+          'maximumDate',
+          maximumDate,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<bool Function(DateTime day)>.has(
+          'selectableDayPredicate',
+          selectableDayPredicate,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<DateTime>>.has(
+          'onDisplayedMonthChanged',
+          onDisplayedMonthChanged,
+        ),
+      )
+      ..add(
+        IntProperty(
+          'firstDayOfWeek',
+          firstDayOfWeek,
+          defaultValue: DateTime.sunday,
+        ),
+      )
+      ..add(DiagnosticsProperty<DateTime>('today', today, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(StringProperty('restorationId', restorationId, defaultValue: null))
+      ..add(
+        FlagProperty('defersDays', value: defersDays, ifTrue: 'defersDays'),
+      );
+  }
 }
 
 class _RawGlassDatePickerState()

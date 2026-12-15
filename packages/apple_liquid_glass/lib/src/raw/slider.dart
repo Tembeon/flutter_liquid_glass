@@ -247,6 +247,77 @@ class const RawGlassSlider({
 
   @override
   State<RawGlassSlider> createState() => _RawGlassSliderState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DoubleProperty('value', value))
+      ..add(
+        ObjectFlagProperty<ValueChanged<double>>.has('onChanged', onChanged),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<double>>.has(
+          'onChangeStart',
+          onChangeStart,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<double>>.has(
+          'onChangeEnd',
+          onChangeEnd,
+        ),
+      )
+      ..add(DoubleProperty('min', min, defaultValue: 0))
+      ..add(DoubleProperty('max', max, defaultValue: 1))
+      ..add(IntProperty('ticks', ticks, defaultValue: 0))
+      ..add(DoubleProperty('neutralValue', neutralValue, defaultValue: null))
+      ..add(
+        DoubleProperty('adjustmentStep', adjustmentStep, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'snapsToTicks',
+          snapsToTicks,
+          defaultValue: true,
+        ),
+      )
+      ..add(DoubleProperty('enabledMin', enabledMin, defaultValue: null))
+      ..add(DoubleProperty('enabledMax', enabledMax, defaultValue: null))
+      ..add(FlagProperty('animated', value: animated, ifTrue: 'animated'))
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(
+        ObjectFlagProperty<String Function(double value)>.has(
+          'semanticFormatterCallback',
+          semanticFormatterCallback,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>('showsThumb', showsThumb, defaultValue: true),
+      )
+      ..add(
+        DiagnosticsProperty<GlassSliderMetrics>(
+          'metrics',
+          metrics,
+          defaultValue: GlassSliderMetrics.ios,
+        ),
+      );
+  }
 }
 
 class _RawGlassSliderState()

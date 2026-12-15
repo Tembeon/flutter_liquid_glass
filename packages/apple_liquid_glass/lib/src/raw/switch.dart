@@ -148,6 +148,45 @@ class const RawGlassSwitch({
 
   @override
   State<RawGlassSwitch> createState() => _RawGlassSwitchState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        FlagProperty(
+          'value',
+          value: value,
+          ifTrue: 'on',
+          ifFalse: 'off',
+          showName: true,
+        ),
+      )
+      ..add(ObjectFlagProperty<ValueChanged<bool>>.has('onChanged', onChanged))
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<GlassSwitchMetrics>(
+          'metrics',
+          metrics,
+          defaultValue: GlassSwitchMetrics.ios,
+        ),
+      );
+  }
 }
 
 class _RawGlassSwitchState()

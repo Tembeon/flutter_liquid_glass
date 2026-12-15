@@ -368,6 +368,80 @@ class RawGlassStepper extends StatefulWidget {
 
   @override
   State<RawGlassStepper> createState() => _RawGlassStepperState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(ObjectFlagProperty<VoidCallback>.has('onIncrement', onIncrement))
+      ..add(ObjectFlagProperty<VoidCallback>.has('onDecrement', onDecrement))
+      ..add(DoubleProperty('value', value))
+      ..add(
+        ObjectFlagProperty<ValueChanged<double>>.has('onChanged', onChanged),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<double>>.has(
+          'onChangeStart',
+          onChangeStart,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<double>>.has(
+          'onChangeEnd',
+          onChangeEnd,
+        ),
+      )
+      ..add(DoubleProperty('min', min, defaultValue: 0))
+      ..add(DoubleProperty('max', max, defaultValue: 100))
+      ..add(DoubleProperty('step', step, defaultValue: 1))
+      ..add(FlagProperty('wraps', value: wraps, ifTrue: 'wraps'))
+      ..add(
+        DiagnosticsProperty<bool>('autorepeat', autorepeat, defaultValue: true),
+      )
+      ..add(
+        StringProperty(
+          'decrementSemanticLabel',
+          decrementSemanticLabel,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        StringProperty(
+          'incrementSemanticLabel',
+          incrementSemanticLabel,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<String Function(double value)>.has(
+          'semanticFormatterCallback',
+          semanticFormatterCallback,
+        ),
+      )
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
+      ..add(
+        DiagnosticsProperty<GlassStepperMetrics>(
+          'metrics',
+          metrics,
+          defaultValue: GlassStepperMetrics.ios,
+        ),
+      );
+  }
 }
 
 class _RawGlassStepperState()

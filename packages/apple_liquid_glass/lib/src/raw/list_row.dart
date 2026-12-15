@@ -154,6 +154,48 @@ class const RawGlassListRow({
 
   @override
   State<RawGlassListRow> createState() => _RawGlassListRowState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(ObjectFlagProperty<VoidCallback>.has('onPressed', onPressed))
+      ..add(ObjectFlagProperty<VoidCallback>.has('onLongPress', onLongPress))
+      ..add(DiagnosticsProperty<bool>('enabled', enabled, defaultValue: true))
+      ..add(FlagProperty('selected', value: selected, ifTrue: 'selected'))
+      ..add(
+        FlagProperty('highlighted', value: highlighted, ifTrue: 'highlighted'),
+      )
+      ..add(
+        ObjectFlagProperty<GlassListRowBuilder>.has('infoBuilder', infoBuilder),
+      )
+      ..add(
+        ObjectFlagProperty<VoidCallback>.has('onInfoPressed', onInfoPressed),
+      )
+      ..add(DoubleProperty('infoCenterInset', infoCenterInset, defaultValue: 0))
+      ..add(
+        StringProperty(
+          'infoSemanticLabel',
+          infoSemanticLabel,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'));
+  }
 }
 
 /// Package-internal members of [RawGlassListRow].

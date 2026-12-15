@@ -196,6 +196,54 @@ class const RawGlassSelector({
 
   @override
   State<RawGlassSelector> createState() => _RawGlassSelectorState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IntProperty('itemCount', itemCount))
+      ..add(IntProperty('selectedIndex', selectedIndex, defaultValue: null))
+      ..add(ObjectFlagProperty<ValueChanged<int>>.has('onChanged', onChanged))
+      ..add(DiagnosticsProperty<SelectorLayout>('layout', layout))
+      ..add(
+        ObjectFlagProperty<ValueChanged<int>>.has('onReselected', onReselected),
+      )
+      ..add(IterableProperty<int>('disabledItems', disabledItems))
+      ..add(IterableProperty<Object>('itemKeys', itemKeys, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(
+        IterableProperty<String?>('itemLabels', itemLabels, defaultValue: null),
+      )
+      ..add(
+        DiagnosticsProperty<GlassSelectorCollapse>(
+          'collapse',
+          collapse,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'selectionFollowsFocus',
+          selectionFollowsFocus,
+          defaultValue: true,
+        ),
+      );
+  }
 }
 
 class _RawGlassSelectorState()

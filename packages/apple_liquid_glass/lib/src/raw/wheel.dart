@@ -184,6 +184,71 @@ class const RawGlassWheel({
 
   @override
   State<RawGlassWheel> createState() => _RawGlassWheelState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IntProperty('count', count))
+      ..add(IntProperty('value', value))
+      ..add(DiagnosticsProperty<GlassPickerCylinder>('cylinder', cylinder))
+      ..add(ObjectFlagProperty<ValueChanged<int>>.has('onChanged', onChanged))
+      ..add(DiagnosticsProperty<bool>('looping', looping, defaultValue: true))
+      ..add(
+        ObjectFlagProperty<void Function(int row, int laps)>.has(
+          'onRowChanged',
+          onRowChanged,
+        ),
+      )
+      ..add(DoubleProperty('magnification', magnification, defaultValue: 1))
+      ..add(
+        DoubleProperty(
+          'overAndUnderCenterOpacity',
+          overAndUnderCenterOpacity,
+          defaultValue: 1,
+        ),
+      )
+      ..add(DiagnosticsProperty<Object>('rowsKey', rowsKey, defaultValue: null))
+      ..add(
+        FlagProperty(
+          'animatesValue',
+          value: animatesValue,
+          ifTrue: 'animatesValue',
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<GlassWheelSelectionBuilder>.has(
+          'selectionBuilder',
+          selectionBuilder,
+        ),
+      )
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
+      ..add(
+        ObjectFlagProperty<String Function(int row)>.has('rowLabel', rowLabel),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
+      ..add(
+        DiagnosticsProperty<FixedExtentScrollController>(
+          'scrollController',
+          scrollController,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 class _RawGlassWheelState()

@@ -338,6 +338,44 @@ class const RawGlassSwipeActions({
 
   @override
   State<RawGlassSwipeActions> createState() => _RawGlassSwipeActionsState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<GlassSwipeAction>('trailing', trailing))
+      ..add(IterableProperty<GlassSwipeAction>('leading', leading))
+      ..add(
+        DiagnosticsProperty<bool>(
+          'trailingFullSwipe',
+          trailingFullSwipe,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'leadingFullSwipe',
+          leadingFullSwipe,
+          defaultValue: true,
+        ),
+      )
+      ..add(ColorProperty('swipedColor', swipedColor, defaultValue: null))
+      ..add(ColorProperty('revealColor', revealColor, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<GlassSwipeActionsController>(
+          'controller',
+          controller,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 /// The swiped rows of one list section, of which one is open at a time: a

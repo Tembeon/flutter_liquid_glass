@@ -9387,7 +9387,7 @@ class RawGlassButton extends StatefulWidget
   final String? semanticLabel
   final LiquidShape shape
   final WidgetStatesController? statesController
-  overrides: createState
+  overrides: createState, debugFillProperties
 class RawGlassDatePicker extends StatefulWidget
   const RawGlassDatePicker({
     required DateTime value,
@@ -9428,7 +9428,7 @@ class RawGlassDatePicker extends StatefulWidget
   final DateTime? today
   final DateTime value
   final Widget Function(BuildContext, GlassDatePickerWeekdayDetails) weekdayBuilder
-  overrides: createState
+  overrides: createState, debugFillProperties
 class RawGlassList extends StatefulWidget
   const RawGlassList({
     required List<Object> ids,
@@ -9446,7 +9446,7 @@ class RawGlassList extends StatefulWidget
   final LayoutPlanner planner
   static int? positionOf(BuildContext context)
   static bool reordersOf(BuildContext context)
-  overrides: createState
+  overrides: createState, debugFillProperties
 class RawGlassListRow extends StatefulWidget
   const RawGlassListRow({
     required Widget Function(BuildContext, GlassListRowDetails) builder,
@@ -9477,7 +9477,7 @@ class RawGlassListRow extends StatefulWidget
   final void Function()? onPressed
   final bool selected
   final WidgetStatesController? statesController
-  overrides: createState
+  overrides: createState, debugFillProperties
 class RawGlassPageControl extends StatefulWidget
   const RawGlassPageControl({
     required int count,
@@ -9511,7 +9511,7 @@ class RawGlassPageControl extends StatefulWidget
   final String? semanticLabel
   final WidgetStatesController? statesController
   final GlassPageControlTimer? timer
-  overrides: createState
+  overrides: createState, debugFillProperties
 class RawGlassPopover extends StatefulWidget
   const RawGlassPopover({
     required GlassAnchor anchor,
@@ -9534,7 +9534,7 @@ class RawGlassPopover extends StatefulWidget
   final double? maxWidth
   final PopoverMotion motion
   final Set<PopoverArrowDirection> permittedArrowDirections
-  overrides: createState
+  overrides: createState, debugFillProperties
 class RawGlassReorderHandle extends StatefulWidget
   const RawGlassReorderHandle({
     required Widget child,
@@ -9545,7 +9545,7 @@ class RawGlassReorderHandle extends StatefulWidget
   final Widget child
   final bool enabled
   final String? semanticLabel
-  overrides: createState
+  overrides: createState, debugFillProperties
 class RawGlassSearchField extends StatefulWidget
   const RawGlassSearchField({
     required Widget Function(BuildContext, GlassSearchFieldDetails) builder,
@@ -9613,7 +9613,7 @@ class RawGlassSearchField extends StatefulWidget
   final TextCapitalization textCapitalization
   final TextInputAction textInputAction
   final UndoHistoryController? undoController
-  overrides: createState
+  overrides: createState, debugFillProperties
 class RawGlassSectionIndex extends StatefulWidget
   const RawGlassSectionIndex({
     required List<String> titles,
@@ -9640,7 +9640,7 @@ class RawGlassSectionIndex extends StatefulWidget
   final WidgetStatesController? statesController
   final Widget Function(BuildContext, GlassSectionIndexTitleDetails)? titleBuilder
   final List<String> titles
-  overrides: createState
+  overrides: createState, debugFillProperties
 class RawGlassSelector extends StatefulWidget
   const RawGlassSelector({
     required int itemCount,
@@ -9677,7 +9677,7 @@ class RawGlassSelector extends StatefulWidget
   final bool selectionFollowsFocus
   final String? semanticLabel
   final WidgetStatesController? statesController
-  overrides: createState
+  overrides: createState, debugFillProperties
 class RawGlassSheet extends StatelessWidget
   const RawGlassSheet({
     required SheetMotion motion,
@@ -9728,7 +9728,7 @@ class RawGlassSheet extends StatelessWidget
   final Widget? sourceLook
   final GlassSheetStackHost? stackHost
   final GlassStackHost? stackedOn
-  overrides: build
+  overrides: build, debugFillProperties
 typedef RawGlassSheetBackgroundBuilder = Widget Function(BuildContext, RawGlassSheetBackgroundDetails)
 base class RawGlassSheetBackgroundDetails
   const RawGlassSheetBackgroundDetails({
@@ -9795,7 +9795,7 @@ class RawGlassSlider extends StatefulWidget
   final WidgetStatesController? statesController
   final int ticks
   final double value
-  overrides: createState
+  overrides: createState, debugFillProperties
 class RawGlassSliverRefreshControl extends StatefulWidget
   const RawGlassSliverRefreshControl({
     required Widget Function(BuildContext, GlassRefreshDetails) builder,
@@ -9865,7 +9865,7 @@ class RawGlassStepper extends StatefulWidget
   final double step
   final double value
   final bool wraps
-  overrides: createState
+  overrides: createState, debugFillProperties
 class RawGlassSwipeActions extends StatefulWidget
   const RawGlassSwipeActions({
     required List<GlassSwipeAction> trailing,
@@ -9890,7 +9890,7 @@ class RawGlassSwipeActions extends StatefulWidget
   final Color? swipedColor
   final List<GlassSwipeAction> trailing
   final bool trailingFullSwipe
-  overrides: createState
+  overrides: createState, debugFillProperties
 class RawGlassSwitch extends StatefulWidget
   const RawGlassSwitch({
     required bool value,
@@ -9911,7 +9911,7 @@ class RawGlassSwitch extends StatefulWidget
   final String? semanticLabel
   final WidgetStatesController? statesController
   final bool value
-  overrides: createState
+  overrides: createState, debugFillProperties
 class RawGlassTextField extends StatefulWidget
   const RawGlassTextField({
     required Widget Function(BuildContext, GlassTextFieldDetails) builder,
@@ -9998,7 +9998,7 @@ class RawGlassTextField extends StatefulWidget
   final TextCapitalization textCapitalization
   final TextInputAction? textInputAction
   final UndoHistoryController? undoController
-  overrides: createState
+  overrides: createState, debugFillProperties
 class RawGlassWheel extends StatefulWidget
   const RawGlassWheel({
     required int count,
@@ -10039,7 +10039,7 @@ class RawGlassWheel extends StatefulWidget
   final String? semanticLabel
   final WidgetStatesController? statesController
   final int value
-  overrides: createState
+  overrides: createState, debugFillProperties
 mixin RawTooltipClaim<T extends StatefulWidget> on State<T>
   String? get tooltip
   overrides: didChangeDependencies, dispose

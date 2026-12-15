@@ -178,6 +178,44 @@ class const RawGlassButton({
 
   @override
   State<RawGlassButton> createState() => _RawGlassButtonState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(ObjectFlagProperty<VoidCallback>.has('onPressed', onPressed))
+      ..add(FlagProperty('autorepeat', value: autorepeat, ifTrue: 'autorepeat'))
+      ..add(
+        DiagnosticsProperty<LiquidShape>(
+          'shape',
+          shape,
+          defaultValue: LiquidRoundedSuperellipse.capsule,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        EnumProperty<GlassButtonRole>(
+          'role',
+          role,
+          defaultValue: GlassButtonRole.normal,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(FlagProperty('autofocus', value: autofocus, ifTrue: 'autofocus'))
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null));
+  }
 }
 
 class _RawGlassButtonState()

@@ -202,6 +202,55 @@ class const RawGlassSectionIndex({
 
   @override
   State<RawGlassSectionIndex> createState() => _RawGlassSectionIndexState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(IterableProperty<String>('titles', titles))
+      ..add(ObjectFlagProperty<ValueChanged<int>>.has('onSelected', onSelected))
+      ..add(
+        ObjectFlagProperty<int Function(int index)>.has(
+          'sectionForTitle',
+          sectionForTitle,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<GlassSectionIndexTitleBuilder>.has(
+          'titleBuilder',
+          titleBuilder,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<GlassSectionIndexBuilder>.has(
+          'backgroundBuilder',
+          backgroundBuilder,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassSectionIndexMetrics>(
+          'metrics',
+          metrics,
+          defaultValue: GlassSectionIndexMetrics.plain,
+        ),
+      )
+      ..add(DoubleProperty('inset', inset, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'statesController',
+          statesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'focusNode',
+          focusNode,
+          defaultValue: null,
+        ),
+      )
+      ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null));
+  }
 }
 
 class _RawGlassSectionIndexState()

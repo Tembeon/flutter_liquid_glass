@@ -228,6 +228,103 @@ class const RawGlassSheet({
   @override
   Widget build(BuildContext context) =>
       GlassSheetBand(child: _SheetView(sheet: this));
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<SheetMotion>('motion', motion))
+      ..add(ObjectFlagProperty<bool Function()>.has('canDismiss', canDismiss))
+      ..add(ObjectFlagProperty<VoidCallback>.has('onDismiss', onDismiss))
+      ..add(
+        DiagnosticsProperty<ValueListenable<bool>>('dismissing', dismissing),
+      )
+      ..add(IterableProperty<GlassSheetDetent>('detents', detents))
+      ..add(
+        DiagnosticsProperty<GlassSheetDetent>(
+          'initialDetent',
+          initialDetent,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassSheetDetent>(
+          'largestUndimmedDetent',
+          largestUndimmedDetent,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        FlagProperty(
+          'showDragHandle',
+          value: showDragHandle,
+          ifTrue: 'showDragHandle',
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<bool>(
+          'scrollingExpandsSheet',
+          scrollingExpandsSheet,
+          defaultValue: true,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<ValueChanged<GlassSheetDetent>>.has(
+          'onDetentChanged',
+          onDetentChanged,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassSheetController>(
+          'controller',
+          controller,
+          defaultValue: null,
+        ),
+      )
+      ..add(StringProperty('restorationId', restorationId, defaultValue: null))
+      ..add(
+        EnumProperty<GlassSheetSizing>(
+          'sizing',
+          sizing,
+          defaultValue: GlassSheetSizing.page,
+        ),
+      )
+      ..add(
+        EnumProperty<GlassSheetPlacement>(
+          'placement',
+          placement,
+          defaultValue: GlassSheetPlacement.automatic,
+        ),
+      )
+      ..add(DoubleProperty('cornerRadius', cornerRadius, defaultValue: null))
+      ..add(DiagnosticsProperty<Size>('formSize', formSize, defaultValue: null))
+      ..add(
+        ObjectFlagProperty<RawGlassSheetBackgroundBuilder>.has(
+          'backgroundBuilder',
+          backgroundBuilder,
+        ),
+      )
+      ..add(
+        ObjectFlagProperty<RawGlassSheetDragHandleBuilder>.has(
+          'dragHandleBuilder',
+          dragHandleBuilder,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassStackHost>(
+          'stackedOn',
+          stackedOn,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<GlassSheetStackHost>(
+          'stackHost',
+          stackHost,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 /// The stack a [RawGlassSheet] holds for what is shown from inside it.

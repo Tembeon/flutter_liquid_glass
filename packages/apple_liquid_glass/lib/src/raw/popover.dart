@@ -111,6 +111,42 @@ class const RawGlassPopover({
 
   @override
   State<RawGlassPopover> createState() => _RawGlassPopoverState();
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<GlassAnchor>('anchor', anchor))
+      ..add(DiagnosticsProperty<PopoverMotion>('motion', motion))
+      ..add(
+        IterableProperty<PopoverArrowDirection>(
+          'permittedArrowDirections',
+          permittedArrowDirections,
+        ),
+      )
+      ..add(
+        FlagProperty(
+          'canOverlapAnchor',
+          value: canOverlapAnchor,
+          ifTrue: 'canOverlapAnchor',
+        ),
+      )
+      ..add(DoubleProperty('maxWidth', maxWidth, defaultValue: null))
+      ..add(
+        DiagnosticsProperty<Size>(
+          'defaultContentSize',
+          defaultContentSize,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<EdgeInsets>(
+          'margin',
+          margin,
+          defaultValue: EdgeInsets.zero,
+        ),
+      );
+  }
 }
 
 class _RawGlassPopoverState() extends State<RawGlassPopover> {
