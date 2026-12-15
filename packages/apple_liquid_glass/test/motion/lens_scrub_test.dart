@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/src/motions/lens_motion.dart';
 import 'package:apple_liquid_glass/src/motions/lens_tuning.dart';
+import 'package:apple_liquid_glass/src/motions/lens_values.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/onset.dart';
@@ -54,7 +55,7 @@ _Errors _replay(
   final up = trace.touches.lastWhere((t) => t.phase == TraceTouch.ended);
   final motion = LensMotionInternal.create(
     tuning: tuning,
-    slots: [for (final c in centers) (center: c, width: width)],
+    slots: [for (final c in centers) LensSlot(center: c, width: width)],
     selected: 0,
     height: height,
     clock: ManualMotionClock(frameRate: 120),

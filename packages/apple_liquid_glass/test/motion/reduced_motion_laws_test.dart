@@ -17,10 +17,10 @@ final _update = Platform.environment['UPDATE_REDUCED_LAWS'] == '1';
 const _path = 'test/fixtures/reduced_motion_laws.json';
 
 const List<LensSlot> _slots = [
-  (center: 50, width: 90),
-  (center: 140, width: 90),
-  (center: 230, width: 90),
-  (center: 320, width: 90),
+  LensSlot(center: 50, width: 90),
+  LensSlot(center: 140, width: 90),
+  LensSlot(center: 230, width: 90),
+  LensSlot(center: 320, width: 90),
 ];
 
 List<double> _lens(LensMotion m) => [

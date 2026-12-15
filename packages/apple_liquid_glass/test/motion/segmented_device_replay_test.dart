@@ -15,18 +15,18 @@ const _sim = 'test/fixtures/ios27/lens';
 /// The resting lens of each segment of the recorded five-segment control
 /// (`seg5`), read from the rest rows of the recordings.
 const List<LensSlot> _seg5 = [
-  (center: 56, width: 68),
-  (center: 128, width: 68),
-  (center: 200, width: 68),
-  (center: 272, width: 68),
-  (center: 344.5, width: 69),
+  LensSlot(center: 56, width: 68),
+  LensSlot(center: 128, width: 68),
+  LensSlot(center: 200, width: 68),
+  LensSlot(center: 272, width: 68),
+  LensSlot(center: 344.5, width: 69),
 ];
 
 /// The resting lens of each segment of the recorded two-segment control
 /// (`seg2`).
 const List<LensSlot> _seg2 = [
-  (center: 110.5, width: 177),
-  (center: 291.5, width: 177),
+  LensSlot(center: 110.5, width: 177),
+  LensSlot(center: 291.5, width: 177),
 ];
 
 const _drags = [

@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/src/motions/flex_spec.dart';
 import 'package:apple_liquid_glass/src/motions/lens_motion.dart';
 import 'package:apple_liquid_glass/src/motions/lens_tuning.dart';
+import 'package:apple_liquid_glass/src/motions/lens_values.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/onset.dart';
@@ -72,8 +73,8 @@ List<_Tap> _taps(Trace trace, String control) {
     clock: ManualMotionClock(frameRate: frameRate),
     startDelay: delay,
     slots: [
-      (center: rest.x, width: rest.bw),
-      (center: settled.x, width: settled.bw),
+      LensSlot(center: rest.x, width: rest.bw),
+      LensSlot(center: settled.x, width: settled.bw),
     ],
     selected: 0,
     height: rest.bh,
@@ -133,8 +134,8 @@ List<_Tap> _taps(Trace trace, String control) {
     tuning: tuning,
     clock: ManualMotionClock(frameRate: 60),
     slots: [
-      (center: base(rest), width: rest.bw),
-      (center: base(settled), width: settled.bw),
+      LensSlot(center: base(rest), width: rest.bw),
+      LensSlot(center: base(settled), width: settled.bw),
     ],
     selected: 0,
     height: rest.bh,
@@ -188,7 +189,10 @@ List<TraceFrame> _deglitch(List<TraceFrame> frames) {
 /// A segmented control's lens over two slots [distance] apart.
 LensMotion _segmentedLens({double distance = 120}) => LensMotionInternal.create(
   tuning: LensTuning.segmented,
-  slots: [(center: 60, width: 116), (center: 60 + distance, width: 116)],
+  slots: [
+    const LensSlot(center: 60, width: 116),
+    LensSlot(center: 60 + distance, width: 116),
+  ],
   selected: 0,
   height: 28,
   clock: ManualMotionClock(frameRate: 120),
@@ -310,7 +314,10 @@ void main() {
     final motion = _segmentedLens();
     motion.pointerDown(0, 60);
     motion.advance(0.4);
-    motion.slots = const [(center: 260, width: 116), (center: 380, width: 116)];
+    motion.slots = const [
+      LensSlot(center: 260, width: 116),
+      LensSlot(center: 380, width: 116),
+    ];
     for (var i = 1; i <= 60; i++) {
       motion.advance(0.4 + i / 120);
       expect(motion.center, closeTo(260, 1e-10));
@@ -323,7 +330,10 @@ void main() {
     final motion = _segmentedLens();
     motion.pointerDown(0, 180);
     motion.pointerUp(0.01, 180);
-    motion.slots = const [(center: 260, width: 116), (center: 380, width: 116)];
+    motion.slots = const [
+      LensSlot(center: 260, width: 116),
+      LensSlot(center: 380, width: 116),
+    ];
     motion.advance(2);
     expect(motion.center, closeTo(380, 0.01));
     expect(motion.isSettled, isTrue);
@@ -369,7 +379,7 @@ void main() {
     motion.advance(1);
     expect(motion.selected, -1);
     expect(motion.slotAt(0), -1);
-    motion.slots = const [(center: 60, width: 116)];
+    motion.slots = const [LensSlot(center: 60, width: 116)];
     motion.select(1, 30);
     expect(motion.selected, 0);
     motion.slots = const [];

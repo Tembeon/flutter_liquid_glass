@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:apple_liquid_glass/src/motions/flex_interaction.dart';
 import 'package:apple_liquid_glass/src/motions/flex_spec.dart';
 import 'package:apple_liquid_glass/src/motions/menu_metrics.dart';
 import 'package:apple_liquid_glass/src/motions/menu_motion.dart';
@@ -85,13 +86,11 @@ void _drag(MenuMotion motion, Offset start, List<(double, double)> moves) {
   }
 }
 
-({double scaleX, double scaleY, double driftX, double driftY}) _shown(
-  MenuMotion motion,
-) {
+FlexValues _shown(MenuMotion motion) {
   final rest = motion.menuRect;
   final shown = motion.flexedMenuRect;
   final down = motion.opensDown;
-  return (
+  return FlexValues(
     scaleX: shown.width / rest.width,
     scaleY: shown.height / rest.height,
     driftX: shown.center.dx - rest.center.dx,
@@ -103,7 +102,7 @@ void main() {
   group('flex targets match the equations', () {
     const size = Size(250, 250);
     void expectTargets(
-      ({double scaleX, double scaleY, double driftX, double driftY}) actual,
+      FlexValues actual,
       List<double> expected,
     ) {
       expect(actual.scaleX, moreOrLessEquals(expected[0], epsilon: 1e-9));
@@ -112,7 +111,7 @@ void main() {
       expect(actual.driftY, moreOrLessEquals(expected[3], epsilon: 1e-9));
     }
 
-    ({double scaleX, double scaleY, double driftX, double driftY}) targets(
+    FlexValues targets(
       Offset t,
       Offset it, {
       double velocity = 0,

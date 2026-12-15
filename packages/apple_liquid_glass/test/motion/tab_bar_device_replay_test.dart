@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/src/motions/flex_spec.dart';
 import 'package:apple_liquid_glass/src/motions/lens_motion.dart';
 import 'package:apple_liquid_glass/src/motions/lens_tuning.dart';
+import 'package:apple_liquid_glass/src/motions/lens_values.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/onset.dart';
@@ -123,7 +124,7 @@ List<_Tap> _replay(String file, {required bool alignToLift}) {
   const tuning = LensTuning.tabBar;
   final motion = LensMotionInternal.create(
     tuning: tuning,
-    slots: [for (final c in bar.centers) (center: c, width: bar.width)],
+    slots: [for (final c in bar.centers) LensSlot(center: c, width: bar.width)],
     selected: 0,
     height: rows.first.bh,
     clock: ManualMotionClock(frameRate: 120),
@@ -295,7 +296,8 @@ LensMotion _barMotion(int count) {
   return LensMotionInternal.create(
     tuning: LensTuning.tabBar,
     slots: [
-      for (final c in lens.centers) (center: c - bar.left, width: lens.width),
+      for (final c in lens.centers)
+        LensSlot(center: c - bar.left, width: lens.width),
     ],
     selected: 0,
     height: _lensHeight,

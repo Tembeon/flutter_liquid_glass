@@ -201,7 +201,12 @@ void main() {
 
     test('no movement or a NaN leaves the base alone', () {
       final spec = FlexSpec.loupeForSize(const Size(40, 40));
-      const base = (scaleX: 1.1, scaleY: 0.9, driftX: 2.0, driftY: -1.0);
+      const base = FlexValues(
+        scaleX: 1.1,
+        scaleY: 0.9,
+        driftX: 2,
+        driftY: -1,
+      );
       for (final a in [Offset.zero, const Offset(double.nan, double.nan)]) {
         expect(
           FlexInteraction.withMovement(
@@ -239,7 +244,12 @@ void main() {
   });
 
   test('a surface shows its drift times its scale', () {
-    const values = (scaleX: 1.1, scaleY: 0.9, driftX: 4.0, driftY: -2.0);
+    const values = FlexValues(
+      scaleX: 1.1,
+      scaleY: 0.9,
+      driftX: 4,
+      driftY: -2,
+    );
     expect(values.lean.dx, moreOrLessEquals(4.4, epsilon: 1e-12));
     expect(values.lean.dy, moreOrLessEquals(-1.8, epsilon: 1e-12));
     expect(FlexInteraction.rest.lean, Offset.zero);

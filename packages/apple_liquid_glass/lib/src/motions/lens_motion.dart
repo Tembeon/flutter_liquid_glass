@@ -275,7 +275,7 @@ final class LensMotion._({
       count == 0 ? -1 : index.clamp(0, count - 1);
 
   LensSlot _slotFor(int index) => _slots.isEmpty
-      ? (center: 0, width: 0)
+      ? const LensSlot(center: 0, width: 0)
       : _slots[_index(index, _slots.length)];
 
   LensSlot get _slot => _slotFor(_selected);
@@ -384,7 +384,7 @@ final class LensMotion._({
   /// The flex of the whole control now: its scales about its center and its
   /// drift along and across the track, [chromeAtRest] exactly while it rests.
   ///
-  /// The control shows the drift times the scale ([FlexLean.lean]).
+  /// The control shows the drift times the scale ([FlexValues.lean]).
   FlexValues get chrome => _chrome.values;
 
   /// Whether the finger currently drags the lens.

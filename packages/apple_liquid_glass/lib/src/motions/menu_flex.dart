@@ -27,7 +27,7 @@ const MenuFlexShape noMenuFlex = MenuFlexShape(
 /// drift moves; [noMenuFlex] at rest.
 @internal
 MenuFlexShape menuFlexOf(FlexValues values, Rect frame, double side) {
-  final (:scaleX, :scaleY, :driftX, :driftY) = values;
+  final FlexValues(:scaleX, :scaleY, :driftX, :driftY) = values;
   if (scaleX == 1 && scaleY == 1 && driftX == 0 && driftY == 0) {
     return noMenuFlex;
   }

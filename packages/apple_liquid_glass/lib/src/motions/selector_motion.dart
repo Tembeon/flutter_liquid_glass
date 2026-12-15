@@ -239,10 +239,9 @@ final class const SegmentedSelectorLayout({
     var left = 0.0;
     for (final w in widths) {
       slots.add(Rect.fromLTWH(left, 0, w, size.height));
-      lenses.add((
-        center: left + w / 2,
-        width: w - 2 * metrics.inset,
-      ));
+      lenses.add(
+        LensSlot(center: left + w / 2, width: w - 2 * metrics.inset),
+      );
       left += w;
     }
     return SelectorGeometry._(
@@ -326,7 +325,7 @@ final class const TabBarSelectorLayout({
       ],
       lenses: [
         for (final button in bar.buttons)
-          (center: left + button.center, width: button.width),
+          LensSlot(center: left + button.center, width: button.width),
       ],
     );
   }

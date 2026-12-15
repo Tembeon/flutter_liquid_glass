@@ -34,7 +34,7 @@ final class LoupeDeformation({
 
   /// How far the loupe shows shifted along the track at time [t]: the
   /// drift times the scale, as UIKit scales the drifted surface
-  /// ([FlexLean]).
+  /// ([FlexValues.lean]).
   double shiftAt(double t) => drift.valueAt(t) * scaleX.valueAt(t);
 
   /// Whether the filter has a position: once primed by [reset] or stepped.

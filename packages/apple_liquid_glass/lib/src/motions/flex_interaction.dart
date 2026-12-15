@@ -7,12 +7,41 @@ import 'package:meta/meta.dart';
 
 /// The four channels a flex deforms a surface by: the scale of its width
 /// and height and the drift of its center.
-typedef FlexValues = ({
-  double scaleX,
-  double scaleY,
-  double driftX,
-  double driftY,
-});
+@immutable
+final class const FlexValues({
+  /// The scale of the surface's width.
+  required final double scaleX,
+
+  /// The scale of the surface's height.
+  required final double scaleY,
+
+  /// The drift of the surface's center along x.
+  required final double driftX,
+
+  /// The drift of the surface's center along y.
+  required final double driftY,
+}) {
+  /// Creates the channels' values.
+  this;
+
+  /// How far the surface's center shows shifted: the drift times the
+  /// scale, as UIKit scales the drifted surface.
+  Offset get lean => Offset(driftX * scaleX, driftY * scaleY);
+
+  @override
+  bool operator ==(Object other) =>
+      other is FlexValues &&
+      other.scaleX == scaleX &&
+      other.scaleY == scaleY &&
+      other.driftX == driftX &&
+      other.driftY == driftY;
+
+  @override
+  int get hashCode => Object.hash(scaleX, scaleY, driftX, driftY);
+
+  @override
+  String toString() => 'FlexValues($scaleX, $scaleY, $driftX, $driftY)';
+}
 
 /// The targets of the glass press iOS gives, the one machine that lifts,
 /// stretches and shifts every flexible glass surface under a finger
@@ -36,7 +65,7 @@ abstract final class FlexInteraction() {
   static const double softness = RubberBand.defaultCoefficient;
 
   /// A flex at rest.
-  static const FlexValues rest = (
+  static const FlexValues rest = FlexValues(
     scaleX: 1,
     scaleY: 1,
     driftX: 0,
@@ -81,7 +110,7 @@ abstract final class FlexInteraction() {
       dx = _sign(translation.dx) * kx * size.width;
       dy = _sign(translation.dy) * ky * size.height;
     }
-    return (scaleX: sx, scaleY: sy, driftX: dx, driftY: dy);
+    return FlexValues(scaleX: sx, scaleY: sy, driftX: dx, driftY: dy);
   }
 
   /// The stretch along one axis of a finger that travelled [travel] since
@@ -155,7 +184,7 @@ abstract final class FlexInteraction() {
     final n = spec.movementNormalizationFactor;
     final x = movementBounds(spec, size.width);
     final y = movementBounds(spec, size.height);
-    var (:scaleX, :scaleY, :driftX, :driftY) = base;
+    var FlexValues(:scaleX, :scaleY, :driftX, :driftY) = base;
     final mx = acceleration.dx / n;
     if (mx != 0 && !mx.isNaN) {
       final along = softClamp(1 + mx * (x.high - 1), x.low, x.high);
@@ -170,7 +199,12 @@ abstract final class FlexInteraction() {
       driftY += (1 - along) * 0.5 * size.height * _sign(velocity.dy);
       scaleX += softClamp(1 + my * (x.low - 1), x.low, x.high) - 1;
     }
-    return (scaleX: scaleX, scaleY: scaleY, driftX: driftX, driftY: driftY);
+    return FlexValues(
+      scaleX: scaleX,
+      scaleY: scaleY,
+      driftX: driftX,
+      driftY: driftY,
+    );
   }
 
   /// The targets of UIKit's menu flex: the stretch an open menu of [size]
@@ -219,7 +253,7 @@ abstract final class FlexInteraction() {
     final p = velocity * side / spec.interactionPulseNormalizationFactor;
     final sx = (1 + kx - ky) * (1 - p * spec.interactionPulseScaleX / w);
     final sy = (1 - kx + ky) * (1 + p * spec.interactionPulseScaleY / h);
-    return (
+    return FlexValues(
       scaleX: sx.clamp(spec.movementMinScale, spec.movementMaxScale),
       scaleY: sy.clamp(spec.movementMinScale, spec.movementMaxScale),
       driftX: _sign(translation.dx) * kx * w,
@@ -272,13 +306,6 @@ void chaseFlexChannel(
   channel.retarget(t, target, spring: spring, tracking: tracking);
 }
 
-/// What a surface shows of its [FlexValues]: the drift times the scale, as
-/// UIKit scales the drifted surface.
-extension FlexLean on FlexValues {
-  /// How far the surface's center shows shifted.
-  Offset get lean => Offset(driftX * scaleX, driftY * scaleY);
-}
-
 /// The four channels of a flex ([FlexValues]) that a motion owns, each
 /// chasing its target ([chaseFlexChannel]).
 ///
@@ -318,7 +345,7 @@ final class FlexChannels(
   double scaleYAt(double t) => _scaleY.valueAt(t);
 
   /// The channels at time [t].
-  FlexValues valuesAt(double t) => (
+  FlexValues valuesAt(double t) => FlexValues(
     scaleX: _scaleX.valueAt(t),
     scaleY: _scaleY.valueAt(t),
     driftX: _driftX.valueAt(t),
