@@ -76,7 +76,13 @@ double _seconds() => _clock.elapsedMicroseconds / 1e6;
 void main() {
   _clock.start();
   WidgetsFlutterBinding.ensureInitialized();
-  unawaited(precacheLiquidGlass());
+  // A capture of a scene proves the glass only beside this line: where full
+  // glass does not load, glass draws fake.
+  unawaited(
+    precacheLiquidGlass().then(
+      (support) => debugPrint('GLASS_BENCH_SUPPORT $support'),
+    ),
+  );
   const fixed = String.fromEnvironment('BENCH_FIXED');
   runApp(
     GlassBenchApp(fixed: fixed.isEmpty ? null : Scene.values.byName(fixed)),
