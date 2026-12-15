@@ -18,7 +18,10 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/backdrop.dart';
+import 'package:apple_liquid_glass_example/bench/stand/bars_page.dart';
+import 'package:apple_liquid_glass_example/bench/stand/sheet_source_page.dart';
 import 'package:apple_liquid_glass_example/bench/stand/stand_home.dart';
+import 'package:apple_liquid_glass_example/bench/stand/toolbar_search_page.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
 import 'package:apple_liquid_glass_example/widgets.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
@@ -355,7 +358,100 @@ final _steps = <_Step>[
       ], open);
     },
   ),
+  _Step(
+    'bar_push_pop',
+    enter: (j) => j.stand(const BarsPage()),
+    act: (j, open) async {
+      while (open()) {
+        await j.tap(j.center(j.findText('Letter')));
+        await j.wait(1400);
+        j.findText('Dear reader,');
+        await j.back();
+        await j.wait(1400);
+        j.findText('Letter');
+      }
+    },
+  ),
+  // The bars hide as the library hides them, under a pushed page that has
+  // none, and show again as it pops.
+  _Step(
+    'bar_hide',
+    enter: (j) => j.stand(const BarsPage()),
+    act: (j, open) async {
+      while (open()) {
+        await j.tap(j.center(j.findText('Photo')));
+        await j.wait(1400);
+        j.find<BarsPhotoPage>();
+        await j.back();
+        await j.wait(1400);
+        j.findText('Photo');
+      }
+    },
+  ),
+  // A tap on the field asks for the platform's keyboard, which on Android
+  // comes unannounced; closing the search lets the field go and the
+  // keyboard down.
+  _Step(
+    'toolbar_search_focus',
+    enter: (j) => j.stand(const ToolbarSearchPage()),
+    act: (j, open) async {
+      while (open()) {
+        final field = j.find<GlassSearchField>();
+        await j.tap(j.center(field));
+        await j.wait(1500);
+        final focused = FocusManager.instance.primaryFocus?.context;
+        if (focused?.findAncestorWidgetOfExactType<GlassSearchField>() ==
+            null) {
+          throw StateError('app bench: the search field took no focus');
+        }
+        if ((field.widget as GlassSearchField).controller
+            case final GlassSearchController search) {
+          search.closeView();
+        } else {
+          throw StateError('app bench: the search field has no search');
+        }
+        await j.wait(1500);
+      }
+    },
+  ),
+  _Step(
+    'bars_scroll_under',
+    enter: (j) => j.stand(const BarsPage()),
+    act: (j, open) => j.scrolling(open),
+  ),
+  _Step(
+    'sheet_liquid_zoom',
+    enter: (j) => j.stand(const SheetSourcePage()),
+    act: (j, open) async {
+      while (open()) {
+        await j.tap(j.center(j.findLabel('Watering')));
+        await j.wait(1500);
+        j.findText('Fern');
+        await j.back();
+        await j.wait(1400);
+        j.findLabel('Watering');
+      }
+    },
+  ),
 ];
+
+/// Runs the step named [name] on the app on screen as the journey runs it,
+/// its act for as long as [open] says, with no window measured.
+@visibleForTesting
+Future<void> debugRunAppBenchStep(
+  String name, {
+  required bool Function() open,
+}) async {
+  _clock.start();
+  final journey = _Journey().._attach();
+  final step = _steps.firstWhere(
+    (step) => step.name == name,
+    orElse: () => throw StateError('app bench: no step $name'),
+  );
+  await step.enter?.call(journey);
+  await journey.wait(_settle.inMilliseconds);
+  await step.act?.call(journey, open);
+}
 
 // How long the island flies into the capsule and out of it: the frames
 // each flight draws on the host, 47 and 60 at 16 ms.
@@ -482,14 +578,7 @@ class _Journey() {
       SchedulerBinding.instance.addPersistentFrameCallback(_frame);
     }
     await wait(4000);
-    final view = WidgetsBinding.instance.platformDispatcher.implicitView!;
-    screen = Offset.zero & (view.physicalSize / view.devicePixelRatio);
-    topInset = view.padding.top / view.devicePixelRatio;
-    _root = _elements()
-        .whereType<StatefulElement>()
-        .map((e) => e.state)
-        .whereType<NavigatorState>()
-        .first;
+    _attach();
     _root.overlay!.insert(OverlayEntry(builder: (_) => const _Crowd()));
     final only = _only.isEmpty ? null : _only.split(',').toSet();
     for (final step in _steps) {
@@ -502,6 +591,17 @@ class _Journey() {
     }
     _report();
     debugPrint('GLASS_BENCH done');
+  }
+
+  void _attach() {
+    final view = WidgetsBinding.instance.platformDispatcher.implicitView!;
+    screen = Offset.zero & (view.physicalSize / view.devicePixelRatio);
+    topInset = view.padding.top / view.devicePixelRatio;
+    _root = _elements()
+        .whereType<StatefulElement>()
+        .map((e) => e.state)
+        .whereType<NavigatorState>()
+        .first;
   }
 
   Future<void> _take(_Step step, Set<String>? only) async {
@@ -879,6 +979,15 @@ class _Journey() {
   Future<void> home() async {
     _root.popUntil((route) => route.isFirst);
     await wait(1200);
+  }
+
+  /// Takes the app back to its tabs, on Present at every commit a pair
+  /// compares, and pushes [page] over them.
+  Future<void> stand(Widget page) async {
+    await home();
+    await tapTab('Present');
+    unawaited(_root.push(GlassPageRoute<void>(builder: (context) => page)));
+    await wait(1500);
   }
 
   /// Where a tap on the island's page sends the island into the capsule or
