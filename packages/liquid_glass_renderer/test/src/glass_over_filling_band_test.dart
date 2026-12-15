@@ -150,6 +150,7 @@ Future<_Drawn> _drawn(
   bool nested = false,
   double dpr = _dpr,
   double shift = 0,
+  Rect? movedTo,
 }) async {
   useView(tester, _view * dpr, pixelRatio: dpr);
   debugLiquidGlassReadsCopies = true;
@@ -165,6 +166,12 @@ Future<_Drawn> _drawn(
   await tester.pumpWidget(_scene(page, button, shift, dpr));
   for (var i = 0; i < 3; i++) {
     await tester.pump(const Duration(milliseconds: 16));
+  }
+  if (movedTo != null) {
+    await tester.pumpWidget(_scene(page, movedTo, shift, dpr));
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
   }
   final image = await boundaryImage(tester, find.byKey(_key), pixelRatio: dpr);
   return (bytes: image.bytes, width: image.width, report: report!);
@@ -258,6 +265,26 @@ void main() {
       );
     }
   }
+
+  testWidgets(
+    'glass moving inside a filling band draws as with every fill cell drawn',
+    (tester) async {
+      final drawsFewer = <String>{};
+      GlassComposer.debugOnPlan = (_, plan) =>
+          drawsFewer.addAll(_fewerFillCells(plan));
+      addTearDown(() => GlassComposer.debugOnPlan = null);
+      final moved = _button.translate(-100, 0);
+      final drawn = await _drawn(tester, _Page.text, movedTo: moved);
+      expect(drawsFewer, hasLength(greaterThan(1)), reason: '$drawsFewer');
+      CopyLevelPasses.debugDrawsAllFillCells = true;
+      addTearDown(() => CopyLevelPasses.debugDrawsAllFillCells = false);
+      final all = await _drawn(tester, _Page.text, movedTo: moved);
+      final apart = _apart(drawn.bytes, all.bytes, drawn.width);
+      expect(apart.most, 0, reason: '$apart, $drawsFewer');
+    },
+    skip: !ui.ImageFilter.isShaderFilterSupported,
+    tags: 'composer',
+  );
 
   testWidgets(
     'glass that fills of its own inside a filling band shares its read',
