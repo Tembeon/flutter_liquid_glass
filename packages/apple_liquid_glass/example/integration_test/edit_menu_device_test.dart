@@ -3,13 +3,14 @@
 // jni, and none where the package shows no menu.
 //
 // flutter test integration_test/edit_menu_device_test.dart -d <device>
-//   --enable-impeller --enable-flutter-gpu --dart-define=GLASS_MENU_TAP=true
+//   --enable-impeller --enable-flutter-gpu --dart-define=GLASS_MENU=tap
 //
-// With GLASS_MENU_TAP the test prints GLASS_MENU_UP once the menu is up and
-// waits for the run's script, which reads the menu's items off a screenshot
-// of the device (Android's floating toolbar is a popup window uiautomator does
-// not see), to tap its Copy: the copied word then proves the platform's item
-// ran the field's action. The word is selected as
+// With GLASS_MENU the test prints GLASS_MENU_UP once the menu is up, for the
+// run's script to read the menu's items off a screenshot of the device
+// (Android's floating toolbar is a popup window uiautomator does not see).
+// GLASS_MENU=look holds the menu up five seconds for it; GLASS_MENU=tap waits
+// for the script to tap the menu's Copy, and the copied word then proves the
+// platform's item ran the field's action. The word is selected as
 // a person selects it, by a double tap, which shows the toolbar.
 import 'dart:io' show Platform;
 
@@ -19,7 +20,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
-const _tap = bool.fromEnvironment('GLASS_MENU_TAP');
+const _script = String.fromEnvironment('GLASS_MENU');
 
 const _text = 'Liquid glass';
 
@@ -90,7 +91,12 @@ void main() {
         Platform.isIOS ? findsOneWidget : findsNothing,
       );
 
-      if (_tap) {
+      if (_script == 'look') {
+        debugPrint('GLASS_MENU_UP');
+        await tester.pump(const Duration(seconds: 5));
+        expect(find.byType(GlassEditMenu), findsOneWidget);
+      }
+      if (_script == 'tap') {
         await Clipboard.setData(const ClipboardData(text: '-'));
         debugPrint('GLASS_MENU_UP');
         await _pumpUntil(

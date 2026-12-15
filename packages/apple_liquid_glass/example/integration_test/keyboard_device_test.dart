@@ -93,22 +93,31 @@ void main() {
     'focusing a field raises the keyboard, which rests where the insets stand',
     (tester) async {
       final field = await _pumpField(tester);
+      final phases = <GlassKeyboardPhase>{};
+      var settled = 0;
+      var last = -1.0;
       await tester.tap(find.byType(EditableText));
       debugPrint('GLASS_KEYBOARD_WAIT');
       await _pumpUntil(
         tester,
-        () => field.inset > 0,
+        () {
+          phases.add(field.keyboard.phase);
+          settled = field.inset > 0 && field.inset == last ? settled + 1 : 0;
+          last = field.inset;
+          return settled >= 10;
+        },
         within: const Duration(seconds: 30),
-        what: 'the keyboard',
+        what: 'the keyboard at rest',
       );
-      await _pumpUntil(
-        tester,
-        () =>
-            field.keyboard.phase == GlassKeyboardPhase.shown &&
-            (field.keyboard.restHeight - field.inset).abs() < 1,
-        within: const Duration(seconds: 5),
-        what: 'the keyboard at rest over the insets',
-      );
+      expect(field.inset, greaterThan(100));
+      expect(field.keyboard.phase, GlassKeyboardPhase.shown);
+      expect(field.keyboard.restHeight, closeTo(field.inset, 1));
+      if (Platform.isIOS) {
+        // Only UIKit's notifications, which the scope reads on iOS, report
+        // the keyboard on its way: where nothing reports it, the keyboard is
+        // shown as soon as the insets are not zero.
+        expect(phases, contains(GlassKeyboardPhase.showing));
+      }
 
       field.focus.unfocus();
       await _pumpUntil(
