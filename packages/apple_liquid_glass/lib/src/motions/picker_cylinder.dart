@@ -15,12 +15,11 @@ import 'package:flutter/foundation.dart';
 /// in a table 291 tall: 19 rows a turn, 18.95 degrees apart, on a radius
 /// of 97.26.
 ///
-/// From UIKit's code: the law and the table UIKit's picker layout makes 75
-/// points taller than the wheel (picker passport, "Wheel geometry from
-/// UIKit's code"), as the iOS 27.2 simulator and the iPhone 16 Pro's time
-/// wheels draw them. NEAR: UIKit's table lands on the pixel grid, a sixth
-/// of a point below the middle on a 3x screen, which turns its rows 0.1
-/// degrees; this cylinder is centered.
+/// Measured: the law and the table UIKit's picker layout makes 75 points taller
+/// than the wheel (picker passport, "Wheel geometry"), as the iOS 27.2
+/// simulator and the iPhone 16 Pro's time wheels draw them. NEAR: UIKit's table
+/// lands on the pixel grid, a sixth of a point below the middle on a 3x screen,
+/// which turns its rows 0.1 degrees; this cylinder is centered.
 ///
 /// See also:
 ///

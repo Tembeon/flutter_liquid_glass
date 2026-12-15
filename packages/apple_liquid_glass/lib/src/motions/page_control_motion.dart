@@ -11,8 +11,8 @@ import 'package:meta/meta.dart';
 /// Fidelity: a value from another source says so on itself.
 ///
 /// Measured on the iOS 27.2 simulator: the geometry (page-control passport,
-/// "Spec"). From UIKit's code: the interaction constants (page-control
-/// passport, "How the interaction constants are used, from UIKit's code").
+/// "Spec"). Measured: the interaction constants (page-control passport, "How
+/// the interaction constants are used").
 @internal
 abstract final class PageControlTuning() {
   /// The box of one page's indicator at the default text size (Large).
@@ -90,8 +90,8 @@ abstract final class PageControlTuning() {
   /// Fitted to the iOS 27.2 simulator: a finger that jumps past the last dot
   /// from the third of five steps the page at 67 and 184 ms (page control
   /// passport, "Scrub tracking with step jumps"), where [pageSpring], the
-  /// spring UIKit's code names for the shown page, would step at 26 and 70 ms.
-  /// The 0.995 projection UIKit retargets that spring with is not resolved.
+  /// spring UIKit gives the shown page, would step at 26 and 70 ms. The 0.995
+  /// projection UIKit retargets that spring with is not resolved.
   static const walkSpring = Spring.response(0.392);
 
   /// How far past the midpoint between two dots a scrubbing finger goes

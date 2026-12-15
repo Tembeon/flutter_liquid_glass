@@ -200,12 +200,11 @@ abstract final class GlassContainerTuning() {
 /// glass containers run. SwiftUI: the default animation of a
 /// `GlassEffectContainer` ([standard]).
 ///
-/// A variant sets the spring the islands move on, how long an island
-/// growing out of a partner holds its appearance ([stagger]), how the
-/// partner swells and is pushed ([partner]), and how islands grow,
-/// materialize and fade ([appearance]) (islands passport, one API and
-/// timing; SwiftUI 27.2 code, the live values of an iOS 27.0.1 device
-/// alike).
+/// A variant sets the spring the islands move on, how long an island growing
+/// out of a partner holds its appearance ([stagger]), how the partner swells
+/// and is pushed ([partner]), and how islands grow, materialize and fade
+/// ([appearance]) (islands passport, one API and timing; measured in SwiftUI
+/// 27.2 and on an iOS 27.0.1 device alike).
 ///
 /// ```dart
 /// GlassContainer(
@@ -603,12 +602,11 @@ abstract final class GlassIslandLaw() {
     return gap <= spacing + 1e-6 ? gap : null;
   }
 
-  /// The offset of an island at [rect] from its [partner] that its hold
-  /// grows with under a [GlassContainerVariant]: from the partner's center
-  /// to its own while the two lie apart, none once they overlap (islands
-  /// passport, timing; SwiftUI 27.2 code: an insert's geometry is the
-  /// difference of the centers for disjoint rects and zero for overlapping
-  /// ones).
+  /// The offset of an island at [rect] from its [partner] that its hold grows
+  /// with under a [GlassContainerVariant]: from the partner's center to its own
+  /// while the two lie apart, none once they overlap (islands passport, timing;
+  /// measured in SwiftUI 27.2: an insert's geometry is the difference of the
+  /// centers for disjoint rects and zero for overlapping ones).
   static Offset matchOffset(Rect rect, Rect partner) =>
       rect.overlaps(partner) ? Offset.zero : rect.center - partner.center;
 
@@ -1537,14 +1535,13 @@ final class const GlassPartnerMotionStyle({
   this;
 
   /// The default container's (islands passport, partner pulse and kick;
-  /// SwiftUI 27.2 code, fitted on the iOS 27.2 simulator at rms 0.0025: an
-  /// 80 x 50 partner's width reaches 1.245 at 0.17 s, 0.946 at 0.40 s and
-  /// 1.012 at 0.73 s; an offset of (200, 300) pushes it 46 points at 0.23
-  /// s): a swell of min(1 + 16 / extent, 1.2) rising on 0.35 s with bounce
-  /// 0.6, the height back on 0.5 s, bounce 0.5 after 0.135 s, the width on
-  /// 0.5 s, bounce 0.6 after 0.17 s; a push of the mean offset / 6 out on
-  /// 0.3 s, bounce 0, after 0.06 s and back on 0.6 s, bounce 0.2, after 0.18
-  /// s.
+  /// measured in SwiftUI 27.2, fitted on the iOS 27.2 simulator at rms 0.0025:
+  /// an 80 x 50 partner's width reaches 1.245 at 0.17 s, 0.946 at 0.40 s and
+  /// 1.012 at 0.73 s; an offset of (200, 300) pushes it 46 points at 0.23 s): a
+  /// swell of min(1 + 16 / extent, 1.2) rising on 0.35 s with bounce 0.6, the
+  /// height back on 0.5 s, bounce 0.5 after 0.135 s, the width on 0.5 s, bounce
+  /// 0.6 after 0.17 s; a push of the mean offset / 6 out on 0.3 s, bounce 0,
+  /// after 0.06 s and back on 0.6 s, bounce 0.2, after 0.18 s.
   static const standard = GlassPartnerMotionStyle(
     pulseMaxScale: 1.2,
     pulseMaxPoints: 16,

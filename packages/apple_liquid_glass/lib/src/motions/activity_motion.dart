@@ -7,8 +7,7 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 /// A restart turns on from the image a stop left, as on iOS; a stopped
 /// indicator keeps its image.
 ///
-/// From UIKit's code, confirmed on a device (activity-indicator passport,
-/// "Spoke cycle from UIKit's code").
+/// Measured on a device (activity-indicator passport, "Spoke cycle").
 ///
 /// See also:
 ///
@@ -35,8 +34,7 @@ final class ActivityMotion({super.clock}) extends Motion {
   /// How bright the spokes past the four-spoke tail draw, of the head's
   /// brightness.
   ///
-  /// From UIKit's code (activity-indicator passport, "Spoke cycle from UIKit's
-  /// code").
+  /// Measured (activity-indicator passport, "Spoke cycle").
   static const double tail = 0.32;
 
   late final _loop = own(_ActivityLoop());

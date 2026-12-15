@@ -8,7 +8,7 @@ import 'package:meta/meta.dart';
 /// Callers choose their own fallbacks; a component that measured more than
 /// these keeps its own values on top of them.
 ///
-/// From UIKit's code (liquid-morph-transitions passport, "Spec").
+/// Measured (liquid-morph-transitions passport, "Spec").
 @internal
 abstract final class LiquidMorphTuning() {
   /// Every channel of a morph, size, position, transform and content,

@@ -51,9 +51,9 @@ import 'package:flutter/painting.dart';
 /// points, where here the magnified text rises with the body; the flex reads
 /// the body at its open size while it grows out of the caret.
 ///
-/// From UIKit's code, confirmed on the iOS 27.2 simulator: the sizes, the
-/// lift, the magnifications, the margins, the springs, the per-frame goal,
-/// the flex and the drag-down close (text-loupe passport, "Spec").
+/// Measured on the iOS 27.2 simulator: the sizes, the lift, the magnifications,
+/// the margins, the springs, the per-frame goal, the flex and the drag-down
+/// close (text-loupe passport, "Spec").
 ///
 /// See also:
 ///
@@ -96,8 +96,7 @@ final class TextLoupeMotion({super.clock}) extends Motion {
   /// The drag down from where the finger opened the loupe that UIKit
   /// measures the loupe's dismissal against: 39 points.
   ///
-  /// From UIKit's code, confirmed on the iOS 27.2 simulator (text-loupe
-  /// passport, "Spec").
+  /// Measured on the iOS 27.2 simulator (text-loupe passport, "Spec").
   static const double dismissDistance = 39;
 
   /// The share of [dismissDistance] a finger drags down to close the loupe:

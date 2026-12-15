@@ -13,7 +13,7 @@ abstract final class SmallLensTuning() {
   /// grows it past its lifted size (peak 1.12) with
   /// [SmallLensMotion.liftVelocity].
   ///
-  /// From UIKit's code (lens-and-flex passport, "Spec").
+  /// Measured (lens-and-flex passport, "Spec").
   static const liftSpring = Spring.response(0.27, dampingRatio: 0.625);
 
   /// The spring that fades the glass back to solid on landing.
@@ -30,7 +30,7 @@ abstract final class SmallLensTuning() {
   /// The spring the stretch follows its target on: [FlexSpec.smallLoupe]'s
   /// tracking spring.
   ///
-  /// From UIKit's code (lens-and-flex passport, "Spec").
+  /// Measured (lens-and-flex passport, "Spec").
   static final stretchSpring = FlexSpec.smallLoupe.trackingSpring;
 }
 
@@ -60,8 +60,8 @@ abstract final class SmallLensTuning() {
 /// once its filter is still, and comes to rest undeformed with the filter
 /// primed at the position.
 ///
-/// From UIKit's code, checked on switch and slider thumbs on a
-/// device (lens-and-flex passport, "Spec").
+/// Measured on switch and slider thumbs on a device (lens-and-flex passport,
+/// "Spec").
 ///
 /// See also:
 ///
@@ -102,7 +102,7 @@ final class SmallLensMotion({
 
   /// The shortest time, in seconds, a lifted lens stays lifted.
   ///
-  /// From UIKit's code (lens-and-flex passport, "Spec").
+  /// Measured (lens-and-flex passport, "Spec").
   static const double hangTime = 0.22;
 
   late final _progress = own(

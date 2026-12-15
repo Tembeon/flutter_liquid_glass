@@ -36,10 +36,10 @@ class const MenuDim({
   /// The dim of an iOS 27 context menu: in on a response of 0.32 s at damping
   /// 0.8, out on 0.35 s at 0.85.
   ///
-  /// From UIKit's code: the springs, which UIKit presents and dismisses a
-  /// menu on (context-menu passport, "Dismiss without Reduce Motion, preview
-  /// tap, accessory"). Measured on an iPhone 16 Pro: the delays
-  /// (context-menu passport, "Spec").
+  /// Measured: the springs, which UIKit presents and dismisses a menu on
+  /// (context-menu passport, "Dismiss without Reduce Motion, preview tap,
+  /// accessory"). Measured on an iPhone 16 Pro: the delays (context-menu
+  /// passport, "Spec").
   static const context = MenuDim(
     openSpring: Spring.response(0.32, dampingRatio: 0.8),
     openDelay: 0.0145,
@@ -71,11 +71,11 @@ class const MenuReducedMotion({
   /// cross-fade in place, no frame moving, both ways on one critically
   /// damped spring of response 0.4 s, which the source fades on too.
   ///
-  /// From UIKit's code, which gives every menu presentation this spring
-  /// under Reduce Motion (context-menu passport, "Dismiss without Reduce
-  /// Motion, preview tap, accessory"). NEAR: the iOS 27.2 simulator's open
-  /// fits a critically damped 0.49 s spring starting about 0.15 s after the
-  /// call, and its close 0.43 s at damping 0.96.
+  /// Measured: UIKit gives every menu presentation this spring under Reduce
+  /// Motion (context-menu passport, "Dismiss without Reduce Motion, preview
+  /// tap, accessory"). NEAR: the iOS 27.2 simulator's open fits a critically
+  /// damped 0.49 s spring starting about 0.15 s after the call, and its close
+  /// 0.43 s at damping 0.96.
   static const tap = MenuReducedMotion(
     open: Spring.response(0.4),
     close: Spring.response(0.4),

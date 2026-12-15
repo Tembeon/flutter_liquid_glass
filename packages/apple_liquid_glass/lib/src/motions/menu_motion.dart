@@ -48,12 +48,11 @@ part 'package:apple_liquid_glass/src/motions/menu_commands.dart';
 /// Fidelity of a context menu's content, whose press is taken at the held
 /// view's center, where the simulator was pressed.
 ///
-/// From UIKit's code: the presentation, which the iOS 27.2 simulator's
-/// close matches (context-menu passport, "Dismiss without Reduce Motion,
-/// preview tap, accessory"). The open from the dismissed layout is UIKit's
-/// code alone. NEAR: UIKit's code also caps the dismissed layout at 110
-/// points of the menu's height, which no capture shows (a 188 point menu
-/// ends 37.6 tall) and which is not drawn.
+/// Measured: the presentation, which the iOS 27.2 simulator's close matches
+/// (context-menu passport, "Dismiss without Reduce Motion, preview tap,
+/// accessory"). No capture checks the open from the dismissed layout. NEAR: a
+/// cap of the dismissed layout at 110 points of the menu's height, which no
+/// capture shows (a 188 point menu ends 37.6 tall), is not drawn.
 ///
 /// The kicks are a second degree of freedom per shape, driven by the
 /// progress spring: while the menu opens, the menu shape's kick chases

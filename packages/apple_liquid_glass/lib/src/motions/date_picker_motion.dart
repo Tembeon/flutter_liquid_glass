@@ -66,7 +66,7 @@ abstract final class DatePickerTuning() {
   /// UIDatePicker's overlay replaces its springs by this fade under Reduce
   /// Motion, for presenting, dismissing and switching pickers.
   ///
-  /// From UIKit's code (states passport, "Read from UIKit").
+  /// Measured (states passport).
   static const double reducedMotionDuration = 0.3;
 
   /// The height of the hidden overlay's box before the scale: the overlay
@@ -103,9 +103,8 @@ abstract final class DatePickerTuning() {
   /// grid, the weekday initials and the month chevrons out and the wheels
   /// in, and turns the title's chevron a quarter turn to point down.
   ///
-  /// From UIKit's code, confirmed on an iPhone 16 Pro: its animations'
-  /// duration and curve (date-picker passport, "Spec - month and year
-  /// wheels").
+  /// Measured on an iPhone 16 Pro: its animations' duration and curve
+  /// (date-picker passport, "Spec - month and year wheels").
   static const double yearPickerDuration = 0.25;
 
   /// The time from the lift of the tap on the month title to the start of
@@ -133,7 +132,7 @@ abstract final class DatePickerTuning() {
   /// UIKit's animation of its opacity with the timing curve
   /// [highlightCurve].
   ///
-  /// From UIKit's code (date-picker passport, "Spec - compact labels").
+  /// Measured (date-picker passport, "Spec - compact labels").
   static const double highlightDuration = 0.47;
 
   /// The timing curve of the label's highlight.

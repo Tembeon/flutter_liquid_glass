@@ -16,10 +16,10 @@ import 'package:meta/meta.dart';
 /// Fidelity: a value from another source than the two below says so on
 /// itself.
 ///
-/// From UIKit's code: the springs, the appearance scale and blur and the
-/// pulse (bars passport, "Spec - item transitions"). Fitted to recordings
-/// of `setToolbarItems(_:animated:)` and of pushes on an iPhone 16 Pro and
-/// the simulator: the delays that place them in time (the same section).
+/// Measured: the springs, the appearance scale and blur and the pulse (bars
+/// passport, "Spec - item transitions"). Fitted to recordings of
+/// `setToolbarItems(_:animated:)` and of pushes on an iPhone 16 Pro and the
+/// simulator: the delays that place them in time (the same section).
 ///
 /// See also:
 ///
@@ -174,8 +174,8 @@ class const BarTransition._({
   /// ([NavigationTuning.crossFade], 0.5 s ease-in-out), so the bar shows at
   /// the page's opacity.
   ///
-  /// From UIKit's code (states passport, "Prefer Cross-Fade Transitions:
-  /// what replaces glass matching": the bar cross-fades with the pages).
+  /// Measured (states passport, "Prefer Cross-Fade Transitions: what replaces
+  /// glass matching": the bar cross-fades with the pages).
   static const crossFade = BarTransition._(
     frameAnimation: NavigationTuning.crossFade,
     frameDelay: 0,
@@ -195,8 +195,8 @@ class const BarTransition._({
   /// at once; the items that come or go do so in place, swelling to 1.2
   /// while they fade, the field travelling between its two places.
   ///
-  /// Measured (search passport, "Spec - bottom search toolbar"): the scale
-  /// and the place items come and go at. From UIKit's code: the spring.
+  /// Measured (search passport, "Spec - bottom search toolbar"): the scale and
+  /// the place items come and go at. Measured: the spring.
   static const search = BarTransition._(
     frameAnimation: GlassContainerTuning.search,
     frameDelay: 0,

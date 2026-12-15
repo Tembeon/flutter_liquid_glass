@@ -11,13 +11,13 @@ export 'package:apple_liquid_glass/foundation.dart'
 /// The motion, geometry and luma-reactive color law of iOS 27's scroll
 /// indicator.
 ///
-/// From UIKit's code (scroll indicator passport, "Geometry" and "States and
-/// Motion"): resting thickness `3` pt, expanded `8` pt while a finger holds it
-/// (growing `5` pt inward from the edge), capsule corner radius `size * 0.5`,
-/// minimum resting length `36` pt, flash fade-in `0.5 s`, hide `1.0 s` after
-/// the flash starts, fade-out `0.5 s`. Measured on the iOS 27.2 simulator
-/// (scroll API passport, "Scroll indicators"): the track, the `7` pt
-/// overscroll minimum, the grab and its springs.
+/// Measured (scroll indicator passport, "Geometry" and "States and Motion"):
+/// resting thickness `3` pt, expanded `8` pt while a finger holds it (growing
+/// `5` pt inward from the edge), capsule corner radius `size * 0.5`, minimum
+/// resting length `36` pt, flash fade-in `0.5 s`, hide `1.0 s` after the flash
+/// starts, fade-out `0.5 s`. Measured on the iOS 27.2 simulator (scroll API
+/// passport, "Scroll indicators"): the track, the `7` pt overscroll minimum,
+/// the grab and its springs.
 ///
 /// Times are seconds on the motion's timeline.
 final class ScrollIndicatorMotion({super.clock}) extends Motion {

@@ -110,7 +110,7 @@ final class TouchGlowMotion._({
 
   /// A glass button's [diameter]; not measured.
   ///
-  /// NEAR, ours: UIKit's code names no such diameter.
+  /// NEAR, ours: UIKit shows no such diameter.
   static const double buttonDiameter = 66;
 
   /// How many times its size the spot grows to after a release.

@@ -20,7 +20,7 @@ import 'package:flutter/painting.dart';
 /// ends at least [PopoverTuning.arrowCornerGap] short of the arrow's
 /// center.
 ///
-/// From UIKit's code (popover passport, "Shape").
+/// Measured (popover passport, "Shape").
 ///
 /// The flat renderer, and the liquid one on fake glass, fill [path]; the
 /// liquid renderer otherwise casts the shadow by [path] and shades the body

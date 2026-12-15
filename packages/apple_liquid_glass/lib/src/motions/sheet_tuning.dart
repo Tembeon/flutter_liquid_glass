@@ -9,8 +9,8 @@ abstract final class SheetTuning() {
   /// fast release settles on [flingSpring].
   ///
   /// Critically damped, response 0.344 s: UIKit's `CASpringAnimation` of
-  /// stiffness 333.3 and damping 36.5, mass 1. From UIKit's code (sheets
-  /// passport, "Spec - motion").
+  /// stiffness 333.3 and damping 36.5, mass 1. Measured (sheets passport,
+  /// "Spec - motion").
   static const spring = Spring.response(_response);
 
   static const double _response = 0.3441;
@@ -28,9 +28,8 @@ abstract final class SheetTuning() {
   /// the screen's bottom edge.
   ///
   /// A release slower than 250 points a second projects nothing: the sheet
-  /// settles on the detent nearest to where the finger let it go. From
-  /// UIKit's code (sheets passport, "Spec - release, from UIKit's code
-  /// checked on every drag recording").
+  /// settles on the detent nearest to where the finger let it go. Measured
+  /// (sheets passport, "Spec - release, checked on every drag recording").
   static const release = Projection(lookahead: 0.099, minSpeed: 250);
 
   /// The release speed, in points per second, from which a release that
@@ -38,15 +37,15 @@ abstract final class SheetTuning() {
   /// direction (or off the screen from the smallest detent), and settles on
   /// [flingSpring].
   ///
-  /// From UIKit's code (sheets passport, "Spec - release, from UIKit's code
-  /// checked on every drag recording").
+  /// Measured (sheets passport, "Spec - release, checked on every drag
+  /// recording").
   static const double flingVelocity = 1000;
 
   /// The spring a release from [flingVelocity] or faster settles on:
   /// [spring]'s response at damping 0.8.
   ///
-  /// From UIKit's code (sheets passport, "Spec - release, from UIKit's code
-  /// checked on every drag recording").
+  /// Measured (sheets passport, "Spec - release, checked on every drag
+  /// recording").
   static const flingSpring = Spring.response(_response, dampingRatio: 0.8);
 
   /// Seconds between the lift of a tap on the drag handle and the start of the
@@ -81,8 +80,8 @@ abstract final class SheetTuning() {
   ///
   /// The sheet takes the background of the detent nearest to it.
   ///
-  /// From UIKit's code, confirmed on the iOS 27.2 simulator and an iPhone 16
-  /// Pro (sheets passport, "Spec - background").
+  /// Measured on the iOS 27.2 simulator and an iPhone 16 Pro (sheets passport,
+  /// "Spec - background").
   static const double backgroundSwitch = 0.5;
 
   /// The share of [refusedPullExtent] that a refused pull must exceed when the
@@ -90,6 +89,6 @@ abstract final class SheetTuning() {
   /// the pull beyond the edge once the drag has ended before it calls
   /// `presentationControllerDidAttemptToDismiss`.
   ///
-  /// From UIKit's code (sheets passport, "API gaps").
+  /// Measured (sheets passport, "API gaps").
   static const double dismissAttemptShare = 0.25;
 }

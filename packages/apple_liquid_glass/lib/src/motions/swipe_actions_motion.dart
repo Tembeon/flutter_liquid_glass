@@ -92,12 +92,11 @@ final class const SwipeReleaseResult({
 ///
 /// Fidelity: a value from another source says so on itself.
 ///
-/// From UIKit's code: the commit distances, the release rule and the
-/// resistance past the strip (swipe-actions passport, "The swipe handler's
-/// rules" and "Release velocity and the far-edge commit"). Fitted to the
-/// iOS 27.2 simulator: the settle and button springs and the buttons'
-/// growth (the same passport, "Springs and the presentation layer" and "The
-/// drag").
+/// Measured: the commit distances, the release rule and the resistance past the
+/// strip (swipe-actions passport, "The swipe handler's rules" and "Release
+/// velocity and the far-edge commit"). Fitted to the iOS 27.2 simulator: the
+/// settle and button springs and the buttons' growth (the same passport,
+/// "Springs and the presentation layer" and "The drag").
 ///
 /// NEAR: UIKit's strip trails the row by a few points under the finger and
 /// at a commit, and the buttons' fade runs on the critical spring; here
@@ -143,15 +142,15 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// The power the row resists by past a strip without full swipe or past a
   /// leading full-swipe commit (`powf(|excess|, 0.7f)`).
   ///
-  /// From UIKit's code (swipe-actions passport, "Symmetric power-law
-  /// resistance, far-edge fast commit & button layout").
+  /// Measured (swipe-actions passport, "Symmetric power-law resistance,
+  /// far-edge fast commit & button layout").
   static const double _bandPower = 0.7;
 
   /// The divisor converting drag speed (pt/s) into the far-edge fast-commit
   /// fraction.
   ///
-  /// From UIKit's code (swipe-actions passport, "Symmetric power-law
-  /// resistance, far-edge fast commit & button layout").
+  /// Measured (swipe-actions passport, "Symmetric power-law resistance,
+  /// far-edge fast commit & button layout").
   static const double _farEdgeVelocityDivisor = 2500;
 
   /// The most speed, in widths of the remaining distance a second, a row

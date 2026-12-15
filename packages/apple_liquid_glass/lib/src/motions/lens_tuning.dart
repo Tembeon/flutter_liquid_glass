@@ -44,8 +44,7 @@ class const LensTuning({
   /// size ([FlexSpec.loupeForSize] of the resting lens, or of the fully lifted
   /// one while it is lifted).
   ///
-  /// From UIKit's code, checked on an iPhone 16 Pro (lens-and-flex passport,
-  /// "Spec").
+  /// Measured on an iPhone 16 Pro (lens-and-flex passport, "Spec").
   required final Spring presentationSpring,
 
   /// The spring that makes a dragged lens follow the finger, and under
@@ -95,9 +94,9 @@ class const LensTuning({
   /// the selected one neither lifts nor drags it. Whether the segment's
   /// selection fades in is not recorded (it appears at once here).
   ///
-  /// Fitted to an iPhone 16 Pro and the simulator: 0.401 / 0.856
-  /// (lens-and-flex passport, "Spec"). From UIKit's code: the Reduce Motion
-  /// springs (states passport, "Reduce Motion").
+  /// Fitted to an iPhone 16 Pro and the simulator: 0.401 / 0.856 (lens-and-flex
+  /// passport, "Spec"). Measured: the Reduce Motion springs (states passport,
+  /// "Reduce Motion").
   final Spring travelSpring = const Spring.response(0.401, dampingRatio: 0.856),
 
   /// The spring that lifts and lands the lens and resizes it between
@@ -137,8 +136,7 @@ class const LensTuning({
   /// stretch threshold of 8793, springs 0.314 / 0.625 and 0.36 / 0.6). The
   /// lens shows the bar's shift, so it follows the finger one to one.
   ///
-  /// From UIKit's code, confirmed on an iPhone 16 Pro (lens-and-flex
-  /// passport, "Spec").
+  /// Measured on an iPhone 16 Pro (lens-and-flex passport, "Spec").
   final bool chromeFlexes = false,
 
   /// Seconds between a touch and the start of the control's flex

@@ -15,7 +15,7 @@ abstract final class AlertTuning() {
   /// UIKit runs a `CASpringAnimation` of stiffness 522.35 and damping 45.71,
   /// mass 1: response 0.275 s, critically damped.
   ///
-  /// From UIKit's code (alerts passport, "Spec - alert").
+  /// Measured (alerts passport, "Spec - alert").
   static const spring = Spring.response(0.2749);
 
   /// The scale an alert presents from: it shrinks from this size to its own

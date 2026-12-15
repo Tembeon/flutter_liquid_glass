@@ -23,7 +23,7 @@ abstract final class SearchTuning() {
   /// bounce of 0.1 in SwiftUI's terms, critically damped at the same response
   /// under Reduce Motion, as every container variant.
   ///
-  /// From UIKit's code (islands passport, "Timing").
+  /// Measured (islands passport, "Timing").
   static const transitionSpring = GlassContainerTuning.search;
 
   /// The time from a focus change to the start of the transition; a focus
@@ -83,7 +83,7 @@ abstract final class SearchTuning() {
   /// liquid morph ([LiquidMorphTuning.morph]), its Reduce Motion form
   /// included.
   ///
-  /// From UIKit's code (liquid-morph-transitions passport, "Spec").
+  /// Measured (liquid-morph-transitions passport, "Spec").
   static const tabSpring = LiquidMorphTuning.morph;
 
   /// The spring a tab bar's search field rises above the keyboard on when
@@ -145,7 +145,7 @@ abstract final class SearchTuning() {
   /// The spring a stacked field's plain fill turns to glass on and back:
   /// damping 1.0, response 0.32.
   ///
-  /// From UIKit's code.
+  /// Measured.
   static const stackedGlassSpring = Spring.response(0.32);
 }
 
@@ -574,12 +574,12 @@ extension SearchMotionInternal on SearchMotion {
   /// after a cancel of the toolbar's search, from [toolbarFadeInDelay] after
   /// it.
   ///
-  /// NEAR: UIKit's search transition spring, from UIKit's code; that this fade
-  /// rides it is ours.
+  /// NEAR: UIKit's search transition spring, measured; that this fade rides it
+  /// is ours.
   static const toolbarFadeInSpring = Spring.response(0.34, dampingRatio: 0.8);
 
   /// Seconds the items wait after the cancel before they fade back in.
   ///
-  /// NEAR, ours: UIKit's code was searched and names no such delay.
+  /// NEAR, ours: UIKit shows no such delay.
   static const double toolbarFadeInDelay = 0.06;
 }

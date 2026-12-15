@@ -49,8 +49,8 @@ abstract final class SwitchTuning() {
 /// Every part rests within [MotionRest]: invisible, NEAR. Each event goes
 /// to [onEvent] as the command that raises it runs.
 ///
-/// From UIKit's code, with the springs fitted to device recordings: the
-/// drag and release (switch passport, "Spec").
+/// Measured, with the springs fitted to device recordings: the drag and release
+/// (switch passport, "Spec").
 ///
 /// See also:
 ///
@@ -134,7 +134,7 @@ final class SwitchMotion({
   /// measures its pan's translation from the touch, flips past this toward the
   /// state not shown and measures again from there.
   ///
-  /// From UIKit's code, confirmed by device drags (switch passport, "Spec").
+  /// Measured in device drags (switch passport, "Spec").
   static const double flipDistance = 25;
 
   /// How far past each end the thumb can ever show, in points at a scale

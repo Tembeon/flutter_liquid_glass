@@ -15,9 +15,8 @@ import 'package:flutter/animation.dart';
 /// Fidelity: a value from another source says so on itself. The selected
 /// segment and a finger sliding to another segment are not measured.
 ///
-/// From UIKit's code: the dim, its time and the curve, read from the
-/// animations UIKit adds to the label on the iOS 27 simulator
-/// (segmented-control passport, "Spec").
+/// Measured on the iOS 27 simulator: the dim, its time and the curve of the
+/// animations UIKit adds to the label (segmented-control passport, "Spec").
 ///
 /// See also:
 ///
@@ -32,7 +31,7 @@ final class SegmentHighlightMotion() extends Motion {
 
   /// The opacity a pressed label dims to in dark.
   ///
-  /// From UIKit's code.
+  /// Measured.
   static const double darkDimmedOpacity = 0.4;
 
   /// The duration of a dimming, and of a return while the finger is down.

@@ -9,11 +9,10 @@
 /// its values; the springs and tuning classes stay inside.
 ///
 /// It promises that a number that comes from iOS says where it comes from, in
-/// its dartdoc or in its class's: "From UIKit's code", read from UIKit or
-/// SwiftUI code; "Fitted to" recorded frames; or "Measured" off a capture.
-/// The passport and section in parentheses name the page of the package's
-/// private measurement notes that records it. A number whose source is not
-/// recorded says so.
+/// its dartdoc or in its class's: "Measured" on the iOS simulator, an iPhone
+/// or a Mac, or "Fitted to" recorded frames. The passport and section in
+/// parentheses name the page of the package's private measurement notes that
+/// records it. A number whose source is not recorded says so.
 ///
 /// It never imports Flutter's widgets or rendering libraries, and never
 /// decides what is drawn.

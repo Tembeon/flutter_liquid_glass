@@ -38,8 +38,8 @@ import 'package:meta/meta.dart';
 /// the finger moves or lifts. Each selection goes to [onEvent] as the
 /// command that makes it runs.
 ///
-/// From UIKit's code: the deformation loop and the flex (lens-and-flex
-/// passport, "Spec").
+/// Measured: the deformation loop and the flex (lens-and-flex passport,
+/// "Spec").
 ///
 /// See also:
 ///

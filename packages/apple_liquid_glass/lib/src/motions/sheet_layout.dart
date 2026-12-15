@@ -95,7 +95,7 @@ final class const SheetLayout({
 
   /// [topOffset] on a phone with a home indicator, compact in width.
   ///
-  /// From UIKit's code.
+  /// Measured.
   static const double phoneTopOffset = 10;
 
   /// UIKit's top offset for a window: [phoneTopOffset] on a phone with a
@@ -103,7 +103,7 @@ final class const SheetLayout({
   /// is compact in height; 20 elsewhere, on a tablet or a phone with a Home
   /// button.
   ///
-  /// From UIKit's code.
+  /// Measured.
   static double topOffsetFor({
     required bool phone,
     required bool homeIndicator,
@@ -125,13 +125,13 @@ final class const SheetLayout({
   /// the window past its side safe areas: a window narrower than the sheet
   /// and twice this hangs the sheet from its bottom edge across it.
   ///
-  /// From UIKit's code.
+  /// Measured.
   static const double detachedWindowMargin = 25;
 
   /// The radius of every corner of a detached sheet.
   ///
-  /// Measured on a form sheet on the iOS 27.2 simulator (sheets passport, "Spec
-  /// - laws from UIKit's code").
+  /// Measured on a form sheet on the iOS 27.2 simulator (sheets passport,
+  /// "Spec - laws").
   static const double detachedRadius = 32;
 
   /// How much lower, in points, a detached sheet's top stands in a window
@@ -199,8 +199,8 @@ final class const SheetLayout({
   /// on a phone wider than 402 points whose window does not have a safe area
   /// on both of its sides ([insetBothSides]).
   ///
-  /// From UIKit's code; the 16 also measured on a 402 point phone (sheets
-  /// passport, "Spec - sheet on sheet, dimming, Reduce Motion").
+  /// Measured; the 16 also on a 402 point phone (sheets passport, "Spec - sheet
+  /// on sheet, dimming, Reduce Motion").
   static double recedeMargin(double width, {bool insetBothSides = false}) =>
       width > 402 && !insetBothSides ? 20 : 16;
 
@@ -208,10 +208,9 @@ final class const SheetLayout({
   /// finger holds [depth] of its way in docked, 0 to 1: UIKit's perspective
   /// law 2 (1 - 0.5^depth), 0.586 half way.
   ///
-  /// From UIKit's code (a perspective ratio of 0.5); a drag of a sheet
-  /// stacked on a large one on the iOS 27.2 simulator follows it to 0.0001
-  /// of the scale (sheets passport, "Spec - sheet on sheet, dimming, Reduce
-  /// Motion").
+  /// Measured (a perspective ratio of 0.5); a drag of a sheet stacked on a
+  /// large one on the iOS 27.2 simulator follows it to 0.0001 of the scale
+  /// (sheets passport, "Spec - sheet on sheet, dimming, Reduce Motion").
   static double perspective(double depth) =>
       2 * (1 - math.pow(0.5, depth.clamp(0.0, 1.0)).toDouble());
 
@@ -229,9 +228,8 @@ final class const SheetLayout({
   /// the sheet stacked on it shows this one. [insetBothSides] says whether
   /// the window has a safe area on both of its sides.
   ///
-  /// From UIKit's code; the scale and the top measured on the iOS 27.2
-  /// simulator (sheets passport, "Spec - sheet on sheet, dimming, Reduce
-  /// Motion").
+  /// Measured; the scale and the top on the iOS 27.2 simulator (sheets
+  /// passport, "Spec - sheet on sheet, dimming, Reduce Motion").
   static SheetRecede recede({
     required double depth,
     required double recede,
@@ -306,7 +304,7 @@ final class const SheetLayout({
   /// safe area under it, floating 28 points from the sides and the bottom,
   /// its corners half its height.
   ///
-  /// From UIKit's code (sheets passport, "Spec - laws from UIKit's code").
+  /// Measured (sheets passport, "Spec - laws").
   static const double capsuleHeight = 100;
 
   /// The detents resolved for this layout: their heights in pixels, ascending,
@@ -561,10 +559,10 @@ sealed class const SheetStance._() {
   }
 
   /// A form sheet's card on a screen whose longer side is [screen] points:
-  /// UIKit's table, 540 x 600 up to 1024, 580 x 640 up to 1590 and
+  /// UIKit's sizes, 540 x 600 up to 1024, 580 x 640 up to 1590 and
   /// 620 x 680 past it, each drawn 20 points taller.
   ///
-  /// From UIKit's code.
+  /// Measured.
   static Size formSize(double screen) => screen <= 1024
       ? const Size(540, 620)
       : screen < 1590

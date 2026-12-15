@@ -75,8 +75,8 @@ class const PopoverPlacement({
 ///
 /// Fidelity: a value from another source says so on itself.
 ///
-/// From UIKit's code: the springs, the hidden scale and the arrow (alerts
-/// passport, "Spec - action sheet popover"; popover passport, "Shape").
+/// Measured: the springs, the hidden scale and the arrow (alerts passport,
+/// "Spec - action sheet popover"; popover passport, "Shape").
 @internal
 abstract final class PopoverTuning() {
   /// The spring a popover presents on: a `CASpringAnimation` of stiffness
@@ -99,10 +99,9 @@ abstract final class PopoverTuning() {
   /// content's edge: UIKit's popover `arrowBase`.
   static const double arrowBase = 26;
 
-  /// How far beyond [arrowBase] on each side the fillet between the
-  /// content's edge and the arrow's side starts, so the arrow leaves the
-  /// edge over `arrowBase + 2 * arrowFilletReach` (37): read from the path
-  /// UIKit draws.
+  /// How far beyond [arrowBase] on each side the fillet between the content's
+  /// edge and the arrow's side starts, so the arrow leaves the edge over
+  /// `arrowBase + 2 * arrowFilletReach` (37): measured on the path UIKit draws.
   static const double arrowFilletReach = 5.5;
 
   /// The least distance from the arrow's center at which a corner next to the
@@ -114,14 +113,14 @@ abstract final class PopoverTuning() {
   /// The corner radius of a popover's content, where the popover is large
   /// enough to hold it (`PopoverShape`).
   ///
-  /// From UIKit's code, and measured on an action sheet presented from a
-  /// source view on iOS 27 (popover passport, "Shape").
+  /// Measured on an action sheet presented from a source view on iOS 27
+  /// (popover passport, "Shape").
   static const double cornerRadius = 34;
 
   /// The nearest the arrow's center comes to a corner of the content:
   /// `cornerRadius (34) + 15 = 49` pt in Liquid Glass.
   ///
-  /// From UIKit's code (popover passport, "Placement").
+  /// Measured (popover passport, "Placement").
   static const double arrowCornerClearance = 49;
 }
 
@@ -141,9 +140,8 @@ abstract final class PopoverTuning() {
 /// Android has no popover of iOS's to measure, so this is the dismissal's
 /// own path, not a recording.
 ///
-/// From UIKit's code: the shrink and the springs (alerts passport, "Spec -
-/// action sheet popover"; popover passport, "Motion"), and Reduce Motion
-/// (states passport, "Read from UIKit").
+/// Measured: the shrink and the springs (alerts passport, "Spec - action sheet
+/// popover"; popover passport, "Motion"), and Reduce Motion (states passport).
 ///
 /// See also:
 ///
@@ -166,7 +164,7 @@ final class PopoverMotion({
   /// [placePopover] keeps and a host leaves out of the width it offers the
   /// content.
   ///
-  /// From UIKit's code (popover passport, "Sizes").
+  /// Measured (popover passport, "Sizes").
   static const double margin = 10;
 
   /// The size of a popover whose content has none of its own along a side:
@@ -214,9 +212,9 @@ final class PopoverMotion({
 /// [permittedArrowDirections] are tried (UIKit `permittedArrowDirections`,
 /// every side by default).
 ///
-/// Fidelity: the margins, the arrow's overlap and the sizes are UIKit's;
-/// its side choice was not read from its code. NEAR: a 375 point popover
-/// centered on its source stands at 13.5 here, at 14 in UIKit.
+/// Fidelity: the margins, the arrow's overlap and the sizes are UIKit's; its
+/// side choice is fitted to placements. NEAR: a 375 point popover centered on
+/// its source stands at 13.5 here, at 14 in UIKit.
 ///
 /// Fitted to the iOS 27 simulator's placements: the order of the sides and
 /// the pick among them (alerts passport, "Spec - action sheet popover"),

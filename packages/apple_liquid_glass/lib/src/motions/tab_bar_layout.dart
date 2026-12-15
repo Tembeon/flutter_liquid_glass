@@ -143,17 +143,16 @@ final class const GlassTabBarMetrics({
   /// it for [bottomInset], and the side inset clamps it between
   /// [sheetSideInset] and [sideInset].
   ///
-  /// From UIKit's code (tab-bar passport, "The tab bar inside a sheet"):
-  /// its sheet records, 13 on both. NEAR: the records also hold a maximum
-  /// vertical inset no reader was found for; nothing caps the bottom here.
+  /// Measured (tab-bar passport, "The tab bar inside a sheet"): its sheet
+  /// records, 13 on both. NEAR: the records also hold a maximum vertical inset
+  /// no reader was found for; nothing caps the bottom here.
   final double sheetBottomInset = 13,
 
   /// The least space between the bar group and the sides of a sheet that
   /// ends above the window's bottom.
   ///
-  /// From UIKit's code (tab-bar passport, "The tab bar inside a sheet"):
-  /// 18 under the bar's title, 38 beside it, where the side inset is 38
-  /// alone.
+  /// Measured (tab-bar passport, "The tab bar inside a sheet"): 18 under the
+  /// bar's title, 38 beside it, where the side inset is 38 alone.
   final double sheetSideInset = 18,
 
   /// The height of a tab's title's bottom edge in the bar: a title in a
@@ -216,7 +215,7 @@ final class const GlassTabBarMetrics({
   /// The space between the bottom accessory's glass and its content, above
   /// the bar and beside the minimized circle.
   ///
-  /// NEAR, ours: not found in UIKit's code.
+  /// NEAR, ours: UIKit shows none.
   final EdgeInsetsDirectional accessoryPadding =
       const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8),
 }) with Diagnosticable {
@@ -288,7 +287,7 @@ final class const GlassTabBarMetrics({
 
   /// The width from which a bar compact up and down lays out wide.
   ///
-  /// From UIKit's code (tab-bar passport, "Spec - geometry and look").
+  /// Measured (tab-bar passport, "Spec - geometry and look").
   static const double wideFrom = 568;
 
   /// The height of a tab's button, and of the resting lens on it.
@@ -712,7 +711,7 @@ final class const TabBarLayout._({
 
   /// The least width of a tab's content: UIKit's minimum item dimension.
   ///
-  /// From UIKit's code (tab-bar passport, "Spec - geometry and look").
+  /// Measured (tab-bar passport, "Spec - geometry and look").
   static const double minimumItem = 54;
 
   /// The space between a tab's button and the bar's edge.

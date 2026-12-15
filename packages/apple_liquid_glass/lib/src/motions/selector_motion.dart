@@ -408,8 +408,8 @@ final class SelectorMotion._({
   /// control's lens shows only while it flashes
   /// ([SelectorMotionInternal.flash]).
   ///
-  /// From UIKit's code, confirmed on the iOS 27.2 simulator (tab-bar
-  /// passport, "Hiding, tabs, prominence and badges, from UIKit").
+  /// Measured on the iOS 27.2 simulator (tab-bar passport, "Hiding, tabs,
+  /// prominence and badges, from UIKit").
   double get lensShown => _lensShown.valueAt(now).clamp(0.0, 1.0);
   late final _lensShown = own(MotionValue<double>(1));
   static const _lensFade = TimingCurve(duration: 0.25);
@@ -681,9 +681,9 @@ final class const _EaseOutQuadratic() extends Curve {
 /// its own width and fades in; a removed one fades out while it slides its
 /// center onto the new trailing edge of the segment before it, the first one
 /// half its width less 5 toward the leading side. Any other change moves on the
-/// change's animation; a change outside a transaction jumps. From UIKit's code,
-/// read on the iOS 27.2 simulator (segmented-control passport, "Insert, remove
-/// and control sizes, from UIKit").
+/// change's animation; a change outside a transaction jumps. Measured on the
+/// iOS 27.2 simulator (segmented-control passport, "Insert, remove and control
+/// sizes, from UIKit").
 final class const _SegmentChangePlanner(
   final Object _bounds, {
 

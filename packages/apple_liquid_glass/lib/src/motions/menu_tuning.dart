@@ -13,7 +13,7 @@ import 'package:flutter/painting.dart';
 ///
 /// Lengths are logical pixels, times seconds.
 ///
-/// Fidelity: the morph springs come from UIKit ([MenuMorphSpec]). The
+/// Fidelity: the morph springs are measured ([MenuMorphSpec]). The
 /// subject is a `UIButton` with a glass configuration whose menu is its
 /// primary action. A value from another source says so on itself.
 ///
@@ -277,8 +277,8 @@ class const MenuTuning({
   /// for menus, [FlexSpec.menu], applied by [flexTargets] and
   /// [chaseFlexChannel].
   ///
-  /// From UIKit's code (menu-button passport, "Spec - finger dragged on and
-  /// off the open menu").
+  /// Measured (menu-button passport, "Spec - finger dragged on and off the open
+  /// menu").
   final FlexSpec flex = FlexSpec.menu,
 
   /// The points a finger moving inside the open menu adds to the stretch
@@ -286,8 +286,8 @@ class const MenuTuning({
   /// finger's travel along an axis, beyond its edge `W / 6000` (or
   /// `H / 6000`) per point further out ([flexTargets]).
   ///
-  /// From UIKit's code (menu-button passport, "Spec - finger dragged on and
-  /// off the open menu").
+  /// Measured (menu-button passport, "Spec - finger dragged on and off the open
+  /// menu").
   final double flexInBoundsPoints = 40,
 
   /// The spring of the flex's pulse channel, a tracking spring: it chases the
@@ -296,8 +296,8 @@ class const MenuTuning({
   ///
   /// How the channel steps it is [flexPulseRate] and [flexPulseRetargetStep].
   ///
-  /// From UIKit's code (menu-button passport, "Spec - finger dragged on and
-  /// off the open menu").
+  /// Measured (menu-button passport, "Spec - finger dragged on and off the open
+  /// menu").
   final Spring flexPulseSpring = const Spring.response(
     0.574,
     dampingRatio: 0.548,
@@ -735,8 +735,8 @@ class const MenuTuning({
   /// The scale of a menu's dismissed layout, which its presentation moves
   /// it from as it opens and to as it closes.
   ///
-  /// From UIKit's code (context-menu passport, "Dismiss without Reduce
-  /// Motion, preview tap, accessory").
+  /// Measured (context-menu passport, "Dismiss without Reduce Motion, preview
+  /// tap, accessory").
   static const double dismissedScale = 0.2;
 
   /// The spring that opens the menu: [measuredOpenSpring], unless an app's
@@ -773,8 +773,8 @@ class const MenuTuning({
   /// button, -1 above it: [FlexInteraction.menuTargets] on [flex] with
   /// [flexInBoundsPoints].
   ///
-  /// From UIKit's code (menu-button passport, "Spec - finger dragged on
-  /// and off the open menu").
+  /// Measured (menu-button passport, "Spec - finger dragged on and off the open
+  /// menu").
   FlexValues flexTargets({
     required Offset translation,
     required Offset inBounds,

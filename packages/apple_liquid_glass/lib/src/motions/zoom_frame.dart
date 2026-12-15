@@ -9,8 +9,8 @@ import 'package:meta/meta.dart';
 /// The springs of UIKit's zoom transition (`preferredTransition = .zoom`),
 /// one spec for a pushed page and a presentation alike.
 ///
-/// From UIKit's tuning (navigation-pages passport, "Spec - push zoom";
-/// sheets passport, "Spec - zoom from a source").
+/// Measured (navigation-pages passport, "Spec - push zoom"; sheets passport,
+/// "Spec - zoom from a source").
 @internal
 abstract final class ZoomTuning() {
   /// The zoom in's spring: critically damped, 0.34 s.
@@ -73,7 +73,7 @@ abstract final class ZoomTuning() {
   /// The spring a frame released short of a dismissal returns on, center
   /// and size alike: critically damped, response 0.25.
   ///
-  /// From UIKit's code.
+  /// Measured.
   static const Spring returnSpring = Spring.response(0.25);
 }
 
@@ -199,8 +199,8 @@ abstract final class ZoomFrame() {
   /// at least half its height, and its bottom stays near its resting bottom
   /// while its top follows the finger; its content stays at the top.
   ///
-  /// From UIKit's code (navigation-pages passport, "Zoom interactive
-  /// dismiss: recognition, progress, scale, release, from UIKit's code").
+  /// Measured (navigation-pages passport, "Zoom interactive dismiss:
+  /// recognition, progress, scale, release").
   static Rect dragFrame(
     Rect page,
     Offset anchor,

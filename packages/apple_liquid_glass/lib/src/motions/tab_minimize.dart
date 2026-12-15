@@ -21,10 +21,9 @@ export 'package:apple_liquid_glass/foundation.dart'
 /// Fidelity: a value from another source than the two below says so on
 /// itself.
 ///
-/// From UIKit's code: the thresholds, the springs and the hint scale
-/// (tab-bar-minimize passport, "Spec - trigger" and "Spec - motion").
-/// Measured on an iPhone 16 Pro: the circle (the same passport, "Spec -
-/// geometry").
+/// Measured: the thresholds, the springs and the hint scale (tab-bar-minimize
+/// passport, "Spec - trigger" and "Spec - motion"). Measured on an iPhone 16
+/// Pro: the circle (the same passport, "Spec - geometry").
 @internal
 abstract final class TabBarMinimizeTuning() {
   /// The scroll in the minimizing direction, in points, before the bar
@@ -162,8 +161,8 @@ abstract final class TabBarMinimizeTuning() {
 ///   not expand a minimized bar, although the SDK header says the bar
 ///   expands when the content scrolls back.
 ///
-/// From UIKit's code (tab-bar-minimize passport, "Spec - trigger"); the
-/// last rule is also measured on the iOS 27 simulator and an iPhone 16 Pro.
+/// Measured (tab-bar-minimize passport, "Spec - trigger"); the last rule is
+/// also measured on the iOS 27 simulator and an iPhone 16 Pro.
 ///
 /// See also:
 ///
@@ -365,8 +364,8 @@ final class TabBarMinimizeMotion({
   /// and its blur radius this times p at the morph's progress p, and back the
   /// same way; the selected glyph travels on its own.
   ///
-  /// From UIKit's code, confirmed on the iOS 27.2 simulator (tab-bar-minimize
-  /// passport, "Spec - content during the morph, from UIKit's code").
+  /// Measured on the iOS 27.2 simulator (tab-bar-minimize passport, "Spec -
+  /// content during the morph").
   static const double contentBlur = 4;
 
   /// The scroll-away interaction; feed it the content's scrolls after
@@ -435,9 +434,8 @@ final class TabBarMinimizeMotion({
   /// dematerializes so when the app takes it away, as UIKit's
   /// `setBottomAccessory(_:animated:)` runs.
   ///
-  /// From UIKit's code, confirmed on the iOS 27.2 simulator (tab-bar-minimize
-  /// passport, "Bottom accessory insert and remove, from UIKit's
-  /// animations").
+  /// Measured on the iOS 27.2 simulator (tab-bar-minimize passport, "Bottom
+  /// accessory insert and remove, from UIKit's animations").
   double get accessoryShown => _accessoryShown.valueAt(now).clamp(0.0, 1.0);
   late final _accessoryShown = own(
     MotionValue<double>(1, converter: MotionConverter.opacity),

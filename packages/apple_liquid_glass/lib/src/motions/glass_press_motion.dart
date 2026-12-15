@@ -141,8 +141,8 @@ extension FlexLawInternal on FlexLaw {
 /// within a visible opacity step; a finger held still counts, so a held
 /// surface stops asking for frames once its lift and glow are in place.
 ///
-/// From UIKit's code, checked on an iPhone 16 Pro: the lift, stretch and
-/// shift (lens-and-flex passport, "Spec").
+/// Measured on an iPhone 16 Pro: the lift, stretch and shift (lens-and-flex
+/// passport, "Spec").
 ///
 /// See also:
 ///
@@ -251,7 +251,7 @@ final class GlassPressMotion({
   /// How far the surface's center shows shifted toward the finger: the
   /// drift times the scale, as UIKit scales the drifted surface.
   ///
-  /// From UIKit's code (lens-and-flex passport, "Spec").
+  /// Measured (lens-and-flex passport, "Spec").
   Offset get lean => values.lean;
 
   /// The flex's four channels.

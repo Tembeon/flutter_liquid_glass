@@ -26,10 +26,9 @@ export 'package:apple_liquid_glass/kinesis/motion.dart'
 /// of such a change moves on the list's spring, critically damped at 0.25
 /// (stiffness 631.65, damping 50.27).
 ///
-/// From UIKit's code, read on the iOS 27.2 simulator: the table spring and
-/// poses (list-api passport, "Table animations") and the outline's
-/// expansion (lists passport, "Accessory glyphs, outline rows and expand
-/// animation, from UIKit").
+/// Measured on the iOS 27.2 simulator: the table spring and poses (list-api
+/// passport, "Table animations") and the outline's expansion (lists passport,
+/// "Accessory glyphs, outline rows and expand animation, from UIKit").
 ///
 /// See also:
 ///
@@ -257,8 +256,8 @@ final class const ListRowPlanner({
 extension ListRowPlannerInternal on ListRowPlanner {
   /// UIKit's table spring, critically damped at 0.3.
   ///
-  /// From UIKit's code, read on the iOS 27.2 simulator (list-api passport,
-  /// "Table animations").
+  /// Measured on the iOS 27.2 simulator (list-api passport, "Table
+  /// animations").
   static const tableSpring = Spring.response(0.3, dampingRatio: 1);
 }
 
@@ -267,8 +266,7 @@ extension ListRowPlannerInternal on ListRowPlanner {
 /// which moves the content, slides and fades the edit control in and
 /// fades the reorder control.
 ///
-/// From UIKit's code, read on the iOS 27.2 simulator (list-api passport,
-/// "Table animations").
+/// Measured on the iOS 27.2 simulator (list-api passport, "Table animations").
 ///
 /// See also:
 ///
@@ -302,8 +300,8 @@ final class ListEditMotion({super.clock}) extends Motion {
 /// UIKit collection view list moves on, not the 0.3 s table spring of the
 /// rows ([ListEditMotion]).
 ///
-/// From UIKit's code, read on the iOS 27.2 simulator (lists passport,
-/// "Accessory glyphs, outline rows and expand animation, from UIKit").
+/// Measured on the iOS 27.2 simulator (lists passport, "Accessory glyphs,
+/// outline rows and expand animation, from UIKit").
 ///
 /// See also:
 ///

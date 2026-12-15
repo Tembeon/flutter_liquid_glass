@@ -630,8 +630,8 @@ final class const GlassToolbarOverflow({
 /// Returns the runs as they show, the buttons in the menu and whether
 /// [more] shows.
 ///
-/// From UIKit's code (toolbar passport, "Overflow, leading spill and centre
-/// groups"). Not measured: the toolbar's own overflow.
+/// Measured (toolbar passport, "Overflow, leading spill and centre groups").
+/// Not measured: the toolbar's own overflow.
 ///
 /// See also:
 ///

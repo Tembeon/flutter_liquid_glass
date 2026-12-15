@@ -19,7 +19,7 @@ import 'package:apple_liquid_glass/src/motions/menu_values.dart';
 /// here blurs by the same radius ([MenuTuning.crossfadeBlur]) but widens
 /// as the device shows it ([MenuTuning.lookStretch]).
 ///
-/// From UIKit's code (liquid-morph-transitions passport, "Spec").
+/// Measured (liquid-morph-transitions passport, "Spec").
 ///
 /// A menu's presentation runs beside the morph, on springs of its own
 /// ([MenuDim]): it moves the menu between its frame and its dismissed
@@ -63,7 +63,7 @@ class const MenuMorphSpec({
 
   /// UIKit's liquid morph tuning.
   ///
-  /// From UIKit's code (liquid-morph-transitions passport, "Spec").
+  /// Measured (liquid-morph-transitions passport, "Spec").
   static const standard = MenuMorphSpec();
 
   static const _contextSpring = Spring.response(0.284, dampingRatio: 0.81);

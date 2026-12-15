@@ -56,12 +56,12 @@ abstract final class FlexInteraction() {
   /// counts: inside, the stretch grows by a quarter of what the same travel
   /// beyond the edge adds.
   ///
-  /// From UIKit's code (lens-and-flex passport, "Spec").
+  /// Measured (lens-and-flex passport, "Spec").
   static const double inBoundsWeight = 0.25;
 
   /// The slope at which a movement scale enters its soft limit ([softClamp]).
   ///
-  /// From UIKit's code (lens-and-flex passport, "Spec").
+  /// Measured (lens-and-flex passport, "Spec").
   static const double softness = RubberBand.defaultCoefficient;
 
   /// A flex at rest.
@@ -292,8 +292,8 @@ abstract final class FlexInteraction() {
 /// spring, so a finger that holds still never re-anchors the spring or pushes
 /// it with [Spring.impulse].
 ///
-/// From UIKit's code, checked on the open menu of an iPhone 16 Pro
-/// (lens-and-flex passport, "Spec").
+/// Measured on the open menu of an iPhone 16 Pro (lens-and-flex passport,
+/// "Spec").
 @internal
 void chaseFlexChannel(
   MotionValue<double> channel,

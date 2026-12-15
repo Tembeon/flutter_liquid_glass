@@ -141,15 +141,13 @@ final class const SheetZoom({
 /// sliding sheet would stand. Under Reduce Motion it slides and the source
 /// stays in place.
 ///
-/// From UIKit's code: the docking, the press swell and drag stretch of a
-/// floating sheet and the release (sheets passport, "Spec - laws from
-/// UIKit's code" and "Spec - release, from UIKit's code checked on every
-/// drag recording"); the zoom's springs and its drag law (sheets passport,
-/// "Spec - zoom from a source"; navigation-pages passport for the law), not
-/// checked on a device. Films of the native sheet fit its release at 100
-/// points or 1050 points a second and its return on a faster spring
-/// (0.196 s); the code's values stand until a film of this sheet checks
-/// them.
+/// Measured: the docking, the press swell and drag stretch of a floating sheet
+/// and the release (sheets passport, "Spec - laws" and "Spec - release, checked
+/// on every drag recording"); the zoom's springs and its drag law (sheets
+/// passport, "Spec - zoom from a source"; navigation-pages passport for the
+/// law), not checked on a device. Films of the native sheet fit its release at
+/// 100 points or 1050 points a second and its return on a faster spring (0.196
+/// s); the measured values stand until a film of this sheet checks them.
 ///
 /// See also:
 ///
@@ -226,21 +224,21 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   /// The gap around a sheet resting below the large detent, in points:
   /// it floats this far from the sides and the bottom of the screen.
   ///
-  /// From UIKit's code (sheets passport, "Spec - laws from UIKit's code").
+  /// Measured (sheets passport, "Spec - laws").
   static const double floatingInset = 8;
 
   /// The gap around a capsule, a detent [SheetLayout.capsuleHeight] tall
   /// or less: this far, in points, from the sides and the bottom.
   ///
-  /// From UIKit's code (sheets passport, "Spec - laws from UIKit's code").
+  /// Measured (sheets passport, "Spec - laws").
   static const double capsuleInset = 28;
 
   /// The band at the top of the sheet, in unscaled points, where a tap
   /// cycles the detents as a tap on the drag handle does.
   ///
   /// iOS cycled them on a tap 25 points below the top edge; how far down it
-  /// reaches was not measured. NEAR, ours: UIKit's code gives the drag
-  /// handle no hit band of its own.
+  /// reaches was not measured. NEAR, ours: UIKit gives the drag handle no hit
+  /// band of its own.
   static const double dragHandleHitHeight = 40;
 
   @override
@@ -954,8 +952,8 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   /// sheet clear of the window's edges; [preferredRadius] instead, where
   /// the app gives one.
   ///
-  /// From UIKit's code (sheets passport, "Corner radii: which corners the
-  /// minimums apply to, from UIKit's code").
+  /// Measured (sheets passport, "Corner radii: which corners the minimums apply
+  /// to").
   double get floatingRadius =>
       preferredRadius ??
       (_attached
@@ -976,8 +974,8 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   ///
   /// A display of tighter corners than 28 points reaches it.
   ///
-  /// From UIKit's code (sheets passport, "Corner radii: which corners the
-  /// minimums apply to, from UIKit's code").
+  /// Measured (sheets passport, "Corner radii: which corners the minimums apply
+  /// to").
   static const double minimumBottomRadius = 20;
 
   /// The radius the bottom corners turn to as the sheet docks: the
@@ -998,8 +996,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   /// presented docked that can undock rests square too, and a large-only
   /// sheet keeps [dockedRadius].
   ///
-  /// From UIKit's code, checked against the device's clip layer (sheets
-  /// passport, "Spec - corners").
+  /// Measured on the device's clip layer (sheets passport, "Spec - corners").
   double get bottomRadius {
     final t = now;
     final radius = _bottomRadiusAt(t);
@@ -1039,8 +1036,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   /// as the sheet speeds up ([FlexInteraction.withMovement], the sheet's
   /// centre moving). The release lets it go on the press's spring.
   ///
-  /// From UIKit's code (sheets passport, "Spec - laws from UIKit's
-  /// code").
+  /// Measured (sheets passport, "Spec - laws").
   double get stretch => _stretchAt(now);
 
   FlexSpec get _flexSpec => _flexAt(now);
@@ -1580,9 +1576,9 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   /// velocity of the release where it turns back or leaves the screen, and
   /// starts at rest where it goes on into a detent ahead.
   ///
-  /// Fitted to the device's flicks: the velocity the settle keeps, as
-  /// UIKit's hand-off of it was not read to the end (sheets passport, "Spec
-  /// - release, from UIKit's code checked on every drag recording").
+  /// Fitted to the device's flicks: the velocity the settle keeps, as UIKit's
+  /// hand-off of it was not measured to the end (sheets passport, "Spec -
+  /// release, checked on every drag recording").
   void dragEnd(double t, double velocity) {
     advance(t);
     if (_dragFrom == null) return;

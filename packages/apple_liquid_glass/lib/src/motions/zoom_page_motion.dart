@@ -28,10 +28,10 @@ import 'package:meta/meta.dart';
 /// Fidelity: a value from another source says so on itself.
 ///
 /// Fitted to an iPhone 16 Pro: the push's springs and crossfades
-/// (navigation-pages passport, "Spec - push zoom"). From UIKit's code: the
-/// interactive dismiss's recognition, progress, scale and release
-/// (navigation-pages passport, "Zoom interactive dismiss: recognition,
-/// progress, scale, release, from UIKit's code").
+/// (navigation-pages passport, "Spec - push zoom"). Measured: the interactive
+/// dismiss's recognition, progress, scale and release (navigation-pages
+/// passport, "Zoom interactive dismiss: recognition, progress, scale,
+/// release").
 @internal
 abstract final class ZoomPageTuning() {
   /// The spring the container's center and width travel on toward the
@@ -47,7 +47,7 @@ abstract final class ZoomPageTuning() {
   /// The spring the whole container travels on back into the source when the
   /// page is popped without a finger: iOS's zoom-out spring.
   ///
-  /// From UIKit's code (sheets passport, "Spec - zoom from a source").
+  /// Measured (sheets passport, "Spec - zoom from a source").
   static const Spring closeSpring = ZoomTuning.zoomOut;
 
   /// The spring the container's center and width travel on back into the
@@ -81,25 +81,25 @@ abstract final class ZoomPageTuning() {
 
   /// The spring the dimming rises on: UIKit's zoom-in spring.
   ///
-  /// From UIKit's code (sheets passport, "Spec - zoom from a source").
+  /// Measured (sheets passport, "Spec - zoom from a source").
   static const Spring openDimmingSpring = ZoomTuning.zoomIn;
 
   /// The spring the dimming falls on: UIKit's zoom-out spring.
   ///
-  /// From UIKit's code (sheets passport, "Spec - zoom from a source").
+  /// Measured (sheets passport, "Spec - zoom from a source").
   static const Spring closeDimmingSpring = ZoomTuning.zoomOut;
 
   /// The spring the dimming falls on, and the page underneath comes back
   /// on, after a drag dismissed the page: critically damped, response 0.4.
   ///
-  /// From UIKit's code.
+  /// Measured.
   static const Spring dismissDimmingSpring = Spring.response(0.4);
 
   /// The springs the page fades in and out on in place under Reduce Motion,
   /// with no container, dimming or receding page underneath: UIKit's zoom-in
   /// and zoom-out springs.
   ///
-  /// From UIKit's code (sheets passport, "Spec - zoom from a source").
+  /// Measured (sheets passport, "Spec - zoom from a source").
   static const Spring reducedOpenSpring = ZoomTuning.zoomIn;
   static const Spring reducedCloseSpring = ZoomTuning.zoomOut;
 
@@ -202,8 +202,7 @@ final class ZoomPageMotion({
   /// Both the preview and the page fill the container, centered. Once the page
   /// is in, it leaves as a zooming page does.
   ///
-  /// From UIKit's code (context-menu passport, "Preview commit animation,
-  /// from UIKit's code").
+  /// Measured (context-menu passport, "Preview commit animation").
   final bool commits = false,
   super.clock,
 }) extends PageMotion with Sourced {

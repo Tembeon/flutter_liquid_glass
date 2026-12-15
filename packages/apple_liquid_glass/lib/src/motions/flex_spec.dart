@@ -12,8 +12,8 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 ///
 /// Fidelity: a value from another source says so on itself.
 ///
-/// From UIKit's code: the size classes, their values and the selection
-/// between them (lens-and-flex passport, "Spec").
+/// Measured: the size classes, their values and the selection between them
+/// (lens-and-flex passport, "Spec").
 class const FlexSpec({
   /// How many pixels the surface's long side grows while pressed; the short
   /// side grows in proportion ([liftScaleFor]).
