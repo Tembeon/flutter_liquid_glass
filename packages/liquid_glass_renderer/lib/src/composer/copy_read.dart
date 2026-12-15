@@ -289,9 +289,17 @@ final class CornerRead extends PlacedCopy {
   ///
   /// Its filters see the pixels of the target the layer is drawn into, as
   /// many times fewer than the layer's own coordinates count as the target
-  /// is coarser than the screen.
+  /// is coarser than the screen. They draw only the fill cells the read's
+  /// band and glass read; a kept plan keeps what its sites ask.
   late final CopyLevelPasses? levels = switch (place.levels) {
-    final strip? => CopyLevelPasses.of(strip, place.levelAt),
+    final strip? => CopyLevelPasses.of(
+      strip,
+      place.levelAt,
+      fills: place.fillDrawsFor(
+        fillReads: _copy.read.fillReads,
+        bandFillReads: _copy.read.bandFillReads,
+      ),
+    ),
     null => null,
   };
 

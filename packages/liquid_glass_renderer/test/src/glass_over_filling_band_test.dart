@@ -14,7 +14,12 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_renderer/src/composer/copy_levels.dart';
+import 'package:liquid_glass_renderer/src/composer/glass_composer.dart';
+import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
+import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
+import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
 
 import 'hosted_band.dart';
 import 'shared.dart';
@@ -193,7 +198,67 @@ Future<_Drawn> _drawn(
   return (most: most, broad: broad);
 }
 
+// The fill cells the levels of [plan]'s copies in the frame draw, of
+// those that carry any, where they draw fewer than all.
+List<String> _fewerFillCells(GlassPlan plan) => [
+  for (final read in plan.reads)
+    if (read.source is SceneRead)
+      if (CornerPlace.inFrame(read.layout) case final place
+          when place.levels != null)
+        if (place.fillDrawsFor(
+              fillReads: read.fillReads,
+              bandFillReads: read.bandFillReads,
+            )
+            case final draws when draws != allFillCells)
+          '$draws',
+];
+
 void main() {
+  // Exact: the levels draw only the fill cells the band and the glass read,
+  // the others pass the copy on, so the frame is the one every cell draws.
+  // Glass past the band's bottom reads a copy of its own, as nested glass
+  // does, and the band's read alone draws all its fill cells.
+  for (final (name, button, nested, fewer) in [
+    ('inside the band', _button, false, true),
+    ('at its left edge', _button.translate(-140, 0), false, true),
+    ('at its right edge', _button.translate(8, 0), false, true),
+    ('past its bottom', _button.translate(0, 20), false, false),
+    ('nested', _button, true, false),
+  ]) {
+    for (final page in _Page.values) {
+      testWidgets(
+        'a filling band with glass $name over ${page.name} rows draws as '
+        'with every fill cell drawn',
+        (tester) async {
+          final drawsFewer = <String>[];
+          GlassComposer.debugOnPlan = (_, plan) =>
+              drawsFewer.addAll(_fewerFillCells(plan));
+          addTearDown(() => GlassComposer.debugOnPlan = null);
+          final drawn = await _drawn(
+            tester,
+            page,
+            button: button,
+            nested: nested,
+          );
+          expect(drawsFewer.isNotEmpty, fewer, reason: '$drawsFewer');
+          CopyLevelPasses.debugDrawsAllFillCells = true;
+          addTearDown(() => CopyLevelPasses.debugDrawsAllFillCells = false);
+          final all = await _drawn(
+            tester,
+            page,
+            button: button,
+            nested: nested,
+          );
+          expect(drawn.width, all.width);
+          final apart = _apart(drawn.bytes, all.bytes, drawn.width);
+          expect(apart.most, 0, reason: '$apart, ${drawsFewer.toSet()}');
+        },
+        skip: !ui.ImageFilter.isShaderFilterSupported,
+        tags: 'composer',
+      );
+    }
+  }
+
   testWidgets(
     'glass that fills of its own inside a filling band shares its read',
     (tester) async {

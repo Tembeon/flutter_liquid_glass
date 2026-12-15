@@ -162,9 +162,23 @@ final class CopyLevelPasses extends PinnedPasses {
   }
 
   /// What draws [strip] under a copy whose top left lies at [at] of the
-  /// layers, or null where the program is not loaded yet.
-  static CopyLevelPasses? of(LevelStrip strip, Offset at) =>
-      _of(strip.withGrid(_phaseOf(strip)), at);
+  /// layers, its fill levels' cells [fills] alone, or null where the program
+  /// is not loaded yet. The cells left out pass the copy on: nothing reads
+  /// them.
+  static CopyLevelPasses? of(
+    LevelStrip strip,
+    Offset at, {
+    FillDraws fills = allFillCells,
+  }) => _of(
+    strip.withGrid(_phaseOf(strip)),
+    at,
+    debugDrawsAllFillCells ? allFillCells : fills,
+  );
+
+  /// Whether every pass draws every cell of its fill levels, whatever reads
+  /// them: what a test compares the cells drawn with.
+  @visibleForTesting
+  static bool debugDrawsAllFillCells = false;
 
   // Where [strip]'s copy lies on the screen's grid up to whole periods of
   // the passes: a cell of level k starts on the grid every 2^k pixels and a
@@ -186,10 +200,10 @@ final class CopyLevelPasses extends PinnedPasses {
   /// What draws [strip] at its own grid, which [of] takes up to its period.
   @visibleForTesting
   static CopyLevelPasses? debugAtGrid(LevelStrip strip, Offset at) =>
-      _of(strip, at);
+      _of(strip, at, allFillCells);
 
-  static CopyLevelPasses? _of(LevelStrip strip, Offset at) {
-    final key = (strip, at);
+  static CopyLevelPasses? _of(LevelStrip strip, Offset at, FillDraws fills) {
+    final key = (strip, at, fills);
     if (_cached[key] case final held?) return held;
     final plain = GlassShaderPrograms.sharedShader(
       ShaderProgram.copyLevels.key,
@@ -222,6 +236,8 @@ final class CopyLevelPasses extends PinnedPasses {
         strip.bandFillColumns.toDouble(),
         strip.bandFillStride.toDouble(),
       ]);
+      putUniform(shader, 'uFillCells', _cellsLanes(fills.fill));
+      putUniform(shader, 'uBandFillCells', _cellsLanes(fills.bandFill));
       putUniform(shader, 'uLevels', [
         strip.width.toDouble(),
         strip.height.toDouble(),
@@ -278,6 +294,20 @@ final class CopyLevelPasses extends PinnedPasses {
     return _cached[key] = CopyLevelPasses._([coarse, fine]);
   }
 }
+
+// The first and the last column and row of the fill cells a pass draws, as
+// uFillCells takes them: every cell for null.
+List<double> _cellsLanes(FillCells? cells) => switch (cells) {
+  (:final left, :final top, :final right, :final bottom) => [
+    left.toDouble(),
+    top.toDouble(),
+    right.toDouble(),
+    bottom.toDouble(),
+  ],
+  null => const [-_everyCell, -_everyCell, _everyCell, _everyCell],
+};
+
+const double _everyCell = 65536;
 
 // Chrome over a scroll keeps a copy's place, so its levels too; glass in the
 // scroll comes back to its phases of the grid.

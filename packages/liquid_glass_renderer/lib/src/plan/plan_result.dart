@@ -74,6 +74,29 @@ final class GlassRead {
   SiteFacts? get bandPainter =>
       lead.isBand && members.length > 1 ? members[1] : null;
 
+  /// Where on the screen its glass reads the fill of its copy: what its
+  /// glass members read, refracted reads included.
+  Rect get fillReads => _readsOf(glassMembers);
+
+  /// Where on the screen the fill of the scroll edge leading it is read:
+  /// where the band draws, and where its glass reads, which draws the band
+  /// under it or fills from the band's fill.
+  Rect get bandFillReads {
+    final glass = fillReads;
+    if (!lead.isBand) return glass;
+    final band = lead.ask.drawn;
+    return glass.isEmpty ? band : band.expandToInclude(glass);
+  }
+
+  static Rect _readsOf(Iterable<SiteFacts> sites) {
+    Rect? union;
+    for (final site in sites) {
+      final reads = site.ask.reads;
+      union = union?.expandToInclude(reads) ?? reads;
+    }
+    return union ?? Rect.zero;
+  }
+
   /// What this read holds of what lies under it.
   Rect footprint;
 

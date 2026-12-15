@@ -189,7 +189,7 @@ scene.sheet list docking 15 13 3 1 1
 scene.sheet list pressed 12 10 3 1 19
 scene.sheet list rest 11 9 3 1 19
 scene.sheet list scrolled 11 9 0 0 0
-scene.sheet medium 6 3 2 3 70
+scene.sheet medium 6 3 3 3 70
 scene.split drag 6 2 4 2 51
 scene.split rest 6 2 6 4 9
 scene.split secondary only rest 3 1 1 2 3

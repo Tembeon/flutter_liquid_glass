@@ -130,14 +130,36 @@ sealed class CopyPlace {
       copy: copy,
       grid: grid,
       band: switch (layout.band) {
-        final band? => Rect.fromLTRB(
-          band.left * pixels - grid.dx,
-          band.top * pixels - grid.dy,
-          band.right * pixels - grid.dx,
-          band.bottom * pixels - grid.dy,
-        ),
+        final band? => _inCopy(band, grid),
         null => null,
       },
+    );
+  }
+
+  // [screen], in logical pixels, in the pixels of a copy whose top left lies
+  // at [grid] on the screen's grid of them.
+  Rect _inCopy(Rect screen, Offset grid) => Rect.fromLTRB(
+    screen.left * pixels - grid.dx,
+    screen.top * pixels - grid.dy,
+    screen.right * pixels - grid.dx,
+    screen.bottom * pixels - grid.dy,
+  );
+
+  /// The cells of the copy's fill levels that glass reading its fill inside
+  /// [fillReads] and a scroll edge's fill read inside [bandFillReads], each
+  /// on the screen in logical pixels, take ([LevelStrip.fillCellsReading]).
+  FillDraws fillDrawsFor({
+    required Rect fillReads,
+    required Rect bandFillReads,
+  }) {
+    final strip = levels;
+    if (strip == null) return allFillCells;
+    return (
+      fill: strip.fillCellsReading(_inCopy(fillReads, strip.grid)),
+      bandFill: strip.fillCellsReading(
+        _inCopy(bandFillReads, strip.grid),
+        band: true,
+      ),
     );
   }
 

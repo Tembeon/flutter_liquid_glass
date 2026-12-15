@@ -45,6 +45,11 @@ uniform highp vec4 uStrip;
 // The columns of a scroll edge's fill level with its ring (0 for none), right
 // after the fill level's, and its stride.
 uniform highp vec2 uBandFill;
+// The cells of the fill level, then of the scroll edge's, the pass draws:
+// the first and the last column and row, counted from the first cell, its
+// ring at -1. The others pass the copy on: nothing reads them.
+uniform highp vec4 uFillCells;
+uniform highp vec4 uBandFillCells;
 // The copy's width and height rounded up to whole cells of the coarsest
 // level, and the finest and the coarsest level the strip holds.
 uniform highp vec4 uLevels;
@@ -83,10 +88,12 @@ void main() {
     highp float stride = uStrip.w;
     highp float fills = uStrip.z + uBandFill.x;
     bool fill = local.x < fills;
+    highp vec4 drawn = uFillCells;
     if (fill && local.x >= uStrip.z) {
         start = uStrip.z;
         columns = uBandFill.x;
         stride = uBandFill.y;
+        drawn = uBandFillCells;
     }
     if (!fill) {
         k = uLevels.z;
@@ -103,21 +110,21 @@ void main() {
     highp vec2 cells = fill
         ? vec2(columns - 2.0 * kLevelRing, ceil(uLevels.y / stride) + 1.0)
         : uLevels.xy / stride + 1.0;
+    highp vec2 index = vec2(local.x - start, local.y) - kLevelRing;
     bool writes = local.y >= 0.0 && local.x >= 0.0 &&
         local.x < start + columns && local.y < cells.y + 2.0 * kLevelRing &&
-        (fill ? uPass.z > 0.5 : k >= uPass.x && k <= uPass.y);
+        (fill
+            ? uPass.z > 0.5 && all(greaterThanEqual(index, drawn.xy)) &&
+                all(lessThanEqual(index, drawn.zw))
+            : k >= uPass.x && k <= uPass.y);
     if (!writes) {
         fragColor = texture(uCopy, at * invSize);
         return;
     }
 #if LEVEL_COVER
-    highp vec2 cell = vec2(local.x - start, local.y) - kLevelRing;
+    highp vec2 cell = index;
 #else
-    highp vec2 cell = clamp(
-        vec2(local.x - start, local.y) - kLevelRing,
-        vec2(0.0),
-        cells - 1.0
-    );
+    highp vec2 cell = clamp(index, vec2(0.0), cells - 1.0);
 #endif
     // The cell's middle among the source's pixels, and how far the tent
     // reaches in them.

@@ -462,6 +462,24 @@ int levelBelow(double variance, {required int share}) {
 
 const int _sourceCell = 1 << coarseSourceLevel;
 
+// The cells a fill's window takes past those its reads weigh along each
+// side: a read's place among the cells, worked out in the shader's floats,
+// may round across a cell's middle.
+const int _fillCellSlack = 1;
+
+/// A rect of a fill level's cells (`LevelStrip.fillCellsReading`): the first
+/// and the last column and row, counted from its first cell, its ring at -1
+/// and at one past its last cell.
+typedef FillCells = ({int left, int top, int right, int bottom});
+
+/// The cells of a copy's fill levels its levels pass draws
+/// (`CopyLevelPasses.of`): of the fill level, then of a scroll edge's; null
+/// for all of them.
+typedef FillDraws = ({FillCells? fill, FillCells? bandFill});
+
+/// Every cell of a copy's fill levels.
+const FillDraws allFillCells = (fill: null, bandFill: null);
+
 /// Where the levels of a copy lie: one row of cells under the copy in its
 /// texture, which copy_levels.frag writes and the final shader reads
 /// (copy_levels.glsl).
@@ -709,6 +727,49 @@ final class LevelStrip {
   /// right after the fill level.
   Offset get bandFillCellsAt =>
       Offset((fillColumns + levelRing).toDouble(), cellsTop);
+
+  /// The fill level's cells along each side, its ring aside; with [band], the
+  /// scroll edge's fill level's.
+  (int, int) fillCellsOf({bool band = false}) {
+    final stride = band ? bandFillStride : fillStride;
+    if (stride <= 0) return (0, 0);
+    return (band ? bandFillCells : fillCells, (height / stride).ceil() + 1);
+  }
+
+  /// The cells of the fill level, with [band] the scroll edge's, that reads
+  /// of the copy inside [reads], in its pixels from its top left, take; null
+  /// for all of them, as where [reads] holds none of the copy.
+  ///
+  /// A read of the copy at a pixel p lies at q = (p + grid) / stride -
+  /// floor(grid / stride) among the cells and weighs the cells at
+  /// floor(q - 0.5) and the one after: those of [reads]' corners, and one
+  /// more along each side than they reach for the reads' rounding. Cells
+  /// that reach a first or last cell take the ring past it too.
+  FillCells? fillCellsReading(Rect reads, {bool band = false}) {
+    final stride = band ? bandFillStride : fillStride;
+    final within = reads.intersect(Offset.zero & copy);
+    if (stride <= 0 || within.isEmpty) return null;
+    final (across, down) = fillCellsOf(band: band);
+    (int, int) span(double from, double to, double grid, int cells) {
+      final zero = (grid / stride).floor();
+      int cell(double at) => ((at + grid) / stride - zero - 0.5).floor();
+      final first = cell(from) - _fillCellSlack;
+      final last = cell(to) + 1 + _fillCellSlack;
+      return (
+        first <= 0 ? -levelRing : first,
+        last >= cells - 1 ? cells - 1 + levelRing : last,
+      );
+    }
+
+    final (left, right) = span(within.left, within.right, grid.dx, across);
+    final (top, bottom) = span(within.top, within.bottom, grid.dy, down);
+    final all =
+        left == -levelRing &&
+        top == -levelRing &&
+        right == across - 1 + levelRing &&
+        bottom == down - 1 + levelRing;
+    return all ? null : (left: left, top: top, right: right, bottom: bottom);
+  }
 
   /// The cells of blur level [k] along each side, their ring aside.
   Size cellsOf(int k) =>
