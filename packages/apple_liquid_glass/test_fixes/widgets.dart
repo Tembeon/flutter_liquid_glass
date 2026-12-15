@@ -117,3 +117,8 @@ GlassSheetBackgroundDetails sheetBackground(GlassSheetBackgroundDetails details)
       placement: details.placement,
       style: details.style,
     );
+
+Widget swipeRow(Widget row) =>
+    GlassSwipeActions(trailing: const [], fullSwipe: false, child: row);
+
+bool swipesFully(GlassSwipeActions actions) => actions.fullSwipe;

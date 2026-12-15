@@ -5417,7 +5417,7 @@ class GlassSwipeActions extends StatelessWidget
     required List<GlassSwipeAction> trailing,
     required Widget child,
     List<GlassSwipeAction> leading = ...,
-    bool fullSwipe = ...,
+    bool trailingFullSwipe = ...,
     bool leadingFullSwipe = ...,
     GlassSwipeActionsController? controller,
     WidgetStatesController? statesController,
@@ -5426,12 +5426,12 @@ class GlassSwipeActions extends StatelessWidget
   })
   final Widget child
   final GlassSwipeActionsController? controller
-  final bool fullSwipe
   final List<GlassSwipeAction> leading
   final bool leadingFullSwipe
   final WidgetStatesController? statesController
   final GlassSwipeActionsStyle? style
   final List<GlassSwipeAction> trailing
+  final bool trailingFullSwipe
   overrides: build
 class GlassSwipeActionsController extends ChangeNotifier
   GlassSwipeActionsController()
@@ -9797,7 +9797,7 @@ class RawGlassSwipeActions extends StatefulWidget
     required Widget Function(BuildContext, GlassSwipeActionDetails) actionBuilder,
     required Widget child,
     List<GlassSwipeAction> leading = ...,
-    bool fullSwipe = ...,
+    bool trailingFullSwipe = ...,
     bool leadingFullSwipe = ...,
     Color? swipedColor,
     Color? revealColor,
@@ -9808,13 +9808,13 @@ class RawGlassSwipeActions extends StatefulWidget
   final Widget Function(BuildContext, GlassSwipeActionDetails) actionBuilder
   final Widget child
   final GlassSwipeActionsController? controller
-  final bool fullSwipe
   final List<GlassSwipeAction> leading
   final bool leadingFullSwipe
   final Color? revealColor
   final WidgetStatesController? statesController
   final Color? swipedColor
   final List<GlassSwipeAction> trailing
+  final bool trailingFullSwipe
   overrides: createState
 class RawGlassSwitch extends StatefulWidget
   const RawGlassSwitch({
@@ -10786,7 +10786,6 @@ final class SwipeActionsMotion extends Motion
     double? touchX,
     double velocity = ...,
   })
-  bool fullSwipe
   bool get fullSwipeStretches
   static const double gap
   double gapAt({required bool leading, required double pull})
@@ -10812,6 +10811,7 @@ final class SwipeActionsMotion extends Motion
   List<double> trailingButtons
   int trailingCount
   bool trailingDestructive
+  bool trailingFullSwipe
   double wholeWidth(int index, {required bool leading})
 class SwipeGroup extends StatefulWidget
   const SwipeGroup({required Widget child, Key? key})

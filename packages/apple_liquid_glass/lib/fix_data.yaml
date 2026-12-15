@@ -1225,3 +1225,55 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'stance'
+
+  - title: "Rename to 'trailingFullSwipe'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassSwipeActions'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'fullSwipe'
+        newName: 'trailingFullSwipe'
+
+  - title: "Rename to 'trailingFullSwipe'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'fullSwipe'
+      inClass: 'GlassSwipeActions'
+    changes:
+      - kind: 'rename'
+        newName: 'trailingFullSwipe'
+
+  - title: "Rename to 'trailingFullSwipe'"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'RawGlassSwipeActions'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'fullSwipe'
+        newName: 'trailingFullSwipe'
+
+  - title: "Rename to 'trailingFullSwipe'"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      field: 'fullSwipe'
+      inClass: 'RawGlassSwipeActions'
+    changes:
+      - kind: 'rename'
+        newName: 'trailingFullSwipe'
+
+  - title: "Rename to 'trailingFullSwipe'"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      field: 'fullSwipe'
+      inClass: 'SwipeActionsMotion'
+    changes:
+      - kind: 'rename'
+        newName: 'trailingFullSwipe'

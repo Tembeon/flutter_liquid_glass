@@ -513,7 +513,7 @@ class _GlassListRowState() extends State<GlassListRow> {
         : _held(context, menus, row, editing: editing, id: id);
     if (edit != _EditKind.delete) return held;
     return GlassSwipeActions(
-      fullSwipe: false,
+      trailingFullSwipe: false,
       controller: _swipe,
       trailing: [
         GlassSwipeAction(

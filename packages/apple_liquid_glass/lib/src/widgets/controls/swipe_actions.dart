@@ -78,10 +78,10 @@ class const GlassSwipeActionsStyle({
 /// Its behavior is [RawGlassSwipeActions]'s: the row follows the finger and
 /// settles open or closed by the direction of a release faster than 50
 /// points a second, by how far it stands open below that; a full swipe
-/// ([fullSwipe], [leadingFullSwipe]) commits only as the finger moves the
-/// row most of its width and performs the side's first action on release,
-/// as UIKit's `performsFirstActionWithFullSwipe`; a quick short flick only
-/// opens the row. A tap on the open row closes it, and so does a scroll, or
+/// ([trailingFullSwipe], [leadingFullSwipe]) commits only as the finger
+/// moves the row most of its width and performs the side's first action on
+/// release, as UIKit's `performsFirstActionWithFullSwipe`; a quick short
+/// flick only opens the row. A tap on the open row closes it, and so does a scroll, or
 /// a swipe of another row of the same `GlassListSection` or
 /// `GlassSliverListSection`. A [controller] opens and closes it from code
 /// and hears which side is open; an action's [GlassSwipeAction.confirm]
@@ -155,7 +155,7 @@ class const GlassSwipeActions({
   final List<GlassSwipeAction> leading = const [],
 
   /// Whether a full swipe performs the first trailing action.
-  final bool fullSwipe = true,
+  final bool trailingFullSwipe = true,
 
   /// Whether a full swipe performs the first leading action.
   final bool leadingFullSwipe = true,
@@ -218,7 +218,7 @@ class const GlassSwipeActions({
     return RawGlassSwipeActions(
       trailing: trailing,
       leading: leading,
-      fullSwipe: fullSwipe,
+      trailingFullSwipe: trailingFullSwipe,
       leadingFullSwipe: leadingFullSwipe,
       controller: controller,
       statesController: statesController,

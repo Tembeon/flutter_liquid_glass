@@ -164,7 +164,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   int leadingCount = 0;
 
   /// Whether a full swipe performs the first trailing action.
-  bool fullSwipe = true;
+  bool trailingFullSwipe = true;
 
   /// Whether a full swipe performs the first leading action.
   bool leadingFullSwipe = true;
@@ -244,7 +244,9 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
       RubberBand(-rowWidth, rowWidth, dimension: math.max(rowWidth, 1));
 
   double _sideApply(double reach, {required bool leading}) {
-    if (leading ? leadingFullSwipe : fullSwipe) return _rowBand.apply(reach);
+    if (leading ? leadingFullSwipe : trailingFullSwipe) {
+      return _rowBand.apply(reach);
+    }
     final strip = stripWidth(leading: leading);
     return reach <= strip
         ? reach
@@ -252,7 +254,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   }
 
   double _sideInvert(double shown, {required bool leading}) {
-    if (leading ? leadingFullSwipe : fullSwipe) {
+    if (leading ? leadingFullSwipe : trailingFullSwipe) {
       return _rowBand.invert(shown);
     }
     final strip = stripWidth(leading: leading);
@@ -326,7 +328,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     final raw = _grab + translation;
     var value = _bandApply(raw - (_stepped ? commitStep : 0));
     final edge = touchX == null ? null : _farEdgeWidth();
-    if (fullSwipe && trailingCount > 0 && !_stepped) {
+    if (trailingFullSwipe && trailingCount > 0 && !_stepped) {
       final threshold = edge != null && touchX! < edge
           ? _commitAt * _farEdgeFraction(velocity)
           : _commitAt;
@@ -439,7 +441,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     if (index >= count) return 0;
     final whole = wholeWidth(index, leading: leading);
     final strip = stripWidth(leading: leading);
-    final full = leading ? leadingFullSwipe : fullSwipe;
+    final full = leading ? leadingFullSwipe : trailingFullSwipe;
     if (pull > strip) {
       if (full) {
         if (leading && _leadingCommitted) {
@@ -464,7 +466,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   double gapAt({required bool leading, required double pull}) {
     final count = leading ? leadingCount : trailingCount;
     final strip = stripWidth(leading: leading);
-    final full = leading ? leadingFullSwipe : fullSwipe;
+    final full = leading ? leadingFullSwipe : trailingFullSwipe;
     if (count == 0 || full || pull <= strip) return gap;
     var buttons = 0.0;
     for (var i = 0; i < count; i++) {

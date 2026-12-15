@@ -9,7 +9,7 @@ void main() {
       ..rowWidth = 370
       ..trailingButtons = const [63.33, 63.33]
       ..trailingCount = 2
-      ..fullSwipe = false;
+      ..trailingFullSwipe = false;
     final strip = motion.stripWidth(leading: false);
     expect(strip, closeTo(156.67, 0.01));
     motion.grab(0);
@@ -63,7 +63,7 @@ void main() {
       ..rowWidth = 402
       ..trailingButtons = const [50]
       ..trailingCount = 1
-      ..fullSwipe = false;
+      ..trailingFullSwipe = false;
     final back = row()
       ..grab(0)
       ..drag(0.05, -40);

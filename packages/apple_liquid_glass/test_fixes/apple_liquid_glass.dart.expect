@@ -124,3 +124,8 @@ Rect formCard(Size window) => SheetStance.formFrame(
   EdgeInsets.zero,
   SheetStance.formSize(window.longestSide),
 );
+
+SwipeActionsMotion swipeMotion() =>
+    SwipeActionsMotion()..trailingFullSwipe = false;
+
+bool motionSwipesFully(SwipeActionsMotion motion) => motion.trailingFullSwipe;

@@ -67,3 +67,12 @@ Object? sheetStance(RawGlassSheetBackgroundDetails details) =>
       fill: details.fill,
       stance: details.stance,
     );
+
+Widget rawSwipeRow(Widget row) => RawGlassSwipeActions(
+  trailing: const [],
+  actionBuilder: (context, details) => const SizedBox(),
+  trailingFullSwipe: false,
+  child: row,
+);
+
+bool rawSwipesFully(RawGlassSwipeActions actions) => actions.trailingFullSwipe;

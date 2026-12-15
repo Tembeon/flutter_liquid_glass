@@ -255,12 +255,13 @@ class GlassSwipeActionsController() extends ChangeNotifier {
 /// Released faster than 50 points a second it settles open when the finger
 /// moved it open and closed when it moved it back; slower, open when it
 /// stands more than half its actions' width open, else closed. With
-/// [fullSwipe] (or [leadingFullSwipe]) the row follows the finger past its
-/// actions, and a move that takes it far enough commits with UIKit's step
-/// (trailing) or resistance (leading): released there it performs the first
-/// action, as UIKit's `performsFirstActionWithFullSwipe`; brought back under
-/// the commit it goes by the release rule above. A release never commits, so
-/// a quick flick that ends short only opens the row ([SwipeActionsMotion]).
+/// [trailingFullSwipe] (or [leadingFullSwipe]) the row follows the finger
+/// past its actions, and a move that takes it far enough commits with
+/// UIKit's step (trailing) or resistance (leading): released there it
+/// performs the first action, as UIKit's `performsFirstActionWithFullSwipe`;
+/// brought back under the commit it goes by the release rule above. A
+/// release never commits, so a quick flick that ends short only opens the
+/// row ([SwipeActionsMotion]).
 /// Crossing into the commit plays a light impact and
 /// leaving it a selection tick, the nearest Flutter has to the "confirm in"
 /// and "confirm out" patterns UIKit plays there; a `MotionHapticScope` turns
@@ -319,7 +320,7 @@ class const RawGlassSwipeActions({
   final List<GlassSwipeAction> leading = const [],
 
   /// Whether a full swipe performs the first trailing action.
-  final bool fullSwipe = true,
+  final bool trailingFullSwipe = true,
 
   /// Whether a full swipe performs the first leading action.
   final bool leadingFullSwipe = true,
@@ -681,7 +682,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     final trailing = widget.trailing;
     final leading = widget.leading;
     _motion
-      ..fullSwipe = widget.fullSwipe
+      ..trailingFullSwipe = widget.trailingFullSwipe
       ..leadingFullSwipe = widget.leadingFullSwipe
       ..trailingDestructive = trailing.firstOrNull?.destructive ?? false
       ..leadingDestructive = leading.firstOrNull?.destructive ?? false
