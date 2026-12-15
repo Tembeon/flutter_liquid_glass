@@ -17,8 +17,10 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/app.dart';
+import 'package:apple_liquid_glass_example/backdrop.dart';
 import 'package:apple_liquid_glass_example/bench/stand/stand_home.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
+import 'package:apple_liquid_glass_example/widgets.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
@@ -258,13 +260,202 @@ final _steps = <_Step>[
   ),
   _Step('motion_still', enter: (j) => j.tapTab('Motion')),
   _Step('motion_scroll', act: (j, open) => j.scrolling(open)),
+  // The island's steps draw over a drifting wallpaper, so the capsule at
+  // rest draws a frame every vsync too and the two windows compare per
+  // frame.
+  _Step(
+    'island_capsule_rest',
+    enter: (j) async {
+      await j.home();
+      unawaited(
+        j._root.push(
+          GlassPageRoute<void>(builder: (context) => const _IslandStand()),
+        ),
+      );
+      await j.wait(1500);
+      await j.tap(j.islandTap);
+      await j.wait(_islandInto.inMilliseconds);
+    },
+  ),
+  // Each tap lands as the flight before it settles: out of the capsule first,
+  // where the step before left the island.
+  _Step(
+    'island_capsule_flight',
+    act: (j, open) async {
+      for (var out = true; open(); out = !out) {
+        await j.tap(j.islandTap);
+        await j.wait((out ? _islandOut : _islandInto).inMilliseconds);
+      }
+    },
+  ),
+  // Below the large detent and short of the docking progress where the
+  // glass gives way to the opaque fill: the sheet floats on glass while
+  // its bottom corners follow the finger.
+  _Step(
+    'sheet_float_drag',
+    enter: (j) async {
+      await j.home();
+      await j.tapTab('Present');
+      await j.scrollToText('Sheet with detents');
+      await j.tap(j.center(j.findText('Sheet with detents')));
+      await j.wait(1500);
+    },
+    act: (j, open) async {
+      final from = j.center(j.findText('Places'));
+      final up = j.screen.height;
+      await j.hold(from, [
+        from.translate(0, -up * 0.15),
+        from.translate(0, -up * 0.04),
+      ], open);
+    },
+  ),
+  _Step(
+    'sheet_scroll_band',
+    enter: (j) async {
+      await j.home();
+      await j.listSheet(band: true);
+    },
+    act: (j, open) => j.sheetScrolling(open),
+  ),
+  _Step(
+    'sheet_scroll_plain',
+    enter: (j) async {
+      await j.home();
+      await j.listSheet(band: false);
+    },
+    act: (j, open) => j.sheetScrolling(open),
+  ),
+  _Step(
+    'page_card_swipe',
+    enter: (j) async {
+      await j.home();
+      await j.scrollToText('Music app');
+      await j.tap(j.center(j.findText('Music app')));
+      await j.wait(1500);
+    },
+    act: (j, open) async {
+      final y = j.screen.height * 0.5;
+      await j.hold(Offset(6, y), [
+        Offset(j.screen.width * 0.6, y),
+        Offset(j.screen.width * 0.15, y),
+      ], open);
+    },
+  ),
 ];
+
+// How long the island flies into the capsule and out of it: the frames
+// each flight draws on the host, 47 and 60 at 16 ms.
+const _islandInto = Duration(milliseconds: 750);
+const _islandOut = Duration(milliseconds: 950);
+
+/// A page whose island flies into its navigation bar's capsule on a tap
+/// anywhere on the page and back out of it on the next.
+class const _IslandStand() extends StatefulWidget {
+  @override
+  State<_IslandStand> createState() => _IslandStandState();
+}
+
+class _IslandStandState() extends State<_IslandStand> {
+  var _inBar = false;
+
+  void _toggle() => setState(() => _inBar = !_inBar);
+
+  @override
+  Widget build(BuildContext context) => GlassPageScaffold(
+    navigationBar: GlassNavigationBar(
+      title: const Text('Notes'),
+      trailing: [
+        if (_inBar)
+          GlassBarItem(
+            key: const ValueKey(#compose),
+            icon: const Icon(CupertinoIcons.square_pencil),
+            semanticLabel: 'Compose',
+            onPressed: _toggle,
+          ),
+      ],
+    ),
+    child: GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: _toggle,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          const DriftingWallpaper(wallpaper: Wallpaper.dunes),
+          if (!_inBar)
+            Positioned(
+              left: 40,
+              top: 300,
+              width: 120,
+              height: 60,
+              child: Builder(
+                builder: (context) => GlassIsland(
+                  id: #compose,
+                  namespace: GlassNavigationBar.maybeNamespaceOf(context),
+                  child: const Center(
+                    child: Icon(CupertinoIcons.square_pencil),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// A floating sheet's page: a navigation bar over a list whose top band,
+/// with [band], fades the rows scrolled under the bar through the content's
+/// mask. The bottom band never shows, so the pair of steps prices one band.
+class const _ListSheet({required final bool band}) extends StatelessWidget {
+  static const _colors = [
+    GlassColors.systemBlue,
+    GlassColors.systemOrange,
+    GlassColors.systemGreen,
+    GlassColors.systemRed,
+  ];
+
+  @override
+  Widget build(BuildContext context) => GlassPageScaffold(
+    navigationBar: const GlassNavigationBar(
+      automaticallyImplyLeading: false,
+      title: Text('Library'),
+    ),
+    child: GlassContentScroll(
+      edgeEffects: GlassScrollEdgeEffects(
+        top: band
+            ? GlassScrollEdgeEffect.automatic
+            : GlassScrollEdgeEffect.hidden,
+        bottom: GlassScrollEdgeEffect.hidden,
+      ),
+      child: ListView(
+        controller: GlassSheet.scrollControllerOf(context),
+        children: [
+          GlassListSection(
+            children: [
+              for (var i = 0; i < 48; i++)
+                GlassListRow(
+                  leading: SettingsIcon(
+                    icon: CupertinoIcons.music_note_2,
+                    color: _colors[i % _colors.length],
+                  ),
+                  title: Text('Track $i'),
+                  subtitle: const Text('Album'),
+                  onPressed: () {},
+                ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+}
 
 class _Journey() {
   final _windows = <_Window>[];
   _Window? _open;
   var _pointer = 1;
   late final Rect screen;
+  late final NavigatorState _root;
 
   Future<void> run() async {
     if (_live) debugLiquidGlassReadsCopies = false;
@@ -276,12 +467,12 @@ class _Journey() {
     await wait(4000);
     final view = WidgetsBinding.instance.platformDispatcher.implicitView!;
     screen = Offset.zero & (view.physicalSize / view.devicePixelRatio);
-    final root = _elements()
+    _root = _elements()
         .whereType<StatefulElement>()
         .map((e) => e.state)
         .whereType<NavigatorState>()
         .first;
-    root.overlay!.insert(OverlayEntry(builder: (_) => const _Crowd()));
+    _root.overlay!.insert(OverlayEntry(builder: (_) => const _Crowd()));
     final only = _only.isEmpty ? null : _only.split(',').toSet();
     for (final step in _steps) {
       try {
@@ -589,9 +780,46 @@ class _Journey() {
 
   Future<void> _move(Offset from, Offset to, int ms, Curve curve) async {
     final pointer = _pointer++;
+    _send(PointerDownEvent(pointer: pointer, position: from, timeStamp: _now));
+    await _glide(pointer, from, to, ms, curve);
+    _send(PointerUpEvent(pointer: pointer, position: to, timeStamp: _now));
+  }
+
+  /// Holds one finger down at [down] and carries it through [legs] and
+  /// round again, each leg over [ms], until [open] says the window closed;
+  /// it lifts back at [down], still, so what it held settles where it was.
+  Future<void> hold(
+    Offset down,
+    List<Offset> legs,
+    bool Function() open, {
+    int ms = 900,
+  }) async {
+    if (!open()) return;
+    final pointer = _pointer++;
+    var at = down;
+    _send(PointerDownEvent(pointer: pointer, position: down, timeStamp: _now));
+    try {
+      for (var leg = 0; leg == 0 || open(); leg++) {
+        final to = legs[leg % legs.length];
+        await _glide(pointer, at, to, ms, Curves.easeInOut);
+        at = to;
+      }
+      await _glide(pointer, at, down, ms, Curves.easeInOut);
+      at = down;
+    } finally {
+      _send(PointerUpEvent(pointer: pointer, position: at, timeStamp: _now));
+    }
+  }
+
+  Future<void> _glide(
+    int pointer,
+    Offset from,
+    Offset to,
+    int ms,
+    Curve curve,
+  ) async {
     final start = _seconds();
     var last = from;
-    _send(PointerDownEvent(pointer: pointer, position: from, timeStamp: _now));
     while (true) {
       await SchedulerBinding.instance.endOfFrame;
       final t = math.min<double>(1, (_seconds() - start) * 1000 / ms);
@@ -607,7 +835,6 @@ class _Journey() {
       last = at;
       if (t >= 1) break;
     }
-    _send(PointerUpEvent(pointer: pointer, position: to, timeStamp: _now));
   }
 
   /// Flings the page up and back down, with a pause to let it coast, until
@@ -621,6 +848,45 @@ class _Journey() {
       await wait(1300);
       await fling(Offset(x, top), Offset(x, bottom), 180);
       await wait(1300);
+    }
+  }
+
+  /// Takes the app back to its tabs, whatever a step before left over them.
+  Future<void> home() async {
+    _root.popUntil((route) => route.isFirst);
+    await wait(1200);
+  }
+
+  /// Where a tap on the island's page sends the island into the capsule or
+  /// back: clear of both.
+  Offset get islandTap => Offset(screen.width * 0.5, screen.height * 0.7);
+
+  /// Opens a floating sheet of [_ListSheet] over the tabs and scrolls its
+  /// list a way down, so rows lie under its bar.
+  Future<void> listSheet({required bool band}) async {
+    unawaited(
+      showGlassSheet<void>(
+        context: _root.overlay!.context,
+        detents: const [GlassSheetDetent.medium],
+        scrollingExpandsSheet: false,
+        builder: (context) => _ListSheet(band: band),
+      ),
+    );
+    await wait(1500);
+    Scrollable.of(findText('Track 3')).position.jumpTo(320);
+    await wait(500);
+  }
+
+  /// Drags the sheet's list up and back down, eased so it never coasts to
+  /// its top, until [open] says the window closed.
+  Future<void> sheetScrolling(bool Function() open) async {
+    final sheet = rect(find<_ListSheet>());
+    final x = sheet.center.dx;
+    final top = sheet.top + sheet.height * 0.35;
+    final bottom = sheet.top + sheet.height * 0.75;
+    while (open()) {
+      await drag(Offset(x, bottom), Offset(x, top), 900);
+      await drag(Offset(x, top), Offset(x, bottom), 900);
     }
   }
 
