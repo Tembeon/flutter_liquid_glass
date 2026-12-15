@@ -49,7 +49,7 @@ class const _StateReader({required final String name, super.key})
     extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    GlassArrangement.stateOf(context);
+    GlassArrangement.maybeStateOf(context);
     _builds.update(name, (count) => count + 1, ifAbsent: () => 1);
     return const SizedBox.expand();
   }
@@ -371,16 +371,16 @@ void main() {
     });
   });
 
-  group('stateOf', () {
+  group('maybeStateOf', () {
     Object? stateOf(WidgetTester tester, String name) =>
-        GlassArrangement.stateOf(
+        GlassArrangement.maybeStateOf(
           tester.element(find.byKey(ValueKey(name), skipOffstage: false)),
         );
 
     (GlassArrangementPlacement, {bool shown, bool onTop})? fieldsOf(
       WidgetTester tester,
       String name,
-    ) => switch (GlassArrangement.stateOf(
+    ) => switch (GlassArrangement.maybeStateOf(
       tester.element(find.byKey(ValueKey(name), skipOffstage: false)),
     )) {
       final state? => (

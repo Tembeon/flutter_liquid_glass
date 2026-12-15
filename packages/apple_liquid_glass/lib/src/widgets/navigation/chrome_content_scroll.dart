@@ -35,7 +35,8 @@ import 'package:flutter/widgets.dart';
 /// at the top of the screen hits: under a `GlassFloatingTabBar` or a
 /// `GlassTabScaffold`, a page in front without a scroll view of its own
 /// leaves the pages under it in place. An app's own bars read the scroll view
-/// they follow and the taps through [followedOf] and [statusBarTapsOf].
+/// they follow and the taps through [maybeFollowedOf] and
+/// [maybeStatusBarTapsOf].
 ///
 /// Over each vertical scroll view inside it, it shows iOS 27's scroll
 /// indicator ([GlassScrollIndicator]) through the scroll views' own
@@ -104,8 +105,9 @@ class const GlassContentScroll({
   /// An app's own bar minimizes or fades a title from it, as UIKit's bars
   /// observe `contentScrollView(for:)`. It changes without a rebuild:
   /// listen to it.
-  static ValueListenable<MotionScroll?>? followedOf(BuildContext context) =>
-      GlassChrome.maybeOf(context)?.active;
+  static ValueListenable<MotionScroll?>? maybeFollowedOf(
+    BuildContext context,
+  ) => GlassChrome.maybeOf(context)?.active;
 
   /// Notifies in the frame of each tap on the status bar that sends a
   /// scroll view around [context] to its top, before the scroll view moves,
@@ -113,7 +115,7 @@ class const GlassContentScroll({
   ///
   /// A minimized tab bar expands on it at once, as iOS 27's does while the
   /// content is still far from its top.
-  static Listenable? statusBarTapsOf(BuildContext context) =>
+  static Listenable? maybeStatusBarTapsOf(BuildContext context) =>
       GlassChrome.maybeOf(context)?.taps;
 
   @override

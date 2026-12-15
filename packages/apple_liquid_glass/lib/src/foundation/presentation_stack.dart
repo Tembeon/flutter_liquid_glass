@@ -9,7 +9,7 @@ import 'package:flutter/foundation.dart';
 /// floating one that has landed. A glass sheet publishes one of these to
 /// the [GlassStackHost] of the presentation it was shown from, and an app's
 /// own presentation can publish one to the host it reads with
-/// `GlassPresentationBoundary.stackHostOf`, to stack on a sheet the same
+/// `GlassPresentationBoundary.maybeStackHostOf`, to stack on a sheet the same
 /// way.
 ///
 /// The values are read in the frame's motion step. The presence notifies
@@ -53,7 +53,7 @@ abstract interface class GlassStackedPresence() implements Listenable {
 ///
 /// A presentation places one for its content with
 /// `GlassPresentationBoundary.stackHost`; a presentation shown from inside
-/// it reads it with `GlassPresentationBoundary.stackHostOf`, stacks its
+/// it reads it with `GlassPresentationBoundary.maybeStackHostOf`, stacks its
 /// presence as it comes in and unstacks it as it goes. One presence is
 /// stacked at a time: a new one takes the place of the last.
 ///

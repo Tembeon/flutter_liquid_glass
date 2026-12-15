@@ -52,7 +52,7 @@ class _PageState() extends State<_Page> {
               builder: (context) => GlassIsland(
                 key: _card,
                 id: #compose,
-                namespace: GlassNavigationBar.namespaceOf(context),
+                namespace: GlassNavigationBar.maybeNamespaceOf(context),
                 child: const SizedBox.expand(),
               ),
             ),

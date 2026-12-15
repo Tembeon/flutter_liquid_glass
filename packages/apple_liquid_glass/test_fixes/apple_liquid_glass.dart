@@ -157,3 +157,6 @@ double switchThumbAt(SwitchMotion motion) => motion.knob;
 GlassLens switchLens() => GlassLens.knob();
 
 GlassLens sliderLens() => GlassLens.thumb();
+
+Object? stackHost(BuildContext context) =>
+    GlassPresentationBoundary.stackHostOf(context);

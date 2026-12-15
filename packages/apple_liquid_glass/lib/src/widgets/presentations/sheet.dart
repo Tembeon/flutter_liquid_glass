@@ -553,7 +553,7 @@ PresentationRoute<T> glassSheetRoute<T>({
 
   final host = glassSheetStackedOn(
     context,
-    GlassPresentationBoundary.stackHostOf(context),
+    GlassPresentationBoundary.maybeStackHostOf(context),
     sizing: sizing,
     placement: placement,
     detented: detents.any((detent) => !detent.isLarge),

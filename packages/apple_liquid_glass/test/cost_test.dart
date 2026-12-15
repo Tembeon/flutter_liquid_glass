@@ -1549,7 +1549,7 @@ class _BarIslandState() extends State<_BarIsland> {
             child: Builder(
               builder: (context) => GlassIsland(
                 id: #compose,
-                namespace: GlassNavigationBar.namespaceOf(context),
+                namespace: GlassNavigationBar.maybeNamespaceOf(context),
                 child: const SizedBox.expand(),
               ),
             ),

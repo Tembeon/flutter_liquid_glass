@@ -625,9 +625,9 @@ class GlassArrangement extends StatelessWidget
     Key? key,
   })
   final GlassArrangementLayout layout
+  static GlassArrangementState? maybeStateOf(BuildContext context)
   final Widget primary
   final Widget secondary
-  static GlassArrangementState? stateOf(BuildContext context)
   overrides: build
 typedef GlassArrangementFrames = ({Rect? primary, bool primaryOnTop, Rect? secondary})
 sealed class GlassArrangementLayout
@@ -1548,13 +1548,13 @@ class GlassContentScroll extends StatefulWidget
   })
   final Widget child
   final GlassScrollEdgeEffects edgeEffects
-  static ValueListenable<MotionScroll?>? followedOf(BuildContext context)
   final Object? indicatorsFlashTrigger
   final GlassKeyboardDismissBehavior keyboardDismissBehavior
+  static ValueListenable<MotionScroll?>? maybeFollowedOf(BuildContext context)
+  static Listenable? maybeStatusBarTapsOf(BuildContext context)
   final bool Function(ScrollNotification) notificationPredicate
   final void Function()? onScrollToTop
   final bool showsIndicators
-  static Listenable? statusBarTapsOf(BuildContext context)
   overrides: createState
 class GlassContextMenu extends StatefulWidget
   const GlassContextMenu({
@@ -3260,11 +3260,11 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
   final bool largeTitleInBar
   final List<GlassBarEntry> leading
   final bool leadingSupplementsBackButton
+  static MotionNamespace? maybeNamespaceOf(BuildContext context)
   static GlassBarMetrics metricsOf(
     BuildContext context, {
     GlassNavigationBarStyle? style,
   })
-  static MotionNamespace? namespaceOf(BuildContext context)
   final String? previousPageTitle
   final Widget? searchField
   static const double searchFieldHeight
@@ -3800,8 +3800,8 @@ class GlassPresentationBoundary extends StatelessWidget
   })
   final Widget child
   final GlassInterfaceLevel? level
+  static GlassStackHost? maybeStackHostOf(BuildContext context)
   final GlassStackHost? stackHost
-  static GlassStackHost? stackHostOf(BuildContext context)
   overrides: build, debugFillProperties
 final class GlassPress extends Motion implements PointerFollower
   GlassPress({Size size = ..., FlexLaw law = ..., MotionClock? clock})

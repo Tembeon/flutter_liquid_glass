@@ -193,7 +193,7 @@ extension GlassTintAdjustmentInternal on GlassTintAdjustment {
 
   /// The stack a presentation shown from [context] stands on, or null; read
   /// once, with no dependency, as the presentation is created.
-  static GlassStackHost? stackHostOf(BuildContext context) =>
+  static GlassStackHost? maybeStackHostOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<_Place>()?.stackHost;
 }
 

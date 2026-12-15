@@ -139,12 +139,12 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
         _body.motion.setSearching(_now, searching: true, animated: false);
       }
     }
-    final taps = GlassContentScroll.statusBarTapsOf(context);
+    final taps = GlassContentScroll.maybeStatusBarTapsOf(context);
     if (!identical(taps, _taps)) {
       _taps?.removeListener(_scrolledToTop);
       _taps = taps?..addListener(_scrolledToTop);
     }
-    final active = GlassContentScroll.followedOf(context);
+    final active = GlassContentScroll.maybeFollowedOf(context);
     if (identical(active, _active)) return;
     _active?.removeListener(_follow);
     _active = active;

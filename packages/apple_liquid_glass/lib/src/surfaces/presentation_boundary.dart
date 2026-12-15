@@ -65,8 +65,8 @@ class const GlassPresentationBoundary({
   /// Read it as the presentation is created; it makes no dependency. A
   /// presentation of the app's own stacks its [GlassStackedPresence] on it
   /// as it comes in and unstacks it as it goes, as a glass sheet does.
-  static GlassStackHost? stackHostOf(BuildContext context) =>
-      GlassTintAdjustmentInternal.stackHostOf(context);
+  static GlassStackHost? maybeStackHostOf(BuildContext context) =>
+      GlassTintAdjustmentInternal.maybeStackHostOf(context);
 
   @override
   Widget build(BuildContext context) {

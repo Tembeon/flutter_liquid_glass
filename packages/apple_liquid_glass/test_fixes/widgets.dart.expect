@@ -148,3 +148,15 @@ Widget switchTrack(GlassSwitchDetails details) => GlassSwitchTrack(
 
 Color switchTrackTint(GlassSwitchTrack track, {required bool on}) =>
     on ? track.activeColor : track.inactiveColor;
+
+Object? arrangementState(BuildContext context) =>
+    GlassArrangement.maybeStateOf(context);
+
+Object? followedScroll(BuildContext context) =>
+    GlassContentScroll.maybeFollowedOf(context);
+
+Listenable? statusBarTaps(BuildContext context) =>
+    GlassContentScroll.maybeStatusBarTapsOf(context);
+
+Object? barNamespace(BuildContext context) =>
+    GlassNavigationBar.maybeNamespaceOf(context);

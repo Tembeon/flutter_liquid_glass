@@ -1622,3 +1622,53 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'activeColor'
+
+  - title: "Rename to 'maybeStateOf'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      method: 'stateOf'
+      inClass: 'GlassArrangement'
+    changes:
+      - kind: 'rename'
+        newName: 'maybeStateOf'
+
+  - title: "Rename to 'maybeFollowedOf'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      method: 'followedOf'
+      inClass: 'GlassContentScroll'
+    changes:
+      - kind: 'rename'
+        newName: 'maybeFollowedOf'
+
+  - title: "Rename to 'maybeStatusBarTapsOf'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      method: 'statusBarTapsOf'
+      inClass: 'GlassContentScroll'
+    changes:
+      - kind: 'rename'
+        newName: 'maybeStatusBarTapsOf'
+
+  - title: "Rename to 'maybeNamespaceOf'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      method: 'namespaceOf'
+      inClass: 'GlassNavigationBar'
+    changes:
+      - kind: 'rename'
+        newName: 'maybeNamespaceOf'
+
+  - title: "Rename to 'maybeStackHostOf'"
+    date: 2026-12-15
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      method: 'stackHostOf'
+      inClass: 'GlassPresentationBoundary'
+    changes:
+      - kind: 'rename'
+        newName: 'maybeStackHostOf'

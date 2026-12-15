@@ -189,9 +189,9 @@ class const GlassNavigationBar({
   /// leading ones go into the overflow menu before the capsule narrows below
   /// [GlassBarMetrics.titleItemMinWidth]. Its identity is the item's: under
   /// one key it morphs into the next page's title item, and into an island
-  /// of that key in [namespaceOf]. [title] still names the page for the back
-  /// button of a page above; [titleMenu] and [largeTitleInBar] do not go with
-  /// it.
+  /// of that key in [maybeNamespaceOf]. [title] still names the page for the
+  /// back button of a page above; [titleMenu] and [largeTitleInBar] do not go
+  /// with it.
   ///
   /// Fidelity. This package's: UIKit's `titleView` sizes itself and draws no
   /// glass. The room it fills and the order it gives room up in are not
@@ -338,7 +338,7 @@ class const GlassNavigationBar({
   /// ```dart
   /// GlassIsland(
   ///   id: #compose,
-  ///   namespace: GlassNavigationBar.namespaceOf(context),
+  ///   namespace: GlassNavigationBar.maybeNamespaceOf(context),
   ///   child: card,
   /// )
   /// ```
@@ -352,7 +352,7 @@ class const GlassNavigationBar({
   /// Capsules move between the bar's own pages by the bar's law and never
   /// fly as identities; an item that shares its capsule with others takes
   /// no part.
-  static MotionNamespace? namespaceOf(BuildContext context) =>
+  static MotionNamespace? maybeNamespaceOf(BuildContext context) =>
       GlassPageBarLink.maybeOf(context)?.host.namespace;
 
   /// The height of the row under the status bar in the window of [context]:
@@ -528,7 +528,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
       _searching?.removeListener(_searched);
       _searching = searching?..addListener(_searched);
     }
-    final active = GlassContentScroll.followedOf(context);
+    final active = GlassContentScroll.maybeFollowedOf(context);
     if (identical(active, _active)) return;
     _active?.removeListener(_follow);
     _active = active;

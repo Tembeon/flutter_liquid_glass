@@ -38,7 +38,7 @@ import 'package:flutter/widgets.dart';
 /// the arrangement it stands at, so a child that stands away from a side
 /// takes nothing of that side's safe area, window buttons or bar column. A
 /// child reads which it is, whether it shows and whether it is on top with
-/// [stateOf].
+/// [maybeStateOf].
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator: the frames, on an iPhone 16
 /// Pro and the Duo unfolded (arrangement passport, "Split, horizontal axis" and
@@ -73,7 +73,7 @@ class const GlassArrangement({
   ///
   /// [context] rebuilds when the state of its own child changes, not when
   /// the arrangement rebuilds with the same states.
-  static GlassArrangementState? stateOf(BuildContext context) =>
+  static GlassArrangementState? maybeStateOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_ArrangementScope>()?.state;
 
   @override

@@ -23,8 +23,8 @@ enum GlassArrangementPlacement() {
 ///
 /// See also:
 ///
-///  * `GlassArrangement.stateOf`, which reads the state of the child around
-///    a context.
+///  * `GlassArrangement.maybeStateOf`, which reads the state of the child
+///    around a context.
 ///  * [resolveGlassArrangement], which places the children by the same rule.
 @immutable
 final class const GlassArrangementState({

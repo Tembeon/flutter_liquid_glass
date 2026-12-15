@@ -152,7 +152,7 @@ void _showApp(
   GlassInterfaceLevel? level = GlassInterfaceLevel.elevated,
   WidgetBuilder? builder,
 }) {
-  final on = stacks ? GlassPresentationBoundary.stackHostOf(from) : null;
+  final on = stacks ? GlassPresentationBoundary.maybeStackHostOf(from) : null;
   unawaited(
     showPresentation<void>(
       from,

@@ -74,8 +74,8 @@ class _OwnBarState() extends State<_OwnBar> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    followed = GlassContentScroll.followedOf(context);
-    final taps = GlassContentScroll.statusBarTapsOf(context);
+    followed = GlassContentScroll.maybeFollowedOf(context);
+    final taps = GlassContentScroll.maybeStatusBarTapsOf(context);
     if (identical(taps, this.taps)) return;
     this.taps?.removeListener(_tapped);
     this.taps = taps?..addListener(_tapped);

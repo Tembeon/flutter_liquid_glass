@@ -50,9 +50,9 @@ import 'package:flutter/widgets.dart';
 /// [GlassFloatingTabBar.custom] floats an app's own bar the same way: it
 /// stands where a tab bar would, the content clears its height, and it fades
 /// for a [GlassPageScaffold.hidesTabBar] page. The bar minimizes itself from
-/// the scroll view the content follows, `GlassContentScroll.followedOf`, and
-/// expands on the status bar's taps, `GlassContentScroll.statusBarTapsOf`,
-/// as [GlassTabBar] does.
+/// the scroll view the content follows,
+/// `GlassContentScroll.maybeFollowedOf`, and expands on the status bar's
+/// taps, `GlassContentScroll.maybeStatusBarTapsOf`, as [GlassTabBar] does.
 ///
 /// Fidelity. Measured on iOS 27: the bar's 21 point inset, and on the iOS 27.2
 /// simulator in landscape the wide bar's 20 above the bottom (tab bar passport,
