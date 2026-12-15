@@ -3,7 +3,6 @@
 //
 // The band's copy is the renderer's: the test turns copies on under
 // flutter test and asks whether one serves.
-// ignore_for_file: invalid_use_of_internal_member
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/surfaces/scroll_edge.dart';
@@ -11,7 +10,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/src/composer/filter_plan_site.dart';
-import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 
@@ -99,6 +97,24 @@ Future<RgbaPixels> _scrolled(
   );
   expect(scrollEdgeBand(tester).serves, debugLiquidGlassReadsCopies);
   return pixels;
+}
+
+/// [_scrolled] at [dpr], with the images its frames drew for reads, as the
+/// frames' reports count them. The capture's scene reports with the frame
+/// after it, which is pumped too.
+Future<(RgbaPixels, int)> _scrolledCountingImages(
+  WidgetTester tester,
+  double dpr, {
+  required bool hard,
+}) async {
+  var images = 0;
+  void hear(LiquidGlassFrameReport report) => images += report.imagesDrawn;
+  LiquidGlassFrameReports.addListener(hear);
+  addTearDown(() => LiquidGlassFrameReports.removeListener(hear));
+  final pixels = await _scrolled(tester, dpr, hard: hard);
+  await tester.pump();
+  LiquidGlassFrameReports.removeListener(hear);
+  return (pixels, images);
 }
 
 int _difference(RgbaPixels a, RgbaPixels b, {required int columns, int? rows}) {
@@ -220,14 +236,22 @@ void main() {
       addTearDown(tester.view.reset);
 
       debugGlassPolicy = const PlanPolicy(maxPasses: 0);
-      final image = await _scrolled(tester, dpr, hard: true);
+      final (image, imagesForImage) = await _scrolledCountingImages(
+        tester,
+        dpr,
+        hard: true,
+      );
       expect(scrollEdgeBand(tester).debugImageCopy, isNotNull);
+      expect(imagesForImage, greaterThan(0));
 
       debugGlassPolicy = const PlanPolicy();
-      final drawn = GlassWork.images;
-      final inFrame = await _scrolled(tester, dpr, hard: true);
+      final (inFrame, imagesInFrame) = await _scrolledCountingImages(
+        tester,
+        dpr,
+        hard: true,
+      );
       expect(scrollEdgeBand(tester).debugImageCopy, isNull);
-      expect(GlassWork.images, drawn);
+      expect(imagesInFrame, 0);
       expect(
         _difference(
           image,
