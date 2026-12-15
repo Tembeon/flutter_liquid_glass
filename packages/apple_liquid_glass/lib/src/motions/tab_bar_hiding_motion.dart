@@ -7,7 +7,7 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 ///
 /// Fitted to the iOS 27.2 simulator's live values, where it is the layout
 /// spring of the bar's other changes (tab-bar passport, "Hiding, tabs,
-/// prominence and badges, from UIKit").
+/// prominence and badges").
 ///
 /// See also:
 ///

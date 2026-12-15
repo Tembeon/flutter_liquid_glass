@@ -168,7 +168,7 @@ final class const GlassTabBarMetrics({
   /// Read where a title stands under its glyph ([titlesBeside] false).
   ///
   /// Measured on the iOS 27.2 simulator (tab-bar passport, "Hiding, tabs,
-  /// prominence and badges, from UIKit").
+  /// prominence and badges").
   final double badgeInset = 5,
 
   /// How far a badge's top stands below its tab's button's top.
@@ -176,14 +176,14 @@ final class const GlassTabBarMetrics({
   /// Read where a title stands under its glyph ([titlesBeside] false).
   ///
   /// Measured on the iOS 27.2 simulator (tab-bar passport, "Hiding, tabs,
-  /// prominence and badges, from UIKit").
+  /// prominence and badges").
   final double badgeDrop = 2,
 
   /// How far the selected tab's badge stands inside its glyph's trailing
   /// edge on the minimized circle.
   ///
   /// Measured on the iOS 27.2 simulator on the 48 point circle (tab-bar
-  /// passport, "Hiding, tabs, prominence and badges, from UIKit"); the wide
+  /// passport, "Hiding, tabs, prominence and badges"); the wide
   /// bar's 44 point circle is not measured and takes the same.
   final double circleBadgeInset = 7,
 
@@ -191,7 +191,7 @@ final class const GlassTabBarMetrics({
   /// circle's top.
   ///
   /// Measured on the iOS 27.2 simulator on the 48 point circle (tab-bar
-  /// passport, "Hiding, tabs, prominence and badges, from UIKit"); the wide
+  /// passport, "Hiding, tabs, prominence and badges"); the wide
   /// bar's 44 point circle is not measured and takes the same.
   final double circleBadgeDrop = 2,
 

@@ -47,8 +47,8 @@ base class const GlassTabDestination({
   /// bar.
   ///
   /// Measured on the iOS 27.2 simulator: the 20 of a wide bar (tab bar
-  /// passport, "Landscape on the iPhone"). NEAR, ours: the 24, which UIKit's
-  /// code does not name.
+  /// passport, "Landscape on the iPhone"). NEAR, ours: the 24, not
+  /// measured.
   required final Widget icon,
 
   /// The tab's title.

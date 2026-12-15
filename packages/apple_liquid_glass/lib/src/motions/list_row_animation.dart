@@ -28,7 +28,7 @@ export 'package:apple_liquid_glass/kinesis/motion.dart'
 ///
 /// Measured on the iOS 27.2 simulator: the table spring and poses (list-api
 /// passport, "Table animations") and the outline's expansion (lists passport,
-/// "Accessory glyphs, outline rows and expand animation, from UIKit").
+/// "Accessory glyphs, outline rows and expand animation").
 ///
 /// See also:
 ///
@@ -301,7 +301,7 @@ final class ListEditMotion({super.clock}) extends Motion {
 /// rows ([ListEditMotion]).
 ///
 /// Measured on the iOS 27.2 simulator (lists passport, "Accessory glyphs,
-/// outline rows and expand animation, from UIKit").
+/// outline rows and expand animation").
 ///
 /// See also:
 ///

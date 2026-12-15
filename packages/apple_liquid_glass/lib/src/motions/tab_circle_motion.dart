@@ -9,7 +9,7 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 /// It goes as the mirror (not captured).
 ///
 /// Fitted to the iOS 27.2 simulator (tab-bar passport, "Hiding, tabs,
-/// prominence and badges, from UIKit").
+/// prominence and badges").
 ///
 /// See also:
 ///
