@@ -124,7 +124,7 @@ export 'src/motions/popover_shape.dart' show PopoverShape;
 export 'src/motions/progress_motion.dart' show ProgressMotion;
 export 'src/motions/refresh_motion.dart' show RefreshMotion;
 export 'src/motions/scroll_indicator_motion.dart'
-    show GlassScrollIndicatorStyle, ScrollIndicatorMotion;
+    show GlassScrollIndicatorShade, ScrollIndicatorMotion;
 export 'src/motions/search_motion.dart'
     show SearchMotion, SearchTabGeometry, searchTabLayout;
 export 'src/motions/search_tab_motion.dart' show SearchTabMotion;

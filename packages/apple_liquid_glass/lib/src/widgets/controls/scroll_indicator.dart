@@ -56,11 +56,11 @@ class const GlassScrollIndicator({
   /// display's corners.
   final BorderRadius displayCorners = BorderRadius.zero,
 
-  /// Standard indicator style when [luma] is null.
-  final GlassScrollIndicatorStyle style = GlassScrollIndicatorStyle.automatic,
+  /// Standard indicator shade when [luma] is null.
+  final GlassScrollIndicatorShade shade = GlassScrollIndicatorShade.automatic,
 
   /// Optional backdrop luma (`0...1`); when non-null, drives UIKit's
-  /// continuous luma-reactive color law instead of [style].
+  /// continuous luma-reactive color law instead of [shade].
   final ValueListenable<double>? luma,
 
   /// A value that flashes the indicator each time it changes, as SwiftUI's
@@ -186,7 +186,7 @@ class _GlassScrollIndicatorState() extends State<GlassScrollIndicator> {
     axis: widget.axis,
     insets: widget.insets,
     displayCorners: widget.displayCorners,
-    style: widget.style,
+    shade: widget.shade,
     luma: widget.luma,
     flashTrigger: widget.flashTrigger,
     scrollable: context.findAncestorStateOfType<ScrollableState>(),
@@ -231,7 +231,7 @@ class const _IndicatorBox({
   required final Axis axis,
   required final EdgeInsets insets,
   required final BorderRadius displayCorners,
-  required final GlassScrollIndicatorStyle style,
+  required final GlassScrollIndicatorShade shade,
   required final ValueListenable<double>? luma,
   required final ValueListenable<Object?>? flashTrigger,
   required final ScrollContext? scrollable,
@@ -245,7 +245,7 @@ class const _IndicatorBox({
         axis: axis,
         insets: insets,
         displayCorners: displayCorners,
-        style: style,
+        shade: shade,
         brightness: GlassTraits.of(context).brightness,
         textDirection: Directionality.of(context),
         luma: luma,
@@ -264,7 +264,7 @@ class const _IndicatorBox({
       ..axis = axis
       ..insets = insets
       ..displayCorners = displayCorners
-      ..style = style
+      ..shade = shade
       ..brightness = GlassTraits.of(context).brightness
       ..textDirection = Directionality.of(context)
       ..luma = luma
@@ -285,7 +285,7 @@ class RenderGlassScrollIndicator({
   required var Axis _axis,
   required var EdgeInsets _insets,
   required var BorderRadius _displayCorners,
-  required var GlassScrollIndicatorStyle _style,
+  required var GlassScrollIndicatorShade _shade,
   required var Brightness _brightness,
   required var TextDirection _textDirection,
   required var ValueListenable<double>? _luma,
@@ -375,11 +375,11 @@ class RenderGlassScrollIndicator({
     markNeedsPaint();
   }
 
-  /// The standard style when [luma] is null ([GlassScrollIndicator.style]).
-  GlassScrollIndicatorStyle get style => _style;
-  set style(GlassScrollIndicatorStyle value) {
-    if (_style == value) return;
-    _style = value;
+  /// The standard shade when [luma] is null ([GlassScrollIndicator.shade]).
+  GlassScrollIndicatorShade get shade => _shade;
+  set shade(GlassScrollIndicatorShade value) {
+    if (_shade == value) return;
+    _shade = value;
     markNeedsPaint();
   }
 
@@ -530,7 +530,7 @@ class RenderGlassScrollIndicator({
     if (rect == null) return;
     final base = switch (_luma) {
       final luma? => ScrollIndicatorMotion.lumaColor(luma.value),
-      null => ScrollIndicatorMotion.colorForStyle(_style, _brightness),
+      null => ScrollIndicatorMotion.colorForShade(_shade, _brightness),
     };
     context.canvas.drawRRect(
       RRect.fromRectAndRadius(

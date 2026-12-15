@@ -4,16 +4,17 @@ import 'dart:ui';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:flutter/painting.dart';
 
-/// The visual style of a scroll indicator (`UIScrollView.IndicatorStyle`).
-enum GlassScrollIndicatorStyle() {
-  /// Adapts to the interface brightness (dark on light, white on dark).
+/// The shade of a scroll indicator (UIKit's `UIScrollView.IndicatorStyle`).
+enum GlassScrollIndicatorShade() {
+  /// Follows the interface brightness: dark on light, light on dark.
   automatic,
 
-  /// Dark translucent indicator (`rgba(0, 0, 0, 0.5)`).
-  black,
+  /// A dark translucent indicator (`rgba(0, 0, 0, 0.5)`), UIKit's `.black`.
+  dark,
 
-  /// Light translucent indicator (`rgba(255, 255, 255, 0.5)`).
-  white,
+  /// A light translucent indicator (`rgba(255, 255, 255, 0.5)`), UIKit's
+  /// `.white`.
+  light,
 }
 
 /// The motion, geometry and luma-reactive color law of iOS 27's scroll
@@ -290,17 +291,17 @@ final class ScrollIndicatorMotion({super.clock}) extends Motion {
     );
   }
 
-  /// Resolves UIKit's standard indicator color for [style] and [brightness].
-  static Color colorForStyle(
-    GlassScrollIndicatorStyle style,
+  /// Resolves UIKit's standard indicator color for [shade] and [brightness].
+  static Color colorForShade(
+    GlassScrollIndicatorShade shade,
     Brightness brightness,
-  ) => switch (style) {
-    GlassScrollIndicatorStyle.automatic =>
+  ) => switch (shade) {
+    GlassScrollIndicatorShade.automatic =>
       brightness == Brightness.dark
           ? const Color.fromRGBO(255, 255, 255, 0.5)
           : const Color.fromRGBO(0, 0, 0, 0.35),
-    GlassScrollIndicatorStyle.black => const Color.fromRGBO(0, 0, 0, 0.5),
-    GlassScrollIndicatorStyle.white => const Color.fromRGBO(255, 255, 255, 0.5),
+    GlassScrollIndicatorShade.dark => const Color.fromRGBO(0, 0, 0, 0.5),
+    GlassScrollIndicatorShade.light => const Color.fromRGBO(255, 255, 255, 0.5),
   };
 
   /// Computes UIKit's continuous luma-reactive indicator color for backdrop

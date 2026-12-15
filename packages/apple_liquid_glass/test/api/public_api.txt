@@ -4066,7 +4066,7 @@ class GlassScrollIndicator extends StatefulWidget
     Axis axis = ...,
     EdgeInsets insets = ...,
     BorderRadius displayCorners = ...,
-    GlassScrollIndicatorStyle style = ...,
+    GlassScrollIndicatorShade shade = ...,
     ValueListenable<double>? luma,
     ValueListenable<Object?>? flashTrigger,
     Key? key,
@@ -4078,12 +4078,12 @@ class GlassScrollIndicator extends StatefulWidget
   final ValueListenable<Object?>? flashTrigger
   final EdgeInsets insets
   final ValueListenable<double>? luma
-  final GlassScrollIndicatorStyle style
+  final GlassScrollIndicatorShade shade
   overrides: createState
-enum GlassScrollIndicatorStyle
+enum GlassScrollIndicatorShade
   automatic,
-  black,
-  white,
+  dark,
+  light,
 class GlassSearchController extends TextEditingController
   GlassSearchController({String? text})
   void closeView()
@@ -10036,7 +10036,7 @@ class RenderGlassScrollIndicator extends RenderProxyBox with RenderMotionFollowM
     required Axis axis,
     required EdgeInsets insets,
     required BorderRadius displayCorners,
-    required GlassScrollIndicatorStyle style,
+    required GlassScrollIndicatorShade shade,
     required Brightness brightness,
     required TextDirection textDirection,
     required ValueListenable<double>? luma,
@@ -10062,8 +10062,8 @@ class RenderGlassScrollIndicator extends RenderProxyBox with RenderMotionFollowM
   set motion(ScrollIndicatorMotion value)
   ScrollPosition? get position
   double get scrubRatio
-  GlassScrollIndicatorStyle get style
-  set style(GlassScrollIndicatorStyle value)
+  GlassScrollIndicatorShade get shade
+  set shade(GlassScrollIndicatorShade value)
   TextDirection get textDirection
   set textDirection(TextDirection value)
   Rect? get thumb
@@ -10202,8 +10202,8 @@ class ScrollEdgeMasked extends SingleChildRenderObjectWidget
   overrides: createRenderObject, updateRenderObject
 final class ScrollIndicatorMotion extends Motion
   ScrollIndicatorMotion({MotionClock? clock})
-  static Color colorForStyle(
-    GlassScrollIndicatorStyle style,
+  static Color colorForShade(
+    GlassScrollIndicatorShade shade,
     Brightness brightness,
   )
   double get cornerRadius
@@ -12066,7 +12066,7 @@ class GlassPickerCylinder (see package:apple_liquid_glass/apple_liquid_glass.dar
 class GlassPress (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassPressContent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension GlassPressing (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum GlassScrollIndicatorStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassScrollIndicatorShade (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSegmentedMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetDetent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetDetentContext (see package:apple_liquid_glass/apple_liquid_glass.dart)

@@ -65,17 +65,17 @@ void main() {
     expect(motion.thickness, closeTo(3.0, 0.1));
   });
 
-  test('scroll indicator style colors and the luma-reactive color law', () {
+  test('scroll indicator shade colors and the luma-reactive color law', () {
     expect(
-      ScrollIndicatorMotion.colorForStyle(
-        GlassScrollIndicatorStyle.automatic,
+      ScrollIndicatorMotion.colorForShade(
+        GlassScrollIndicatorShade.automatic,
         Brightness.light,
       ),
       const Color.fromRGBO(0, 0, 0, 0.35),
     );
     expect(
-      ScrollIndicatorMotion.colorForStyle(
-        GlassScrollIndicatorStyle.automatic,
+      ScrollIndicatorMotion.colorForShade(
+        GlassScrollIndicatorShade.automatic,
         Brightness.dark,
       ),
       const Color.fromRGBO(255, 255, 255, 0.5),
