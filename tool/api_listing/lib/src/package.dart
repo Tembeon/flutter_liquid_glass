@@ -68,23 +68,36 @@ bool samePath(String a, String b) =>
     Directory(b).absolute.uri.normalizePath();
 
 /// The Dart SDK of the Flutter checkout that resolved [packages], else of
-/// `FLUTTER_ROOT`: a package can resolve `flutter` to a stand-in outside any
-/// checkout, as this tool's fixtures do.
+/// `FLUTTER_ROOT`.
 ///
 /// Under `flutter test` the running executable is the Flutter tester, not the
 /// Dart VM, so the analyzer cannot find the SDK by itself.
 String? dartSdk(Map<String, Package> packages) {
+  final root = flutterRoot(packages);
+  return root == null ? null : '$root/bin/cache/dart-sdk';
+}
+
+/// The Flutter checkout that resolved [packages]' `flutter`, else
+/// `FLUTTER_ROOT`, as an absolute path; null when neither is a checkout with
+/// its Dart SDK downloaded. A package can resolve `flutter` to a stand-in
+/// outside any checkout, as this tool's fixtures do.
+String? flutterRoot(Map<String, Package> packages) {
   final roots = [
     if (packages['flutter'] case final flutter?)
       Directory(flutter.root).parent.parent.path,
     if (Platform.environment['FLUTTER_ROOT'] case final root?) root,
   ];
   for (final root in roots) {
-    final sdk = Directory('$root/bin/cache/dart-sdk');
-    if (sdk.existsSync()) return sdk.absolute.path;
+    if (Directory('$root/bin/cache/dart-sdk').existsSync()) {
+      return Directory(root).absolute.path;
+    }
   }
   return null;
 }
+
+/// The Flutter checkout that resolved the package rooted at [root], else
+/// `FLUTTER_ROOT`; null when neither is a checkout.
+String? flutterRootOf(Directory root) => flutterRoot(packageConfig(root));
 
 /// The Dart files under [lib] outside `src/`, as paths relative to [lib],
 /// sorted.

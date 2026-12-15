@@ -58,6 +58,22 @@ Future<ApiListing> listApi(Directory root, {String? sdkPath}) async {
   }
 }
 
+/// The public top-level elements [library] exports, sorted by name: a
+/// variable once for its getter and setter.
+List<Element> exportedElements(LibraryElement library) {
+  final elements = <Element>[
+    for (final MapEntry(:key, :value)
+        in library.exportNamespace.definedNames2.entries)
+      if (!key.endsWith('=') && value.isPublic)
+        if (value case PropertyAccessorElement(:final variable))
+          variable
+        else
+          value,
+  ];
+  elements.sort((a, b) => a.name!.compareTo(b.name!));
+  return elements;
+}
+
 String _key(Element element) => '${element.library?.uri}::${element.name}';
 
 final class _Lister {
@@ -78,7 +94,7 @@ final class _Lister {
     ];
     final namespaces = <String, List<Element>>{};
     for (final uri in libraries) {
-      namespaces[uri] = _visible(await _library(uri));
+      namespaces[uri] = exportedElements(await _library(uri));
     }
     _exported[own] = {
       for (final elements in namespaces.values)
@@ -145,21 +161,6 @@ final class _Lister {
     return result.element;
   }
 
-  /// The public names [library] exports, sorted by name.
-  List<Element> _visible(LibraryElement library) {
-    final elements = <Element>[
-      for (final MapEntry(:key, :value)
-          in library.exportNamespace.definedNames2.entries)
-        if (!key.endsWith('=') && value.isPublic)
-          if (value case PropertyAccessorElement(:final variable))
-            variable
-          else
-            value,
-    ];
-    elements.sort((a, b) => a.name!.compareTo(b.name!));
-    return elements;
-  }
-
   /// The package or SDK library a re-exported [element] comes from, or null
   /// when this package declares it.
   String? _source(Element element) {
@@ -191,7 +192,7 @@ final class _Lister {
       for (final path in publicLibraries(entry.lib)) {
         final result = await session.getLibraryByUri('package:$package/$path');
         if (result is! LibraryElementResult) continue;
-        for (final element in _visible(result.element)) {
+        for (final element in exportedElements(result.element)) {
           keys.add(_key(element));
         }
       }
