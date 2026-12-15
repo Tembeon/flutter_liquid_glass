@@ -128,12 +128,12 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 /// trailing item going into the menu once the ellipsis shows; a title with a
 /// menu counting its circle in its width, heading the menu once its room runs
 /// out short of going whole, keeping its room under a large title at rest, and
-/// cut at a room narrower than its circle. NEAR, not read on the iPad or the
-/// Duo: an iPad's large title and stacked search field, kept 16 points in; an
-/// iPad's sheets and popovers, kept on the compact bar; the Duo's inline title
-/// line, kept on its capsules' centers, its icons' spacing by their glyphs, and
-/// its search tab's bar shrinking to 54 while active. Not ported: UIKit's
-/// center item groups.
+/// cut at a room narrower than its circle. NEAR, not measured on the iPad or
+/// the Duo: an iPad's large title and stacked search field, kept 16 points in;
+/// an iPad's sheets and popovers, kept on the compact bar; the Duo's inline
+/// title line, kept on its capsules' centers, its icons' spacing by their
+/// glyphs, and its search tab's bar shrinking to 54 while active. Not ported:
+/// UIKit's center item groups.
 ///
 /// See also:
 ///

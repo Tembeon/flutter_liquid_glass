@@ -134,7 +134,7 @@ class const GlassSwipeActionsStyle({
 /// read; in rows 63.67 and 69.67 tall (AX1, AX2) iOS draws the button over a
 /// title beneath 0.67 shorter than its room leaves (30.67 and 36.67 where this
 /// draws 31.33 and 37.33), as if from the strip's whole points; how an action
-/// with an icon over its title grows while the strip opens is not read (its
+/// with an icon over its title grows while the strip opens is not measured (its
 /// button grows first, the title is cut by the room).
 ///
 /// NEAR, ours: the footnote title's sizes and the icon over its title in a tall

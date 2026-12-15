@@ -208,7 +208,8 @@ abstract final class BarRoom() {
   /// [context]: iPhone Duo's taller one, which its sheets keep, else the
   /// compact one, its sides set by the presentation's own box.
   ///
-  /// An iPad's sheets and popovers and the Duo's popovers are not read (NEAR).
+  /// An iPad's sheets and popovers and the Duo's popovers are not measured
+  /// (NEAR).
   ///
   /// Measured on the iOS 27.2 simulator (fold passport, "Presentations and the
   /// crease").

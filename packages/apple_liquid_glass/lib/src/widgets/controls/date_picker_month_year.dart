@@ -25,7 +25,7 @@ part of 'date_picker.dart';
 /// calendar's overlay, with a month column of 133 points (date picker passport,
 /// "Spec - month and year wheels" and "Recheck"). They stand alone in that
 /// overlay's 288 by 216, where UIKit's yearAndMonth picker is 320 by 216 like
-/// its other wheels, its columns not read.
+/// its other wheels, its columns not measured.
 ///
 /// See also:
 ///

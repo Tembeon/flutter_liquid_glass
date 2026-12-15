@@ -30,7 +30,7 @@ class const GlassColumnDividerStyle({
   /// transparent color shows none.
   ///
   /// The grabber shows only under a mouse, easing in and out as a hover
-  /// does, so the other states are not read.
+  /// does, so the other states are not measured.
   final WidgetStateProperty<Color?>? grabberColor,
 
   /// The size of the grabber: 5 points wide and 36 long by default, the

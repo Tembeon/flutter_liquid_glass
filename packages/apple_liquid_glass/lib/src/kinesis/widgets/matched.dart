@@ -56,7 +56,7 @@ import 'package:meta/meta.dart' show nonVirtual;
 /// new identity ([MatchParticipant.appearFrom]), its child fading in at its
 /// own place while an old owner that still shows fades out. The fade runs
 /// on the center of the animation a flight would take
-/// ([MatchParticipant.flightAnimation]); iOS's timing was not read.
+/// ([MatchParticipant.flightAnimation]); iOS's timing was not measured.
 /// Where a route comes or goes with the change, its own transition carries
 /// both views instead, each drawn whole on its page. Under Reduce Motion
 /// with the setting off, the identity flies as [MatchPolicy] says.

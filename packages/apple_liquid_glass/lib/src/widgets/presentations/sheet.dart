@@ -414,8 +414,8 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// another (sheets passport, "Sheet on sheet"). Measured on the iOS 27.2
 /// simulator: the frames of a sheet clear of the window's edges, with the
 /// detents medium and large, on the iPad Pro 11, Air 11 and Air 13 in both
-/// orientations, and a form sheet's release. Measured: a form sheet's size at
-/// screen sizes other than the 11 and 13 inch iPads', UIKit's sizes taken 20
+/// orientations, and a form sheet's release. A form sheet's size at screen
+/// sizes other than the 11 and 13 inch iPads' follows UIKit's sizes, taken 20
 /// points taller as those measure. NEAR: on the iPhone Duo half open a floating
 /// sheet stands where UIKit's page sheet does, 8 points short of the crease
 /// (fold passport, "Presentations and the crease"); docked it fills the part up
@@ -432,9 +432,10 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// sides; and a window with no safe area, as a desktop's, where the sheet meets
 /// the window's bottom edge, stays on glass, slides up from below the window
 /// and keeps the phone's law for its swell and stretch under a finger, a
-/// keyboard and a sheet stacked on it. Measured, not checked on a device: the
-/// zoom's springs and the law of its drag, the zoomed page's; NEAR, fitted to
-/// device films: its crossfade (sheets passport, "Spec - zoom from a source").
+/// keyboard and a sheet stacked on it. Measured on the simulator, not on a
+/// device: the zoom's springs and the law of its drag, the zoomed page's; NEAR,
+/// fitted to device films: its crossfade (sheets passport, "Spec - zoom from a
+/// source").
 /// Sampled on a device, the liquid zoom's springs and delays (sheets passport,
 /// "Spec - liquid zoom from a glass source"); NEAR: its fusion is the menu's
 /// envelope, the control's glass rests at least 24 points inside the sheet

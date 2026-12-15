@@ -51,7 +51,7 @@ export 'package:apple_liquid_glass/motions.dart'
 /// Pro and the Duo unfolded (arrangement passport, "Split, horizontal axis" and
 /// "Overlay"). UIKit animates no switch between split and overlay there, so
 /// there is none to port (arrangement passport, "Split and overlay animation").
-/// Not read: the Duo's cover, where a default split stacked its children.
+/// Not measured: the Duo's cover, where a default split stacked its children.
 ///
 /// See also:
 ///

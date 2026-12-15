@@ -17,7 +17,7 @@ class _TitleLayout(
   /// How far below the row's top the capsules are centered, and with them
   /// a centered title: they sit at the top of the row, the title's center
   /// on theirs on an iPhone and an iPad (device recordings, iOS 27.2
-  /// simulator). On iPhone Duo the title's line is not read (NEAR).
+  /// simulator). On iPhone Duo the title's line is not measured (NEAR).
   required final double capsuleCenter,
 
   /// How much of the row's sides a sidebar or a hinge's band covers: the
