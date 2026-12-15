@@ -293,10 +293,10 @@ void main() {
     );
     final clock = MotionClock.instance;
     final cancel = clock.schedule(clock.now + 5, (_) {});
-    addTearDown(cancel);
     await tester.pump();
     await tester.pump();
     expect(tester.binding.hasScheduledFrame, isFalse);
+    cancel();
   });
 
   testWidgets('hosts that keep marking each other finish in the next '
