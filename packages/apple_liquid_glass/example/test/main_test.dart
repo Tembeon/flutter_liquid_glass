@@ -27,6 +27,7 @@ void main() {
     await tester.tap(find.byIcon(CupertinoIcons.add));
     await tester.pumpMotionFrames(30);
     expect(find.text('Added'), findsOneWidget);
+    await tester.pump(GlassToaster.duration);
     await tester.settleMotion();
     expect(find.text('Added'), findsNothing);
 
