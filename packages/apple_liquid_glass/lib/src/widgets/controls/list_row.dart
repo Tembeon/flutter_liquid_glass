@@ -37,7 +37,13 @@ part of 'list.dart';
 /// slot widens it and moves the text and separator along. A custom
 /// accessory (`GlassListAccessory.custom`) and the chevron end 20 points from
 /// the card's edge, a 19 x 17.33 checkmark 22.5 and a 25.67 info button
-/// 19.17, centered in the row as UIKit centers an accessory view.
+/// 19.17, centered in the row as UIKit centers an accessory view. The
+/// accessories take their room first and the text the rest, as UIKit's
+/// content view ends where the first accessory begins; where they would
+/// leave the text less than half the row, the text keeps its longest word,
+/// up to half the row, and an app's accessory narrows to what is left, as a
+/// compact date picker shows its numeric date: no accessory runs past the
+/// row.
 /// A single-line row is 53 points tall, and each line of
 /// text is as tall as UIKit makes a label: its line height rounded up to
 /// the device pixel. The text styles of [GlassListStyle] and its
@@ -83,6 +89,7 @@ part of 'list.dart';
 /// The width at which a detail leaves the side of the text is UIKit's
 /// documented rule (`prefersSideBySideTextAndSecondaryText`), not measured. Not
 /// measured either: the place of a leading image wider than 24 points, the
+/// room the text keeps beside accessories that want the whole row, the
 /// disabled accessories, and the focus ring and hover response, which are
 /// approximations of the platform.
 ///
@@ -721,11 +728,10 @@ class _GlassListRowState() extends State<GlassListRow> {
         editEnd: editEnd,
         progress: _progress,
         direction: Directionality.of(context),
-        child: Row(
+        child: _AccessoryRow(
           children: [
-            Expanded(child: text),
-            for (final accessory in shown) ...[
-              const SizedBox(width: _Metrics.gap),
+            text,
+            for (final accessory in shown)
               switch (accessory._kind) {
                 _AccessoryKind.custom => GlassSolidBackdrop(
                   color: card,
@@ -746,7 +752,6 @@ class _GlassListRowState() extends State<GlassListRow> {
                   size: glyphs.chevron,
                 ),
               },
-            ],
           ],
         ),
       ),

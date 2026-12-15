@@ -327,6 +327,216 @@ class _RenderValueRow({
       defaultHitTestChildren(result, position: position);
 }
 
+/// A row's text and its trailing accessories, [_Metrics.gap] before each,
+/// centered across the row.
+///
+/// The accessories take their room first, from the trailing end inwards,
+/// each at most what is left of the row, and the text takes the rest, as
+/// UIKit's content view ends where the first trailing slot begins. Where
+/// that leaves the text less than half the row, the text keeps its longest
+/// word, up to half the row, and the accessories narrow to what is left: an
+/// accessory never runs past the row's end.
+class const _AccessoryRow({required super.children})
+    extends MultiChildRenderObjectWidget {
+  @override
+  _RenderAccessoryRow createRenderObject(BuildContext context) =>
+      _RenderAccessoryRow(Directionality.of(context));
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderAccessoryRow renderObject,
+  ) => renderObject.direction = Directionality.of(context);
+}
+
+class _AccessoryRowParentData() extends ContainerBoxParentData<RenderBox> {}
+
+class _RenderAccessoryRow(var TextDirection _direction)
+    extends RenderBox
+    with
+        ContainerRenderObjectMixin<RenderBox, _AccessoryRowParentData>,
+        RenderBoxContainerDefaultsMixin<RenderBox, _AccessoryRowParentData> {
+  // What floating point leaves of two widths that fit exactly.
+  static const double _fitTolerance = 1e-3;
+
+  TextDirection get direction => _direction;
+  set direction(TextDirection value) {
+    if (value == _direction) return;
+    _direction = value;
+    markNeedsLayout();
+  }
+
+  RenderBox get _text => firstChild!;
+
+  List<RenderBox> get _accessories {
+    final accessories = <RenderBox>[];
+    var child = childAfter(_text);
+    while (child != null) {
+      accessories.add(child);
+      child = childAfter(child);
+    }
+    return accessories;
+  }
+
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _AccessoryRowParentData) {
+      child.parentData = _AccessoryRowParentData();
+    }
+  }
+
+  double _sum(double Function(RenderBox) of) {
+    var sum = 0.0;
+    var child = firstChild;
+    while (child != null) {
+      sum += of(child);
+      child = childAfter(child);
+    }
+    return sum + _Metrics.gap * (childCount - 1);
+  }
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      _sum((child) => child.getMinIntrinsicWidth(height));
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _sum((child) => child.getMaxIntrinsicWidth(height));
+
+  // The widths the accessories take in [width], last first, each at most
+  // what is left once [floor] is kept for the text, from [widthOf].
+  List<double> _accessoryWidths(
+    double width,
+    double floor,
+    double Function(RenderBox, double) widthOf,
+  ) {
+    final accessories = _accessories;
+    final widths = List<double>.filled(accessories.length, 0);
+    var room = width - floor - _Metrics.gap * accessories.length;
+    for (var i = accessories.length - 1; i >= 0; i--) {
+      widths[i] = widthOf(accessories[i], math.max(0, room));
+      room -= widths[i];
+    }
+    return widths;
+  }
+
+  double _textWidth(double width, List<double> accessories) => math.max(
+    0,
+    width - accessories.fold(0.0, (sum, w) => sum + w + _Metrics.gap),
+  );
+
+  // The accessories' widths in [width], laid out again with the text's
+  // floor where they leave the text less than half the row.
+  List<double> _fit(
+    double width,
+    double Function(RenderBox, double) widthOf,
+  ) {
+    final widths = _accessoryWidths(width, 0, widthOf);
+    final half = width / 2;
+    final text = _textWidth(width, widths);
+    if (text + _fitTolerance >= half) return widths;
+    final floor = math.min(_text.getMinIntrinsicWidth(double.infinity), half);
+    if (text + _fitTolerance >= floor) return widths;
+    return _accessoryWidths(width, floor, widthOf);
+  }
+
+  double _widthOf(BoxConstraints constraints) => constraints.hasBoundedWidth
+      ? constraints.maxWidth
+      : getMaxIntrinsicWidth(double.infinity);
+
+  double _height(double width, double Function(RenderBox, double) of) {
+    final widths = _fit(
+      width,
+      (child, room) =>
+          math.min(child.getMaxIntrinsicWidth(double.infinity), room),
+    );
+    final accessories = _accessories;
+    var height = of(_text, _textWidth(width, widths));
+    for (var i = 0; i < accessories.length; i++) {
+      height = math.max(height, of(accessories[i], widths[i]));
+    }
+    return height;
+  }
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _height(width, (child, width) => child.getMinIntrinsicHeight(width));
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _height(width, (child, width) => child.getMaxIntrinsicHeight(width));
+
+  // Lays the children out with [layout] and gives this row's size and
+  // where each child goes in it, the text first.
+  (Size, List<Offset>) _place(
+    BoxConstraints constraints,
+    ChildLayouter layout,
+  ) {
+    final width = _widthOf(constraints);
+    final maxHeight = constraints.maxHeight;
+    final laid = <RenderBox, Size>{};
+    final widths = _fit(
+      width,
+      (child, room) => (laid[child] = layout(
+        child,
+        BoxConstraints(maxWidth: room, maxHeight: maxHeight),
+      )).width,
+    );
+    final sizes = [for (final child in _accessories) laid[child]!];
+    final textWidth = _textWidth(width, widths);
+    final text = layout(
+      _text,
+      BoxConstraints(
+        minWidth: textWidth,
+        maxWidth: textWidth,
+        maxHeight: maxHeight,
+      ),
+    );
+    final height = sizes.fold(text.height, (h, s) => math.max(h, s.height));
+    final size = constraints.constrain(Size(width, height));
+    final ltr = _direction == TextDirection.ltr;
+    Offset at(double start, Size child) => Offset(
+      ltr ? start : size.width - start - child.width,
+      (size.height - child.height) / 2,
+    );
+    final offsets = [at(0, text)];
+    var start = textWidth;
+    for (final child in sizes) {
+      start += _Metrics.gap;
+      offsets.add(at(start, child));
+      start += child.width;
+    }
+    return (size, offsets);
+  }
+
+  @override
+  Size computeDryLayout(BoxConstraints constraints) =>
+      _place(constraints, ChildLayoutHelper.dryLayoutChild).$1;
+
+  @override
+  void performLayout() {
+    final (size, offsets) = _place(constraints, ChildLayoutHelper.layoutChild);
+    this.size = size;
+    var child = firstChild;
+    for (final offset in offsets) {
+      (child!.parentData! as _AccessoryRowParentData).offset = offset;
+      child = childAfter(child);
+    }
+  }
+
+  @override
+  double? computeDistanceToActualBaseline(TextBaseline baseline) =>
+      defaultComputeDistanceToHighestActualBaseline(baseline);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+}
+
 /// A row's leading slot: [_Metrics.leadingWidth] wide with the symbol
 /// centered, or as wide as a wider image, which it never squeezes.
 class const _LeadingSlot({
@@ -354,6 +564,14 @@ class _RenderLeadingSlot(var double _width) extends RenderShiftedBox {
     _width = value;
     markNeedsLayout();
   }
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      math.max(_width, child?.getMinIntrinsicWidth(height) ?? 0);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      math.max(_width, child?.getMaxIntrinsicWidth(height) ?? 0);
 
   @override
   void performLayout() {

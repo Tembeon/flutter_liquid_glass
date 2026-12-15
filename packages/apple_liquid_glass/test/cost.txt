@@ -28,6 +28,8 @@ GlassDatePicker pressed 0 0 0 0 0
 GlassDatePicker rest 0 0 0 0 0
 GlassListRow pressed 0 0 0 0 0
 GlassListRow rest 0 0 0 0 0
+GlassListRow.datePicker rest 0 0 0 0 0
+GlassListRow.datePicker shown 3 1 3 2 2
 GlassListRow.detail pressed 0 0 0 0 0
 GlassListRow.detail rest 0 0 0 0 0
 GlassListRow.switch pressed 3 1 3 0 2

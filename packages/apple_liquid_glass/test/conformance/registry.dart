@@ -1000,6 +1000,38 @@ final List<Entry> registry = [
     ),
   ),
   Entry(
+    'GlassListRow.datePicker',
+    covers: const [],
+    kind: Kind.opener,
+    marker: find.text('October 2026'),
+    inside: find.text('15'),
+    part: find.byType(GlassCompactDatePicker),
+    width: 402,
+    bounded: _rowWidth,
+    build: (probe, {required enabled}) => Held<DateTime>(
+      probe: probe,
+      initial: DateTime(2026, 10, 3, 9, 41),
+      builder: (context, value, set) => GlassListSection(
+        children: [
+          GlassListRow(
+            title: const Text('Dinner'),
+            enabled: enabled,
+            accessories: [
+              GlassListAccessory.custom(
+                GlassCompactDatePicker(
+                  value: value,
+                  today: DateTime(2026, 10, 3),
+                  semanticLabel: 'Date',
+                  onChanged: enabled ? set : null,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  ),
+  Entry(
     'GlassCompactDatePicker',
     covers: const ['GlassCompactDatePicker', 'GlassDatePickerMode'],
     kind: Kind.opener,

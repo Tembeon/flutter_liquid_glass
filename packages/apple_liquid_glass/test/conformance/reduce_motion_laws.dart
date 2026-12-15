@@ -161,6 +161,7 @@ const Map<String, ReduceMotionLaw> reduceMotionLaws = {
   'GlassTextView': _loupe,
   'RawGlassTextField': _loupe,
   'GlassCompactDatePicker': _datePicker,
+  'GlassListRow.datePicker': _datePicker,
   'GlassDatePicker': _datePicker,
   'RawGlassDatePicker': _datePicker,
   'GlassTimePicker': _wheel,
