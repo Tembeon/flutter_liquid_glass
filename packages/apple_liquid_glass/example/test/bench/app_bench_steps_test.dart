@@ -205,7 +205,13 @@ void main() {
           ..add(tester.getRect(find.byIcon(CupertinoIcons.tray)));
       },
     );
-    expect(farthest, greaterThan(300));
+    expect(
+      farthest,
+      greaterThan(200),
+      reason:
+          'the drag carries the mailbox about 300 points; the fling past it '
+          'counts on the moves a host fits in its 180 ms',
+    );
     expect(bars, hasLength(2), reason: 'each bar stood in one place');
   });
 
