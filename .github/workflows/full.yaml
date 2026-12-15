@@ -258,6 +258,25 @@ jobs:
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
+      - name: Show what the last app built printed as it stopped
+        if: failure()
+        # A debug engine stops at an Impeller validation error, a shader
+        # ANGLE cannot compile among them, and no test reports it.
+        working-directory: packages/apple_liquid_glass/example
+        shell: pwsh
+        run: |
+          $env:FLUTTER_ENGINE_SWITCHES = '2'
+          $env:FLUTTER_ENGINE_SWITCH_1 = 'enable-impeller=true'
+          $env:FLUTTER_ENGINE_SWITCH_2 = 'enable-flutter-gpu=true'
+          $app = Start-Process 'build\windows\x64\runner\Debug\apple_liquid_glass_example.exe' `
+            -PassThru -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          if (-not $app.WaitForExit(90000)) { $app.Kill() }
+          Write-Output "exit code: $($app.ExitCode)"
+          Get-Content out.txt -Tail 100
+          Get-Content err.txt -Tail 100
+          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 2; StartTime = (Get-Date).AddMinutes(-30) } -MaxEvents 5 -ErrorAction SilentlyContinue |
+            Format-List TimeCreated, ProviderName, Message
+
   macos_device:
     name: Renderer device tests, macOS
     # The renderer's integration tests on the macOS engine (Metal), where
