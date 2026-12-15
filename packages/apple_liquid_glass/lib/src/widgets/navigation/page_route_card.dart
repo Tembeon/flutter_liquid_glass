@@ -41,7 +41,7 @@ class _RenderCard({
     _hear();
   }
 
-  final _clip = LayerHandle<ClipRRectLayer>();
+  final _clip = LayerHandle<ClipRSuperellipseLayer>();
   final _offset = LayerHandle<OffsetLayer>();
   final _opacity = LayerHandle<OpacityLayer>();
   final _transform = LayerHandle<TransformLayer>();
@@ -223,7 +223,13 @@ class _RenderCard({
       return;
     }
     final box = Offset.zero & size;
-    final card = _radius.toRRect(box);
+    final card = RSuperellipse.fromRectAndCorners(
+      box,
+      topLeft: _radius.topLeft,
+      topRight: _radius.topRight,
+      bottomLeft: _radius.bottomLeft,
+      bottomRight: _radius.bottomRight,
+    );
     final at = offset.translate(_shift, 0);
     final layer = _offset.layer ??= OffsetLayer();
     layer.offset = at;
@@ -237,14 +243,16 @@ class _RenderCard({
           BlurStyle.normal,
           _cardShadowRadius / 2,
         );
-        context.canvas.drawRRect(
-          card.shift(
-            offset + const Offset(0, _cardShadowOffset),
-          ),
+        LiquidRoundedSuperellipse.vertical(
+          top: _radius.topLeft.x,
+          bottom: _radius.bottomLeft.x,
+        ).paintInterior(
+          context.canvas,
+          box.shift(offset + const Offset(0, _cardShadowOffset)),
           shadow,
         );
       }
-      _clip.layer = context.pushClipRRect(
+      _clip.layer = context.pushClipRSuperellipse(
         needsCompositing,
         offset,
         box,
