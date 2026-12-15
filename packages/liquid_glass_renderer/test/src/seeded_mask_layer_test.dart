@@ -5,6 +5,7 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
@@ -256,6 +257,14 @@ void main() {
     await binding.nextFramePixels(tester);
   }
 
+  // flutter_tester of Flutter 3.47 keeps what earlier cases drew in a
+  // backdrop read inside a seeded pass, a capture of nothing first or not:
+  // each case with Flutter's filter inside draws its fill alone and loses a
+  // quarter to half its alpha after the others. Later SDKs check them.
+  final keepsEarlierCases =
+      binding.isFlutterTester &&
+      (FlutterVersion.version?.startsWith('3.47.') ?? false);
+
   for (final copies in [false, true]) {
     for (final rows in _Rows.values) {
       // On flutter_tester, with a copy and Flutter's BackdropFilter inside
@@ -290,7 +299,9 @@ void main() {
             );
           }
         },
-        skip: skipProperGlassTests,
+        skip:
+            skipProperGlassTests ||
+            (keepsEarlierCases && rows != _Rows.renderer),
       );
     }
   }
