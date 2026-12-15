@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/src/motions/bar_frames.dart';
 import 'package:apple_liquid_glass/src/motions/search_motion.dart';
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
 
@@ -577,6 +578,59 @@ enum GlassBarTitleKind() {
   item,
 }
 
+/// What of a navigation bar shows and what goes into its menu as it
+/// overflows.
+///
+/// See also:
+///
+///  * [overflowGlassNavigationBar], which answers it.
+@immutable
+final class const GlassNavigationBarOverflow({
+  /// The leading side as it shows, the fixed capsules first.
+  required final List<GlassBarCapsuleSpec> leading,
+
+  /// The trailing side as it shows, the more button included where it
+  /// shows.
+  required final List<GlassBarCapsuleSpec> trailing,
+
+  /// The ids of the buttons in the menu, in the menu's order: the leading
+  /// ones first, each side in the order its buttons come back (by its
+  /// priorities, then from the leading side); none when all fit.
+  required final List<Object> overflowed,
+
+  /// The width the title resolves to, at or below 0 where it has none.
+  required final double title,
+
+  /// Whether the more button shows.
+  required final bool more,
+}) {
+  /// Creates the overflow.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassNavigationBarOverflow &&
+      listEquals(other.leading, leading) &&
+      listEquals(other.trailing, trailing) &&
+      listEquals(other.overflowed, overflowed) &&
+      other.title == title &&
+      other.more == more;
+
+  @override
+  int get hashCode => Object.hash(
+    Object.hashAll(leading),
+    Object.hashAll(trailing),
+    Object.hashAll(overflowed),
+    title,
+    more,
+  );
+
+  @override
+  String toString() =>
+      'GlassNavigationBarOverflow(leading: $leading, trailing: $trailing, '
+      'overflowed: $overflowed, title: $title, more: $more)';
+}
+
 /// Which buttons of a navigation bar keep their place in a bar [width]
 /// wide, and which go into the overflow menu of [more], as iOS 27's bar
 /// decides.
@@ -606,11 +660,8 @@ enum GlassBarTitleKind() {
 /// [apart], the buttons that stand in a capsule of their own (a prominent
 /// one, one with no shared glass), else stands alone in a round capsule.
 ///
-/// Returns the leading and trailing sides as they show, the buttons in
-/// the menu, the leading ones first, each side in the order its buttons
-/// come back (by [leadingPriorities], then from the leading side): the
-/// menu's order, none when all fit; the width the title resolves to, at or
-/// below 0 where it has none; and whether [more] shows.
+/// Returns the sides as they show, the buttons in the menu, the width the
+/// title resolves to and whether [more] shows.
 ///
 /// Measured on the iOS 27.2 simulator (bars passport, "Recheck: overflow,
 /// styles, title menu, back modes").
@@ -619,14 +670,7 @@ enum GlassBarTitleKind() {
 ///
 ///  * [overflowGlassToolbar], the toolbar's.
 ///  * [layoutGlassBar], which lays out what stays.
-({
-  List<GlassBarCapsuleSpec> leading,
-  List<GlassBarCapsuleSpec> trailing,
-  List<Object> overflowed,
-  double title,
-  bool more,
-})
-overflowGlassNavigationBar({
+GlassNavigationBarOverflow overflowGlassNavigationBar({
   required List<GlassBarCapsuleSpec> fixed,
   required List<GlassBarCapsuleSpec> leading,
   required List<GlassBarCapsuleSpec> trailing,
@@ -715,7 +759,7 @@ overflowGlassNavigationBar({
   if (first.leading >= leadingWidth - _slack &&
       first.trailing >= trailingWidth - _slack &&
       (!titleMenu || title <= 0 || first.title > 0)) {
-    return (
+    return GlassNavigationBarOverflow(
       leading: [...fixed, ...leading],
       trailing: trailing,
       overflowed: const <Object>[],
@@ -739,7 +783,7 @@ overflowGlassNavigationBar({
     shown = run;
   }
   final keepsLeading = target.leading >= leadingWidth - _slack;
-  return (
+  return GlassNavigationBarOverflow(
     leading: [...fixed, if (keepsLeading) ...leading],
     trailing: shown,
     overflowed: [
@@ -751,6 +795,62 @@ overflowGlassNavigationBar({
     title: target.title,
     more: true,
   );
+}
+
+/// What of a toolbar shows and what goes into its menu as it overflows.
+///
+/// See also:
+///
+///  * [overflowGlassToolbar], which answers it.
+@immutable
+final class const GlassToolbarOverflow({
+  /// The leading run as it shows.
+  required final List<GlassBarCapsuleSpec> leading,
+
+  /// The center runs as they show.
+  required final List<List<GlassBarCapsuleSpec>> center,
+
+  /// The trailing run as it shows.
+  required final List<GlassBarCapsuleSpec> trailing,
+
+  /// The ids of the buttons in the menu, in reading order; none when all
+  /// fit.
+  required final List<Object> overflowed,
+
+  /// Whether the more button shows, at the end of the last run that shows.
+  required final bool more,
+}) {
+  /// Creates the overflow.
+  this;
+
+  @override
+  bool operator ==(Object other) {
+    if (other is! GlassToolbarOverflow ||
+        other.center.length != center.length) {
+      return false;
+    }
+    for (var i = 0; i < center.length; i++) {
+      if (!listEquals(other.center[i], center[i])) return false;
+    }
+    return listEquals(other.leading, leading) &&
+        listEquals(other.trailing, trailing) &&
+        listEquals(other.overflowed, overflowed) &&
+        other.more == more;
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    Object.hashAll(leading),
+    Object.hashAll([for (final run in center) Object.hashAll(run)]),
+    Object.hashAll(trailing),
+    Object.hashAll(overflowed),
+    more,
+  );
+
+  @override
+  String toString() =>
+      'GlassToolbarOverflow(leading: $leading, center: $center, '
+      'trailing: $trailing, overflowed: $overflowed, more: $more)';
 }
 
 /// Which buttons of a toolbar keep their place in a bar [width] wide, and
@@ -771,8 +871,8 @@ overflowGlassNavigationBar({
 /// holds only icons and none of [apart], else stands alone in a round
 /// capsule.
 ///
-/// Returns the runs as they show, the buttons in the menu in reading
-/// order, none when all fit, and whether [more] shows.
+/// Returns the runs as they show, the buttons in the menu and whether
+/// [more] shows.
 ///
 /// From UIKit's code (toolbar passport, "Overflow, leading spill and centre
 /// groups"). Not measured: the toolbar's own overflow.
@@ -781,14 +881,7 @@ overflowGlassNavigationBar({
 ///
 ///  * [overflowGlassNavigationBar], the navigation bar's.
 ///  * [layoutGlassBar], which lays out what stays.
-({
-  List<GlassBarCapsuleSpec> leading,
-  List<List<GlassBarCapsuleSpec>> center,
-  List<GlassBarCapsuleSpec> trailing,
-  List<Object> overflowed,
-  bool more,
-})
-overflowGlassToolbar({
+GlassToolbarOverflow overflowGlassToolbar({
   required List<GlassBarCapsuleSpec> leading,
   required List<List<GlassBarCapsuleSpec>> center,
   required List<GlassBarCapsuleSpec> trailing,
@@ -847,7 +940,7 @@ overflowGlassToolbar({
 
   final all = shown(withMore: false);
   if (fits(all)) {
-    return (
+    return GlassToolbarOverflow(
       leading: all.first,
       center: all.sublist(1, all.length - 1),
       trailing: all.last,
@@ -868,7 +961,7 @@ overflowGlassToolbar({
     }
   }
   final out = shown(withMore: true);
-  return (
+  return GlassToolbarOverflow(
     leading: out.first,
     center: out.sublist(1, out.length - 1),
     trailing: out.last,

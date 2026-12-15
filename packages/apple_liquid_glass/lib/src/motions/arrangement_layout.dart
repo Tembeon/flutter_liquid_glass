@@ -270,18 +270,40 @@ final class const GlassOverlayArrangement() extends GlassArrangementLayout {
   int get hashCode => (GlassOverlayArrangement).hashCode;
 }
 
-/// Where an arrangement puts its children: a rect for each that shows,
-/// null for one it hides, and whether the primary is drawn over the
-/// secondary.
+/// Where an arrangement puts its children.
 ///
 /// See also:
 ///
 ///  * [resolveGlassArrangement], which returns them.
-typedef GlassArrangementFrames = ({
-  Rect? primary,
-  Rect? secondary,
-  bool primaryOnTop,
-});
+@immutable
+final class const GlassArrangementFrames({
+  /// The primary child's frame, or null where the arrangement hides it.
+  required final Rect? primary,
+
+  /// The secondary child's frame, or null where the arrangement hides it.
+  required final Rect? secondary,
+
+  /// Whether the primary child is drawn over the secondary.
+  required final bool primaryOnTop,
+}) {
+  /// Creates the frames.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassArrangementFrames &&
+      other.primary == primary &&
+      other.secondary == secondary &&
+      other.primaryOnTop == primaryOnTop;
+
+  @override
+  int get hashCode => Object.hash(primary, secondary, primaryOnTop);
+
+  @override
+  String toString() =>
+      'GlassArrangementFrames($primary, $secondary, '
+      'primaryOnTop: $primaryOnTop)';
+}
 
 /// The frames of [layout]'s children in an arrangement of [size], under a
 /// regular horizontal size class when [regularWidth], mirrored when
@@ -331,26 +353,26 @@ GlassArrangementFrames resolveGlassArrangement(
           null => extent / 2,
         };
     if (!horizontal) {
-      return (
+      return GlassArrangementFrames(
         primary: Rect.fromLTWH(0, 0, size.width, lead),
         secondary: Rect.fromLTWH(0, lead, size.width, size.height - lead),
         primaryOnTop: onTop,
       );
     }
     return textDirection == TextDirection.rtl
-        ? (
+        ? GlassArrangementFrames(
             primary: Rect.fromLTWH(size.width - lead, 0, lead, size.height),
             secondary: Rect.fromLTWH(0, 0, size.width - lead, size.height),
             primaryOnTop: onTop,
           )
-        : (
+        : GlassArrangementFrames(
             primary: Rect.fromLTWH(0, 0, lead, size.height),
             secondary: Rect.fromLTWH(lead, 0, size.width - lead, size.height),
             primaryOnTop: onTop,
           );
   }
   final whole = Offset.zero & size;
-  return (
+  return GlassArrangementFrames(
     primary: states.primary.shown ? whole : null,
     secondary: states.secondary.shown ? whole : null,
     primaryOnTop: onTop,

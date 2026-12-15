@@ -240,6 +240,7 @@ GlassMenuWidget
 GlassMerge
 GlassMonthYearPicker
 GlassNavigationBar
+GlassNavigationBarOverflow
 GlassNavigationBarStyle
 GlassOutline
 GlassOverlayArrangement
@@ -461,6 +462,7 @@ GlassToastStyle
 GlassToaster
 GlassToggleSidebarIntent
 GlassToolbar
+GlassToolbarOverflow
 GlassToolbarStyle
 GlassTooltip
 GlassTooltipBuilder

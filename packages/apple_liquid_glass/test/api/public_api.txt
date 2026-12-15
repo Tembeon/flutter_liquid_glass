@@ -644,7 +644,16 @@ class GlassArrangement extends StatelessWidget
   final Widget primary
   final Widget secondary
   overrides: build
-typedef GlassArrangementFrames = ({Rect? primary, bool primaryOnTop, Rect? secondary})
+final class GlassArrangementFrames
+  const GlassArrangementFrames({
+    required Rect? primary,
+    required Rect? secondary,
+    required bool primaryOnTop,
+  })
+  final Rect? primary
+  final bool primaryOnTop
+  final Rect? secondary
+  overrides: ==, hashCode, toString
 sealed class GlassArrangementLayout
   const GlassArrangementLayout()
   const factory GlassArrangementLayout.overlay()
@@ -3298,6 +3307,20 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
   final List<GlassMenuEntry>? titleMenu
   final List<GlassBarEntry> trailing
   overrides: createState, edge, extentOf, preferredSize, scrolledUnderAfterOf
+final class GlassNavigationBarOverflow
+  const GlassNavigationBarOverflow({
+    required List<GlassBarCapsuleSpec> leading,
+    required List<GlassBarCapsuleSpec> trailing,
+    required List<Object> overflowed,
+    required double title,
+    required bool more,
+  })
+  final List<GlassBarCapsuleSpec> leading
+  final bool more
+  final List<Object> overflowed
+  final double title
+  final List<GlassBarCapsuleSpec> trailing
+  overrides: ==, hashCode, toString
 class GlassNavigationBarStyle extends GlassStyle<GlassNavigationBarStyle>
   const GlassNavigationBarStyle({
     Color? backgroundColor,
@@ -6781,6 +6804,20 @@ class GlassToolbar extends StatefulWidget implements GlassScaffoldBar
     GlassBarMetrics? metrics,
   })
   overrides: createState, edge, extentOf, preferredSize, scrolledUnderAfterOf
+final class GlassToolbarOverflow
+  const GlassToolbarOverflow({
+    required List<GlassBarCapsuleSpec> leading,
+    required List<List<GlassBarCapsuleSpec>> center,
+    required List<GlassBarCapsuleSpec> trailing,
+    required List<Object> overflowed,
+    required bool more,
+  })
+  final List<List<GlassBarCapsuleSpec>> center
+  final List<GlassBarCapsuleSpec> leading
+  final bool more
+  final List<Object> overflowed
+  final List<GlassBarCapsuleSpec> trailing
+  overrides: ==, hashCode, toString
 class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
   const GlassToolbarStyle({
     GlassBarItemStyle? itemStyle,
@@ -11390,7 +11427,7 @@ List<GlassBarCapsuleLayout> layoutGlassBar({
   List<List<GlassBarCapsuleSpec>> center = ...,
   TextDirection textDirection = ...,
 })
-({List<GlassBarCapsuleSpec> leading, bool more, List<Object> overflowed, double title, List<GlassBarCapsuleSpec> trailing}) overflowGlassNavigationBar({
+GlassNavigationBarOverflow overflowGlassNavigationBar({
   required List<GlassBarCapsuleSpec> fixed,
   required List<GlassBarCapsuleSpec> leading,
   required List<GlassBarCapsuleSpec> trailing,
@@ -11406,7 +11443,7 @@ List<GlassBarCapsuleLayout> layoutGlassBar({
   bool regularWidth = ...,
   Set<Object> apart = ...,
 })
-({List<List<GlassBarCapsuleSpec>> center, List<GlassBarCapsuleSpec> leading, bool more, List<Object> overflowed, List<GlassBarCapsuleSpec> trailing}) overflowGlassToolbar({
+GlassToolbarOverflow overflowGlassToolbar({
   required List<GlassBarCapsuleSpec> leading,
   required List<List<GlassBarCapsuleSpec>> center,
   required List<GlassBarCapsuleSpec> trailing,
@@ -11435,7 +11472,7 @@ PopoverPlacement placePopover({
   bool canOverlapSource = ...,
 })
 Future<LiquidGlassSupport> precacheGlass({bool warmUp = ...})
-({Rect? primary, bool primaryOnTop, Rect? secondary}) resolveGlassArrangement(
+GlassArrangementFrames resolveGlassArrangement(
   GlassArrangementLayout layout, {
   required Size size,
   required bool regularWidth,
@@ -12120,7 +12157,7 @@ class FormSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FullScreenMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FullScreenSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassAlertMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
-typedef GlassArrangementFrames (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassArrangementFrames (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassArrangementLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassArrangementPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassArrangementState (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12148,6 +12185,7 @@ class GlassIslandPlan (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassIslandStays (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassIslandTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassListRowAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassNavigationBarOverflow (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassOverlayArrangement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPartnerMotionStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPickerCylinder (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12166,6 +12204,7 @@ enum GlassSwipeSide (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitchMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabBarMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTabBarMinimizeBehavior (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassToolbarOverflow (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class HoldRepeat (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LargeTitleSnap (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LensEvent (see package:apple_liquid_glass/apple_liquid_glass.dart)

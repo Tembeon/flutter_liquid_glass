@@ -43,6 +43,8 @@ export 'src/motions/bar_layout.dart'
         GlassBarMetrics,
         GlassBarSegment,
         GlassBarTitleKind,
+        GlassNavigationBarOverflow,
+        GlassToolbarOverflow,
         glassBarTitleMinWidth,
         glassBarTitleShows,
         layoutGlassBar,

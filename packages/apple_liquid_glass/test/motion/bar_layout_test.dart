@@ -468,14 +468,7 @@ void main() {
     int count(List<GlassBarCapsuleSpec> run) =>
         run.fold(0, (n, c) => n + c.buttons.length);
 
-    ({
-      List<GlassBarCapsuleSpec> leading,
-      List<GlassBarCapsuleSpec> trailing,
-      List<Object> overflowed,
-      double title,
-      bool more,
-    })
-    run(
+    GlassNavigationBarOverflow run(
       List<GlassBarCapsuleSpec> trailing, {
       List<GlassBarCapsuleSpec> fixed = const [],
       List<GlassBarCapsuleSpec> leading = const [],
@@ -841,14 +834,7 @@ void main() {
 
   group('a toolbar that does not fit', () {
     const more = GlassBarButtonSpec('more', 22, GlassBarButtonKind.icon);
-    ({
-      List<GlassBarCapsuleSpec> leading,
-      List<List<GlassBarCapsuleSpec>> center,
-      List<GlassBarCapsuleSpec> trailing,
-      List<Object> overflowed,
-      bool more,
-    })
-    fit({
+    GlassToolbarOverflow fit({
       required List<GlassBarCapsuleSpec> leading,
       List<List<GlassBarCapsuleSpec>> center = const [],
       List<GlassBarCapsuleSpec> trailing = const [],
