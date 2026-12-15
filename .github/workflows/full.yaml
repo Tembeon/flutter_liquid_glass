@@ -203,11 +203,11 @@ jobs:
         # keyboard suite needs a script that types, which runs by hand.
         working-directory: packages/apple_liquid_glass/example
         run: |
-          xvfb-run -a -s "-screen 0 1280x900x24" \
-            flutter test integration_test/journeys_device_test.dart \
-            integration_test/platform_device_test.dart \
-            integration_test/edit_menu_device_test.dart -d linux \
-            --enable-impeller --enable-flutter-gpu -r expanded
+          for target in journeys platform edit_menu; do
+            xvfb-run -a -s "-screen 0 1280x900x24" \
+              flutter test integration_test/${target}_device_test.dart -d linux \
+              --enable-impeller --enable-flutter-gpu -r expanded
+          done
 
   windows_device:
     name: Windows Device Tour
@@ -249,11 +249,12 @@ jobs:
           $transparency = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name EnableTransparency -ErrorAction SilentlyContinue).EnableTransparency
           $expect = "reduceMotion=$(($animations -eq 0).ToString().ToLower()),reduceTransparency=$(($transparency -eq 0).ToString().ToLower())"
           Write-Output "GLASS_EXPECT=$expect"
-          flutter test integration_test/journeys_device_test.dart `
-            integration_test/platform_device_test.dart `
-            integration_test/edit_menu_device_test.dart -d windows `
-            --enable-impeller --enable-flutter-gpu -r expanded `
-            "--dart-define=GLASS_EXPECT=$expect"
+          foreach ($target in 'journeys', 'platform', 'edit_menu') {
+            flutter test "integration_test/${target}_device_test.dart" -d windows `
+              --enable-impeller --enable-flutter-gpu -r expanded `
+              "--dart-define=GLASS_EXPECT=$expect"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
   macos_device:
     name: Renderer device tests, macOS
