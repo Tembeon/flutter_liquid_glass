@@ -281,6 +281,10 @@ final class const ListRowPlanner({
 
   @override
   int get hashCode => Object.hash(rowAnimation, levelOf);
+
+  @override
+  String toString() =>
+      'ListRowPlanner($rowAnimation${levelOf == null ? '' : ', has levelOf'})';
 }
 
 /// Package-internal members of [ListRowPlanner].

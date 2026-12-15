@@ -447,6 +447,10 @@ final class const GlassTabStack._(
 
   @override
   int get hashCode => Object.hash(_scaffold, tab, depth);
+
+  @override
+  String toString() =>
+      'GlassTabStack(${describeIdentity(_scaffold)}, $tab, $depth)';
 }
 
 class _GlassTabStackScope({

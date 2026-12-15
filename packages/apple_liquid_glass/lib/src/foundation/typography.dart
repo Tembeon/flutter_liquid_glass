@@ -378,6 +378,9 @@ final class _RoleTextScaler(final TextScaler base, final GlassTextRole role)
 
   @override
   int get hashCode => Object.hash(base, role);
+
+  @override
+  String toString() => '$base on the ${role.name} curve';
 }
 
 /// The size of a text laid out at a [GlassTextScale] and the number of lines
@@ -606,6 +609,11 @@ final class const GlassTextScale._(
   @override
   int get hashCode =>
       Object.hash(scaler, _fontFamily, _boldText, _unbolds, _defaultSize);
+
+  @override
+  String toString() =>
+      'GlassTextScale(scaler: $scaler, fontFamily: $_fontFamily, '
+      'boldText: $_boldText, unbolds: $_unbolds, defaultSize: $_defaultSize)';
 }
 
 class const _Scaled({

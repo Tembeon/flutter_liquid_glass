@@ -49,6 +49,9 @@ final class const FlatGlassRenderer() extends GlassRenderer {
 
   @override
   int get hashCode => (FlatGlassRenderer).hashCode;
+
+  @override
+  String toString() => 'FlatGlassRenderer()';
 }
 
 /// The flat body of a surface, as [FlatGlassRenderer] draws it: a fill, a

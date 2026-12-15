@@ -206,6 +206,11 @@ final class const GlassSplitProperties({
 
   @override
   int get hashCode => Object.hash(width, height, layoutPriority);
+
+  @override
+  String toString() =>
+      'GlassSplitProperties(width: $width, height: $height, '
+      'layoutPriority: $layoutPriority)';
 }
 
 /// How an arrangement places its two children.

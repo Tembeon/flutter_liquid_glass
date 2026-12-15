@@ -208,6 +208,11 @@ final class const SegmentedSelectorLayout({
   );
 
   @override
+  String toString() =>
+      'SegmentedSelectorLayout(fixed: $fixed, proportional: $proportional, '
+      'metrics: $metrics, momentary: $momentary)';
+
+  @override
   double get height => metrics.height;
 
   @override
@@ -284,6 +289,10 @@ final class const TabBarSelectorLayout({
 
   @override
   int get hashCode => Object.hash(spans, host, metrics);
+
+  @override
+  String toString() =>
+      'TabBarSelectorLayout(spans: $spans, host: $host, metrics: $metrics)';
 
   @override
   double get height => metrics.height;

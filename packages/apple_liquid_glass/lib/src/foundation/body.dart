@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/src/foundation/frame.dart';
 import 'package:apple_liquid_glass/src/foundation/outline.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
@@ -83,6 +84,13 @@ final class const GlassBody._(
 
   @override
   int get hashCode => Object.hash(super.hashCode, shape, outline);
+
+  @override
+  String toString() =>
+      'GlassBody($rect in $boxSize'
+      '${scaleX == 1 && scaleY == 1 ? '' : ', scale: $scaleX x $scaleY'}, '
+      '$shape'
+      '${outline == null ? '' : ', outline: ${describeIdentity(outline)}'})';
 }
 
 /// The radii [shape]'s top and bottom corners draw at in a box of [size]:

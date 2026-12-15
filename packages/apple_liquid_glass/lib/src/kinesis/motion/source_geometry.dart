@@ -46,6 +46,9 @@ final class const SourceGeometry({
 
   @override
   int get hashCode => Object.hash(rect, borderRadius, velocity);
+
+  @override
+  String toString() => 'SourceGeometry($rect, $borderRadius, $velocity)';
 }
 
 /// A motion that grows out of a source and back into it: the shell tells

@@ -277,6 +277,14 @@ final class const GlassScrollEdgeDetails({
     reach,
     mask,
   );
+
+  @override
+  String toString() =>
+      'GlassScrollEdgeDetails(edge: $edge, hard: $hard, extent: $extent, '
+      'systemExtent: $systemExtent, presence: ${describeIdentity(presence)}, '
+      'background: $background, '
+      'reach: ${reach == null ? null : describeIdentity(reach)}, '
+      'mask: ${mask == null ? null : describeIdentity(mask)})';
 }
 
 // Wraps a surface's frames once, so every renderer listens to them in the

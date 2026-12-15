@@ -63,6 +63,11 @@ final class const InputZoneFrame(
 
   @override
   int get hashCode => Object.hash(rect, opacity, interactive, borderRadius);
+
+  @override
+  String toString() =>
+      'InputZoneFrame($rect, opacity: $opacity, interactive: $interactive, '
+      'borderRadius: $borderRadius)';
 }
 
 /// One interactive part of a control that paints many parts in one render

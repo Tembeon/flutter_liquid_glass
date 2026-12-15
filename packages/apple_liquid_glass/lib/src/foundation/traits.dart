@@ -187,6 +187,18 @@ final class const GlassTraits({
     prefersReducedResourceUsage,
     viewPixelRatio,
   );
+
+  @override
+  String toString() =>
+      'GlassTraits(brightness: $brightness, interfaceLevel: $interfaceLevel, '
+      'highContrast: $highContrast, boldText: $boldText, '
+      'onOffSwitchLabels: $onOffSwitchLabels, reduceMotion: $reduceMotion, '
+      'reduceTransparency: $reduceTransparency, '
+      'prefersCrossFade: $prefersCrossFade, showBorders: $showBorders, '
+      'reduceHighlighting: $reduceHighlighting, '
+      'glassSliderPosition: $glassSliderPosition, '
+      'prefersReducedResourceUsage: $prefersReducedResourceUsage, '
+      'viewPixelRatio: $viewPixelRatio)';
 }
 
 /// The traits a [GlassTraitsOverride] sets for its subtree; a null field

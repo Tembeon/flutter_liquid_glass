@@ -62,7 +62,7 @@ final class const GlassStepperMetrics({
 
   /// The size of an icon a half shows in place of its sign.
   required final double iconSize,
-}) {
+}) with Diagnosticable {
   /// Describes a stepper's geometry.
   this;
 
@@ -125,6 +125,17 @@ final class const GlassStepperMetrics({
   @override
   int get hashCode =>
       Object.hash(size, dividerHeight, signLength, signThickness, iconSize);
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DiagnosticsProperty<Size>('size', size))
+      ..add(DoubleProperty('dividerHeight', dividerHeight))
+      ..add(DoubleProperty('signLength', signLength))
+      ..add(DoubleProperty('signThickness', signThickness))
+      ..add(DoubleProperty('iconSize', iconSize));
+  }
 }
 
 /// Builds a glass stepper from [details]; it runs again when the held half

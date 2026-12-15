@@ -23,7 +23,7 @@ final class AdaptiveGlassRenderer extends GlassRenderer
   })
   final GlassRenderer capable
   final GlassRenderer fallback
-  overrides: ==, buildBackdropFill, buildGroup, buildMagnifier, buildScrollEdge, buildSurface, hashCode
+  overrides: ==, buildBackdropFill, buildGroup, buildMagnifier, buildScrollEdge, buildSurface, hashCode, toString
 final class AdjustInput extends InteractionInput
   const AdjustInput({
     required double time,
@@ -276,9 +276,10 @@ final class EdgeAttachedSheetStance extends SheetStance
   overrides: ==, hashCode, toString
 final class FakeGlassRenderer extends LiquidGlassRenderer
   const FakeGlassRenderer()
+  overrides: toString
 final class FlatGlassRenderer extends GlassRenderer
   const FlatGlassRenderer()
-  overrides: ==, buildSurface, hashCode
+  overrides: ==, buildSurface, hashCode, toString
 class FlatGlassSurface extends StatelessWidget
   const FlatGlassSurface({required GlassSurfaceDetails details, Key? key})
   final GlassSurfaceDetails details
@@ -1060,7 +1061,7 @@ final class GlassBody extends LiquidGlassBody
   double get radius
   final LiquidShape shape
   LiquidGlassSilhouette get silhouette
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 class GlassButton extends StatelessWidget
   const GlassButton.clear({
     required void Function()? onPressed,
@@ -3986,7 +3987,7 @@ final class GlassRefreshSpin
   final bool spinning
   final List<double> ticks
   final double turns
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 abstract class GlassRenderer
   const GlassRenderer()
   Widget buildBackdropFill(
@@ -4087,7 +4088,7 @@ final class GlassScrollEdgeDetails
   final ValueListenable<double> presence
   final ValueListenable<double>? reach
   final double systemExtent
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 enum GlassScrollEdgeEffect
   automatic,
   soft,
@@ -4100,7 +4101,7 @@ final class GlassScrollEdgeEffects
   })
   final GlassScrollEdgeEffect bottom
   final GlassScrollEdgeEffect top
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 final class GlassScrollEdgeMask extends ChangeNotifier
   GlassScrollEdgeMask()
 class GlassScrollIndicator extends StatefulWidget
@@ -4333,7 +4334,7 @@ final class GlassSectionIndexMetrics
   final double titlePitch
   final double touchPitch
   final double width
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 class GlassSectionIndexStyle extends GlassStyle<GlassSectionIndexStyle>
   const GlassSectionIndexStyle({
     Color? foregroundColor,
@@ -4372,7 +4373,7 @@ final class GlassSectionIndexTitleDetails
   })
   final int index
   final String title
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 final class GlassSegment<T>
   const GlassSegment({
     required T value,
@@ -5011,7 +5012,7 @@ final class GlassSplitProperties
   final GlassDimensionRange height
   final double layoutPriority
   final GlassDimensionRange width
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 class GlassSplitView extends StatefulWidget
   const GlassSplitView({
     required Widget primary,
@@ -5206,7 +5207,7 @@ enum GlassStepperHalf
   decrement,
   increment,
   Rect rectIn(Rect box, TextDirection direction)
-final class GlassStepperMetrics
+final class GlassStepperMetrics with Diagnosticable
   const GlassStepperMetrics({
     required Size size,
     required double dividerHeight,
@@ -5232,7 +5233,7 @@ final class GlassStepperMetrics
   final double signLength
   final double signThickness
   final Size size
-  overrides: ==, hashCode
+  overrides: ==, debugFillProperties, hashCode
 class GlassStepperPlatter extends StatelessWidget
   const GlassStepperPlatter({
     required GlassStepperDetails details,
@@ -6205,7 +6206,7 @@ final class GlassTabStack
   void popToRoot()
   void push(GlassPage<Object?> page)
   final String tab
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 class GlassTextField extends StatelessWidget
   const GlassTextField({
     TextEditingController? controller,
@@ -6466,7 +6467,7 @@ final class GlassTextScale
   })
   TextStyle resolve(TextStyle style)
   final TextScaler scaler
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 final class GlassTextTheme with Diagnosticable
   const GlassTextTheme({
     TextStyle? extraLargeTitle,
@@ -6695,7 +6696,7 @@ final class GlassToastEntry
   void dismiss()
   bool get hasAction
   bool get isShown
-final class GlassToastMetrics
+final class GlassToastMetrics with Diagnosticable
   const GlassToastMetrics({
     double radius = ...,
     double iconSize = ...,
@@ -6741,7 +6742,7 @@ final class GlassToastMetrics
   final double radius
   final double trailingInset
   final double verticalInset
-  overrides: ==, hashCode
+  overrides: ==, debugFillProperties, hashCode
 class GlassToastStyle extends GlassStyle<GlassToastStyle>
   const GlassToastStyle({
     Color? backgroundColor,
@@ -6861,7 +6862,7 @@ final class GlassTooltipConfiguration
   const GlassTooltipConfiguration(String message, {Rect? rect})
   final String message
   final Rect? rect
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 final class GlassTooltipDetails
   const GlassTooltipDetails({
     required String message,
@@ -6871,7 +6872,7 @@ final class GlassTooltipDetails
   final String message
   final GlassTooltipMetrics metrics
   final Widget? shortcut
-final class GlassTooltipMetrics
+final class GlassTooltipMetrics with Diagnosticable
   const GlassTooltipMetrics({
     double radius = ...,
     EdgeInsets padding = ...,
@@ -6899,7 +6900,7 @@ final class GlassTooltipMetrics
   final EdgeInsets padding
   final double radius
   final double shortcutGap
-  overrides: ==, hashCode
+  overrides: ==, debugFillProperties, hashCode
 class GlassTooltipStyle extends GlassStyle<GlassTooltipStyle>
   const GlassTooltipStyle({
     Color? backgroundColor,
@@ -6937,7 +6938,7 @@ class GlassTouchGlow
   final double sigma
   final double spot
   final double wash
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 final class GlassTraits
   const GlassTraits({
     Brightness brightness = ...,
@@ -6968,7 +6969,7 @@ final class GlassTraits
   final bool reduceTransparency
   final bool showBorders
   final double viewPixelRatio
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 class GlassTraitsOverride extends StatefulWidget
   const GlassTraitsOverride({
     required GlassTraitsOverrideData data,
@@ -7026,7 +7027,7 @@ final class GlassVibrancy
   final double dark
   final double light
   List<double> matrixOf(Brightness brightness)
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 class GlassVibrantFill extends StatelessWidget
   const GlassVibrantFill({
     required Color color,
@@ -7130,7 +7131,7 @@ final class InheritedThemeChain<T>
     required InheritedThemeChain<T>? seen,
     required Widget Function(T, Widget) builder,
   })
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 final class InputCapture
   InputCapture({
     required BuildContext context,
@@ -7245,7 +7246,7 @@ final class InputZoneFrame
   final double opacity
   final Rect rect
   bool get shown
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 enum InputZoneStops
   each,
   one,
@@ -7551,7 +7552,7 @@ final class LensSlot
   overrides: ==, hashCode, toString
 base class LiquidGlassRenderer extends GlassRenderer
   const LiquidGlassRenderer()
-  overrides: ==, buildBackdropFill, buildGroup, buildMagnifier, buildScrollEdge, buildSurface, hashCode
+  overrides: ==, buildBackdropFill, buildGroup, buildMagnifier, buildScrollEdge, buildSurface, hashCode, toString
 class LiquidLensContent extends StatefulWidget
   const LiquidLensContent({
     required GlassSurfaceDetails details,
@@ -7605,7 +7606,7 @@ final class ListRowPlanner extends LayoutPlanner
   })
   final int? Function(Object)? levelOf
   final GlassListRowAnimation rowAnimation
-  overrides: ==, hashCode, plan
+  overrides: ==, hashCode, plan, toString
 final class LongPressArmEvent extends InteractionEvent
   const LongPressArmEvent({required double time})
 final class LongPressInput extends InteractionInput
@@ -7747,7 +7748,7 @@ class MenuAttachment
   static const double measuredBlobScale
   static const double measuredGap
   final Rect preview
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 class MenuBlob
   const MenuBlob({
     required Rect rect,
@@ -9362,7 +9363,7 @@ final class Ramp
   final double from
   final double start
   final double to
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 class RawGlassButton extends StatefulWidget
   const RawGlassButton({
     required void Function()? onPressed,
@@ -10425,7 +10426,7 @@ final class SegmentedSelectorLayout extends SelectorLayout
   final GlassSegmentedMetrics metrics
   final bool momentary
   final bool proportional
-  overrides: ==, geometry, hashCode, height, natural
+  overrides: ==, geometry, hashCode, height, natural, toString
 final class SelectorGeometry
   Rect get bar
   final Rect? drawn
@@ -10809,7 +10810,7 @@ final class SourceGeometry
   final Rect rect
   SourceGeometry shift(Offset offset)
   final RectVelocity velocity
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 extension SourceGeometryTransform on SourceGeometry
   SourceGeometry transformed(Matrix4 transform)
 base mixin Sourced on Motion
@@ -11118,7 +11119,7 @@ final class TabBarSelectorLayout extends SelectorLayout
   final TabBarHost host
   final GlassTabBarMetrics metrics
   final bool spans
-  overrides: ==, geometry, hashCode, height, natural
+  overrides: ==, geometry, hashCode, height, natural, toString
 final class TabCircleMotion extends Motion
   TabCircleMotion({required bool shown, MotionClock? clock})
   bool get isGone

@@ -198,6 +198,9 @@ base class const LiquidGlassRenderer() extends GlassRenderer {
 
   @override
   int get hashCode => runtimeType.hashCode;
+
+  @override
+  String toString() => '${objectRuntimeType(this, 'LiquidGlassRenderer')}()';
 }
 
 /// The liquid renderer on fake glass: every surface blurred and lit, with
@@ -209,6 +212,9 @@ final class const FakeGlassRenderer() extends LiquidGlassRenderer {
 
   @override
   LiquidGlassFallback get _fallback => LiquidGlassFallback.always;
+
+  @override
+  String toString() => 'FakeGlassRenderer()';
 }
 
 // The tint [frame] gives a body whose glass has [own], crossing from it

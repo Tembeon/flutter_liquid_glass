@@ -114,4 +114,8 @@ final class const InheritedThemeChain<T>({
 
   @override
   int get hashCode => Object.hash(identityHashCode(owner), value, outer);
+
+  @override
+  String toString() =>
+      'InheritedThemeChain<$T>(${owner.toStringShort()}, $value, $outer)';
 }

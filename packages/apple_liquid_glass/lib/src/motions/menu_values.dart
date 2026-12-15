@@ -236,6 +236,11 @@ class const MenuAttachment({
 
   @override
   int get hashCode => Object.hash(held, preview, accessory, gap, margin);
+
+  @override
+  String toString() =>
+      'MenuAttachment(held: $held, preview: $preview, accessory: $accessory, '
+      'gap: $gap, margin: $margin)';
 }
 
 /// One of the two shapes a menu morph is drawn from.

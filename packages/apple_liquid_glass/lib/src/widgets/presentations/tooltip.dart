@@ -75,6 +75,9 @@ final class const GlassTooltipConfiguration(
 
   @override
   int get hashCode => Object.hash(message, rect);
+
+  @override
+  String toString() => 'GlassTooltipConfiguration($message, rect: $rect)';
 }
 
 /// The geometry of a [GlassTooltip]: its panel and where the panel stands.
@@ -112,7 +115,7 @@ final class const GlassTooltipMetrics({
   /// The least space between the panel and the edges of the safe area, 8
   /// by default.
   final double margin = 8,
-}) {
+}) with Diagnosticable {
   /// Describes a tooltip's geometry; a field left out takes its default.
   this;
 
@@ -165,6 +168,18 @@ final class const GlassTooltipMetrics({
   @override
   int get hashCode =>
       Object.hash(radius, padding, shortcutGap, maxWidth, gap, margin);
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DoubleProperty('radius', radius))
+      ..add(DiagnosticsProperty<EdgeInsets>('padding', padding))
+      ..add(DoubleProperty('shortcutGap', shortcutGap))
+      ..add(DoubleProperty('maxWidth', maxWidth))
+      ..add(DoubleProperty('gap', gap))
+      ..add(DoubleProperty('margin', margin));
+  }
 }
 
 /// The look of a [GlassTooltip]; a null field leaves it to the theme's

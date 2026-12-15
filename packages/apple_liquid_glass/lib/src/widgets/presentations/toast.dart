@@ -481,7 +481,7 @@ final class const GlassToastMetrics({
 
   /// The widest a toast of the stack grows, 400 by default.
   final double maxWidth = 400,
-}) {
+}) with Diagnosticable {
   /// Describes a toast's geometry; a field left out takes its default.
   this;
 
@@ -574,6 +574,24 @@ final class const GlassToastMetrics({
     gap,
     maxWidth,
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DoubleProperty('radius', radius))
+      ..add(DoubleProperty('iconSize', iconSize))
+      ..add(DoubleProperty('iconGap', iconGap))
+      ..add(DoubleProperty('actionGap', actionGap))
+      ..add(DoubleProperty('leadingInset', leadingInset))
+      ..add(DoubleProperty('leadingInsetWithIcon', leadingInsetWithIcon))
+      ..add(DoubleProperty('verticalInset', verticalInset))
+      ..add(DoubleProperty('actionInset', actionInset))
+      ..add(DoubleProperty('trailingInset', trailingInset))
+      ..add(DoubleProperty('margin', margin))
+      ..add(DoubleProperty('gap', gap))
+      ..add(DoubleProperty('maxWidth', maxWidth));
+  }
 }
 
 /// The look of a [GlassToast]; a null field leaves it to the theme's style,

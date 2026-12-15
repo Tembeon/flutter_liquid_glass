@@ -47,6 +47,9 @@ final class const GlassSectionIndexTitleDetails({
 
   @override
   int get hashCode => Object.hash(title, index);
+
+  @override
+  String toString() => 'GlassSectionIndexTitleDetails($title, $index)';
 }
 
 /// What a [GlassSectionIndexBuilder] builds the ground of an index from.
@@ -115,6 +118,11 @@ final class const GlassSectionIndexMetrics({
 
   @override
   int get hashCode => Object.hash(width, titlePitch, touchPitch);
+
+  @override
+  String toString() =>
+      'GlassSectionIndexMetrics(width: $width, titlePitch: $titlePitch, '
+      'touchPitch: $touchPitch)';
 }
 
 /// A strip of section titles along the trailing edge of [child] that a

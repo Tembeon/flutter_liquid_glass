@@ -74,6 +74,11 @@ class const GlassTouchGlow({
 
   @override
   int get hashCode => Object.hash(wash, center, sigma, spot);
+
+  @override
+  String toString() =>
+      'GlassTouchGlow(wash: $wash, center: $center, sigma: $sigma, '
+      'spot: $spot)';
 }
 
 /// How much a touch glow's spot brightens each glass, from the glow's white

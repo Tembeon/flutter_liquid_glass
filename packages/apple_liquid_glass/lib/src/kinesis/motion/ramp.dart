@@ -57,4 +57,7 @@ final class const Ramp({
 
   @override
   int get hashCode => Object.hash(from, to, start, end);
+
+  @override
+  String toString() => 'Ramp(from: $from, to: $to, start: $start, end: $end)';
 }
