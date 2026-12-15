@@ -691,8 +691,10 @@ void main() {
       expect(controller.pagesOf('mail'), hasLength(2));
       controller.setPages('mail', [const GlassPage(child: _Opener('B'))]);
       await tester.settleMotion();
+      await tester.pump();
       expect(find.text('B bar'), findsWidgets);
-      expect(find.text('A.next bar'), findsNothing);
+      expect(find.text('A.next bar', skipOffstage: false), findsNothing);
+      expect(find.text('A bar', skipOffstage: false), findsNothing);
     });
   }
 
