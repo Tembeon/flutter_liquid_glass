@@ -78,6 +78,26 @@ highp float tent(highp float t, highp float c, highp float h) {
     return max(1.0 - abs(t + 0.5 - c) / h, 0.0);
 }
 
+// Where the pair of source pixels [t] and [t] + 1 along one axis is read
+// for a tent reaching [h] around [c], and what the pair weighs; with
+// LEVEL_COVER each pixel weighs as much of it as lies inside [from] to [to].
+highp vec2 pairOf(
+    highp float t,
+    highp float c,
+    highp float h,
+    highp float from,
+    highp float to
+) {
+    highp float w0 = tent(t, c, h);
+    highp float w1 = tent(t + 1.0, c, h);
+#if LEVEL_COVER
+    w0 *= clamp(min(t + 1.0, to) - max(t, from), 0.0, 1.0);
+    w1 *= clamp(min(t + 2.0, to) - max(t + 1.0, from), 0.0, 1.0);
+#endif
+    highp float weight = w0 + w1;
+    return vec2(t + 0.5 + w1 / max(weight, 1e-6), weight);
+}
+
 void main() {
     highp vec2 invSize = 1.0 / uSize;
     highp vec2 at = FlutterFragCoord().xy;
@@ -137,32 +157,30 @@ void main() {
     // What the levels average among the source's pixels.
     highp vec2 copyFrom = (uGrid + uWithin.xy - uSource.xy) / uSource.z;
     highp vec2 copyTo = copyFrom + (uWithin.zw - uWithin.xy) / uSource.z;
+#else
+    highp vec2 copyFrom = vec2(0.0);
+    highp vec2 copyTo = vec2(0.0);
 #endif
     highp vec2 pairs = ceil((ceil(middle + spread - 0.5) - first) / 2.0);
     highp vec4 sum = vec4(0.0);
     highp float total = 0.0;
     float column = 0.0;
     float row = 0.0;
+    // A row's pair along y, worked out once for the row.
+    highp vec2 down = pairOf(first.y, middle.y, spread, copyFrom.y, copyTo.y);
     // One loop over the pairs, row after row: a loop inside a loop takes
     // twice the work registers on a Mali-G78, which the fragments that only
     // pass the copy on would pay for too.
     for (int n = 0; n < LEVEL_MOST_PAIRS * LEVEL_MOST_PAIRS; n++) {
-        highp vec2 t = first + 2.0 * vec2(column, row);
-        highp vec2 w0 = vec2(
-            tent(t.x, middle.x, spread),
-            tent(t.y, middle.y, spread)
+        highp vec2 across = pairOf(
+            first.x + 2.0 * column,
+            middle.x,
+            spread,
+            copyFrom.x,
+            copyTo.x
         );
-        highp vec2 w1 = vec2(
-            tent(t.x + 1.0, middle.x, spread),
-            tent(t.y + 1.0, middle.y, spread)
-        );
-#if LEVEL_COVER
-        w0 *= clamp(min(t + 1.0, copyTo) - max(t, copyFrom), 0.0, 1.0);
-        w1 *= clamp(min(t + 2.0, copyTo) - max(t + 1.0, copyFrom), 0.0, 1.0);
-#endif
-        highp vec2 weight = w0 + w1;
-        highp vec2 read = t + 0.5 + w1 / max(weight, vec2(1e-6));
-        highp float w = weight.x * weight.y;
+        highp vec2 read = vec2(across.x, down.x);
+        highp float w = across.y * down.y;
         sum += texture(uCopy, clamp(read, uBounds.xy, uBounds.zw) * invSize) * w;
         total += w;
         column += 1.0;
@@ -170,6 +188,13 @@ void main() {
             row += 1.0;
             if (row >= pairs.y) break;
             column = 0.0;
+            down = pairOf(
+                first.y + 2.0 * row,
+                middle.y,
+                spread,
+                copyFrom.y,
+                copyTo.y
+            );
         }
     }
 #if LEVEL_COVER
