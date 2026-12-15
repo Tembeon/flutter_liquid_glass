@@ -177,7 +177,7 @@ void main() {
               child: Builder(
                 builder: (context) => GlassButton(
                   onPressed: () => showGlassPopover<void>(
-                    context,
+                    context: context,
                     anchor: GlassAnchor.context(context),
                     builder: (context) => const SizedBox(
                       key: Key('content'),
@@ -249,7 +249,7 @@ void main() {
     ]) {
       unawaited(
         showGlassAlert(
-          page,
+          context: page,
           title: const Text('Title'),
           actions: [
             GlassAlertAction(child: const Text('OK'), onPressed: () {}),
@@ -319,7 +319,7 @@ void main() {
       );
       unawaited(
         showGlassAlert(
-          page,
+          context: page,
           title: const Text('Title'),
           actions: [
             GlassAlertAction(child: const Text('OK'), onPressed: () {}),

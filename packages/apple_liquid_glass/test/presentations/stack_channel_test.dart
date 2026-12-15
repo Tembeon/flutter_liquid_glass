@@ -19,7 +19,7 @@ Future<BuildContext> _lower(
   await presentSheet(
     tester,
     (context) => showGlassSheet<void>(
-      context,
+      context: context,
       detents: detents,
       builder: (context) {
         lower = context;
@@ -190,7 +190,7 @@ void main() {
     expect(_box(tester, find.byKey(sheetContentKey)), isNot(paintsNothing));
     unawaited(
       showGlassSheet<void>(
-        lower,
+        context: lower,
         detents: const [GlassSheetDetent.medium],
         builder: (context) => const SizedBox.expand(key: Key('upper')),
       ),
@@ -209,7 +209,7 @@ void main() {
     final lower = await _lower(tester, reduceMotion: true);
     unawaited(
       showGlassSheet<void>(
-        lower,
+        context: lower,
         builder: (context) => const SizedBox.expand(key: Key('upper')),
       ),
     );
@@ -269,7 +269,7 @@ void main() {
       );
       unawaited(
         showGlassSheet<void>(
-          inside,
+          context: inside,
           builder: (context) => const SizedBox.expand(key: sheetContentKey),
         ),
       );
@@ -298,7 +298,7 @@ void main() {
     expect(pageDims, findsNothing);
     unawaited(
       showGlassSheet<void>(
-        inside,
+        context: inside,
         builder: (context) => const SizedBox.expand(key: sheetContentKey),
       ),
     );
@@ -322,7 +322,7 @@ void main() {
     await presentSheet(
       tester,
       (context) => showGlassSheet<void>(
-        context,
+        context: context,
         sizing: GlassSheetSizing.form,
         builder: (context) {
           card = context;
@@ -375,7 +375,7 @@ void main() {
     await tester.settleMotion();
     unawaited(
       showGlassSheet<void>(
-        row,
+        context: row,
         builder: (context) => const SizedBox.expand(key: Key('upper')),
       ),
     );
@@ -402,7 +402,7 @@ void main() {
     expect(sheetRect(tester).width, moreOrLessEquals(402, epsilon: 0.5));
     unawaited(
       showGlassSheet<void>(
-        inside,
+        context: inside,
         builder: (context) => const SizedBox.expand(key: Key('upper')),
       ),
     );
@@ -432,7 +432,7 @@ void main() {
     );
     unawaited(
       showGlassSheet<void>(
-        inside,
+        context: inside,
         builder: (context) => const SizedBox.expand(key: Key('upper')),
       ),
     );
@@ -447,7 +447,7 @@ void main() {
     late BuildContext inside;
     unawaited(
       showGlassFullScreen<void>(
-        lower,
+        context: lower,
         builder: (context) {
           inside = context;
           return const SizedBox.expand(key: Key('full'));
@@ -458,7 +458,7 @@ void main() {
     final before = pageDims.evaluate().length;
     unawaited(
       showGlassSheet<void>(
-        inside,
+        context: inside,
         builder: (context) => const SizedBox.expand(key: Key('upper')),
       ),
     );

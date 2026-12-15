@@ -134,8 +134,8 @@ class const GlassPopoverStyle({
 ///  * [showGlassSheet], what it adapts to in a compact window.
 ///  * [RawGlassPopover], its core.
 ///  * `GlassMenuAnchor`, a menu on a control.
-Future<T?> showGlassPopover<T>(
-  BuildContext context, {
+Future<T?> showGlassPopover<T>({
+  required BuildContext context,
   required WidgetBuilder builder,
   required GlassAnchor anchor,
   GlassPopoverAdaptation adaptation = const GlassPopoverAdaptation(),
@@ -153,7 +153,7 @@ Future<T?> showGlassPopover<T>(
 }) => showPresentation(
   context,
   glassPopoverRoute<T>(
-    context,
+    context: context,
     builder: builder,
     anchor: anchor,
     adaptation: adaptation,
@@ -180,7 +180,7 @@ Future<T?> showGlassPopover<T>(
 ///   final [left, top, width, height] = (arguments! as List<Object?>)
 ///       .cast<double>();
 ///   return glassPopoverRoute<void>(
-///     context,
+///     context: context,
 ///     anchor: GlassAnchor.rect(Rect.fromLTWH(left, top, width, height)),
 ///     builder: (context) => const Info(),
 ///   );
@@ -209,8 +209,8 @@ Future<T?> showGlassPopover<T>(
 ///
 ///  * [showGlassPopover], which pushes it.
 ///  * [glassSheetRoute], the route of a sheet.
-PresentationRoute<T> glassPopoverRoute<T>(
-  BuildContext context, {
+PresentationRoute<T> glassPopoverRoute<T>({
+  required BuildContext context,
   required WidgetBuilder builder,
   required GlassAnchor anchor,
   GlassPopoverAdaptation adaptation = const GlassPopoverAdaptation(),
@@ -233,7 +233,7 @@ PresentationRoute<T> glassPopoverRoute<T>(
       const GlassPopoverStyle(),
     );
     return glassSheetRoute<T>(
-      context,
+      context: context,
       builder: builder,
       style: GlassSheetStyle(
         textStyle: look.textStyle,

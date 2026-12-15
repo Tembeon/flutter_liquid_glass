@@ -49,28 +49,28 @@ void main() {
 
     await show(
       () => showGlassSheet<void>(
-        page,
+        context: page,
         routeSettings: const RouteSettings(name: 'sheet'),
         builder: (_) => const SizedBox(),
       ),
     );
     await show(
       () => showGlassAlert(
-        page,
+        context: page,
         title: const Text('Alert'),
         routeSettings: const RouteSettings(name: 'alert'),
       ),
     );
     await show(
       () => showGlassActionSheet(
-        page,
+        context: page,
         title: const Text('Actions'),
         routeSettings: const RouteSettings(name: 'actions'),
       ),
     );
     await show(
       () => showGlassPopover<void>(
-        page,
+        context: page,
         anchor: const GlassAnchor.rect(Rect.fromLTWH(10, 100, 44, 44)),
         routeSettings: const RouteSettings(name: 'popover'),
         builder: (_) => const SizedBox(),
@@ -78,7 +78,7 @@ void main() {
     );
     await show(
       () => showGlassFullScreen<void>(
-        page,
+        context: page,
         routeSettings: const RouteSettings(name: 'cover'),
         builder: (_) => const SizedBox(),
       ),

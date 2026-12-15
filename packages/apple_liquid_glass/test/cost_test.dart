@@ -83,7 +83,7 @@ void main() {
       await tester.pumpMotionFrames(30);
       _table['scene.page scrolled'] = worst.take();
       showGlassSheet<void>(
-        navigator.currentContext!,
+        context: navigator.currentContext!,
         detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
         builder: (context) => const SizedBox.expand(),
       ).ignore();
@@ -611,7 +611,7 @@ void main() {
       await tester.pumpMotionFrames(entryFrames);
       worst.take();
       showGlassFullScreen<void>(
-        navigator.currentContext!,
+        context: navigator.currentContext!,
         opaque: false,
         builder: (context) => const Center(child: Text('Over')),
       ).ignore();
@@ -637,7 +637,7 @@ void main() {
       await tester.pumpWidget(_sceneApp(navigator, _list()));
       await tester.pumpMotionFrames(entryFrames);
       showGlassSheet<void>(
-        navigator.currentContext!,
+        context: navigator.currentContext!,
         detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
         builder: (context) => ListView(
           controller: scroll,
@@ -687,7 +687,7 @@ void main() {
       await tester.pumpMotionFrames(entryFrames);
       worst.take();
       showGlassPopover<void>(
-        navigator.currentContext!,
+        context: navigator.currentContext!,
         anchor: const GlassAnchor.rect(Rect.fromLTWH(900, 80, 44, 44)),
         builder: (context) => const SizedBox(
           width: 320,
@@ -836,7 +836,7 @@ void main() {
       await tester.pumpMotionFrames(entryFrames);
       worst.take();
       showGlassSheet<void>(
-        navigator.currentContext!,
+        context: navigator.currentContext!,
         source: link,
         detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
         builder: (context) => const SizedBox.expand(),
@@ -908,7 +908,7 @@ void main() {
       await tester.pumpMotionFrames(entryFrames);
       worst.take();
       showGlassSheet<void>(
-        navigator.currentContext!,
+        context: navigator.currentContext!,
         source: link,
         detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
         builder: (context) => const SizedBox.expand(),
@@ -982,7 +982,7 @@ void main() {
       await tester.pumpMotionFrames(entryFrames);
       worst.take();
       showGlassFullScreen<void>(
-        navigator.currentContext!,
+        context: navigator.currentContext!,
         source: link,
         builder: (context) => const SizedBox.expand(),
       ).ignore();

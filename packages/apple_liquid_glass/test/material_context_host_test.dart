@@ -32,7 +32,7 @@ Future<void> _present(WidgetTester tester, Brightness brightness) async {
             child: GestureDetector(
               onTap: () => unawaited(
                 showGlassSheet<void>(
-                  context,
+                  context: context,
                   detents: const [
                     GlassSheetDetent.medium,
                     GlassSheetDetent.large,

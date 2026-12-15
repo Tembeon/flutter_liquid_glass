@@ -59,7 +59,7 @@ Future<String?> _show(
   Color? zoomDimmingColor,
   VoidCallback? onDismissed,
 }) => showGlassFullScreen<String>(
-  context,
+  context: context,
   source: link,
   isDismissible: isDismissible,
   zoomDismissShouldBegin: zoomDismissShouldBegin,
@@ -263,7 +263,7 @@ void _cases() {
       _app(
         link,
         (c) => showGlassFullScreen<void>(
-          c,
+          context: c,
           source: link,
           isDismissible: dismissible,
           builder: (context) => ListView(

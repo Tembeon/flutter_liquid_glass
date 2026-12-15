@@ -102,7 +102,7 @@ class _NotesPageState() extends State<NotesPage> {
           Center(
             child: GlassButton(
               onPressed: () => showGlassSheet<void>(
-                context,
+                context: context,
                 detents: const [
                   GlassSheetDetent.medium,
                   GlassSheetDetent.large,

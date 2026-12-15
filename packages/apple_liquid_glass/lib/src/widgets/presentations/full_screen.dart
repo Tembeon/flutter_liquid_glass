@@ -65,7 +65,7 @@ import 'package:flutter/widgets.dart';
 /// ```dart
 /// Future<void> showPlayer(BuildContext context) =>
 ///     showGlassFullScreen<void>(
-///       context,
+///       context: context,
 ///       builder: (context) => GlassPageScaffold(
 ///         navigationBar: const GlassNavigationBar(title: Text('Now Playing')),
 ///         child: const Center(child: Text('Song')),
@@ -89,8 +89,8 @@ import 'package:flutter/widgets.dart';
 ///  * [GlassFullScreenTransition], how the page comes in.
 ///  * `showGlassSheet`, a sheet that leaves the page below in sight.
 ///  * `GlassPageRoute`, a page that slides in from the side.
-Future<T?> showGlassFullScreen<T>(
-  BuildContext context, {
+Future<T?> showGlassFullScreen<T>({
+  required BuildContext context,
   required WidgetBuilder builder,
   String? semanticLabel,
   bool isDismissible = true,

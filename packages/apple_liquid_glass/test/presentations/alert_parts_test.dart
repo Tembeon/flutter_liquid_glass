@@ -37,7 +37,7 @@ void main() {
     await tester.pumpWidget(alertApp(navigator));
     unawaited(
       showGlassAlert(
-        navigator.currentContext!,
+        context: navigator.currentContext!,
         title: const Text('Keep?'),
         actions: const [
           GlassAlertAction.cancel(child: Text.rich(TextSpan(text: 'No'))),
@@ -66,7 +66,7 @@ void main() {
     Future<bool> row(List<GlassAlertAction> actions) async {
       unawaited(
         showGlassAlert(
-          navigator.currentContext!,
+          context: navigator.currentContext!,
           title: const Text('Remove?'),
           actions: actions,
         ),
@@ -103,7 +103,7 @@ void main() {
     await tester.pumpWidget(alertApp(navigator));
     unawaited(
       showGlassAlert(
-        navigator.currentContext!,
+        context: navigator.currentContext!,
         title: const Text('Share?'),
         actions: const [
           GlassAlertAction.cancel(child: Text('No')),
@@ -132,7 +132,7 @@ void main() {
     addTearDown(second.dispose);
     unawaited(
       showGlassAlert(
-        navigator.currentContext!,
+        context: navigator.currentContext!,
         title: const Text('Sign in'),
         textFields: [
           const GlassAlertTextField(placeholder: 'Name'),
@@ -245,7 +245,7 @@ void main() {
     const keep = GlassAlertAction(child: Text('Keep'));
     unawaited(
       showGlassAlert(
-        navigator.currentContext!,
+        context: navigator.currentContext!,
         title: const Text('Panel'),
         actions: const [
           GlassAlertAction.cancel(child: Text('Cancel')),
@@ -300,7 +300,7 @@ void main() {
     await tester.pumpWidget(alertApp(navigator));
     unawaited(
       showGlassAlert(
-        navigator.currentContext!,
+        context: navigator.currentContext!,
         textFields: const [GlassAlertTextField(placeholder: 'Name')],
         actions: const [
           GlassAlertAction(isDefaultAction: true, child: Text('OK')),
@@ -327,7 +327,7 @@ void main() {
     await tester.pumpWidget(alertApp(navigator));
     unawaited(
       showGlassAlert(
-        navigator.currentContext!,
+        context: navigator.currentContext!,
         actions: const [
           GlassAlertAction.cancel(child: Text('Cancel')),
           GlassAlertAction(isDefaultAction: true, child: Text('OK')),
@@ -355,7 +355,7 @@ void main() {
     );
     unawaited(
       showGlassAlert(
-        navigator.currentContext!,
+        context: navigator.currentContext!,
         title: const Text('Narrow'),
         actions: const [GlassAlertAction(child: Text('OK'))],
       ),
@@ -377,7 +377,7 @@ void main() {
     await tester.pumpWidget(alertApp(navigator));
     unawaited(
       showGlassAlert(
-        navigator.currentContext!,
+        context: navigator.currentContext!,
         title: const Text('Press'),
         actions: const [
           GlassAlertAction(

@@ -37,7 +37,7 @@ final _cases = [
   _Case('alert', (tester, context) async {
     unawaited(
       showGlassAlert(
-        context,
+        context: context,
         title: const Text('Content'),
         actions: [const GlassAlertAction(child: Text('OK'))],
       ),
@@ -46,7 +46,7 @@ final _cases = [
   _Case('action sheet', (tester, context) async {
     unawaited(
       showGlassActionSheet(
-        context,
+        context: context,
         title: const Text('Content'),
         actions: [const GlassAlertAction(child: Text('OK'))],
       ),
@@ -55,7 +55,7 @@ final _cases = [
   _Case('sheet', (tester, context) async {
     unawaited(
       showGlassSheet<void>(
-        context,
+        context: context,
         builder: (context) => const Text('Content'),
       ),
     );
@@ -63,7 +63,7 @@ final _cases = [
   _Case('popover', (tester, context) async {
     unawaited(
       showGlassPopover<void>(
-        context,
+        context: context,
         anchor: const GlassAnchor.rect(Rect.fromLTWH(180, 400, 40, 40)),
         adaptation: GlassPopoverAdaptation.none,
         builder: (context) => const Text('Content'),

@@ -56,7 +56,7 @@ Future<void> _present(
 }) => presentSheet(
   tester,
   (context) => showGlassSheet<void>(
-    context,
+    context: context,
     builder: _content,
     detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
     showDragHandle: showDragHandle,

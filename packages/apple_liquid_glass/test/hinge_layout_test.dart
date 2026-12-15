@@ -318,7 +318,7 @@ void main() {
       );
       unawaited(
         showGlassSheet<void>(
-          page,
+          context: page,
           detents: detents,
           builder: (context) => const SizedBox.expand(key: Key('content')),
         ),
@@ -471,7 +471,7 @@ void main() {
               Builder(
                 builder: (context) => GlassButton(
                   onPressed: () => showGlassPopover<void>(
-                    context,
+                    context: context,
                     anchor: GlassAnchor.context(context),
                     adaptation: GlassPopoverAdaptation.none,
                     builder: (context) => const SizedBox(

@@ -207,7 +207,7 @@ void main() {
     );
     unawaited(
       showGlassAlert(
-        navigator.currentContext!,
+        context: navigator.currentContext!,
         title: const Text('Title'),
         message: const Text('Message'),
         actions: [

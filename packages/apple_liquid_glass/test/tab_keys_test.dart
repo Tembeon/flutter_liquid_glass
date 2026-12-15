@@ -190,7 +190,7 @@ void main() {
     await _pump(tester, controller, _iPadPro11Landscape);
     unawaited(
       showGlassAlert(
-        tester.element(find.text('Two page')),
+        context: tester.element(find.text('Two page')),
         title: const Text('Alert'),
         actions: const [GlassAlertAction.cancel(child: Text('Cancel'))],
       ),

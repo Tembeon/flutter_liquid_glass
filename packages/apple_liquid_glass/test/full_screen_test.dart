@@ -19,7 +19,7 @@ Widget _app({
           child: _Below(
             onTap: () => unawaited(
               showGlassFullScreen<String>(
-                context,
+                context: context,
                 semanticLabel: 'Player',
                 onDismissed: onDismissed,
                 builder: (context) => const Center(child: Text('cover')),
@@ -135,7 +135,7 @@ void main() {
     );
     unawaited(
       showGlassFullScreen<void>(
-        page,
+        context: page,
         isDismissible: false,
         onDismissAttempt: () => attempts++,
         onDismissed: () => dismissed++,
@@ -177,7 +177,7 @@ void main() {
                   semanticLabel: 'Open',
                   onPressed: () => unawaited(
                     showGlassFullScreen<void>(
-                      context,
+                      context: context,
                       builder: (context) => const Center(child: Text('cover')),
                     ),
                   ),
@@ -262,7 +262,7 @@ void main() {
     );
     unawaited(
       showGlassFullScreen<void>(
-        page,
+        context: page,
         opaque: false,
         onDismissAttempt: () => attempts++,
         builder: (context) => const Align(
@@ -311,7 +311,7 @@ void main() {
     );
     unawaited(
       showGlassFullScreen<void>(
-        page,
+        context: page,
         transition: fade,
         builder: (context) => const Center(child: Text('cover')),
       ),

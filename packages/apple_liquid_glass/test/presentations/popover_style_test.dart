@@ -18,7 +18,7 @@ void main() {
     await tester.pumpWidget(overlayApp(navigator, opener: opener));
     unawaited(
       showGlassPopover<void>(
-        navigator.currentContext!,
+        context: navigator.currentContext!,
         anchor: const GlassAnchor.rect(Rect.fromLTWH(180, 600, 40, 40)),
         adaptation: GlassPopoverAdaptation.none,
         style: const GlassPopoverStyle(backgroundColor: Color(0x80FF0000)),

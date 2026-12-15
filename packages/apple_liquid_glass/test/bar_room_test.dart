@@ -483,7 +483,7 @@ void main() {
           controls: const GlassWindowControls(left: 62),
         ),
       );
-      showGlassSheet<void>(context, builder: (_) => _page()).ignore();
+      showGlassSheet<void>(context: context, builder: (_) => _page()).ignore();
       await tester.settleMotion();
       final lead = tester.getCenter(find.byKey(const Key('lead')));
       final trail = tester.getCenter(find.byKey(const Key('trail')));
@@ -520,7 +520,7 @@ void main() {
       );
       await tester.settleMotion();
       showGlassSheet<void>(
-        inner,
+        context: inner,
         detents: const [GlassSheetDetent.medium],
         largestUndimmedDetent: GlassSheetDetent.medium,
         builder: (_) => _page(title: 'Inner', name: 'inner'),
@@ -563,7 +563,7 @@ void main() {
           ),
         ),
       );
-      showGlassSheet<void>(context, builder: (_) => _page()).ignore();
+      showGlassSheet<void>(context: context, builder: (_) => _page()).ignore();
       await tester.settleMotion();
       final lead = tester.getRect(find.byKey(const Key('lead')));
       final sheet = tester.getRect(find.byType(GlassPageScaffold));

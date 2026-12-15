@@ -104,7 +104,7 @@ class HomePage extends StatelessWidget {
 
   Future<void> _ask(BuildContext context) async {
     final action = await showGlassAlert(
-      context,
+      context: context,
       title: const Text('Add a note?'),
       actions: [
         const GlassAlertAction.cancel(child: Text('Cancel')),

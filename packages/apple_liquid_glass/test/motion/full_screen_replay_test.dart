@@ -86,7 +86,7 @@ void main() {
 
     unawaited(
       showGlassFullScreen<void>(
-        page,
+        context: page,
         builder: (context) => const Center(child: Text('cover')),
       ),
     );

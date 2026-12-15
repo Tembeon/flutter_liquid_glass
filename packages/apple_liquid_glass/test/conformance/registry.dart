@@ -1459,7 +1459,7 @@ final List<Entry> registry = [
     inside: find.text('OK'),
     build: (probe, {required enabled}) => Opener(
       show: (context) => showGlassAlert(
-        context,
+        context: context,
         title: const Text(overlayText),
         actions: [
           const GlassAlertAction.cancel(child: Text('Cancel')),
@@ -1479,7 +1479,7 @@ final List<Entry> registry = [
     inside: find.text('Share'),
     build: (probe, {required enabled}) => Opener(
       show: (context) => showGlassActionSheet(
-        context,
+        context: context,
         title: const Text(overlayText),
         actions: [
           GlassAlertAction(
@@ -1499,7 +1499,7 @@ final List<Entry> registry = [
     inside: find.text('Inside'),
     build: (probe, {required enabled}) => Opener(
       show: (context) => showGlassSheet<void>(
-        context,
+        context: context,
         semanticLabel: 'Sheet',
         detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
         builder: (context) => _content(probe),
@@ -1514,7 +1514,7 @@ final List<Entry> registry = [
     inside: find.text('Inside'),
     build: (probe, {required enabled}) => Opener(
       show: (context) => showGlassSheet<void>(
-        context,
+        context: context,
         semanticLabel: 'Sheet',
         showDragHandle: true,
         detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
@@ -1531,7 +1531,7 @@ final List<Entry> registry = [
     inside: find.text('Inside'),
     build: (probe, {required enabled}) => Opener(
       show: (context) => showGlassFullScreen<void>(
-        context,
+        context: context,
         semanticLabel: 'Cover',
         builder: (context) => _content(probe),
       ),
@@ -1545,7 +1545,7 @@ final List<Entry> registry = [
     inside: find.text('Inside'),
     build: (probe, {required enabled}) => Opener(
       show: (context) => showGlassPopover<void>(
-        context,
+        context: context,
         anchor: GlassAnchor.context(context),
         semanticLabel: 'Popover',
         builder: (context) => _content(probe),
@@ -1560,7 +1560,7 @@ final List<Entry> registry = [
     inside: find.text('Inside'),
     build: (probe, {required enabled}) => Opener(
       show: (context) => showGlassPopover<void>(
-        context,
+        context: context,
         anchor: const GlassAnchor.rect(Rect.fromLTWH(181, 60, 40, 40)),
         adaptation: GlassPopoverAdaptation.none,
         semanticLabel: 'Popover',

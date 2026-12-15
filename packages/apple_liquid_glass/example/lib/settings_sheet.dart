@@ -5,7 +5,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
 Future<void> showGallerySettings(BuildContext context) => showGlassSheet<void>(
-  context,
+  context: context,
   detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
   showDragHandle: true,
   semanticLabel: 'Settings',

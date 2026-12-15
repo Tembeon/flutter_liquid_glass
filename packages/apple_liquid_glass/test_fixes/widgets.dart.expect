@@ -41,3 +41,41 @@ Widget tintedSplit() => GlassSplitView(
   primary: const SizedBox(),
   secondary: const SizedBox(), style: GlassSplitViewStyle(primaryBackgroundColor: const Color(0xFF00AA00)),
 );
+
+Future<void> sheet(BuildContext context) =>
+    showGlassSheet<void>(context: context, builder: (context) => const SizedBox());
+
+Route<void> sheetRoute(BuildContext context) => glassSheetRoute<void>(
+  context: context, detents: const [GlassSheetDetent.medium],
+  builder: (context) => const SizedBox(),
+);
+
+Future<void> alert(State<StatefulWidget> state) =>
+    showGlassAlert(context: state.context, title: const Text('Delete?'));
+
+Route<void> alertRoute(BuildContext context) =>
+    glassAlertRoute(context: context, title: const Text('Delete?'));
+
+Future<void> actionSheet(BuildContext context) => showGlassActionSheet(
+  context: context, actions: const [GlassAlertAction.cancel(child: Text('Cancel'))],
+);
+
+Route<void> actionSheetRoute(BuildContext context) =>
+    glassActionSheetRoute(context: context);
+
+Future<void> fullScreen(BuildContext context) =>
+    showGlassFullScreen<void>(context: context, builder: (context) => const SizedBox());
+
+Future<void> popover(BuildContext context, GlassAnchor anchor) =>
+    showGlassPopover<void>(
+      context: context, anchor: anchor,
+      builder: (context) => const SizedBox(),
+    );
+
+Route<void> popoverRoute(BuildContext context, GlassAnchor anchor) =>
+    glassPopoverRoute<void>(
+      context: context, anchor: anchor,
+      builder: (context) => const SizedBox(),
+    );
+
+Object splitState() => GlassSplitViewState(primaryWidth: 300, showsPrimary: false);

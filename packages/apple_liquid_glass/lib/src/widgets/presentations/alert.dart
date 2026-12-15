@@ -317,7 +317,7 @@ class const GlassAlertTextField({
 /// ```dart
 /// Future<void> confirmDelete(BuildContext context) async {
 ///   await showGlassAlert(
-///     context,
+///     context: context,
 ///     title: const Text('Delete the note?'),
 ///     message: const Text('This cannot be undone.'),
 ///     actions: [
@@ -382,8 +382,8 @@ class const GlassAlertTextField({
 ///  * [glassAlertRoute], the route it pushes.
 ///  * [GlassAlertAction], its buttons.
 ///  * `showCupertinoDialog`, Flutter's way to the same.
-Future<GlassAlertAction?> showGlassAlert(
-  BuildContext context, {
+Future<GlassAlertAction?> showGlassAlert({
+  required BuildContext context,
   Widget? title,
   Widget? message,
   List<GlassAlertTextField> textFields = const [],
@@ -396,7 +396,7 @@ Future<GlassAlertAction?> showGlassAlert(
 }) => showPresentation(
   context,
   glassAlertRoute(
-    context,
+    context: context,
     title: title,
     message: message,
     textFields: textFields,
@@ -419,7 +419,7 @@ Future<GlassAlertAction?> showGlassAlert(
 ///   BuildContext context,
 ///   Object? arguments,
 /// ) => glassAlertRoute(
-///   context,
+///   context: context,
 ///   title: const Text('Delete the note?'),
 ///   actions: const [
 ///     GlassAlertAction.cancel(child: Text('Cancel')),
@@ -439,8 +439,8 @@ Future<GlassAlertAction?> showGlassAlert(
 ///
 ///  * [showGlassAlert], which pushes it.
 ///  * [glassActionSheetRoute], the route of an action sheet.
-PresentationRoute<GlassAlertAction> glassAlertRoute(
-  BuildContext context, {
+PresentationRoute<GlassAlertAction> glassAlertRoute({
+  required BuildContext context,
   Widget? title,
   Widget? message,
   List<GlassAlertTextField> textFields = const [],
@@ -499,8 +499,8 @@ PresentationRoute<GlassAlertAction> glassAlertRoute(
 ///  * [showGlassAlert], for a message the user answers.
 ///  * [glassActionSheetRoute], the route it pushes.
 ///  * [showGlassPopover], a popover of any content.
-Future<GlassAlertAction?> showGlassActionSheet(
-  BuildContext context, {
+Future<GlassAlertAction?> showGlassActionSheet({
+  required BuildContext context,
   Widget? title,
   Widget? message,
   List<GlassAlertAction> actions = const [],
@@ -515,7 +515,7 @@ Future<GlassAlertAction?> showGlassActionSheet(
 }) => showPresentation(
   context,
   glassActionSheetRoute(
-    context,
+    context: context,
     title: title,
     message: message,
     actions: actions,
@@ -544,8 +544,8 @@ Future<GlassAlertAction?> showGlassActionSheet(
 ///
 ///  * [showGlassActionSheet], which pushes it.
 ///  * [glassAlertRoute], the route of an alert.
-PresentationRoute<GlassAlertAction> glassActionSheetRoute(
-  BuildContext context, {
+PresentationRoute<GlassAlertAction> glassActionSheetRoute({
+  required BuildContext context,
   Widget? title,
   Widget? message,
   List<GlassAlertAction> actions = const [],

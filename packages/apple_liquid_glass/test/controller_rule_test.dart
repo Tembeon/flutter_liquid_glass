@@ -37,7 +37,7 @@ Future<void> _show(
   GlassSheetDetent initialDetent = GlassSheetDetent.medium,
   WidgetBuilder? more,
 }) => showGlassSheet<void>(
-  context,
+  context: context,
   controller: controller,
   detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
   initialDetent: initialDetent,

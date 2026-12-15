@@ -171,7 +171,7 @@ GoldenCell _alert(
       final context = navigator.currentContext!;
       unawaited(switch (kind) {
         _Alert.twoActions => showGlassAlert(
-          context,
+          context: context,
           title: const Text('Save the draft?'),
           message: const Text('It stays in Drafts.'),
           actions: const [
@@ -180,7 +180,7 @@ GoldenCell _alert(
           ],
         ),
         _Alert.threeActions => showGlassAlert(
-          context,
+          context: context,
           title: const Text('Close the draft?'),
           actions: const [
             GlassAlertAction(isDefaultAction: true, child: Text('Save')),
@@ -189,7 +189,7 @@ GoldenCell _alert(
           ],
         ),
         _Alert.destructive || _Alert.held => showGlassAlert(
-          context,
+          context: context,
           title: const Text('Delete the note?'),
           message: const Text('It cannot be restored.'),
           actions: const [
@@ -198,7 +198,7 @@ GoldenCell _alert(
           ],
         ),
         _Alert.actionSheet => showGlassActionSheet(
-          context,
+          context: context,
           title: const Text('The photo'),
           actions: const [
             GlassAlertAction(child: Text('Duplicate')),
@@ -207,7 +207,7 @@ GoldenCell _alert(
           ],
         ),
         _Alert.popover => showGlassActionSheet(
-          context,
+          context: context,
           anchor: GlassAnchor.context(tester.element(find.byKey(_anchor))),
           title: const Text('The photo'),
           actions: const [

@@ -221,7 +221,7 @@ class _PresentPageState() extends State<PresentPage> {
 
   Future<void> _confirmDelete() async {
     await showGlassAlert(
-      context,
+      context: context,
       title: const Text('Delete 24 photos?'),
       message: const Text(
         'They move to Recently Deleted and stay there for 30 days.',
@@ -238,7 +238,7 @@ class _PresentPageState() extends State<PresentPage> {
 
   Future<void> _alert() async {
     await showGlassAlert(
-      context,
+      context: context,
       title: const Text('Allow notifications?'),
       message: const Text('Alerts, sounds and badges about your library.'),
       actions: [
@@ -254,7 +254,7 @@ class _PresentPageState() extends State<PresentPage> {
 
   Future<void> _styledAlert() async {
     await showGlassAlert(
-      context,
+      context: context,
       title: const Text('Join the beta?'),
       message: const Text('New features arrive a few weeks early.'),
       style: const GlassAlertStyle(
@@ -275,7 +275,7 @@ class _PresentPageState() extends State<PresentPage> {
 
   Future<void> _actionSheet() async {
     await showGlassActionSheet(
-      context,
+      context: context,
       title: const Text('Save the edited photo?'),
       actions: [
         GlassAlertAction(
@@ -297,7 +297,7 @@ class _PresentPageState() extends State<PresentPage> {
 
   Future<void> _sheet() async {
     await showGlassSheet<void>(
-      context,
+      context: context,
       detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
       largestUndimmedDetent: GlassSheetDetent.medium,
       showDragHandle: true,
@@ -307,7 +307,7 @@ class _PresentPageState() extends State<PresentPage> {
 
   Future<void> _styledSheet() async {
     await showGlassSheet<void>(
-      context,
+      context: context,
       detents: const [GlassSheetDetent.fitted],
       showDragHandle: true,
       style: const GlassSheetStyle(
@@ -323,7 +323,7 @@ class _PresentPageState() extends State<PresentPage> {
 
   Future<void> _formSheet() async {
     await showGlassSheet<void>(
-      context,
+      context: context,
       isDismissible: false,
       onDismissAttempt: () => unawaited(_discard()),
       builder: (context) => const _ComposeSheet(),
@@ -335,7 +335,7 @@ class _PresentPageState() extends State<PresentPage> {
       child: Text('Discard Changes'),
     );
     final action = await showGlassActionSheet(
-      context,
+      context: context,
       actions: [
         discard,
         const GlassAlertAction.cancel(child: Text('Keep Editing')),
@@ -588,7 +588,7 @@ class _PresentPageState() extends State<PresentPage> {
 
   Future<void> _popover(BuildContext anchor) async {
     await showGlassPopover<void>(
-      context,
+      context: context,
       anchor: GlassAnchor.context(anchor),
       adaptation: GlassPopoverAdaptation.none,
       builder: (context) => Padding(

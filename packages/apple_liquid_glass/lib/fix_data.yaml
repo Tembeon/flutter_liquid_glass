@@ -430,6 +430,20 @@ transforms:
       - kind: 'rename'
         newName: 'GlassSplitViewState'
 
+  - title: "Rename to 'primaryWidth' and 'showsPrimary'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassSplitViewState'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'width'
+        newName: 'primaryWidth'
+      - kind: 'renameParameter'
+        oldName: 'shown'
+        newName: 'showsPrimary'
+
   - title: 'Use GlassPage'
     date: 2026-12-14
     element:
@@ -544,3 +558,174 @@ transforms:
               value: 'arguments[primaryBackgroundColor]'
       - kind: 'removeParameter'
         name: 'primaryBackgroundColor'
+
+  - title: "Name the 'context' argument"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      function: 'showGlassSheet'
+    changes:
+      - kind: 'removeParameter'
+        index: 0
+      - kind: 'addParameter'
+        index: 0
+        name: 'context'
+        style: required_named
+        argumentValue:
+          expression: '{% context %}'
+          variables:
+            context:
+              kind: 'fragment'
+              value: 'arguments[0]'
+
+  - title: "Name the 'context' argument"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      function: 'glassSheetRoute'
+    changes:
+      - kind: 'removeParameter'
+        index: 0
+      - kind: 'addParameter'
+        index: 0
+        name: 'context'
+        style: required_named
+        argumentValue:
+          expression: '{% context %}'
+          variables:
+            context:
+              kind: 'fragment'
+              value: 'arguments[0]'
+
+  - title: "Name the 'context' argument"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      function: 'showGlassAlert'
+    changes:
+      - kind: 'removeParameter'
+        index: 0
+      - kind: 'addParameter'
+        index: 0
+        name: 'context'
+        style: required_named
+        argumentValue:
+          expression: '{% context %}'
+          variables:
+            context:
+              kind: 'fragment'
+              value: 'arguments[0]'
+
+  - title: "Name the 'context' argument"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      function: 'glassAlertRoute'
+    changes:
+      - kind: 'removeParameter'
+        index: 0
+      - kind: 'addParameter'
+        index: 0
+        name: 'context'
+        style: required_named
+        argumentValue:
+          expression: '{% context %}'
+          variables:
+            context:
+              kind: 'fragment'
+              value: 'arguments[0]'
+
+  - title: "Name the 'context' argument"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      function: 'showGlassActionSheet'
+    changes:
+      - kind: 'removeParameter'
+        index: 0
+      - kind: 'addParameter'
+        index: 0
+        name: 'context'
+        style: required_named
+        argumentValue:
+          expression: '{% context %}'
+          variables:
+            context:
+              kind: 'fragment'
+              value: 'arguments[0]'
+
+  - title: "Name the 'context' argument"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      function: 'glassActionSheetRoute'
+    changes:
+      - kind: 'removeParameter'
+        index: 0
+      - kind: 'addParameter'
+        index: 0
+        name: 'context'
+        style: required_named
+        argumentValue:
+          expression: '{% context %}'
+          variables:
+            context:
+              kind: 'fragment'
+              value: 'arguments[0]'
+
+  - title: "Name the 'context' argument"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      function: 'showGlassFullScreen'
+    changes:
+      - kind: 'removeParameter'
+        index: 0
+      - kind: 'addParameter'
+        index: 0
+        name: 'context'
+        style: required_named
+        argumentValue:
+          expression: '{% context %}'
+          variables:
+            context:
+              kind: 'fragment'
+              value: 'arguments[0]'
+
+  - title: "Name the 'context' argument"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      function: 'showGlassPopover'
+    changes:
+      - kind: 'removeParameter'
+        index: 0
+      - kind: 'addParameter'
+        index: 0
+        name: 'context'
+        style: required_named
+        argumentValue:
+          expression: '{% context %}'
+          variables:
+            context:
+              kind: 'fragment'
+              value: 'arguments[0]'
+
+  - title: "Name the 'context' argument"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      function: 'glassPopoverRoute'
+    changes:
+      - kind: 'removeParameter'
+        index: 0
+      - kind: 'addParameter'
+        index: 0
+        name: 'context'
+        style: required_named
+        argumentValue:
+          expression: '{% context %}'
+          variables:
+            context:
+              kind: 'fragment'
+              value: 'arguments[0]'

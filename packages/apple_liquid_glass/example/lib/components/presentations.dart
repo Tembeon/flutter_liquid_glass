@@ -73,7 +73,7 @@ class _AlertPageState() extends State<AlertPage> {
         : null;
     if (_kind == _AlertKind.field) {
       await showGlassAlert(
-        context,
+        context: context,
         title: const Text('Rename the plant'),
         message: _message ? const Text('The name shows on its pot.') : null,
         textFields: [
@@ -94,7 +94,7 @@ class _AlertPageState() extends State<AlertPage> {
     }
     if (_kind == _AlertKind.sheet) {
       await showGlassActionSheet(
-        context,
+        context: context,
         title: title,
         message: message,
         actions: [keep, give, compost, cancel],
@@ -102,7 +102,7 @@ class _AlertPageState() extends State<AlertPage> {
       return;
     }
     await showGlassAlert(
-      context,
+      context: context,
       title: title,
       message: message,
       style: _brand.color == null
@@ -232,7 +232,7 @@ class _SheetPageState() extends State<SheetPage> {
   }
 
   Future<void> _present() => showGlassSheet<void>(
-    context,
+    context: context,
     controller: _sheet,
     detents: switch (_detents) {
       _Detents.bar => const [
@@ -372,7 +372,7 @@ class _SheetPageState() extends State<SheetPage> {
             child: GlassButton(
               onPressed: () => unawaited(
                 showGlassFullScreen<void>(
-                  context,
+                  context: context,
                   builder: (context) => GlassPageScaffold(
                     navigationBar: GlassNavigationBar(
                       title: const Text('Greenhouse'),
@@ -406,7 +406,7 @@ class _SheetPageState() extends State<SheetPage> {
               child: GestureDetector(
                 onTap: () => unawaited(
                   showGlassSheet<void>(
-                    context,
+                    context: context,
                     source: _greenhouse,
                     detents: const [
                       GlassSheetDetent.medium,
@@ -450,7 +450,7 @@ class _SheetPageState() extends State<SheetPage> {
                 semanticLabel: 'Watering',
                 onPressed: () => unawaited(
                   showGlassSheet<void>(
-                    context,
+                    context: context,
                     source: _watering,
                     detents: const [
                       GlassSheetDetent.medium,
@@ -479,7 +479,7 @@ class _SheetPageState() extends State<SheetPage> {
               child: GestureDetector(
                 onTap: () => unawaited(
                   showGlassFullScreen<void>(
-                    context,
+                    context: context,
                     source: _conservatory,
                     builder: (context) => GlassPageScaffold(
                       navigationBar: GlassNavigationBar(
@@ -614,7 +614,7 @@ class _PopoverPageState() extends State<PopoverPage> {
   var _sides = _Sides.any;
 
   Future<void> _show(BuildContext anchor) => showGlassPopover<void>(
-    context,
+    context: context,
     anchor: GlassAnchor.context(anchor),
     adaptation: _adapts
         ? const GlassPopoverAdaptation()

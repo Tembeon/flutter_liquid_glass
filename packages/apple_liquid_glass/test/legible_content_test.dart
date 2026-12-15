@@ -549,7 +549,7 @@ Future<Color?> _defaultAction(
   await tester.pumpWidget(_app(const SizedBox(), theme: theme));
   unawaited(
     showGlassAlert(
-      _navigator.currentContext!,
+      context: _navigator.currentContext!,
       title: const Text('Save changes?'),
       actions: const [
         GlassAlertAction.cancel(child: Text('Cancel')),

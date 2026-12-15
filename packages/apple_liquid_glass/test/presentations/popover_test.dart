@@ -65,7 +65,7 @@ void main() {
           if (presses > 1) return;
           unawaited(
             showGlassPopover<void>(
-              context,
+              context: context,
               anchor: GlassAnchor.context(context),
               modal: false,
               builder: (context) => const SizedBox(
@@ -99,7 +99,7 @@ void main() {
         at: Alignment.bottomLeft,
         onPresent: (context) => unawaited(
           showGlassPopover<void>(
-            context,
+            context: context,
             anchor: GlassAnchor.context(context),
             style: const GlassPopoverStyle(margin: EdgeInsets.only(left: 40)),
             builder: (context) => const SizedBox(
@@ -128,7 +128,7 @@ void main() {
           at: Alignment.topCenter,
           onPresent: (context) => unawaited(
             showGlassPopover<void>(
-              context,
+              context: context,
               anchor: GlassAnchor.context(context),
               builder: (context) => KeyedSubtree(
                 key: const Key('card'),
@@ -175,7 +175,7 @@ void main() {
         at: Alignment.topCenter,
         onPresent: (context) => unawaited(
           showGlassPopover<void>(
-            context,
+            context: context,
             anchor: GlassAnchor.context(context),
             adaptation: GlassPopoverAdaptation.none,
             builder: (context) => const SizedBox(
@@ -203,7 +203,7 @@ void main() {
         _app(
           onPresent: (context) => unawaited(
             showGlassPopover<void>(
-              context,
+              context: context,
               anchor: const GlassAnchor.rect(Rect.fromLTWH(179, 428, 44, 44)),
               adaptation: GlassPopoverAdaptation.none,
               canOverlapAnchor: overlap,
@@ -244,7 +244,7 @@ void main() {
           at: Alignment.topCenter,
           onPresent: (context) => unawaited(
             showGlassActionSheet(
-              context,
+              context: context,
               title: const Text('Share'),
               anchor: GlassAnchor.context(context),
               onDismissed: () => log.add('dismissed'),
@@ -282,7 +282,7 @@ void main() {
         _app(
           onPresent: (context) => unawaited(
             showGlassActionSheet(
-              context,
+              context: context,
               title: const Text('Share'),
               anchor: GlassAnchor.context(context),
               actions: const [
@@ -346,7 +346,7 @@ void main() {
         _app(
           onPresent: (context) => unawaited(
             showGlassActionSheet(
-              context,
+              context: context,
               anchor: GlassAnchor.context(context),
               actions: const [
                 GlassAlertAction(child: Text('Copy')),
@@ -411,7 +411,7 @@ void main() {
       await tester.pumpWidget(app(shown: false));
       expect(
         () => showGlassActionSheet(
-          navigator.currentContext!,
+          context: navigator.currentContext!,
           anchor: GlassAnchor.context(stale),
           actions: const [GlassAlertAction(child: Text('Copy'))],
         ),
@@ -430,7 +430,7 @@ void main() {
           at: Alignment.topCenter,
           onPresent: (context) => unawaited(
             showGlassPopover<String>(
-              context,
+              context: context,
               anchor: GlassAnchor.context(context),
               builder: (context) => const SizedBox(
                 width: 300,
@@ -482,7 +482,7 @@ void main() {
                           behavior: HitTestBehavior.opaque,
                           onTap: () => unawaited(
                             showGlassPopover<void>(
-                              context,
+                              context: context,
                               anchor: GlassAnchor.context(context),
                               level: PresentationLevel.page,
                               builder: (context) => const SizedBox(
@@ -527,7 +527,7 @@ void main() {
           at: Alignment.topCenter,
           onPresent: (context) => unawaited(
             showGlassPopover<void>(
-              context,
+              context: context,
               anchor: GlassAnchor.context(context),
               adaptation: adapts
                   ? const GlassPopoverAdaptation()
@@ -567,7 +567,7 @@ void main() {
               at: Alignment.topCenter,
               onPresent: (context) => unawaited(
                 showGlassPopover<void>(
-                  context,
+                  context: context,
                   anchor: GlassAnchor.context(context),
                   builder: (context) => const SizedBox(
                     width: 200,
@@ -609,7 +609,7 @@ void main() {
           at: Alignment.topCenter,
           onPresent: (context) => unawaited(
             showGlassPopover<String>(
-              context,
+              context: context,
               anchor: GlassAnchor.context(context),
               isDismissible: false,
               onDismissAttempt: () => attempts++,
@@ -663,7 +663,7 @@ void main() {
                           behavior: HitTestBehavior.opaque,
                           onTap: () => unawaited(
                             showGlassPopover<void>(
-                              context,
+                              context: context,
                               anchor: GlassAnchor.context(context),
                               modal: false,
                               isDismissible: dismissible,
@@ -707,7 +707,7 @@ void main() {
           at: Alignment.topCenter,
           onPresent: (context) => unawaited(
             showGlassPopover<void>(
-              context,
+              context: context,
               anchor: GlassAnchor.context(context),
               isDismissible: false,
               onDismissAttempt: () => attempts++,
@@ -738,7 +738,7 @@ void main() {
           renderer: const LiquidGlassRenderer(),
           onPresent: (context) => unawaited(
             showGlassPopover<void>(
-              context,
+              context: context,
               anchor: GlassAnchor.context(context),
               builder: (context) => const SizedBox(width: 300, height: 200),
             ),

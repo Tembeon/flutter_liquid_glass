@@ -27,7 +27,7 @@ Future<void> _present(
 }) => presentSheet(
   tester,
   (context) => showGlassSheet<void>(
-    context,
+    context: context,
     detents: detents,
     initialDetent: initialDetent,
     controller: controller,

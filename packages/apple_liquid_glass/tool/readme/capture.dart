@@ -500,7 +500,7 @@ GlassMenuAnchor(
     name: 'sheet',
     code: '''
 showGlassSheet(
-  context,
+  context: context,
   detents: [GlassSheetDetent.medium, GlassSheetDetent.large],
   showDragHandle: true,
   builder: (context) => PlantDetails(plant),
@@ -540,7 +540,7 @@ showGlassSheet(
     name: 'alert',
     code: '''
 showGlassAlert(
-  context,
+  context: context,
   title: Text('The fern has dried out'),
   message: Text('It has had no water for three weeks.'),
   actions: [
@@ -596,7 +596,7 @@ void _query(WidgetTester tester, _Cue cue, String text) {
 
 void _openSheet(WidgetTester tester, _Cue cue) {
   showGlassSheet<void>(
-    cue.anchor(tester),
+    context: cue.anchor(tester),
     detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
     showDragHandle: true,
     builder: (context) => const _PlantDetails(),
@@ -609,7 +609,7 @@ void _openAlert(WidgetTester tester, _Cue cue, {bool sheet = false}) {
   const message = Text('It has had no water for three weeks.');
   if (sheet) {
     showGlassActionSheet(
-      context,
+      context: context,
       title: title,
       message: message,
       actions: [
@@ -623,7 +623,7 @@ void _openAlert(WidgetTester tester, _Cue cue, {bool sheet = false}) {
     );
   } else {
     showGlassAlert(
-      context,
+      context: context,
       title: title,
       message: message,
       actions: [

@@ -104,7 +104,7 @@ void _show(
   GlassSheetSizing sizing = GlassSheetSizing.page,
 }) => unawaited(
   showGlassSheet<void>(
-    tester.element(find.byKey(_pageKey)),
+    context: tester.element(find.byKey(_pageKey)),
     detents: detents,
     initialDetent: initialDetent,
     sizing: sizing,

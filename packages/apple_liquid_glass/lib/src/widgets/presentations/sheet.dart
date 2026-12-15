@@ -244,7 +244,7 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// ```dart
 /// Future<void> showFilters(BuildContext context) async {
 ///   await showGlassSheet<void>(
-///     context,
+///     context: context,
 ///     detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
 ///     showDragHandle: true,
 ///     builder: (context) => ListView(
@@ -435,8 +435,8 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 ///  * [GlassSheetController], which reads and moves it from outside.
 ///  * `showGlassPopover`, content beside its source.
 ///  * `showGlassFullScreen`, a page over the whole screen.
-Future<T?> showGlassSheet<T>(
-  BuildContext context, {
+Future<T?> showGlassSheet<T>({
+  required BuildContext context,
   required WidgetBuilder builder,
   List<GlassSheetDetent> detents = const [GlassSheetDetent.large],
   GlassSheetDetent? initialDetent,
@@ -459,7 +459,7 @@ Future<T?> showGlassSheet<T>(
 }) => showPresentation(
   context,
   glassSheetRoute<T>(
-    context,
+    context: context,
     source: source,
     builder: builder,
     detents: detents,
@@ -493,7 +493,7 @@ Future<T?> showGlassSheet<T>(
 /// @pragma('vm:entry-point')
 /// static Route<void> _filters(BuildContext context, Object? arguments) =>
 ///     glassSheetRoute<void>(
-///       context,
+///       context: context,
 ///       restorationId: 'filters',
 ///       detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
 ///       builder: (context) => const Filters(),
@@ -512,8 +512,8 @@ Future<T?> showGlassSheet<T>(
 ///
 ///  * [showGlassSheet], which pushes it.
 ///  * `glassPopoverRoute`, the route of a popover.
-PresentationRoute<T> glassSheetRoute<T>(
-  BuildContext context, {
+PresentationRoute<T> glassSheetRoute<T>({
+  required BuildContext context,
   required WidgetBuilder builder,
   List<GlassSheetDetent> detents = const [GlassSheetDetent.large],
   GlassSheetDetent? initialDetent,

@@ -50,7 +50,7 @@ void main() {
     final taps = <String>[];
     unawaited(
       showGlassPopover<void>(
-        navigator.currentContext!,
+        context: navigator.currentContext!,
         anchor: const GlassAnchor.rect(Rect.fromLTWH(180, 600, 40, 40)),
         adaptation: GlassPopoverAdaptation.none,
         semanticLabel: 'Options',

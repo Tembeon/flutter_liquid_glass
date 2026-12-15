@@ -39,7 +39,7 @@ void main() {
     final changes = <GlassSheetDetent>[];
     unawaited(
       showGlassSheet<void>(
-        navigator.currentContext!,
+        context: navigator.currentContext!,
         detents: detents,
         showDragHandle: showDragHandle,
         isDismissible: isDismissible,

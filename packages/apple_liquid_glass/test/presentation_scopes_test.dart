@@ -56,7 +56,7 @@ void main() {
     _Seen? seen;
     unawaited(
       showGlassSheet<void>(
-        source,
+        context: source,
         builder: (context) {
           seen = _seen(context);
           return const SizedBox();
@@ -86,7 +86,7 @@ void main() {
     GlassThemeData? seen;
     unawaited(
       showGlassSheet<void>(
-        source,
+        context: source,
         builder: (context) {
           seen = GlassTheme.of(context);
           return const SizedBox();
@@ -109,7 +109,7 @@ void main() {
     _Seen? seen;
     unawaited(
       showGlassPopover<void>(
-        source,
+        context: source,
         anchor: const GlassAnchor.rect(Rect.fromLTWH(100, 100, 40, 40)),
         adaptation: GlassPopoverAdaptation.none,
         builder: (context) {
@@ -145,7 +145,7 @@ void main() {
     late Brightness media;
     unawaited(
       showGlassSheet<void>(
-        source,
+        context: source,
         builder: (context) {
           seen = GlassTraits.of(context);
           media = MediaQuery.platformBrightnessOf(context);
@@ -193,7 +193,7 @@ void main() {
     late BuildContext sheet;
     unawaited(
       showGlassSheet<void>(
-        source,
+        context: source,
         builder: (context) {
           sheet = context;
           return const Text('sheet');
@@ -216,7 +216,7 @@ void main() {
 
     unawaited(
       showGlassFullScreen<void>(
-        sheet,
+        context: sheet,
         builder: (context) => const Text('full'),
       ),
     );
@@ -226,7 +226,7 @@ void main() {
     final page = await plain(tester);
     unawaited(
       showGlassPopover<void>(
-        page,
+        context: page,
         anchor: const GlassAnchor.rect(Rect.fromLTWH(100, 100, 40, 40)),
         builder: (context) => const Text('popover'),
       ),
@@ -238,7 +238,7 @@ void main() {
     );
 
     final alertFrom = await plain(tester);
-    unawaited(showGlassAlert(alertFrom, title: const Text('alert')));
+    unawaited(showGlassAlert(context: alertFrom, title: const Text('alert')));
     await tester.pumpAndSettle();
     expect(levelOf(tester, find.text('alert')), GlassInterfaceLevel.elevated);
   });
@@ -288,7 +288,7 @@ void main() {
     final controller = GlassMenuController();
     unawaited(
       showGlassSheet<void>(
-        source,
+        context: source,
         builder: (context) => GlassMenuAnchor(
           controller: controller,
           menuChildren: [GlassMenuItem(title: 'Copy', onPressed: () {})],
@@ -348,7 +348,7 @@ void main() {
     GlassRenderer? seen;
     unawaited(
       showGlassSheet<void>(
-        source,
+        context: source,
         builder: (context) {
           seen = GlassRendererScope.of(context);
           return const SizedBox();

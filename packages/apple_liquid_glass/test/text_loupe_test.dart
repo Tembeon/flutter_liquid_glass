@@ -179,7 +179,7 @@ void main() {
         ),
       );
       showGlassAlert(
-        navigator.currentContext!,
+        context: navigator.currentContext!,
         title: const Text('Rename'),
         textFields: [GlassAlertTextField(controller: controller)],
         actions: const [GlassAlertAction.cancel(child: Text('Cancel'))],
