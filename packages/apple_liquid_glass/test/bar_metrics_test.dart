@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -77,6 +78,44 @@ void main() {
     final title = tester.getCenter(find.text('Title')).dy;
     final rowTop = tester.getTopLeft(find.byType(GlassNavigationBar)).dy;
     expect(title - rowTop, moreOrLessEquals(20, epsilon: 0.5));
+  });
+
+  testWidgets("at AX3 a bar's item labels and inline title stop at their "
+      'extra extra large size, 21 points', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      MediaQuery(
+        data: MediaQueryData(
+          size: GlassTestWindows.iPhone.size,
+          devicePixelRatio: GlassTestWindows.iPhone.devicePixelRatio,
+          padding: GlassTestWindows.iPhone.padding,
+          viewPadding: GlassTestWindows.iPhone.padding,
+          textScaler: const TextScaler.linear(40 / 17),
+        ),
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: GlassTestScope(
+            child: GlassPageScaffold(
+              navigationBar: GlassNavigationBar(
+                title: const Text('Title'),
+                trailing: [
+                  GlassBarItem(label: const Text('Done'), onPressed: () {}),
+                ],
+              ),
+              child: const SizedBox.expand(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    double drawn(String text) {
+      final paragraph = tester.renderObject<RenderParagraph>(find.text(text));
+      return paragraph.textScaler.scale(paragraph.text.style!.fontSize!);
+    }
+
+    expect(drawn('Done'), moreOrLessEquals(21, epsilon: 0.01));
+    expect(drawn('Title'), moreOrLessEquals(21, epsilon: 0.01));
   });
 
   testWidgets("a toolbar's buttons follow the theme's metrics, and the "

@@ -46,6 +46,16 @@ part 'package:apple_liquid_glass/src/widgets/navigation/bar_search.dart';
 @internal
 const double glassBarDrift = 0.5;
 
+/// The largest text scale a bar's text follows: its item labels, back
+/// title and inline titles stop at the extra extra large setting, each on
+/// its role's curve (21 points for body text).
+///
+/// Measured: at AX3 the item text is 21, the title 21 and the subtitles 19
+/// and 16, their extra extra large sizes (bars passport, "Static layout and
+/// the 27.x API").
+@internal
+const double glassBarMaxTextScale = 21 / 17;
+
 /// How many child layer handles the bar item render object [object] holds;
 /// -1 when it is not one.
 @visibleForTesting

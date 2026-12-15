@@ -723,7 +723,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   ) {
     final scale = GlassTextScale.of(
       context,
-      max: _Metrics.maxTextScale,
+      max: glassBarMaxTextScale,
       role: role,
     );
     return scale.apply(
@@ -1011,9 +1011,6 @@ abstract final class _Metrics() {
   // top below the row's top, and its size at the accessibility sizes.
   static const double inBarTitleTop = 11.67;
   static const double inBarTitleMax = 38;
-
-  /// The largest text scale the inline title follows.
-  static const double maxTextScale = 1.25;
 
   /// The inline title: UIKit's headline, 17 points semibold, in the line
   /// box UIKit's bar labels lay out in.
