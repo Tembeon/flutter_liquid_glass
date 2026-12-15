@@ -353,8 +353,8 @@ EdgeInsets _sectionMargin(
 /// and plain tables").
 enum GlassListLayout() {
   /// Rows on a card [GlassListSection.margin] in from the list's sides,
-  /// with 26 point corners, their text [GlassListSection.contentInset]
-  /// into it (UIKit `.insetGrouped`).
+  /// with 26 point corners, their text 20 points into it (UIKit
+  /// `.insetGrouped`).
   insetGrouped,
 
   /// Rows on a card as wide as the list, square, with a separator across
@@ -376,8 +376,9 @@ enum GlassListLayout() {
 extension on GlassListLayout {
   bool get _plain => this == GlassListLayout.plain;
 
-  double get contentInset =>
-      this == GlassListLayout.insetGrouped ? GlassListSection.contentInset : 16;
+  double get contentInset => this == GlassListLayout.insetGrouped
+      ? GlassListSection._contentInset
+      : 16;
 
   double get headerGap => _plain ? 22 : 0;
 
@@ -529,7 +530,7 @@ Widget _card(
 /// sections comes from their own headers and footers (35 points between a
 /// card without a footer and one without a header). The card is [margin]
 /// in from the safe area's sides with 26 point corners, its rows' text
-/// [contentInset] inside it, and it paints in a layer of its own, so a
+/// 20 points inside it, and it paints in a layer of its own, so a
 /// scroll moving it composites that layer instead of repainting its rows.
 ///
 /// [layout] lays the section out as UIKit's grouped and plain tables do
@@ -538,7 +539,7 @@ Widget _card(
 ///
 /// Fidelity. Measured on iOS 27: the insets, corners and spacing (lists
 /// passport, "Spec - geometry"), and on iOS 27.2 the card's [margin], the
-/// [contentInset] and the grouped and plain layouts (lists passport, "Recheck"
+/// text's inset and the grouped and plain layouts (lists passport, "Recheck"
 /// and "Recheck: grouped and plain tables"). NEAR: a grouped or plain card
 /// stops at the safe area's sides, where UIKit's rows run to the screen's edges
 /// with their content inside the safe area; a plain header scrolls with its
@@ -620,7 +621,7 @@ class const GlassListSection({
   /// How far a row's text, the separators and the header and footer labels
   /// stand in from the card's leading edge, in points; and a row without an
   /// accessory ends its text as far in from the trailing edge.
-  static const double contentInset = 20;
+  static const double _contentInset = 20;
 
   /// A [GlassListStyle] from plain values, like `GlassButton.styleFrom`: a
   /// color for every state, or its `disabled...` twin for a disabled row.

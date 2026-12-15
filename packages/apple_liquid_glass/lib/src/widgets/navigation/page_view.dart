@@ -86,7 +86,7 @@ class const GlassPageView({
   /// The points a finger travels before a drag moves the pages.
   ///
   /// Measured on the iOS 27.2 simulator (page view passport, "Paging motion").
-  static const touchSlop = 10.0;
+  static const _touchSlop = 10.0;
 
   @override
   State<GlassPageView> createState() => _GlassPageViewState();
@@ -159,7 +159,7 @@ class _GlassPageViewState() extends State<GlassPageView> {
       pages = MediaQuery(
         data: media.copyWith(
           gestureSettings: const DeviceGestureSettings(
-            touchSlop: GlassPageView.touchSlop,
+            touchSlop: GlassPageView._touchSlop,
           ),
         ),
         child: pages,

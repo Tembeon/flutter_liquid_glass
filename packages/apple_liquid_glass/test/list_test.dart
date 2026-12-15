@@ -114,7 +114,7 @@ void main() {
     expect(one.left - section.left, GlassListSection.margin);
     expect(
       tester.getTopLeft(find.text('One')).dx - one.left,
-      GlassListSection.contentInset,
+      20,
     );
     expect(
       find.byType(GlassListRow).first,

@@ -1647,7 +1647,6 @@ class GlassDatePicker extends StatelessWidget
   final bool defersDays
   final int? firstDayOfWeek
   final FocusNode? focusNode
-  static const double maxTextScale
   final DateTime? maximumDate
   final DateTime? minimumDate
   final void Function(DateTime)? onChanged
@@ -2712,7 +2711,6 @@ class GlassListSection extends StatelessWidget
     Key? key,
   })
   final List<Widget> children
-  static const double contentInset
   final Widget? footer
   final Widget? header
   final List<Object>? ids
@@ -3546,7 +3544,6 @@ class GlassPageView extends StatefulWidget
   final double pageSpacing
   final Axis scrollDirection
   final String? semanticLabel
-  static const double touchSlop
   overrides: createState
 class GlassPane extends StatelessWidget
   GlassPane.frame(
@@ -3615,7 +3612,6 @@ class GlassPicker extends StatelessWidget
   })
   final List<GlassPickerColumn> columns
   static const double defaultWidth
-  static const double height
   final GlassPickerStyle? style
   overrides: build
 final class GlassPickerColumn

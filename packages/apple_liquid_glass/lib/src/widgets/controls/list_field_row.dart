@@ -71,7 +71,7 @@ class const GlassTextFieldRow({
     final place = _RowPlace.maybeOf(context);
     final section = place?.look ?? _sectionLook(context, null);
     final look = style?.merge(section) ?? section;
-    final inset = place?.layout.contentInset ?? GlassListSection.contentInset;
+    final inset = place?.layout.contentInset ?? GlassListSection._contentInset;
     return GlassListRow(
       leading: leading,
       showsSeparator: showsSeparator,

@@ -205,7 +205,7 @@ class _OverlayViewState() extends State<_OverlayView> {
     final look = GlassDatePickerStyleInternal.resolve(context, _picker.style);
     final text = GlassTextScale.of(
       context,
-      max: GlassDatePicker.maxTextScale,
+      max: GlassDatePickerStyleInternal.maxTextScale,
       role: GlassDatePickerStyleInternal.labelRole,
     );
     final style = look.labelStyle(context, text);

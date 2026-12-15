@@ -63,7 +63,7 @@ bool use24HourFormatAt(BuildContext context, bool? given) =>
 /// accessibility text sizes the calendar follows the text scale up to 1.2,
 /// except the day numbers, which keep their size. At the accessibility sizes
 /// it draws its accessibility layout ([RawGlassDatePicker]) with its text at
-/// the first accessibility size, [maxTextScale], the day numbers too: the
+/// the first accessibility size, 28 / 17, the day numbers too: the
 /// title 28 points, the weekdays one letter of 23, the days 31 on discs 44
 /// across, as UIKit draws its calendar at AX3. It works with any renderer.
 ///
@@ -153,21 +153,17 @@ class const GlassDatePicker({
   /// Creates a calendar with [value] picked.
   this;
 
-  /// The largest text scale the fixed-size calendar follows: body text's
-  /// size at the first accessibility size, 28 points. At AX3 UIKit draws the
-  /// calendar's text at that step's sizes (calendar passport, "Geometry").
-  ///
-  /// Below the accessibility sizes the calendar follows the text scale up to
-  /// 1.2 (source not recorded).
-  static const double maxTextScale = 28 / 17;
-
+  /// The largest text scale the calendar follows below the accessibility
+  /// sizes (source not recorded).
   static const double _standardTextScale = 1.2;
 
   @override
   Widget build(BuildContext context) {
     final look = GlassDatePickerStyleInternal.resolve(context, style);
     final accessible = GlassTextScale.of(context).isAccessibilitySize;
-    final cap = accessible ? maxTextScale : _standardTextScale;
+    final cap = accessible
+        ? GlassDatePickerStyleInternal.maxTextScale
+        : _standardTextScale;
     final text = GlassTextScale.of(
       context,
       max: cap,

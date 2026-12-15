@@ -604,7 +604,7 @@ class _GlassListRowState() extends State<GlassListRow> {
         _Metrics.subtitle,
       ).merge(look.subtitleTextStyle).copyWith(color: secondary),
     );
-    final inset = place?.layout.contentInset ?? GlassListSection.contentInset;
+    final inset = place?.layout.contentInset ?? GlassListSection._contentInset;
     final padding = look.contentPadding?.resolve(Directionality.of(context));
     final level = _levelIn(context);
     final indent = _Metrics.indentationWidth * level;

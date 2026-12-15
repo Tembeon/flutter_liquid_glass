@@ -111,6 +111,11 @@ extension GlassDatePickerStyleInternal on GlassDatePickerStyle {
   /// surroundings.
   static const labelRole = GlassTextRole.body;
 
+  /// The largest text scale the fixed-size calendar follows: body text's
+  /// size at the first accessibility size, 28 points. At AX3 UIKit draws the
+  /// calendar's text at that step's sizes (calendar passport, "Geometry").
+  static const double maxTextScale = 28 / 17;
+
   /// The colors a resolved look's parts show the keyboard focus and the
   /// pointer over them in at [context].
   GlassHighlightLook highlightsAt(BuildContext context) =>
