@@ -414,7 +414,8 @@ final class const SheetLayout({
 /// A sheet's detents as [SheetLayout.resolve] resolves them: their heights,
 /// ascending, and what each height is.
 ///
-/// Each list but [order]'s positions runs parallel to [heights].
+/// [capsules] and [order] run parallel to [heights]; [docked] and
+/// [undimmed] index into it.
 @immutable
 final class const SheetDetentHeights({
   /// The heights, in pixels, ascending.
