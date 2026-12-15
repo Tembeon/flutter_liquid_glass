@@ -482,7 +482,7 @@ Widget _card(
     );
   }
   if (layout != GlassListLayout.insetGrouped) return card;
-  return ClipRRect(borderRadius: radius, child: card);
+  return ClipRSuperellipse(borderRadius: radius, child: card);
 }
 
 /// One section of an inset grouped list, as iOS 27 settings screens draw
@@ -988,17 +988,37 @@ class const _SliverRow({
         top: at == 0,
         bottom: last,
         lifted: lift != null,
-        child: _RowPlace(
-          last: last,
-          separators: separators && lift == null,
-          layout: layout,
-          endSeparator: endSeparator,
-          look: look,
-          child: row,
+        child: _RowCorners(
+          corners: layout == GlassListLayout.insetGrouped
+              ? corners
+              : BorderRadius.zero,
+          child: _RowPlace(
+            last: last,
+            separators: separators && lift == null,
+            layout: layout,
+            endSeparator: endSeparator,
+            look: look,
+            child: row,
+          ),
         ),
       ),
     );
   }
+}
+
+// The corners of a row's piece of its section's card: the card's where the
+// row is its first or last, so the row's focus ring and fills follow them.
+class const _RowCorners({
+  required final BorderRadius corners,
+  required super.child,
+}) extends InheritedWidget {
+  static BorderRadius of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_RowCorners>()?.corners ??
+      BorderRadius.zero;
+
+  @override
+  bool updateShouldNotify(_RowCorners oldWidget) =>
+      oldWidget.corners != corners;
 }
 
 GlassListStyle _sectionLook(
@@ -1042,8 +1062,13 @@ GlassListStyle _sectionLook(
 /// passport, simulator view tree and screenshots).
 abstract final class _Metrics() {
   /// The corner radius of a section's card, fitted to its outline (0.3
-  /// pt).
+  /// pt); its corners are continuous.
   static const double cornerRadius = 26;
+
+  /// The alpha of the tint a row focused from the keyboard fills with,
+  /// under the system's focus ring (list API passport, background
+  /// configuration states).
+  static const double focusFill = 0.12;
 
   /// The trailing inset of a row's control and of the disclosure chevron.
   static const double accessoryInset = 20;

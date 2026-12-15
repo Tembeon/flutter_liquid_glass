@@ -844,7 +844,10 @@ class _GlassListRowState() extends State<GlassListRow> {
 
 /// A glass list row's default body, the part of its look a
 /// [GlassListStyle.builder] may keep: the row's content under its focus
-/// ring, hover wash and press, the press in the style's overlay color.
+/// ring and fill, hover wash and press, the press in the style's overlay
+/// color. Focused from the keyboard, the row fills with its tint at 0.12
+/// under the ring, as a UIKit list cell does; the ring and the fills follow
+/// the corners the card gives the row.
 ///
 /// On a section's card on glass the press shifts the card's glass the rest
 /// of the way to a selected cell instead of laying a fill over it.
@@ -867,15 +870,23 @@ class const GlassListRowBody({
     // the way to a selected cell, reading it only while it shows; a row on
     // no card keeps the plain press.
     final vibrant = details.onCard && GlassMaterialContext.of(context).isGlass;
+    final corners = _RowCorners.of(context);
+    final focuses = (look.focusColor?.a ?? 1) > 0;
     return GlassHighlightPaint(
       states: details.statesListenable,
       focusColor: look.focusColor,
+      focusFillColor: focuses
+          ? GlassTheme.tintOf(context).withValues(alpha: _Metrics.focusFill)
+          : null,
       hoverColor:
           look.hoverColor ??
           (vibrant ? GlassHighlights.hoverFillOf(press) : null),
       pressColor: vibrant ? null : press,
       pressed: details.highlight,
-      shape: const LiquidRoundedRectangle(radius: 0),
+      shape: LiquidRoundedSuperellipse.vertical(
+        top: corners.topLeft.x,
+        bottom: corners.bottomLeft.x,
+      ),
       inside: true,
       child: vibrant
           ? GlassVibrantFill(

@@ -106,7 +106,7 @@ Finder _shadowOf(String id) => find
 PaintPattern get _lifted => paints
   ..something(
     (method, arguments) =>
-        method == #drawRRect && (arguments[1] as Paint).maskFilter != null,
+        method == #drawPath && (arguments[1] as Paint).maskFilter != null,
   );
 
 void main() {

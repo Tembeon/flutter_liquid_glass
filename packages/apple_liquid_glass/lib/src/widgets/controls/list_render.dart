@@ -519,12 +519,16 @@ class _RenderLiftShadow(
   void paint(PaintingContext context, Offset offset) {
     final lift = _lift?.value ?? 0;
     if (lift > 0) {
-      final card = _radius.toRRect(offset & size);
+      final box = offset & size;
+      final card = LiquidRoundedSuperellipse.vertical(
+        top: _radius.topLeft.x,
+        bottom: _radius.bottomLeft.x,
+      );
       const reach = _Metrics.liftShadowBlur * 3;
       final outside = Path()
         ..fillType = PathFillType.evenOdd
-        ..addRect(card.outerRect.inflate(reach))
-        ..addRRect(card);
+        ..addRect(box.inflate(reach))
+        ..addPath(card.getOuterPath(box), Offset.zero);
       final canvas = context.canvas;
       canvas.save();
       canvas.clipPath(outside);
@@ -539,8 +543,10 @@ class _RenderLiftShadow(
         BlurStyle.normal,
         _Metrics.liftShadowBlur * lift,
       );
-      canvas.drawRRect(
-        card.shift(Offset(0, _Metrics.liftShadowOffset * lift)),
+      canvas.drawPath(
+        card.getOuterPath(
+          box.shift(Offset(0, _Metrics.liftShadowOffset * lift)),
+        ),
         shadow,
       );
       canvas.restore();

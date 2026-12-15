@@ -2085,6 +2085,7 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget
     bool wash = ...,
     Color? pressColor,
     ValueListenable<double>? pressed,
+    Color? focusFillColor,
     Widget? child,
     Key? key,
   })
@@ -2098,10 +2099,12 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget
     bool wash = ...,
     Color? pressColor,
     ValueListenable<double>? pressed,
+    Color? focusFillColor,
     Widget? child,
     Key? key,
   })
   final Color? focusColor
+  final Color? focusFillColor
   final Set<WidgetState> heldStates
   final Color? hoverColor
   final bool inside

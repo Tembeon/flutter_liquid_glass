@@ -62,7 +62,8 @@ class const GlassListStyle({
 
   /// The ring inside a row, and around an info button, focused from the
   /// keyboard; null derives it from systemBlue as Flutter's Cupertino
-  /// controls do, and a transparent color draws none.
+  /// controls do, and a transparent color shows no focus, neither the ring
+  /// nor the tint a focused row fills with.
   final Color? focusColor,
 
   /// What a mouse over a row or an info button fills under it; null for

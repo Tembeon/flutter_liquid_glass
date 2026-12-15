@@ -493,7 +493,8 @@ class RenderGlassHighlight({
 /// [GlassHighlights]: [pressColor] fills the part's [shape] under it while
 /// it is pressed; the hover color fills the shape at the hover's strength,
 /// under the part, or is added over it as a glass body's wash when [wash];
-/// the ring follows the shape outside the part, or inside it when [inside].
+/// the ring follows the shape outside the part, or inside it when [inside],
+/// around [focusFillColor] where it is given.
 ///
 /// The press fill follows [pressed], a strength from 0 to 1 such as
 /// `GlassListRowDetails.highlight` with UIKit's row timing, or else the
@@ -522,6 +523,7 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget {
     this.wash = false,
     this.pressColor,
     this.pressed,
+    this.focusFillColor,
     super.child,
     super.key,
   }) : heldStates = const {};
@@ -538,6 +540,7 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget {
     this.wash = false,
     this.pressColor,
     this.pressed,
+    this.focusFillColor,
     super.child,
     super.key,
   }) : states = null;
@@ -578,6 +581,11 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget {
   /// pressed state of its states.
   final ValueListenable<double>? pressed;
 
+  /// What fills the part's shape under it while it shows the keyboard
+  /// focus, inside its ring, or null for no focus fill: a UIKit list cell
+  /// takes its tint at 0.12.
+  final Color? focusFillColor;
+
   GlassHighlightLook _lookOf(BuildContext context, Color? press) =>
       GlassHighlightLook.of(
         context,
@@ -603,6 +611,7 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget {
       wash: wash,
       pressColor: press,
       pressed: pressed,
+      focusFillColor: GlassDynamicColor.maybeResolve(focusFillColor, context),
       following: followsMotion(context),
     );
   }
@@ -619,6 +628,10 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget {
       ..wash = wash
       ..pressColor = press
       ..pressed = pressed
+      ..focusFillColor = GlassDynamicColor.maybeResolve(
+        focusFillColor,
+        context,
+      )
       ..following = followsMotion(context);
   }
 
@@ -653,6 +666,9 @@ class GlassHighlightPaint extends SingleChildRenderObjectWidget {
           pressed,
           defaultValue: null,
         ),
+      )
+      ..add(
+        ColorProperty('focusFillColor', focusFillColor, defaultValue: null),
       );
   }
 }
@@ -669,6 +685,7 @@ class RenderGlassHighlightPaint({
   required bool following,
   var Color? _pressColor,
   var ValueListenable<double>? _pressed,
+  var Color? _focusFillColor,
 }) extends RenderProxyBox with RenderMotionFollowMixin {
   /// Paints the highlights a part's [highlight] shows.
   this {
@@ -708,6 +725,14 @@ class RenderGlassHighlightPaint({
     markNeedsPaint();
   }
 
+  /// What fills the part under it while it shows the keyboard focus.
+  Color? get focusFillColor => _focusFillColor;
+  set focusFillColor(Color? value) {
+    if (value == _focusFillColor) return;
+    _focusFillColor = value;
+    markNeedsPaint();
+  }
+
   /// How strongly the part shows its press, or null for its pressed state.
   ValueListenable<double>? get pressed => _pressed;
   set pressed(ValueListenable<double>? value) {
@@ -740,6 +765,12 @@ class RenderGlassHighlightPaint({
       final paint = Paint();
       paint.color = hover.withValues(alpha: hover.a * hovered);
       context.canvas.drawPath(outline ??= _shape.getOuterPath(body), paint);
+    }
+    if (_focusFillColor case final fill? when highlight.focused && fill.a > 0) {
+      context.canvas.drawPath(
+        outline ??= _shape.getOuterPath(body),
+        Paint()..color = fill,
+      );
     }
     if (_pressColor case final fill? when press > 0 && fill.a > 0) {
       final paint = Paint();

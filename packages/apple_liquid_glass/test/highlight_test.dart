@@ -745,8 +745,10 @@ void main() {
     await tester.settleMotion();
   });
 
-  testWidgets('a focused list row rings inside its edge in place of a full '
-      'fill, and a mouse fills it at half strength', (tester) async {
+  testWidgets('a focused list row fills with its tint at 0.12 and rings '
+      "inside its card's corners, and a mouse fills it at half strength", (
+    tester,
+  ) async {
     await tester.pumpWidget(
       _app(
         const FlatGlassRenderer(),
@@ -767,10 +769,17 @@ void main() {
     );
     final highlight = await focusFromKeyboard(tester, find.text('General'));
     expect(highlight.focused, isTrue);
-    expect(_rings(tester, row), hasLength(1));
+    final tint = GlassTheme.tintOf(tester.element(row));
+    expect(_filled(tester, row, tint.withValues(alpha: 0.12)), hasLength(1));
+    final ring = _rings(tester, row).single;
+    final size = tester.getSize(row);
+    expect(ring.getBounds().size, size);
+    expect(ring.contains(Offset(size.width / 2, 1.75)), isTrue);
+    expect(ring.contains(Offset(size.width / 2, size.height - 1.75)), isTrue);
+    expect(ring.contains(const Offset(1.75, 1.75)), isFalse);
     expect(
-      _rings(tester, row).single.getBounds().size,
-      tester.getSize(row),
+      ring.contains(Offset(size.width - 1.75, size.height - 1.75)),
+      isFalse,
     );
     expect(_filled(tester, row, overlay), isEmpty);
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
