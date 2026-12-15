@@ -93,8 +93,8 @@ final class const GlassBody._(
 ///
 ///  * [GlassBody.radius], the corner radius of a body in its own coordinates.
 ///  * [GlassBody.drawnRadius], the same radius as seen in the box.
-({double top, double bottom}) glassCornerRadii(LiquidShape shape, Size size) {
-  if (size.isEmpty) return (top: 0, bottom: 0);
+GlassCornerRadii glassCornerRadii(LiquidShape shape, Size size) {
+  if (size.isEmpty) return const GlassCornerRadii(top: 0, bottom: 0);
   final box = Offset.zero & size;
   final drawn = switch (shape) {
     LiquidRoundedSuperellipse(:final borderRadius) =>
@@ -107,7 +107,34 @@ final class const GlassBody._(
   };
   if (drawn == null) {
     final half = size.shortestSide / 2;
-    return (top: half, bottom: half);
+    return GlassCornerRadii(top: half, bottom: half);
   }
-  return (top: drawn.tlRadiusX, bottom: drawn.blRadiusX);
+  return GlassCornerRadii(top: drawn.tlRadiusX, bottom: drawn.blRadiusX);
+}
+
+/// The radii a shape's top and bottom corners draw at in a box.
+///
+/// See also:
+///
+///  * [glassCornerRadii], which answers them.
+@immutable
+final class const GlassCornerRadii({
+  /// The radius of the top corners, in points.
+  required final double top,
+
+  /// The radius of the bottom corners, in points.
+  required final double bottom,
+}) {
+  /// Creates the radii.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassCornerRadii && other.top == top && other.bottom == bottom;
+
+  @override
+  int get hashCode => Object.hash(top, bottom);
+
+  @override
+  String toString() => 'GlassCornerRadii($top, $bottom)';
 }

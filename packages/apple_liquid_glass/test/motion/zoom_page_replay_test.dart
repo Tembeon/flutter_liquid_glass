@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/src/motions/navigation_motion.dart';
+import 'package:apple_liquid_glass/src/motions/zoom_frame.dart';
 import 'package:apple_liquid_glass/src/motions/zoom_page_motion.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter/physics.dart';
@@ -433,7 +434,9 @@ void main() {
       motion.advance(0.175);
       expect(motion.seenAt(0.175).dimming, closeTo(0.5, 0.02));
       expect(motion.seenAt(0.175).lookOpacity, 0);
-      final (scale, shift) = motion.seenAt(0.175).contentPlacement;
+      final ZoomPlacement(:scale, :shift) = motion
+          .seenAt(0.175)
+          .contentPlacement;
       final rect = motion.seenAt(0.175).rect;
       expect(
         scale,

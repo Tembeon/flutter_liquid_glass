@@ -824,21 +824,21 @@ final class ZoomPageMotion({
   /// scale and the shift of its top left: the container's width over the
   /// page's, from the container's top; filling the container, centered,
   /// while the page commits.
-  (double, Offset) get contentPlacement => _placed(_size);
+  ZoomPlacement get contentPlacement => _placed(_size);
 
   /// Where the source's look is drawn in the container, as
   /// [contentPlacement] is.
-  (double, Offset) get lookPlacement => _placed(_source.size);
+  ZoomPlacement get lookPlacement => _placed(_source.size);
 
-  (double, Offset) _placed(Size size) {
+  ZoomPlacement _placed(Size size) {
     final r = rect;
     if (!_committing || size.width <= 0 || size.height <= 0) {
       return ZoomFrame.placement(r, size);
     }
     final scale = math.max(r.width / size.width, r.height / size.height);
-    return (
-      scale,
-      Offset(
+    return ZoomPlacement(
+      scale: scale,
+      shift: Offset(
         (r.width - size.width * scale) / 2,
         (r.height - size.height * scale) / 2,
       ),

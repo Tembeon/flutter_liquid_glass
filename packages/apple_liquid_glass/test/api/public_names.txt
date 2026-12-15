@@ -123,6 +123,7 @@ GlassContainerVariant
 GlassContentScroll
 GlassContextMenu
 GlassControlSize
+GlassCornerRadii
 GlassCountDownPicker
 GlassDateBounds
 GlassDatePicker
@@ -752,6 +753,7 @@ SliderChanged
 SliderEvent
 SliderFelt
 SliderMotion
+SliderTrackEnds
 SliverMotionList
 SmallLens
 SourceGeometry
@@ -763,6 +765,7 @@ StackedSearchMotion
 SwipeActionsMotion
 SwipeGroup
 SwipeRelease
+SwipeReleaseResult
 SwitchChanged
 SwitchEvent
 SwitchMotion
@@ -772,7 +775,9 @@ SymbolEffectDirection
 SymbolEffectMotion
 SymbolEffectOptions
 SymbolEffectRepeat
+TabBarButtonSpan
 TabBarGroupGeometry
+TabBarGroupSpan
 TabBarHidingMotion
 TabBarHost
 TabBarLayout
@@ -791,6 +796,7 @@ TravelLimit
 ValueCommand
 WiggleSymbolEffect
 ZoomPageMotion
+ZoomPlacement
 debugDrawnClocks
 debugIsGlassBarItem
 debugPrintLiquidGlassFrameReports

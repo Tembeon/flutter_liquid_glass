@@ -183,8 +183,8 @@ typedef _ZoomPose = ({
   double radius,
   double fade,
   double look,
-  (double, Offset) content,
-  (double, Offset) lookAt,
+  ZoomPlacement content,
+  ZoomPlacement lookAt,
   double dimming,
   bool covers,
   bool rests,
@@ -352,8 +352,8 @@ class _RenderZoom({
     }
   }
 
-  static Matrix4 _placed(Rect rect, (double, Offset) placement) {
-    final (scale, shift) = placement;
+  static Matrix4 _placed(Rect rect, ZoomPlacement placement) {
+    final ZoomPlacement(:scale, :shift) = placement;
     final at = rect.topLeft + shift;
     final transform = Matrix4.translationValues(at.dx, at.dy, 0);
     transform.scaleByDouble(scale, scale, 1, 1);
@@ -363,10 +363,13 @@ class _RenderZoom({
   // The look as the pose places it, scaled from the size it was laid out
   // at to the source's size now.
   Matrix4 _lookPlaced(_ZoomPose pose) {
-    final (scale, shift) = pose.lookAt;
+    final ZoomPlacement(:scale, :shift) = pose.lookAt;
     final laid = _laidLookSize.width;
     final source = _lookSize.value.width;
-    return _placed(pose.rect, (laid > 0 ? scale * source / laid : 0, shift));
+    return _placed(
+      pose.rect,
+      ZoomPlacement(scale: laid > 0 ? scale * source / laid : 0, shift: shift),
+    );
   }
 
   RRect _container(_ZoomPose pose) =>

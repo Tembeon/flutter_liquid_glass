@@ -130,7 +130,7 @@ export 'src/motions/refresh_motion.dart' show RefreshMotion;
 export 'src/motions/scroll_indicator_motion.dart'
     show GlassScrollIndicatorShade, ScrollIndicatorMotion;
 export 'src/motions/search_motion.dart'
-    show SearchMotion, SearchTabGeometry, searchTabLayout;
+    show SearchMotion, SearchTabGeometry, TabBarGroupSpan, searchTabLayout;
 export 'src/motions/search_tab_motion.dart' show SearchTabMotion;
 export 'src/motions/segment_highlight.dart' show SegmentHighlight;
 export 'src/motions/selector_motion.dart'
@@ -160,12 +160,13 @@ export 'src/motions/slider_motion.dart'
         SliderChanged,
         SliderEvent,
         SliderFelt,
-        SliderMotion;
+        SliderMotion,
+        SliderTrackEnds;
 export 'src/motions/small_lens.dart' show SmallLens;
 export 'src/motions/split_view_motion.dart' show SplitViewMotion;
 export 'src/motions/stacked_search_motion.dart' show StackedSearchMotion;
 export 'src/motions/swipe_actions_motion.dart'
-    show GlassSwipeSide, SwipeActionsMotion, SwipeRelease;
+    show GlassSwipeSide, SwipeActionsMotion, SwipeRelease, SwipeReleaseResult;
 export 'src/motions/switch_motion.dart'
     show
         GlassSwitchMetrics,
@@ -177,6 +178,7 @@ export 'src/motions/tab_bar_hiding_motion.dart' show TabBarHidingMotion;
 export 'src/motions/tab_bar_layout.dart'
     show
         GlassTabBarMetrics,
+        TabBarButtonSpan,
         TabBarGroupGeometry,
         TabBarHost,
         TabBarLayout,
@@ -188,4 +190,5 @@ export 'src/motions/tab_sidebar_motion.dart' show TabSidebarMotion;
 export 'src/motions/text_loupe_motion.dart' show TextLoupeMotion;
 export 'src/motions/toast_motion.dart' show ToastMotion;
 export 'src/motions/touch_glow.dart' show TouchGlowMotion;
+export 'src/motions/zoom_frame.dart' show ZoomPlacement;
 export 'src/motions/zoom_page_motion.dart' show ZoomPageMotion;

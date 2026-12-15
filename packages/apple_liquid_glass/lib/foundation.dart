@@ -38,7 +38,8 @@
 /// It declares no control and no presentation.
 library;
 
-export 'src/foundation/body.dart' show GlassBody, glassCornerRadii;
+export 'src/foundation/body.dart'
+    show GlassBody, GlassCornerRadii, glassCornerRadii;
 export 'src/foundation/colors.dart' show GlassColors, GlassDynamicColor;
 export 'src/foundation/environment.dart'
     show

@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:meta/meta.dart';
 
 /// A side of a swiped row: the edge its actions stand at.
 enum GlassSwipeSide() {
@@ -23,6 +24,36 @@ enum SwipeRelease() {
 
   /// It sweeps off and its first action runs: a full swipe.
   performs,
+}
+
+/// Where a swiped row goes as the finger lets go, and the side it stood on.
+///
+/// See also:
+///
+///  * [SwipeActionsMotion.release], which answers it.
+@immutable
+final class const SwipeReleaseResult({
+  /// Where the row goes.
+  required final SwipeRelease release,
+
+  /// The side whose actions the row showed as the finger let go:
+  /// [GlassSwipeSide.trailing] for a row that had not moved.
+  required final GlassSwipeSide side,
+}) {
+  /// Creates the result.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SwipeReleaseResult &&
+      other.release == release &&
+      other.side == side;
+
+  @override
+  int get hashCode => Object.hash(release, side);
+
+  @override
+  String toString() => 'SwipeReleaseResult(${release.name}, ${side.name})';
 }
 
 /// How far a swiped row is moved (negative toward its trailing edge, which
@@ -383,7 +414,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// it opens past half its strip.
   ///
   /// The answer says which side the row stood on.
-  ({SwipeRelease release, bool leading}) release(
+  SwipeReleaseResult release(
     double t,
     double velocity, {
     required bool canPerform,
@@ -418,7 +449,10 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
       case SwipeRelease.closes:
         moveTo(t, 0, velocity: velocity);
     }
-    return (release: release, leading: leading);
+    return SwipeReleaseResult(
+      release: release,
+      side: leading ? GlassSwipeSide.leading : GlassSwipeSide.trailing,
+    );
   }
 
   // UIKit starts the opening spring at the release velocity over the

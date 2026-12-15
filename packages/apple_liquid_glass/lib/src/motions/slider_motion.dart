@@ -555,13 +555,13 @@ final class SliderMotion({
   List<double> get tickCenters => metrics.tickCenters(width, ticks);
 
   /// The track ends, stretch included.
-  ({double left, double right}) get trackEnds {
+  SliderTrackEnds get trackEnds {
     final s = stretch;
     final near = (1 + drift / 2) * s;
     final far = 1.5 * drift * s;
     return s >= 0
-        ? (left: far, right: width + near)
-        : (left: near, right: width + far);
+        ? SliderTrackEnds(left: far, right: width + near)
+        : SliderTrackEnds(left: near, right: width + far);
   }
 
   /// Whether the slider draws its thumb; without, its track is the metrics'
@@ -898,6 +898,33 @@ class _PanSpeed(var double _t, var double _x) {
 
   static double _speedOf(({double dx, double dt})? move) =>
       move == null || move.dt < _shortest ? 0 : move.dx / move.dt;
+}
+
+/// Where a slider's track ends, stretch included.
+///
+/// See also:
+///
+///  * [SliderMotion.trackEnds], which answers it.
+@immutable
+final class const SliderTrackEnds({
+  /// The track's left end, in points from the slider's left edge.
+  required final double left,
+
+  /// The track's right end, in points from the slider's left edge.
+  required final double right,
+}) {
+  /// Creates the ends.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SliderTrackEnds && other.left == left && other.right == right;
+
+  @override
+  int get hashCode => Object.hash(left, right);
+
+  @override
+  String toString() => 'SliderTrackEnds($left, $right)';
 }
 
 /// What a [SliderMotion] tells its host.

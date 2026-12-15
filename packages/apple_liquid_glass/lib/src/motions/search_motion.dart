@@ -200,15 +200,12 @@ class const SearchTabGeometry({
   /// The bar group of a tab bar with a search tab in a box [width] wide,
   /// by [metrics]: the box less the bar's side inset at each side, at most
   /// a wide group's 640 points, at the middle.
-  static ({double left, double width}) groupIn(
-    double width,
-    GlassTabBarMetrics metrics,
-  ) {
+  static TabBarGroupSpan groupIn(double width, GlassTabBarMetrics metrics) {
     final group = math.min(
       math.max<double>(0, width - 2 * metrics.sideInset),
       metrics.hostedMaximum ?? double.infinity,
     );
-    return (left: (width - group) / 2, width: group);
+    return TabBarGroupSpan(left: (width - group) / 2, width: group);
   }
 
   /// The share of the window's width a wide bar's focused field and close
@@ -218,6 +215,33 @@ class const SearchTabGeometry({
   /// (search-tab-bar passport, "Search with `bottomAccessory`, landscape, and
   /// iPad").
   static const double wideFocusedShare = 0.68;
+}
+
+/// Where a tab bar's group stands across its box.
+///
+/// See also:
+///
+///  * [SearchTabGeometry.groupIn], which answers it.
+@immutable
+final class const TabBarGroupSpan({
+  /// The group's left edge, in points from the box's.
+  required final double left,
+
+  /// The group's width, in points.
+  required final double width,
+}) {
+  /// Creates the span.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TabBarGroupSpan && other.left == left && other.width == width;
+
+  @override
+  int get hashCode => Object.hash(left, width);
+
+  @override
+  String toString() => 'TabBarGroupSpan($left, $width)';
 }
 
 /// Lays out a tab bar [barWidth] wide with a search tab in a screen of [size],

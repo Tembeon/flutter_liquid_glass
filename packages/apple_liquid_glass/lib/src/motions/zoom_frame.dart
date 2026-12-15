@@ -249,8 +249,37 @@ abstract final class ZoomFrame() {
   /// Where content of [size] is drawn in [frame], as a uniform scale and the
   /// shift of its top left: laid out at its own size and scaled by the
   /// frame's width over its own, from the frame's top.
-  static (double, Offset) placement(Rect frame, Size size) =>
+  static ZoomPlacement placement(Rect frame, Size size) =>
       size.width <= 0 || size.height <= 0
-      ? (1, Offset.zero)
-      : (frame.width / size.width, Offset.zero);
+      ? const ZoomPlacement(scale: 1, shift: Offset.zero)
+      : ZoomPlacement(scale: frame.width / size.width, shift: Offset.zero);
+}
+
+/// Where content is drawn in a zoom's container: laid out at its own size,
+/// scaled uniformly about its top left, and shifted.
+///
+/// See also:
+///
+///  * `ZoomPageMotion.contentPlacement` and `ZoomPageMotion.lookPlacement`,
+///    which answer it.
+@immutable
+final class const ZoomPlacement({
+  /// The uniform scale of the content.
+  required final double scale,
+
+  /// Where the content's top left is drawn, from the container's top left.
+  required final Offset shift,
+}) {
+  /// Creates a placement.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ZoomPlacement && other.scale == scale && other.shift == shift;
+
+  @override
+  int get hashCode => Object.hash(scale, shift);
+
+  @override
+  String toString() => 'ZoomPlacement($scale, $shift)';
 }

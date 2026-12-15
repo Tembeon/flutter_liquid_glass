@@ -488,7 +488,7 @@ final class const TabBarLayout._({
 
   /// Each tab's button along the bar: UIKit's buttons, and the lens that
   /// rests on them, overlap their neighbours.
-  required final List<({double center, double width})> buttons,
+  required final List<TabBarButtonSpan> buttons,
 }) {
   /// Lays out tabs whose content is [naturals] wide in [available] points
   /// for a bar hosting [host], by [metrics].
@@ -591,10 +591,12 @@ final class const TabBarLayout._({
               : (inner - used) / (count - 1)
         : metrics.gap;
     final outset = inset - buttonInset;
-    final buttons = <({double center, double width})>[];
+    final buttons = <TabBarButtonSpan>[];
     var left = inset;
     for (final item in items) {
-      buttons.add((center: left + item / 2, width: item + 2 * outset));
+      buttons.add(
+        TabBarButtonSpan(center: left + item / 2, width: item + 2 * outset),
+      );
       left += item + gap;
     }
     return TabBarLayout._(width: width, buttons: buttons);
@@ -615,10 +617,12 @@ final class const TabBarLayout._({
         (slots.length - 1) * metrics.gap;
     if (width > available) return null;
     final outset = inset - buttonInset;
-    final buttons = <({double center, double width})>[];
+    final buttons = <TabBarButtonSpan>[];
     var left = inset;
     for (final slot in slots) {
-      buttons.add((center: left + slot / 2, width: slot + 2 * outset));
+      buttons.add(
+        TabBarButtonSpan(center: left + slot / 2, width: slot + 2 * outset),
+      );
       left += slot + metrics.gap;
     }
     return TabBarLayout._(width: width, buttons: buttons);
@@ -718,6 +722,35 @@ final class const TabBarLayout._({
         ? start + content - glyphWidth / 2
         : start + glyphWidth / 2;
   }
+}
+
+/// Where a tab's button stands along its bar.
+///
+/// See also:
+///
+///  * [TabBarLayout.buttons], which lists them.
+@immutable
+final class const TabBarButtonSpan({
+  /// The button's center, in points from the bar's left edge.
+  required final double center,
+
+  /// The button's width, in points; it overlaps its neighbours.
+  required final double width,
+}) {
+  /// Creates the span.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TabBarButtonSpan &&
+      other.center == center &&
+      other.width == width;
+
+  @override
+  int get hashCode => Object.hash(center, width);
+
+  @override
+  String toString() => 'TabBarButtonSpan($center, $width)';
 }
 
 /// The rectangles of a floating tab bar group in a box of a given size:

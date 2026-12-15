@@ -294,9 +294,32 @@ class NavigationPopMotion(
   }
 }
 
-/// The opacities of a cross-fade: `page` of the page that fades, `below` of
-/// the page under it.
-typedef PageFadeOpacity = ({double page, double below});
+/// The opacities of a cross-fade.
+///
+/// See also:
+///
+///  * [PageMotion.crossFade], which answers it.
+@immutable
+final class const PageFadeOpacity({
+  /// The opacity of the page that fades, 0 to 1.
+  required final double page,
+
+  /// The opacity of the page under it, 0 to 1.
+  required final double below,
+}) {
+  /// Creates the opacities.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PageFadeOpacity && other.page == page && other.below == below;
+
+  @override
+  int get hashCode => Object.hash(page, below);
+
+  @override
+  String toString() => 'PageFadeOpacity($page, $below)';
+}
 
 /// The motion of a pushed page, which the navigator's shared bar and the
 /// page below follow through [progress].
@@ -440,8 +463,8 @@ final class PageSlideMotion({super.clock})
     if (!_fades) return null;
     final p = _fade.valueAt(now).clamp(0.0, 1.0);
     return _fade.target >= 1
-        ? (page: p, below: 1 - p)
-        : (page: p * p, below: 1 / (1 + p));
+        ? PageFadeOpacity(page: p, below: 1 - p)
+        : PageFadeOpacity(page: p * p, below: 1 / (1 + p));
   }
 
   @override

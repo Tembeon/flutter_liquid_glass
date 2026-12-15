@@ -1606,6 +1606,11 @@ enum GlassControlSize
   final double cornerRadius
   final EdgeInsets padding
   final GlassTextRole textRole
+final class GlassCornerRadii
+  const GlassCornerRadii({required double top, required double bottom})
+  final double bottom
+  final double top
+  overrides: ==, hashCode, toString
 class GlassCountDownPicker extends StatefulWidget
   const GlassCountDownPicker({
     required Duration value,
@@ -8850,11 +8855,15 @@ final class PageControlPicked extends PageControlEvent
   const PageControlPicked(int page, {required bool scrubbed})
   final int page
   final bool scrubbed
-typedef PageFadeOpacity = ({double below, double page})
+final class PageFadeOpacity
+  const PageFadeOpacity({required double page, required double below})
+  final double below
+  final double page
+  overrides: ==, hashCode, toString
 abstract base class PageMotion extends Motion with Presented
   PageMotion({MotionClock? clock})
   bool get awaitsStart
-  ({double below, double page})? get crossFade
+  PageFadeOpacity? get crossFade
   abstract bool get isShown
   @protected void leaveAfterPush(double t)
   abstract double get progress
@@ -10314,10 +10323,7 @@ class SearchTabGeometry
   final Rect close
   final Rect field
   final Rect focusedField
-  static ({double left, double width}) groupIn(
-    double width,
-    GlassTabBarMetrics metrics,
-  )
+  static TabBarGroupSpan groupIn(double width, GlassTabBarMetrics metrics)
   final Rect inlineAccessory
   final Rect minimizedSearch
   final Rect search
@@ -10654,12 +10660,17 @@ final class SliderMotion extends Motion
   static const double tickZone
   int get ticks
   set ticks(int value)
-  ({double left, double right}) get trackEnds
+  SliderTrackEnds get trackEnds
   double get travel
   double get value
   double get width
   set width(double value)
   overrides: didAdvance, needsFullFrameRate
+final class SliderTrackEnds
+  const SliderTrackEnds({required double left, required double right})
+  final double left
+  final double right
+  overrides: ==, hashCode, toString
 class SliverMotionList extends StatefulWidget
   const SliverMotionList({
     required List<Object> ids,
@@ -10822,7 +10833,7 @@ final class SwipeActionsMotion extends Motion
   void moveTo(double t, double value, {double velocity = ...})
   late final MotionValue<double> offset
   void open(double t, {GlassSwipeSide side = ...})
-  ({bool leading, SwipeRelease release}) release(
+  SwipeReleaseResult release(
     double t,
     double velocity, {
     required bool canPerform,
@@ -10844,6 +10855,14 @@ enum SwipeRelease
   closes,
   opens,
   performs,
+final class SwipeReleaseResult
+  const SwipeReleaseResult({
+    required SwipeRelease release,
+    required GlassSwipeSide side,
+  })
+  final SwipeRelease release
+  final GlassSwipeSide side
+  overrides: ==, hashCode, toString
 final class SwitchChanged extends SwitchEvent
   const SwitchChanged({required bool on})
   final bool on
@@ -10916,6 +10935,11 @@ final class SymbolEffectOptions
 sealed class SymbolEffectRepeat
   const factory SymbolEffectRepeat.times(int count)
   static const SymbolEffectRepeat forever
+final class TabBarButtonSpan
+  const TabBarButtonSpan({required double center, required double width})
+  final double center
+  final double width
+  overrides: ==, hashCode, toString
 final class TabBarGroupGeometry
   const TabBarGroupGeometry({
     required Rect group,
@@ -10931,6 +10955,11 @@ final class TabBarGroupGeometry
   final Rect leadingCircle
   final Rect minimizedTrailingCircle
   final Rect trailingCircle
+final class TabBarGroupSpan
+  const TabBarGroupSpan({required double left, required double width})
+  final double left
+  final double width
+  overrides: ==, hashCode, toString
 abstract final class TabBarHidingMotion
   TabBarHidingMotion()
   static void hide(MotionValue<double> shown, {required bool hidden})
@@ -10950,7 +10979,7 @@ final class TabBarLayout
   static const double accessoryGap
   static const double accessoryHeight
   static const double buttonInset
-  final List<({double center, double width})> buttons
+  final List<TabBarButtonSpan> buttons
   static const double circleGap
   static double glyphCenterBeside(
     double slotWidth,
@@ -11193,7 +11222,7 @@ final class ZoomPageMotion extends PageMotion with Sourced
   ZoomPageMotion({Rect page = ..., bool commits = ..., MotionClock? clock})
   bool? allowsDrag(Offset delta, {TextDirection textDirection = ...})
   final bool commits
-  (double, Offset) get contentPlacement
+  ZoomPlacement get contentPlacement
   bool get coversBackdrop
   double get dimming
   double displayRadius
@@ -11215,7 +11244,7 @@ final class ZoomPageMotion extends PageMotion with Sourced
   double get fade
   bool get isDragging
   double get lookOpacity
-  (double, Offset) get lookPlacement
+  ZoomPlacement get lookPlacement
   Rect pinchFrame(Rect page, Offset from, double scale, Offset delta)
   void pinchStart(double t, Offset focal)
   void pinchUpdate(double t, double scale, Offset focal)
@@ -11227,6 +11256,11 @@ final class ZoomPageMotion extends PageMotion with Sourced
   void stay(double t)
   bool get takesDrag
   overrides: awaitsStart, didAdvance, hidesSource, holds, isShown, leave, open, presence, progress, recede, showInPlace, sourceMoved, start
+final class ZoomPlacement
+  const ZoomPlacement({required double scale, required Offset shift})
+  final double scale
+  final Offset shift
+  overrides: ==, hashCode, toString
 bool debugIsGlassBarItem(Widget widget, LocalKey key)
 bool followsMotion(BuildContext context)
 PresentationRoute<GlassAlertAction> glassActionSheetRoute({
@@ -11255,7 +11289,7 @@ PresentationRoute<GlassAlertAction> glassAlertRoute({
 const double glassBarTitleMinWidth
 bool glassBarTitleShows(double natural, double room)
 const PressReach glassButtonReach
-({double bottom, double top}) glassCornerRadii(LiquidShape shape, Size size)
+GlassCornerRadii glassCornerRadii(LiquidShape shape, Size size)
 PresentationPageRoute<T> glassFullScreenRoute<T>({
   required Widget Function(BuildContext) builder,
   String? semanticLabel,
@@ -11529,6 +11563,7 @@ enum GlassBarColumnSide (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBody (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassColorScheme (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassColors (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassCornerRadii (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDefaultTextStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDynamicColor (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassEnvironment (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12138,7 +12173,7 @@ class OutlineDisclosureMotion (see package:apple_liquid_glass/apple_liquid_glass
 class PageControlEvent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PageControlMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PageControlPicked (see package:apple_liquid_glass/apple_liquid_glass.dart)
-typedef PageFadeOpacity (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class PageFadeOpacity (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PageMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PageSlideMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PartPresence (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12169,16 +12204,20 @@ class SliderChanged (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliderEvent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliderFelt (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliderMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class SliderTrackEnds (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SmallLens (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SplitViewMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class StackedSearchMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SwipeActionsMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum SwipeRelease (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class SwipeReleaseResult (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SwitchChanged (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SwitchEvent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SwitchMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SwitchShown (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class TabBarButtonSpan (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class TabBarGroupGeometry (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class TabBarGroupSpan (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class TabBarHidingMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum TabBarHost (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class TabBarLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12190,6 +12229,7 @@ class TextLoupeMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ToastMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class TouchGlowMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class ZoomPageMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class ZoomPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 variable glassBarTitleMinWidth (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function glassBarTitleShows (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function layoutGlassBar (see package:apple_liquid_glass/apple_liquid_glass.dart)

@@ -545,7 +545,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     switch (result.release) {
       case SwipeRelease.performs:
         // A leading full swipe springs the row home as it performs.
-        if (result.leading) {
+        if (result.side == GlassSwipeSide.leading) {
           _group?.closed(this);
           _report(null);
         }
