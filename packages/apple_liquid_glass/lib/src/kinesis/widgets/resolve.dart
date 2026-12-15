@@ -201,19 +201,26 @@ final class _ResolveOwner._(final PipelineOwner _view) extends PipelineOwner {
       }
       final scheduled = Set<MotionResolveHost>.of(_scheduled);
       _scheduled.clear();
-      final hosts = List<MotionResolveHost>.of(_hosts)
-        ..sort((a, b) => a.depth - b.depth);
-      var resolved = false;
+      bool inView(MotionResolveHost host) =>
+          host.attached && identical(host.owner, _view);
+      bool asks(MotionResolveHost host) =>
+          scheduled.contains(host) || host.resolvesEveryFrame;
+      final hosts = [
+        for (final host in _hosts)
+          if (inView(host)) host,
+      ]..sort((a, b) => a.depth - b.depth);
+      final first = hosts.indexWhere(asks);
+      if (first < 0) {
+        if (round == 0) return;
+        break;
+      }
       runResolvePhase([
-        for (final host in hosts)
+        hosts[first].resolve,
+        for (final host in hosts.skip(first + 1))
           () {
-            if (!host.attached || !identical(host.owner, _view)) return;
-            if (!scheduled.contains(host) && !host.resolvesEveryFrame) return;
-            resolved = true;
-            host.resolve();
+            if (inView(host) && asks(host)) host.resolve();
           },
       ], 'while resolving a layout motion');
-      if (!resolved && round == 0) return;
       _view.flushLayout();
     }
     _view.flushCompositingBits();

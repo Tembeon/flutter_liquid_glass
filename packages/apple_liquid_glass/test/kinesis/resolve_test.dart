@@ -283,6 +283,22 @@ void main() {
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
+  testWidgets('a box that asks whether it moved and has not asks for no '
+      'frame while an action waits on the clock', (tester) async {
+    await tester.pumpWidget(
+      const Directionality(
+        textDirection: TextDirection.ltr,
+        child: _ScreenPlaced(polls: true),
+      ),
+    );
+    final clock = MotionClock.instance;
+    final cancel = clock.schedule(clock.now + 5, (_) {});
+    addTearDown(cancel);
+    await tester.pump();
+    await tester.pump();
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
   testWidgets('hosts that keep marking each other finish in the next '
       'frame', (tester) async {
     await tester.pumpWidget(
