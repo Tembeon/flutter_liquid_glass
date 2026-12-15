@@ -133,7 +133,7 @@ Future<void> _pump(
                   label: const Text('One'),
                   badge: const GlassBadge.count(3),
                   builder: (context) => _Page('One', leading: leading),
-                  detailPlaceholder: list
+                  detailPlaceholderBuilder: list
                       ? (context) => const Text('Nothing open')
                       : null,
                   showsListButton: showsListButton,

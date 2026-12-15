@@ -33,7 +33,7 @@ Widget _app(
       alignment: const Alignment(0, -0.3),
       child: GlassZoomSource(
         source: link,
-        borderRadius: 16,
+        borderRadius: BorderRadius.circular(16),
         child: const SizedBox(
           key: _card,
           width: 160,
@@ -369,10 +369,14 @@ void main() {
     expect(zoomSourceOf(link)?.child, same(look));
     expect(zoomSourceOf(link)?.preview, isTrue);
     await tester.pumpWidget(
-      GlassZoomSource(source: link, borderRadius: 8, child: look),
+      GlassZoomSource(
+        source: link,
+        borderRadius: BorderRadius.circular(8),
+        child: look,
+      ),
     );
     expect(zoomSourceOf(link)?.preview, isFalse);
-    expect(zoomSourceOf(link)?.borderRadius, 8);
+    expect(zoomSourceOf(link)?.borderRadius, BorderRadius.circular(8));
     await tester.pumpWidget(const SizedBox());
     expect(zoomSourceOf(link)?.child, same(look));
   });

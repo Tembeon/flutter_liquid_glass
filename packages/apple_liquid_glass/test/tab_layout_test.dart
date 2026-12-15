@@ -34,7 +34,6 @@ void main() {
     expect(range.preferredIn(1180), 400);
     expect(range.preferredIn(600), 300);
     expect(range.preferredIn(300), 220);
-    expect(range.preferred, isNull);
     expect(
       range,
       isNot(const GlassWidthRange(minimum: 220, preferred: 400, maximum: 400)),
@@ -214,7 +213,7 @@ void main() {
     final layout = tuned.resolve(environment, const Size(600, 800));
     expect(_rowOf(layout), (_sidebar, true, _stacked));
     expect(layout.sidebarHides, isTrue);
-    expect(layout.sidebarWidth.preferred, 220);
+    expect(layout.sidebarWidth.preferredIn(600), 220);
     expect(layout.railWidth, 56);
   });
 

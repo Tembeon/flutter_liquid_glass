@@ -559,7 +559,7 @@ void main() {
                                 ),
                                 child: const SizedBox.expand(),
                               ),
-                              detailPlaceholder: name == 'One'
+                              detailPlaceholderBuilder: name == 'One'
                                   ? (context) => const Text('Nothing open')
                                   : null,
                             ),

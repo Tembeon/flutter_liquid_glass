@@ -207,11 +207,11 @@ class AboutPage extends StatelessWidget {
 pages and presentations get the same theme and renderer. Each tab keeps its
 own stack: `GlassTabStack.of(context).push` opens a page in the tab, under
 the tab bar, and the same call puts it beside the tab's list on a wider
-window when the tab has a `detailPlaceholder`. On an iPhone in landscape and
-on an iPad in portrait the tab bar lays out wide, 44 points tall with each
-title beside its glyph; on an iPad in landscape the tabs move to a tab
-sidebar beside the content, which hides into its button; the app does not
-branch on the width. A hand
+window when the tab has a `detailPlaceholderBuilder`. On an iPhone in
+landscape and on an iPad in portrait the tab bar lays out wide, 44 points
+tall with each title beside its glyph; on an iPad in landscape the tabs
+move to a tab sidebar beside the content, which hides into its button; the
+app does not branch on the width. A hand
 drags the sidebar's edge to resize it, past its minimum folds it into a rail
 of icons and past the rail hides it, and drags a list's column the same way.
 `GlassContentScroll` marks the scroll view the bars follow and draws the edge

@@ -157,9 +157,9 @@ final class GlassTabLayout {
   /// between it and the content beside it.
   final double sidebarMargin;
 
-  /// How a tab with a [GlassTab.detailPlaceholder] shows its root page, the
-  /// list, beside the pages it opens: as one stack where its pages cover
-  /// it, or as a split view's primary column.
+  /// How a tab with a [GlassTab.detailPlaceholderBuilder] shows its root
+  /// page, the list, beside the pages it opens: as one stack where its pages
+  /// cover it, or as a split view's primary column.
   final GlassSplitViewMode list;
 
   /// A list's widths beside its pages.

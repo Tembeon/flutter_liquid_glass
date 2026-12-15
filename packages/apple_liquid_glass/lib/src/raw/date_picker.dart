@@ -442,8 +442,9 @@ class _RawGlassDatePickerState()
     onChanged(DateTime(day.year, day.month, day.day, v.hour, v.minute));
   }
 
-  void _pickMonth(int year, int month) {
+  void _pickMonth(DateTime picked) {
     final v = _shown;
+    final DateTime(:year, :month) = picked;
     final day = widget._bounds.clampDay(
       DateTime(
         year,
@@ -636,7 +637,7 @@ class _RawGlassDatePickerState()
                         when day >= 1 && day <= days)
                       widget.dayBuilder(
                         context,
-                        GlassDatePickerDay(
+                        GlassDatePickerDayDetails(
                           date: at(day),
                           size: Size(_Metrics.cell, row),
                           selected: _sameDay(at(day), value),
@@ -746,7 +747,7 @@ class _RawGlassDatePickerState()
           height: layout.headerHeight,
           child: widget.arrowBuilder(
             context,
-            GlassDatePickerArrow(
+            GlassDatePickerArrowDetails(
               next: next,
               pointsRight: next != rtl,
               enabled: enabled,
@@ -806,7 +807,7 @@ class _RawGlassDatePickerState()
                               height: layout.headerHeight,
                               child: widget.titleBuilder(
                                 context,
-                                GlassDatePickerTitle(
+                                GlassDatePickerTitleDetails(
                                   text: titleText,
                                   showsYearPicker: years,
                                   chevronAngle: _chevronAngle,
@@ -929,7 +930,7 @@ class _RawGlassDatePickerState()
     );
     final wheels = widget.monthYearBuilder(
       context,
-      GlassDatePickerMonthYear(
+      GlassDatePickerMonthYearDetails(
         month: month,
         bounds: widget._bounds,
         onChanged: _pickMonth,

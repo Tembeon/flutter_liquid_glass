@@ -132,7 +132,7 @@ void main() {
         Center(
           child: GlassZoomSource(
             source: link,
-            borderRadius: 16,
+            borderRadius: BorderRadius.circular(16),
             child: const SizedBox(
               width: 160,
               height: 100,
@@ -244,7 +244,7 @@ void main() {
         Center(
           child: GlassZoomSource(
             source: link,
-            borderRadius: 16,
+            borderRadius: BorderRadius.circular(16),
             child: const SizedBox(
               width: 160,
               height: 100,

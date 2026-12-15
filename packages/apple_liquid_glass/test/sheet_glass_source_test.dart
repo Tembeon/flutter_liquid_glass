@@ -211,7 +211,7 @@ void _cases() {
         at: const Rect.fromLTWH(121, 300, 160, 100),
         (context) => GlassZoomSource(
           source: link,
-          borderRadius: 16,
+          borderRadius: BorderRadius.circular(16),
           child: Stack(
             children: [
               const Positioned.fill(

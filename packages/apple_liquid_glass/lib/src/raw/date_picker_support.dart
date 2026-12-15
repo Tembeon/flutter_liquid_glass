@@ -23,11 +23,11 @@ typedef _Grid = ({
   Widget grid,
 });
 
-GlassDatePickerWeekday _weekday(
+GlassDatePickerWeekdayDetails _weekday(
   GlassLocalizations loc,
   int weekday, {
   required bool narrow,
-}) => GlassDatePickerWeekday(
+}) => GlassDatePickerWeekdayDetails(
   label: narrow ? loc.weekdayNarrow(weekday) : loc.weekdayAbbreviation(weekday),
   weekday: weekday,
 );

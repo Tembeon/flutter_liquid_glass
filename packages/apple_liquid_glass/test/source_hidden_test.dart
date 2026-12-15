@@ -108,7 +108,7 @@ final _cases = [
     'GlassPageRoute zooming out of a GlassZoomSource',
     build: (handles, probe) => GlassZoomSource(
       source: handles.zoom,
-      borderRadius: 16,
+      borderRadius: BorderRadius.circular(16),
       child: probe,
     ),
     open: (tester, handles) async {

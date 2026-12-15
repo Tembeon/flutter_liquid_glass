@@ -22,15 +22,17 @@ Widget _page(String name) => GlassPageScaffold(
 List<GlassTab> _tabs({
   bool list = false,
   String inbox = 'Inbox',
-  VoidCallback? onReselect,
+  VoidCallback? onReselected,
 }) => [
   GlassTab(
     id: 'inbox',
     icon: const SizedBox.square(dimension: 24),
     label: Text(inbox),
     builder: (context) => _page(inbox),
-    onReselect: onReselect,
-    detailPlaceholder: list ? (context) => const Text('Nothing open') : null,
+    onReselected: onReselected,
+    detailPlaceholderBuilder: list
+        ? (context) => const Text('Nothing open')
+        : null,
   ),
   GlassTab(
     id: 'drafts',
@@ -505,13 +507,13 @@ void main() {
     // the middle of its title lies on the field beside the circle.
     Future<void> searchUnderLongTitle(
       WidgetTester tester, {
-      VoidCallback? onReselect,
+      VoidCallback? onReselected,
     }) async {
       _window(tester, const Size(402, 874), top: 62);
       await tester.pumpWidget(
         GlassTestApp(
           home: GlassTabScaffold(
-            tabs: _tabs(inbox: 'Components', onReselect: onReselect),
+            tabs: _tabs(inbox: 'Components', onReselected: onReselected),
             searchController: search,
             searchBuilder: (context) => _page('Search'),
           ),
@@ -529,7 +531,7 @@ void main() {
     testWidgets('selectGlassTab of the selected tab during a search leaves '
         'the search by the circle', (tester) async {
       var reselected = 0;
-      await searchUnderLongTitle(tester, onReselect: () => reselected++);
+      await searchUnderLongTitle(tester, onReselected: () => reselected++);
       await tester.openGlassSearch();
       await tester.selectGlassTab('Components');
       expect(search.isOpen, isFalse);

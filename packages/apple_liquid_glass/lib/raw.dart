@@ -38,16 +38,16 @@ export 'src/raw/date_picker.dart' show RawGlassDatePicker;
 export 'src/raw/date_picker_values.dart'
     show
         GlassDateBounds,
-        GlassDatePickerArrow,
         GlassDatePickerArrowBuilder,
-        GlassDatePickerDay,
+        GlassDatePickerArrowDetails,
         GlassDatePickerDayBuilder,
-        GlassDatePickerMonthYear,
+        GlassDatePickerDayDetails,
         GlassDatePickerMonthYearBuilder,
-        GlassDatePickerTitle,
+        GlassDatePickerMonthYearDetails,
         GlassDatePickerTitleBuilder,
-        GlassDatePickerWeekday,
-        GlassDatePickerWeekdayBuilder;
+        GlassDatePickerTitleDetails,
+        GlassDatePickerWeekdayBuilder,
+        GlassDatePickerWeekdayDetails;
 export 'src/raw/keyboard_guide.dart' show GlassKeyboardGuide;
 export 'src/raw/list.dart' show RawGlassList, RawGlassReorderHandle;
 export 'src/raw/list_row.dart'
@@ -140,8 +140,4 @@ export 'src/raw/text_loupe.dart'
     show GlassTextLoupeBuilder, GlassTextLoupeDetails;
 export 'src/raw/tooltip_scope.dart' show RawTooltipClaim, RawTooltipScope;
 export 'src/raw/wheel.dart'
-    show
-        GlassWheelRowBuilder,
-        GlassWheelSelectionBuilder,
-        GlassWheelSelectionDetails,
-        RawGlassWheel;
+    show GlassWheelSelectionBuilder, GlassWheelSelectionDetails, RawGlassWheel;

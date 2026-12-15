@@ -11,7 +11,7 @@ import 'package:flutter/widgets.dart';
 ///
 /// See also:
 ///
-///  * [GlassDatePickerDay.enabled], which follows them in a calendar.
+///  * [GlassDatePickerDayDetails.enabled], which follows them in a calendar.
 ///  * `RawGlassDatePicker`, whose `minimumDate` and `maximumDate` they are.
 @immutable
 final class const GlassDateBounds._(
@@ -98,7 +98,7 @@ DateTime _monthOf(DateTime moment) => DateTime(moment.year, moment.month);
 ///  * `RawGlassDatePicker`, the calendar that describes its days.
 ///  * `GlassDatePickerDayCell`, the iOS day a builder may keep.
 @immutable
-final class const GlassDatePickerDay({
+final class const GlassDatePickerDayDetails({
   /// The day, at midnight.
   required final DateTime date,
 
@@ -132,7 +132,7 @@ final class const GlassDatePickerDay({
 /// a month or that month's days change, never on a frame of its motion.
 typedef GlassDatePickerDayBuilder = Widget Function(
   BuildContext context,
-  GlassDatePickerDay day,
+  GlassDatePickerDayDetails day,
 );
 
 /// What a [GlassDatePickerWeekdayBuilder] builds the head of a weekday's
@@ -142,7 +142,7 @@ typedef GlassDatePickerDayBuilder = Widget Function(
 ///
 ///  * `RawGlassDatePicker`, the calendar that describes its weekdays.
 @immutable
-final class const GlassDatePickerWeekday({
+final class const GlassDatePickerWeekdayDetails({
   /// The initial the locale heads the column with, such as "SUN", or one
   /// letter, such as "S", at the accessibility text sizes.
   required final String label,
@@ -157,7 +157,7 @@ final class const GlassDatePickerWeekday({
 /// Builds the head of a weekday's column of a [RawGlassDatePicker].
 typedef GlassDatePickerWeekdayBuilder = Widget Function(
   BuildContext context,
-  GlassDatePickerWeekday weekday,
+  GlassDatePickerWeekdayDetails weekday,
 );
 
 /// What a [GlassDatePickerTitleBuilder] builds the month title from.
@@ -167,7 +167,7 @@ typedef GlassDatePickerWeekdayBuilder = Widget Function(
 ///  * `RawGlassDatePicker`, the calendar that describes its title.
 ///  * `GlassDatePickerTitleLabel`, the iOS title a builder may keep.
 @immutable
-final class const GlassDatePickerTitle({
+final class const GlassDatePickerTitleDetails({
   /// The shown month and its year, such as "October 2026".
   required final String text,
 
@@ -191,7 +191,7 @@ final class const GlassDatePickerTitle({
 /// and hides the month and year wheels.
 typedef GlassDatePickerTitleBuilder = Widget Function(
   BuildContext context,
-  GlassDatePickerTitle title,
+  GlassDatePickerTitleDetails title,
 );
 
 /// What a [GlassDatePickerArrowBuilder] builds a month arrow from.
@@ -201,7 +201,7 @@ typedef GlassDatePickerTitleBuilder = Widget Function(
 ///  * `RawGlassDatePicker`, the calendar that describes its arrows.
 ///  * `GlassDatePickerArrowChevron`, the iOS chevron a builder may keep.
 @immutable
-final class const GlassDatePickerArrow({
+final class const GlassDatePickerArrowDetails({
   /// Whether the arrow turns to the next month, or else the previous one.
   required final bool next,
 
@@ -223,7 +223,7 @@ final class const GlassDatePickerArrow({
 /// Builds a month arrow of a [RawGlassDatePicker].
 typedef GlassDatePickerArrowBuilder = Widget Function(
   BuildContext context,
-  GlassDatePickerArrow arrow,
+  GlassDatePickerArrowDetails arrow,
 );
 
 /// What a [GlassDatePickerMonthYearBuilder] builds the month and year
@@ -234,17 +234,17 @@ typedef GlassDatePickerArrowBuilder = Widget Function(
 ///  * `RawGlassDatePicker`, the calendar that shows the wheels.
 ///  * `GlassMonthYearPicker`, month and year wheels of their own.
 @immutable
-final class const GlassDatePickerMonthYear({
+final class const GlassDatePickerMonthYearDetails({
   /// The shown month, its first day at midnight.
   required final DateTime month,
 
-  /// Called with the month and year a wheel comes to rest on: the picker shows
-  /// that month, moved into [bounds] ([GlassDateBounds.clampMonth]), and
-  /// moves the picked day there.
+  /// Called with the month a wheel comes to rest on, its first day at
+  /// midnight: the picker shows that month, moved into [bounds]
+  /// ([GlassDateBounds.clampMonth]), and moves the picked day there.
   ///
   /// A clamped month comes back as a new [month], which the default wheels turn
   /// to, as UIKit's roll back.
-  required final void Function(int year, int month) onChanged,
+  required final ValueChanged<DateTime> onChanged,
 
   /// The moments the picker offers; the wheels themselves show every month
   /// of every year, as UIKit's do.
@@ -258,5 +258,5 @@ final class const GlassDatePickerMonthYear({
 /// of its day grid while its title is turned.
 typedef GlassDatePickerMonthYearBuilder = Widget Function(
   BuildContext context,
-  GlassDatePickerMonthYear details,
+  GlassDatePickerMonthYearDetails details,
 );

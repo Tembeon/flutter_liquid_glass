@@ -27,3 +27,20 @@ Widget popover(RawGlassPopover shown, Widget child) => RawGlassPopover(
 
 GlassPopoverGlassBuilder popoverGlass(RawGlassPopover popover) =>
     popover.glassBuilder;
+
+Widget datePickerDay(BuildContext context, GlassDatePickerDayDetails day) =>
+    Text('${day.date.day}');
+
+Widget datePickerWeekday(
+  BuildContext context,
+  GlassDatePickerWeekdayDetails weekday,
+) => Text(weekday.label);
+
+Widget datePickerTitle(BuildContext context, GlassDatePickerTitleDetails title) =>
+    Text(title.text);
+
+Object? datePickerArrow(GlassDatePickerArrowDetails arrow) => arrow.next;
+
+Object? datePickerMonthYear(GlassDatePickerMonthYearDetails details) => details.month;
+
+Object wheelRows(IndexedWidgetBuilder rowBuilder) => rowBuilder;

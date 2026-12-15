@@ -82,11 +82,10 @@ class const GlassMonthYearPicker({
       focusNode: focusNode,
       autofocus: autofocus,
       statesController: statesController,
-      details: GlassDatePickerMonthYear(
+      details: GlassDatePickerMonthYearDetails(
         month: DateTime(value.year, value.month),
         bounds: bounds,
-        onChanged: (year, month) =>
-            onChanged?.call(bounds.clampMonth(DateTime(year, month))),
+        onChanged: (month) => onChanged?.call(bounds.clampMonth(month)),
       ),
     );
     return DefaultTextStyle(
@@ -108,7 +107,7 @@ class const GlassMonthYearPicker({
 /// settles; a month outside the bounds comes back clamped, and the wheels
 /// turn to it.
 class const _MonthYearWheels({
-  required final GlassDatePickerMonthYear details,
+  required final GlassDatePickerMonthYearDetails details,
   required final GlassDatePickerStyle look,
   final bool enabled = true,
   final FocusNode? focusNode,
@@ -120,7 +119,7 @@ class const _MonthYearWheels({
 }
 
 class _MonthYearWheelsState() extends State<_MonthYearWheels> {
-  GlassDatePickerMonthYear get _details => widget.details;
+  GlassDatePickerMonthYearDetails get _details => widget.details;
   static const _years = 9999;
   late int _month;
   late int _year;
@@ -151,7 +150,7 @@ class _MonthYearWheelsState() extends State<_MonthYearWheels> {
     final shown = _details.month;
     if (_year == shown.year && _month == shown.month) return;
     _asked = true;
-    _details.onChanged(_year, _month);
+    _details.onChanged(DateTime(_year, _month));
   }
 
   @override

@@ -35,7 +35,7 @@ Future<void> _pump(
   bool list = false,
   bool disabledThird = false,
   Map<ShortcutActivator, Intent>? shortcuts,
-  VoidCallback? onReselect,
+  VoidCallback? onReselected,
   GlassSearchController? search,
   Map<Type, Action<Intent>> above = const {},
   GlassTabLayoutPolicy layout = const GlassTabLayoutPolicy.automatic(),
@@ -67,8 +67,8 @@ Future<void> _pump(
                 icon: const SizedBox.square(dimension: 24),
                 label: const Text('One'),
                 builder: (context) => const _Page('One'),
-                onReselect: onReselect,
-                detailPlaceholder: list
+                onReselected: onReselected,
+                detailPlaceholderBuilder: list
                     ? (context) => const Text('Nothing open')
                     : null,
               ),
@@ -417,12 +417,12 @@ void main() {
     expect(onBar(), isTrue);
   });
 
-  testWidgets('a tap on the selected tab calls its onReselect instead of '
+  testWidgets('a tap on the selected tab calls its onReselected instead of '
       'popping its pages', (tester) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
     var reselected = 0;
-    await _pump(tester, controller, _phone, onReselect: () => reselected++);
+    await _pump(tester, controller, _phone, onReselected: () => reselected++);
     await tester.tap(find.text('One page'));
     await tester.settleMotion();
     expect(controller.pagesOf('one'), hasLength(1));
@@ -432,7 +432,7 @@ void main() {
     expect(controller.pagesOf('one'), hasLength(1));
   });
 
-  testWidgets('a row of the sidebar calls onReselect too, but a row that '
+  testWidgets('a row of the sidebar calls onReselected too, but a row that '
       'closes the search over its tab does not', (tester) async {
     final controller = GlassTabController();
     addTearDown(controller.dispose);
@@ -444,7 +444,7 @@ void main() {
       controller,
       _iPadPro11Landscape,
       search: search,
-      onReselect: () => reselected++,
+      onReselected: () => reselected++,
     );
     Finder row(String title) => find.descendant(
       of: find.byType(GlassTabSidebar),

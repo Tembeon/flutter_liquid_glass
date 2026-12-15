@@ -10,10 +10,6 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-/// Builds one row of a [RawGlassWheel], from 0 to its count less one; it
-/// runs when the wheel's rows are built, never on a frame of its turn.
-typedef GlassWheelRowBuilder = Widget Function(BuildContext context, int row);
-
 /// Builds what a [RawGlassWheel] draws over its selected row, such as the
 /// focus ring and the hover wash, from the wheel's states.
 typedef GlassWheelSelectionBuilder = Widget Function(
@@ -109,8 +105,9 @@ class const RawGlassWheel({
   /// wheel.
   required final ValueChanged<int>? onChanged,
 
-  /// Builds each row.
-  required final GlassWheelRowBuilder rowBuilder,
+  /// Builds each row, from 0 to the count less one; it runs when the wheel's
+  /// rows are built, never on a frame of its turn.
+  required final IndexedWidgetBuilder rowBuilder,
 
   /// The cylinder the rows turn on, and how far apart they are; a 216 point
   /// picker's by default.

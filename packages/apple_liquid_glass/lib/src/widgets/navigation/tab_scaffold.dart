@@ -65,7 +65,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold_side.dart';
 ///       icon: const Icon(CupertinoIcons.tray),
 ///       label: const Text('Inbox'),
 ///       builder: (context) => const InboxList(),
-///       detailPlaceholder: (context) => const NoMessageSelected(),
+///       detailPlaceholderBuilder: (context) => const NoMessageSelected(),
 ///     ),
 ///   ],
 /// )
@@ -88,7 +88,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold_side.dart';
 /// regular across or short ([GlassTabBar.metricsOf]), with the media query
 /// padding of the pages grown to clear it.
 /// Where the layout stands a list beside its pages ([GlassTabLayout.list]),
-/// a tab with a [GlassTab.detailPlaceholder] shows its root page as a
+/// a tab with a [GlassTab.detailPlaceholderBuilder] shows its root page as a
 /// column beside the page pushed on it, as a [GlassSplitView] lays out its
 /// columns; a page pushed from the root takes the place of the one beside
 /// it, and a page pushed from that page goes on top of it in the detail
@@ -105,7 +105,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold_side.dart';
 /// left keeps its state, offstage, with its tickers muted and its focus
 /// kept apart, the focus going to the tab shown as `CupertinoTabScaffold`
 /// moves it. Selecting the selected tab again calls its
-/// [GlassTab.onReselect], or without one takes its pages off, down to the
+/// [GlassTab.onReselected], or without one takes its pages off, down to the
 /// root, as UIKit's tab bar controller does. A scaffold pushed as a
 /// page gives the first page of each tab a back button to the page under
 /// it. While the search of a
@@ -519,7 +519,7 @@ class _GlassTabScaffoldState()
     final selected = controller.selectedTab ?? widget.tabs[_selectedIndex()].id;
     if (tab.id != selected) {
       controller.selectedTab = tab.id;
-    } else if (tab.onReselect case final reselect?) {
+    } else if (tab.onReselected case final reselect?) {
       reselect();
     } else {
       _popTo(tab.id, 0);
@@ -681,7 +681,7 @@ class _GlassTabScaffoldState()
   // [layout] rather than in one stack.
   bool _split(int index, GlassTabLayout layout) =>
       layout.list != GlassSplitViewMode.stacked &&
-      widget.tabs[index].detailPlaceholder != null;
+      widget.tabs[index].detailPlaceholderBuilder != null;
 
   // What the sidebar button of the list column of the tab at [index] does
   // in [layout], or null where the tab shows no column with a button.
@@ -745,7 +745,7 @@ class _GlassTabScaffoldState()
       child: child,
     );
 
-    final placeholder = tab.detailPlaceholder;
+    final placeholder = tab.detailPlaceholderBuilder;
     if (placeholder == null) {
       final stack = _keyOf(
         _stacks,

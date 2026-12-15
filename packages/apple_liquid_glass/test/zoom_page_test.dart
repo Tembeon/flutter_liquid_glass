@@ -28,7 +28,7 @@ Widget _app(GlobalKey<NavigatorState> navigator, MotionSource link) =>
           alignment: const Alignment(0, -0.3),
           child: GlassZoomSource(
             source: link,
-            borderRadius: 16,
+            borderRadius: BorderRadius.circular(16),
             child: const SizedBox(
               key: _card,
               width: 160,

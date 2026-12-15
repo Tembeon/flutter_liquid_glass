@@ -274,7 +274,7 @@ void main() {
               icon: const SizedBox.square(dimension: 24),
               label: const Text('One'),
               builder: (context) => _page(list, 'List'),
-              detailPlaceholder: (context) => _page(detail, 'Detail'),
+              detailPlaceholderBuilder: (context) => _page(detail, 'Detail'),
             ),
             GlassTab(
               id: 'two',

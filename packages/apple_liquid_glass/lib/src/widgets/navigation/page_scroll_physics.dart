@@ -26,7 +26,8 @@ import 'package:flutter/widgets.dart';
 /// Give the page view `pageSnapping: false`, which leaves the choice of the
 /// page to these physics; with Flutter's snapping on, the page still
 /// settles on UIKit's spring but turns at any speed. A page turned from
-/// code moves as UIKit's does with [turnFromCode].
+/// code moves as UIKit's does over [turnFromCodeDuration] on
+/// [turnFromCodeCurve].
 ///
 /// Fidelity. Fitted to iOS 27.2 simulator frames: the settle and the edge (page
 /// view passport, "Paging motion"; scroll view passport, "Paging"). Measured
@@ -44,14 +45,17 @@ class const GlassPageScrollPhysics({super.parent}) extends ScrollPhysics {
 
   static const _paging = PagingPhysics();
 
-  /// How a page turned from code moves: ease in and out over 0.32 s
-  /// (`setViewControllers(_:direction:animated: true)`).
+  /// How long a page turned from code takes: 0.32 s, on
+  /// [turnFromCodeCurve] (`setViewControllers(_:direction:animated: true)`).
   ///
   /// Fitted to iOS 27.2 simulator frames (page view passport, "Paging motion").
-  static const turnFromCode = (
-    duration: Duration(milliseconds: 320),
-    curve: Curves.easeInOut,
-  );
+  static const Duration turnFromCodeDuration = Duration(milliseconds: 320);
+
+  /// How a page turned from code moves over [turnFromCodeDuration]: ease in
+  /// and out.
+  ///
+  /// Fitted to iOS 27.2 simulator frames (page view passport, "Paging motion").
+  static const Curve turnFromCodeCurve = Curves.easeInOut;
 
   @override
   GlassPageScrollPhysics applyTo(ScrollPhysics? ancestor) =>

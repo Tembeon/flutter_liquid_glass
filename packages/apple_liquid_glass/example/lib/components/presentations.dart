@@ -418,7 +418,7 @@ class _SheetPageState() extends State<SheetPage> {
                 ),
                 child: GlassZoomSource(
                   source: _greenhouse,
-                  borderRadius: 16,
+                  borderRadius: BorderRadius.circular(16),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(16),
                     child: SizedBox(
@@ -498,7 +498,7 @@ class _SheetPageState() extends State<SheetPage> {
                 ),
                 child: GlassZoomSource(
                   source: _conservatory,
-                  borderRadius: 16,
+                  borderRadius: BorderRadius.circular(16),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(16),
                     child: SizedBox(

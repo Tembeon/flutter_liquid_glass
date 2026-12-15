@@ -29,7 +29,7 @@ Iterable<DateTime> _daysOf(int year, int month) sync* {
   }
 }
 
-Widget _plainDay(BuildContext context, GlassDatePickerDay day) =>
+Widget _plainDay(BuildContext context, GlassDatePickerDayDetails day) =>
     SizedBox.fromSize(
       size: day.size,
       child: Center(child: Text('${day.date.day}')),
@@ -181,7 +181,7 @@ void main() {
     testWidgets('a new predicate that refuses the same days builds no day '
         'again', (tester) async {
       var built = 0;
-      Widget counted(BuildContext context, GlassDatePickerDay day) {
+      Widget counted(BuildContext context, GlassDatePickerDayDetails day) {
         built++;
         return _plainDay(context, day);
       }
@@ -358,10 +358,14 @@ void main() {
 
   group('the month the wheels pick', () {
     Future<
-      (GlassDatePickerMonthYear Function(), List<DateTime>, List<DateTime>)
+      (
+        GlassDatePickerMonthYearDetails Function(),
+        List<DateTime>,
+        List<DateTime>,
+      )
     >
     pump(WidgetTester tester, {required bool Function(DateTime) allows}) async {
-      GlassDatePickerMonthYear? details;
+      GlassDatePickerMonthYearDetails? details;
       final picked = <DateTime>[];
       final months = <DateTime>[];
       var value = DateTime(2026, 10, 15, 9, 41);
@@ -404,7 +408,7 @@ void main() {
           DateTime(2027, 6, 20),
         ),
       );
-      details().onChanged(2026, 11);
+      details().onChanged(DateTime(2026, 11));
       await tester.pumpAndSettle();
       expect(picked, [DateTime(2026, 11, 15, 9, 41)]);
       expect(months, [DateTime(2026, 11)]);
@@ -418,7 +422,7 @@ void main() {
           for (var d = 14; d <= 16; d++) DateTime(2026, 11, d),
         ]),
       );
-      details().onChanged(2026, 11);
+      details().onChanged(DateTime(2026, 11));
       await tester.pumpAndSettle();
       expect(picked, [DateTime(2026, 11, 13, 9, 41)]);
       expect(months, [DateTime(2026, 11)]);
@@ -431,7 +435,7 @@ void main() {
           for (var d = 10; d <= 12; d++) DateTime(2026, 3, d),
         ]),
       );
-      details().onChanged(2026, 1);
+      details().onChanged(DateTime(2026));
       await tester.pumpAndSettle();
       expect(picked, [DateTime(2026, 3, 13, 9, 41)]);
     });
@@ -442,7 +446,7 @@ void main() {
         tester,
         allows: _refusing(_daysOf(2026, 12)),
       );
-      details().onChanged(2026, 12);
+      details().onChanged(DateTime(2026, 12));
       await tester.pumpAndSettle();
       expect(picked, isEmpty);
       expect(months, [DateTime(2026, 12)]);

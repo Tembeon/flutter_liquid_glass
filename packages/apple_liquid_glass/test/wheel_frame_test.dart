@@ -3,7 +3,11 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _fade = GlassWheelFade([(10, 1), (30, 0.5), (50, 0)]);
+const _fade = GlassWheelFade([
+  GlassWheelFadeStop(10, 1),
+  GlassWheelFadeStop(30, 0.5),
+  GlassWheelFadeStop(50, 0),
+]);
 
 Widget _frame({
   Color child = const Color(0xFF0000FF),
@@ -49,7 +53,14 @@ void main() {
     expect(_fade.at(20), moreOrLessEquals(0.75));
     expect(_fade.at(-40), moreOrLessEquals(0.25));
     expect(_fade.at(80), 0);
-    expect(_fade, const GlassWheelFade([(10, 1), (30, 0.5), (50, 0)]));
+    expect(
+      _fade,
+      const GlassWheelFade([
+        GlassWheelFadeStop(10, 1),
+        GlassWheelFadeStop(30, 0.5),
+        GlassWheelFadeStop(50, 0),
+      ]),
+    );
   });
 
   testWidgets('a frame paints its band as a continuous capsule centered on '
@@ -76,7 +87,13 @@ void main() {
     final taller = _mask(tester).shader;
     expect(taller, isNot(same(first)));
     await tester.pumpWidget(
-      _frame(height: 120, fade: const GlassWheelFade([(5, 1), (60, 0)])),
+      _frame(
+        height: 120,
+        fade: const GlassWheelFade([
+          GlassWheelFadeStop(5, 1),
+          GlassWheelFadeStop(60, 0),
+        ]),
+      ),
     );
     expect(_mask(tester).shader, isNot(same(taller)));
   });

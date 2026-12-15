@@ -828,7 +828,7 @@ class const _BarItem({
         ? glyph
         : GlassZoomSource(
             source: zoom,
-            borderRadius: bar.metrics.buttonHeight / 2,
+            borderRadius: BorderRadius.circular(bar.metrics.buttonHeight / 2),
             child: glyph,
           );
     final action = _actionOf(button);

@@ -133,7 +133,7 @@ export 'src/widgets/controls/text_loupe.dart' show GlassTextLoupe;
 export 'src/widgets/controls/text_view.dart'
     show GlassTextView, GlassTextViewStyle;
 export 'src/widgets/controls/wheel_frame.dart'
-    show GlassWheelFade, GlassWheelFrame;
+    show GlassWheelFade, GlassWheelFadeStop, GlassWheelFrame;
 export 'src/widgets/navigation/arrangement.dart' show GlassArrangement;
 export 'src/widgets/navigation/bar.dart'
     show GlassBackChevron, debugIsGlassBarItem;

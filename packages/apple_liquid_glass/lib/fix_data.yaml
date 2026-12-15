@@ -781,3 +781,91 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'glassBuilder'
+
+  - title: "Rename to 'GlassDatePickerArrowDetails'"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      class: 'GlassDatePickerArrow'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassDatePickerArrowDetails'
+
+  - title: "Rename to 'GlassDatePickerDayDetails'"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      class: 'GlassDatePickerDay'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassDatePickerDayDetails'
+
+  - title: "Rename to 'GlassDatePickerMonthYearDetails'"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      class: 'GlassDatePickerMonthYear'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassDatePickerMonthYearDetails'
+
+  - title: "Rename to 'GlassDatePickerTitleDetails'"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      class: 'GlassDatePickerTitle'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassDatePickerTitleDetails'
+
+  - title: "Rename to 'GlassDatePickerWeekdayDetails'"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      class: 'GlassDatePickerWeekday'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassDatePickerWeekdayDetails'
+
+  - title: "Use 'IndexedWidgetBuilder'"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      typedef: 'GlassWheelRowBuilder'
+    changes:
+      - kind: 'rename'
+        newName: 'IndexedWidgetBuilder'
+
+  - title: "Rename to 'onReselected' and 'detailPlaceholderBuilder'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassTab'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'onReselect'
+        newName: 'onReselected'
+      - kind: 'renameParameter'
+        oldName: 'detailPlaceholder'
+        newName: 'detailPlaceholderBuilder'
+
+  - title: "Rename to 'onReselected'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'onReselect'
+      inClass: 'GlassTab'
+    changes:
+      - kind: 'rename'
+        newName: 'onReselected'
+
+  - title: "Rename to 'detailPlaceholderBuilder'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'detailPlaceholder'
+      inClass: 'GlassTab'
+    changes:
+      - kind: 'rename'
+        newName: 'detailPlaceholderBuilder'

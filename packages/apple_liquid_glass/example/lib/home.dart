@@ -61,7 +61,7 @@ class _GalleryHomeState() extends State<GalleryHome> {
         selectedIcon: const Icon(CupertinoIcons.square_grid_2x2_fill),
         label: const Text('Components'),
         builder: (context) => const ComponentsPage(),
-        detailPlaceholder: (context) => const ComponentsPlaceholder(),
+        detailPlaceholderBuilder: (context) => const ComponentsPlaceholder(),
       ),
       GlassTab(
         id: 'glass',

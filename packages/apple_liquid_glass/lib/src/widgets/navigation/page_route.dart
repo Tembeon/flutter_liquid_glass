@@ -572,9 +572,9 @@ class const GlassZoomSource({
   /// while it crossfades into the page.
   required final Widget child,
 
-  /// The radius of the source's corners, which the zoom's corners turn
-  /// from into the display's.
-  final double borderRadius = 0,
+  /// The source's corners, which the zoom's corners turn from into the
+  /// display's.
+  final BorderRadius borderRadius = BorderRadius.zero,
 
   /// Whether [child] is a context menu's lifted preview, which a page
   /// pushed with [source] commits out of as UIKit commits a tapped preview:
@@ -601,7 +601,7 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
     _zoomSources[widget.source] = this;
     return MotionSourceBox(
       source: widget.source,
-      borderRadius: BorderRadius.all(Radius.circular(widget.borderRadius)),
+      borderRadius: widget.borderRadius,
       child: GlassSourceScope(
         source: _body,
         presses: false,

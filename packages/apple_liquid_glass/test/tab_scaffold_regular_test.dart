@@ -127,7 +127,7 @@ Future<void> _pump(
                     icon: const SizedBox.square(dimension: 24),
                     label: const Text('One'),
                     builder: one ?? (context) => const _Page('One'),
-                    detailPlaceholder: list
+                    detailPlaceholderBuilder: list
                         ? (context) => const Text('Nothing open')
                         : null,
                   ),

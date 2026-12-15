@@ -202,8 +202,9 @@ enum GlassSplitViewMode() {
   return (shown, showsPrimary ?? shown != GlassSplitViewMode.secondaryOnly);
 }
 
-/// A width a hand drags between [minimum] and [maximum], starting at
-/// [preferred] points or at the [fraction] of what holds it until it does.
+/// A width a hand drags between [minimum] and [maximum], starting at a
+/// preferred width in points or at a fraction of what holds it until it
+/// does ([preferredIn]).
 ///
 /// UIKit: `UISplitViewController`'s `minimumPrimaryColumnWidth`,
 /// `maximumPrimaryColumnWidth`, `preferredPrimaryColumnWidth` and
@@ -219,9 +220,10 @@ final class GlassWidthRange {
   /// [preferred].
   const GlassWidthRange({
     required this.minimum,
-    required double this.preferred,
+    required double preferred,
     required this.maximum,
-  }) : fraction = null,
+  }) : _value = preferred,
+       _fractional = false,
        assert(
          minimum <= preferred && preferred <= maximum,
          'a preferred width within the range',
@@ -230,23 +232,19 @@ final class GlassWidthRange {
   /// Creates a range from [minimum] to [maximum] that starts at the
   /// [fraction] of the width that holds it.
   const GlassWidthRange.fraction(
-    double this.fraction, {
+    double fraction, {
     required this.minimum,
     required this.maximum,
-  }) : preferred = null,
+  }) : _value = fraction,
+       _fractional = true,
        assert(fraction >= 0 && fraction <= 1, 'a fraction of the width'),
        assert(minimum <= maximum, 'a minimum below the maximum');
 
   /// The narrowest a hand makes it.
   final double minimum;
 
-  /// The width until a hand gives it another, or null where [fraction]
-  /// gives it.
-  final double? preferred;
-
-  /// The share of the width that holds it until a hand gives it another
-  /// width, or null where [preferred] gives it.
-  final double? fraction;
+  final double _value;
+  final bool _fractional;
 
   /// The widest a hand makes it.
   final double maximum;
@@ -254,25 +252,23 @@ final class GlassWidthRange {
   /// The width until a hand gives it another, in something [width] wide,
   /// within [minimum] and [maximum].
   double preferredIn(double width) =>
-      (preferred ?? fraction! * width).clamp(minimum, maximum);
+      (_fractional ? _value * width : _value).clamp(minimum, maximum);
 
   @override
   bool operator ==(Object other) =>
       other is GlassWidthRange &&
       other.minimum == minimum &&
-      other.preferred == preferred &&
-      other.fraction == fraction &&
+      other._value == _value &&
+      other._fractional == _fractional &&
       other.maximum == maximum;
 
   @override
-  int get hashCode => Object.hash(minimum, preferred, fraction, maximum);
+  int get hashCode => Object.hash(minimum, _value, _fractional, maximum);
 
   @override
-  String toString() => switch (fraction) {
-    final fraction? =>
-      'GlassWidthRange.fraction($fraction, $minimum, $maximum)',
-    null => 'GlassWidthRange($minimum, $preferred, $maximum)',
-  };
+  String toString() => _fractional
+      ? 'GlassWidthRange.fraction($_value, $minimum, $maximum)'
+      : 'GlassWidthRange($minimum, $_value, $maximum)';
 }
 
 /// Which columns of a [GlassSplitView] show and how wide its primary column

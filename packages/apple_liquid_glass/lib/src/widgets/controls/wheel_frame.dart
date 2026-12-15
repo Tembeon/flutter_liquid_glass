@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
 /// How the rows of picker wheels fade toward the wheels' top and bottom:
-/// pairs of a distance from the middle and an alpha, linear between them,
+/// stops of a distance from the middle and an alpha, linear between them,
 /// over the rows' own opacity.
 ///
 /// See also:
@@ -13,10 +13,9 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///  * [GlassWheelFrame], which fades a group of wheels by one.
 @immutable
 final class const GlassWheelFade(
-  /// The pairs of a distance from the middle in points and an alpha, by
-  /// growing distance, at least one: the rows are opaque within the first
-  /// distance and take the last alpha past the last.
-  final List<(double, double)> stops,
+  /// The stops by growing distance, at least one: the rows are opaque within
+  /// the first stop's distance and take the last stop's alpha past it.
+  final List<GlassWheelFadeStop> stops,
 ) {
   /// A fade by [stops].
   this;
@@ -24,15 +23,15 @@ final class const GlassWheelFade(
   /// The alpha [y] points above or below the middle.
   double at(double y) {
     final d = y.abs();
-    if (d <= stops.first.$1) return 1;
+    if (d <= stops.first.distance) return 1;
     for (var i = 1; i < stops.length; i++) {
-      final (x1, a1) = stops[i];
+      final GlassWheelFadeStop(distance: x1, alpha: a1) = stops[i];
       if (d <= x1) {
-        final (x0, a0) = stops[i - 1];
+        final GlassWheelFadeStop(distance: x0, alpha: a0) = stops[i - 1];
         return a0 + (a1 - a0) * (d - x0) / (x1 - x0);
       }
     }
-    return stops.last.$2;
+    return stops.last.alpha;
   }
 
   /// The mask over a box of [rect], opaque in its middle, one gradient stop
@@ -62,6 +61,32 @@ final class const GlassWheelFade(
   String toString() => 'GlassWheelFade($stops)';
 }
 
+/// A stop of a [GlassWheelFade]: the rows' alpha [distance] points above or
+/// below the wheels' middle.
+@immutable
+final class const GlassWheelFadeStop(
+  /// The distance from the middle, in points.
+  final double distance,
+
+  /// The rows' alpha at [distance], from 0 to 1.
+  final double alpha,
+) {
+  /// A stop of [alpha] at [distance] points from the middle.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassWheelFadeStop &&
+      other.distance == distance &&
+      other.alpha == alpha;
+
+  @override
+  int get hashCode => Object.hash(distance, alpha);
+
+  @override
+  String toString() => 'GlassWheelFadeStop($distance, $alpha)';
+}
+
 /// The band and the fade of a group of picker wheels: a continuous capsule
 /// behind the selected rows, centered on the frame's height and [bandInset]
 /// in from either side, and [child], the wheels, faded by [fade] toward the
@@ -75,7 +100,11 @@ final class const GlassWheelFade(
 ///   bandColor: GlassColors.quaternarySystemFill,
 ///   bandHeight: 34,
 ///   bandInset: 9,
-///   fade: const GlassWheelFade([(17, 1), (58, 0.8), (96, 0)]),
+///   fade: const GlassWheelFade([
+///     GlassWheelFadeStop(17, 1),
+///     GlassWheelFadeStop(58, 0.8),
+///     GlassWheelFadeStop(96, 0),
+///   ]),
 ///   child: Row(children: wheels),
 /// )
 /// ```

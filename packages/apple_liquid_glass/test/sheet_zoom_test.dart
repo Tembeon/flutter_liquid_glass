@@ -35,7 +35,7 @@ Widget _app(
               onTap: () => onPresent(context),
               child: GlassZoomSource(
                 source: link,
-                borderRadius: 16,
+                borderRadius: BorderRadius.circular(16),
                 child: const SizedBox(
                   key: _card,
                   child: ColoredBox(color: Color(0xFF3478F6)),

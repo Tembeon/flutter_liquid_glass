@@ -19,8 +19,12 @@ abstract final class _Regular() {
   static const double rowIconCenter = 30;
   static const double rowTitleStart = 54;
   static const double rowIconSize = 24;
+  // The 11 inch iPad Pro's width in landscape.
+  static const double windowWidth = 1210;
   static final double rowEndInset =
-      GlassTabLayout.defaultSidebarWidth.preferred! - rowInset - rowWidth;
+      GlassTabLayout.defaultSidebarWidth.preferredIn(windowWidth) -
+      rowInset -
+      rowWidth;
   static final rowsPadding = EdgeInsetsDirectional.fromSTEB(
     rowInset,
     rowsTop,

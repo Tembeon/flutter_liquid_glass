@@ -87,3 +87,16 @@ Route<void> popoverRoute(BuildContext context, GlassAnchor anchor) =>
     );
 
 Object splitState() => GlassSplitViewState(width: 300, shown: false);
+
+GlassTab tab(VoidCallback reselect) => GlassTab(
+  id: 'inbox',
+  icon: const SizedBox(),
+  label: const Text('Inbox'),
+  builder: (context) => const SizedBox(),
+  detailPlaceholder: (context) => const Text('Nothing open'),
+  onReselect: reselect,
+);
+
+Object? tabReselect(GlassTab tab) => tab.onReselect;
+
+Object? tabPlaceholder(GlassTab tab) => tab.detailPlaceholder;

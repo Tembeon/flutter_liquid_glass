@@ -15,7 +15,7 @@ part of 'date_picker.dart';
 ///  * [GlassDatePicker], the calendar that draws it.
 class const GlassDatePickerTitleLabel({
   /// The title, as the raw date picker describes it.
-  required final GlassDatePickerTitle details,
+  required final GlassDatePickerTitleDetails details,
 
   /// The title's color while the day grid shows, resolved.
   required final Color color,
@@ -83,7 +83,7 @@ class const GlassDatePickerTitleLabel({
 ///  * [GlassDatePicker], the calendar that draws it.
 class const GlassDatePickerArrowChevron({
   /// The arrow, as the raw date picker describes it.
-  required final GlassDatePickerArrow details,
+  required final GlassDatePickerArrowDetails details,
 
   /// The chevron's color, resolved.
   required final Color color,
@@ -142,7 +142,7 @@ class const GlassDatePickerArrowChevron({
 ///  * [GlassDatePicker], the calendar that draws it.
 class const GlassDatePickerDayCell({
   /// The day, as the raw date picker describes it.
-  required final GlassDatePickerDay details,
+  required final GlassDatePickerDayDetails details,
 
   /// The number of a day that is neither picked nor today, and the disc
   /// behind the picked day when it is not today, resolved.
@@ -220,7 +220,7 @@ class const GlassDatePickerDayCell({
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties.add(
-      DiagnosticsProperty<GlassDatePickerDay>('details', details),
+      DiagnosticsProperty<GlassDatePickerDayDetails>('details', details),
     );
     properties.add(ColorProperty('color', color));
     properties.add(ColorProperty('accentColor', accentColor));
@@ -262,7 +262,7 @@ class const _DayLookScope({
   required final _DayLook look,
   required super.child,
 }) extends InheritedWidget {
-  static Widget day(BuildContext context, GlassDatePickerDay details) {
+  static Widget day(BuildContext context, GlassDatePickerDayDetails details) {
     final look = context
         .dependOnInheritedWidgetOfExactType<_DayLookScope>()!
         .look;

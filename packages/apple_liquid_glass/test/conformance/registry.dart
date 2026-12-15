@@ -1139,11 +1139,11 @@ final List<Entry> registry = [
     'RawGlassDatePicker',
     covers: const [
       'RawGlassDatePicker',
-      'GlassDatePickerDay',
-      'GlassDatePickerTitle',
-      'GlassDatePickerArrow',
-      'GlassDatePickerMonthYear',
-      'GlassDatePickerWeekday',
+      'GlassDatePickerDayDetails',
+      'GlassDatePickerTitleDetails',
+      'GlassDatePickerArrowDetails',
+      'GlassDatePickerMonthYearDetails',
+      'GlassDatePickerWeekdayDetails',
     ],
     look: Look.builder,
     kind: Kind.grid,
@@ -1324,7 +1324,7 @@ final List<Entry> registry = [
         alignment: const Alignment(0, -0.8),
         child: GlassZoomSource(
           source: source,
-          borderRadius: 12,
+          borderRadius: BorderRadius.circular(12),
           child: ProbeButton(
             label: openerLabel,
             onPressed: () => Navigator.of(context).push(

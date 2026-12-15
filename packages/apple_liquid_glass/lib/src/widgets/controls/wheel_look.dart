@@ -42,10 +42,10 @@ Widget glassPickerHighlight(
 /// and dark (date picker passport, "Spec - time wheels").
 @internal
 const pickerWheelFade = GlassWheelFade([
-  (17, 1),
-  (31.3, 0.9),
-  (58.3, 0.81),
-  (77.6, 0.475),
-  (87.1, 0.23),
-  (96, 0),
+  GlassWheelFadeStop(17, 1),
+  GlassWheelFadeStop(31.3, 0.9),
+  GlassWheelFadeStop(58.3, 0.81),
+  GlassWheelFadeStop(77.6, 0.475),
+  GlassWheelFadeStop(87.1, 0.23),
+  GlassWheelFadeStop(96, 0),
 ]);

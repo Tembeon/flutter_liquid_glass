@@ -7,7 +7,7 @@ part of 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.dart';
 /// the page it selects.
 ///
 /// [builder] builds the tab's root page, the bottom of its stack. With a
-/// [detailPlaceholder], the tab is a list and the pages it opens: on a
+/// [detailPlaceholderBuilder], the tab is a list and the pages it opens: on a
 /// regular width the root stands in a column beside the page pushed on it,
 /// and the placeholder fills that place while nothing is pushed; on a
 /// compact width the pages cover the list as any stack does.
@@ -53,7 +53,7 @@ final class const GlassTab({
   /// is a [GlassSplitView] at every width, its root the primary column and its
   /// pages the secondary column's ([GlassSplitView.secondaryPages]), so a
   /// page keeps its state as the tab stacks them and stands them side by side.
-  final WidgetBuilder? detailPlaceholder,
+  final WidgetBuilder? detailPlaceholderBuilder,
 
   /// Whether the list column beside the pages has its button, the split view's
   /// sidebar button, which hides and shows it
@@ -66,7 +66,7 @@ final class const GlassTab({
   /// Called when the user selects the tab already selected, from its bar
   /// or its sidebar row, as an app scrolls the tab's page to its top; null
   /// pops the tab's stack to its root page, as UIKit does.
-  final VoidCallback? onReselect,
+  final VoidCallback? onReselected,
 
   /// The pages above the tab's root, bottom first, which the app owns, or
   /// null for the pages the [GlassTabController] holds.
@@ -85,7 +85,7 @@ final class const GlassTab({
   /// Called with each page of [pages] the user or the scaffold takes off,
   /// top first: a back swipe or the back button, [GlassTabStack.pop] and
   /// [GlassTabStack.popToRoot], and a selection of the selected tab without
-  /// [onReselect]. The app removes the page from its list. A change of the
+  /// [onReselected]. The app removes the page from its list. A change of the
   /// list by the app itself calls nothing, as with [Navigator.onDidRemovePage].
   ///
   /// Given exactly when [pages] is.
@@ -154,7 +154,7 @@ class GlassTabController({String? initialTab}) extends ChangeNotifier {
   /// scaffold's first enabled tab too and stays as it is here: the scaffold
   /// writes back only what a hand does, so a tap on the tab shown then
   /// selects it. Where this is null, a tap on that tab is a tap on the
-  /// selected tab ([GlassTab.onReselect]).
+  /// selected tab ([GlassTab.onReselected]).
   String? get selectedTab => _selectedTab;
   set selectedTab(String? value) {
     if (value == _selectedTab) return;
@@ -235,9 +235,9 @@ class GlassTabController({String? initialTab}) extends ChangeNotifier {
   }
 
   /// The split view controller of the tab [tab] where it shows its list
-  /// column beside its pages ([GlassTab.detailPlaceholder]): the width a hand
-  /// gave the column and whether it shows, kept across a change of tab and of
-  /// width as the tab's pages are.
+  /// column beside its pages ([GlassTab.detailPlaceholderBuilder]): the width
+  /// a hand gave the column and whether it shows, kept across a change of tab
+  /// and of width as the tab's pages are.
   ///
   /// This controller makes it the first time it is asked, its listeners hear
   /// its changes, and it goes with the tab.

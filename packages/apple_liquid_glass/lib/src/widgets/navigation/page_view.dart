@@ -182,8 +182,8 @@ class _GlassPageViewState() extends State<GlassPageView> {
               semanticLabel: widget.semanticLabel,
               onChanged: (page) => _controller.animateToPage(
                 page,
-                duration: GlassPageScrollPhysics.turnFromCode.duration,
-                curve: GlassPageScrollPhysics.turnFromCode.curve,
+                duration: GlassPageScrollPhysics.turnFromCodeDuration,
+                curve: GlassPageScrollPhysics.turnFromCodeCurve,
               ),
             ),
           ),

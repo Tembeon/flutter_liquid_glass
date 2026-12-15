@@ -386,8 +386,8 @@ class _PageViewPageState() extends State<PageViewPage> {
             page: _page,
             onChanged: (page) => _pages.animateToPage(
               page,
-              duration: GlassPageScrollPhysics.turnFromCode.duration,
-              curve: GlassPageScrollPhysics.turnFromCode.curve,
+              duration: GlassPageScrollPhysics.turnFromCodeDuration,
+              curve: GlassPageScrollPhysics.turnFromCodeCurve,
             ),
           ),
         ],

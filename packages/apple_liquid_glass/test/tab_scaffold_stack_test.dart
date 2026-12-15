@@ -112,7 +112,7 @@ Future<void> _pump(
               icon: const SizedBox.square(dimension: 24),
               label: const Text('Mail'),
               builder: (context) => _List(scrolls: scrolls),
-              detailPlaceholder: (context) => const Text('Nothing open'),
+              detailPlaceholderBuilder: (context) => const Text('Nothing open'),
             ),
             GlassTab(
               id: 'plain',
@@ -167,7 +167,8 @@ Future<void> _pumpOwned(
                   icon: const SizedBox.square(dimension: 24),
                   label: const Text('Mail'),
                   builder: (context) => const _List(),
-                  detailPlaceholder: (context) => const Text('Nothing open'),
+                  detailPlaceholderBuilder: (context) =>
+                      const Text('Nothing open'),
                   pages: pages,
                   onDidRemovePage: (page) {
                     final at = pages.indexOf(page);
@@ -793,7 +794,7 @@ void main() {
           child: Center(
             child: GlassZoomSource(
               source: link,
-              borderRadius: 16,
+              borderRadius: BorderRadius.circular(16),
               child: const SizedBox(
                 width: 160,
                 height: 100,
