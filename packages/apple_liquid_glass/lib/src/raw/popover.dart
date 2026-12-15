@@ -521,9 +521,13 @@ class _RenderPopover({
   );
 
   // The anchor can move without laying the popover out: a scroll under it,
-  // a nested navigator's page sliding, a sheet dragged.
+  // a nested navigator's page sliding, a sheet dragged. Each round reads
+  // where it stands, and a frame in which it stays runs no round for it.
   @override
-  bool get resolvesEveryFrame => true;
+  bool get resolvesEveryFrame {
+    final at = _anchor.locate();
+    return at != null && at.shift(-localToGlobal(Offset.zero)) != _located;
+  }
 
   // Placed for another position of the anchor, or of the popover's own box,
   // the popover lays out again in the same frame, before it paints.

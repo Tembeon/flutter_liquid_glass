@@ -8,6 +8,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/resolve_rounds.dart';
 import 'support.dart' show screenWindow;
 
 const _source = Key('source');
@@ -16,6 +17,8 @@ Widget _app({
   required void Function(BuildContext context) onPresent,
   ValueNotifier<Offset>? shift,
   ValueNotifier<bool>? shown,
+  ScrollController? scroll,
+  ValueNotifier<int>? tick,
 }) {
   Widget anchor = Builder(
     builder: (context) => GestureDetector(
@@ -41,12 +44,21 @@ Widget _app({
       child: anchor,
     );
   }
-  return GlassTestApp(
-    home: ColoredBox(
-      color: const Color(0xFFF2F2F7),
-      child: Center(child: anchor),
-    ),
+  Widget page = ColoredBox(
+    color: const Color(0xFFF2F2F7),
+    child: scroll == null
+        ? Center(child: anchor)
+        : ListView(
+            controller: scroll,
+            children: [
+              const SizedBox(height: 300),
+              Center(child: anchor),
+              const SizedBox(height: 2000),
+            ],
+          ),
   );
+  if (tick != null) page = withRepaintTick(tick, page);
+  return GlassTestApp(home: page);
 }
 
 bool _near(Rect a, Rect b) =>
@@ -136,6 +148,76 @@ void main() {
       expect(after.top - before.top, closeTo(moved.dy, 1e-6));
       expect(_shapeOf(tester), same(shape));
       expect(_shapeOf(tester).outline, same(outline));
+    });
+
+    testWidgets('follows its anchor scrolled under it in the frame of the '
+        'scroll', (tester) async {
+      screenWindow(const Size(1024, 768)).apply(tester);
+      final scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      await tester.pumpWidget(_app(scroll: scroll, onPresent: _popover));
+      await tester.tap(find.byKey(_source));
+      await tester.settleMotion();
+      final before = tester.getRect(find.text('In'));
+
+      for (var i = 1; i <= 3; i++) {
+        scroll.jumpTo(i * 30.0);
+        await tester.pump();
+        final after = tester.getRect(find.text('In'));
+        expect(after.left, closeTo(before.left, 1e-6), reason: 'scroll $i');
+        expect(after.top - before.top, closeTo(-i * 30.0, 1e-6));
+      }
+    });
+
+    testWidgets('at rest runs no resolve round in frames drawn for something '
+        'else, and one in the frame its anchor moves', (tester) async {
+      screenWindow(const Size(1024, 768)).apply(tester);
+      final shift = ValueNotifier(Offset.zero);
+      addTearDown(shift.dispose);
+      final tick = ValueNotifier(0);
+      addTearDown(tick.dispose);
+      await tester.pumpWidget(
+        _app(shift: shift, tick: tick, onPresent: _popover),
+      );
+      await tester.tap(find.byKey(_source));
+      await tester.settleMotion();
+      expect(find.text('In'), findsOneWidget);
+
+      expect(
+        await viewFlushesPerFrame(
+          tester,
+          frames: 4,
+          frame: () => frameDrivenElsewhere(tester),
+        ),
+        [1, 1, 1, 1],
+        reason: 'frames driven elsewhere',
+      );
+      expect(
+        await viewFlushesPerFrame(
+          tester,
+          frames: 4,
+          frame: () {
+            tick.value++;
+            return tester.pump(const Duration(milliseconds: 16));
+          },
+        ),
+        [1, 1, 1, 1],
+        reason: 'another repaint boundary repaints',
+      );
+      final before = tester.getRect(find.text('In'));
+      expect(
+        await viewFlushesPerFrame(
+          tester,
+          frames: 2,
+          frame: () {
+            shift.value += const Offset(10, 0);
+            return tester.pump(const Duration(milliseconds: 16));
+          },
+        ),
+        [2, 2],
+        reason: 'the anchor moves',
+      );
+      expect(tester.getRect(find.text('In')).left - before.left, 20);
     });
 
     testWidgets('stays where it pointed when its anchor leaves', (
