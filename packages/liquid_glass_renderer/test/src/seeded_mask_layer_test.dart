@@ -10,6 +10,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/rendering.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
+import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
+import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 
 import 'shared.dart';
 import 'submitted_scene_binding.dart';
@@ -19,13 +22,6 @@ const _fade = Rect.fromLTWH(0, 0, 400, 24);
 const _stripe = 13.0;
 const _rowHeight = 40.0;
 const _shift = -60.0;
-
-const _withoutComposer = bool.fromEnvironment('WITHOUT_GLASS_COMPOSER');
-
-const _staleTexels =
-    'a backdrop read inside the seed reads texels another pass left once '
-    'earlier scenes ran on flutter_tester (alpha 0.5-0.75); see '
-    'NOTES-seeded-mask.md';
 
 const _darker = <double>[
   1, 0, 0, 0, _shift, //
@@ -149,6 +145,18 @@ Widget _row(_Rows rows) => SizedBox(
   ),
 );
 
+Widget _fakeGlassRow() => const SizedBox(
+  height: _rowHeight,
+  child: RawGlassLayer(
+    fake: true,
+    settings: GlassOptics.ios27Regular(),
+    child: RawGlass(
+      shape: LiquidRoundedSuperellipse(radius: 12),
+      child: SizedBox.expand(),
+    ),
+  ),
+);
+
 Widget _stripes() => const CustomPaint(painter: _Stripes());
 
 final class _Stripes extends CustomPainter {
@@ -168,7 +176,11 @@ final class _Stripes extends CustomPainter {
   bool shouldRepaint(_Stripes oldDelegate) => false;
 }
 
-Widget _scene(ScrollController controller, _Rows rows) => Directionality(
+Widget _scene(
+  ScrollController controller,
+  Widget row, {
+  List<LiquidGlassMaskFade>? fades,
+}) => Directionality(
   textDirection: TextDirection.ltr,
   child: Stack(
     fit: StackFit.expand,
@@ -177,11 +189,11 @@ Widget _scene(ScrollController controller, _Rows rows) => Directionality(
       ClipRRect(
         borderRadius: BorderRadius.circular(30),
         child: _Masked(
-          fades: _erase,
+          fades: fades ?? _erase,
           child: ListView(
             controller: controller,
             children: [
-              for (var i = 0; i < 20; i++) _row(rows),
+              for (var i = 0; i < 20; i++) row,
             ],
           ),
         ),
@@ -201,12 +213,12 @@ void main() {
   Future<void> expectFills(
     WidgetTester tester, {
     required String at,
-    bool rightFilled = true,
+    required bool checksErased,
   }) async {
     final pixels = await binding.nextFramePixels(tester);
     for (final (x, y) in const [(100.0, 100.0), (300.0, 100.0)]) {
       final backdrop = _backdropAt(y);
-      final shift = x > 200 && !rightFilled ? 0 : _shift.toInt();
+      final shift = _shift.toInt();
       final pixel = pixels.rgbaAt(x.toInt(), y.toInt());
       expect(
         [pixel.r, pixel.g, pixel.b, pixel.a],
@@ -219,6 +231,7 @@ void main() {
         reason: 'the fill at ($x, $y) $at',
       );
     }
+    if (!checksErased) return;
     final erased = _backdropAt(10);
     final pixel = pixels.rgbaAt(200, 10);
     expect(
@@ -233,49 +246,103 @@ void main() {
     );
   }
 
+  // flutter_tester keeps what its last capture drew in the targets of the
+  // next: after a capture of masks over copies, a backdrop read inside a
+  // seeded pass drew half its alpha. A capture of nothing first draws each
+  // case as it draws in a fresh process, whatever ran before it.
+  Future<void> captureNothing(WidgetTester tester) async {
+    useView(tester, _view);
+    await tester.pumpWidget(const SizedBox());
+    await binding.nextFramePixels(tester);
+  }
+
   for (final copies in [false, true]) {
     for (final rows in _Rows.values) {
-      // Declared limit: a copy drawn inside a seeded pass leaves it
-      // transparent under it (flutter_tester), so a mask that holds one
-      // draws as masks, and Flutter's filter beside it reads the mask's
-      // empty pass, as it did before masks seeded.
-      final copyBeside = copies && rows == _Rows.mixed && !_withoutComposer;
-      group(
-        '',
-        skip: copies && rows == _Rows.flutter
-            ? _staleTexels
-            : skipProperGlassTests,
-        () {
-          testWidgets(
-            '${copies ? 'reading copies' : 'reading the backdrop'}, '
-            '${rows.description} inside a seeded mask '
-            '${copyBeside ? 'keeps the copy-served fill' : 'keeps its fill'} '
-            'in every frame of a scroll',
-            (tester) async {
-              debugLiquidGlassReadsCopies = copies;
-              useView(tester, _view);
-              final controller = ScrollController();
-              addTearDown(controller.dispose);
-              await tester.pumpWidget(_scene(controller, rows));
-              await expectFills(
-                tester,
-                at: 'at rest',
-                rightFilled: !copyBeside,
-              );
-              for (var frame = 1; frame <= 6; frame++) {
-                controller.jumpTo(frame * 7.0);
-                await expectFills(
-                  tester,
-                  at: 'scrolled ${frame * 7} points',
-                  rightFilled: !copyBeside,
-                );
-              }
-            },
+      // On flutter_tester, where Flutter's BackdropFilter reads inside the
+      // seeded pass, what lies under the rows the fade erases keeps three
+      // samples of four (alpha 192) at some scroll offsets, from 42 points
+      // on, even in a fresh process; the renderer's filter never. Measured
+      // on a Pixel 6a, a sheet's seeded rows drew no holes in about 250
+      // frames.
+      final checksErased = rows == _Rows.renderer || !binding.isFlutterTester;
+      testWidgets(
+        '${copies ? 'reading copies' : 'reading the backdrop'}, '
+        '${rows.description} inside a seeded mask keeps its fill in every '
+        'frame of a scroll',
+        (tester) async {
+          await captureNothing(tester);
+          debugLiquidGlassReadsCopies = copies;
+          final controller = ScrollController();
+          addTearDown(controller.dispose);
+          await tester.pumpWidget(_scene(controller, _row(rows)));
+          await expectFills(
+            tester,
+            at: 'at rest',
+            checksErased: checksErased,
           );
+          for (var frame = 1; frame <= 6; frame++) {
+            controller.jumpTo(frame * 7.0);
+            await expectFills(
+              tester,
+              at: 'scrolled ${frame * 7} points',
+              checksErased: checksErased,
+            );
+          }
         },
+        skip: skipProperGlassTests,
       );
     }
   }
+
+  testWidgets(
+    'reading the backdrop, fake glass inside a seeded mask draws what it '
+    'draws unmasked, wherever the rows are scrolled',
+    (tester) async {
+      debugLiquidGlassReadsCopies = false;
+      Future<RgbaImage> frame(
+        List<LiquidGlassMaskFade> fades,
+        double offset,
+      ) async {
+        await captureNothing(tester);
+        final controller = ScrollController(initialScrollOffset: offset);
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _scene(controller, _fakeGlassRow(), fades: fades),
+        );
+        return binding.nextFramePixels(tester);
+      }
+
+      for (var step = 0; step <= 3; step++) {
+        final unmasked = await frame(const [], step * 7.0);
+        final masked = await frame(_erase, step * 7.0);
+        expect(_mask(tester).seeded, isTrue);
+        for (final (x, y) in const [(100, 100), (300, 100), (200, 180)]) {
+          final drawn = unmasked.rgbaAt(x, y);
+          final backdrop = _backdropAt(y.toDouble());
+          expect(
+            (drawn.r - (backdrop.r * 255).round()).abs() +
+                (drawn.g - (backdrop.g * 255).round()).abs() +
+                (drawn.b - (backdrop.b * 255).round()).abs(),
+            greaterThan(6),
+            reason: 'the fake glass at ($x, $y) draws over the stripes',
+          );
+          final kept = masked.rgbaAt(x, y);
+          expect(
+            [kept.r, kept.g, kept.b, kept.a],
+            pairwiseCompare<int, int>(
+              [drawn.r, drawn.g, drawn.b, drawn.a],
+              (a, b) => (a - b).abs() <= 1,
+              'within a level of',
+            ),
+            reason:
+                'the fake glass at ($x, $y), scrolled ${step * 7} points, '
+                'reads what lies under the mask',
+          );
+        }
+      }
+    },
+    skip: skipProperGlassTests,
+  );
 
   group('where the composer plans,', () {
     testWidgets(
@@ -285,7 +352,7 @@ void main() {
         useView(tester, _view);
         final controller = ScrollController();
         addTearDown(controller.dispose);
-        await tester.pumpWidget(_scene(controller, _Rows.renderer));
+        await tester.pumpWidget(_scene(controller, _row(_Rows.renderer)));
         expect(_mask(tester).seeded, isTrue);
       },
       skip: skipProperGlassTests,
@@ -299,7 +366,7 @@ void main() {
         useView(tester, _view);
         final controller = ScrollController();
         addTearDown(controller.dispose);
-        await tester.pumpWidget(_scene(controller, _Rows.renderer));
+        await tester.pumpWidget(_scene(controller, _row(_Rows.renderer)));
         await binding.nextFramePixels(tester);
         expect(_mask(tester).seeded, isFalse);
         expect(
@@ -319,7 +386,7 @@ void main() {
         useView(tester, _view);
         final controller = ScrollController();
         addTearDown(controller.dispose);
-        await tester.pumpWidget(_scene(controller, _Rows.flutter));
+        await tester.pumpWidget(_scene(controller, _row(_Rows.flutter)));
         expect(_mask(tester).seeded, isTrue);
       },
       skip: skipProperGlassTests,
@@ -327,15 +394,26 @@ void main() {
     );
 
     testWidgets(
-      'the mask draws as masks while a copy serves a filter inside it, '
-      "beside Flutter's BackdropFilter",
+      "the mask seeds for Flutter's BackdropFilter beside filters copies "
+      'serve',
       (tester) async {
         debugLiquidGlassReadsCopies = true;
         useView(tester, _view);
+        final reports = <LiquidGlassFrameReport>[];
+        LiquidGlassFrameReports.addListener(reports.add);
+        addTearDown(() => LiquidGlassFrameReports.removeListener(reports.add));
         final controller = ScrollController();
         addTearDown(controller.dispose);
-        await tester.pumpWidget(_scene(controller, _Rows.mixed));
-        expect(_mask(tester).seeded, isFalse);
+        await tester.pumpWidget(_scene(controller, _row(_Rows.mixed)));
+        await binding.nextFramePixels(tester);
+        expect(_mask(tester).seeded, isTrue);
+        expect(
+          reports.last.reads.where(
+            (read) => read.source != LiquidGlassReadSource.backdrop,
+          ),
+          isNotEmpty,
+          reason: "copies serve the renderer's filters inside the mask",
+        );
       },
       skip: skipProperGlassTests,
       tags: 'composer',

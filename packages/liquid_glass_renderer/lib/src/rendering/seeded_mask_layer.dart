@@ -26,10 +26,19 @@ typedef LiquidGlassMaskFade = ({Rect rect, Shader shader});
 /// Where a frame's composer is installed (`installLiquidGlassComposer`), it
 /// decides [seeded] in the frame it plans, before the scene is built: the
 /// layer seeds while a backdrop filter that reads its own backdrop, or glass
-/// or a filter the plan has read the backdrop, lies inside it, and draws its
-/// masks while copies of what lies under them serve them all, as copies read
-/// past the mask's pass. A copy of what lies under glass over the layer
-/// replays its masks, never its seed. Without a composer, the layer seeds.
+/// or a filter the plan has read the backdrop, lies inside it, whatever else
+/// inside draws from copies, and draws its masks while copies of what lies
+/// under them serve them all, as copies read past the mask's pass. A copy of
+/// what lies under glass over the layer replays its masks, never its seed.
+/// Without a composer, the layer seeds.
+///
+/// The seed's pass takes the place of the masks' passes, and adds a read of
+/// the backdrop under [seedClip] (Measured on a Pixel 6a, under a floating
+/// sheet's scroll edge band: about one pass and 0.2 ms a frame). The plan's
+/// pass budget leaves it out, as it leaves out a mask's pass and Flutter's
+/// `BackdropFilter`: the budget counts the plan's reads, to move copies to
+/// images while a frame issues too many, and no image removes a seed, which
+/// only what reads the backdrop brings, one a layer.
 ///
 /// While it seeds, what it holds beyond [seedClip] is cut: give it the
 /// bounds what it holds is clipped to, such as a scroll view's viewport.

@@ -33,9 +33,6 @@ part 'package:liquid_glass_renderer/src/composer/glass_form_open.dart';
 
 const Rect _everywhere = Rect.largest;
 
-// What a site inside a seeded mask reads this frame.
-enum _Reads { nothing, backdrop, copy }
-
 Rect _union(Rect a, Rect b) {
   if (a.isEmpty) return b;
   if (b.isEmpty) return a;
@@ -174,12 +171,10 @@ final class GlassForm implements PlanScenery {
 
   /// Has each seeded mask of the frame ([LiquidGlassSeededMaskLayer]) seed
   /// its pass while something inside it reads its backdrop this frame, a
-  /// backdrop filter that reads its own or a site the plan has read the
-  /// backdrop, and no site inside draws from a copy: a copy drawn inside a
-  /// seeded pass leaves the pass transparent under it (flutter_tester), so
-  /// such a mask draws as masks, as before it seeded. Runs once the sites
-  /// know their fates, before the scene is built, so a seed is never a
-  /// frame late.
+  /// backdrop filter that reads its own or glass or a filter the plan has
+  /// read the backdrop, whatever else inside draws from copies, which read
+  /// past the mask's pass. Runs once the sites know their fates, before the
+  /// scene is built, so a seed is never a frame late.
   void seedMasks() {
     for (final mask in _seedMasks) {
       (mask.layer as LiquidGlassSeededMaskLayer).seeded = _seeds(mask);
@@ -187,20 +182,11 @@ final class GlassForm implements PlanScenery {
   }
 
   bool _seeds(SeedMaskNode mask) {
-    var reads = false;
     for (final node in _siteNodes) {
       if (node.order <= mask.order) continue;
       if (node.order >= mask.end) break;
-      switch (_readOf(node.site)) {
-        case _Reads.backdrop:
-          reads = true;
-        case _Reads.copy:
-          return false;
-        case _Reads.nothing:
-          break;
-      }
+      if (_readsBackdrop(node.site)) return true;
     }
-    if (reads) return true;
     for (var i = 0; i < _volatileCount; i++) {
       if (_volatile[i] case final VolatileNode node
           when node.kind == VolatileKind.backdropFilter &&
@@ -212,18 +198,17 @@ final class GlassForm implements PlanScenery {
     return false;
   }
 
-  static _Reads _readOf(PlanSite site) {
+  static bool _readsBackdrop(PlanSite site) {
     if (site
         case TrackedPlanSite(
           tracked: final LiquidGlassRenderObject glass,
         )
         when glass.attached && glass.readsBackdrop) {
-      return _Reads.backdrop;
+      return true;
     }
     return switch (site.fate) {
-      HiddenFate() => _Reads.nothing,
-      ShownFate(read: GlassRead(source: BackdropRead())) => _Reads.backdrop,
-      ShownFate() => _Reads.copy,
+      ShownFate(read: GlassRead(source: BackdropRead())) => true,
+      _ => false,
     };
   }
 
