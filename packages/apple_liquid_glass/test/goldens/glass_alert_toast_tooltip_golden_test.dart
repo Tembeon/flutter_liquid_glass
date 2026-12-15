@@ -535,7 +535,7 @@ void main() {
       await expectGoldenGrid(
         tester,
         'goldens/glass_alert_toast_tooltip_toast_tooltip_traits.png',
-        cellSize: const Size(360, 140),
+        cellSize: const Size(360, 180),
         columns: [for (final look in _traitLooks) look.label],
         rows: {
           'toast ${_Toast.subtitle.label}': [
@@ -620,8 +620,16 @@ class const _Page({
 /// A checkmark in the icon theme's color, as a toast's symbol.
 class const _Checkmark() extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => GlassMenuCheckmark(
-    state: GlassMenuItemState.on,
-    color: IconTheme.of(context).color!,
-  );
+  Widget build(BuildContext context) {
+    final icon = IconTheme.of(context);
+    return SizedBox.square(
+      dimension: icon.size,
+      child: FittedBox(
+        child: GlassMenuCheckmark(
+          state: GlassMenuItemState.on,
+          color: icon.color!,
+        ),
+      ),
+    );
+  }
 }

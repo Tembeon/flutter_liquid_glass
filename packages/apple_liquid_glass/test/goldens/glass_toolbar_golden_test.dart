@@ -3,6 +3,7 @@ library;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -171,12 +172,16 @@ GoldenCell _cell(
       _Bar.groups => () {
         expectStates({});
         expectReadingOrder(_edit, _mark);
-        if (textScaler == TextScaler.noScaling) {
-          expectAtRest(capsules: 3);
-        } else {
-          expectAtRest();
-          expect(_rectOf(find.text('Edit')).height, greaterThan(2 * 17));
-        }
+        expectAtRest(capsules: 3);
+        final edit =
+            find.text('Edit').evaluate().first.renderObject! as RenderParagraph;
+        expect(
+          edit.textScaler.scale(edit.text.style!.fontSize!),
+          moreOrLessEquals(
+            textScaler == TextScaler.noScaling ? 17 : 21,
+            epsilon: 0.01,
+          ),
+        );
       },
       _Bar.held => () => expectStates({
         _mark: {WidgetState.pressed},

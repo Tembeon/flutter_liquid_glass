@@ -99,8 +99,10 @@ Future<AsyncCallback?> showKeyboardFocus(WidgetTester tester) async {
 /// the frame, rests its motion ([GlassTester.settleMotion]), takes its
 /// state, rests again and is captured as the view renders it, so every cell
 /// takes its own keyboard focus and finger, and no cell depends on the
-/// cells before it. The cells are drawn pixel for pixel under their column
-/// labels, each row after its label.
+/// cells before it. Shadows draw with their blur, as an app draws them,
+/// where flutter_test would draw them sharp ([debugDisableShadows]). The
+/// cells are drawn pixel for pixel under their column labels, each row
+/// after its label.
 Future<void> expectGoldenGrid(
   WidgetTester tester,
   String path, {
@@ -119,6 +121,8 @@ Future<void> expectGoldenGrid(
     pixelRatio: pixelRatio,
   );
   final images = <ui.Image>[];
+  final shadowsWereOff = debugDisableShadows;
+  debugDisableShadows = false;
   try {
     for (final cell in rows.values.expand((cells) => cells)) {
       await view.empty();
@@ -148,6 +152,7 @@ Future<void> expectGoldenGrid(
     images.add(grid);
     await expectLater(grid, matchesGoldenFile(path));
   } finally {
+    debugDisableShadows = shadowsWereOff;
     for (final image in images) {
       image.dispose();
     }
