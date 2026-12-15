@@ -143,12 +143,13 @@ void main() {
       const GlassKeyboard(phase: GlassKeyboardPhase.shown, restHeight: 50),
     );
 
-    final reader = GlassTestKeyboard()
-      ..keyboard = const GlassKeyboard(
+    final reader = GlassTestKeyboard(
+      keyboard: const GlassKeyboard(
         phase: GlassKeyboardPhase.showing,
         restHeight: 336,
         duration: Duration(milliseconds: 250),
-      );
+      ),
+    );
     await tester.pumpWidget(const SizedBox());
     await _pump(tester, described(), inset: 100, keyboard: reader);
     expect(seen.height, 50);
@@ -314,7 +315,7 @@ void main() {
 
   testWidgets('a move UIKit announces is the view inset, whatever the probe '
       'reads', (tester) async {
-    final reader = GlassTestKeyboard()..keyboard = _open;
+    final reader = GlassTestKeyboard(keyboard: _open);
     final seen = _Seen();
     await _pump(tester, seen.widget(), inset: 0, keyboard: reader);
     reader.move([
@@ -332,7 +333,7 @@ void main() {
 
   testWidgets('a drag is the probe frame by frame, a frame ahead, while the '
       'view inset stays at the open height', (tester) async {
-    final reader = GlassTestKeyboard()..keyboard = _open;
+    final reader = GlassTestKeyboard(keyboard: _open);
     final seen = _Seen();
     reader.move([const GlassKeyboardReading(height: 336)]);
     await _pump(tester, seen.widget(), keyboard: reader);
@@ -372,7 +373,7 @@ void main() {
 
   testWidgets("a drag moves the view insets below the scope, and Flutter's "
       'bottom padding with them', (tester) async {
-    final reader = GlassTestKeyboard()..keyboard = _open;
+    final reader = GlassTestKeyboard(keyboard: _open);
     late MediaQueryData media;
     const GlassTestWindow(
       '800 x 600 over a home indicator',
@@ -409,7 +410,7 @@ void main() {
 
   testWidgets('let go, the keyboard hides at once and the height does not '
       'jump back up while the view inset eases down', (tester) async {
-    final reader = GlassTestKeyboard()..keyboard = _open;
+    final reader = GlassTestKeyboard(keyboard: _open);
     final seen = _Seen();
     await _pump(tester, seen.widget(), keyboard: reader);
     reader.move([
@@ -447,7 +448,7 @@ void main() {
     expect(seen.height, 0);
     expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
 
-    reader.keyboard = _open;
+    reader.announce(_open);
     tester.setGlassKeyboardInset(200);
     await tester.pump(glassPumpStep);
     expect(seen.height, 200, reason: 'the next show is the inset again');
@@ -455,7 +456,7 @@ void main() {
 
   testWidgets('a keyboard that comes back up to the open height hands the '
       'height back to the view inset', (tester) async {
-    final reader = GlassTestKeyboard()..keyboard = _open;
+    final reader = GlassTestKeyboard(keyboard: _open);
     final seen = _Seen();
     await _pump(tester, seen.widget(), keyboard: reader);
     reader.move([
@@ -492,7 +493,7 @@ void main() {
   });
 
   testWidgets('the height rebuilds only what reads it', (tester) async {
-    final reader = GlassTestKeyboard()..keyboard = _open;
+    final reader = GlassTestKeyboard(keyboard: _open);
     final seen = _Seen();
     var outer = 0;
     await _pump(
@@ -524,7 +525,7 @@ void main() {
 
   testWidgets('where a widget above keeps clear of the keyboard the height '
       'is zero', (tester) async {
-    final reader = GlassTestKeyboard()..keyboard = _open;
+    final reader = GlassTestKeyboard(keyboard: _open);
     final seen = _Seen();
     await _pump(
       tester,

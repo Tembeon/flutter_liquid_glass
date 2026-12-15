@@ -2433,12 +2433,12 @@ void main() {
     tester,
   ) async {
     GlassTestWindows.iPhone.apply(tester);
-    final reader = GlassTestKeyboard()
-      ..keyboard = const GlassKeyboard(
+    final reader = GlassTestKeyboard(
+      keyboard: const GlassKeyboard(
         phase: GlassKeyboardPhase.shown,
         restHeight: 328,
-      )
-      ..move([const GlassKeyboardReading(height: 328)]);
+      ),
+    )..move([const GlassKeyboardReading(height: 328)]);
     late EdgeInsets padding;
     late double viewInsets;
     await _present(

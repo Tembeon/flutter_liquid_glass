@@ -25,6 +25,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// await tester.lowerGlassKeyboard(keyboard);
 /// ```
 final class GlassTestKeyboard({
+  /// What the keyboard's notifications report before any [announce] or
+  /// [move], or null for none.
+  var GlassKeyboard? _keyboard,
+
   /// Whether the scope follows the keyboard frame by frame, as on iOS;
   /// where not, the view insets alone tell its height.
   final bool tracks = true,
@@ -32,10 +36,9 @@ final class GlassTestKeyboard({
   /// A keyboard the scope follows frame by frame where [tracks].
   this;
 
-  /// The keyboard its notifications last reported, or null before any.
-  ///
-  /// Setting it reports nothing: [announce] does.
-  GlassKeyboard? keyboard;
+  /// The keyboard its notifications last reported, or the one it was
+  /// given before any.
+  GlassKeyboard? get keyboard => _keyboard;
 
   final _frames = <GlassKeyboardReading>[
     const GlassKeyboardReading(height: 0),
@@ -53,7 +56,7 @@ final class GlassTestKeyboard({
 
   /// The keyboard's notifications report [keyboard], and it starts to move.
   void announce(GlassKeyboard keyboard) {
-    this.keyboard = keyboard;
+    _keyboard = keyboard;
     notifyListeners();
     _moved?.call();
   }
@@ -69,14 +72,14 @@ final class GlassTestKeyboard({
       ..clear()
       ..addAll(frames);
     if (keyboard != null) {
-      this.keyboard = keyboard;
+      _keyboard = keyboard;
       notifyListeners();
     }
     _moved?.call();
   }
 
   @override
-  GlassKeyboard? read() => keyboard;
+  GlassKeyboard? read() => _keyboard;
 
   @override
   bool track(VoidCallback moved) {

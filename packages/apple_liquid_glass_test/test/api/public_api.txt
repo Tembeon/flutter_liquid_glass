@@ -91,10 +91,10 @@ class GlassTestApp extends StatelessWidget
   final GlassTraitsOverrideData traits
   overrides: build
 final class GlassTestKeyboard extends ChangeNotifier implements GlassKeyboardReader
-  GlassTestKeyboard({bool tracks = ...})
+  GlassTestKeyboard({GlassKeyboard? keyboard, bool tracks = ...})
   void announce(GlassKeyboard keyboard)
   List<List<Offset>> get armed
-  GlassKeyboard? keyboard
+  GlassKeyboard? get keyboard
   void move(List<GlassKeyboardReading> frames, {GlassKeyboard? keyboard})
   List<GlassKeyboardReading> get reads
   final bool tracks

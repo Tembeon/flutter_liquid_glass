@@ -172,12 +172,12 @@ void main() {
   testWidgets('a finger dragging the keyboard down moves the bar frame by '
       'frame, and it follows the keyboard until it rests', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
-    final reader = GlassTestKeyboard()
-      ..keyboard = const GlassKeyboard(
+    final reader = GlassTestKeyboard(
+      keyboard: const GlassKeyboard(
         phase: GlassKeyboardPhase.shown,
         restHeight: 336,
-      )
-      ..move([const GlassKeyboardReading(height: 336)]);
+      ),
+    )..move([const GlassKeyboardReading(height: 336)]);
     tester.setGlassKeyboardInset(336);
     final content = _Content();
     await tester.pumpWidget(
