@@ -3,20 +3,16 @@ import 'dart:async';
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
+import 'package:liquid_glass_renderer/rendering.dart';
 
 import 'support/capturing_view.dart';
 
 // Run with `flutter test --enable-impeller --enable-flutter-gpu`: a row's
 // card and its press shift the glass under them through backdrop fills,
 // which only Impeller's compositor draws for real.
-
-const _lost =
-    "rows lose their fill inside the scroll edge mask's layer; see the fix "
-    'commit';
 
 const _screen = ValueKey('screen');
 
@@ -192,7 +188,7 @@ Matcher _within2Levels(List<int> expected) => pairwiseCompare<int, int>(
 );
 
 void _expectBand(WidgetTester tester, {required bool shows}) => expect(
-  tester.layers.whereType<ShaderMaskLayer>(),
+  tester.layers.whereType<LiquidGlassSeededMaskLayer>(),
   shows ? isNotEmpty : isEmpty,
   reason: shows
       ? "the band's mask is pushed while it shows"
@@ -200,10 +196,10 @@ void _expectBand(WidgetTester tester, {required bool shows}) => expect(
 );
 
 void main() {
-  for (final (scene, copies, skip) in const [
-    (_Scene.floatingSheet, true, _lost),
-    (_Scene.pageOnGlass, false, _lost),
-    (_Scene.pageOnGlass, true, null),
+  for (final (scene, copies) in const [
+    (_Scene.floatingSheet, true),
+    (_Scene.pageOnGlass, false),
+    (_Scene.pageOnGlass, true),
   ]) {
     group('${scene.description}, '
         '${copies ? 'reading copies' : 'reading its backdrop'}:', () {
@@ -213,6 +209,15 @@ void main() {
         addTearDown(band.dispose);
         await _show(tester, scene, band);
         _expectBand(tester, shows: true);
+        if (scene == _Scene.pageOnGlass) {
+          expect(
+            tester.layers.whereType<LiquidGlassSeededMaskLayer>().single.seeded,
+            !copies,
+            reason: copies
+                ? 'copies serve every row, and read past the masks'
+                : 'the rows read their backdrop inside the mask',
+          );
+        }
         return band;
       }
 
@@ -259,6 +264,6 @@ void main() {
               'the band shows',
         );
       });
-    }, skip: skip ?? skipWithoutCopies);
+    }, skip: skipWithoutCopies);
   }
 }

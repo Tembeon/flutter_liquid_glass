@@ -1,5 +1,8 @@
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
+import 'package:apple_liquid_glass/src/surfaces/scroll_edge.dart';
+import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/composer.dart';
+import 'package:liquid_glass_renderer/rendering.dart';
 import 'package:meta/meta.dart';
 
 bool _taught = false;
@@ -8,12 +11,14 @@ bool _taught = false;
 /// from copies of what lies under it, and teaches the copies how kinesis
 /// layers draw: pages and controls move on them, and what lies under a
 /// copy's glass or scroll edge is drawn again only from layers the renderer
-/// knows.
+/// knows. Content under a scroll view's bands is faded in the renderer's
+/// seeded mask, so a fill in it that reads its backdrop keeps its fill.
 @internal
 void useLiquidComposer() {
   installLiquidGlassComposer();
   if (_taught) return;
   _taught = true;
+  layerOfScrollEdgeFades = _seededMask;
   LiquidGlassUnderlay.registerLayer<MotionTransitionLayer>(
     (layer) => LiquidGlassUnderlayEffects(
       transform: layer.total,
@@ -23,3 +28,11 @@ void useLiquidComposer() {
     ),
   );
 }
+
+ContainerLayer _seededMask(
+  ContainerLayer? old,
+  List<({Rect rect, Shader shader})> fades,
+  Rect bounds,
+) => (old is LiquidGlassSeededMaskLayer ? old : LiquidGlassSeededMaskLayer())
+  ..fades = fades
+  ..seedClip = bounds;

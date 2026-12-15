@@ -600,15 +600,36 @@ class const ScrollEdgeMasked({
   }
 }
 
+/// Makes the layer a [RenderScrollEdgeMasked] fades its content in: [old],
+/// the layer it made the last frame, or a new one, holding the [fades] of
+/// every band that shows over content clipped to [bounds].
+@internal
+typedef ScrollEdgeMaskLayer = ContainerLayer Function(
+  ContainerLayer? old,
+  List<({Rect rect, Shader shader})> fades,
+  Rect bounds,
+);
+
+/// Makes the one layer every band's fade lies in ([RenderScrollEdgeMasked]),
+/// where the liquid renderers' composer is installed: a shader mask starts
+/// its pass empty, so a fill inside it that reads its backdrop draws
+/// nothing, and the composer's layer reads the backdrop into the pass while
+/// one does.
+@internal
+ScrollEdgeMaskLayer? layerOfScrollEdgeFades;
+
 /// The render object of [ScrollEdgeMasked]: its child in one shader mask
 /// layer for each band of [mask] that shows, each erasing the child under
-/// the band as far as the band fades it.
+/// the band as far as the band fades it, or in one layer of every band's
+/// fade where a renderer whose fills read the backdrop under the bands made
+/// one ([layerOfScrollEdgeFades]).
 class RenderScrollEdgeMasked({required var GlassScrollEdgeMask? _mask})
     extends RenderProxyBox {
   /// Creates the masked content.
   this;
 
   final _layers = <LayerHandle<ShaderMaskLayer>>[];
+  final _faded = LayerHandle<ContainerLayer>();
 
   /// The bands' mask, or null to paint the child plainly.
   GlassScrollEdgeMask? get mask => _mask;
@@ -646,6 +667,26 @@ class RenderScrollEdgeMasked({required var GlassScrollEdgeMask? _mask})
         for (final edge in mask._edges)
           if (edge.attached) ?edge._contentFade(this),
     ];
+    if (layerOfScrollEdgeFades case final make? when fades.isNotEmpty) {
+      for (final handle in _layers) {
+        handle.layer = null;
+      }
+      final layer = _faded.layer = make(
+        _faded.layer,
+        [
+          for (final fade in fades)
+            (rect: fade.rect.shift(offset), shader: fade.shader),
+        ],
+        offset & size,
+      );
+      context.pushLayer(
+        layer,
+        (context, offset) => super.paint(context, offset),
+        offset,
+      );
+      return;
+    }
+    _faded.layer = null;
     for (var i = fades.length; i < _layers.length; i++) {
       _layers[i].layer = null;
     }
@@ -680,6 +721,7 @@ class RenderScrollEdgeMasked({required var GlassScrollEdgeMask? _mask})
     for (final handle in _layers) {
       handle.layer = null;
     }
+    _faded.layer = null;
     super.dispose();
   }
 }
