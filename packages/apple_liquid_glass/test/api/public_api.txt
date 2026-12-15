@@ -12069,6 +12069,8 @@ base class ManualMotionClock extends MotionClock
   ManualMotionClock({double start = ..., double frameRate = ...})
   void advanceTo(double t)
   overrides: framePeriod, frameRate, frameTime, stamp
+class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum MotionHaptic (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionHapticCall
   touchBegan,
   prepare,
@@ -12085,6 +12087,7 @@ final class MotionHapticEvent
   final double intensity
   final double? time
   overrides: ==, hashCode, toString
+class MotionHapticPlayer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class MotionHapticRecorder implements MotionHapticPlayer
   MotionHapticRecorder({MotionClock? clock})
   void clear()

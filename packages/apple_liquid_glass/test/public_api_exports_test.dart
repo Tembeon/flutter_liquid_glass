@@ -39,7 +39,6 @@ void main() {
     final word = RegExp(r'\b[A-Z]\w*');
     final missing = <String>[];
     for (final MapEntry(key: library, value: names) in exported.entries) {
-      if (_unchecked.contains(library)) continue;
       final namedBy = <String, Set<String>>{};
       for (final name in names.difference(_reexportedBy(library))) {
         final declaration = full[name];
@@ -68,11 +67,6 @@ void main() {
     }
   });
 }
-
-/// kinesis's test add-on: a test imports it beside the code under test,
-/// which brings the types it works with, and it exports the engine's
-/// sources directly, as the layer rules leave it to.
-const _unchecked = {'package:apple_liquid_glass/kinesis/testing.dart'};
 
 const _typeKinds = {'class', 'mixin', 'enum', 'extension type', 'typedef'};
 
