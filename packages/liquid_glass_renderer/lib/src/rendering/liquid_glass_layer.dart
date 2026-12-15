@@ -90,21 +90,30 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   FinalShaderKind _kind({bool groupTints = false}) =>
       groupTints ? FinalShaderKind.tint : _appearances.kind;
 
-  int? _bandVariant(GlassGeometry geometry, {bool groupTints = false}) =>
-      FinalShaderVariant.bandIndexOf(
-        _kind(groupTints: groupTints),
-        _colorModelFamily,
-        shape: geometry is ComputedGeometry,
-        aberrates: _aberrates,
-      );
+  int? _bandVariant(
+    GlassGeometry geometry, {
+    bool groupTints = false,
+    bool under = false,
+  }) => FinalShaderVariant.bandIndexOf(
+    _kind(groupTints: groupTints),
+    _colorModelFamily,
+    shape: geometry is ComputedGeometry,
+    aberrates: _aberrates,
+    under: under,
+  );
 
   int _variant(
     GlassGeometry geometry, {
     bool band = false,
+    bool bandUnder = false,
     bool groupTints = false,
   }) {
     if (band) {
-      final index = _bandVariant(geometry, groupTints: groupTints);
+      final index = _bandVariant(
+        geometry,
+        groupTints: groupTints,
+        under: bandUnder,
+      );
       assert(index != null, 'Glass joined a band it has no shader to draw.');
       if (index != null) return index;
     }
@@ -297,11 +306,17 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
     final joins = plannerReadsCopies && _maySharePlannedRead;
     var slots = FinalShaderVariant.all[_variant(geometry)].glowSlots;
     for (final variant in [
-      if (banded) _bandVariant(geometry),
+      if (banded) ...[
+        _bandVariant(geometry),
+        _bandVariant(geometry, under: true),
+      ],
       if (joins) ...[
         _variant(shared),
         _variant(shared, groupTints: true),
-        if (banded) _bandVariant(shared),
+        if (banded) ...[
+          _bandVariant(shared),
+          _bandVariant(shared, under: true),
+        ],
       ],
     ]) {
       if (variant != null) {
@@ -1281,14 +1296,16 @@ extension ComposedGlassLayer on RenderLiquidGlassLayer {
 
   /// The glass drawn over [binding], its fragments taken into the matte by
   /// [mapping], over what [reading] reads: beside [band] where it joins one,
-  /// in its material faded by its alpha where [faded] (over a copy it blurs
-  /// or fills), with the tints a shared atlas holds where [groupTints], and
-  /// lighting [glows], its own where none are given.
+  /// and over it where [bandUnder], in its material faded by its alpha where
+  /// [faded] (over a copy it blurs or fills), with the tints a shared atlas
+  /// holds where [groupTints], and lighting [glows], its own where none are
+  /// given.
   GlassDraw drawOver(
     GeometryBinding binding, {
     required MatteMapping mapping,
     GlassReading reading = const BackdropReading(),
     BandUniforms? band,
+    bool bandUnder = false,
     bool faded = false,
     bool groupTints = false,
     DrawnGlows? glows,
@@ -1296,6 +1313,7 @@ extension ComposedGlassLayer on RenderLiquidGlassLayer {
     final variant = _variant(
       binding.source,
       band: band != null,
+      bandUnder: bandUnder,
       groupTints: groupTints,
     );
     return GlassDraw(

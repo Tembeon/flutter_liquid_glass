@@ -338,9 +338,10 @@ void main() {
   }
 
   // Glass over a band shows the band under it, filled: clear glass inside
-  // the band draws it beside itself and mixes its fill in under itself, and
-  // glass that blurs, or lies past the band's edge, reads the band filled in
-  // its copy.
+  // the band draws it beside itself and mixes its fill in under itself,
+  // regular glass of a control's size, which fills of its own, draws all of
+  // the band under itself, and glass that blurs, or lies past the band's
+  // edge, reads the band filled in its copy.
   for (final (glass, settings, top, soft, joins, near, why) in [
     (
       'clear',
@@ -385,20 +386,22 @@ void main() {
       const LiquidGlassSettings.ios27Regular(),
       30.0,
       false,
-      false,
+      true,
       3.5,
-      "NEAR: the glass blurs from its copy's levels, the backdrop read by "
-          "Impeller's blur: 2.83 levels apart on average, 8.22 with no fill.",
+      "NEAR: the glass fills from the band drawn over its fill level, the "
+          "backdrop read from Impeller's blurs: 2.43 levels apart on "
+          'average.',
     ),
     (
       'regular',
       const LiquidGlassSettings.ios27Regular(),
       30.0,
       true,
-      false,
+      true,
       3.5,
-      "NEAR: the glass blurs from its copy's levels, the backdrop read by "
-          "Impeller's blur: 2.90 levels apart on average, 8.23 with no fill.",
+      "NEAR: the glass fills from the band drawn over its fill level, the "
+          "backdrop read from Impeller's blurs: 2.48 levels apart on "
+          'average.',
     ),
   ]) {
     final kind = soft ? 'soft' : 'hard';

@@ -11,6 +11,7 @@ class HostedBand extends LeafRenderObjectWidget {
     super.key,
     this.repaintBoundary = false,
     this.fill,
+    this.paintsOverAt,
   });
 
   final LiquidGlassBackdropEffect effect;
@@ -21,9 +22,18 @@ class HostedBand extends LeafRenderObjectWidget {
   /// A colour painted inside the layer, over what it filters.
   final Color? fill;
 
+  /// The device pixel ratio at which the band paints its fade and hairline
+  /// as the layer's child ([LiquidGlassFrostBand.paintOver]), as a widget
+  /// library's band does, or null for none.
+  final double? paintsOverAt;
+
   @override
-  RenderHostedBand createRenderObject(BuildContext context) =>
-      RenderHostedBand(effect, repaintBoundary: repaintBoundary, fill: fill);
+  RenderHostedBand createRenderObject(BuildContext context) => RenderHostedBand(
+    effect,
+    repaintBoundary: repaintBoundary,
+    fill: fill,
+    paintsOverAt: paintsOverAt,
+  );
 
   @override
   void updateRenderObject(
@@ -33,10 +43,16 @@ class HostedBand extends LeafRenderObjectWidget {
 }
 
 class RenderHostedBand extends RenderBox with LiquidGlassBackdropFilterHost {
-  RenderHostedBand(this._effect, {required this.repaintBoundary, this.fill});
+  RenderHostedBand(
+    this._effect, {
+    required this.repaintBoundary,
+    this.fill,
+    this.paintsOverAt,
+  });
 
   final bool repaintBoundary;
   final Color? fill;
+  final double? paintsOverAt;
 
   LiquidGlassBackdropEffect _effect;
   LiquidGlassBackdropEffect get effect => _effect;
@@ -77,6 +93,12 @@ class RenderHostedBand extends RenderBox with LiquidGlassBackdropFilterHost {
     context.pushLayer(layer, (context, offset) {
       if (fill != null) {
         context.canvas.drawRect(offset & size, Paint()..color = fill);
+      }
+      if ((_effect, paintsOverAt) case (
+        final LiquidGlassFrostBand band,
+        final dpr?,
+      )) {
+        band.paintOver(context.canvas, offset & size, devicePixelRatio: dpr);
       }
     }, offset);
   }

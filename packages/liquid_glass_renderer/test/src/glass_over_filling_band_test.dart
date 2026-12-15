@@ -1,0 +1,245 @@
+// Run with `flutter test --enable-impeller --enable-flutter-gpu`: the band
+// and the glass over it read copies, which only Impeller draws.
+//
+// A navigation bar's button over a scroll edge that fills its pocket: glass
+// of a control's size blurs nothing and fills of its own, so it shares the
+// band's read and draws the band under itself, where it would otherwise read
+// a copy of its own that holds the band drawn again.
+
+import 'dart:math';
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/composer.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
+
+import 'hosted_band.dart';
+import 'shared.dart';
+
+const _dpr = 2.625;
+const _view = Size(200, 160);
+const _bandHeight = 79.0;
+const _button = Rect.fromLTWH(140, 20, 52, 52);
+const _key = ValueKey('page');
+
+// The hard band of a scroll edge under a light bar, as apple_liquid_glass
+// draws it: radius 2, its pocket fill, the background faded halfway over
+// the content, the hairline at its inner side.
+const _band = LiquidGlassFrostBand.hard(
+  sigma: 3.835,
+  edge: AxisDirection.up,
+  fadeColor: Color(0x80FFFFFF),
+  lineColor: Color(0x1A000000),
+  saturation: 1.25,
+  lighten: 0.03,
+  frostStart: 15 / _bandHeight,
+  frostFloor: 0.25,
+  taper: LiquidGlassFrostTaper(
+    atZero: 0,
+    atQuarter: 0.2714,
+    atHalf: 0.4631,
+    atThreeQuarters: 0.7473,
+  ),
+  fill: LiquidGlassFrostFill(
+    sigma: 30.2,
+    lighten: 0.6,
+    darken: 0.4,
+    cover: 0.25,
+  ),
+);
+
+enum _Page { text, solid }
+
+class _Content extends CustomPainter {
+  const _Content(this.page);
+
+  final _Page page;
+
+  static const _rows = [
+    Color(0xFFE53935),
+    Color(0xFF1E88E5),
+    Color(0xFFFDD835),
+    Color(0xFF43A047),
+    Color(0xFF212121),
+    Color(0xFFF5F5F5),
+  ];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(
+      Offset.zero & size,
+      Paint()..color = const Color(0xFFFFFFFF),
+    );
+    switch (page) {
+      case _Page.solid:
+        for (var row = 0; row * 22.0 < size.height; row++) {
+          canvas.drawRect(
+            Rect.fromLTWH(0, row * 22.0 - 5, size.width, 22),
+            Paint()..color = _rows[row % _rows.length],
+          );
+        }
+      case _Page.text:
+        final ink = Paint()..color = const Color(0xFF1C1C1E);
+        for (var row = 0; row * 20.0 < size.height; row++) {
+          var x = 6.0 + (row * 5) % 11;
+          var word = row;
+          while (x < size.width - 4) {
+            final letters = 2 + (word * 7) % 6;
+            for (var i = 0; i < letters && x < size.width - 4; i++) {
+              final tall = (word + i) % 3 == 0;
+              canvas.drawRect(
+                Rect.fromLTWH(x, row * 20.0 + (tall ? 4 : 7), 5, tall ? 11 : 8),
+                ink,
+              );
+              x += 7;
+            }
+            x += 5;
+            word++;
+          }
+        }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Content old) => old.page != page;
+}
+
+Widget _scene(_Page page, Rect button) => RepaintBoundary(
+  key: _key,
+  child: Stack(
+    textDirection: TextDirection.ltr,
+    children: [
+      Positioned.fill(child: CustomPaint(painter: _Content(page))),
+      const Positioned(
+        left: 0,
+        top: 0,
+        right: 0,
+        height: _bandHeight,
+        child: HostedBand(_band, paintsOverAt: _dpr),
+      ),
+      Positioned.fromRect(
+        rect: button,
+        child: const LiquidGlassLayer(
+          child: LiquidGlass(
+            shape: LiquidRoundedSuperellipse(radius: 26),
+            child: SizedBox.expand(),
+          ),
+        ),
+      ),
+    ],
+  ),
+);
+
+typedef _Drawn = ({Uint8List bytes, int width, LiquidGlassFrameReport report});
+
+Future<_Drawn> _drawn(
+  WidgetTester tester,
+  _Page page, {
+  Rect button = _button,
+  bool nested = false,
+}) async {
+  useView(tester, _view * _dpr, pixelRatio: _dpr);
+  debugLiquidGlassReadsCopies = true;
+  debugGlassPolicy = nested
+      ? const PlanPolicy(maxShapes: 0)
+      : const PlanPolicy();
+  addTearDown(() => debugGlassPolicy = const PlanPolicy());
+  LiquidGlassFrameReport? report;
+  void hear(LiquidGlassFrameReport heard) => report = heard;
+  LiquidGlassFrameReports.addListener(hear);
+  addTearDown(() => LiquidGlassFrameReports.removeListener(hear));
+  await tester.pumpWidget(const SizedBox());
+  await tester.pumpWidget(_scene(page, button));
+  for (var i = 0; i < 3; i++) {
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+  final image = await boundaryImage(tester, find.byKey(_key), pixelRatio: _dpr);
+  return (bytes: image.bytes, width: image.width, report: report!);
+}
+
+// How far the draw [a] lies from [b], each [width] pixels a row: the most
+// any channel moves, and the most the channels of a box of 8 x 8 pixels
+// move on average.
+({int most, double broad}) _apart(Uint8List a, Uint8List b, int width) {
+  final height = a.length ~/ (4 * width);
+  var most = 0;
+  for (var i = 0; i < a.length; i++) {
+    final d = (a[i] - b[i]).abs();
+    if (d > most) most = d;
+  }
+  var broad = 0.0;
+  for (var y = 0; y + 8 <= height; y += 2) {
+    for (var x = 0; x + 8 <= width; x += 2) {
+      var sum = 0;
+      for (var dy = 0; dy < 8; dy++) {
+        for (var dx = 0; dx < 8; dx++) {
+          final i = ((y + dy) * width + x + dx) * 4;
+          for (var c = 0; c < 3; c++) {
+            sum += (a[i + c] - b[i + c]).abs();
+          }
+        }
+      }
+      broad = max(broad, sum / (64 * 3));
+    }
+  }
+  return (most: most, broad: broad);
+}
+
+void main() {
+  testWidgets(
+    'glass that fills of its own inside a filling band shares its read',
+    (tester) async {
+      final joined = await _drawn(tester, _Page.text);
+      expect(joined.report.reads, hasLength(1));
+      expect(joined.report.passes, 3);
+      final nested = await _drawn(tester, _Page.text, nested: true);
+      expect(nested.report.reads, hasLength(2));
+      expect(
+        nested.report.passes,
+        9,
+        reason: 'glass of its own read draws the band again inside its copy',
+      );
+    },
+    skip: !ui.ImageFilter.isShaderFilterSupported,
+    tags: 'composer',
+  );
+
+  testWidgets(
+    'glass that fills of its own partly outside a filling band reads apart',
+    (tester) async {
+      final drawn = await _drawn(
+        tester,
+        _Page.text,
+        button: _button.translate(0, 20),
+      );
+      expect(drawn.report.reads, hasLength(2));
+      expect(drawn.report.notes.single, endsWith('other look'));
+    },
+    skip: !ui.ImageFilter.isShaderFilterSupported,
+    tags: 'composer',
+  );
+
+  // NEAR: the glass fills from the band drawn over its fill level, where its
+  // own copy would hold the band and fill from that.
+  for (final (page, most, broad) in [
+    (_Page.text, 11, 2.6),
+    (_Page.solid, 15, 2.7),
+  ]) {
+    testWidgets(
+      'glass sharing the band read draws it under itself over ${page.name} '
+      'rows as glass that reads it from a copy of its own does',
+      (tester) async {
+        final joined = await _drawn(tester, page);
+        final nested = await _drawn(tester, page, nested: true);
+        final apart = _apart(joined.bytes, nested.bytes, joined.width);
+        expect(apart.most, lessThanOrEqualTo(most), reason: '$apart');
+        expect(apart.broad, lessThanOrEqualTo(broad), reason: '$apart');
+      },
+      skip: !ui.ImageFilter.isShaderFilterSupported,
+      tags: 'composer',
+    );
+  }
+}

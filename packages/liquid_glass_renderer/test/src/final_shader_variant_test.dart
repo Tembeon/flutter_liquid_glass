@@ -57,7 +57,7 @@ void main() {
   test('every kind but material has a variant per model family', () {
     final names = {for (final v in FinalShaderVariant.all) v.name};
     expect(names, hasLength(FinalShaderVariant.all.length));
-    expect(FinalShaderVariant.all, hasLength(12));
+    expect(FinalShaderVariant.all, hasLength(14));
     final material =
         FinalShaderVariant.all[FinalShaderVariant.indexOf(
           FinalShaderKind.material,
@@ -71,8 +71,12 @@ void main() {
       expect(variant.blurs, !variant.band, reason: variant.name);
     }
     expect(
-      FinalShaderVariant.all.where((v) => v.band && !v.shape),
-      hasLength(1),
+      [
+        for (final v in FinalShaderVariant.all)
+          if (v.band && !v.shape) v.bandUnder,
+      ],
+      [false, true],
+      reason: 'a band beside glass, and a band under glass that fills',
     );
   });
 
@@ -82,15 +86,23 @@ void main() {
     );
     final shape = FinalShaderVariant.all.where((v) => v.shape);
     expect(
-      {for (final v in shape) (v.kind, v.models, v.band)},
-      {for (final v in atlas) (v.kind, v.models, v.band)},
+      {for (final v in shape) (v.kind, v.models, v.band, v.bandUnder)},
+      {for (final v in atlas) (v.kind, v.models, v.band, v.bandUnder)},
     );
     for (final v in atlas) {
       final index = v.band
-          ? FinalShaderVariant.bandIndexOf(v.kind, v.models, shape: true)!
+          ? FinalShaderVariant.bandIndexOf(
+              v.kind,
+              v.models,
+              shape: true,
+              under: v.bandUnder,
+            )!
           : FinalShaderVariant.indexOf(v.kind, v.models, shape: true);
       final twin = FinalShaderVariant.all[index];
-      expect((twin.shape, twin.models, twin.band), (true, v.models, v.band));
+      expect(
+        (twin.shape, twin.models, twin.band, twin.bandUnder),
+        (true, v.models, v.band, v.bandUnder),
+      );
     }
   });
 

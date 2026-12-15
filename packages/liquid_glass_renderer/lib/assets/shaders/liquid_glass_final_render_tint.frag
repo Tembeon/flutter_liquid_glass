@@ -16,6 +16,7 @@
 #define COMPUTED_SHAPE 0
 #define BLUR 1
 #define FROST_BAND 0
+#define BAND_UNDER 0
 #define ABERRATION 1
 #define PLAIN_INTERIOR 0
 #define GLOW_SLOTS 0

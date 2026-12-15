@@ -54,14 +54,18 @@ enum FinalShaderModels {
 /// (copy_levels.glsl), except the variants that draw a scroll edge beside the
 /// glass, which take 64 work registers on a Mali-G78 with that read: they
 /// draw glass that blurs nothing inside, as the bars a scroll edge leads.
+/// Glass that fills of its own draws the band under itself too, in variants
+/// of their own ([bandUnder]), so the band variant of glass that fills
+/// nothing keeps its 32.
 @immutable
 final class FinalShaderVariant {
   const FinalShaderVariant._(
     this.kind,
     this.models, {
     this.band = false,
+    this.bandUnder = false,
     this.shape = false,
-  });
+  }) : assert(band || !bandUnder, 'The band under the glass is a band.');
 
   /// Where the variant reads its geometry and appearance from.
   final FinalShaderKind kind;
@@ -71,6 +75,11 @@ final class FinalShaderVariant {
 
   /// Whether the variant also draws a scroll edge beside the glass.
   final bool band;
+
+  /// Whether the variant draws the scroll edge under the glass as well: the
+  /// glass refracts what the band draws, filled from its fill level as the
+  /// band draws over it, as glass that fills of its own over a band does.
+  final bool bandUnder;
 
   /// Whether the variant works the geometry of glass that is one shape out
   /// at each fragment, where the others read an atlas (ComputedGeometry).
@@ -87,9 +96,11 @@ final class FinalShaderVariant {
 
   /// Whether the face in the middle of the glass has a fixed shape, which
   /// the variant takes in a few 16-bit operations: one recipe model and one
-  /// appearance.
+  /// appearance, and no band under the glass, which covers its middle too.
   bool get plainInterior =>
-      models == FinalShaderModels.recipe && kind == FinalShaderKind.single;
+      models == FinalShaderModels.recipe &&
+      kind == FinalShaderKind.single &&
+      !bandUnder;
 
   /// How many lit shapes the variant lights by their touch glows (uGlows,
   /// glass_glow.glsl). A glass's glows past them are painted over it.
@@ -123,6 +134,7 @@ final class FinalShaderVariant {
       'COMPUTED_SHAPE': flag(shape),
       'BLUR': flag(blurs),
       'FROST_BAND': flag(band),
+      'BAND_UNDER': flag(bandUnder),
       'ABERRATION': flag(aberrates),
       'PLAIN_INTERIOR': flag(plainInterior),
       'GLOW_SLOTS': '$glowSlots',
@@ -151,7 +163,7 @@ final class FinalShaderVariant {
   /// The shader's file name without its extension.
   String get name =>
       'liquid_glass_final_render${shape ? '_shape' : ''}${kind.suffix}'
-      '${models.suffix}${band ? '_band' : ''}';
+      '${models.suffix}${band ? '_band' : ''}${bandUnder ? '_under' : ''}';
 
   /// The asset key of the compiled shader.
   String get assetKey => ShaderCompiler.hook.keyOf(name);
@@ -179,8 +191,16 @@ final class FinalShaderVariant {
       for (final models in FinalShaderModels.values) ...[
         FinalShaderVariant._(kind, models, shape: shape),
         if (kind == FinalShaderKind.single &&
-            models == FinalShaderModels.recipe)
+            models == FinalShaderModels.recipe) ...[
           FinalShaderVariant._(kind, models, band: true, shape: shape),
+          FinalShaderVariant._(
+            kind,
+            models,
+            band: true,
+            bandUnder: true,
+            shape: shape,
+          ),
+        ],
       ],
   ];
 
@@ -210,19 +230,22 @@ final class FinalShaderVariant {
   }
 
   /// The index in [all] of the variant that draws [kind] with [models]
-  /// beside the scroll edge's band leading its read, as [indexOf] picks, or
-  /// null where none does. It blurs nothing inside the glass.
+  /// beside the scroll edge's band leading its read, and under the glass
+  /// where [under], as [indexOf] picks, or null where none does. It blurs
+  /// nothing inside the glass.
   static int? bandIndexOf(
     FinalShaderKind kind,
     FinalShaderModels models, {
     bool shape = false,
     bool aberrates = false,
+    bool under = false,
   }) {
     final index =
         _indices[_code(
           kind,
           models,
           band: true,
+          under: under,
           shape: shape,
           aberrates: aberrates,
         )];
@@ -234,16 +257,18 @@ final class FinalShaderVariant {
   static final List<int> _indices = [
     for (final kind in FinalShaderKind.values)
       for (final models in FinalShaderModels.values)
-        for (final aberrates in const [false, true])
-          for (final band in const [false, true])
-            for (final shape in const [false, true])
-              _find(
-                kind,
-                models,
-                band: band,
-                shape: shape,
-                aberrates: aberrates,
-              ),
+        for (final under in const [false, true])
+          for (final aberrates in const [false, true])
+            for (final band in const [false, true])
+              for (final shape in const [false, true])
+                _find(
+                  kind,
+                  models,
+                  band: band,
+                  under: under,
+                  shape: shape,
+                  aberrates: aberrates,
+                ),
   ];
 
   static int _code(
@@ -252,8 +277,10 @@ final class FinalShaderVariant {
     required bool band,
     required bool shape,
     required bool aberrates,
+    bool under = false,
   }) =>
-      (kind.index * FinalShaderModels.values.length + models.index) * 8 +
+      (kind.index * FinalShaderModels.values.length + models.index) * 16 +
+      (under ? 8 : 0) +
       (aberrates ? 4 : 0) +
       (band ? 2 : 0) +
       (shape ? 1 : 0);
@@ -262,6 +289,7 @@ final class FinalShaderVariant {
     FinalShaderKind kind,
     FinalShaderModels models, {
     required bool band,
+    required bool under,
     required bool shape,
     required bool aberrates,
   }) {
@@ -269,6 +297,7 @@ final class FinalShaderVariant {
         variant.kind == kind &&
         variant.models == shaded &&
         variant.band == band &&
+        variant.bandUnder == under &&
         variant.shape == shape &&
         (variant.aberrates || !aberrates);
     final index = all.indexWhere((variant) => draws(variant, models));

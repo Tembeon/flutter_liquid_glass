@@ -49,7 +49,7 @@ bool _insideClips(GlassRead read, SiteFacts site) {
       (own == null || encloses(own, site.ask.drawn));
 }
 
-bool _lookFits(GlassRead read, SiteFacts site) {
+bool _lookFits(GlassRead read, SiteFacts site, Rect screen) {
   final lead = read.lead.ask.look;
   final look = site.ask.look;
   if (site.isBand) return false;
@@ -58,14 +58,15 @@ bool _lookFits(GlassRead read, SiteFacts site) {
     final band = read.lead.ask.drawn;
     // Glass mixes a band's fill in all over itself, and glass that fills of
     // its own draws the band under itself, so either draws a band only from
-    // inside it.
+    // inside it, on the screen: past the screen's edge, as of a bar at the
+    // band's edge, it draws nothing.
     final inside =
         (lead.need.levels?.bandFill ?? 0) > 0 ||
         (look.need.levels?.fills ?? false);
     return glass != null &&
         glass.drawsBand &&
         (inside
-            ? encloses(band, site.ask.drawn)
+            ? encloses(band, site.ask.drawn.intersect(screen))
             : meets(site.ask.drawn, band)) &&
         lead.need is LevelNeed &&
         switch (read.bandPainter?.ask.look) {
@@ -117,7 +118,7 @@ _Apart? _apart(GlassRead read, SiteFacts site, PlanBasis basis) {
   if (read.lead.order < site.floor) return _Apart.paintedOver;
   if (!site.state.same(read.lead.state)) return _Apart.otherState;
   if (!_insideClips(read, site)) return _Apart.clipCut;
-  if (!_lookFits(read, site)) {
+  if (!_lookFits(read, site, basis.screen)) {
     return _Apart.otherLook;
   }
   if (read.shapes + site.ask.look.shapes > basis.policy.maxShapes) {

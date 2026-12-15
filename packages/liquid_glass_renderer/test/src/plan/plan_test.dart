@@ -457,6 +457,13 @@ void main() {
           hasLength(2),
           reason: 'band fill $fill',
         );
+        expect(
+          _plan(
+            _Scene([band, glassAt(inside.translate(0, -24), fill: 15.5)]),
+          ).reads,
+          hasLength(1),
+          reason: 'glass past the screen draws nothing there',
+        );
       }
       expect(
         _plan(_Scene([band, glassAt(across, fill: 0)])).reads,

@@ -28,8 +28,9 @@ uniform highp vec2 uSize;
 #define uRefractionFitsShape (uRefractionFits > 0.5)
 
 // The scroll edge's fade over what the glass reads, premultiplied: none
-// without a band.
-#if FROST_BAND
+// without a band, and none apart where the glass draws all of the band under
+// itself.
+#if FROST_BAND && !BAND_UNDER
 #define backdropFade uBandFade
 #else
 const vec4 backdropFade = vec4(0.0);
@@ -77,6 +78,52 @@ bool readsOwnTexel() {
 }
 
 #if FROST_BAND
+// How far the band's mask has eased in at the fragment row [row].
+float bandEased(highp float row) {
+    return frostEase(clamp(
+        (row - uBandFadeGone) / (uBandFadeWhole - uBandFadeGone),
+        0.0,
+        1.0
+    ));
+}
+
+// What the band draws over [color], what lies at [copyUV] blurred by its
+// frost of [sigma] copy pixels where its mask is at [mask], eased in by
+// [eased]: its fill mixed in, its saturation, brightness and presence, then
+// its fade, premultiplied. Its hairline aside ([bandLined]).
+vec4 bandOver(
+    vec4 color,
+    highp vec2 copyUV,
+    float eased,
+    float mask,
+    highp float sigma
+) {
+    if (uBandFillAt.x > 0.0 && color.a > 0.0) {
+        color.rgb = bandFillMix(
+            color.rgb / color.a,
+            levelFillAt(uBackgroundTexture, copyUV, uBandFillAt),
+            mask,
+            uBandFill
+        ) * color.a;
+    }
+    vec3 rgb = color.rgb;
+    float luminance = dot(rgb, LUMA_WEIGHTS);
+    rgb = clamp(mix(vec3(luminance), rgb, uBandSaturation) + uBandLighten * color.a, 0.0, 1.0);
+    vec4 filtered = vec4(rgb, color.a) * uBandPresence *
+        bandCover(mask, sigma, uBandFadesOut);
+    vec4 fade = uBandFade * mix(uBandFadeFloor, 1.0, eased);
+    return fade + filtered * (1.0 - fade.a);
+}
+
+// [over] under the band's hairline where the fragment row [row] crosses it.
+vec4 bandLined(highp float row, vec4 over) {
+    if (row >= uBandHairlineRows.x && row < uBandHairlineRows.y) {
+        vec4 line = vec4(uBandHairlineColor * uBandHairlineAlpha, uBandHairlineAlpha) * uBandPresence;
+        return line + over * (1.0 - line.a);
+    }
+    return over;
+}
+
 vec4 bandColor(highp vec2 fragment) {
     vec2 inside = clamp(
         min(fragment + 0.5, uBandRect.zw) - max(fragment - 0.5, uBandRect.xy),
@@ -93,46 +140,66 @@ vec4 bandColor(highp vec2 fragment) {
         uBackgroundTexture,
         clamp(copyUV, halfTexel * copyScale, (vec2(1.0) - halfTexel) * copyScale)
     );
-    float whole = clamp(
-        (fragment.y - uBandFadeGone) / (uBandFadeWhole - uBandFadeGone),
-        0.0,
-        1.0
-    );
     // The mask and the fade fall on one ease, with no slope at either end,
     // each down to its floor; the mask narrows the blur by the band's taper
     // and, for a soft band, its fill too.
-    float eased = frostEase(whole);
+    float eased = bandEased(fragment.y);
     float mask = mix(uBandFrostFloor, 1.0, eased);
     highp float sigma = uBandSigma * frostTaper(mask, uBandTaper) / uLevelShare;
     if (uLevelCoarsest > 0.0) {
         color = levelBlur(uBackgroundTexture, color, copyUV, sigma);
     }
-    if (uBandFillAt.x > 0.0 && color.a > 0.0) {
-        color.rgb = bandFillMix(
-            color.rgb / color.a,
-            levelFillAt(uBackgroundTexture, copyUV, uBandFillAt),
-            mask,
-            uBandFill
-        ) * color.a;
-    }
-    vec3 rgb = color.rgb;
-    float luminance = dot(rgb, LUMA_WEIGHTS);
-    rgb = clamp(mix(vec3(luminance), rgb, uBandSaturation) + uBandLighten * color.a, 0.0, 1.0);
-    vec4 filtered = vec4(rgb, color.a) * uBandPresence *
-        bandCover(mask, sigma, uBandFadesOut);
-    vec4 fade = uBandFade * mix(uBandFadeFloor, 1.0, eased);
-    if (fragment.y >= uBandHairlineRows.x && fragment.y < uBandHairlineRows.y) {
-        vec4 line = vec4(uBandHairlineColor * uBandHairlineAlpha, uBandHairlineAlpha) * uBandPresence;
-        fade = line + fade * (1.0 - line.a);
-    }
-    return (fade + filtered * (1.0 - fade.a)) * coverage;
+    return bandLined(
+        fragment.y,
+        bandOver(color, copyUV, eased, mask, sigma)
+    ) * coverage;
 }
 
+#if BAND_UNDER
+// What glass that draws the band under itself shows of what lies at
+// [copyUV], which the copy holds as [sharp]: the band drawn over it, as the
+// band's filter draws over what lies under it, and where [fills] moved
+// toward the glass's fill level with the band drawn over that too.
+//
+// NEAR: the band over the glass's fill level stands for the fill of what
+// the band draws, at the row the glass reads: they part where the band's
+// fill moves a channel one way and the other inside the fill's reach, and
+// where its mask and fade fall across that reach.
+vec4 underBand(vec4 sharp, highp vec2 copyUV, bool fills) {
+    highp vec2 fragment = copyUV * uSize * fragmentsPerTexel();
+    float eased = bandEased(fragment.y);
+    float mask = mix(uBandFrostFloor, 1.0, eased);
+    highp float sigma = uBandSigma * frostTaper(mask, uBandTaper) / uLevelShare;
+    vec4 frosted = sharp;
+    if (uLevelCoarsest > 0.0) {
+        frosted = levelBlur(uBackgroundTexture, sharp, copyUV, sigma);
+    }
+    vec4 band = bandLined(
+        fragment.y,
+        bandOver(frosted, copyUV, eased, mask, sigma)
+    );
+    vec4 under = band + sharp * (1.0 - band.a);
+    if (fills) {
+        vec4 fill = levelFill(uBackgroundTexture, copyUV);
+        vec4 filled = bandOver(fill, copyUV, eased, mask, sigma);
+        under.rgb = fillMix(under.rgb, filled.rgb + fill.rgb * (1.0 - filled.a));
+    }
+    return under;
+}
+#endif
+
+// What the band draws at [fragment] where the glass's edge leaves part of
+// it: the copy faded, or all of the band where the glass draws it under
+// itself.
 vec4 bandRim(highp vec2 fragment) {
     highp vec2 uv = fragment / uSize / fragmentsPerTexel();
     vec4 color = texture(uBackgroundTexture, uv);
+    #if BAND_UNDER
+    return underBand(color, uv, false);
+    #else
     vec4 fade = uBandFade;
     return fade + color * (1.0 - fade.a);
+    #endif
 }
 // A band's color is drawn after the glass, where the glass draws none:
 // drawn at each of the glass's exits, its blur from the levels is inlined
@@ -741,6 +808,15 @@ GLASS_MAIN {
         refractColor = vec4(red, greenSample.g, blue, greenSample.a);
         copyUV = greenUV * copyScale;
     }
+    #if BAND_UNDER
+    if (uSolidBackdrop.a <= 0.5) {
+        refractColor = underBand(
+            refractColor,
+            copyUV,
+            materialAlpha > 0.0 && uFillInverseStride > 0.0
+        );
+    }
+    #else
     if (
         materialAlpha > 0.0 &&
         uFillInverseStride > 0.0 &&
@@ -751,6 +827,7 @@ GLASS_MAIN {
             levelFill(uBackgroundTexture, copyUV).rgb
         );
     }
+    #endif
     #if ABERRATION
     if (
         materialAlpha > 0.0 &&

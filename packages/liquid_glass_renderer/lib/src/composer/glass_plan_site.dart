@@ -271,7 +271,10 @@ final class GlassPlanSite extends TrackedPlanSite {
         need: need,
         imageRead: sigma > 0 ? BlurredImage(blurX, blurY) : null,
         glass: GlassLook(
-          drawsBand: glass.bandVariant != null && sigma == 0 && levels == null,
+          drawsBand:
+              glass.bandVariant != null &&
+              sigma == 0 &&
+              !(levels?.blurs ?? false),
           tint: appearance.tint,
           census: census,
         ),
@@ -591,6 +594,7 @@ final class GlassPainter implements ReadPainter {
                 at: copy.place.levelAt,
               ),
             ),
+      bandUnder: look != null && _drawsBandUnder(read),
       faded: copy.place.blursOrFills,
       groupTints: groupTints,
       glows: group == null ? null : _glowsIn(read, group),
