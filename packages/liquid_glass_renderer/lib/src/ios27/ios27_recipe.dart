@@ -27,7 +27,7 @@ enum GlassLift {
   /// control: its face changes no colour.
   lens,
 
-  /// The lens of a switch's knob or a slider's thumb: its face lifts black
+  /// The lens of a switch's or a slider's thumb: its face lifts black
   /// to a tenth of white and leaves white where it is.
   smallLens,
 }

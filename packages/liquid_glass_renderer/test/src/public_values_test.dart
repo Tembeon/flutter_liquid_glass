@@ -43,10 +43,10 @@ void main() {
   });
 
   test('iOS 27 settings compare by kind and value', () {
-    expectValue(() => LiquidGlassSettings.ios27Knob(lift: n(0.5)), [
-      LiquidGlassSettings.ios27Knob(lift: n(0.25)),
+    expectValue(() => LiquidGlassSettings.ios27SwitchThumb(lift: n(0.5)), [
+      LiquidGlassSettings.ios27SwitchThumb(lift: n(0.25)),
       LiquidGlassSettings.ios27Lens(lift: n(0.5)),
-      LiquidGlassSettings.ios27Thumb(lift: n(0.5)),
+      LiquidGlassSettings.ios27SliderThumb(lift: n(0.5)),
     ]);
     expectValue(
       () => LiquidGlassSettings.ios27Regular(castsShadow: bool.parse('true')),
@@ -221,22 +221,22 @@ void main() {
     );
     expectValue(
       () => LiquidGlassLayerFrame(
-        settings: LiquidGlassSettings.ios27Knob(lift: n(0.5)),
+        settings: LiquidGlassSettings.ios27SwitchThumb(lift: n(0.5)),
         field: field(),
         contentBlurSigma: n(2),
       ),
       [
         LiquidGlassLayerFrame(
-          settings: const LiquidGlassSettings.ios27Knob(lift: 0.25),
+          settings: const LiquidGlassSettings.ios27SwitchThumb(lift: 0.25),
           field: field(),
           contentBlurSigma: 2,
         ),
         const LiquidGlassLayerFrame(
-          settings: LiquidGlassSettings.ios27Knob(lift: 0.5),
+          settings: LiquidGlassSettings.ios27SwitchThumb(lift: 0.5),
           contentBlurSigma: 2,
         ),
         LiquidGlassLayerFrame(
-          settings: const LiquidGlassSettings.ios27Knob(lift: 0.5),
+          settings: const LiquidGlassSettings.ios27SwitchThumb(lift: 0.5),
           field: field(),
           contentBlurSigma: 3,
         ),

@@ -35,8 +35,8 @@ void main() {
       'LiquidGlassSettings.ios27Regular()',
     );
     expect(
-      const LiquidGlassSettings.ios27Knob(lift: 0.5).toString(),
-      'LiquidGlassSettings.ios27Knob(lift: 0.5)',
+      const LiquidGlassSettings.ios27SwitchThumb(lift: 0.5).toString(),
+      'LiquidGlassSettings.ios27SwitchThumb(lift: 0.5)',
     );
     expect(
       const Ios27LensLook(

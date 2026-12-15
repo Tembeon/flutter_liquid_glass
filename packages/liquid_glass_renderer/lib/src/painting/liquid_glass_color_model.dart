@@ -52,7 +52,7 @@ sealed class LiquidGlassColorModel {
   const factory LiquidGlassColorModel.ios27Lens() =
       LiquidGlassIos27LensColorModel._lens;
 
-  /// The face of a held switch's knob or slider's thumb: the lens's, lifting
+  /// The face of a held switch's or slider's thumb: the lens's, lifting
   /// black to a tenth of white.
   const factory LiquidGlassColorModel.ios27SmallLens() =
       LiquidGlassIos27LensColorModel._small;
@@ -159,7 +159,7 @@ final class LiquidGlassIos27LensColorModel extends LiquidGlassColorModel {
 
   const LiquidGlassIos27LensColorModel._small() : small = true, super._();
 
-  /// Whether this is a knob's or a thumb's face.
+  /// Whether this is the face of a switch's or a slider's thumb.
   final bool small;
 
   @override

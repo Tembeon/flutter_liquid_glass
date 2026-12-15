@@ -92,3 +92,8 @@ LiquidGlassLayerFrame blurred(LiquidGlassLayerFrame frame) =>
       settings: const LiquidGlassSettings.ios27Regular(),
       blur: frame.blur,
     );
+
+List<LiquidGlassSettings> lenses(double lift) => [
+  LiquidGlassSettings.ios27Knob(lift: lift),
+  LiquidGlassSettings.ios27Thumb(lift: 1),
+];

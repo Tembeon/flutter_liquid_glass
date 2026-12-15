@@ -228,3 +228,23 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'contentBlurSigma'
+
+  - title: 'Rename to ios27SwitchThumb'
+    date: 2026-12-15
+    element:
+      uris: ['liquid_glass_renderer.dart', 'painting.dart']
+      constructor: 'ios27Knob'
+      inClass: 'LiquidGlassSettings'
+    changes:
+      - kind: 'rename'
+        newName: 'ios27SwitchThumb'
+
+  - title: 'Rename to ios27SliderThumb'
+    date: 2026-12-15
+    element:
+      uris: ['liquid_glass_renderer.dart', 'painting.dart']
+      constructor: 'ios27Thumb'
+      inClass: 'LiquidGlassSettings'
+    changes:
+      - kind: 'rename'
+        newName: 'ios27SliderThumb'

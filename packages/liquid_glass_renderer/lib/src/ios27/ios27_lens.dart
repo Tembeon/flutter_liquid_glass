@@ -4,12 +4,12 @@ import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 /// The optics of a lens iOS lifts out of a held control, [lift] of the way
 /// lifted, over [resting], the optics of the glass it rests as, as on iOS 27.2.
 ///
-/// At rest a small lens (a knob or a thumb) bends what lies under it by 50
-/// and blurs it by 6, and a large lens rests clear. Lifted, a lens's edge
-/// bends by a share of its short side over a bevel of another share, a
-/// lens that [pulls] reads its surroundings in by up to 9 points over 36, and
-/// a large lens parts colours at its rim ([lensParting]). A lens of no known
-/// short side keeps the bevel of the glass it rests as.
+/// At rest a small lens (a switch's or a slider's thumb) bends what lies
+/// under it by 50 and blurs it by 6, and a large lens rests clear. Lifted, a
+/// lens's edge bends by a share of its short side over a bevel of another
+/// share, a lens that [pulls] reads its surroundings in by up to 9 points
+/// over 36, and a large lens parts colours at its rim ([lensParting]). A lens
+/// of no known short side keeps the bevel of the glass it rests as.
 @internal
 @immutable
 final class GlassLensLaw implements GlassOpticsLaw {
@@ -24,7 +24,7 @@ final class GlassLensLaw implements GlassOpticsLaw {
   /// How far the lens is lifted, from 0 at rest to 1.
   final double lift;
 
-  /// Whether the lens is a knob's or a thumb's.
+  /// Whether the lens is a switch's or a slider's thumb.
   final bool small;
 
   /// Whether the lens pulls in its surroundings as it lifts.

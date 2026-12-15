@@ -308,7 +308,7 @@ on the layer is that glass:
 | --- | --- |
 | `ios27Regular()` (the default) | iOS 27 regular glass (`.regular`: toolbars, tab bars, `.glass` buttons), with the shadow iOS 27 gives it |
 | `ios27Clear()` | iOS 27 `.clear` glass, which casts no shadow |
-| `ios27Lens(lift:)`, `ios27Knob(lift:)`, `ios27Thumb(lift:)` | The lens iOS lifts out of a held tab bar or segmented control, switch or slider, `lift` of the way lifted |
+| `ios27Lens(lift:)`, `ios27SwitchThumb(lift:)`, `ios27SliderThumb(lift:)` | The lens iOS lifts out of a held tab bar or segmented control, switch or slider, `lift` of the way lifted |
 | `custom(colorModel:, ...)` | Glass of your own: refraction, a lens, a fixed blur, shadows |
 
 The iOS 27 kinds take no numbers of yours: they draw that glass as iOS 27
@@ -481,8 +481,8 @@ what lies under it. Every value defaults to `0`, which does none of it.
   full at the edge and fading to nothing `aberrationDepth` from it. Glass that
   parts colors draws with a larger shader variant.
 
-The lifted iOS 27 lenses (`LiquidGlassSettings.ios27Lens`, `ios27Knob`,
-`ios27Thumb`) pull and part colors as iOS 27's do for their lift and size.
+The lifted iOS 27 lenses (`LiquidGlassSettings.ios27Lens`, `ios27SwitchThumb`,
+`ios27SliderThumb`) pull and part colors as iOS 27's do for their lift and size.
 
 The backdrop is always sampled bilinearly, so refracted lines move smoothly
 instead of snapping to whole pixels.

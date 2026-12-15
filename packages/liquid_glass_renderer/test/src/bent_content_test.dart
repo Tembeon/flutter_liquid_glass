@@ -377,8 +377,8 @@ void main() {
       expect(lens.aberration, parting.amount);
       expect(lens.aberrationDepth, parting.depth);
       for (final small in [
-        LiquidGlassSettings.ios27Knob(lift: lift),
-        LiquidGlassSettings.ios27Thumb(lift: lift),
+        LiquidGlassSettings.ios27SwitchThumb(lift: lift),
+        LiquidGlassSettings.ios27SliderThumb(lift: lift),
       ]) {
         expect(liquidGlassLensOf(small, shortSide: 76).aberration, 0);
       }

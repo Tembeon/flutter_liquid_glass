@@ -559,13 +559,13 @@ void main() {
       final (selection, _) = await lifted(const GlassLens.selection(), 1);
       expect(selection, const LiquidGlassSettings.ios27Lens(lift: 1));
       final (knob, knobShape) = await lifted(const GlassLens.knob(), 1);
-      expect(knob, const LiquidGlassSettings.ios27Knob(lift: 1));
+      expect(knob, const LiquidGlassSettings.ios27SwitchThumb(lift: 1));
       expect(knobShape.tint, isNull);
       expect(knobShape.visibility, 1);
       final (thumb, _) = await lifted(const GlassLens.thumb(), 1);
-      expect(thumb, const LiquidGlassSettings.ios27Thumb(lift: 1));
+      expect(thumb, const LiquidGlassSettings.ios27SliderThumb(lift: 1));
       final (rising, risingShape) = await lifted(const GlassLens.knob(), 0.1);
-      expect(rising, const LiquidGlassSettings.ios27Knob(lift: 0.1));
+      expect(rising, const LiquidGlassSettings.ios27SwitchThumb(lift: 0.1));
       expect(risingShape.visibility, GlassFrame.glassnessAt(0.1));
     });
 

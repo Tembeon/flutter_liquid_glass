@@ -264,7 +264,7 @@ final class Ios27LensLook extends _Ios27Look {
   /// The lens over a selection in [brightness].
   const Ios27LensLook({required this.brightness}) : small = false;
 
-  /// The lens of a held switch's knob or slider's thumb in [brightness]:
+  /// The lens of a held switch's or slider's thumb in [brightness]:
   /// [Ios27LensLook.new] whose face lifts black to a tenth of
   /// white and leaves white where it is.
   const Ios27LensLook.small({required this.brightness}) : small = true;
@@ -272,7 +272,8 @@ final class Ios27LensLook extends _Ios27Look {
   /// The colour scheme of the glass, whose blur and fill it takes.
   final Brightness brightness;
 
-  /// Whether the lens is a knob's or a thumb's, whose face lifts black.
+  /// Whether the lens is a switch's or a slider's thumb, whose face lifts
+  /// black.
   final bool small;
 
   @override

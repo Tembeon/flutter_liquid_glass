@@ -54,18 +54,18 @@ sealed class LiquidGlassSettings {
   const factory LiquidGlassSettings.ios27Lens({required double lift}) =
       LiquidGlassIos27LensSettings._selection;
 
-  /// A held switch's knob, [lift] of the way lifted: it rests bending what
+  /// A held switch's thumb, [lift] of the way lifted: it rests bending what
   /// lies under it by 50 points and blurred by 6, lifts clear, bending by
   /// 0.3 of its short side over a bevel of 0.18 of it, pulls in its
   /// surroundings as [LiquidGlassSettings.ios27Lens] does, parts no colours,
   /// and wears the small lens's face.
-  const factory LiquidGlassSettings.ios27Knob({required double lift}) =
-      LiquidGlassIos27LensSettings._knob;
+  const factory LiquidGlassSettings.ios27SwitchThumb({required double lift}) =
+      LiquidGlassIos27LensSettings._switchThumb;
 
   /// A held slider's thumb, [lift] of the way lifted:
-  /// [LiquidGlassSettings.ios27Knob] that pulls nothing in.
-  const factory LiquidGlassSettings.ios27Thumb({required double lift}) =
-      LiquidGlassIos27LensSettings._thumb;
+  /// [LiquidGlassSettings.ios27SwitchThumb] that pulls nothing in.
+  const factory LiquidGlassSettings.ios27SliderThumb({required double lift}) =
+      LiquidGlassIos27LensSettings._sliderThumb;
 
   /// Glass of your own: [colorModel]'s face under these optics, which iOS 27
   /// does not draw unless the numbers happen to be its own.
@@ -123,20 +123,20 @@ final class LiquidGlassIos27Settings extends LiquidGlassSettings {
 }
 
 /// One of the lenses iOS lifts out of a held control
-/// ([LiquidGlassSettings.ios27Lens], [LiquidGlassSettings.ios27Knob],
-/// [LiquidGlassSettings.ios27Thumb]): a closed set.
+/// ([LiquidGlassSettings.ios27Lens], [LiquidGlassSettings.ios27SwitchThumb],
+/// [LiquidGlassSettings.ios27SliderThumb]): a closed set.
 final class LiquidGlassIos27LensSettings extends LiquidGlassSettings {
   const LiquidGlassIos27LensSettings._selection({required this.lift})
     : small = false,
       pulls = true,
       super._();
 
-  const LiquidGlassIos27LensSettings._knob({required this.lift})
+  const LiquidGlassIos27LensSettings._switchThumb({required this.lift})
     : small = true,
       pulls = true,
       super._();
 
-  const LiquidGlassIos27LensSettings._thumb({required this.lift})
+  const LiquidGlassIos27LensSettings._sliderThumb({required this.lift})
     : small = true,
       pulls = false,
       super._();
@@ -145,7 +145,7 @@ final class LiquidGlassIos27LensSettings extends LiquidGlassSettings {
   /// as that end.
   final double lift;
 
-  /// Whether the lens is a knob's or a thumb's.
+  /// Whether the lens is a switch's or a slider's thumb.
   final bool small;
 
   /// Whether the lens pulls in its surroundings as it lifts.
@@ -163,10 +163,14 @@ final class LiquidGlassIos27LensSettings extends LiquidGlassSettings {
       Object.hash(LiquidGlassIos27LensSettings, lift, small, pulls);
 
   @override
-  String toString() =>
-      'LiquidGlassSettings.'
-      '${small ? (pulls ? 'ios27Knob' : 'ios27Thumb') : 'ios27Lens'}'
-      '(lift: $lift)';
+  String toString() {
+    final name = !small
+        ? 'ios27Lens'
+        : pulls
+        ? 'ios27SwitchThumb'
+        : 'ios27SliderThumb';
+    return 'LiquidGlassSettings.$name(lift: $lift)';
+  }
 }
 
 /// Glass of your own ([LiquidGlassSettings.custom]).

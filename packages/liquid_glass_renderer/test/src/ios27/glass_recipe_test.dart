@@ -434,14 +434,14 @@ void main() {
       },
     );
 
-    test("a selection's face keeps every colour, a knob's lifts black", () {
+    test("a selection's face keeps every colour, a thumb's lifts black", () {
       double shown(FaceRecipe face, double c, double luma) =>
           face.black +
           (face.white - face.black) * luma +
           face.saturation * (c - luma);
       final selection = lens(GlassLift.lens).face;
-      final knob = lens(GlassLift.smallLens).face;
-      for (final face in [selection, knob]) {
+      final thumb = lens(GlassLift.smallLens).face;
+      for (final face in [selection, thumb]) {
         expect(face.rollOff, 0);
         expect(face.fill.a, 0);
       }
@@ -452,7 +452,7 @@ void main() {
         (1.0, 1.0),
       ]) {
         expect(shown(selection, c, luma), _near(c));
-        expect(shown(knob, c, luma), _near(0.1 + 0.9 * c));
+        expect(shown(thumb, c, luma), _near(0.1 + 0.9 * c));
       }
     });
 

@@ -77,8 +77,10 @@ class _LiquidGroupState() extends State<_LiquidGroup> {
     final lift = lens.frame.value.lift;
     return switch (lens.lens) {
       GlassLens(small: false) => LiquidGlassSettings.ios27Lens(lift: lift),
-      GlassLens(pulls: true) => LiquidGlassSettings.ios27Knob(lift: lift),
-      GlassLens() => LiquidGlassSettings.ios27Thumb(lift: lift),
+      GlassLens(pulls: true) => LiquidGlassSettings.ios27SwitchThumb(
+        lift: lift,
+      ),
+      GlassLens() => LiquidGlassSettings.ios27SliderThumb(lift: lift),
     };
   }
 

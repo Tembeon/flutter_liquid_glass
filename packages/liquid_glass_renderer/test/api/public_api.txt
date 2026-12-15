@@ -430,10 +430,10 @@ sealed class LiquidGlassSettings
     List<LiquidGlassShadow> shadows,
   })
   const factory LiquidGlassSettings.ios27Clear()
-  const factory LiquidGlassSettings.ios27Knob({required double lift})
   const factory LiquidGlassSettings.ios27Lens({required double lift})
   const factory LiquidGlassSettings.ios27Regular({bool castsShadow})
-  const factory LiquidGlassSettings.ios27Thumb({required double lift})
+  const factory LiquidGlassSettings.ios27SliderThumb({required double lift})
+  const factory LiquidGlassSettings.ios27SwitchThumb({required double lift})
 final class LiquidGlassShaderFilterEffect extends LiquidGlassFilterEffect
   final List<double> floats
   final List<Image> images

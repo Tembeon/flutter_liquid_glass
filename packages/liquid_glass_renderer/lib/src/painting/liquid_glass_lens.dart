@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 /// What a lens does to what lies under it beyond the rest of its glass's
-/// settings: a lifted knob, thumb or selection, or a loupe.
+/// settings: a lifted thumb or selection, or a loupe.
 ///
 /// Resting glass has none of these; a lens grows them as it lifts. Lengths
 /// are in logical pixels, depths measured from the edge. Every one of them is

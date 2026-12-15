@@ -174,9 +174,9 @@ void main() {
       expect(glass.shadows, isEmpty);
     });
 
-    test('a knob bends by its own law and parts no colors', () {
+    test('a switch thumb bends by its own law and parts no colors', () {
       final glass = resolveGlass(
-        const LiquidGlassSettings.ios27Knob(lift: 1),
+        const LiquidGlassSettings.ios27SwitchThumb(lift: 1),
         _light,
       );
       final optics = glass.lens!.opticsAt(38.33);
@@ -195,7 +195,7 @@ void main() {
         'of the glass it rests as', () {
       final law =
           resolveGlass(
-                const LiquidGlassSettings.ios27Thumb(lift: 1),
+                const LiquidGlassSettings.ios27SliderThumb(lift: 1),
                 _light,
               ).lens!
               as GlassLensLaw;
@@ -553,12 +553,12 @@ void main() {
 
   test('settings compare by value', () {
     expect(
-      const LiquidGlassSettings.ios27Knob(lift: 0.5),
-      const LiquidGlassSettings.ios27Knob(lift: 0.5),
+      const LiquidGlassSettings.ios27SwitchThumb(lift: 0.5),
+      const LiquidGlassSettings.ios27SwitchThumb(lift: 0.5),
     );
     expect(
-      const LiquidGlassSettings.ios27Knob(lift: 0.5),
-      isNot(const LiquidGlassSettings.ios27Thumb(lift: 0.5)),
+      const LiquidGlassSettings.ios27SwitchThumb(lift: 0.5),
+      isNot(const LiquidGlassSettings.ios27SliderThumb(lift: 0.5)),
     );
     expect(
       const LiquidGlassSettings.ios27Regular(),
