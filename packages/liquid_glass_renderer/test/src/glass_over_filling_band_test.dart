@@ -266,6 +266,53 @@ void main() {
     }
   }
 
+  // NEAR: the band's fill level is read as rows (LevelStrip.bandFillRows),
+  // held in the layer's 8 bits a channel; the band and the glass lie at most
+  // 1 level from the fill read whole.
+  for (final (name, button, nested) in [
+    ('inside the band', _button, false),
+    ('at its left edge', _button.translate(-140, 0), false),
+    ('past its bottom', _button.translate(0, 20), false),
+    ('nested', _button, true),
+  ]) {
+    for (final page in _Page.values) {
+      testWidgets(
+        'a filling band with glass $name over ${page.name} rows draws within '
+        'a level of its fill read whole',
+        (tester) async {
+          final rows = <int>[];
+          GlassComposer.debugOnPlan = (_, plan) => rows.addAll([
+            for (final read in plan.reads)
+              if (read.source is SceneRead)
+                if (CornerPlace.inFrame(read.layout).levels case final strip?
+                    when strip.bandFillRows)
+                  strip.passes,
+          ]);
+          addTearDown(() => GlassComposer.debugOnPlan = null);
+          final drawn = await _drawn(
+            tester,
+            page,
+            button: button,
+            nested: nested,
+          );
+          expect(rows, isNotEmpty);
+          CopyLevelPasses.debugReadsFillsWhole = true;
+          addTearDown(() => CopyLevelPasses.debugReadsFillsWhole = false);
+          final whole = await _drawn(
+            tester,
+            page,
+            button: button,
+            nested: nested,
+          );
+          final apart = _apart(drawn.bytes, whole.bytes, drawn.width);
+          expect(apart.most, lessThanOrEqualTo(1), reason: '$apart');
+        },
+        skip: !ui.ImageFilter.isShaderFilterSupported,
+        tags: 'composer',
+      );
+    }
+  }
+
   testWidgets(
     'glass moving inside a filling band draws as with every fill cell drawn',
     (tester) async {
@@ -291,13 +338,19 @@ void main() {
     (tester) async {
       final joined = await _drawn(tester, _Page.text);
       expect(joined.report.reads, hasLength(1));
-      expect(joined.report.passes, 3);
+      expect(
+        joined.report.passes,
+        4,
+        reason: 'the copy, its levels and the rows of its band fill',
+      );
       final nested = await _drawn(tester, _Page.text, nested: true);
       expect(nested.report.reads, hasLength(2));
       expect(
         nested.report.passes,
-        9,
-        reason: 'glass of its own read draws the band again inside its copy',
+        12,
+        reason:
+            'glass of its own read draws the band again inside its copy, '
+            'each fill read as rows',
       );
     },
     skip: !ui.ImageFilter.isShaderFilterSupported,

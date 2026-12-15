@@ -511,7 +511,7 @@ int _chooseSources(
       read.footprint,
       read.askedShare,
       devicePixelRatio: basis.devicePixelRatio,
-      passes: read.scenePasses,
+      passes: read.sparedPasses,
     );
     var boughtAt = memo?.boughtAt;
     if (room != null &&
@@ -580,7 +580,7 @@ int _keepBudget(
       read.footprint,
       read.askedShare,
       devicePixelRatio: basis.devicePixelRatio,
-      passes: read.scenePasses,
+      passes: read.sparedPasses,
     );
     read
       ..source = const ImageRead(held: false)

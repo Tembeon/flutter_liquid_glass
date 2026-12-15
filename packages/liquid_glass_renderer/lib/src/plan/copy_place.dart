@@ -431,9 +431,15 @@ final class CornerPlace extends CopyPlace {
   /// frame: the frost drawn into it at its own pixels, then its levels'
   /// passes, or the blur in their place ([ImpellerBlur.passes]), and the
   /// layers that halve it ([ReadLayout.halvings]).
-  int get passes =>
+  int get passes => _passesWith(levels?.passes);
+
+  /// The [passes] an image of the copy spares as the image rent weighs them,
+  /// its levels' as [LevelStrip.sparedPasses].
+  int get sparedPasses => _passesWith(levels?.sparedPasses);
+
+  int _passesWith(int? levelPasses) =>
       layout.frostLayersIn(targetShare) +
-      (levels?.passes ?? (blursInPlace ? ImpellerBlur.passes : 0)) +
+      (levelPasses ?? (blursInPlace ? ImpellerBlur.passes : 0)) +
       layout.halvings;
 
   @override

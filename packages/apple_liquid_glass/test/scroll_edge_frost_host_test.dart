@@ -230,8 +230,9 @@ void main() {
   // frost drawn in the frame covers in part: a screen ends on a pixel. On
   // the row the band's edge splits, the frost drawn in the frame covers
   // each pixel by its share inside the band (NEAR, see
-  // recordFrostedInFrame).
-  for (final (dpr, near) in [(2.625, 32), (3.0, 3)]) {
+  // recordFrostedInFrame), and the band's fill, read as rows in the frame,
+  // rounds once more (LevelStrip.fillRows).
+  for (final (dpr, near) in [(2.625, 33), (3.0, 3)]) {
     testWidgets('the band at $dpr frosts a copy drawn in the frame as it '
         'frosts its image', (tester) async {
       tester.view.physicalSize = Size(300 * dpr, 400 * dpr);

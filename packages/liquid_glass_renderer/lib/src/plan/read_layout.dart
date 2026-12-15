@@ -7,6 +7,7 @@ import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/impeller.dart';
+import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 import 'package:meta/meta.dart';
 
@@ -497,7 +498,8 @@ const FillDraws allFillCells = (fill: null, bandFill: null);
 ///
 /// The row holds the fill level first, then a scroll edge's fill level, then
 /// the blur levels from the finest ([first]) to the coarsest ([last]), each
-/// inside a ring of [levelRing] texels that repeats its edge.
+/// inside a ring of [levelRing] texels that repeats its edge, then the rows
+/// of the fill levels read as rows ([fillRows]).
 @immutable
 final class LevelStrip {
   /// The strip of a copy of [copy] pixels, its top left at [grid] on the
@@ -700,6 +702,46 @@ final class LevelStrip {
   int get bandFillColumns =>
       bandFillStride > 0 ? bandFillCells + 2 * levelRing : 0;
 
+  /// The pairs of [coarseSourceLevel]'s pixels the tent of a fill level of
+  /// [stride] reads for each of its cells, as copy_levels.frag's second
+  /// pass reads them: its middles fall on the level's pixels or between
+  /// them, so a side holds as many pairs as the tent reaches pixels.
+  static int pairsOf(int stride) {
+    final side = fillLevelReach * stride ~/ _sourceCell;
+    return side * side;
+  }
+
+  /// Whether the fill level is read as rows: a pass between the two writes,
+  /// for each of its cell columns and each row of [coarseSourceLevel], that
+  /// row's average under the tent across, and the second pass averages them
+  /// down the column ([PlanPolicy.fillRowPairs]). The same sum, regrouped.
+  ///
+  /// NEAR: the rows are held in the layer's format, 8 bits a channel, so a
+  /// fill cell may round half a level more. On the host, over noise of 3 x 3
+  /// pixel blocks, a fill cell read as rows lies at most 1 level from the
+  /// cell read whole; over text and colored rows, a scroll edge and the
+  /// glass over it at most 1.
+  bool get fillRows => _readsAsRows(fillStride);
+
+  /// Whether the scroll edge's fill level is read as rows, as [fillRows].
+  bool get bandFillRows => _readsAsRows(bandFillStride);
+
+  static bool _readsAsRows(int stride) =>
+      stride > 0 && pairsOf(stride) >= PlanPolicy.fillRowPairs;
+
+  /// The columns the fill level's rows take, its ring included: none where
+  /// it is read whole.
+  int get fillRowColumns => fillRows ? fillColumns : 0;
+
+  /// The columns the scroll edge's fill level's rows take, as
+  /// [fillRowColumns].
+  int get bandFillRowColumns => bandFillRows ? bandFillColumns : 0;
+
+  /// The column, from the strip's left, the fill levels' rows start at, ring
+  /// included: past the coarsest level. Their rows lie on
+  /// [coarseSourceLevel]'s, ring included.
+  int get rowsAt => columnOf(last + 1) - levelRing;
+
   /// The column, from the strip's left, the cells of blur level [k] start
   /// at, past its ring: the fill levels' columns, then each finer level's
   /// cells inside their ring.
@@ -776,7 +818,7 @@ final class LevelStrip {
       Size(((width >> k) + 1).toDouble(), ((height >> k) + 1).toDouble());
 
   /// The strip's width in pixels.
-  int get across => columnOf(last + 1) - levelRing;
+  int get across => rowsAt + fillRowColumns + bandFillRowColumns;
 
   /// The strip's height in pixels: the finest level's cells and its ring.
   int get down => (height >> first) + 1 + 2 * levelRing;
@@ -791,9 +833,19 @@ final class LevelStrip {
   );
 
   /// The passes that draw the levels: one for the levels up to
-  /// [coarseSourceLevel], and one for the coarser ones and the fill levels.
-  int get passes =>
-      last > coarseSourceLevel || fillStride > 0 || bandFillStride > 0 ? 2 : 1;
+  /// [coarseSourceLevel], one for the coarser ones and the fill levels, and
+  /// one between for the rows of the fill levels read as rows.
+  int get passes => fillRows || bandFillRows
+      ? 3
+      : last > coarseSourceLevel || fillStride > 0 || bandFillStride > 0
+      ? 2
+      : 1;
+
+  /// The [passes] an image of the copy spares as the image rent weighs them
+  /// (`PlanPolicy.imageRent`): all but the one that writes the rows, which
+  /// with the second pass it lightens costs less than the second pass that
+  /// read the fill whole.
+  int get sparedPasses => fillRows || bandFillRows ? passes - 1 : passes;
 
   @override
   bool operator ==(Object other) =>

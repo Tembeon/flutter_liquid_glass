@@ -24,13 +24,13 @@ void main() {
     );
     // Every final shader alone and over each frost sigma, the band's frost,
     // the fake glass filters twice each; every final shader over a plain
-    // copy, and one over copies drawn through each of their passes; two
-    // shadows per glass shape.
+    // copy, and three over copies drawn through each of their passes and
+    // each program of their levels; two shadows per glass shape.
     final finals = FinalShaderVariant.all.length;
     expect(debugWarmUpDraws?.filters, greaterThan(finals * 5));
     expect(
       debugWarmUpDraws?.copies,
-      debugGlassComposerInstalled ? finals + 2 : 0,
+      debugGlassComposerInstalled ? finals + 3 : 0,
     );
     expect(debugWarmUpDraws?.shadows, 6);
 
@@ -52,7 +52,7 @@ void main() {
       });
       expect(
         debugWarmUpDraws?.copies,
-        FinalShaderVariant.all.length + 2,
+        FinalShaderVariant.all.length + 3,
         reason: 'the warm-up runs again with what the composer adds',
       );
     },

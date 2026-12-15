@@ -126,6 +126,17 @@ final class PlanPolicy {
   /// ([clipDeadRatio]), for its antialiased edge.
   static const double clipApron = 2;
 
+  /// The pairs a fill level's tent reads for each of its cells
+  /// (`LevelStrip.pairsOf`) from which the level is read as rows
+  /// (`LevelStrip.fillRows`): one more pass a copy, and two loops of the
+  /// pairs along one side in place of one of their square. The second
+  /// levels pass shades each fill cell as one fragment looping over its
+  /// pairs, and on the Pixel 6a cost about 2.4 us a pair a cell: a scroll
+  /// edge's 30 pt fill at half size (484 pairs) took 1.1 to 1.5 ms where a
+  /// pass that draws no fill took 0.13 to 0.23. A glass's 15.5 pt fill at
+  /// half size (144 pairs) stays whole.
+  static const int fillRowPairs = 400;
+
   /// This policy with the given decisions replaced.
   PlanPolicy copyWith({
     int? maxPasses,

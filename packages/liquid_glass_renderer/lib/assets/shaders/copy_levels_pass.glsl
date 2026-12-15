@@ -20,6 +20,17 @@
 // it (LevelStrip.band): the first pass reads inside the band, the second
 // weighs by it.
 //
+// A fill level whose tent reads many pairs a cell is read as rows
+// (LevelStrip.fillRows): the tent's weight is a product of its weights along
+// each side, so a pass between the two (copy_levels_rows.frag, LEVEL_ROWS)
+// writes, per cell column and row of level 2, that row's average under the
+// tent across, and the second pass averages those down the column. Only the
+// second pass of a strip that reads rows tells the two kinds of fill level
+// apart (copy_levels_fill_rows*.frag, LEVEL_FILL_ROWS): in every pass of the
+// levels, that took copy_levels.frag from 30 work registers to 32 on a
+// Mali-G78, and each pass of a tab bar drag, which reads no rows, about
+// 45 us more on the Pixel 6a.
+//
 // With LEVEL_COVER (copy_levels_cover.frag: the second pass of a copy that
 // holds less than its blur reaches, LevelStrip.covers) a source pixel
 // weighs as much as it lies inside the copy, so a cell the copy's edge cuts
@@ -34,30 +45,55 @@
 
 precision mediump float;
 
+#ifndef LEVEL_ROWS
+#define LEVEL_ROWS 0
+#endif
+#ifndef LEVEL_FILL_ROWS
+#define LEVEL_FILL_ROWS 0
+#endif
+
 #include <flutter/runtime_effect.glsl>
 #include "shader_constants.glsl"
 
 // The layer's texture size in pixels; an image filter's engine sets it.
 uniform highp vec2 uSize;
+#if LEVEL_ROWS
+// The rows' top left in the layer, the columns of the fill level's rows with
+// their ring (0 for none) and its stride.
+uniform highp vec4 uRows;
+// The columns of a scroll edge's fill level's rows with their ring (0 for
+// none), right after the fill level's, and its stride.
+uniform highp vec2 uBandRows;
+#else
 // The strip's top left in the layer, the columns of the fill level with its
 // ring (0 for none) and its stride.
 uniform highp vec4 uStrip;
 // The columns of a scroll edge's fill level with its ring (0 for none), right
 // after the fill level's, and its stride.
 uniform highp vec2 uBandFill;
+#endif
 // The cells of the fill level, then of the scroll edge's, the pass draws:
 // the first and the last column and row, counted from the first cell, its
 // ring at -1. The others pass the copy on: nothing reads them.
 uniform highp vec4 uFillCells;
 uniform highp vec4 uBandFillCells;
+#if !LEVEL_ROWS
 // The copy's width and height rounded up to whole cells of the coarsest
 // level, and the finest and the coarsest level the strip holds.
 uniform highp vec4 uLevels;
+#endif
 // The copy's top left on the screen's grid of its pixels.
 uniform highp vec2 uGrid;
+#if !LEVEL_ROWS
 // The levels this pass writes, from x to y, and z: 1 where it writes the
 // fill levels.
 uniform highp vec3 uPass;
+#endif
+#if LEVEL_FILL_ROWS
+// The layer's column of the rows of the fill level, then of the scroll
+// edge's, their ring included: 0 for a fill level read whole.
+uniform highp vec2 uFillRows;
+#endif
 // Where the pixels this pass reads lie: the screen's grid point, in copy
 // pixels, of their pixel zero, and how many copy pixels one of them spans.
 uniform highp vec3 uSource;
@@ -98,6 +134,57 @@ highp vec2 pairOf(
     return vec2(t + 0.5 + w1 / max(weight, 1e-6), weight);
 }
 
+#if LEVEL_ROWS
+void main() {
+    highp vec2 invSize = 1.0 / uSize;
+    highp vec2 at = FlutterFragCoord().xy;
+    highp vec2 local = floor(at - uRows.xy);
+    highp float start = 0.0;
+    highp float stride = uRows.w;
+    highp vec4 drawn = uFillCells;
+    if (local.x >= uRows.z) {
+        start = uRows.z;
+        stride = uBandRows.y;
+        drawn = uBandFillCells;
+    }
+    // The cell's column, and the rows of level 2 the cells drawn read down
+    // their column, a row more along each side for a read between rows.
+    highp float cell = local.x - start - kLevelRing;
+    highp float spread = kFillLevelReach * stride / uSource.z;
+    highp vec2 reach =
+        ((floor(uGrid.y / stride) + drawn.yw + 0.5) * stride - uSource.y) /
+            uSource.z +
+        vec2(-spread - 1.0, spread + 1.0);
+    bool writes = local.x >= 0.0 && local.x < uRows.z + uBandRows.x &&
+        cell >= drawn.x && cell <= drawn.z &&
+        at.y >= max(uBounds.y, reach.x) && at.y <= min(uBounds.w, reach.y);
+    if (!writes) {
+        fragColor = texture(uCopy, at * invSize);
+        return;
+    }
+    highp float middle =
+        ((floor(uGrid.x / stride) + cell + 0.5) * stride - uSource.x) /
+        uSource.z;
+    highp float first = floor(middle - spread - 0.5) + 1.0;
+    highp float pairs = ceil((ceil(middle + spread - 0.5) - first) / 2.0);
+    highp float copyFrom = (uGrid.x + uWithin.x - uSource.x) / uSource.z;
+    highp float copyTo = copyFrom + (uWithin.z - uWithin.x) / uSource.z;
+    highp vec4 sum = vec4(0.0);
+    highp float total = 0.0;
+    for (int n = 0; n < LEVEL_MOST_PAIRS; n++) {
+        highp vec2 across =
+            pairOf(first + 2.0 * float(n), middle, spread, copyFrom, copyTo);
+        highp vec2 read =
+            vec2(clamp(across.x, uBounds.x, uBounds.z), at.y);
+        sum += texture(uCopy, read * invSize) * across.y;
+        total += across.y;
+        if (float(n) + 1.0 >= pairs) break;
+    }
+    fragColor = total > 1e-6
+        ? sum / total
+        : texture(uCopy, vec2(clamp(middle, uBounds.x, uBounds.z), at.y) * invSize);
+}
+#else
 void main() {
     highp vec2 invSize = 1.0 / uSize;
     highp vec2 at = FlutterFragCoord().xy;
@@ -109,13 +196,22 @@ void main() {
     highp float fills = uStrip.z + uBandFill.x;
     bool fill = local.x < fills;
     highp vec4 drawn = uFillCells;
+#if LEVEL_FILL_ROWS
+    highp float rows = uFillRows.x;
+#endif
     if (fill && local.x >= uStrip.z) {
         start = uStrip.z;
         columns = uBandFill.x;
         stride = uBandFill.y;
         drawn = uBandFillCells;
+#if LEVEL_FILL_ROWS
+        rows = uFillRows.y;
+#endif
     }
     if (!fill) {
+#if LEVEL_FILL_ROWS
+        rows = 0.0;
+#endif
         k = uLevels.z;
         start = fills;
         for (int i = 0; i < LEVEL_MOST_DEEP; i++) {
@@ -162,6 +258,12 @@ void main() {
     highp vec2 copyTo = vec2(0.0);
 #endif
     highp vec2 pairs = ceil((ceil(middle + spread - 0.5) - first) / 2.0);
+#if LEVEL_FILL_ROWS
+    // Where a fill level read as rows holds its cell's column, 0 for one read
+    // whole: one read a pair down the column, each row weighed already.
+    highp float rowAt = rows > 0.0 ? rows + kLevelRing + cell.x + 0.5 : 0.0;
+    if (rowAt > 0.0) pairs.x = 1.0;
+#endif
     highp vec4 sum = vec4(0.0);
     highp float total = 0.0;
     float column = 0.0;
@@ -172,6 +274,21 @@ void main() {
     // twice the work registers on a Mali-G78, which the fragments that only
     // pass the copy on would pay for too.
     for (int n = 0; n < LEVEL_MOST_PAIRS * LEVEL_MOST_PAIRS; n++) {
+#if LEVEL_FILL_ROWS
+        highp vec2 across = rowAt > 0.0
+            ? vec2(rowAt, 1.0)
+            : pairOf(
+                first.x + 2.0 * column,
+                middle.x,
+                spread,
+                copyFrom.x,
+                copyTo.x
+            );
+        highp vec2 read = clamp(vec2(across.x, down.x), uBounds.xy, uBounds.zw);
+        if (rowAt > 0.0) read.x = rowAt;
+        highp float w = across.y * down.y;
+        sum += texture(uCopy, read * invSize) * w;
+#else
         highp vec2 across = pairOf(
             first.x + 2.0 * column,
             middle.x,
@@ -182,6 +299,7 @@ void main() {
         highp vec2 read = vec2(across.x, down.x);
         highp float w = across.y * down.y;
         sum += texture(uCopy, clamp(read, uBounds.xy, uBounds.zw) * invSize) * w;
+#endif
         total += w;
         column += 1.0;
         if (column >= pairs.x) {
@@ -205,5 +323,6 @@ void main() {
     fragColor = sum / max(total, 1e-6);
 #endif
 }
+#endif
 
 #endif

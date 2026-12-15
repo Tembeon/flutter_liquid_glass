@@ -168,15 +168,22 @@ final class GlassRead {
   /// its copy passes through where it lies ([CornerPlace.passes]), what its
   /// copy draws apart of the screen, and all of that again for each read it
   /// holds that is no image, where its copy holds some of it.
-  int get scenePasses =>
-      source is BackdropRead ? 1 : _drawnIn(CornerPlace.inFrame(layout));
+  int get scenePasses => source is BackdropRead
+      ? 1
+      : _drawnIn(CornerPlace.inFrame(layout), (place) => place.passes);
 
-  int _drawnIn(CornerPlace place) {
-    var total = 1 + passesUnder + place.passes;
+  /// The [scenePasses] an image of the read spares as the image rent weighs
+  /// them ([CornerPlace.sparedPasses]).
+  int get sparedPasses => source is BackdropRead
+      ? 1
+      : _drawnIn(CornerPlace.inFrame(layout), (place) => place.sparedPasses);
+
+  int _drawnIn(CornerPlace place, int Function(CornerPlace) passesOf) {
+    var total = 1 + passesUnder + passesOf(place);
     for (final inner in nested) {
       if (inner.source is ImageRead) continue;
       if (CornerPlace.nestedIn(inner.layout, layout) case final place?) {
-        total += inner._drawnIn(place);
+        total += inner._drawnIn(place, passesOf);
       }
     }
     return total;
