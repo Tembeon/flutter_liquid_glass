@@ -15,14 +15,14 @@ const _backgroundKey = Key('background');
 // presentation.
 class _Seen() {
   int backgrounds = 0;
-  int grabbers = 0;
+  int dragHandles = 0;
   int dismisses = 0;
 }
 
 late _Seen _seen;
 
 // A sheet of the app's own: the core in its own presentation, a plain
-// background and a letter for a grabber. The hooks are the presentation's
+// background and a letter for a drag handle. The hooks are the presentation's
 // unless a test gives its own.
 class const _AppSheet({
   required final SheetMotion motion,
@@ -44,8 +44,8 @@ class const _AppSheet({
         if (allowed()) handle.dismiss(DismissTrigger.interaction);
       },
       dismissing: dismissing ?? handle.dismissing,
-      background: _background,
-      grabber: _grabber,
+      backgroundBuilder: _background,
+      dragHandleBuilder: _dragHandle,
       builder: (context) => ListView(
         key: _listKey,
         controller: GlassSheet.scrollControllerOf(context),
@@ -63,8 +63,11 @@ Widget _background(BuildContext context, RawGlassSheetBackgroundDetails _) {
   return const ColoredBox(key: _backgroundKey, color: Color(0xFFFFFFFF));
 }
 
-Widget _grabber(BuildContext context, RawGlassSheetGrabberDetails details) {
-  _seen.grabbers++;
+Widget _dragHandle(
+  BuildContext context,
+  RawGlassSheetDragHandleDetails details,
+) {
+  _seen.dragHandles++;
   return Text(details.detent.isLarge ? 'L' : 'M');
 }
 
@@ -140,7 +143,7 @@ void main() {
     GlassTestWindows.iPhone.apply(tester);
     await _present(tester);
     expect(_sheet(tester).detent, GlassSheetDetent.medium);
-    expect((_seen.backgrounds, _seen.grabbers), (1, 1));
+    expect((_seen.backgrounds, _seen.dragHandles), (1, 1));
     final medium = _top(tester);
     expect(medium, greaterThan(300));
 
@@ -158,7 +161,7 @@ void main() {
     await drag.up();
     await tester.settleMotion();
     expect(_sheet(tester).detent, GlassSheetDetent.medium);
-    expect((_seen.backgrounds, _seen.grabbers), (1, 1));
+    expect((_seen.backgrounds, _seen.dragHandles), (1, 1));
 
     await _drag(tester, find.text('M'), -300);
     expect(_sheet(tester).detent, GlassSheetDetent.large);
@@ -202,7 +205,7 @@ void main() {
     await tester.settleMotion();
     expect(_sheet(tester).detent, GlassSheetDetent.large);
     expect(_top(tester), lessThan(medium - 200));
-    expect(_seen.grabbers, 2);
+    expect(_seen.dragHandles, 2);
 
     await tester.tap(find.text('L'));
     await tester.settleMotion();

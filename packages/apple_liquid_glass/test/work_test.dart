@@ -100,14 +100,14 @@ void main() {
       ),
     );
     await tester.settleMotion();
-    final grabber = tester.getRect(find.bySemanticsLabel('Sheet grabber'));
+    final dragHandle = tester.getRect(find.bySemanticsLabel('Sheet grabber'));
     final meter = _meter()..start();
     try {
       await meter.pump(tester);
       _table['showGlassSheet drag rest'] = meter.take();
       var time = Duration.zero;
       final finger = await tester.createGesture();
-      await finger.down(grabber.center, timeStamp: time);
+      await finger.down(dragHandle.center, timeStamp: time);
       for (var i = 0; i < 30; i++) {
         time += WorkMeter.frame;
         await finger.moveBy(const Offset(0, -8), timeStamp: time);
@@ -160,10 +160,10 @@ void main() {
       );
       await meter.untilRest(tester);
       _table['showGlassSheet zoom open'] = meter.take();
-      final grabber = tester.getRect(find.bySemanticsLabel('Sheet grabber'));
+      final dragHandle = tester.getRect(find.bySemanticsLabel('Sheet grabber'));
       var time = Duration.zero;
       final finger = await tester.createGesture();
-      await finger.down(grabber.center, timeStamp: time);
+      await finger.down(dragHandle.center, timeStamp: time);
       for (var i = 0; i < 12; i++) {
         time += WorkMeter.frame;
         await finger.moveBy(const Offset(0, 8), timeStamp: time);

@@ -31,7 +31,7 @@ void main() {
       padding: EdgeInsets.only(bottom: 21),
       detents: [GlassSheetDetent.height(80), GlassSheetDetent.large],
       selected: GlassSheetDetent.large,
-      placement: SheetPlacement.fullScreen(),
+      stance: FullScreenSheetStance(),
     );
     expect(layout.fullScreen, isTrue);
     expect(layout.edgeAttached, isTrue);
@@ -47,18 +47,21 @@ void main() {
       reason: 'the keyboard is not lifted by a bottom safe area',
     );
 
-    const card = SheetPlacement.form(Rect.fromLTWH(117, 107, 580, 660));
-    expect(card.mode, SheetMode.floating);
-    expect(card.form, isTrue);
+    const card = FormSheetStance(Rect.fromLTWH(117, 107, 580, 660));
+    expect(
+      card,
+      isNot(const FloatingSheetStance(Rect.fromLTWH(117, 107, 580, 660))),
+    );
+    expect(card.toString(), startsWith('FormSheetStance(Rect.'));
     const floating = SheetLayout(
       size: Size(580, 874),
       detents: [GlassSheetDetent.large],
       selected: GlassSheetDetent.large,
-      placement: card,
+      stance: card,
     );
     expect(floating.edgeAttached, isFalse);
     expect(floating.form, isTrue);
-    expect(floating.copyWith(keyboard: 10).placement, card);
+    expect(floating.copyWith(keyboard: 10).stance, card);
     expect(
       floating,
       isNot(
@@ -66,7 +69,7 @@ void main() {
           size: Size(580, 874),
           detents: [GlassSheetDetent.large],
           selected: GlassSheetDetent.large,
-          placement: SheetPlacement.at(Rect.fromLTWH(117, 107, 580, 660)),
+          stance: FloatingSheetStance(Rect.fromLTWH(117, 107, 580, 660)),
         ),
       ),
     );
@@ -376,7 +379,7 @@ void main() {
       padding: EdgeInsets.only(top: 76, bottom: 20),
       detents: [GlassSheetDetent.medium, GlassSheetDetent.large],
       selected: GlassSheetDetent.medium,
-      placement: SheetPlacement.at(Rect.fromLTWH(0, 76, 936, 738)),
+      stance: FloatingSheetStance(Rect.fromLTWH(0, 76, 936, 738)),
     );
 
     SheetMotion shown(SheetLayout layout) {

@@ -225,7 +225,7 @@ class const InputRegion({
   /// activate or adjust, as a button's or a slider's do.
   ///
   /// A surface that answers a tap of its own over its content (a sheet's
-  /// grabber band) leaves a touch on such a control to it.
+  /// drag handle band) leaves a touch on such a control to it.
   static bool actsAt(HitTestTarget target) =>
       target is MouseTarget && (target.mouseTarget?.acts ?? false);
 

@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// The words the package's widgets say to assistive technology, such as the
-/// label of a sheet's grabber or of the dimming behind a popover.
+/// label of a sheet's drag handle or of the dimming behind a popover.
 ///
 /// UIKit: the system's own localized accessibility strings. Flutter:
 /// `CupertinoLocalizations`, `WidgetsLocalizations`.
@@ -88,19 +88,19 @@ abstract class const GlassLocalizations() {
   /// context menu offers its actions without opening.
   String menuItemInSubmenuLabel(String submenu, String item);
 
-  /// The label of a sheet's grabber, which steps the sheet between its
+  /// The label of a sheet's drag handle, which steps the sheet between its
   /// detents.
-  String get sheetGrabberLabel;
+  String get sheetDragHandleLabel;
 
-  /// The value a sheet's grabber reads at the large detent, the full
+  /// The value a sheet's drag handle reads at the large detent, the full
   /// height.
   String get sheetLargeDetentValue;
 
-  /// The value a sheet's grabber reads at the medium detent, half the
+  /// The value a sheet's drag handle reads at the medium detent, half the
   /// height.
   String get sheetMediumDetentValue;
 
-  /// The value a sheet's grabber reads at a detent of its own height: the
+  /// The value a sheet's drag handle reads at a detent of its own height: the
   /// [position]th smallest of [count], counting from 1.
   String sheetDetentValue(int position, int count);
 
@@ -311,7 +311,7 @@ class const DefaultGlassLocalizations() extends GlassLocalizations {
       '$submenu, $item';
 
   @override
-  String get sheetGrabberLabel => 'Sheet grabber';
+  String get sheetDragHandleLabel => 'Sheet grabber';
 
   @override
   String get sheetLargeDetentValue => 'Large';

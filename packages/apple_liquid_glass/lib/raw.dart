@@ -9,7 +9,7 @@
 /// raises (`GlassTextLoupeDetails`); `RawGlassPopover`, the popover's layout
 /// and motion around the glass its builder draws, and the `GlassAnchor` it
 /// points at; `RawGlassSheet`, the sheet's drag, scroll hand-off, keyboard,
-/// detents, stack and placement around the background, grabber and content
+/// detents, stack and placement around the background, drag handle and content
 /// its builders draw, with the `GlassSheet` its content reads, the
 /// `GlassSheetController` that moves it and the `GlassKeyboardGuide` it
 /// rises on; and `GlassSource`, through which a control describes its body
@@ -106,8 +106,8 @@ export 'src/raw/sheet.dart'
         RawGlassSheet,
         RawGlassSheetBackgroundBuilder,
         RawGlassSheetBackgroundDetails,
-        RawGlassSheetGrabberBuilder,
-        RawGlassSheetGrabberDetails;
+        RawGlassSheetDragHandleBuilder,
+        RawGlassSheetDragHandleDetails;
 export 'src/raw/slider.dart'
     show GlassSliderBuilder, GlassSliderDetails, RawGlassSlider;
 export 'src/raw/source.dart'

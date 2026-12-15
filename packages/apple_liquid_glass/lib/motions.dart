@@ -141,7 +141,13 @@ export 'src/motions/sheet_detent.dart'
 export 'src/motions/sheet_event.dart'
     show SheetDetentChanged, SheetDismissRefused, SheetDismissed, SheetEvent;
 export 'src/motions/sheet_layout.dart'
-    show SheetLayout, SheetMode, SheetPlacement;
+    show
+        EdgeAttachedSheetStance,
+        FloatingSheetStance,
+        FormSheetStance,
+        FullScreenSheetStance,
+        SheetLayout,
+        SheetStance;
 export 'src/motions/sheet_motion.dart' show SheetMotion;
 export 'src/motions/slider_motion.dart'
     show

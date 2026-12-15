@@ -27,7 +27,7 @@ final class _DetentRange(final _SheetViewState sheet)
 }
 
 /// Tells screen readers the detent the sheet rests at, and the ones a step
-/// up and down reach, as the grabber's value. It reads them when semantics
+/// up and down reach, as the drag handle's value. It reads them when semantics
 /// are gathered, so the frame whose resolve phase lays the sheet out
 /// already tells them.
 class const _DetentValue({

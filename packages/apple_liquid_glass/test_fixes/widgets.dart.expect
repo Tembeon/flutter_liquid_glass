@@ -92,3 +92,20 @@ GlassTab tab(VoidCallback reselect) => GlassTab(
 Object? tabReselect(GlassTab tab) => tab.onReselected;
 
 Object? tabPlaceholder(GlassTab tab) => tab.detailPlaceholderBuilder;
+
+Widget sheetDragHandle(GlassSheetDragHandleDetails details) =>
+    GlassSheetDragHandle(details: details);
+
+GlassSheetDragHandleBuilder? sheetDragHandleBuilder(GlassSheetStyle style) =>
+    style.dragHandleBuilder;
+
+GlassSheetStyle sheetStyle(GlassSheetDragHandleBuilder builder) =>
+    GlassSheetStyle(dragHandleBuilder: builder).copyWith(dragHandleBuilder: builder);
+
+GlassSheetBackgroundDetails sheetBackground(GlassSheetBackgroundDetails details) =>
+    GlassSheetBackgroundDetails(
+      frame: details.frame,
+      fill: details.fill,
+      stance: details.stance,
+      style: details.style,
+    );

@@ -12,7 +12,7 @@ import 'package:flutter/painting.dart';
 ///
 ///  * `SheetMotion`, the law it is told to.
 ///  * [GlassSheetDetent], the heights it lists.
-///  * [SheetPlacement], where a sheet stands in its window.
+///  * [SheetStance], where a sheet stands in its window.
 @immutable
 final class const SheetLayout({
   /// The container the sheet is laid out in, in pixels.
@@ -41,8 +41,9 @@ final class const SheetLayout({
   final GlassSheetDetent? largestUndimmed,
 
   /// How the sheet stands in its window: hung from the bottom edge (the
-  /// default), floating clear of the window's edges, or full screen.
-  final SheetPlacement placement = const SheetPlacement.edgeAttached(),
+  /// default), floating clear of the window's edges, a form sheet's card or
+  /// full screen.
+  final SheetStance stance = const EdgeAttachedSheetStance(),
 
   /// UIKit's top offset, in points: how far below a docked sheet's top a
   /// sheet stacked on it docks, so a band of the lower one shows above it,
@@ -63,8 +64,8 @@ final class const SheetLayout({
 
   /// Whether the sheet covers the whole container at every detent, as
   /// UIKit's does where the window is compact in height (a phone in
-  /// landscape): docked, its corners the display's, no grabber.
-  bool get fullScreen => placement.mode == SheetMode.fullScreen;
+  /// landscape): docked, its corners the display's, no drag handle.
+  bool get fullScreen => stance is FullScreenSheetStance;
 
   /// Whether the sheet hangs from the container's bottom edge across it, as
   /// every sheet on a phone does (UIKit's edge-attached sheet); false for a
@@ -75,10 +76,13 @@ final class const SheetLayout({
   /// Such a sheet stands on the container's bottom safe area, rests at its
   /// detents with no bottom safe area under it, never docks and keeps glass and
   /// [detachedRadius] at every corner. A full-screen sheet is edge-attached.
-  bool get edgeAttached => placement.mode != SheetMode.floating;
+  bool get edgeAttached => switch (stance) {
+    EdgeAttachedSheetStance() || FullScreenSheetStance() => true,
+    FloatingSheetStance() || FormSheetStance() => false,
+  };
 
-  /// Whether the sheet is a form sheet's card ([SheetPlacement.form]).
-  bool get form => placement.form;
+  /// Whether the sheet is a form sheet's card ([FormSheetStance]).
+  bool get form => stance is FormSheetStance;
 
   /// The height of the keyboard over the sheet's bottom edge: [keyboard],
   /// less the bottom safe area a sheet that is not [edgeAttached] stands
@@ -286,7 +290,7 @@ final class const SheetLayout({
         detents: detents,
         selected: selected ?? this.selected,
         largestUndimmed: largestUndimmed,
-        placement: placement,
+        stance: stance,
         topOffset: topOffset,
         horizontalSizeClass: horizontalSizeClass,
         verticalSizeClass: verticalSizeClass,
@@ -393,7 +397,7 @@ final class const SheetLayout({
       listEquals(other.detents, detents) &&
       other.selected == selected &&
       other.largestUndimmed == largestUndimmed &&
-      other.placement == placement &&
+      other.stance == stance &&
       other.topOffset == topOffset &&
       other.horizontalSizeClass == horizontalSizeClass &&
       other.verticalSizeClass == verticalSizeClass;
@@ -407,69 +411,26 @@ final class const SheetLayout({
     Object.hashAll(detents),
     selected,
     largestUndimmed,
-    placement,
+    stance,
     topOffset,
     horizontalSizeClass,
     verticalSizeClass,
   );
 }
 
-/// How a sheet stands in its window.
-///
-/// See also:
-///
-///  * [SheetPlacement], which picks one.
-enum SheetMode() {
-  /// Hangs from the window's bottom edge across it, as every sheet on a
-  /// phone in portrait does (UIKit's edge-attached sheet).
-  edgeAttached,
-
-  /// Stands clear of the window's edges at [SheetPlacement.frame], every
-  /// corner [SheetLayout.detachedRadius]: a page sheet in a wide tablet
-  /// window, a form sheet in a regular one.
-  floating,
-
-  /// Covers the window at every detent, as UIKit's sheet does where the
-  /// window is compact in height (a phone in landscape).
-  fullScreen,
-}
-
 /// Where a sheet stands in its window, decided in one place from the window
 /// and what the sheet asks for, as UIKit's sheet presentation decides it.
 ///
+/// One of [EdgeAttachedSheetStance], [FloatingSheetStance],
+/// [FormSheetStance] and [FullScreenSheetStance]; [SheetStance.of] picks it.
+///
 /// See also:
 ///
-///  * [SheetMode], the three ways a sheet stands.
 ///  * [SheetLayout], what the sheet's law is told afterwards.
+///  * `GlassSheetPlacement`, the placement an app asks for.
 @immutable
-final class const SheetPlacement._(
-  /// How the sheet stands.
-  final SheetMode mode, {
-
-  /// Where a [SheetMode.floating] sheet stands in the window; null for the
-  /// other modes.
-  final Rect? frame,
-
-  /// Whether the sheet is a form sheet: a card that never follows a finger
-  /// and leaves on [SheetLayout.formReleaseDismisses].
-  final bool form = false,
-}) {
-  /// A sheet that hangs from the window's bottom edge across it.
-  const SheetPlacement.edgeAttached() : this._(SheetMode.edgeAttached);
-
-  /// A sheet that covers the window at every detent.
-  const SheetPlacement.fullScreen() : this._(SheetMode.fullScreen);
-
-  /// A sheet with detents that floats at [frame], as a page sheet does in a
-  /// tablet's wide window and a form sheet with detents in a regular one.
-  const SheetPlacement.at(Rect frame)
-    : this._(SheetMode.floating, frame: frame);
-
-  /// A form sheet's card at [frame] ([formFrame]).
-  const SheetPlacement.form(Rect frame)
-    : this._(SheetMode.floating, frame: frame, form: true);
-
-  /// The placement of a sheet in a [window] with the safe area [padding] and
+sealed class const SheetStance._() {
+  /// The stance of a sheet in a [window] with the safe area [padding] and
   /// the view's padding [viewPadding], its size classes and whether it is on a
   /// [phone]; [form] asks for the form sizing, which a phone or a window
   /// compact in either size class turns into the page sizing.
@@ -482,7 +443,7 @@ final class const SheetPlacement._(
   /// shows the sheet full screen; else a tablet window regular in width
   /// floats it where [SheetLayout.detachedFrame] gives it room; else it
   /// hangs from the bottom edge.
-  factory SheetPlacement.of({
+  factory SheetStance.of({
     required Size window,
     required EdgeInsets padding,
     required EdgeInsets viewPadding,
@@ -495,7 +456,7 @@ final class const SheetPlacement._(
     Size? cardSize,
   }) {
     if (form && !phone && regularWidth && regularHeight) {
-      return SheetPlacement.form(
+      return FormSheetStance(
         formFrame(
           window,
           padding,
@@ -504,12 +465,12 @@ final class const SheetPlacement._(
         ),
       );
     }
-    if (!regularHeight) return const SheetPlacement.fullScreen();
+    if (!regularHeight) return const FullScreenSheetStance();
     if (regularWidth && !phone) {
       final frame = SheetLayout.detachedFrame(window, viewPadding);
-      if (frame != null) return SheetPlacement.at(frame);
+      if (frame != null) return FloatingSheetStance(frame);
     }
-    return const SheetPlacement.edgeAttached();
+    return const EdgeAttachedSheetStance();
   }
 
   /// A form sheet's card on a screen whose longer side is [screen] points:
@@ -556,14 +517,78 @@ final class const SheetPlacement._(
       height: height,
     );
   }
+}
+
+/// A sheet that hangs from the window's bottom edge across it, as every
+/// sheet on a phone in portrait does (UIKit's edge-attached sheet).
+final class const EdgeAttachedSheetStance() extends SheetStance {
+  /// Creates the stance.
+  this : super._();
+
+  @override
+  bool operator ==(Object other) => other is EdgeAttachedSheetStance;
+
+  @override
+  int get hashCode => (EdgeAttachedSheetStance).hashCode;
+
+  @override
+  String toString() => 'EdgeAttachedSheetStance()';
+}
+
+/// A sheet with detents that stands clear of the window's edges at [frame],
+/// every corner [SheetLayout.detachedRadius], as a page sheet does in a
+/// tablet's wide window and a form sheet with detents in a regular one.
+final class const FloatingSheetStance(
+  /// Where the sheet stands in the window.
+  final Rect frame,
+) extends SheetStance {
+  /// Creates the stance.
+  this : super._();
 
   @override
   bool operator ==(Object other) =>
-      other is SheetPlacement &&
-      other.mode == mode &&
-      other.frame == frame &&
-      other.form == form;
+      other is FloatingSheetStance && other.frame == frame;
 
   @override
-  int get hashCode => Object.hash(mode, frame, form);
+  int get hashCode => Object.hash(FloatingSheetStance, frame);
+
+  @override
+  String toString() => 'FloatingSheetStance($frame)';
+}
+
+/// A form sheet's card at [frame] ([SheetStance.formFrame]): it stands clear
+/// of the window's edges, never follows a finger and leaves on
+/// [SheetLayout.formReleaseDismisses].
+final class const FormSheetStance(
+  /// Where the card stands in the window.
+  final Rect frame,
+) extends SheetStance {
+  /// Creates the stance.
+  this : super._();
+
+  @override
+  bool operator ==(Object other) =>
+      other is FormSheetStance && other.frame == frame;
+
+  @override
+  int get hashCode => Object.hash(FormSheetStance, frame);
+
+  @override
+  String toString() => 'FormSheetStance($frame)';
+}
+
+/// A sheet that covers the window at every detent, as UIKit's sheet does
+/// where the window is compact in height (a phone in landscape).
+final class const FullScreenSheetStance() extends SheetStance {
+  /// Creates the stance.
+  this : super._();
+
+  @override
+  bool operator ==(Object other) => other is FullScreenSheetStance;
+
+  @override
+  int get hashCode => (FullScreenSheetStance).hashCode;
+
+  @override
+  String toString() => 'FullScreenSheetStance()';
 }

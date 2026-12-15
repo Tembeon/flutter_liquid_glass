@@ -89,3 +89,38 @@ PopoverPlacement placeBelow(Rect source, Size screen) => placePopover(
   screen: screen,
   permitted: const {PopoverArrowDirection.up},
 );
+
+String sheetLabel(GlassLocalizations strings) => strings.sheetGrabberLabel;
+
+void tapSheet(SheetMotion motion) => motion.tapGrabber(0);
+
+double sheetHitHeight() => SheetMotion.grabberHitHeight;
+
+SheetLayout sheetLayout(Rect frame) => SheetLayout(
+  size: Size.zero,
+  detents: [GlassSheetDetent.large],
+  selected: GlassSheetDetent.large,
+  placement: SheetPlacement.at(frame),
+);
+
+SheetPlacement sheetStance(SheetLayout layout) => layout.placement;
+
+List<SheetPlacement> sheetStances(Rect frame) => [
+  SheetPlacement.edgeAttached(),
+  SheetPlacement.fullScreen(),
+  SheetPlacement.form(frame),
+  SheetPlacement.of(
+    window: Size.zero,
+    padding: EdgeInsets.zero,
+    viewPadding: EdgeInsets.zero,
+    regularWidth: true,
+    regularHeight: true,
+    phone: false,
+  ),
+];
+
+Rect formCard(Size window) => SheetPlacement.formFrame(
+  window,
+  EdgeInsets.zero,
+  SheetPlacement.formSize(window.longestSide),
+);

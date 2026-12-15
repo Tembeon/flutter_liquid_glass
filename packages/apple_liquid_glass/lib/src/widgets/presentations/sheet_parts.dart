@@ -7,12 +7,12 @@ typedef GlassSheetBackgroundBuilder = Widget Function(
   GlassSheetBackgroundDetails details,
 );
 
-/// Builds what a glass sheet's grabber band draws from [details]; it runs
+/// Builds what a glass sheet's drag handle band draws from [details]; it runs
 /// when the detent, the detents or the drag handle change, not as the sheet
 /// moves.
-typedef GlassSheetGrabberBuilder = Widget Function(
+typedef GlassSheetDragHandleBuilder = Widget Function(
   BuildContext context,
-  GlassSheetGrabberDetails details,
+  GlassSheetDragHandleDetails details,
 );
 
 /// What a [GlassSheetBackgroundBuilder] builds a sheet's background from:
@@ -31,7 +31,7 @@ typedef GlassSheetGrabberBuilder = Widget Function(
 final class const GlassSheetBackgroundDetails({
   required super.frame,
   required super.fill,
-  required super.placement,
+  required super.stance,
 
   /// The look the sheet draws with: its own style over the theme's and the
   /// defaults, the background and drag handle colors set.
@@ -44,19 +44,20 @@ final class const GlassSheetBackgroundDetails({
   this;
 }
 
-/// What a [GlassSheetGrabberBuilder] builds the inside of a sheet's grabber
-/// band from: the sheet's ([RawGlassSheetGrabberDetails]) and its look.
+/// What a [GlassSheetDragHandleBuilder] builds the inside of a sheet's drag
+/// handle band from: the sheet's ([RawGlassSheetDragHandleDetails]) and its
+/// look.
 ///
 /// The sheet keeps the band around what the builder returns: its 44 point
 /// target, its semantics and the steps through the detents.
 ///
 /// See also:
 ///
-///  * [GlassSheetStyle.grabberBuilder], which gets them.
-///  * [GlassSheetGrabber], the default drag handle, a part a builder may
+///  * [GlassSheetStyle.dragHandleBuilder], which gets them.
+///  * [GlassSheetDragHandle], the default drag handle, a part a builder may
 ///    keep.
 @immutable
-final class const GlassSheetGrabberDetails({
+final class const GlassSheetDragHandleDetails({
   required super.shown,
   required super.detent,
   required super.detents,
@@ -64,11 +65,11 @@ final class const GlassSheetGrabberDetails({
   /// The look the sheet draws with: its own style over the theme's and the
   /// defaults, the background and drag handle colors set.
   ///
-  /// [GlassSheetGrabber] draws with it unless it is given a style of its
+  /// [GlassSheetDragHandle] draws with it unless it is given a style of its
   /// own.
   required final GlassSheetStyle style,
-}) extends RawGlassSheetGrabberDetails {
-  /// Describes a sheet's grabber.
+}) extends RawGlassSheetDragHandleDetails {
+  /// Describes a sheet's drag handle.
   this;
 }
 
@@ -149,23 +150,23 @@ class const GlassSheetBackground({
 }
 
 /// A glass sheet's drag handle, the default one and a part a
-/// [GlassSheetStyle.grabberBuilder] may keep: a 60 by 4 point stadium in the
+/// [GlassSheetStyle.dragHandleBuilder] may keep: a 60 by 4 point stadium in the
 /// drag handle color, or nothing where the sheet has no drag handle
-/// ([GlassSheetGrabberDetails.shown]).
+/// ([GlassSheetDragHandleDetails.shown]).
 ///
 /// Measured: 60 by 4 points, its top 6 below the sheet's (sheets passport,
 /// "Spec - laws from UIKit's code").
 ///
 /// See also:
 ///
-///  * [GlassSheetGrabberDetails], what it draws.
+///  * [GlassSheetDragHandleDetails], what it draws.
 ///  * [GlassSheetStyle.dragHandleColor], its color.
-class const GlassSheetGrabber({
-  /// The grabber it draws.
-  required final GlassSheetGrabberDetails details,
+class const GlassSheetDragHandle({
+  /// The drag handle it draws.
+  required final GlassSheetDragHandleDetails details,
 
   /// The look in place of the sheet's, over the theme's sheet style and the
-  /// defaults; null draws the sheet's ([GlassSheetGrabberDetails.style]).
+  /// defaults; null draws the sheet's ([GlassSheetDragHandleDetails.style]).
   final GlassSheetStyle? style,
   super.key,
 }) extends StatelessWidget {
@@ -183,7 +184,7 @@ class const GlassSheetGrabber({
         ).dragHandleColor,
         shape: const StadiumBorder(),
       ),
-      child: SizedBox.fromSize(size: glassSheetGrabberSize),
+      child: SizedBox.fromSize(size: glassSheetDragHandleSize),
     );
   }
 

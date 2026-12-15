@@ -201,7 +201,7 @@ class _SheetViewState()
   GlassSheetDetent? _wanted;
   GlassSizeClass _horizontalSizeClass = GlassSizeClass.compact;
   GlassSizeClass _verticalSizeClass = GlassSizeClass.regular;
-  // The layout the law last took, which orders the detents the grabber
+  // The layout the law last took, which orders the detents the drag handle
   // steps through.
   final _laidOut = ValueNotifier<SheetLayout?>(null);
   late final _range = _DetentRange(this);
@@ -227,12 +227,14 @@ class _SheetViewState()
   bool _insetBothSides = false;
   double _topOffset = SheetLayout.phoneTopOffset;
   bool _banded = false;
-  SheetPlacement _placement = const SheetPlacement.edgeAttached();
-  bool get _fullScreen => _placement.mode == SheetMode.fullScreen;
+  SheetStance _stance = const EdgeAttachedSheetStance();
+  bool get _fullScreen => _stance is FullScreenSheetStance;
   // Where the sheet stands clear of the window's edges, in the window, or
   // null where it hangs from the bottom edge across the window.
-  Rect? get _detached =>
-      _placement.mode == SheetMode.floating ? _placement.frame : null;
+  Rect? get _detached => switch (_stance) {
+    FloatingSheetStance(:final frame) || FormSheetStance(:final frame) => frame,
+    EdgeAttachedSheetStance() || FullScreenSheetStance() => null,
+  };
   // The keyboard the sheet lays out over: where the guide sends it, the
   // keyboard's rest while UIKit announces it moving.
   late final GlassKeyboardGuide _guide = GlassKeyboardGuide(
@@ -262,9 +264,9 @@ class _SheetViewState()
   // own drag or a scroll view that hands its drags to the sheet.
   Offset _touchAt = Offset.zero;
   // Whether the touch landed on a control of the content, a bar button
-  // say, whose tap is its own and no tap on the grabber band.
+  // say, whose tap is its own and no tap on the drag handle band.
   bool _touchOnControl = false;
-  final _grabberRegion = GlobalKey();
+  final _dragHandleRegion = GlobalKey();
   // The page's touches above the sheet, which pick the sheet up as they
   // cross its top edge.
   InputCapture? _exterior;
@@ -342,7 +344,7 @@ class _SheetViewState()
     final padding = MediaQuery.paddingOf(context);
     final window = MediaQuery.sizeOf(context);
     _insetBothSides = padding.left > 0 && padding.right > 0;
-    _placement = _placementAt(
+    _stance = _stanceAt(
       context,
       sizing: _spec.sizing,
       placement: _spec.placement,
@@ -424,7 +426,8 @@ class _SheetViewState()
   void _stepped() {
     _deliver();
     _publish();
-    if (_placement.form && _coverOf(widget.sheet.motion) != _keyboardCover) {
+    if (_stance is FormSheetStance &&
+        _coverOf(widget.sheet.motion) != _keyboardCover) {
       setState(() {});
     }
   }
@@ -435,7 +438,7 @@ class _SheetViewState()
   // against the frame drawn in this frame, not the rest the frame heads to.
   double _coverOf(SheetMotion motion) {
     final layout = motion.lastLayout;
-    if (!_placement.form || layout == null) {
+    if (_stance is! FormSheetStance || layout == null) {
       return motion.keyboardOver(_liveKeyboard);
     }
     final drawn = motion.visibleRect(layout.size.height);
@@ -581,7 +584,7 @@ class _SheetViewState()
     detents: detents,
     selected: selected,
     largestUndimmed: largestUndimmed,
-    placement: _placement,
+    stance: _stance,
     topOffset: _topOffset,
     horizontalSizeClass: _horizontalSizeClass,
     verticalSizeClass: _verticalSizeClass,
@@ -591,7 +594,7 @@ class _SheetViewState()
     if (size == null) return false;
     final motion = widget.sheet.motion;
     // A form sheet's card has the one detent, its frame.
-    if (_placement.form) {
+    if (_stance is FormSheetStance) {
       motion.layout(
         t,
         resolve: resolve,
@@ -776,14 +779,14 @@ class _SheetViewState()
     if (lifted &&
         !_touchDragged &&
         !_touchOnControl &&
-        _touchFrom.dy < SheetMotion.grabberHitHeight) {
-      motion.tapGrabber(_stamp);
+        _touchFrom.dy < SheetMotion.dragHandleHitHeight) {
+      motion.tapDragHandle(_stamp);
     }
     _deliver();
   }
 
   // Whether a region that acts lies under [global] in the sheet, other than
-  // the grabber's own.
+  // the drag handle's own.
   bool _controlAt(Offset global) {
     final result = HitTestResult();
     RendererBinding.instance.hitTestInView(
@@ -791,10 +794,10 @@ class _SheetViewState()
       global,
       View.of(context).viewId,
     );
-    final grabber = _grabberRegion.currentContext?.findRenderObject();
+    final handle = _dragHandleRegion.currentContext?.findRenderObject();
     return result.path.any(
       (entry) =>
-          !identical(entry.target, grabber) && InputRegion.actsAt(entry.target),
+          !identical(entry.target, handle) && InputRegion.actsAt(entry.target),
     );
   }
 
@@ -895,19 +898,19 @@ class _SheetViewState()
   Widget? _content;
   WidgetBuilder? _contentBuilder;
 
-  // The background and the grabber band's drawing likewise: the builders
+  // The background and the drag handle band's drawing likewise: the builders
   // run in elements of their own, again only when the builder, the
-  // placement or, for the grabber, the detents or the drag handle change.
+  // stance or, for the drag handle, the detents or whether it shows change.
   Widget? _background;
   RawGlassSheetBackgroundBuilder? _backgroundBuilder;
-  SheetPlacement? _backgroundPlacement;
+  SheetStance? _backgroundStance;
   Widget? _liquidBackground;
   RawGlassSheetBackgroundBuilder? _liquidBuilder;
-  SheetPlacement? _liquidPlacement;
-  Widget? _grabberPart;
-  RawGlassSheetGrabberBuilder? _grabberBuilder;
-  List<GlassSheetDetent>? _grabberDetents;
-  bool? _grabberShown;
+  SheetStance? _liquidStance;
+  Widget? _dragHandlePart;
+  RawGlassSheetDragHandleBuilder? _dragHandleBuilder;
+  List<GlassSheetDetent>? _dragHandleDetents;
+  bool? _dragHandleShown;
 
   Widget _contentFor() {
     var content = _content;
@@ -930,16 +933,16 @@ class _SheetViewState()
 
   Widget _backgroundFor() {
     var background = _background;
-    final builder = _spec.background;
+    final builder = _spec.backgroundBuilder;
     if (background == null ||
         builder != _backgroundBuilder ||
-        _placement != _backgroundPlacement) {
+        _stance != _backgroundStance) {
       _backgroundBuilder = builder;
-      _backgroundPlacement = _placement;
+      _backgroundStance = _stance;
       final details = RawGlassSheetBackgroundDetails(
         frame: _glassFrame,
         fill: _fill,
-        placement: _placement,
+        stance: _stance,
       );
       background = _background = builder == null
           ? const SizedBox.shrink()
@@ -962,20 +965,20 @@ class _SheetViewState()
   // The sheet's background drawn in the outline of a liquid zoom, on glass,
   // for a sheet whose source may be glass of its own.
   Widget? _liquidBackgroundFor() {
-    final builder = _spec.background;
+    final builder = _spec.backgroundBuilder;
     if (builder == null || widget.sheet.motion.glassSource == null) {
       return _liquidBackground = null;
     }
     var background = _liquidBackground;
     if (background == null ||
         builder != _liquidBuilder ||
-        _placement != _liquidPlacement) {
+        _stance != _liquidStance) {
       _liquidBuilder = builder;
-      _liquidPlacement = _placement;
+      _liquidStance = _stance;
       final details = RawGlassSheetBackgroundDetails(
         frame: _liquidFrame,
         fill: const _NoFill(),
-        placement: _placement,
+        stance: _stance,
       );
       background = _liquidBackground = Builder(
         builder: (context) => builder(context, details),
@@ -984,18 +987,18 @@ class _SheetViewState()
     return background;
   }
 
-  Widget _grabberFor() {
-    var part = _grabberPart;
-    final builder = _spec.grabber;
+  Widget _dragHandleFor() {
+    var part = _dragHandlePart;
+    final builder = _spec.dragHandleBuilder;
     final shown = _spec.showDragHandle;
     if (part == null ||
-        builder != _grabberBuilder ||
-        !identical(detents, _grabberDetents) ||
-        shown != _grabberShown) {
-      _grabberBuilder = builder;
-      _grabberDetents = detents;
-      _grabberShown = shown;
-      part = _grabberPart = _SheetGrabberPart(
+        builder != _dragHandleBuilder ||
+        !identical(detents, _dragHandleDetents) ||
+        shown != _dragHandleShown) {
+      _dragHandleBuilder = builder;
+      _dragHandleDetents = detents;
+      _dragHandleShown = shown;
+      part = _dragHandlePart = _SheetDragHandlePart(
         builder: builder,
         shown: shown,
         detents: detents,
@@ -1047,23 +1050,24 @@ class _SheetViewState()
   // sheet's top edge at least 44 points square on screen, so the target
   // stays inside the sheet's clip. No finger reaches it: a touch there is
   // the sheet's drag and tap, and reaches the content below.
-  Widget _grabber(BuildContext context, Widget drawn) {
-    final top = _SheetLook.grabberOffset - _SheetLook.grabberSize.height / 2;
+  Widget _dragHandle(BuildContext context, Widget drawn) {
+    final top =
+        _SheetLook.dragHandleOffset - _SheetLook.dragHandleSize.height / 2;
     final side = glassMinimumTargetExtent / _floatingScale(context);
     return Align(
       alignment: Alignment.topCenter,
       child: InputRegion(
-        key: _grabberRegion,
+        key: _dragHandleRegion,
         interactions: _detentInput,
         semantics: SemanticsProperties(
-          label: GlassLocalizations.of(context).sheetGrabberLabel,
+          label: GlassLocalizations.of(context).sheetDragHandleLabel,
         ),
         adjustRange: _range,
         child: _DetentValue(
           state: this,
           child: SizedBox(
-            width: math.max(_SheetLook.grabberSize.width, side),
-            height: math.max(top + _SheetLook.grabberSize.height, side),
+            width: math.max(_SheetLook.dragHandleSize.width, side),
+            height: math.max(top + _SheetLook.dragHandleSize.height, side),
             child: Align(
               alignment: Alignment.topCenter,
               child: Padding(
@@ -1087,7 +1091,7 @@ class _SheetViewState()
       media,
       size: switch (detached) {
         null => null,
-        final frame when _placement.form => frame.size,
+        final frame when _stance is FormSheetStance => frame.size,
         final frame => Size(frame.width, media.size.height),
       },
       padding: detached != null
@@ -1104,7 +1108,7 @@ class _SheetViewState()
           : media.viewPadding.copyWith(top: 0),
       keyboard: keyboard,
       restKeyboard: widget.sheet.motion.keyboardOverAtRest(_restKeyboard),
-      compactWidth: _placement.form,
+      compactWidth: _stance is FormSheetStance,
       child: content,
     );
     final sheet = LayoutBuilder(
@@ -1158,9 +1162,9 @@ class _SheetViewState()
                         else
                           _mayFade(inner),
                         if (!_fullScreen &&
-                            !_placement.form &&
+                            _stance is! FormSheetStance &&
                             (_spec.showDragHandle || detents.length > 1))
-                          _mayFade(_grabber(context, _grabberFor())),
+                          _mayFade(_dragHandle(context, _dragHandleFor())),
                         if (_spec.sourceLook case final look?)
                           ExcludeSemantics(
                             child: _ZoomLook(look: _look, child: look),

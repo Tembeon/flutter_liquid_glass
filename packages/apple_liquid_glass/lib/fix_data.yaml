@@ -869,3 +869,359 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'detailPlaceholderBuilder'
+
+  - title: "Rename to GlassSheetDragHandle"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      class: 'GlassSheetGrabber'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassSheetDragHandle'
+
+  - title: "Rename to GlassSheetDragHandleBuilder"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      typedef: 'GlassSheetGrabberBuilder'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassSheetDragHandleBuilder'
+
+  - title: "Rename to GlassSheetDragHandleDetails"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      class: 'GlassSheetGrabberDetails'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassSheetDragHandleDetails'
+
+  - title: "Rename to 'dragHandleBuilder'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassSheetStyle'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'grabberBuilder'
+        newName: 'dragHandleBuilder'
+
+  - title: "Rename to 'dragHandleBuilder'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      method: 'copyWith'
+      inClass: 'GlassSheetStyle'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'grabberBuilder'
+        newName: 'dragHandleBuilder'
+
+  - title: "Rename to 'dragHandleBuilder'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'grabberBuilder'
+      inClass: 'GlassSheetStyle'
+    changes:
+      - kind: 'rename'
+        newName: 'dragHandleBuilder'
+
+  - title: "Rename to RawGlassSheetDragHandleBuilder"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      typedef: 'RawGlassSheetGrabberBuilder'
+    changes:
+      - kind: 'rename'
+        newName: 'RawGlassSheetDragHandleBuilder'
+
+  - title: "Rename to RawGlassSheetDragHandleDetails"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      class: 'RawGlassSheetGrabberDetails'
+    changes:
+      - kind: 'rename'
+        newName: 'RawGlassSheetDragHandleDetails'
+
+  - title: "Rename to 'backgroundBuilder' and 'dragHandleBuilder'"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'RawGlassSheet'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'background'
+        newName: 'backgroundBuilder'
+      - kind: 'renameParameter'
+        oldName: 'grabber'
+        newName: 'dragHandleBuilder'
+
+  - title: "Rename to 'backgroundBuilder'"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      field: 'background'
+      inClass: 'RawGlassSheet'
+    changes:
+      - kind: 'rename'
+        newName: 'backgroundBuilder'
+
+  - title: "Rename to 'dragHandleBuilder'"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      field: 'grabber'
+      inClass: 'RawGlassSheet'
+    changes:
+      - kind: 'rename'
+        newName: 'dragHandleBuilder'
+
+  - title: "Rename to 'sheetDragHandleLabel'"
+    date: 2026-12-15
+    element:
+      uris: ['foundation.dart', 'apple_liquid_glass.dart']
+      getter: 'sheetGrabberLabel'
+      inClass: 'GlassLocalizations'
+    changes:
+      - kind: 'rename'
+        newName: 'sheetDragHandleLabel'
+
+  - title: "Rename to 'tapDragHandle'"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      method: 'tapGrabber'
+      inClass: 'SheetMotion'
+    changes:
+      - kind: 'rename'
+        newName: 'tapDragHandle'
+
+  - title: "Rename to 'dragHandleHitHeight'"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      field: 'grabberHitHeight'
+      inClass: 'SheetMotion'
+    changes:
+      - kind: 'rename'
+        newName: 'dragHandleHitHeight'
+
+  - title: "Use EdgeAttachedSheetStance"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      constructor: 'edgeAttached'
+      inClass: 'SheetPlacement'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          constructor: ''
+          inClass: 'EdgeAttachedSheetStance'
+
+  - title: "Use FullScreenSheetStance"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      constructor: 'fullScreen'
+      inClass: 'SheetPlacement'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          constructor: ''
+          inClass: 'FullScreenSheetStance'
+
+  - title: "Use FloatingSheetStance"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      constructor: 'at'
+      inClass: 'SheetPlacement'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          constructor: ''
+          inClass: 'FloatingSheetStance'
+
+  - title: "Use FormSheetStance"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      constructor: 'form'
+      inClass: 'SheetPlacement'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          constructor: ''
+          inClass: 'FormSheetStance'
+
+  - title: "Use SheetStance.of"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      constructor: 'of'
+      inClass: 'SheetPlacement'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          constructor: 'of'
+          inClass: 'SheetStance'
+
+  - title: "Use SheetStance.formSize"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      method: 'formSize'
+      inClass: 'SheetPlacement'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          method: 'formSize'
+          inClass: 'SheetStance'
+
+  - title: "Use SheetStance.formFrame"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      method: 'formFrame'
+      inClass: 'SheetPlacement'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          method: 'formFrame'
+          inClass: 'SheetStance'
+
+  - title: "Rename to SheetStance"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      class: 'SheetPlacement'
+    changes:
+      - kind: 'rename'
+        newName: 'SheetStance'
+
+  - title: "Rename to 'stance'"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'SheetLayout'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'placement'
+        newName: 'stance'
+
+  - title: "Rename to 'stance'"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      field: 'placement'
+      inClass: 'SheetLayout'
+    changes:
+      - kind: 'rename'
+        newName: 'stance'
+
+  - title: "Rename to 'stance'"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'RawGlassSheetBackgroundDetails'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'placement'
+        newName: 'stance'
+
+  - title: "Rename to 'stance'"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      field: 'placement'
+      inClass: 'RawGlassSheetBackgroundDetails'
+    changes:
+      - kind: 'rename'
+        newName: 'stance'
+
+  - title: "Rename to 'stance'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassSheetBackgroundDetails'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'placement'
+        newName: 'stance'
+
+  - title: "Use EdgeAttachedSheetStance"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      constructor: 'edgeAttached'
+      inClass: 'SheetStance'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          constructor: ''
+          inClass: 'EdgeAttachedSheetStance'
+
+  - title: "Use FullScreenSheetStance"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      constructor: 'fullScreen'
+      inClass: 'SheetStance'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          constructor: ''
+          inClass: 'FullScreenSheetStance'
+
+  - title: "Use FloatingSheetStance"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      constructor: 'at'
+      inClass: 'SheetStance'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          constructor: ''
+          inClass: 'FloatingSheetStance'
+
+  - title: "Use FormSheetStance"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      constructor: 'form'
+      inClass: 'SheetStance'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          constructor: ''
+          inClass: 'FormSheetStance'
+
+  - title: "Rename to 'stance'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      field: 'placement'
+      inClass: 'GlassSheetBackgroundDetails'
+    changes:
+      - kind: 'rename'
+        newName: 'stance'

@@ -25,7 +25,7 @@ void main() {
       final phone = random.nextBool();
       final form = random.nextBool();
       final keyboard = random.nextBool() ? 0.0 : random.nextDouble() * 500;
-      final placement = SheetPlacement.of(
+      final stance = SheetStance.of(
         window: window,
         padding: padding,
         viewPadding: padding,
@@ -40,19 +40,22 @@ void main() {
           'case $n: $window $padding $regularWidth $regularHeight '
           '$phone $form $keyboard';
       if (phone) {
-        expect(placement.mode, isNot(SheetMode.floating), reason: reason);
+        expect(
+          stance,
+          anyOf(isA<EdgeAttachedSheetStance>(), isA<FullScreenSheetStance>()),
+          reason: reason,
+        );
       }
-      if (placement.form) {
+      if (stance is FormSheetStance) {
         expect(form && regularWidth && regularHeight, isTrue, reason: reason);
       } else if (!regularHeight) {
-        expect(placement.mode, SheetMode.fullScreen, reason: reason);
+        expect(stance, isA<FullScreenSheetStance>(), reason: reason);
       }
-      final frame = placement.frame;
-      expect(
-        frame != null,
-        placement.mode == SheetMode.floating,
-        reason: reason,
-      );
+      final frame = switch (stance) {
+        FloatingSheetStance(:final frame) ||
+        FormSheetStance(:final frame) => frame,
+        EdgeAttachedSheetStance() || FullScreenSheetStance() => null,
+      };
       if (frame == null) continue;
       expect(frame.left, greaterThanOrEqualTo(-1e-6), reason: reason);
       expect(
@@ -66,10 +69,10 @@ void main() {
         lessThanOrEqualTo(window.height + 1e-6),
         reason: reason,
       );
-      if (placement.form) {
+      if (stance is FormSheetStance) {
         final margin = math.max(padding.top, padding.bottom);
         expect(frame.top, greaterThanOrEqualTo(margin - 1e-6), reason: reason);
-        final card = SheetPlacement.formSize(window.longestSide);
+        final card = SheetStance.formSize(window.longestSide);
         expect(frame.width, lessThanOrEqualTo(card.width + 1e-6));
         expect(frame.height, lessThanOrEqualTo(card.height + 1e-6));
       }
@@ -87,9 +90,9 @@ void main() {
         top: random.nextDouble() * 40,
         bottom: random.nextDouble() * 30,
       );
-      final card = SheetPlacement.formSize(window.longestSide);
-      final rest = SheetPlacement.formFrame(window, padding, card);
-      final raised = SheetPlacement.formFrame(
+      final card = SheetStance.formSize(window.longestSide);
+      final rest = SheetStance.formFrame(window, padding, card);
+      final raised = SheetStance.formFrame(
         window,
         padding,
         card,

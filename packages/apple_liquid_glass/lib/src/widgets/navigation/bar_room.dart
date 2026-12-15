@@ -117,7 +117,7 @@ class const NavigationBarWindow({
       false;
 
   /// How far a sheet's navigation row stands below the sheet's top, past the
-  /// band its grabber sits in: 16 of the sheet's unscaled points, so the
+  /// band its drag handle sits in: 16 of the sheet's unscaled points, so the
   /// content starts 70 points down under a 54 point bar, in a floating, a
   /// compact and a docked sheet alike.
   ///

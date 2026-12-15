@@ -55,11 +55,11 @@ void main() {
     expect(motion.drainEvents(), isEmpty);
   });
 
-  test('a grabber tap raises its change on the frame that applies it', () {
+  test('a drag handle tap raises its change on the frame that applies it', () {
     final motion = _sheet();
-    motion.tapGrabber(2);
+    motion.tapDragHandle(2);
     expect(motion.drainEvents(), isEmpty);
-    motion.advance(2 + SheetTuning.grabberTapDelay);
+    motion.advance(2 + SheetTuning.dragHandleTapDelay);
     final event = motion.drainEvents().single as SheetDetentChanged;
     expect(event.index, 1);
     expect(event.byUser, isTrue);

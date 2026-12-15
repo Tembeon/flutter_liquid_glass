@@ -13,10 +13,10 @@ const _white = Color(0xFFFFFFFF);
 // What the builders and the content of one test saw.
 class _Seen() {
   int backgrounds = 0;
-  int grabbers = 0;
+  int dragHandles = 0;
   int content = 0;
-  final placements = <SheetPlacement>[];
-  final grabberDetails = <GlassSheetGrabberDetails>[];
+  final stances = <SheetStance>[];
+  final dragHandleDetails = <GlassSheetDragHandleDetails>[];
   GlassSheetBackgroundDetails? background;
 }
 
@@ -32,14 +32,17 @@ Widget _countedBackground(
   GlassSheetBackgroundDetails details,
 ) {
   _seen.backgrounds++;
-  _seen.placements.add(details.placement);
+  _seen.stances.add(details.stance);
   _seen.background = details;
   return const ColoredBox(key: _drawnKey, color: Color(0xFF30C060));
 }
 
-Widget _countedGrabber(BuildContext context, GlassSheetGrabberDetails details) {
-  _seen.grabbers++;
-  _seen.grabberDetails.add(details);
+Widget _countedDragHandle(
+  BuildContext context,
+  GlassSheetDragHandleDetails details,
+) {
+  _seen.dragHandles++;
+  _seen.dragHandleDetails.add(details);
   return SizedBox(
     key: _drawnKey,
     width: 30,
@@ -112,7 +115,7 @@ void main() {
     expect(_fills(tester), isNot(contains(_white.toARGB32())));
     expect(tester.getRect(find.byKey(_drawnKey)), sheetRect(tester));
     expect(_seen.background!.fill.value, 0);
-    expect(_seen.background!.placement.mode, SheetMode.edgeAttached);
+    expect(_seen.background!.stance, const EdgeAttachedSheetStance());
     sheetOf(tester).animateTo(GlassSheetDetent.large);
     await tester.settleMotion();
     expect(find.byType(GlassSurface), findsNothing);
@@ -123,23 +126,23 @@ void main() {
 
   testWidgets('the builders run when what they draw changes: not across a '
       'drag within a detent or a keyboard animation; the background on a '
-      'placement change, the grabber on a detent change and where its band '
+      'stance change, the drag handle on a detent change and where its band '
       'shows', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     await _present(
       tester,
       style: const GlassSheetStyle(
         backgroundBuilder: _countedBackground,
-        grabberBuilder: _countedGrabber,
+        dragHandleBuilder: _countedDragHandle,
       ),
     );
-    expect((_seen.backgrounds, _seen.grabbers), (1, 1));
-    expect(_seen.grabberDetails.single.detent, GlassSheetDetent.medium);
-    expect(_seen.grabberDetails.single.detents, [
+    expect((_seen.backgrounds, _seen.dragHandles), (1, 1));
+    expect(_seen.dragHandleDetails.single.detent, GlassSheetDetent.medium);
+    expect(_seen.dragHandleDetails.single.detents, [
       GlassSheetDetent.medium,
       GlassSheetDetent.large,
     ]);
-    expect(_seen.grabberDetails.single.shown, isTrue);
+    expect(_seen.dragHandleDetails.single.shown, isTrue);
 
     final medium = sheetRect(tester).top;
     final drag = await tester.startGesture(
@@ -158,7 +161,7 @@ void main() {
     await drag.up();
     await tester.settleMotion();
     expect(sheetOf(tester).detent, GlassSheetDetent.medium);
-    expect((_seen.backgrounds, _seen.grabbers), (1, 1));
+    expect((_seen.backgrounds, _seen.dragHandles), (1, 1));
 
     final insets = <double>[];
     for (final bottom in [
@@ -174,7 +177,7 @@ void main() {
     }
     await tester.settleMotion();
     expect(insets.toSet().length, greaterThan(5));
-    expect((_seen.backgrounds, _seen.grabbers), (1, 1));
+    expect((_seen.backgrounds, _seen.dragHandles), (1, 1));
     expect(_seen.content, 1);
 
     final up = await tester.startGesture(tester.getCenter(find.text('sheet')));
@@ -185,19 +188,19 @@ void main() {
     await up.up();
     await tester.settleMotion();
     expect(sheetOf(tester).detent, GlassSheetDetent.large);
-    expect((_seen.backgrounds, _seen.grabbers), (1, 2));
-    expect(_seen.grabberDetails.last.detent, GlassSheetDetent.large);
+    expect((_seen.backgrounds, _seen.dragHandles), (1, 2));
+    expect(_seen.dragHandleDetails.last.detent, GlassSheetDetent.large);
 
     GlassTestWindows.iPhoneLandscape.apply(tester);
     await tester.settleMotion();
-    expect(_seen.placements.last.mode, SheetMode.fullScreen);
+    expect(_seen.stances.last, const FullScreenSheetStance());
     expect(find.bySemanticsLabel('Sheet grabber'), findsNothing);
-    expect((_seen.backgrounds, _seen.grabbers), (2, 2));
+    expect((_seen.backgrounds, _seen.dragHandles), (2, 2));
 
     GlassTestWindows.iPhone.apply(tester);
     await tester.settleMotion();
-    expect(_seen.placements.last.mode, SheetMode.edgeAttached);
-    expect((_seen.backgrounds, _seen.grabbers), (3, 3));
+    expect(_seen.stances.last, const EdgeAttachedSheetStance());
+    expect((_seen.backgrounds, _seen.dragHandles), (3, 3));
     expect(_seen.content, 1);
   });
 
@@ -228,45 +231,48 @@ void main() {
     expect((_seen.backgrounds, _seen.content), (2, 1));
   });
 
-  testWidgets("what a grabber builder draws stands in the sheet's band, which "
-      'keeps its semantics, its 44 point target and its steps', (
-    tester,
-  ) async {
-    final semantics = tester.ensureSemantics();
-    GlassTestWindows.iPhone.apply(tester);
-    await _present(
+  testWidgets(
+    "what a drag handle builder draws stands in the sheet's band, which "
+    'keeps its semantics, its 44 point target and its steps',
+    (
       tester,
-      style: const GlassSheetStyle(grabberBuilder: _countedGrabber),
-    );
-    final grabber = find.bySemanticsLabel('Sheet grabber');
-    expect(grabber, findsOneWidget);
-    expect(find.bySemanticsLabel('M'), findsNothing);
-    final node = tester.getSemantics(grabber);
-    expect(node.rect.width, greaterThanOrEqualTo(44));
-    expect(node.rect.height, greaterThanOrEqualTo(44));
-    final data = node.getSemanticsData();
-    expect(data.value, 'Medium');
-    expect(data.hasAction(SemanticsAction.increase), isTrue);
-    expect(
-      find.ancestor(of: find.byKey(_drawnKey), matching: grabber),
-      findsOneWidget,
-    );
-    final sheet = sheetRect(tester);
-    final drawn = tester.getRect(find.byKey(_drawnKey));
-    expect(drawn.top - sheet.top, moreOrLessEquals(6, epsilon: 0.5));
-    expect(drawn.center.dx, moreOrLessEquals(sheet.center.dx, epsilon: 0.5));
-    expect(_handles(tester), isEmpty);
+    ) async {
+      final semantics = tester.ensureSemantics();
+      GlassTestWindows.iPhone.apply(tester);
+      await _present(
+        tester,
+        style: const GlassSheetStyle(dragHandleBuilder: _countedDragHandle),
+      );
+      final dragHandle = find.bySemanticsLabel('Sheet grabber');
+      expect(dragHandle, findsOneWidget);
+      expect(find.bySemanticsLabel('M'), findsNothing);
+      final node = tester.getSemantics(dragHandle);
+      expect(node.rect.width, greaterThanOrEqualTo(44));
+      expect(node.rect.height, greaterThanOrEqualTo(44));
+      final data = node.getSemanticsData();
+      expect(data.value, 'Medium');
+      expect(data.hasAction(SemanticsAction.increase), isTrue);
+      expect(
+        find.ancestor(of: find.byKey(_drawnKey), matching: dragHandle),
+        findsOneWidget,
+      );
+      final sheet = sheetRect(tester);
+      final drawn = tester.getRect(find.byKey(_drawnKey));
+      expect(drawn.top - sheet.top, moreOrLessEquals(6, epsilon: 0.5));
+      expect(drawn.center.dx, moreOrLessEquals(sheet.center.dx, epsilon: 0.5));
+      expect(_handles(tester), isEmpty);
 
-    perform(tester, grabber, SemanticsAction.increase);
-    await tester.settleMotion();
-    expect(sheetOf(tester).detent, GlassSheetDetent.large);
-    expect(find.text('L'), findsOneWidget);
-    await tester.tapAt(tester.getCenter(find.byKey(_drawnKey)));
-    await tester.settleMotion();
-    expect(sheetOf(tester).detent, GlassSheetDetent.medium);
-    expect(find.text('M'), findsOneWidget);
-    semantics.dispose();
-  });
+      perform(tester, dragHandle, SemanticsAction.increase);
+      await tester.settleMotion();
+      expect(sheetOf(tester).detent, GlassSheetDetent.large);
+      expect(find.text('L'), findsOneWidget);
+      await tester.tapAt(tester.getCenter(find.byKey(_drawnKey)));
+      await tester.settleMotion();
+      expect(sheetOf(tester).detent, GlassSheetDetent.medium);
+      expect(find.text('M'), findsOneWidget);
+      semantics.dispose();
+    },
+  );
 
   testWidgets('without a drag handle a sheet of two detents keeps its band; '
       'the builder hears shown false and the default handle draws nothing', (
@@ -277,14 +283,14 @@ void main() {
       tester,
       showDragHandle: false,
       style: GlassSheetStyle(
-        grabberBuilder: (context, details) {
-          _seen.grabberDetails.add(details);
-          return GlassSheetGrabber(details: details);
+        dragHandleBuilder: (context, details) {
+          _seen.dragHandleDetails.add(details);
+          return GlassSheetDragHandle(details: details);
         },
       ),
     );
     expect(find.bySemanticsLabel('Sheet grabber'), findsOneWidget);
-    expect(_seen.grabberDetails.single.shown, isFalse);
+    expect(_seen.dragHandleDetails.single.shown, isFalse);
     expect(_handles(tester), isEmpty);
   });
 
@@ -305,8 +311,8 @@ void main() {
       style: GlassSheetStyle(
         backgroundBuilder: (context, details) =>
             GlassSheetBackground(details: details),
-        grabberBuilder: (context, details) =>
-            GlassSheetGrabber(details: details),
+        dragHandleBuilder: (context, details) =>
+            GlassSheetDragHandle(details: details),
       ),
     );
     expect(_handles(tester), [handle.toARGB32()]);
@@ -323,7 +329,7 @@ void main() {
           details: details,
           style: const GlassSheetStyle(backgroundColor: ownFill),
         ),
-        grabberBuilder: (context, details) => GlassSheetGrabber(
+        dragHandleBuilder: (context, details) => GlassSheetDragHandle(
           details: details,
           style: const GlassSheetStyle(dragHandleColor: ownHandle),
         ),
@@ -348,8 +354,8 @@ void main() {
         dragHandleColor: const Color(0xFFC01040),
         backgroundBuilder: (context, details) =>
             GlassSheetBackground(details: details),
-        grabberBuilder: (context, details) =>
-            GlassSheetGrabber(details: details),
+        dragHandleBuilder: (context, details) =>
+            GlassSheetDragHandle(details: details),
       ),
       style: const GlassSheetStyle(
         backgroundColor: ownFill,
@@ -395,8 +401,8 @@ void main() {
       GlassSheetStyle(
         backgroundBuilder: (context, details) =>
             GlassSheetBackground(details: details),
-        grabberBuilder: (context, details) =>
-            GlassSheetGrabber(details: details),
+        dragHandleBuilder: (context, details) =>
+            GlassSheetDragHandle(details: details),
       ),
     );
     expect(kept.$1, none.$1);
@@ -422,7 +428,7 @@ void main() {
             details: GlassSheetBackgroundDetails(
               frame: frame,
               fill: fill,
-              placement: const SheetPlacement.edgeAttached(),
+              stance: const EdgeAttachedSheetStance(),
               style: const GlassSheetStyle(),
             ),
             style: const GlassSheetStyle(backgroundColor: color),

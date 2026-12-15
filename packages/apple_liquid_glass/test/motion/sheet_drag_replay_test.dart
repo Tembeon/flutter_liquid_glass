@@ -132,8 +132,8 @@ _replay(String name, {String dir = _dir, double frame = _frame}) {
           motion.unpress(t);
           final top = motion.atTime(t).visibleRect(_h).top;
           if ((y - top) / motion.atTime(t).scale <
-              SheetMotion.grabberHitHeight) {
-            motion.tapGrabber(t);
+              SheetMotion.dragHandleHitHeight) {
+            motion.tapDragHandle(t);
           }
         }
       } else if (!dragging && (y - down.y).abs() > _slop) {
@@ -173,7 +173,7 @@ _replay(String name, {String dir = _dir, double frame = _frame}) {
   );
 }
 
-// Tolerances are the honest spread of what the model leaves out: a grabber
+// Tolerances are the honest spread of what the model leaves out: a drag handle
 // tap starts within 0.045 - 0.065 s of the lift, and the simulator's
 // fd-1000, a release at 1005 pt/s that the one-detent step dismisses as
 // recorded, slides out later than the model.

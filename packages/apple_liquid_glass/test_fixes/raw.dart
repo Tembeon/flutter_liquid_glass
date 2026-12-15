@@ -41,3 +41,26 @@ Object? datePickerArrow(GlassDatePickerArrow arrow) => arrow.next;
 Object? datePickerMonthYear(GlassDatePickerMonthYear details) => details.month;
 
 Object wheelRows(GlassWheelRowBuilder rowBuilder) => rowBuilder;
+
+bool sheetDragHandleShown(RawGlassSheetGrabberDetails details) => details.shown;
+
+Widget rawSheet(RawGlassSheet sheet, RawGlassSheetGrabberBuilder handle) =>
+    RawGlassSheet(
+      motion: sheet.motion,
+      detents: sheet.detents,
+      builder: sheet.builder,
+      canDismiss: sheet.canDismiss,
+      onDismiss: sheet.onDismiss,
+      dismissing: sheet.dismissing,
+      background: sheet.background,
+      grabber: handle,
+    );
+
+Object? sheetDragHandle(RawGlassSheet sheet) => sheet.grabber;
+
+Object? sheetStance(RawGlassSheetBackgroundDetails details) =>
+    RawGlassSheetBackgroundDetails(
+      frame: details.frame,
+      fill: details.fill,
+      placement: details.placement,
+    );

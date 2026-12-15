@@ -312,17 +312,17 @@ void main() {
       expect(_paint(tester, 'row').pressColor, isNotNull);
     });
 
-    testWidgets('its grabber sits on its glass as its content does; its '
+    testWidgets('its drag handle sits on its glass as its content does; its '
         'background, the glass itself, does not', (tester) async {
       GlassTestWindows.iPhone.apply(tester);
-      bool? grabber;
+      bool? dragHandle;
       bool? background;
       await _present(
         tester,
         (context) => _sheetList(context, const [_Reader()]),
         style: GlassSheetStyle(
-          grabberBuilder: (context, details) {
-            grabber = GlassMaterialContext.of(context).isGlass;
+          dragHandleBuilder: (context, details) {
+            dragHandle = GlassMaterialContext.of(context).isGlass;
             return const SizedBox.shrink();
           },
           backgroundBuilder: (context, details) {
@@ -332,7 +332,7 @@ void main() {
         ),
       );
       expect(_seen.last, isTrue);
-      expect(grabber, isTrue);
+      expect(dragHandle, isTrue);
       expect(background, isFalse);
     });
 

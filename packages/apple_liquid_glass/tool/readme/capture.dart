@@ -513,14 +513,14 @@ showGlassSheet(
       const _Drag(
         1.5,
         2.1,
-        _grabber,
+        _dragHandle,
         by: Offset(0, -300),
         lift: 0.05,
       ),
       const _Drag(
         2.8,
         3.1,
-        _grabber,
+        _dragHandle,
         by: Offset(0, 420),
         lift: 0.05,
         curve: Curves.easeIn,
@@ -528,7 +528,7 @@ showGlassSheet(
       const _Drag(
         3.7,
         4,
-        _grabber,
+        _dragHandle,
         by: Offset(0, 380),
         lift: 0.05,
         curve: Curves.easeIn,
@@ -581,7 +581,7 @@ Finder _tabPlants(Finder cell) => _first(cell, _tab('Plants'));
 
 Finder _tabLight(Finder cell) => _first(cell, _tab('Light'));
 
-Finder _grabber(Finder cell) => _first(
+Finder _dragHandle(Finder cell) => _first(
   cell,
   find.byWidgetPredicate(
     (widget) =>

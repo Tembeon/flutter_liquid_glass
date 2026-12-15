@@ -65,7 +65,7 @@ part 'package:apple_liquid_glass/src/motions/sheet_geometry.dart';
 /// stretches a surface its size ([stretch]), and springs back on release.
 /// A release settles on the detent nearest to where the velocity projects
 /// the top ([dragEnd]), or leaves the screen where its bottom edge is
-/// nearer. A tap on the grabber band cycles to the next detent.
+/// nearer. A tap on the drag handle band cycles to the next detent.
 ///
 /// Height and offset rest within [MotionRest.length], the swell and the
 /// stretch within [MotionRest.scale] of the sheet's longer side, the
@@ -189,12 +189,12 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   static const double capsuleInset = 28;
 
   /// The band at the top of the sheet, in unscaled points, where a tap
-  /// cycles the detents as a tap on the grabber does.
+  /// cycles the detents as a tap on the drag handle does.
   ///
   /// iOS cycled them on a tap 25 points below the top edge; how far down it
-  /// reaches was not measured. NEAR, ours: UIKit's code gives the grabber no
-  /// hit band of its own.
-  static const double grabberHitHeight = 40;
+  /// reaches was not measured. NEAR, ours: UIKit's code gives the drag
+  /// handle no hit band of its own.
+  static const double dragHandleHitHeight = 40;
 
   @override
   bool get needsFullFrameRate => true;
@@ -1327,7 +1327,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   }
 
   /// Moves to detent [index] the user picked without a drag, from the
-  /// keyboard or a screen reader: reported as a tap on the grabber's is.
+  /// keyboard or a screen reader: reported as a tap on the drag handle's is.
   void pick(double t, int index) {
     advance(t);
     if (_dismissing || _dragFrom != null) return;
@@ -1407,12 +1407,12 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     _press.retarget(t, 0, spring: _flexAt(t).scaleSpring);
   }
 
-  /// A tap on the grabber band: cycles to the next detent, back to the
+  /// A tap on the drag handle band: cycles to the next detent, back to the
   /// smallest after the largest.
-  void tapGrabber(double t) {
+  void tapDragHandle(double t) {
     advance(t);
     if (_fullScreen || _heights.length < 2 || _dismissing) return;
-    at(t + SheetTuning.grabberTapDelay, (s) {
+    at(t + SheetTuning.dragHandleTapDelay, (s) {
       if (_dragFrom == null && !_dismissing) {
         _transition(s, (_index + 1) % _heights.length);
       }

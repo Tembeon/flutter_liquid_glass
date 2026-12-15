@@ -201,7 +201,7 @@ class DatePickerPlacement
 class DefaultGlassLocalizations extends GlassLocalizations
   const DefaultGlassLocalizations()
   static const LocalizationsDelegate<GlassLocalizations> delegate
-  overrides: actionSheetDismissLabel, alertLabel, anteMeridiemAbbreviation, backButtonLabel, clearTextLabel, closeButtonLabel, collapseLabel, columnDividerLabel, compactDate, compactDatePickerHint, compactDatePickerLabel, compactNumericDate, compactTime, countDownHoursUnit, countDownMinutesUnit, datePickerDismissLabel, dayLabel, dayPeriodLabel, decrementLabel, deleteLabel, expandLabel, firstDayOfWeek, formatDecimal, hideSidebarLabel, hideYearPickerLabel, hourLabel, incrementLabel, insertLabel, loadingLabel, menuDismissLabel, menuItemInSubmenuLabel, menuLabel, minuteLabel, monthLabel, monthName, monthYear, moreInfoLabel, moreLabel, moveDownLabel, moveUpLabel, nextMonthLabel, pageValue, percentValue, popoverDismissLabel, postMeridiemAbbreviation, previousMonthLabel, reorderLabel, searchLabel, sectionIndexLabel, sheetDetentValue, sheetDismissLabel, sheetGrabberLabel, sheetLargeDetentValue, sheetMediumDetentValue, showSidebarLabel, showYearPickerLabel, weekdayAbbreviation, weekdayNarrow, yearLabel
+  overrides: actionSheetDismissLabel, alertLabel, anteMeridiemAbbreviation, backButtonLabel, clearTextLabel, closeButtonLabel, collapseLabel, columnDividerLabel, compactDate, compactDatePickerHint, compactDatePickerLabel, compactNumericDate, compactTime, countDownHoursUnit, countDownMinutesUnit, datePickerDismissLabel, dayLabel, dayPeriodLabel, decrementLabel, deleteLabel, expandLabel, firstDayOfWeek, formatDecimal, hideSidebarLabel, hideYearPickerLabel, hourLabel, incrementLabel, insertLabel, loadingLabel, menuDismissLabel, menuItemInSubmenuLabel, menuLabel, minuteLabel, monthLabel, monthName, monthYear, moreInfoLabel, moreLabel, moveDownLabel, moveUpLabel, nextMonthLabel, pageValue, percentValue, popoverDismissLabel, postMeridiemAbbreviation, previousMonthLabel, reorderLabel, searchLabel, sectionIndexLabel, sheetDetentValue, sheetDismissLabel, sheetDragHandleLabel, sheetLargeDetentValue, sheetMediumDetentValue, showSidebarLabel, showYearPickerLabel, weekdayAbbreviation, weekdayNarrow, yearLabel
 final class DisappearSymbolEffect extends SymbolEffect
   const DisappearSymbolEffect()
   overrides: ==, cycleDuration, hashCode, toString
@@ -266,6 +266,9 @@ class DwellInteraction extends Interaction
   final bool hovers
   final void Function(double)? onDwell
   overrides: accepts, advance, handle, nextDue
+final class EdgeAttachedSheetStance extends SheetStance
+  const EdgeAttachedSheetStance()
+  overrides: ==, hashCode, toString
 final class FakeGlassRenderer extends LiquidGlassRenderer
   const FakeGlassRenderer()
 final class FlatGlassRenderer extends GlassRenderer
@@ -294,6 +297,10 @@ final class FlexLaw
 extension FlexLean on ({double driftX, double driftY, double scaleX, double scaleY})
   Offset get lean
 typedef FlexValues = ({double driftX, double driftY, double scaleX, double scaleY})
+final class FloatingSheetStance extends SheetStance
+  const FloatingSheetStance(Rect frame)
+  final Rect frame
+  overrides: ==, hashCode, toString
 final class FlutterHapticPlayer implements MotionHapticPlayer
   const FlutterHapticPlayer()
   overrides: play, prepare, touchBegan
@@ -301,6 +308,10 @@ final class FollowInteraction extends Interaction
   FollowInteraction(PointerFollower follower, {InteractionRole role = ...})
   final PointerFollower follower
   overrides: handle
+final class FormSheetStance extends SheetStance
+  const FormSheetStance(Rect frame)
+  final Rect frame
+  overrides: ==, hashCode, toString
 class FrameCadenceScope extends StatefulWidget
   const FrameCadenceScope({required Widget child, Key? key})
   final Widget child
@@ -312,6 +323,9 @@ final class FullScreenMotion extends PresentedProgress
     MotionClock? clock,
   })
   overrides: needsFullFrameRate
+final class FullScreenSheetStance extends SheetStance
+  const FullScreenSheetStance()
+  overrides: ==, hashCode, toString
 final class Glass
   const Glass.clear({Color? tint})
   const Glass.regular({Color? tint})
@@ -2863,7 +2877,7 @@ abstract class GlassLocalizations
   abstract String get sectionIndexLabel
   abstract String sheetDetentValue(int position, int count)
   abstract String get sheetDismissLabel
-  abstract String get sheetGrabberLabel
+  abstract String get sheetDragHandleLabel
   abstract String get sheetLargeDetentValue
   abstract String get sheetMediumDetentValue
   abstract String get showSidebarLabel
@@ -4535,7 +4549,7 @@ final class GlassSheetBackgroundDetails extends RawGlassSheetBackgroundDetails
   const GlassSheetBackgroundDetails({
     required ValueListenable<GlassFrame> frame,
     required ValueListenable<double> fill,
-    required SheetPlacement placement,
+    required SheetStance stance,
     required GlassSheetStyle style,
   })
   final GlassSheetStyle style
@@ -4568,11 +4582,6 @@ class GlassSheetDetent
   bool get isLarge
   static const GlassSheetDetent large
   static const GlassSheetDetent medium
-  double resolve(
-    double maximum, {
-    double? fittedHeight,
-    double? containerHeight,
-  })
   double? valueIn(GlassSheetDetentContext context, {double? fittedHeight})
   overrides: ==, hashCode, toString
 final class GlassSheetDetentContext
@@ -4589,18 +4598,18 @@ final class GlassSheetDetentContext
   final double? Function(GlassSheetDetent) resolvedValueOf
   final GlassSizeClass verticalSizeClass
 typedef GlassSheetDetentResolver = double? Function(GlassSheetDetentContext)
-class GlassSheetGrabber extends StatelessWidget
-  const GlassSheetGrabber({
-    required GlassSheetGrabberDetails details,
+class GlassSheetDragHandle extends StatelessWidget
+  const GlassSheetDragHandle({
+    required GlassSheetDragHandleDetails details,
     GlassSheetStyle? style,
     Key? key,
   })
-  final GlassSheetGrabberDetails details
+  final GlassSheetDragHandleDetails details
   final GlassSheetStyle? style
   overrides: build, debugFillProperties
-typedef GlassSheetGrabberBuilder = Widget Function(BuildContext, GlassSheetGrabberDetails)
-final class GlassSheetGrabberDetails extends RawGlassSheetGrabberDetails
-  const GlassSheetGrabberDetails({
+typedef GlassSheetDragHandleBuilder = Widget Function(BuildContext, GlassSheetDragHandleDetails)
+final class GlassSheetDragHandleDetails extends RawGlassSheetDragHandleDetails
+  const GlassSheetDragHandleDetails({
     required bool shown,
     required GlassSheetDetent detent,
     required List<GlassSheetDetent> detents,
@@ -4650,7 +4659,7 @@ class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
     double? cornerRadius,
     Size? formSize,
     Widget Function(BuildContext, GlassSheetBackgroundDetails)? backgroundBuilder,
-    Widget Function(BuildContext, GlassSheetGrabberDetails)? grabberBuilder,
+    Widget Function(BuildContext, GlassSheetDragHandleDetails)? dragHandleBuilder,
     GlassSheetMotionStyle? motion,
   })
   final Widget Function(BuildContext, GlassSheetBackgroundDetails)? backgroundBuilder
@@ -4662,13 +4671,13 @@ class GlassSheetStyle extends GlassStyle<GlassSheetStyle>
     double? cornerRadius,
     Size? formSize,
     Widget Function(BuildContext, GlassSheetBackgroundDetails)? backgroundBuilder,
-    Widget Function(BuildContext, GlassSheetGrabberDetails)? grabberBuilder,
+    Widget Function(BuildContext, GlassSheetDragHandleDetails)? dragHandleBuilder,
     GlassSheetMotionStyle? motion,
   })
   final double? cornerRadius
+  final Widget Function(BuildContext, GlassSheetDragHandleDetails)? dragHandleBuilder
   final Color? dragHandleColor
   final Size? formSize
-  final Widget Function(BuildContext, GlassSheetGrabberDetails)? grabberBuilder
   final GlassSheetMotionStyle? motion
   final TextStyle? textStyle
   overrides: ==, debugFillProperties, hashCode, lerp, merge
@@ -9615,23 +9624,23 @@ class RawGlassSheet extends StatelessWidget
     GlassSheetPlacement placement = ...,
     double? cornerRadius,
     Size? formSize,
-    Widget Function(BuildContext, RawGlassSheetBackgroundDetails)? background,
-    Widget Function(BuildContext, RawGlassSheetGrabberDetails)? grabber,
+    Widget Function(BuildContext, RawGlassSheetBackgroundDetails)? backgroundBuilder,
+    Widget Function(BuildContext, RawGlassSheetDragHandleDetails)? dragHandleBuilder,
     GlassStackHost? stackedOn,
     GlassSheetStackHost? stackHost,
     Widget? sourceLook,
     Widget? sourceContent,
     Key? key,
   })
-  final Widget Function(BuildContext, RawGlassSheetBackgroundDetails)? background
+  final Widget Function(BuildContext, RawGlassSheetBackgroundDetails)? backgroundBuilder
   final Widget Function(BuildContext) builder
   final bool Function() canDismiss
   final GlassSheetController? controller
   final double? cornerRadius
   final List<GlassSheetDetent> detents
   final ValueListenable<bool> dismissing
+  final Widget Function(BuildContext, RawGlassSheetDragHandleDetails)? dragHandleBuilder
   final Size? formSize
-  final Widget Function(BuildContext, RawGlassSheetGrabberDetails)? grabber
   final GlassSheetDetent? initialDetent
   final GlassSheetDetent? largestUndimmedDetent
   final SheetMotion motion
@@ -9652,14 +9661,14 @@ base class RawGlassSheetBackgroundDetails
   const RawGlassSheetBackgroundDetails({
     required ValueListenable<GlassFrame> frame,
     required ValueListenable<double> fill,
-    required SheetPlacement placement,
+    required SheetStance stance,
   })
   final ValueListenable<double> fill
   final ValueListenable<GlassFrame> frame
-  final SheetPlacement placement
-typedef RawGlassSheetGrabberBuilder = Widget Function(BuildContext, RawGlassSheetGrabberDetails)
-base class RawGlassSheetGrabberDetails
-  const RawGlassSheetGrabberDetails({
+  final SheetStance stance
+typedef RawGlassSheetDragHandleBuilder = Widget Function(BuildContext, RawGlassSheetDragHandleDetails)
+base class RawGlassSheetDragHandleDetails
+  const RawGlassSheetDragHandleDetails({
     required bool shown,
     required GlassSheetDetent detent,
     required List<GlassSheetDetent> detents,
@@ -10387,7 +10396,7 @@ final class SheetLayout
     double keyboard = ...,
     double? fittedHeight,
     GlassSheetDetent? largestUndimmed,
-    SheetPlacement placement = ...,
+    SheetStance stance = ...,
     double topOffset = ...,
     GlassSizeClass horizontalSizeClass = ...,
     GlassSizeClass verticalSizeClass = ...,
@@ -10420,7 +10429,6 @@ final class SheetLayout
   final EdgeInsets padding
   static double perspective(double depth)
   static const double phoneTopOffset
-  final SheetPlacement placement
   static ({double scale, Offset shift}) recede({
     required double depth,
     required double recede,
@@ -10436,6 +10444,7 @@ final class SheetLayout
   final GlassSheetDetent selected
   final Size size
   static const double stackCover
+  final SheetStance stance
   final double topOffset
   static double topOffsetFor({
     required bool phone,
@@ -10445,10 +10454,6 @@ final class SheetLayout
   })
   final GlassSizeClass verticalSizeClass
   overrides: ==, hashCode
-enum SheetMode
-  edgeAttached,
-  floating,
-  fullScreen,
 final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced
   SheetMotion({
     required List<double> heights,
@@ -10495,6 +10500,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced
   double get dockedRadius
   void dragCancel(double t)
   void dragEnd(double t, double velocity)
+  static const double dragHandleHitHeight
   void dragStart(double t, double y, {Offset? at})
   void dragUpdate(double t, double y)
   List<SheetEvent> drainEvents()
@@ -10503,7 +10509,6 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced
   double get fill
   static const double floatingInset
   double get floatingRadius
-  static const double grabberHitHeight
   bool get hasEvents
   double get height
   List<double> get heights
@@ -10544,7 +10549,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced
   double get scale
   bool scalesOnTouch
   double get stretch
-  void tapGrabber(double t)
+  void tapDragHandle(double t)
   double topRadiusFor(double base)
   int? get undimmedIndex
   void unpress(double t)
@@ -10552,12 +10557,8 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced
   double width
   ({double look, double reach, Rect rect, Size source, double sourceRadius})? get zoom
   overrides: backEnded, backMoved, backStarted, didAdvance, hidesSource, holds, leave, needsFullFrameRate, open, presence, sourceMoved
-final class SheetPlacement
-  const SheetPlacement.at(Rect frame)
-  const SheetPlacement.edgeAttached()
-  const SheetPlacement.form(Rect frame)
-  const SheetPlacement.fullScreen()
-  factory SheetPlacement.of({
+sealed class SheetStance
+  factory SheetStance.of({
     required Size window,
     required EdgeInsets padding,
     required EdgeInsets viewPadding,
@@ -10569,7 +10570,6 @@ final class SheetPlacement
     double keyboard = ...,
     Size? cardSize,
   })
-  final bool form
   static Rect formFrame(
     Size window,
     EdgeInsets padding,
@@ -10577,9 +10577,6 @@ final class SheetPlacement
     double keyboard = ...,
   })
   static Size formSize(double screen)
-  final Rect? frame
-  final SheetMode mode
-  overrides: ==, hashCode
 final class SliderChangeEnded extends SliderEvent
   const SliderChangeEnded(double value)
   final double value
@@ -12022,10 +12019,14 @@ class DatePickerCalendarMotion (see package:apple_liquid_glass/apple_liquid_glas
 class DatePickerLabelMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class DatePickerMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class DatePickerPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class EdgeAttachedSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FlexLaw (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension FlexLean (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef FlexValues (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class FloatingSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class FormSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FullScreenMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class FullScreenSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassAlertMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassArrangementFrames (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassArrangementLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12134,9 +12135,8 @@ class SheetDismissRefused (see package:apple_liquid_glass/apple_liquid_glass.dar
 class SheetDismissed (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SheetEvent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SheetLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum SheetMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SheetMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class SheetPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class SheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliderChangeEnded (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliderChanged (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliderEvent (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12263,8 +12263,8 @@ class RawGlassSelector (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSheet (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef RawGlassSheetBackgroundBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSheetBackgroundDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
-typedef RawGlassSheetGrabberBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class RawGlassSheetGrabberDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef RawGlassSheetDragHandleBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RawGlassSheetDragHandleDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSlider (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassSliverRefreshControl (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RawGlassStepper (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12463,9 +12463,9 @@ class GlassSelectorLens (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetBackground (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassSheetBackgroundBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetBackgroundDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassSheetGrabber (see package:apple_liquid_glass/apple_liquid_glass.dart)
-typedef GlassSheetGrabberBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassSheetGrabberDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSheetDragHandle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassSheetDragHandleBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSheetDragHandleDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetMotionStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSheetStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassSidebarButtonBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)

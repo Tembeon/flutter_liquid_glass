@@ -68,12 +68,12 @@ abstract final class SheetTuning() {
   /// checked on every drag recording").
   static const flingSpring = Spring.response(_response, dampingRatio: 0.8);
 
-  /// Seconds between the lift of a tap on the grabber and the start of the
+  /// Seconds between the lift of a tap on the drag handle and the start of the
   /// detent change it causes.
   ///
   /// Fitted to an iPhone 16 Pro's recordings, less the 0.023 s they add from
   /// the touch to the sampled frame.
-  static const double grabberTapDelay = 0.027;
+  static const double dragHandleTapDelay = 0.027;
 
   /// The dimension, in unscaled points, of the rubber band below the smallest
   /// detent of a sheet that cannot be dismissed: the pull approaches this

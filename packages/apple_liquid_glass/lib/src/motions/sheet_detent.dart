@@ -97,9 +97,8 @@ class GlassSheetDetent {
   /// content has laid out once the detent is the maximum.
   static const fitted = GlassSheetDetent._(_DetentKind.fitted, 0);
 
-  /// UIKit's medium detent: [SheetTuning.mediumFraction] of the maximum
-  /// in a container taller than [SheetTuning.shortContainer], else
-  /// [SheetTuning.shortMediumFraction].
+  /// UIKit's medium detent: 0.56 of the maximum in a container taller than
+  /// 568 points, else 0.63.
   static const medium = GlassSheetDetent._(_DetentKind.medium, 0);
 
   /// UIKit's large detent: the whole maximum.
@@ -121,30 +120,6 @@ class GlassSheetDetent {
 
   /// Whether this is the full-height detent that docks the sheet.
   bool get isLarge => _kind == _DetentKind.large;
-
-  /// The detent's value for a [maximum] value; a [fitted] detent takes
-  /// the content's [fittedHeight], the maximum while it is unknown, and
-  /// [medium] the height of its container, [containerHeight], taller than
-  /// [SheetTuning.shortContainer] where it is not given.
-  ///
-  /// A [GlassSheetDetent.custom] detent answers in a context of [maximum]
-  /// with a container of no width, [containerHeight] tall (unbounded where
-  /// it is not given), and 0 where it is inactive; [valueIn] resolves it in
-  /// a sheet's own context.
-  double resolve(
-    double maximum, {
-    double? fittedHeight,
-    double? containerHeight,
-  }) {
-    late final GlassSheetDetentContext context;
-    context = GlassSheetDetentContext(
-      maximum: maximum,
-      container: Size(0, containerHeight ?? double.infinity),
-      resolvedValueOf: (detent) =>
-          detent.valueIn(context, fittedHeight: fittedHeight),
-    );
-    return valueIn(context, fittedHeight: fittedHeight) ?? 0;
-  }
 
   /// The detent's value in [context], up to its maximum, or null where a
   /// [GlassSheetDetent.custom] detent is inactive; a [fitted] detent takes
@@ -206,6 +181,35 @@ class GlassSheetDetent {
     _DetentKind.custom => 'GlassSheetDetent.custom(${_identifier ?? ''})',
     _DetentKind.fitted => 'GlassSheetDetent.fitted',
   };
+}
+
+/// The package's own reads of a [GlassSheetDetent], left out of the
+/// library's exports.
+@internal
+extension GlassSheetDetentInternal on GlassSheetDetent {
+  /// The detent's value for a [maximum] value; a [GlassSheetDetent.fitted]
+  /// detent takes the content's [fittedHeight], the maximum while it is
+  /// unknown, and [GlassSheetDetent.medium] the height of its container,
+  /// [containerHeight], taller than 568 points where it is not given.
+  ///
+  /// A [GlassSheetDetent.custom] detent answers in a context of [maximum]
+  /// with a container of no width, [containerHeight] tall (unbounded where
+  /// it is not given), and 0 where it is inactive;
+  /// [GlassSheetDetent.valueIn] resolves it in a sheet's own context.
+  double resolve(
+    double maximum, {
+    double? fittedHeight,
+    double? containerHeight,
+  }) {
+    late final GlassSheetDetentContext context;
+    context = GlassSheetDetentContext(
+      maximum: maximum,
+      container: Size(0, containerHeight ?? double.infinity),
+      resolvedValueOf: (detent) =>
+          detent.valueIn(context, fittedHeight: fittedHeight),
+    );
+    return valueIn(context, fittedHeight: fittedHeight) ?? 0;
+  }
 }
 
 enum _DetentKind() {

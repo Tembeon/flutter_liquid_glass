@@ -28,12 +28,12 @@ typedef RawGlassSheetBackgroundBuilder = Widget Function(
   RawGlassSheetBackgroundDetails details,
 );
 
-/// Builds what a [RawGlassSheet]'s grabber band draws from [details]; it
+/// Builds what a [RawGlassSheet]'s drag handle band draws from [details]; it
 /// runs when the detent, the detents, the drag handle or the builder
 /// change, not as the sheet moves.
-typedef RawGlassSheetGrabberBuilder = Widget Function(
+typedef RawGlassSheetDragHandleBuilder = Widget Function(
   BuildContext context,
-  RawGlassSheetGrabberDetails details,
+  RawGlassSheetDragHandleDetails details,
 );
 
 /// What a [RawGlassSheetBackgroundBuilder] builds a sheet's background from.
@@ -44,7 +44,7 @@ typedef RawGlassSheetGrabberBuilder = Widget Function(
 ///
 /// See also:
 ///
-///  * [RawGlassSheet.background], which gets them.
+///  * [RawGlassSheet.backgroundBuilder], which gets them.
 ///  * `GlassSheetBackgroundDetails`, the same with the glass sheet's look.
 @immutable
 base class const RawGlassSheetBackgroundDetails({
@@ -64,24 +64,24 @@ base class const RawGlassSheetBackgroundDetails({
   /// Where the sheet stands in its window: hanging from the bottom edge,
   /// floating clear of the edges, as a form sheet's card, or covering the
   /// window.
-  required final SheetPlacement placement,
+  required final SheetStance stance,
 }) {
   /// Describes a sheet's background.
   this;
 }
 
-/// What a [RawGlassSheetGrabberBuilder] builds the inside of a sheet's
-/// grabber band from.
+/// What a [RawGlassSheetDragHandleBuilder] builds the inside of a sheet's
+/// drag handle band from.
 ///
 /// The sheet keeps the band around what the builder returns: its 44 point
 /// target, its semantics and the steps through the detents.
 ///
 /// See also:
 ///
-///  * [RawGlassSheet.grabber], which gets them.
-///  * `GlassSheetGrabberDetails`, the same with the glass sheet's look.
+///  * [RawGlassSheet.dragHandleBuilder], which gets them.
+///  * `GlassSheetDragHandleDetails`, the same with the glass sheet's look.
 @immutable
-base class const RawGlassSheetGrabberDetails({
+base class const RawGlassSheetDragHandleDetails({
   /// Whether the sheet was asked for a drag handle (`showDragHandle`).
   ///
   /// Without one the band is still there where the sheet has more than one
@@ -94,11 +94,11 @@ base class const RawGlassSheetGrabberDetails({
   /// The sheet's detents.
   required final List<GlassSheetDetent> detents,
 }) {
-  /// Describes a sheet's grabber.
+  /// Describes a sheet's drag handle.
   this;
 }
 
-/// The behaviour of an iOS 27 sheet, around a background, a grabber and
+/// The behaviour of an iOS 27 sheet, around a background, a drag handle and
 /// content its builders draw: the core `showGlassSheet` builds its sheet
 /// on.
 ///
@@ -113,8 +113,8 @@ base class const RawGlassSheetGrabberDetails({
 /// screen reader takes. It lays the sheet out in its window ([sizing],
 /// [placement], the part of the window left of a fold), moves and clips it
 /// by its frame, and recedes, dims and hides it under what is stacked on
-/// it. It draws nothing of its own: [background] fills its body, [grabber]
-/// draws inside its band.
+/// it. It draws nothing of its own: [backgroundBuilder] fills its body,
+/// [dragHandleBuilder] draws inside its band.
 ///
 /// It closes only through its presentation: a drag that would take the
 /// sheet away asks [canDismiss] first, tells [onDismiss], and the sheet
@@ -197,10 +197,10 @@ class const RawGlassSheet({
   final Size? formSize,
 
   /// Builds the sheet's background; null draws none.
-  final RawGlassSheetBackgroundBuilder? background,
+  final RawGlassSheetBackgroundBuilder? backgroundBuilder,
 
-  /// Builds what the grabber band draws; null draws nothing in it.
-  final RawGlassSheetGrabberBuilder? grabber,
+  /// Builds what the drag handle band draws; null draws nothing in it.
+  final RawGlassSheetDragHandleBuilder? dragHandleBuilder,
 
   /// The presentation this sheet was shown from, which it stacks on.
   final GlassStackHost? stackedOn,
@@ -276,16 +276,16 @@ GlassStackHost? glassSheetStackedOn(
 }) {
   if (below == null) return null;
   if (below is GlassSheetStackHost &&
-      (below._sheet?._placement.form ?? false)) {
+      below._sheet?._stance is FormSheetStance) {
     return null;
   }
-  final card = _placementAt(
+  final stance = _stanceAt(
     context,
     sizing: sizing,
     placement: placement,
     detented: detented,
-  ).form;
-  return card ? null : below;
+  );
+  return stance is FormSheetStance ? null : below;
 }
 
 /// What the content of the sheet around [context] sits on, from 0 on the
@@ -301,13 +301,13 @@ ValueListenable<double> glassSheetGlassOf(BuildContext context) {
   return scope.state._glassShare;
 }
 
-/// The grabber's size in unscaled points: the band lays itself out around
+/// The drag handle's size in unscaled points: the band lays itself out around
 /// it, and the glass sheet's drag handle draws it.
 ///
 /// Measured: 60 by 4 points, its top 6 below the sheet's (sheets passport,
 /// "Spec - laws from UIKit's code").
 @internal
-const Size glassSheetGrabberSize = Size(60, 4);
+const Size glassSheetDragHandleSize = Size(60, 4);
 
 /// What a sheet's content can do with its sheet.
 ///
@@ -562,7 +562,7 @@ final class _SheetStack(final _SheetViewState _sheet) extends ChangeNotifier {
   void _moved() => notifyListeners();
 
   void stack(GlassStackedPresence presence) {
-    if (_sheet._placement.form || identical(presence, _top)) return;
+    if (_sheet._stance is FormSheetStance || identical(presence, _top)) return;
     _top?.removeListener(_moved);
     _top = presence..addListener(_moved);
     notifyListeners();

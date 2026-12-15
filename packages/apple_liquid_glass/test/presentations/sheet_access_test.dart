@@ -58,7 +58,7 @@ void main() {
     return (navigator: navigator, opener: opener, changes: changes);
   }
 
-  Finder grabber() => find.bySemanticsLabel('Sheet grabber');
+  Finder dragHandle() => find.bySemanticsLabel('Sheet grabber');
 
   double top(WidgetTester tester) => tester.getTopLeft(find.text('Body')).dy;
 
@@ -84,38 +84,41 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('the grabber is a labelled 44 point target whose value is the '
-      'detent, with increase and decrease', (tester) async {
-    final semantics = tester.ensureSemantics();
-    final sheet = await open(tester);
-    final node = tester.getSemantics(grabber());
-    var data = node.getSemanticsData();
-    expect(node.rect.width, greaterThanOrEqualTo(44));
-    expect(node.rect.height, greaterThanOrEqualTo(44));
-    expect(data.value, 'Medium');
-    expect(data.increasedValue, 'Large');
-    expect(data.hasAction(SemanticsAction.increase), isTrue);
-    expect(data.hasAction(SemanticsAction.decrease), isFalse);
-    final medium = top(tester);
-    perform(tester, grabber(), SemanticsAction.increase);
-    await tester.settleMotion();
-    expect(top(tester), lessThan(medium));
-    expect(sheet.changes, [GlassSheetDetent.large]);
-    data = tester.getSemantics(grabber()).getSemanticsData();
-    expect(data.value, 'Large');
-    expect(data.decreasedValue, 'Medium');
-    expect(data.hasAction(SemanticsAction.increase), isFalse);
-    perform(tester, grabber(), SemanticsAction.decrease);
-    await tester.settleMotion();
-    expect(top(tester), medium);
-    expect(sheet.changes, [GlassSheetDetent.large, GlassSheetDetent.medium]);
-    semantics.dispose();
-  });
+  testWidgets(
+    'the drag handle is a labelled 44 point target whose value is the '
+    'detent, with increase and decrease',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      final sheet = await open(tester);
+      final node = tester.getSemantics(dragHandle());
+      var data = node.getSemanticsData();
+      expect(node.rect.width, greaterThanOrEqualTo(44));
+      expect(node.rect.height, greaterThanOrEqualTo(44));
+      expect(data.value, 'Medium');
+      expect(data.increasedValue, 'Large');
+      expect(data.hasAction(SemanticsAction.increase), isTrue);
+      expect(data.hasAction(SemanticsAction.decrease), isFalse);
+      final medium = top(tester);
+      perform(tester, dragHandle(), SemanticsAction.increase);
+      await tester.settleMotion();
+      expect(top(tester), lessThan(medium));
+      expect(sheet.changes, [GlassSheetDetent.large]);
+      data = tester.getSemantics(dragHandle()).getSemanticsData();
+      expect(data.value, 'Large');
+      expect(data.decreasedValue, 'Medium');
+      expect(data.hasAction(SemanticsAction.increase), isFalse);
+      perform(tester, dragHandle(), SemanticsAction.decrease);
+      await tester.settleMotion();
+      expect(top(tester), medium);
+      expect(sheet.changes, [GlassSheetDetent.large, GlassSheetDetent.medium]);
+      semantics.dispose();
+    },
+  );
 
-  testWidgets('a tap on the grabber steps the detent; a pull the sheet '
+  testWidgets('a tap on the drag handle steps the detent; a pull the sheet '
       'follows is no tap, however short', (tester) async {
     final sheet = await open(tester);
-    final pull = await tester.startGesture(tester.getCenter(grabber()));
+    final pull = await tester.startGesture(tester.getCenter(dragHandle()));
     for (var i = 0; i < 3; i++) {
       await tester.pump(glassPumpStep);
       await pull.moveBy(const Offset(0, 5));
@@ -124,7 +127,7 @@ void main() {
     await pull.up();
     await tester.settleMotion();
     expect(sheet.changes, isEmpty, reason: 'a 15 point pull, past 12');
-    await tester.tapAt(tester.getCenter(grabber()));
+    await tester.tapAt(tester.getCenter(dragHandle()));
     await tester.settleMotion();
     expect(sheet.changes, [GlassSheetDetent.large]);
   });
@@ -135,13 +138,13 @@ void main() {
     final semantics = tester.ensureSemantics();
     await open(tester, showDragHandle: false);
     expect(
-      tester.getSemantics(grabber()).getSemanticsData().value,
+      tester.getSemantics(dragHandle()).getSemanticsData().value,
       'Medium',
     );
     semantics.dispose();
   });
 
-  testWidgets('a single detent without a handle has no grabber', (
+  testWidgets('a single detent without a handle has no drag handle', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
@@ -150,11 +153,11 @@ void main() {
       detents: const [GlassSheetDetent.large],
       showDragHandle: false,
     );
-    expect(grabber(), findsNothing);
+    expect(dragHandle(), findsNothing);
     semantics.dispose();
   });
 
-  testWidgets('the focused grabber steps the detents with the arrows, Home '
+  testWidgets('the focused drag handle steps the detents with the arrows, Home '
       'and End', (tester) async {
     final semantics = tester.ensureSemantics();
     final sheet = await open(tester);
@@ -183,7 +186,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('in right to left the grabber steps the same way', (
+  testWidgets('in right to left the drag handle steps the same way', (
     tester,
   ) async {
     final semantics = tester.ensureSemantics();
@@ -195,7 +198,7 @@ void main() {
     await tester.settleMotion();
     expect(sheet.changes, [GlassSheetDetent.large]);
     expect(
-      tester.getSemantics(grabber()).getSemanticsData().textDirection,
+      tester.getSemantics(dragHandle()).getSemanticsData().textDirection,
       TextDirection.rtl,
     );
     semantics.dispose();

@@ -8,7 +8,7 @@ import 'package:apple_liquid_glass/src/motions/sheet_tuning.dart';
 ///  * `SheetMotion.drainEvents`, which hands them out.
 sealed class const SheetEvent();
 
-/// A settle picked detent [index]; [byUser] when a drag or a grabber tap
+/// A settle picked detent [index]; [byUser] when a drag or a drag handle tap
 /// picked it, not the app.
 final class const SheetDetentChanged(
   /// The detent index, in the motion's ascending order.

@@ -99,14 +99,14 @@ const _column = SheetLayout(
   padding: EdgeInsets.only(top: 32, bottom: 20),
   detents: [GlassSheetDetent.medium, GlassSheetDetent.large],
   selected: GlassSheetDetent.medium,
-  placement: SheetPlacement.at(Rect.fromLTRB(127, 32, 707, 1190)),
+  stance: FloatingSheetStance(Rect.fromLTRB(127, 32, 707, 1190)),
 );
 const _cardLayout = SheetLayout(
   size: Size(580, 1210),
   padding: EdgeInsets.only(top: 275, bottom: 275),
   detents: [GlassSheetDetent.large],
   selected: GlassSheetDetent.large,
-  placement: SheetPlacement.form(formCardRest),
+  stance: FormSheetStance(formCardRest),
 );
 
 extension on SheetMotion {

@@ -72,7 +72,7 @@ abstract class Interaction({
   /// A region none of whose interactions takes [InputKind.pointer] is not
   /// hit, its child included, so a touch reaches what lies under it: a
   /// target that only the keyboard and accessibility reach, such as a
-  /// sheet's grabber over the sheet's content, which the sheet's own drag
+  /// sheet's drag handle over the sheet's content, which the sheet's own drag
   /// answers. An `InputZones` host whose interactions take none lets a
   /// touch between its zones through. An interaction that declines every
   /// touch while what its region covers stays hit (a wheel's scroll view)

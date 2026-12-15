@@ -35,7 +35,7 @@ extension GlassTester on WidgetTester {
   /// as a spring given one, is waited for too. The quiet stretch lets the
   /// short waits of an input run out, which the clock schedules and does
   /// not count as motion: a tap on a sheet's top that waits
-  /// `SheetTuning.grabberTapDelay` before it changes the detent, or a tap
+  /// `SheetTuning.dragHandleTapDelay` before it changes the detent, or a tap
   /// that waits up to `kDoubleTapTimeout` to tell itself from a double tap.
   /// A longer stay, such as a toast's, is not waited out.
   ///
@@ -916,11 +916,11 @@ extension GlassTester on WidgetTester {
     }
   }
 
-  /// Taps the grabber band at the top of the sheet [inSheet] lies in until
+  /// Taps the drag handle band at the top of the sheet [inSheet] lies in until
   /// the sheet rests at [detent], as a finger cycles a sheet's detents, and
   /// waits after each tap.
   ///
-  /// The grabber is found as a screen reader finds it, which reaches only
+  /// The drag handle is found as a screen reader finds it, which reaches only
   /// the topmost sheet: a sheet under another is not stepped.
   Future<void> selectGlassSheetDetent(
     Finder inSheet,
@@ -932,13 +932,13 @@ extension GlassTester on WidgetTester {
       if (!sheet.detents.contains(detent)) {
         throw FlutterError('The sheet has no $detent among ${sheet.detents}.');
       }
-      final grabber = find.semantics.byLabel(
-        GlassLocalizations.of(element(inSheet)).sheetGrabberLabel,
+      final dragHandle = find.semantics.byLabel(
+        GlassLocalizations.of(element(inSheet)).sheetDragHandleLabel,
       );
       for (var taps = 0; taps <= sheet.detents.length; taps++) {
         if (sheet.detent == detent) return;
         await tapAt(
-          _onScreen(grabber.evaluate().last).topCenter + const Offset(0, 4),
+          _onScreen(dragHandle.evaluate().last).topCenter + const Offset(0, 4),
         );
         await settleMotion();
       }

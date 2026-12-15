@@ -214,17 +214,17 @@ abstract final class _SheetLook() {
   /// The radius of the top corners, in the sheet's unscaled points.
   static const double topRadius = 38;
 
-  /// The grabber's size in unscaled points.
-  static const Size grabberSize = glassSheetGrabberSize;
+  /// The drag handle's size in unscaled points.
+  static const Size dragHandleSize = glassSheetDragHandleSize;
 
-  /// The distance from the sheet's top edge to the grabber's center.
-  static const double grabberOffset = 8;
+  /// The distance from the sheet's top edge to the drag handle's center.
+  static const double dragHandleOffset = 8;
 }
 
 // The band's drawing in its own element below the sheet's scopes: it reads
 // the detent through GlassSheet.of, so a detent change rebuilds it alone.
-class const _SheetGrabberPart({
-  required final RawGlassSheetGrabberBuilder? builder,
+class const _SheetDragHandlePart({
+  required final RawGlassSheetDragHandleBuilder? builder,
   required final bool shown,
   required final List<GlassSheetDetent> detents,
 }) extends StatelessWidget {
@@ -234,7 +234,7 @@ class const _SheetGrabberPart({
     if (builder == null) return const SizedBox.shrink();
     return builder(
       context,
-      RawGlassSheetGrabberDetails(
+      RawGlassSheetDragHandleDetails(
         shown: shown,
         detent: GlassSheet.of(context).detent,
         detents: detents,

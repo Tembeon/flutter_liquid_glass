@@ -94,8 +94,8 @@ class const GlassSheetStyle({
   /// Null leaves it to the theme's builder, then [GlassSheetBackground].
   final GlassSheetBackgroundBuilder? backgroundBuilder,
 
-  /// Builds what the grabber band at the sheet's top draws in place of
-  /// [GlassSheetGrabber].
+  /// Builds what the drag handle band at the sheet's top draws in place of
+  /// [GlassSheetDragHandle].
   ///
   /// The sheet keeps the band around what it draws: its place, its 44
   /// point target, its semantics and the steps through the detents a tap,
@@ -109,8 +109,8 @@ class const GlassSheetStyle({
   /// sheet's card or a sheet that covers the window; and again only when
   /// the detent, the detents, the drag handle or the look change.
   ///
-  /// Null leaves it to the theme's builder, then [GlassSheetGrabber].
-  final GlassSheetGrabberBuilder? grabberBuilder,
+  /// Null leaves it to the theme's builder, then [GlassSheetDragHandle].
+  final GlassSheetDragHandleBuilder? dragHandleBuilder,
 
   /// The springs and the release the sheet moves on in place of the
   /// measured ones.
@@ -207,7 +207,7 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
       style,
       const GlassSheetStyle(
         backgroundColor: GlassColors.systemBackground,
-        dragHandleColor: _Colors.grabber,
+        dragHandleColor: _Colors.dragHandle,
       ),
     );
     final result = look.copyWith(
@@ -312,7 +312,7 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 ///
 /// The band at the sheet's top, where a tap cycles the detents, is also
 /// the sheet's detent control for the keyboard and screen readers: a
-/// target of 44 points named [GlassLocalizations.sheetGrabberLabel] around
+/// target of 44 points named [GlassLocalizations.sheetDragHandleLabel] around
 /// the drag handle (or where it would be), a focus stop whose arrows, Page
 /// Up and Page Down, Home and End step between the detents, read as its
 /// value with increase and decrease actions. Screen readers hear the sheet
@@ -655,7 +655,7 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
   // made again only when what it draws with changes: the look, by value.
   GlassSheetStyle? _look;
   late RawGlassSheetBackgroundBuilder _background;
-  late RawGlassSheetGrabberBuilder _grabber;
+  late RawGlassSheetDragHandleBuilder _dragHandle;
   NavigationBarSize? _bars;
   TextStyle? _textStyle;
   WidgetBuilder? _content;
@@ -686,14 +686,14 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
       final glass = GlassSheetBackgroundDetails(
         frame: details.frame,
         fill: details.fill,
-        placement: details.placement,
+        stance: details.stance,
         style: look,
       );
       return look.backgroundBuilder?.call(context, glass) ??
           GlassSheetBackground(details: glass);
     };
-    _grabber = (context, details) {
-      final glass = GlassSheetGrabberDetails(
+    _dragHandle = (context, details) {
+      final glass = GlassSheetDragHandleDetails(
         shown: details.shown,
         detent: details.detent,
         detents: details.detents,
@@ -703,8 +703,8 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
         glass: glassSheetGlassOf(context),
         child: Builder(
           builder: (context) =>
-              look.grabberBuilder?.call(context, glass) ??
-              GlassSheetGrabber(details: glass),
+              look.dragHandleBuilder?.call(context, glass) ??
+              GlassSheetDragHandle(details: glass),
         ),
       );
     };
@@ -766,8 +766,8 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
       placement: spec.placement,
       cornerRadius: look.cornerRadius,
       formSize: look.formSize,
-      background: _background,
-      grabber: _grabber,
+      backgroundBuilder: _background,
+      dragHandleBuilder: _dragHandle,
       stackedOn: widget.stackedOn,
       stackHost: widget.stack,
       sourceLook: switch (spec.source) {
@@ -923,7 +923,7 @@ final class const _Dismissing(final PresentationHandle _handle)
 
 /// The colors of a sheet, light and dark (simulator).
 abstract final class _Colors() {
-  static const grabber = GlassDynamicColor.withBrightness(
+  static const dragHandle = GlassDynamicColor.withBrightness(
     color: Color(0x4D3C3C43),
     darkColor: Color(0x4DEBEBF5),
   );

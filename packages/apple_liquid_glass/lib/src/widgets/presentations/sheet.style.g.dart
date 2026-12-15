@@ -16,7 +16,7 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
       cornerRadius: self.cornerRadius ?? other.cornerRadius,
       formSize: self.formSize ?? other.formSize,
       backgroundBuilder: self.backgroundBuilder ?? other.backgroundBuilder,
-      grabberBuilder: self.grabberBuilder ?? other.grabberBuilder,
+      dragHandleBuilder: self.dragHandleBuilder ?? other.dragHandleBuilder,
       motion: self.motion?.merge(other.motion) ?? other.motion,
     );
   }
@@ -29,7 +29,7 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
     double? cornerRadius,
     Size? formSize,
     GlassSheetBackgroundBuilder? backgroundBuilder,
-    GlassSheetGrabberBuilder? grabberBuilder,
+    GlassSheetDragHandleBuilder? dragHandleBuilder,
     GlassSheetMotionStyle? motion,
   }) {
     final self = _self;
@@ -40,7 +40,7 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
       cornerRadius: cornerRadius ?? self.cornerRadius,
       formSize: formSize ?? self.formSize,
       backgroundBuilder: backgroundBuilder ?? self.backgroundBuilder,
-      grabberBuilder: grabberBuilder ?? self.grabberBuilder,
+      dragHandleBuilder: dragHandleBuilder ?? self.dragHandleBuilder,
       motion: motion ?? self.motion,
     );
   }
@@ -78,7 +78,9 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
       backgroundBuilder: t < 0.5
           ? self.backgroundBuilder
           : other.backgroundBuilder,
-      grabberBuilder: t < 0.5 ? self.grabberBuilder : other.grabberBuilder,
+      dragHandleBuilder: t < 0.5
+          ? self.dragHandleBuilder
+          : other.dragHandleBuilder,
       motion: GlassSheetMotionStyle.lerp(self.motion, other.motion, t),
     );
   }
@@ -94,7 +96,7 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
         other.cornerRadius == self.cornerRadius &&
         other.formSize == self.formSize &&
         other.backgroundBuilder == self.backgroundBuilder &&
-        other.grabberBuilder == self.grabberBuilder &&
+        other.dragHandleBuilder == self.dragHandleBuilder &&
         other.motion == self.motion;
   }
 
@@ -108,7 +110,7 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
       self.cornerRadius,
       self.formSize,
       self.backgroundBuilder,
-      self.grabberBuilder,
+      self.dragHandleBuilder,
       self.motion,
     );
   }
@@ -151,9 +153,9 @@ mixin _$GlassSheetStyle on GlassStyle<GlassSheetStyle> {
       ),
     );
     properties.add(
-      ObjectFlagProperty<GlassSheetGrabberBuilder>.has(
-        'grabberBuilder',
-        self.grabberBuilder,
+      ObjectFlagProperty<GlassSheetDragHandleBuilder>.has(
+        'dragHandleBuilder',
+        self.dragHandleBuilder,
       ),
     );
     properties.add(

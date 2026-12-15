@@ -1654,8 +1654,8 @@ const Map<String, String> nonInteractive = {
       "a part of a sheet's look, drawn from its details under the "
       "content; it "
       'takes no input',
-  'GlassSheetGrabber':
-      "a part of a sheet's look, drawn inside the grabber band, whose "
+  'GlassSheetDragHandle':
+      "a part of a sheet's look, drawn inside the drag handle band, whose "
       "target, "
       "semantics and steps stay the sheet's; it takes no input",
   'GlassMenuRowDetails':

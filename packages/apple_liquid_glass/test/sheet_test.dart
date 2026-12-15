@@ -596,7 +596,7 @@ void main() {
   });
 
   testWidgets('on a phone in landscape every detent covers the whole window, '
-      'docked, with no grabber, and turned upright the sheet floats at its '
+      'docked, with no drag handle, and turned upright the sheet floats at its '
       'detent again', (tester) async {
     GlassTestWindows.iPhoneLandscape.apply(tester);
     final changes = <GlassSheetDetent>[];
@@ -1366,7 +1366,7 @@ void main() {
   });
 
   testWidgets("a tap on a button of the sheet's own bar is the button's, "
-      'not a tap on the grabber band', (tester) async {
+      'not a tap on the drag handle band', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     var pressed = 0;
     await _present(
@@ -1736,7 +1736,7 @@ void main() {
     final bar = find.text('Bar');
     expect(
       tester.getCenter(bar).dy - sheetRect(tester).top,
-      lessThan(SheetMotion.grabberHitHeight),
+      lessThan(SheetMotion.dragHandleHitHeight),
       reason: "the bar's title stands in the band where a tap cycles",
     );
 
@@ -1758,7 +1758,8 @@ void main() {
     expect(
       sheetOf(tester).detent,
       GlassSheetDetent.large,
-      reason: 'a scroll at the largest detent is no tap on the grabber band',
+      reason:
+          'a scroll at the largest detent is no tap on the drag handle band',
     );
   });
 
@@ -2621,7 +2622,7 @@ void main() {
     expect(color(), const Color(0xFF0000AA));
   });
 
-  testWidgets('the grabber a screen reader reads stands where the sheet '
+  testWidgets('the drag handle a screen reader reads stands where the sheet '
       'stands, after the sheet slid in and after it changed detent', (
     tester,
   ) async {
@@ -2631,7 +2632,7 @@ void main() {
     addTearDown(controller.dispose);
     await _present(tester, sheetContent, controller: controller);
 
-    Rect grabber() {
+    Rect dragHandle() {
       final node = tester.getSemantics(find.bySemanticsLabel('Sheet grabber'));
       var rect = node.rect;
       for (SemanticsNode? at = node; at != null; at = at.parent) {
@@ -2648,14 +2649,14 @@ void main() {
     }
 
     expect(
-      grabber().top,
+      dragHandle().top,
       moreOrLessEquals(sheetRect(tester).top, epsilon: 0.5),
     );
     controller.animateTo(GlassSheetDetent.large);
     await tester.settleMotion();
     expect(sheetOf(tester).detent, GlassSheetDetent.large);
     expect(
-      grabber().top,
+      dragHandle().top,
       moreOrLessEquals(sheetRect(tester).top, epsilon: 0.5),
     );
     handle.dispose();

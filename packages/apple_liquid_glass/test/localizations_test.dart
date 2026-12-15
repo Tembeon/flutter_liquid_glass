@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 class const _German() extends DefaultGlassLocalizations {
   @override
-  String get sheetGrabberLabel => 'Blattgriff';
+  String get sheetDragHandleLabel => 'Blattgriff';
 }
 
 class const _GermanDelegate()
@@ -50,7 +50,7 @@ void main() {
   testWidgets('an app that loads no strings reads English', (tester) async {
     final strings = await _read(tester);
     expect(strings, isA<DefaultGlassLocalizations>());
-    expect(strings.sheetGrabberLabel, 'Sheet grabber');
+    expect(strings.sheetDragHandleLabel, 'Sheet grabber');
   });
 
   testWidgets('outside any Localizations it still reads English', (
@@ -78,7 +78,7 @@ void main() {
         DefaultWidgetsLocalizations.delegate,
       ],
     );
-    expect(strings.sheetGrabberLabel, 'Blattgriff');
+    expect(strings.sheetDragHandleLabel, 'Blattgriff');
     expect(strings.sheetDismissLabel, 'Dismiss sheet');
   });
 
@@ -101,7 +101,7 @@ void main() {
         DefaultWidgetsLocalizations.delegate,
       ],
     );
-    expect(strings.sheetGrabberLabel, 'Blattgriff');
+    expect(strings.sheetDragHandleLabel, 'Blattgriff');
   });
 
   testWidgets('a locale with no strings reads English, noted in the log once '
@@ -117,7 +117,7 @@ void main() {
         Locale('en', 'GB'),
       ]) {
         final strings = await _read(tester, locale: locale);
-        expect(strings.sheetGrabberLabel, 'Sheet grabber');
+        expect(strings.sheetDragHandleLabel, 'Sheet grabber');
       }
     } finally {
       debugPrint = saved;

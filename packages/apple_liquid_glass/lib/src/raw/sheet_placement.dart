@@ -52,7 +52,7 @@ enum GlassSheetPlacement() {
 /// keyboard [keyboard] tall; a sheet [detented] below the large detent
 /// asking for the form sizing stands at [placement] in a tablet's regular
 /// window, as wide as [formSize] or UIKit's form sheet.
-SheetPlacement _placementAt(
+SheetStance _stanceAt(
   BuildContext context, {
   GlassSheetSizing sizing = GlassSheetSizing.page,
   GlassSheetPlacement placement = GlassSheetPlacement.automatic,
@@ -69,7 +69,7 @@ SheetPlacement _placementAt(
       environment.isRegularWidth &&
       environment.isRegularHeight) {
     final width = math.min(
-      (formSize ?? SheetPlacement.formSize(_screenOf(context))).width,
+      (formSize ?? SheetStance.formSize(_screenOf(context))).width,
       window.width - padding.horizontal,
     );
     const margin = SheetLayout.detachedWindowMargin;
@@ -82,7 +82,7 @@ SheetPlacement _placementAt(
       GlassSheetPlacement.automatic ||
       GlassSheetPlacement.center => (window.width - width) / 2,
     };
-    return SheetPlacement.at(
+    return FloatingSheetStance(
       Rect.fromLTRB(
         left,
         padding.top,
@@ -91,7 +91,7 @@ SheetPlacement _placementAt(
       ),
     );
   }
-  return SheetPlacement.of(
+  return SheetStance.of(
     window: window,
     padding: padding,
     viewPadding: MediaQuery.viewPaddingOf(context),

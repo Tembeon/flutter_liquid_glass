@@ -31,6 +31,7 @@ DismissTrigger
 DragInteraction
 DragInteractionDetails
 DwellInteraction
+EdgeAttachedSheetStance
 FakeGlassRenderer
 FlatGlassRenderer
 FlatGlassSurface
@@ -38,10 +39,13 @@ FlatMagnifier
 FlexLaw
 FlexLean
 FlexValues
+FloatingSheetStance
 FlutterHapticPlayer
 FollowInteraction
+FormSheetStance
 FrameCadenceScope
 FullScreenMotion
+FullScreenSheetStance
 Glass
 GlassActivityIndicator
 GlassActivityIndicatorBuilder
@@ -336,9 +340,9 @@ GlassSheetController
 GlassSheetDetent
 GlassSheetDetentContext
 GlassSheetDetentResolver
-GlassSheetGrabber
-GlassSheetGrabberBuilder
-GlassSheetGrabberDetails
+GlassSheetDragHandle
+GlassSheetDragHandleBuilder
+GlassSheetDragHandleDetails
 GlassSheetMotionStyle
 GlassSheetPlacement
 GlassSheetSizing
@@ -689,8 +693,8 @@ RawGlassSelector
 RawGlassSheet
 RawGlassSheetBackgroundBuilder
 RawGlassSheetBackgroundDetails
-RawGlassSheetGrabberBuilder
-RawGlassSheetGrabberDetails
+RawGlassSheetDragHandleBuilder
+RawGlassSheetDragHandleDetails
 RawGlassSlider
 RawGlassSliverRefreshControl
 RawGlassStepper
@@ -737,9 +741,8 @@ SheetDismissRefused
 SheetDismissed
 SheetEvent
 SheetLayout
-SheetMode
 SheetMotion
-SheetPlacement
+SheetStance
 SliderChangeEnded
 SliderChanged
 SliderEvent
