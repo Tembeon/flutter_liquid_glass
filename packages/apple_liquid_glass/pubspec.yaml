@@ -20,8 +20,10 @@ environment:
 platforms:
   android:
   ios:
+  linux:
   macos:
   web:
+  windows:
 
 dependencies:
   code_assets: ^2.2.0

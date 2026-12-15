@@ -27,8 +27,8 @@ This is a Flutter monorepo for implementing liquid glass/frosted glass effects i
 - `liquid_glass_adaptive_brightness`: unpublished, experimental light/dark estimate of the content behind a widget; independent of the renderer
 
 **Platform Support:**
-- Supported: macOS, iOS, Android (Impeller only)
-- Not supported: Web, Windows, Linux
+- Liquid glass: iOS, Android, macOS, Windows, Linux (Impeller and Flutter GPU)
+- Fake glass only: Web
 
 ## Common Commands
 

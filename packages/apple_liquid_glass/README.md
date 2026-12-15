@@ -15,7 +15,7 @@ Pre-release (`1.0.0-dev`). The API may still change between versions.
 - Flutter 3.47 or newer and Dart 3.13 or newer.
 - Liquid glass needs Impeller and Flutter GPU. Without Flutter GPU, full
   glass does not load and the glass draws as fake glass. Turn Flutter GPU on
-  in the app. The example app does it on all three platforms:
+  in the app. The example app does it on every platform:
   - iOS, in `ios/Runner/Info.plist`:
 
     ```xml
@@ -33,12 +33,26 @@ Pre-release (`1.0.0-dev`). The API may still change between versions.
         android:value="true" />
     ```
 
+  - Windows, in `windows/runner/main.cpp`, after the `DartProject` is made:
+
+    ```cpp
+    project.set_enable_flutter_gpu(true);
+    ```
+
+  - Linux, in `linux/runner/my_application.cc`, after
+    `fl_dart_project_new()`:
+
+    ```c
+    fl_dart_project_set_enable_flutter_gpu(project, TRUE);
+    ```
+
   The example also sets `FLTEnableImpeller` (iOS, macOS) and
-  `io.flutter.embedding.android.EnableImpeller` (Android) to `true`. To try
+  `io.flutter.embedding.android.EnableImpeller` (Android) to `true`; Windows
+  and Linux run on Impeller by default. To try
   an app without editing these files, pass `--enable-flutter-gpu` to
   `flutter run`.
-- Platforms: iOS, Android and macOS draw liquid glass. The web draws fake
-  glass, because it has no shader filters. Windows and Linux are untested.
+- Platforms: iOS, Android, macOS, Windows and Linux draw liquid glass. The
+  web draws fake glass, because it has no shader filters.
 
 ## Install
 
