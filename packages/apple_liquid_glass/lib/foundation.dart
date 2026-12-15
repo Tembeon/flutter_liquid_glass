@@ -40,7 +40,6 @@ library;
 
 export 'src/foundation/body.dart' show GlassBody, glassCornerRadii;
 export 'src/foundation/colors.dart' show GlassColors, GlassDynamicColor;
-export 'src/foundation/direction.dart' show GlassDirection;
 export 'src/foundation/environment.dart'
     show
         GlassBarColumn,

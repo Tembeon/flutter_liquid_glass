@@ -144,7 +144,6 @@ GlassDatePickerWeekdayDetails
 GlassDefaultTextStyle
 GlassDimension
 GlassDimensionRange
-GlassDirection
 GlassDynamicColor
 GlassEditMenu
 GlassEnvironment

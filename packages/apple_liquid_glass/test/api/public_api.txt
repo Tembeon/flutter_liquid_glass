@@ -1857,8 +1857,6 @@ final class GlassDimensionRange
   final GlassDimension minimum
   final GlassDimension preferred
   overrides: ==, hashCode
-extension GlassDirection on BuildContext
-  bool get isRightToLeft
 final class GlassDynamicColor implements Color
   const GlassDynamicColor({
     required Color color,
@@ -11511,7 +11509,6 @@ class GlassBody (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassColorScheme (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassColors (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDefaultTextStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
-extension GlassDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDynamicColor (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassEnvironment (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassEnvironmentOverride (see package:apple_liquid_glass/apple_liquid_glass.dart)
