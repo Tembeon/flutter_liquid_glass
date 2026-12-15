@@ -110,20 +110,31 @@ abstract class const GlassRenderer() {
 ///  * [GlassRenderer.buildSurface], which draws what they describe.
 ///  * `GlassSurface`, the widget that describes it.
 @immutable
-final class GlassSurfaceDetails({
+final class const GlassSurfaceDetails._({
   /// The glass family of the surface.
   required final GlassRole role,
 
   /// The glass it is made of.
   required final Glass glass,
-  required ValueListenable<GlassFrame> frame,
+
+  /// Its frames; a renderer follows them below build rather than rebuilding
+  /// per frame.
+  ///
+  /// A listener added here hears every frame in the frame that publishes
+  /// it, before that frame paints: also one the frame's resolve phase
+  /// publishes after layout. So a render object that listens and marks
+  /// paint, composited layers or layout draws each frame in the same frame,
+  /// never one late; what it marks for layout from the resolve phase is
+  /// laid out again in that frame. A listener only marks; it does not
+  /// rebuild. Two details over the same frames hold equal listenables.
+  required final ValueListenable<GlassFrame> frame,
 
   /// The content drawn over the body, clipped to it.
   required final Widget child,
 
   /// What a [GlassRole.lens] body asks of its glass; other roles ignore
   /// it.
-  final GlassLens lens = const GlassLens.selection(),
+  required final GlassLens lens,
 
   /// The states of the control the body belongs to, or null for a body
   /// that shows neither focus nor hover; a renderer follows them below
@@ -159,19 +170,27 @@ final class GlassSurfaceDetails({
   final ValueNotifier<GlassLensContent?>? lensContent,
 }) {
   /// Describes a surface whose body follows [frame].
-  this : frame = frame is _SameFrame ? frame : _SameFrame(frame);
-
-  /// Its frames; a renderer follows them below build rather than rebuilding
-  /// per frame.
-  ///
-  /// A listener added here hears every frame in the frame that publishes
-  /// it, before that frame paints: also one the frame's resolve phase
-  /// publishes after layout. So a render object that listens and marks
-  /// paint, composited layers or layout draws each frame in the same frame,
-  /// never one late; what it marks for layout from the resolve phase is
-  /// laid out again in that frame. A listener only marks; it does not
-  /// rebuild. Two details over the same frames hold equal listenables.
-  final ValueListenable<GlassFrame> frame;
+  factory GlassSurfaceDetails({
+    required GlassRole role,
+    required Glass glass,
+    required ValueListenable<GlassFrame> frame,
+    required Widget child,
+    GlassLens lens = const GlassLens.selection(),
+    ValueListenable<Set<WidgetState>>? states,
+    Color? focusColor,
+    Color? hoverColor,
+    ValueNotifier<GlassLensContent?>? lensContent,
+  }) => GlassSurfaceDetails._(
+    role: role,
+    glass: glass,
+    frame: frame is _SameFrame ? frame : _SameFrame(frame),
+    child: child,
+    lens: lens,
+    states: states,
+    focusColor: focusColor,
+    hoverColor: hoverColor,
+    lensContent: lensContent,
+  );
 }
 
 /// What a renderer needs to build a group of surfaces.

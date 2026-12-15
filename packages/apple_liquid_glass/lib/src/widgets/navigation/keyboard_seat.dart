@@ -11,20 +11,18 @@ import 'package:flutter/widgets.dart';
 /// as a `Scaffold`'s body learns its bars' heights: the content builds in
 /// layout with its padding grown to it.
 @internal
-final class BarRoomConstraints.tight(
-  Size size, {
+final class const BarRoomConstraints._(
+  double width,
+  double height, {
 
   /// How far the content keeps clear of the bar.
   required final double room,
 }) extends BoxConstraints {
+  this : super.tightFor(width: width, height: height);
+
   /// Constraints tight to [size] that carry [room].
-  this
-    : super(
-        minWidth: size.width,
-        maxWidth: size.width,
-        minHeight: size.height,
-        maxHeight: size.height,
-      );
+  factory BarRoomConstraints.tight(Size size, {required double room}) =>
+      BarRoomConstraints._(size.width, size.height, room: room);
 
   @override
   bool operator ==(Object other) =>

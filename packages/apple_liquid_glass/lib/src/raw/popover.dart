@@ -202,7 +202,7 @@ class _RawGlassPopoverState() extends State<RawGlassPopover> {
   );
 }
 
-class _PopoverLayout({
+class const _PopoverLayout._({
   required final GlassAnchor anchor,
   required final ValueListenable<double> scale,
   required final ValueListenable<double> opacity,
@@ -214,10 +214,36 @@ class _PopoverLayout({
   required final TextDirection textDirection,
   required final Set<GlassPopoverArrowDirection> permittedArrowDirections,
   required final bool canOverlapAnchor,
-  required Widget glass,
-  required Widget card,
+  required super.children,
 }) extends MultiChildRenderObjectWidget {
-  this : super(children: [glass, card]);
+  factory _PopoverLayout({
+    required GlassAnchor anchor,
+    required ValueListenable<double> scale,
+    required ValueListenable<double> opacity,
+    required double? maxWidth,
+    required Size? defaultContentSize,
+    required EdgeInsets padding,
+    required EdgeInsets margin,
+    required List<DisplayFeature> displayFeatures,
+    required TextDirection textDirection,
+    required Set<GlassPopoverArrowDirection> permittedArrowDirections,
+    required bool canOverlapAnchor,
+    required Widget glass,
+    required Widget card,
+  }) => _PopoverLayout._(
+    anchor: anchor,
+    scale: scale,
+    opacity: opacity,
+    maxWidth: maxWidth,
+    defaultContentSize: defaultContentSize,
+    padding: padding,
+    margin: margin,
+    displayFeatures: displayFeatures,
+    textDirection: textDirection,
+    permittedArrowDirections: permittedArrowDirections,
+    canOverlapAnchor: canOverlapAnchor,
+    children: [glass, card],
+  );
 
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderPopover(

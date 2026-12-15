@@ -605,9 +605,7 @@ class _GlassTabScaffoldState()
     final depth = at < 0 ? _placed[route] : _placed[route] = at + 1;
     if (depth == null) return child;
     return _GlassTabStackScope(
-      scaffold: this,
-      tab: tab.id,
-      depth: depth,
+      stack: GlassTabStack._(this, tab.id, depth),
       child: child,
     );
   }
@@ -724,9 +722,7 @@ class _GlassTabScaffoldState()
     final root = GlassMovableSubtree(
       key: _keyOf(_roots, id, () => GlobalKey(debugLabel: 'tab $id')),
       child: _GlassTabStackScope(
-        scaffold: this,
-        tab: id,
-        depth: 0,
+        stack: GlassTabStack._(this, id, 0),
         child: Builder(builder: tab.builder),
       ),
     );

@@ -453,16 +453,10 @@ final class const GlassTabStack._(
       'GlassTabStack(${describeIdentity(_scaffold)}, $tab, $depth)';
 }
 
-class _GlassTabStackScope({
-  required _GlassTabScaffoldState scaffold,
-  required String tab,
-  required int depth,
+class const _GlassTabStackScope({
+  required final GlassTabStack stack,
   required super.child,
 }) extends InheritedWidget {
-  this : stack = GlassTabStack._(scaffold, tab, depth);
-
-  final GlassTabStack stack;
-
   @override
   bool updateShouldNotify(_GlassTabStackScope oldWidget) =>
       stack != oldWidget.stack;

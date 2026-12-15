@@ -351,11 +351,13 @@ TextScaler _baseOf(TextScaler scaler) =>
     scaler is _RoleTextScaler ? scaler.base : scaler;
 
 @immutable
-final class _RoleTextScaler(final TextScaler base, final GlassTextRole role)
-    extends TextScaler {
-  this : factor = role.sizeFor(base) / role.size;
-
-  final double factor;
+final class const _RoleTextScaler._(
+  final TextScaler base,
+  final GlassTextRole role,
+  final double factor,
+) extends TextScaler {
+  factory _RoleTextScaler(TextScaler base, GlassTextRole role) =>
+      _RoleTextScaler._(base, role, role.sizeFor(base) / role.size);
 
   @override
   double scale(double fontSize) => fontSize * factor;

@@ -329,7 +329,7 @@ class const _BoxFrame({
 ///
 /// Its children: the glass, the content, and while a switch runs the content
 /// it fades out, which neither takes touches nor reaches screen readers.
-class _OverlayBox({
+class const _OverlayBox._({
   required final GlassAnchor anchor,
   required final GlassAnchor? source,
   required final Size platterSize,
@@ -340,11 +340,35 @@ class _OverlayBox({
   required final EdgeInsets padding,
   required final List<DisplayFeature> displayFeatures,
   required final TextDirection direction,
-  required Widget glass,
-  required Widget content,
-  Widget? leaving,
+  required super.children,
 }) extends MultiChildRenderObjectWidget {
-  this : super(children: [glass, content, ?leaving]);
+  factory _OverlayBox({
+    required GlassAnchor anchor,
+    required GlassAnchor? source,
+    required Size platterSize,
+    required Size? sourceSize,
+    required DatePickerMotion motion,
+    required Listenable pose,
+    required ValueNotifier<GlassFrame> frame,
+    required EdgeInsets padding,
+    required List<DisplayFeature> displayFeatures,
+    required TextDirection direction,
+    required Widget glass,
+    required Widget content,
+    Widget? leaving,
+  }) => _OverlayBox._(
+    anchor: anchor,
+    source: source,
+    platterSize: platterSize,
+    sourceSize: sourceSize,
+    motion: motion,
+    pose: pose,
+    frame: frame,
+    padding: padding,
+    displayFeatures: displayFeatures,
+    direction: direction,
+    children: [glass, content, ?leaving],
+  );
 
   @override
   _RenderOverlayBox createRenderObject(BuildContext context) =>

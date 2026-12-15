@@ -160,12 +160,15 @@ class _RenderRowSeparator({
 /// A row's text and its detail: side by side when each fits beside the
 /// other on one line, the detail at the trailing edge, and the detail under
 /// the text otherwise, or always while [stacked].
-class _ValueRow({
+class const _ValueRow._({
   required final bool stacked,
-  required Widget text,
-  required Widget detail,
+  required super.children,
 }) extends MultiChildRenderObjectWidget {
-  this : super(children: [text, detail]);
+  factory _ValueRow({
+    required bool stacked,
+    required Widget text,
+    required Widget detail,
+  }) => _ValueRow._(stacked: stacked, children: [text, detail]);
 
   @override
   _RenderValueRow createRenderObject(BuildContext context) => _RenderValueRow(

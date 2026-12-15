@@ -1674,8 +1674,10 @@ extension on GlassBarItem {
   };
 }
 
-class _NamedPage(String name) extends Page<void> {
-  this : super(key: ValueKey(name), name: name);
+class const _NamedPage._({required super.key, required super.name})
+    extends Page<void> {
+  factory _NamedPage(String name) =>
+      _NamedPage._(key: ValueKey(name), name: name);
 
   @override
   Route<void> createRoute(BuildContext context) =>
