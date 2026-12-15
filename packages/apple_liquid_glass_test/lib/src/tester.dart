@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
+import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass_test/src/finders.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';

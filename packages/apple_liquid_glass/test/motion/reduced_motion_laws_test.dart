@@ -5,8 +5,8 @@
 // written again with UPDATE_REDUCED_LAWS=1 when a change in motion is meant.
 import 'dart:io';
 
-import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
+import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/motions/bar_motion.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:flutter/painting.dart';

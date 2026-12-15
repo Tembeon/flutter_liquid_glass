@@ -66,6 +66,7 @@ void main() {
     final word = RegExp(r'\b[A-Z]\w*');
     final missing = <String>[];
     for (final MapEntry(key: library, value: names) in exported.entries) {
+      if (library == _umbrella) continue;
       final namedBy = <String, Set<String>>{};
       for (final name in names.difference(_reexportedBy(library))) {
         final declaration = full[name];
@@ -108,6 +109,11 @@ void main() {
     }
   });
 }
+
+/// The umbrella declares nothing: each name it exports is held by the
+/// library that declares it or re-exports it, and the umbrella shows only
+/// kinesis's app tier, not what those names name in turn.
+const _umbrella = 'package:apple_liquid_glass/apple_liquid_glass.dart';
 
 const _typeKinds = {'class', 'mixin', 'enum', 'extension type', 'typedef'};
 

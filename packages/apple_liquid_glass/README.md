@@ -286,7 +286,9 @@ from libwebp.
 ## What is in the package
 
 `package:apple_liquid_glass/apple_liquid_glass.dart` exports every library
-of the package, kinesis, and the glass renderer's shapes (`LiquidShape` and
+of the package but `motions.dart`, the part of kinesis an app uses (springs,
+`MotionValue`, `withSpring`, the presentation routes, `MotionHapticScope`),
+and through `foundation.dart` the glass renderer's shapes (`LiquidShape` and
 its kinds) and fields (`LiquidGlassField`). `widgets.dart` holds the controls, navigation and
 presentations below, and `surfaces.dart` the surfaces. The others are
 `foundation.dart` (colors, type, theme, traits, `GlassEnvironment`: the
@@ -294,8 +296,9 @@ form factor, the size classes and what the window and the hardware cover,
 which `GlassPlatformScope` reads from the platform and
 `GlassEnvironmentOverride` sets for a subtree, and the values the widgets
 take, such as `GlassSheetDetent` and the controls' metrics), `liquid.dart` (`GlassScope`,
-the glass renderers and `precacheGlass`), `raw.dart` and `motions.dart`. Each
-library can also be imported alone.
+the glass renderers and `precacheGlass`) and `raw.dart`. Each library can
+also be imported alone; `motions.dart` and the rest of kinesis are imported
+by name.
 
 ### Controls
 
@@ -458,7 +461,8 @@ GlassButton(
 ## Motion
 
 The widgets move on kinesis, the motion engine inside this package
-(`package:apple_liquid_glass/kinesis.dart`, which the main import exports):
+(`package:apple_liquid_glass/kinesis.dart`, whose app tier the main import
+exports):
 springs (`Spring`), values that keep their velocity when retargeted
 (`MotionValue`, `withSpring`), gestures as pure logic, and the presentation
 engine under the menus, alerts and sheets. A motion that is interrupted
@@ -472,7 +476,8 @@ alone: an app without glass can use it for motion of its own.
   look of your own.
 - `motions.dart` holds the laws themselves (`SwitchMotion`, `SliderMotion`,
   `SheetMotion`, `MenuMotion`, and more) as pure classes on kinesis's
-  `Motion`.
+  `Motion`, for a component of your own and for tests. The main import
+  leaves it out; import it on its own.
 
 ### The engine's libraries
 
