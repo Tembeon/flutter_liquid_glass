@@ -287,21 +287,21 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   }
 
   // How many glowing shapes the final shader lights: as many as every
-  // variant that may draw the glass has slots for, beside a band or, where
-  // it may share a read, from a shared atlas.
+  // variant that may draw the glass has slots for, beside a band where it
+  // blurs nothing, and from a shared atlas where it may share a read.
   int get _glowSlots {
     if (!debugGlassGlowsInShader) return 0;
     final geometry = _geometry ?? AtlasGeometry.none;
-    var slots = FinalShaderVariant.all[_variant(geometry)].glowSlots;
-    if (!plannerReadsCopies) return slots;
     final shared = AtlasGeometry.none;
+    final banded = plannerReadsCopies && !_blurs;
+    final joins = plannerReadsCopies && _maySharePlannedRead;
+    var slots = FinalShaderVariant.all[_variant(geometry)].glowSlots;
     for (final variant in [
-      if (!_blurs) _bandVariant(geometry),
-      _variant(shared),
-      _variant(shared, groupTints: true),
-      if (!_blurs) ...[
-        _bandVariant(shared),
-        _bandVariant(shared, groupTints: true),
+      if (banded) _bandVariant(geometry),
+      if (joins) ...[
+        _variant(shared),
+        _variant(shared, groupTints: true),
+        if (banded) _bandVariant(shared),
       ],
     ]) {
       if (variant != null) {
@@ -310,6 +310,15 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
     }
     return slots;
   }
+
+  // Whether nothing of the glass's own keeps it out of a read other glass
+  // shares, as the noJoin of its plan site has it.
+  bool get _maySharePlannedRead =>
+      field == null &&
+      _appearances is OneAppearance &&
+      settings.lens.drawnShrink == 0 &&
+      settings.lens.drawnPull == 0 &&
+      !_aberrates;
 
   /// Hands the final pass's current uniforms to the retained filter layer
   /// and schedules a frame to composite it; false when there is no

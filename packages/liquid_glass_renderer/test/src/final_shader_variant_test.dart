@@ -4,6 +4,7 @@ import 'package:liquid_glass_renderer/src/ios27/ios27_looks.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
+import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/rendering/debug.dart';
 import 'package:liquid_glass_renderer/src/rendering/final_shader_variant.dart';
 import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
@@ -92,6 +93,24 @@ void main() {
       expect((twin.shape, twin.models, twin.band), (true, v.models, v.band));
     }
   });
+
+  test(
+    'a variant that reads an atlas lights all of a shared read or none',
+    () {
+      // The plan lets a read several glass share light glowSlotCount glows.
+      for (final variant in FinalShaderVariant.all) {
+        if (variant.shape) {
+          expect(variant.glowSlots, 1, reason: variant.name);
+        } else {
+          expect(
+            variant.glowSlots,
+            anyOf(0, glowSlotCount),
+            reason: variant.name,
+          );
+        }
+      }
+    },
+  );
 
   test('a band is drawn wherever a variant draws one', () {
     for (final kind in FinalShaderKind.values) {

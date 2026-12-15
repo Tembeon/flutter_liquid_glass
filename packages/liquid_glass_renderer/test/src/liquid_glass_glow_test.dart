@@ -2,14 +2,20 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
+import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
+import 'package:liquid_glass_renderer/src/rendering/debug.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass.dart';
+import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'plan_watch.dart';
 import 'shared.dart';
 
 const _key = ValueKey('glow');
@@ -32,6 +38,7 @@ LiquidGlassShapeFrame _frame(LiquidGlassGlow? glow, {double visibility = 1}) =>
 Widget _scene(
   List<(Rect, ValueListenable<LiquidGlassShapeFrame>)> glass, {
   bool fake = false,
+  GlassOptics settings = const GlassOptics.ios27Regular(),
 }) => Directionality(
   textDirection: TextDirection.ltr,
   child: Center(
@@ -42,7 +49,7 @@ Widget _scene(
         child: ColoredBox(
           color: _gray,
           child: RawGlassLayer(
-            settings: const GlassOptics.ios27Regular(),
+            settings: settings,
             fake: fake,
             // A paint over a solid color: no backdrop filter, so every
             // render of the process draws.
@@ -70,9 +77,10 @@ Future<Uint8List> _render(
   WidgetTester tester,
   List<(Rect, ValueListenable<LiquidGlassShapeFrame>)> glass, {
   bool fake = false,
+  GlassOptics settings = const GlassOptics.ios27Regular(),
 }) async {
   useView(tester, _view);
-  await tester.pumpWidget(_scene(glass, fake: fake));
+  await tester.pumpWidget(_scene(glass, fake: fake, settings: settings));
   await tester.pump();
   return boundaryPixels(tester, find.byKey(_key));
 }
@@ -90,6 +98,25 @@ void _expectClose(
   expect(actual.$1, closeTo(expected.$1, 3 / 255), reason: '$reason red');
   expect(actual.$2, closeTo(expected.$2, 3 / 255), reason: '$reason green');
   expect(actual.$3, closeTo(expected.$3, 3 / 255), reason: '$reason blue');
+}
+
+void _expectWithin(
+  (double, double, double) actual,
+  (double, double, double) expected,
+  double bound,
+  String reason,
+) {
+  expect(actual.$1, closeTo(expected.$1, bound + 1e-9), reason: '$reason red');
+  expect(
+    actual.$2,
+    closeTo(expected.$2, bound + 1e-9),
+    reason: '$reason green',
+  );
+  expect(
+    actual.$3,
+    closeTo(expected.$3, bound + 1e-9),
+    reason: '$reason blue',
+  );
 }
 
 void main() {
@@ -191,66 +218,221 @@ void main() {
     expect(DrawnGlow.of(null), isNull);
   });
 
-  testWidgets('a glow that moves reaches the retained glass without a '
-      'repaint', (tester) async {
-    final frame = ValueNotifier(_frame(_glow));
-    addTearDown(frame.dispose);
-    // Over the backdrop, where the glass draws through a filter.
-    useView(tester, _view);
-    await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: RepaintBoundary(
-          key: _key,
-          child: ColoredBox(
-            color: _gray,
-            child: RawGlassLayer(
-              settings: const GlassOptics.ios27Regular(),
-              child: Stack(
-                children: [
-                  Positioned.fromRect(
-                    rect: _glass,
-                    child: RawGlass.live(
-                      frame: frame,
-                      child: const SizedBox.expand(),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pump();
-    final before = await boundaryPixels(tester, find.byKey(_key));
-    final layer = glassLayerOf(tester);
-    final shape = tester.allRenderObjects.whereType<RenderLiquidGlass>().single;
-    expect(layer.link.lit, [shape]);
+  testWidgets(
+    'a glow that moves reaches the retained glass without a '
+    'repaint',
+    _movesWithoutRepaint,
+    skip: skipProperGlassTests,
+  );
 
-    const moved = LiquidGlassGlow(
-      center: Offset(150, 50),
-      sigma: 20,
+  testWidgets(
+    'a glow that moves reaches glass drawn from a copy without a repaint',
+    (tester) async {
+      debugLiquidGlassReadsCopies = true;
+      addTearDown(() => debugLiquidGlassReadsCopies = false);
+      await _movesWithoutRepaint(tester);
+      expect(glassLayerOf(tester).rig.hasSlot, isTrue);
+    },
+    tags: ['composer'],
+    skip: skipProperGlassTests,
+  );
+
+  testWidgets('the shader lights a glow as its picture does', (tester) async {
+    Future<(Uint8List, RenderLiquidGlassLayer)> render({
+      required bool inShader,
+    }) async {
+      debugGlassGlowsInShader = inShader;
+      addTearDown(() => debugGlassGlowsInShader = true);
+      await tester.pumpWidget(const SizedBox());
+      final pixels = await _render(tester, [
+        (_glass, ValueNotifier(_frame(_glow))),
+      ]);
+      return (pixels, glassLayerOf(tester));
+    }
+
+    final (shaded, shader) = await render(inShader: true);
+    expect(shader.debugBackdropDraw.glows.count, 1);
+    expect(shader.debugGlowsPicture, isNull, reason: 'no picture of glows');
+    final (painted, picture) = await render(inShader: false);
+    expect(picture.debugBackdropDraw.glows.count, 0);
+    expect(picture.debugGlowsPicture, isNotNull);
+
+    for (final p in [
+      _spot,
+      const Offset(100, 100),
+      const Offset(200, 90),
+      const Offset(60, 120),
+    ]) {
+      _expectWithin(_at(shaded, p), _at(painted, p), 1 / 255, '$p');
+    }
+    // The shader lights the glass's own color before its rim's alpha lays
+    // it over the backdrop, where the picture lights both: at most
+    // a (1 - a) |C - B| (m - 1) apart.
+    for (final p in const [Offset(30, 90), Offset(229, 90), Offset(130, 40)]) {
+      _expectWithin(_at(shaded, p), _at(painted, p), 0.12, 'rim $p');
+    }
+  }, skip: skipProperGlassTests);
+
+  testWidgets('glows past the shader slots are painted over the glass', (
+    tester,
+  ) async {
+    const glow = LiquidGlassGlow(
+      center: Offset(20, 20),
+      sigma: 8,
       gain: 0.5,
       wash: 0.1,
     );
-    frame.value = _frame(moved);
-    expect(layer.debugNeedsPaint, isFalse);
-    expect(shape.debugNeedsPaint, isFalse);
-    expect(tester.binding.hasScheduledFrame, isTrue);
-    await tester.pump();
-    final after = await boundaryPixels(tester, find.byKey(_key));
-    final spot = _glass.topLeft + moved.center;
-    expect(_at(after, spot).$1, greaterThan(_at(before, spot).$1));
-    expect(_at(after, _spot).$1, lessThan(_at(before, _spot).$1));
+    final shapes = [
+      for (var i = 0; i <= glowSlotCount; i++)
+        Rect.fromLTWH(10 + 50.0 * i, 70, 40, 40),
+    ];
+    final plain = await _render(tester, [
+      for (final rect in shapes) (rect, ValueNotifier(_frame(null))),
+    ]);
+    final lit = await _render(tester, [
+      for (final rect in shapes) (rect, ValueNotifier(_frame(glow))),
+    ]);
+    final layer = glassLayerOf(tester);
 
-    frame.value = _frame(null);
-    expect(layer.debugNeedsPaint, isFalse);
-    await tester.pump();
-    expect(layer.link.lit, isEmpty);
-    final unlit = await boundaryPixels(tester, find.byKey(_key));
-    expect(_at(unlit, spot).$1, lessThan(_at(after, spot).$1));
+    final glows = layer.debugBackdropDraw.glows;
+    expect(glows.count, glowSlotCount);
+    final slot = laneBlockFloats(GlowLane.values);
+    for (var i = 0; i < glowSlotCount; i++) {
+      expect(
+        glows.floats[i * slot],
+        closeTo(shapes[i].left + glow.center.dx, 0.01),
+        reason: 'slot $i lights shape $i',
+      );
+    }
+    expect(layer.debugGlowsPicture, isNotNull);
+    for (final rect in shapes) {
+      final spot = rect.topLeft + glow.center;
+      _expectClose(
+        _at(lit, spot),
+        _shade(glow, spot, spot + const Offset(0.5, 0.5), _at(plain, spot)),
+        '$rect',
+      );
+    }
   }, skip: skipProperGlassTests);
+
+  testWidgets('a glow fades with the visibility of its shape', (tester) async {
+    const visibility = 0.5;
+    Future<Uint8List> render(LiquidGlassGlow? glow, {required bool inShader}) {
+      debugGlassGlowsInShader = inShader;
+      addTearDown(() => debugGlassGlowsInShader = true);
+      return _render(tester, [
+        (_glass, ValueNotifier(_frame(glow, visibility: visibility))),
+      ], settings: const GlassOptics.ios27Regular(blur: 0));
+    }
+
+    final plain = await render(null, inShader: true);
+    final shaded = await render(_glow, inShader: true);
+    await tester.pumpWidget(const SizedBox());
+    final painted = await render(_glow, inShader: false);
+
+    for (final p in [_spot, const Offset(100, 100), const Offset(200, 90)]) {
+      final (r, g, b) = _at(plain, p);
+      final d = p + const Offset(0.5, 0.5) - _spot;
+      final m =
+          1 +
+          _glow.gain *
+              math.exp(-d.distanceSquared / (2 * _glow.sigma * _glow.sigma));
+      final multiplier = m / (m - visibility * (m - 1));
+      double channel(double c) =>
+          math.min((c + _glow.wash * visibility) * multiplier, 1);
+      _expectClose(_at(shaded, p), (channel(r), channel(g), channel(b)), '$p');
+      _expectWithin(_at(shaded, p), _at(painted, p), 1 / 255, 'picture $p');
+    }
+  }, skip: skipProperGlassTests);
+
+  testWidgets(
+    'glass that shares a read lights the glows of all its glass',
+    (
+      tester,
+    ) async {
+      debugLiquidGlassReadsCopies = true;
+      addTearDown(() => debugLiquidGlassReadsCopies = false);
+      final watch = PlanWatch();
+      const glow = LiquidGlassGlow(
+        center: Offset(20, 20),
+        sigma: 10,
+        gain: 0.6,
+        wash: 0.1,
+      );
+      // Two layers side by side, the glass of the second moving inside it.
+      Widget page(LiquidGlassGlow? glow, {double inset = 10}) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: RepaintBoundary(
+          key: _key,
+          child: Stack(
+            children: [
+              const ColoredBox(color: _gray, child: SizedBox.expand()),
+              for (final (left, x) in [(10.0, 10.0), (130.0, inset)])
+                Positioned(
+                  left: left,
+                  top: 40,
+                  width: 120,
+                  height: 100,
+                  child: RawGlassLayer(
+                    settings: const GlassOptics.ios27Regular(),
+                    child: Stack(
+                      children: [
+                        Positioned(
+                          left: x,
+                          top: 20,
+                          width: 80,
+                          height: 40,
+                          child: RawGlass.live(
+                            frame: ValueNotifier(_frame(glow)),
+                            child: const SizedBox.expand(),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+      Future<Uint8List> show(LiquidGlassGlow? glow, {double inset = 10}) async {
+        await tester.pumpWidget(page(glow, inset: inset));
+        await tester.pump();
+        return boundaryPixels(tester, find.byKey(_key));
+      }
+
+      useView(tester, _view);
+      final plain = await show(null);
+      final lit = await show(glow);
+
+      expect(watch.last!.fates[1], isA<FollowFate>());
+      expect((watch.last!.fates[0] as LeadFate).read.glows, 2);
+      for (final left in [40.0, 160.0]) {
+        final spot = Offset(left, 80);
+        expect(
+          _at(lit, spot).$1,
+          greaterThan(_at(plain, spot).$1 + 0.05),
+          reason: 'the glass of its spot at $spot glows',
+        );
+      }
+
+      final second = tester.allRenderObjects
+          .whereType<RenderLiquidGlassLayer>()
+          .last;
+      final encodes = second.debugEncodeCount;
+      final moved = await show(glow, inset: 16);
+      expect(watch.last!.fates[1], isA<FollowFate>());
+      expect(second.debugEncodeCount, encodes, reason: 'no new encode');
+      _expectWithin(
+        _at(moved, const Offset(166, 80)),
+        _at(lit, const Offset(160, 80)),
+        3 / 255,
+        'the glow moved with its glass',
+      );
+    },
+    tags: ['composer'],
+    skip: skipProperGlassTests,
+  );
 
   testWidgets('two shapes of a layer each keep their glow', (tester) async {
     const left = Rect.fromLTWH(20, 40, 100, 100);
@@ -315,4 +497,64 @@ void main() {
       glow.gain * math.exp(-r.distanceSquared / (2 * glow.sigma * glow.sigma));
   double channel(double c) => math.min((c + glow.wash) * factor, 1);
   return (channel(rgb.$1), channel(rgb.$2), channel(rgb.$3));
+}
+
+Future<void> _movesWithoutRepaint(WidgetTester tester) async {
+  final frame = ValueNotifier(_frame(_glow));
+  addTearDown(frame.dispose);
+  // Over the backdrop, where the glass draws through a filter.
+  useView(tester, _view);
+  await tester.pumpWidget(
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: RepaintBoundary(
+        key: _key,
+        child: ColoredBox(
+          color: _gray,
+          child: RawGlassLayer(
+            settings: const GlassOptics.ios27Regular(),
+            child: Stack(
+              children: [
+                Positioned.fromRect(
+                  rect: _glass,
+                  child: RawGlass.live(
+                    frame: frame,
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pump();
+  final before = await boundaryPixels(tester, find.byKey(_key));
+  final layer = glassLayerOf(tester);
+  final shape = tester.allRenderObjects.whereType<RenderLiquidGlass>().single;
+  expect(layer.link.lit, [shape]);
+
+  const moved = LiquidGlassGlow(
+    center: Offset(150, 50),
+    sigma: 20,
+    gain: 0.5,
+    wash: 0.1,
+  );
+  frame.value = _frame(moved);
+  expect(layer.debugNeedsPaint, isFalse);
+  expect(shape.debugNeedsPaint, isFalse);
+  expect(tester.binding.hasScheduledFrame, isTrue);
+  await tester.pump();
+  final after = await boundaryPixels(tester, find.byKey(_key));
+  final spot = _glass.topLeft + moved.center;
+  expect(_at(after, spot).$1, greaterThan(_at(before, spot).$1));
+  expect(_at(after, _spot).$1, lessThan(_at(before, _spot).$1));
+
+  frame.value = _frame(null);
+  expect(layer.debugNeedsPaint, isFalse);
+  await tester.pump();
+  expect(layer.link.lit, isEmpty);
+  final unlit = await boundaryPixels(tester, find.byKey(_key));
+  expect(_at(unlit, spot).$1, lessThan(_at(after, spot).$1));
 }

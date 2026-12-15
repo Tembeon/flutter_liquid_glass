@@ -38,6 +38,9 @@ const vec4 backdropFade = vec4(0.0);
 #if COMPUTED_SHAPE
 #include "shape_geometry.glsl"
 #endif
+#if GLOW_SLOTS > 0
+#include "glass_glow.glsl"
+#endif
 
 // The fitted/default CA range is below the pixel response of the backdrop
 // sampler: the pinned three-scene scan found no score or decoded-image gain
@@ -385,6 +388,9 @@ float plainInteriorDepth() {
         max(uBlurSigmas.x, uBlurSigmas.y) <= 0.0 &&
         uTint.a < 0.001 &&
         uVisibility >= 1.0 &&
+        #if GLOW_SLOTS > 0 && !GLOW_LATE
+        uGlowCount <= 0.0 &&
+        #endif
         uSolidBackdrop.a <= 0.5 &&
         backdropFade.a <= 0.0;
     return plain ? uReadDepth : 32000.0;
@@ -466,6 +472,15 @@ float specularDarkening(vec4 under) {
     return 3.0 * under.a - 2.0 * max(max(under.r, under.g), under.b);
 }
 
+#if COLOR_MODELS != COLOR_MODELS_DIRECT
+// How the dark specular darkens the glass's fringe of [color], at
+// [specular]: the mid tones of the glass most.
+vec3 specularShade(vec3 color, float specular) {
+    return 1.0 +
+        RECIPE(recipeSpecularColorBias) * specular * (3.0 - 2.0 * color);
+}
+#endif
+
 GLASS_MAIN {
     highp vec2 fragCoord = FlutterFragCoord().xy - uBackdropOrigin;
     highp vec2 screenUV = fragCoord / uSize;
@@ -518,18 +533,19 @@ GLASS_MAIN {
                 ).rgb
             );
         }
-        fragColor = vec4(
-            clamp(
-                recipeBleedOf(
-                    recipeFaceOf(backdrop),
-                    backdrop,
-                    dot(backdrop, LUMA_WEIGHTS)
-                ),
-                0.0,
-                1.0
+        vec3 plainColor = clamp(
+            recipeBleedOf(
+                recipeFaceOf(backdrop),
+                backdrop,
+                dot(backdrop, LUMA_WEIGHTS)
             ),
+            0.0,
             1.0
         );
+        #if GLOW_SLOTS > 0 && GLOW_LATE
+        plainColor = glowOf(plainColor);
+        #endif
+        fragColor = vec4(plainColor, 1.0);
         DRAWN_EXIT;
     }
     #endif
@@ -915,16 +931,24 @@ GLASS_MAIN {
             specularDarkening(refractColor);
     }
     #endif
+    #if GLOW_SLOTS > 0 && GLOW_LATE
+    // A glow lights the glass as it is drawn, its dark specular included.
+    #if COLOR_MODELS != COLOR_MODELS_DIRECT
+    if (specular > 0.0) {
+        finalColor *= specularShade(finalColor, specular);
+    }
+    #endif
+    vec3 premultipliedColor = glowOf(finalColor) * visibleMaterialAlpha;
+    #else
+    #if GLOW_SLOTS > 0
+    finalColor = glowOf(finalColor);
+    #endif
     vec3 premultipliedColor = finalColor * visibleMaterialAlpha;
     #if COLOR_MODELS != COLOR_MODELS_DIRECT
     if (specular > 0.0) {
-        // The dark specular darkens the glass's fringe, the mid tones of the
-        // glass most.
-        premultipliedColor *= 1.0 +
-            RECIPE(recipeSpecularColorBias) *
-                specular *
-                (3.0 - 2.0 * finalColor);
+        premultipliedColor *= specularShade(finalColor, specular);
     }
+    #endif
     #endif
 
     fragColor = vec4(premultipliedColor, alpha);

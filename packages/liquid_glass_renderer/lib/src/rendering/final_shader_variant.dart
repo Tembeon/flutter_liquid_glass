@@ -1,3 +1,4 @@
+import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/rendering/atlas_shaders.dart';
 import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 import 'package:meta/meta.dart';
@@ -92,7 +93,26 @@ final class FinalShaderVariant {
 
   /// How many lit shapes the variant lights by their touch glows (uGlows,
   /// glass_glow.glsl). A glass's glows past them are painted over it.
-  int get glowSlots => 0;
+  ///
+  /// Measured on a Mali-G78: with any glow, the tint variant of every color
+  /// model spills and the band variant that reads an atlas leaves 32
+  /// registers, so they light none.
+  int get glowSlots => switch (this) {
+    FinalShaderVariant(
+      kind: FinalShaderKind.tint,
+      models: FinalShaderModels.all,
+    ) ||
+    FinalShaderVariant(band: true, shape: false) => 0,
+    FinalShaderVariant(shape: true) => 1,
+    _ => glowSlotCount,
+  };
+
+  /// Whether the variant lights glows over its dark specular and at the
+  /// plain interior's exit, as their picture would. The variants with a
+  /// plain interior and no band light them under the dark specular and keep
+  /// the plain interior to glass that glows nowhere: measured, that keeps
+  /// them at 32 registers on a Mali-G78.
+  bool get glowsLate => !plainInterior || band;
 
   /// What the variant's file defines for liquid_glass_final_render_core.glsl.
   Map<String, String> get defines {
@@ -106,6 +126,7 @@ final class FinalShaderVariant {
       'ABERRATION': flag(aberrates),
       'PLAIN_INTERIOR': flag(plainInterior),
       'GLOW_SLOTS': '$glowSlots',
+      'GLOW_LATE': flag(glowsLate),
     };
   }
 
