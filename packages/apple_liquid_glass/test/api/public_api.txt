@@ -8793,11 +8793,11 @@ final class PageControlMotion extends Motion
   })
   double center(int index)
   double get contentWidth
-  double contentX(double x, {required TextDirection textDirection})
+  double contentX(double x, {required AxisDirection direction})
   int get count
   set count(int value)
   double fillOpacity(int index)
-  List<Rect> indicatorRects({required TextDirection textDirection})
+  List<Rect> indicatorRects({required AxisDirection direction})
   double get indicatorSize
   set indicatorSize(double value)
   static double indicatorSizeFor(double footnote)

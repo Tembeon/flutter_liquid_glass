@@ -111,9 +111,7 @@ final class const GlassPageControlPose({
     required AxisDirection direction,
     required double? progress,
   }) {
-    final rects = motion.indicatorRects(
-      textDirection: _textDirectionOf(direction),
-    );
+    final rects = motion.indicatorRects(direction: direction);
     final vertical = axisDirectionToAxis(direction) == Axis.vertical;
     return GlassPageControlPose(
       direction: direction,
@@ -648,7 +646,7 @@ final class _PageControlInput(final _RawGlassPageControlState state)
 
   double _x(Offset position) => state._motion.contentX(
     state._vertical ? position.dy : position.dx,
-    textDirection: _textDirectionOf(state._direction),
+    direction: state._direction,
   );
 
   @override
@@ -695,6 +693,3 @@ final class _PageControlInput(final _RawGlassPageControlState state)
     return InteractionUpdate.none;
   }
 }
-
-TextDirection _textDirectionOf(AxisDirection direction) =>
-    axisDirectionIsReversed(direction) ? TextDirection.rtl : TextDirection.ltr;

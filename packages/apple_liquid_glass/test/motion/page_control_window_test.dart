@@ -1,4 +1,4 @@
-import 'dart:ui' show TextDirection;
+import 'package:flutter/painting.dart' show AxisDirection;
 
 import 'package:apple_liquid_glass/src/motions/page_control_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,7 +25,7 @@ void main() {
     motion.setPage(5, 9);
     motion.advance(6);
     expect(scales(), [0, 0, 0, 0, far, near, 1, 1, 1, 1, 1, 1]);
-    final rects = motion.indicatorRects(textDirection: TextDirection.ltr);
+    final rects = motion.indicatorRects(direction: AxisDirection.right);
     expect(rects[4].center.dx, moreOrLessEquals(19, epsilon: 0.2));
     expect(rects[11].center.dx, moreOrLessEquals(142.67, epsilon: 0.2));
     motion.setPage(7, 7);

@@ -1,4 +1,4 @@
-import 'dart:ui' show TextDirection;
+import 'package:flutter/painting.dart' show AxisDirection;
 
 import 'package:apple_liquid_glass/src/motions/page_control_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -166,7 +166,7 @@ void main() {
     motion.count = 5;
     expect(motion.page, 4);
     expect(
-      motion.indicatorRects(textDirection: TextDirection.ltr),
+      motion.indicatorRects(direction: AxisDirection.right),
       hasLength(5),
     );
     expect([for (var i = 0; i < 5; i++) motion.scaleOf(i)], everyElement(1));

@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:flutter/painting.dart'
+    show AxisDirection, axisDirectionIsReversed;
 import 'package:meta/meta.dart';
 
 /// The geometry and motion of iOS 27's `UIPageControl`.
@@ -767,10 +769,10 @@ final class PageControlMotion({
         : indicatorSize + PageControlTuning.platterRise,
   );
 
-  /// Each page's indicator box in the control's box, a dot tall and as
-  /// wide as the indicator less the dot's inset, vertically centered;
-  /// mirrored when [textDirection] is right-to-left.
-  List<Rect> indicatorRects({required TextDirection textDirection}) {
+  /// Each page's indicator box in the control's box, laid along its width:
+  /// a dot tall and as wide as the indicator less the dot's inset, centered
+  /// across; mirrored when [direction] runs from the far end (left or up).
+  List<Rect> indicatorRects({required AxisDirection direction}) {
     final dot = indicatorSize - PageControlTuning.dotInset;
     const inset = PageControlTuning.dotInset / 2;
     final box = size;
@@ -779,7 +781,7 @@ final class PageControlMotion({
       final w = width(i);
       final scale = scaleOf(i);
       var cx = _padding + center(i);
-      if (textDirection == TextDirection.rtl) cx = box.width - cx;
+      if (axisDirectionIsReversed(direction)) cx = box.width - cx;
       rects.add(
         Rect.fromCenter(
           center: Offset(cx, box.height / 2),
@@ -791,11 +793,11 @@ final class PageControlMotion({
     return rects;
   }
 
-  /// The position along the dots, from their start, of a touch at [x] in
-  /// the control's box; a right-to-left [textDirection] counts from the
-  /// right edge.
-  double contentX(double x, {required TextDirection textDirection}) =>
-      (textDirection == TextDirection.rtl ? size.width - x : x) - _padding;
+  /// The position along the dots, from their start, of a touch at [x] along
+  /// the control's box; a [direction] that runs from the far end (left or
+  /// up) counts from that end.
+  double contentX(double x, {required AxisDirection direction}) =>
+      (axisDirectionIsReversed(direction) ? size.width - x : x) - _padding;
 
   /// The center of indicator [index] from the start of the dots; a page
   /// outside the window stands at the window's end nearest it.
