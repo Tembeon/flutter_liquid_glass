@@ -7,3 +7,7 @@ ContextHoldMotion? hold;
 SmallLensMotion? lens;
 SegmentHighlightMotion? segment;
 ListRowHighlightMotion? row;
+
+GlassPopoverArrowDirection? side;
+GlassMenuMetrics? menuMetrics;
+GlassScrollIndicatorShade? shade;

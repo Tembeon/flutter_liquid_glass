@@ -1299,7 +1299,7 @@ transforms:
   - title: "Rename to 'thumbSize'"
     date: 2026-12-15
     element:
-      uris: ['foundation.dart', 'apple_liquid_glass.dart']
+      uris: ['foundation.dart', 'motions.dart', 'apple_liquid_glass.dart']
       field: 'knobSize'
       inClass: 'GlassSwitchMetrics'
     changes:
@@ -1309,7 +1309,7 @@ transforms:
   - title: "Rename to 'liftedThumbSize'"
     date: 2026-12-15
     element:
-      uris: ['foundation.dart', 'apple_liquid_glass.dart']
+      uris: ['foundation.dart', 'motions.dart', 'apple_liquid_glass.dart']
       field: 'liftedKnobSize'
       inClass: 'GlassSwitchMetrics'
     changes:
@@ -1319,7 +1319,7 @@ transforms:
   - title: "Rename to 'thumbSize' and 'liftedThumbSize'"
     date: 2026-12-15
     element:
-      uris: ['foundation.dart', 'apple_liquid_glass.dart']
+      uris: ['foundation.dart', 'motions.dart', 'apple_liquid_glass.dart']
       constructor: ''
       inClass: 'GlassSwitchMetrics'
     changes:
@@ -1333,7 +1333,7 @@ transforms:
   - title: "Rename to 'thumbSize' and 'liftedThumbSize'"
     date: 2026-12-15
     element:
-      uris: ['foundation.dart', 'apple_liquid_glass.dart']
+      uris: ['foundation.dart', 'motions.dart', 'apple_liquid_glass.dart']
       method: 'copyWith'
       inClass: 'GlassSwitchMetrics'
     changes:
@@ -1676,7 +1676,7 @@ transforms:
   - title: "Rename to 'GlassScrollIndicatorShade'"
     date: 2026-12-15
     element:
-      uris: ['foundation.dart', 'apple_liquid_glass.dart']
+      uris: ['foundation.dart', 'motions.dart', 'apple_liquid_glass.dart']
       enum: 'GlassScrollIndicatorStyle'
     changes:
       - kind: 'rename'
