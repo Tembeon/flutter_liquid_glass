@@ -25,6 +25,46 @@ void _show(WidgetTester tester, Widget title, {GlassToastStyle? style}) =>
     );
 
 void main() {
+  testWidgets("a toast's icon grows with the text size as its title does", (
+    tester,
+  ) async {
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
+    double? icon;
+    await tester.pumpWidget(
+      MediaQuery(
+        data: const MediaQueryData(textScaler: TextScaler.linear(40 / 17)),
+        child: _app(),
+      ),
+    );
+    showGlassToast(
+      context: tester.element(find.byKey(_page)),
+      duration: null,
+      builder: (context, toast) => GlassToast(
+        icon: Builder(
+          builder: (context) {
+            icon = IconTheme.of(context).size;
+            return const SizedBox.square(dimension: 1);
+          },
+        ),
+        title: const Text('Copied'),
+      ),
+    );
+    await tester.settleMotion();
+    final title = tester.renderObject<RenderParagraph>(find.text('Copied'));
+    final drawn = title.textScaler.scale(title.text.style!.fontSize!);
+    expect(drawn, greaterThan(GlassTextRole.subheadline.size * 2));
+    expect(
+      icon,
+      moreOrLessEquals(
+        const GlassToastMetrics().iconSize *
+            drawn /
+            GlassTextRole.subheadline.size,
+        epsilon: 0.01,
+      ),
+    );
+  });
+
   testWidgets("the theme's toast metrics round the body, bound its width and "
       'place the stack', (tester) async {
     toastWindow.apply(tester);

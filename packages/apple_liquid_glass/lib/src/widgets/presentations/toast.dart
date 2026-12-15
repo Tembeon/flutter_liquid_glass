@@ -446,7 +446,8 @@ final class const GlassToastMetrics({
   /// of a toast, so a toast of one line is a capsule.
   final double radius = 22,
 
-  /// The size of the icon, 20 by default.
+  /// The size of the icon at the default text size, 20 by default; it
+  /// grows with the text size setting as the title does.
   final double iconSize = 20,
 
   /// The space between the icon and the text, 10 by default.
@@ -695,7 +696,10 @@ class const GlassToast({
                 look.foregroundColor,
                 context,
               ),
-              size: metrics.iconSize,
+              size: GlassTextScale.of(
+                context,
+                role: GlassTextRole.subheadline,
+              ).scaler.scale(metrics.iconSize),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
