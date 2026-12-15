@@ -198,6 +198,7 @@ jobs:
             --enable-impeller --enable-flutter-gpu -r expanded
 
       - name: Run the journeys and the platform suites on Linux
+        if: ${{ !cancelled() }}
         # What the platform suites can check without a person: the traits
         # where the scope reads nothing, and no edit menu asked for; the
         # keyboard suite needs a script that types, which runs by hand.
@@ -238,6 +239,7 @@ jobs:
           --enable-impeller --enable-flutter-gpu -r expanded
 
       - name: Run the journeys and the platform suites on Windows
+        if: ${{ !cancelled() }}
         # GLASS_EXPECT holds the two settings the scope reads on Windows, as
         # the runner's own system reports them.
         working-directory: packages/apple_liquid_glass/example
