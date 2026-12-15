@@ -455,8 +455,8 @@ void main() {
   };
 
   testWidgets(
-    'each control under Increase Contrast, Reduce Transparency, right to '
-    'left and AX3 text',
+    'each control at rest and pressed under Increase Contrast, Reduce '
+    'Transparency, right to left and AX3 text',
     (tester) async {
       await expectGoldenGrid(
         tester,
@@ -466,10 +466,11 @@ void main() {
         rows: {
           for (final MapEntry(key: name, value: build)
               in mainVariants().entries)
-            name: [
-              for (final (_, setting) in _traits)
-                build(tester, _State.rest, setting),
-            ],
+            for (final state in [_State.rest, _State.pressed])
+              state == _State.rest ? name : '$name ${state.name}': [
+                for (final (_, setting) in _traits)
+                  build(tester, state, setting),
+              ],
         },
       );
     },
