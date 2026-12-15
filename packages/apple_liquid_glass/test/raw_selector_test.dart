@@ -559,24 +559,30 @@ void main() {
     expect(_boundaries(tester), 6);
   });
 
-  testWidgets('a lifted lens that bends the copies through its content '
-      'takes the boundaries; one with no content leaves them', (tester) async {
-    for (final (renderer, lifted) in [
-      (const LiquidGlassRenderer(), 0),
-      (const FlatGlassRenderer(), 6),
+  testWidgets('the item looks stay repaint boundaries under a lifted lens, '
+      'whether or not it bends the copies through its content', (
+    tester,
+  ) async {
+    for (final (renderer, bends) in [
+      (const LiquidGlassRenderer(), true),
+      (const FlatGlassRenderer(), false),
     ]) {
+      late GlassSelectorDetails details;
       await tester.pumpWidget(
         _app(
           _selector(
             selectedIndex: 1,
-            builder: (context, d) => d.items(
-              lens: GlassSurface.live(
-                role: GlassRole.lens,
-                frame: d.lens,
-                lensContent: d.lensContent,
-                child: const SizedBox.expand(),
-              ),
-            ),
+            builder: (context, d) {
+              details = d;
+              return d.items(
+                lens: GlassSurface.live(
+                  role: GlassRole.lens,
+                  frame: d.lens,
+                  lensContent: d.lensContent,
+                  child: const SizedBox.expand(),
+                ),
+              );
+            },
           ),
           renderer: renderer,
         ),
@@ -588,8 +594,14 @@ void main() {
       for (var i = 0; i < 30; i++) {
         await gesture.moveBy(const Offset(1, 0));
         await tester.pump(glassPumpStep);
+        expect(_boundaries(tester), 6, reason: '$renderer, frame $i');
       }
-      expect(_boundaries(tester), lifted, reason: '$renderer');
+      expect(details.lens.value.lift, greaterThan(GlassFrame.restingLift));
+      expect(
+        details.lensContent!.value,
+        bends ? isNotNull : isNull,
+        reason: '$renderer',
+      );
       await gesture.up();
       await tester.settleMotion();
       expect(_boundaries(tester), 6, reason: '$renderer');

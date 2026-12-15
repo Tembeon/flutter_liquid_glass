@@ -652,14 +652,17 @@ class _RawGlassSelectorState()
         ),
       );
 
+  // Each look keeps its layer: a selection repaints only the looks it
+  // changes, and a swelling bar or a lifted lens, which bends the copies
+  // through a picture of their layers, paints none of them again.
   List<Widget> _build(BuildContext context, int index) {
     final key = _keys[index];
     return _built[key] = [
-      _ItemLook(
+      RepaintBoundary(
         key: ValueKey((0, key)),
         child: _item(context, index, selected: false),
       ),
-      _ItemLook(
+      RepaintBoundary(
         key: ValueKey((1, key)),
         child: _item(context, index, selected: true),
       ),
