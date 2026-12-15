@@ -215,7 +215,7 @@ class _RenderCard({
       return;
     }
     _opacity.layer = null;
-    final resting = top ? p >= 1 : p <= 0;
+    final resting = top ? p == 1 : p <= 0;
     if (resting) {
       _clip.layer = null;
       _offset.layer = null;

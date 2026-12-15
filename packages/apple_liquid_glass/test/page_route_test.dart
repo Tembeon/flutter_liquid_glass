@@ -17,6 +17,7 @@ Widget _app(
   bool reduceMotion = false,
   TextDirection direction = TextDirection.ltr,
   GlassFormFactor? formFactor,
+  bool liquid = false,
 }) => WidgetsApp(
   navigatorKey: navigator,
   color: const Color(0xFF000000),
@@ -28,7 +29,9 @@ Widget _app(
       textDirection: direction,
       child: GlassEnvironmentOverride(
         formFactor: formFactor,
-        child: GlassTestScope(child: child!),
+        child: liquid
+            ? GlassScope(renderer: const LiquidGlassRenderer(), child: child!)
+            : GlassTestScope(child: child!),
       ),
     ),
   ),
@@ -208,6 +211,47 @@ void main() {
     navigator.currentState!.pop();
     await tester.settleMotion();
     expect(tester.element(find.text('Home')), home);
+  });
+
+  testWidgets('a drag back past where the swipe began draws the page '
+      'rubber banded where its glass and taps are', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(_app(navigator, liquid: true));
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (_) => ColoredBox(
+            color: const Color(0xFFEEEEEE),
+            child: Center(
+              child: GlassButton(onPressed: () {}, child: const Text('Next')),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final now = pinDeviceTime(tester);
+    final gesture = await tester.createGesture();
+    await gesture.down(const Offset(6, 400), timeStamp: now());
+    Future<void> glide(double by) async {
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(glassPumpStep);
+        await gesture.moveBy(Offset(by / 12, 0), timeStamp: now());
+      }
+    }
+
+    await glide(120);
+    expect(_x(tester, 'Next'), greaterThan(201 + 60));
+    await glide(-126);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(glassPumpStep);
+      await gesture.moveBy(Offset.zero, timeStamp: now());
+    }
+    expect(_x(tester, 'Next'), lessThan(201 - 5));
+    await gesture.up(timeStamp: now());
+    await tester.settleMotion();
+    expect(_x(tester, 'Next'), 201);
   });
 
   testWidgets('a pop without a finger slides the page out, then it goes', (
