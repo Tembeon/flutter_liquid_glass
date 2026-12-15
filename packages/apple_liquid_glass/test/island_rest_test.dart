@@ -1,14 +1,22 @@
-// Where a container's islands stood: a frame at rest records nothing and
-// reads each island's place once, and what a change finds where the islands
-// stood holds for islands in a list inside the container, under a scroll
-// inside it, moved by a later resolve round and for a container its parent
-// moves without laying it out or painting it, whether the container records
-// after every frame or only after one that marked a change.
+// Where a container's islands stood: a frame at rest resolves and records
+// nothing and reads each island's place once, a navigation bar of islands
+// included; a frame that moves an island, by a transform above the container
+// or a scroll inside it, resolves in that frame; and what a change finds
+// where the islands stood holds for islands in a list inside the container,
+// under a scroll inside it, moved by a later resolve round and for a
+// container its parent moves without laying it out or painting it, after an
+// idle frame too, whether the container records after every frame or only
+// after one that marked a change.
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/src/surfaces/island.dart'
-    show debugCheckIslandRecords, debugIslandPlaceReads, debugIslandRecords;
+    show
+        debugCheckIslandRecords,
+        debugIslandPlaceReads,
+        debugIslandRecords,
+        debugIslandResolves;
+import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -16,6 +24,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'scenarios/scenario_support.dart';
+import 'support/windows.dart';
 
 Widget _app(Widget child) => scenarioApp(child, prefersCrossFade: false);
 
@@ -167,6 +176,7 @@ void main() {
     for (final scrolls in [false, true]) {
       debugIslandRecords = 0;
       debugIslandPlaceReads = 0;
+      debugIslandResolves = 0;
       for (var i = 1; i <= 4; i++) {
         if (scrolls) {
           scroll.jumpTo(i * 10.0);
@@ -177,6 +187,121 @@ void main() {
       }
       expect(debugIslandRecords, 0, reason: 'scrolls: $scrolls');
       expect(debugIslandPlaceReads, 4 * 5, reason: 'scrolls: $scrolls');
+      expect(debugIslandResolves, 0, reason: 'scrolls: $scrolls');
+    }
+  });
+
+  testWidgets('a resting navigation bar of islands resolves nothing on an '
+      'idle frame', (tester) async {
+    debugCheckIslandRecords = false;
+    addTearDown(() => debugCheckIslandRecords = true);
+    iPhoneWithoutSafeArea.apply(tester);
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        pageRouteBuilder: <T>(settings, builder) =>
+            GlassPageRoute<T>(builder: builder, settings: settings),
+        builder: (context, page) => GlassTestScope(child: page!),
+        home: GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            title: const Text('Notes'),
+            trailing: [
+              GlassBarItem(
+                icon: const SizedBox.square(dimension: 20),
+                semanticLabel: 'Compose',
+                onPressed: () {},
+              ),
+            ],
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    expect(
+      find.descendant(
+        of: find.byType(GlassBarView),
+        matching: find.byType(GlassIsland),
+      ),
+      findsWidgets,
+    );
+    debugIslandResolves = 0;
+    for (var i = 0; i < 4; i++) {
+      tester.binding.scheduleFrame();
+      await tester.pump(glassPumpStep);
+    }
+    expect(debugIslandResolves, 0);
+  });
+
+  testWidgets('a transform above the container that moves it, as a route '
+      "transition's does, resolves in the frame it moves, and the idle frame "
+      'after it resolves nothing', (tester) async {
+    debugCheckIslandRecords = false;
+    addTearDown(() => debugCheckIslandRecords = true);
+    final moved = ValueNotifier<double>(0);
+    addTearDown(moved.dispose);
+    await tester.pumpWidget(
+      _app(
+        ValueListenableBuilder(
+          valueListenable: moved,
+          builder: (context, moved, child) =>
+              Transform.translate(offset: Offset(moved, 0), child: child),
+          child: RepaintBoundary(
+            child: GlassContainer(
+              spacing: 12,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _island('a', width: 44),
+                  const SizedBox(width: 8),
+                  _island('b', width: 44),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(glassPumpStep);
+    for (var i = 1; i <= 3; i++) {
+      debugIslandResolves = 0;
+      debugIslandRecords = 0;
+      moved.value = i * 20.0;
+      await tester.pump(glassPumpStep);
+      expect(debugIslandResolves, 1, reason: 'frame $i');
+      expect(debugIslandRecords, 1, reason: 'frame $i');
+      debugIslandResolves = 0;
+      tester.binding.scheduleFrame();
+      await tester.pump(glassPumpStep);
+      expect(debugIslandResolves, 0, reason: 'idle frame after $i');
+    }
+  });
+
+  testWidgets('a scroll inside the container that moves its islands resolves '
+      'in the frame it moves, and the idle frame after it resolves nothing', (
+    tester,
+  ) async {
+    debugCheckIslandRecords = false;
+    addTearDown(() => debugCheckIslandRecords = true);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      _listed(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], scroll: scroll),
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(glassPumpStep);
+    for (var i = 1; i <= 3; i++) {
+      debugIslandResolves = 0;
+      debugIslandRecords = 0;
+      scroll.jumpTo(i * 10.0);
+      await tester.pump(glassPumpStep);
+      expect(debugIslandResolves, 1, reason: 'frame $i');
+      expect(debugIslandRecords, 1, reason: 'frame $i');
+      debugIslandResolves = 0;
+      tester.binding.scheduleFrame();
+      await tester.pump(glassPumpStep);
+      expect(debugIslandResolves, 0, reason: 'idle frame after $i');
     }
   });
 
@@ -442,40 +567,43 @@ void main() {
         },
       );
 
-      testWidgets('a container its parent moved without laying it out or '
-          'painting it, that then grows around its islands, grows from where '
-          'its capsule stood', (tester) async {
-        final ids = ValueNotifier(['b', 'c']);
-        addTearDown(ids.dispose);
-        final moved = ValueNotifier<double>(0);
-        addTearDown(moved.dispose);
-        await tester.pumpWidget(
-          _app(
-            ValueListenableBuilder(
-              valueListenable: moved,
-              builder: (context, moved, child) =>
-                  Transform.translate(offset: Offset(moved, 0), child: child),
-              child: RepaintBoundary(
-                child: SizedBox(
-                  width: 400,
-                  height: 100,
-                  child: Align(
-                    alignment: Alignment.topRight,
-                    child: ValueListenableBuilder(
-                      valueListenable: ids,
-                      builder: (context, ids, _) => GlassContainer(
-                        spacing: 12,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            for (final id in ids)
-                              GlassIsland(
-                                key: ValueKey(id),
-                                id: id,
-                                union: 'capsule',
-                                child: const SizedBox(width: 44, height: 44),
-                              ),
-                          ],
+      for (final idle in [false, true]) {
+        testWidgets('a container its parent moved without laying it out or '
+            'painting it, that then grows around its islands'
+            '${idle ? ' after an idle frame' : ''}, grows from where its '
+            'capsule stood', (tester) async {
+          final ids = ValueNotifier(['b', 'c']);
+          addTearDown(ids.dispose);
+          final moved = ValueNotifier<double>(0);
+          addTearDown(moved.dispose);
+          await tester.pumpWidget(
+            _app(
+              ValueListenableBuilder(
+                valueListenable: moved,
+                builder: (context, moved, child) =>
+                    Transform.translate(offset: Offset(moved, 0), child: child),
+                child: RepaintBoundary(
+                  child: SizedBox(
+                    width: 400,
+                    height: 100,
+                    child: Align(
+                      alignment: Alignment.topRight,
+                      child: ValueListenableBuilder(
+                        valueListenable: ids,
+                        builder: (context, ids, _) => GlassContainer(
+                          spacing: 12,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              for (final id in ids)
+                                GlassIsland(
+                                  key: ValueKey(id),
+                                  id: id,
+                                  union: 'capsule',
+                                  child: const SizedBox(width: 44, height: 44),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -483,54 +611,58 @@ void main() {
                 ),
               ),
             ),
-          ),
-        );
-        await tester.pump();
-        for (var i = 1; i <= 3; i++) {
-          moved.value = i * 20.0;
-          await tester.pump(glassPumpStep);
-        }
-        // The capsule's body as it draws now, swell included, globally.
-        Rect body() {
-          final bodies = find
-              .descendant(
-                of: find.byType(GlassContainer),
-                matching: find.byType(GlassSurface),
-              )
-              .evaluate()
-              .where(
-                (element) =>
-                    element.findAncestorWidgetOfExactType<GlassIsland>() ==
-                    null,
-              )
-              .map((element) => (element.widget as GlassSurface).frame!.value)
-              .where((frame) => frame.opacity > 0)
-              .single;
-          final rect = bodies.rect!.shift(
-            tester.getRect(find.byType(GlassContainer)).topLeft,
           );
-          return Rect.fromCenter(
-            center: rect.center,
-            width: rect.width * bodies.scaleX,
-            height: rect.height * bodies.scaleY,
-          );
-        }
+          await tester.pump();
+          for (var i = 1; i <= 3; i++) {
+            moved.value = i * 20.0;
+            await tester.pump(glassPumpStep);
+          }
+          // The capsule's body as it draws now, swell included, globally.
+          Rect body() {
+            final bodies = find
+                .descendant(
+                  of: find.byType(GlassContainer),
+                  matching: find.byType(GlassSurface),
+                )
+                .evaluate()
+                .where(
+                  (element) =>
+                      element.findAncestorWidgetOfExactType<GlassIsland>() ==
+                      null,
+                )
+                .map((element) => (element.widget as GlassSurface).frame!.value)
+                .where((frame) => frame.opacity > 0)
+                .single;
+            final rect = bodies.rect!.shift(
+              tester.getRect(find.byType(GlassContainer)).topLeft,
+            );
+            return Rect.fromCenter(
+              center: rect.center,
+              width: rect.width * bodies.scaleX,
+              height: rect.height * bodies.scaleY,
+            );
+          }
 
-        final stood = body();
-        ids.value = ['a', 'b', 'c'];
-        await tester.pump();
-        expect(body(), rectMoreOrLessEquals(stood, epsilon: 1e-6));
-        for (var i = 0; i < 10; i++) {
-          await tester.pump(glassPumpStep);
-          final now = body();
-          expect(
-            now.right,
-            moreOrLessEquals(stood.right, epsilon: 1e-6),
-            reason: 'frame $i',
-          );
-          expect(now.left, lessThan(stood.left), reason: 'frame $i');
-        }
-      });
+          if (idle) {
+            tester.binding.scheduleFrame();
+            await tester.pump(glassPumpStep);
+          }
+          final stood = body();
+          ids.value = ['a', 'b', 'c'];
+          await tester.pump();
+          expect(body(), rectMoreOrLessEquals(stood, epsilon: 1e-6));
+          for (var i = 0; i < 10; i++) {
+            await tester.pump(glassPumpStep);
+            final now = body();
+            expect(
+              now.right,
+              moreOrLessEquals(stood.right, epsilon: 1e-6),
+              reason: 'frame $i',
+            );
+            expect(now.left, lessThan(stood.left), reason: 'frame $i');
+          }
+        });
+      }
     });
   }
 }

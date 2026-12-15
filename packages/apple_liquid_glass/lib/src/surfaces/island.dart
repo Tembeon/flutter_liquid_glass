@@ -296,6 +296,11 @@ int debugIslandRecords = 0;
 @visibleForTesting
 int debugIslandPlaceReads = 0;
 
+/// How many times containers have resolved a frame: a test's check that a
+/// frame at rest resolves nothing.
+@visibleForTesting
+int debugIslandResolves = 0;
+
 /// Whether containers record where their islands stood after every frame,
 /// not only after a frame that may have moved one, and assert that a frame
 /// that marked no change would leave the record as it was: a test's check
@@ -662,9 +667,19 @@ class _GlassContainerState() extends State<GlassContainer> {
   Map<_GlassIslandState, Rect> _before = const {};
   // Where the container stood as the last frame ended, in the content of
   // the scroll views above it, and the size it was laid out at; and whether
-  // this frame re-anchored what the last one recorded.
+  // what the last frame recorded was re-anchored to the size since.
   ({Rect rect, Size size})? _stood;
   bool _anchored = false;
+  // What the last resolve read of where the container stands and of where
+  // each island is laid out in it and stands as the scroll views between
+  // have it at their start; whether the container's motion moved since, or
+  // had not come to rest as that resolve ended; and whether a resolve ran in
+  // this frame.
+  ({Rect standing, Size size})? _seenHost;
+  final _seenPlaces = <_GlassIslandState, ({Rect? rect, Rect? laidOut})>{};
+  bool _motionMoved = false;
+  bool _restless = false;
+  bool _resolvedInFrame = false;
   // Where the islands that left in this frame were last drawn, by
   // identity, on screen or in the container: an island coming in grows out
   // of one, as that one shrinks into it. One read in the build stands in the
@@ -785,6 +800,11 @@ class _GlassContainerState() extends State<GlassContainer> {
       'A GlassContainer recorded islands that moved in a frame that marked '
       'no change.',
     );
+    assert(
+      _resolvedInFrame || !debugCheckIslandRecords || _unionsHold(),
+      'A GlassContainer left a frame unresolved in which a union moved.',
+    );
+    _resolvedInFrame = false;
     _before = before;
     _laidOut.addAll(laidOut);
     _stood = stood;
@@ -812,13 +832,91 @@ class _GlassContainerState() extends State<GlassContainer> {
             same(stood?.rect, _stood?.rect) && stood?.size == _stood?.size);
   }
 
+  // Whether each union's body stands over its members where they stand
+  // now, as a resolve would place it: what a frame left unresolved keeps.
+  bool _unionsHold() {
+    final host = _host;
+    if (host == null || !host.attached || !host.hasSize) return true;
+    final inverse = Matrix4.tryInvert(host.getTransformTo(null));
+    if (inverse == null) return true;
+    final now = _clock.now;
+    for (final slot in _unions.values) {
+      final shown = <_GlassIslandState, Rect>{
+        for (final member in slot.members)
+          if (_islands.contains(member))
+            if (member._shownRect() case final rect?)
+              member: MatrixUtils.transformRect(inverse, rect),
+      };
+      if (shown.length != slot.shown.length) return false;
+      for (final MapEntry(key: member, value: rect) in shown.entries) {
+        final was = slot.shown[member];
+        if (was == null || !_sameRect(was, rect)) return false;
+      }
+      final bounds = _boundsOf(shown.values);
+      if (bounds == null) continue;
+      final body = slot.motion.boundsAt(now);
+      if (body == null || !_sameRect(body, bounds)) return false;
+    }
+    return true;
+  }
+
+  // Whether a finger presses a union's body, whose members ride it before
+  // anything moves.
+  bool _pressed() => _unions.values.any((slot) => !slot.motion.press.isAtRest);
+
+  // Whether the container's motion may still move what a resolve places.
+  bool _stirs() => !_motions.isSettled || _pressed();
+
+  // In a round of the frame's resolve phase, whether it may find anything
+  // to resolve: a change the container heard of that waits for it, a motion
+  // that moved, or stirs, or did as the last resolve ended, or a place the
+  // last resolve read, of the container or of an island, that is not where
+  // it was. Nothing tells the container that a layout, a scroll or a
+  // transform above an island moved it, so each round reads where they
+  // stand, and only that.
+  bool _wantsResolve(_RenderIslandHost host) {
+    if (_motionMoved ||
+        _restless ||
+        _pressed() ||
+        _underDirty ||
+        _overDirty ||
+        _matches.isNotEmpty ||
+        _departures.isNotEmpty ||
+        _toLeave.isNotEmpty ||
+        _toReturn.isNotEmpty ||
+        _retints.isNotEmpty ||
+        (widget.controller?._carried ?? Offset.zero) != Offset.zero ||
+        _liveLeaving.any(
+          (island) => island._motion.leaves || island._releaseLeave != null,
+        ) ||
+        _slots.any((slot) => slot.motion.isActive)) {
+      return true;
+    }
+    if (_seenPlaces.length != _islands.length) return true;
+    if (_islands.isEmpty) return false;
+    final seen = _seenHost;
+    if (seen == null || !host.hasSize || seen.size != host.size) return true;
+    for (final island in _islands) {
+      final place = _seenPlaces[island];
+      if (place == null) return true;
+      final rect = island._rectIn(host);
+      if (rect != place.rect ||
+          rect != null && island._laidOutFrom(rect, host) != place.laidOut) {
+        return true;
+      }
+    }
+    return seen.standing != _standing(host);
+  }
+
   // In the frame's resolve phase: a container that stands elsewhere, or at
   // another size, than it did as the last record was taken marks the frame.
   void _resolveStanding(_RenderIslandHost host) {
+    final standing = _standing(host);
+    _seenHost = (standing: standing, size: host.size);
     final stood = _stood;
     if (stood == null ||
         stood.size != host.size ||
-        !_sameRect(stood.rect, _standing(host))) {
+        !_sameRect(stood.rect, standing)) {
       _recordAfterFrame();
     }
   }
@@ -849,7 +947,6 @@ class _GlassContainerState() extends State<GlassContainer> {
   // keyboard inset does.
   void _anchor() {
     if (_anchored) return;
-    _anchored = true;
     final host = _host;
     final stood = _stood;
     if (host == null ||
@@ -859,6 +956,7 @@ class _GlassContainerState() extends State<GlassContainer> {
         host.size == stood.size) {
       return;
     }
+    _anchored = true;
     final toView = host.getTransformTo(null);
     final inverse = Matrix4.tryInvert(toView);
     if (inverse == null) return;
@@ -1789,6 +1887,7 @@ class _GlassContainerState() extends State<GlassContainer> {
   // before too, with no transaction, follows the layout as it goes; one
   // whose identity flies is moved by its flight. A carry is no move.
   void _resolveMoves(_RenderIslandHost host) {
+    _seenPlaces.clear();
     if (!_settled) return;
     _FrameChange? change;
     final now = _clock.now;
@@ -1798,10 +1897,14 @@ class _GlassContainerState() extends State<GlassContainer> {
     final carried = _carriedNow;
     for (final island in _islands) {
       final rect = island._rectIn(host);
-      if (rect == null) continue;
+      if (rect == null) {
+        _seenPlaces[island] = (rect: null, laidOut: null);
+        continue;
+      }
       final before = _before[island];
       if (before == null || !_sameRect(before, rect)) _recordAfterFrame();
       final laidOut = island._laidOutFrom(rect, host);
+      _seenPlaces[island] = (rect: rect, laidOut: laidOut);
       final was = _laidOut[island]?.shift(carried);
       _laidOut[island] = laidOut;
       if (was == null || _sameRect(was, laidOut)) continue;
@@ -2418,7 +2521,10 @@ class _RenderIslandHost(final _GlassContainerState _state)
 
   // A union's body that its motion alone moves, as a press lifts it, is
   // placed by the resolve of the frame it moves in, on any clock.
-  void _resolveInFrame() => owner?.requestVisualUpdate();
+  void _resolveInFrame() {
+    _state._motionMoved = true;
+    owner?.requestVisualUpdate();
+  }
 
   @override
   void attach(PipelineOwner owner) {
@@ -2432,20 +2538,17 @@ class _RenderIslandHost(final _GlassContainerState _state)
     super.detach();
   }
 
-  // Every frame while it has islands: any layout may move one; and while an
-  // island leaving on its own glass still holds its owner's leave, so the
-  // frame its leave ends in lets it go.
+  // In each round that may move one of its islands or bodies, or let an
+  // island leaving on its own glass go.
   @override
-  bool get resolvesEveryFrame =>
-      _state._islands.isNotEmpty ||
-      _state._unions.isNotEmpty ||
-      _state._liveLeaving.any(
-        (island) => island._motion.leaves || island._releaseLeave != null,
-      ) ||
-      _state._slots.any((slot) => slot.motion.isActive);
+  bool get resolvesEveryFrame => _state._wantsResolve(this);
 
   @override
   void resolve() {
+    if (kDebugMode) debugIslandResolves++;
+    _state
+      .._motionMoved = false
+      .._resolvedInFrame = true;
     final matches = _state._takeMatches();
     _state
       .._carriedNow = _state.widget.controller?._takeCarried() ?? Offset.zero
@@ -2458,7 +2561,8 @@ class _RenderIslandHost(final _GlassContainerState _state)
       .._resolveUnions(this)
       .._react(matches)
       .._settle()
-      .._buildBodies();
+      .._buildBodies()
+      .._restless = _state._stirs();
   }
 }
 
@@ -2970,6 +3074,12 @@ class _GlassIslandState() extends State<GlassIsland> {
     _identity = _identityNow();
     _reunite();
     if (_slot case final slot?) _container?._restyle(slot, widget.glass);
+    // A union's body takes its first member's shape and glass in the
+    // container's resolve.
+    if (_unionSlot != null &&
+        (widget.shape != oldWidget.shape || widget.glass != oldWidget.glass)) {
+      _container?._host?.scheduleResolve();
+    }
     if (widget.controller != oldWidget.controller) {
       (oldWidget.controller ?? _ownController)?._detach(this);
       _controller._attach(this);
@@ -3204,8 +3314,12 @@ class _GlassIslandState() extends State<GlassIsland> {
   Widget build(BuildContext context) {
     _pixelRatio = GlassTraits.of(context).viewPixelRatio;
     final tint = widget.glass.tint;
+    final was = _tint;
     _tint = tint == null ? null : GlassDynamicColor.resolve(tint, context);
     final container = _container;
+    // A union's body takes its first member's tint in the container's
+    // resolve.
+    if (_unionSlot != null && _tint != was) container?._host?.scheduleResolve();
     if (_tintMixes && container != null) {
       container._retint(this);
     } else {

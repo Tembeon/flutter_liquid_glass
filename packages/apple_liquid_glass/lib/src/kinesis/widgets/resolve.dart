@@ -53,7 +53,9 @@ mixin MotionResolveHost on RenderObject {
   /// follows something that moves without laying the host out, such as a
   /// source under a scroll, or under a layout a later round lays out again.
   ///
-  /// It asks for no frames.
+  /// It is asked at the start of each round, once the view is laid out, so
+  /// a host may answer from where what it follows stands then. It asks for
+  /// no frames.
   bool get resolvesEveryFrame => false;
 
   /// Asks for [resolve] in this frame's resolve phase; call it from layout.
