@@ -262,7 +262,7 @@ void main() {
         source: source,
         screen: const Size(440, 956),
         padding: const EdgeInsets.only(top: 62, bottom: 34),
-        permitted: permitted,
+        permittedArrowDirections: permitted,
       ).arrowDirection;
 
       expect(side(PopoverArrowDirection.any), PopoverArrowDirection.down);

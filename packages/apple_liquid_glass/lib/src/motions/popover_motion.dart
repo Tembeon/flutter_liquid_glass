@@ -231,8 +231,8 @@ final class PopoverMotion({
 /// squeezed into the room, unless [canOverlapSource]: then it keeps its
 /// size and slides over the source as far as the room needs, its arrow on
 /// the same side (UIKit `canOverlapSourceViewRect`). Only the sides in
-/// [permitted] are tried (UIKit `permittedArrowDirections`, every side by
-/// default).
+/// [permittedArrowDirections] are tried (UIKit `permittedArrowDirections`,
+/// every side by default).
 ///
 /// Fidelity: the margins, the arrow's overlap and the sizes are UIKit's;
 /// its side choice was not read from its code. NEAR: a 375 point popover
@@ -253,10 +253,14 @@ PopoverPlacement placePopover({
   required Size screen,
   EdgeInsets padding = EdgeInsets.zero,
   TextDirection textDirection = TextDirection.ltr,
-  Set<PopoverArrowDirection> permitted = PopoverArrowDirection.any,
+  Set<PopoverArrowDirection> permittedArrowDirections =
+      PopoverArrowDirection.any,
   bool canOverlapSource = false,
 }) {
-  assert(permitted.isNotEmpty, 'at least one permitted arrow direction');
+  assert(
+    permittedArrowDirections.isNotEmpty,
+    'at least one permitted arrow direction',
+  );
   const margin = PopoverMotion.margin;
   final room = (
     left: margin + padding.left,
@@ -277,7 +281,7 @@ PopoverPlacement placePopover({
           PopoverArrowDirection.right,
           PopoverArrowDirection.left,
         ];
-  final edges = candidates.where(permitted.contains);
+  final edges = candidates.where(permittedArrowDirections.contains);
   return _leastShifted(edges, size, source, room) ??
       _mostKept(edges, size, source, room, overlap: canOverlapSource);
 }

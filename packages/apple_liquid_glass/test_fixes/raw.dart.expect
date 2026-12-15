@@ -17,3 +17,13 @@ Object? wheelStates(GlassWheelSelectionDetails details) =>
 GlassWheelSelectionDetails wheelDetails(
   ValueListenable<Set<WidgetState>> states,
 ) => GlassWheelSelectionDetails(statesListenable: states);
+
+Widget popover(RawGlassPopover shown, Widget child) => RawGlassPopover(
+  anchor: shown.anchor,
+  motion: shown.motion,
+  glassBuilder: (context, details) => const SizedBox.expand(),
+  child: child,
+);
+
+GlassPopoverGlassBuilder popoverGlass(RawGlassPopover popover) =>
+    popover.glassBuilder;

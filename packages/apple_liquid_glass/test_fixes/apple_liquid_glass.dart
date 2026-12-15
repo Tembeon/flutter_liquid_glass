@@ -72,3 +72,20 @@ GlassBarItem done(VoidCallback onDone) =>
     GlassBarProminentButton(label: const Text('Done'), onPressed: onDone);
 
 Widget plantRow(String name) => GlassListRow(title: Text(name), value: name);
+
+PopoverShape popoverShape(Rect content) => PopoverShape(
+  content: content,
+  direction: PopoverArrowDirection.up,
+  arrowCenter: content.center.dx,
+  cornerRadius: 34,
+);
+
+bool pointsUp(PopoverShape shape) =>
+    shape.direction == PopoverArrowDirection.up;
+
+PopoverPlacement placeBelow(Rect source, Size screen) => placePopover(
+  size: const Size(240, 200),
+  source: source,
+  screen: screen,
+  permitted: const {PopoverArrowDirection.up},
+);

@@ -729,3 +729,55 @@ transforms:
             context:
               kind: 'fragment'
               value: 'arguments[0]'
+
+  - title: "Rename to 'arrowDirection'"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'PopoverShape'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'direction'
+        newName: 'arrowDirection'
+
+  - title: "Rename to 'arrowDirection'"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      getter: 'direction'
+      inClass: 'PopoverShape'
+    changes:
+      - kind: 'rename'
+        newName: 'arrowDirection'
+
+  - title: "Rename to 'permittedArrowDirections'"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      function: 'placePopover'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'permitted'
+        newName: 'permittedArrowDirections'
+
+  - title: "Rename to 'glassBuilder'"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'RawGlassPopover'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'glass'
+        newName: 'glassBuilder'
+
+  - title: "Rename to 'glassBuilder'"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      getter: 'glass'
+      inClass: 'RawGlassPopover'
+    changes:
+      - kind: 'rename'
+        newName: 'glassBuilder'

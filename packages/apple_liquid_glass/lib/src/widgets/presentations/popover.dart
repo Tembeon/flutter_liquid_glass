@@ -390,7 +390,7 @@ class _PopoverViewState() extends State<_PopoverView> {
       permittedArrowDirections: widget.permitted,
       canOverlapAnchor: widget.canOverlapSource,
       margin: look.margin ?? EdgeInsets.zero,
-      glass: (context, details) =>
+      glassBuilder: (context, details) =>
           PopoverGlass(details: details, tint: look.backgroundColor),
       child: MotionTransition(
         opacity: _opacity,

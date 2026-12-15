@@ -34,7 +34,7 @@ final class const GlassPopoverDetails({
 
 /// The core of an iOS 27 popover: lays out [child] next to its [anchor] as
 /// UIKit places a popover, joins an arrow to it, and draws the glass
-/// [glass] builds under it, both growing out of the arrow's tip as
+/// [glassBuilder] builds under it, both growing out of the arrow's tip as
 /// [motion] runs.
 ///
 /// UIKit: `UIPopoverPresentationController`'s layout. Flutter: none.
@@ -57,7 +57,7 @@ final class const GlassPopoverDetails({
 /// The content is clipped to the popover's body, the shape the glass
 /// draws. Neither paints nor takes touches while [motion]'s opacity is 0.
 ///
-/// A core has no look of its own: [glass] draws the glass from the
+/// A core has no look of its own: [glassBuilder] draws the glass from the
 /// popover's shape, and the content's look is [child]'s.
 ///
 /// See also:
@@ -74,7 +74,7 @@ class const RawGlassPopover({
   required final PopoverMotion motion,
 
   /// Builds the popover's glass.
-  required final GlassPopoverGlassBuilder glass,
+  required final GlassPopoverGlassBuilder glassBuilder,
 
   /// The popover's content.
   required final Widget child,
@@ -144,11 +144,11 @@ class _RawGlassPopoverState() extends State<RawGlassPopover> {
     padding: GlassMediaQueryData.paddingAboveKeyboardOf(context),
     margin: widget.margin,
     displayFeatures: MediaQuery.displayFeaturesOf(context),
-    direction: Directionality.of(context),
-    permitted: widget.permittedArrowDirections,
+    textDirection: Directionality.of(context),
+    permittedArrowDirections: widget.permittedArrowDirections,
     canOverlapAnchor: widget.canOverlapAnchor,
     glass: LayoutBuilder(
-      builder: (context, box) => widget.glass(
+      builder: (context, box) => widget.glassBuilder(
         context,
         GlassPopoverDetails(
           shape: (box as _PopoverConstraints).shape,
@@ -169,8 +169,8 @@ class _PopoverLayout({
   required final EdgeInsets padding,
   required final EdgeInsets margin,
   required final List<DisplayFeature> displayFeatures,
-  required final TextDirection direction,
-  required final Set<PopoverArrowDirection> permitted,
+  required final TextDirection textDirection,
+  required final Set<PopoverArrowDirection> permittedArrowDirections,
   required final bool canOverlapAnchor,
   required Widget glass,
   required Widget card,
@@ -187,8 +187,8 @@ class _PopoverLayout({
     padding: padding,
     margin: margin,
     displayFeatures: displayFeatures,
-    direction: direction,
-    permitted: permitted,
+    textDirection: textDirection,
+    permittedArrowDirections: permittedArrowDirections,
     canOverlapAnchor: canOverlapAnchor,
     following: followsMotion(context),
   );
@@ -203,8 +203,8 @@ class _PopoverLayout({
         padding: padding,
         margin: margin,
         displayFeatures: displayFeatures,
-        direction: direction,
-        permitted: permitted,
+        textDirection: textDirection,
+        permittedArrowDirections: permittedArrowDirections,
         canOverlapAnchor: canOverlapAnchor,
       )
       ..following = followsMotion(context);
@@ -234,8 +234,8 @@ class _RenderPopover({
   required var EdgeInsets _padding,
   required var EdgeInsets _margin,
   required var List<DisplayFeature> _displayFeatures,
-  required var TextDirection _direction,
-  required var Set<PopoverArrowDirection> _permitted,
+  required var TextDirection _textDirection,
+  required var Set<PopoverArrowDirection> _permittedArrowDirections,
   required var bool _canOverlapAnchor,
   required bool following,
 }) extends RenderBox
@@ -256,8 +256,8 @@ class _RenderPopover({
     required EdgeInsets padding,
     required EdgeInsets margin,
     required List<DisplayFeature> displayFeatures,
-    required TextDirection direction,
-    required Set<PopoverArrowDirection> permitted,
+    required TextDirection textDirection,
+    required Set<PopoverArrowDirection> permittedArrowDirections,
     required bool canOverlapAnchor,
   }) {
     if (anchor != _anchor) {
@@ -271,8 +271,8 @@ class _RenderPopover({
         padding == _padding &&
         margin == _margin &&
         listEquals(displayFeatures, _displayFeatures) &&
-        direction == _direction &&
-        setEquals(permitted, _permitted) &&
+        textDirection == _textDirection &&
+        setEquals(permittedArrowDirections, _permittedArrowDirections) &&
         canOverlapAnchor == _canOverlapAnchor) {
       return;
     }
@@ -281,8 +281,8 @@ class _RenderPopover({
     _padding = padding;
     _margin = margin;
     _displayFeatures = displayFeatures;
-    _direction = direction;
-    _permitted = permitted;
+    _textDirection = textDirection;
+    _permittedArrowDirections = permittedArrowDirections;
     _canOverlapAnchor = canOverlapAnchor;
     markNeedsLayout();
   }
@@ -403,8 +403,8 @@ class _RenderPopover({
     source: anchor,
     screen: size,
     padding: padding,
-    textDirection: _direction,
-    permitted: _permitted,
+    textDirection: _textDirection,
+    permittedArrowDirections: _permittedArrowDirections,
     canOverlapSource: _canOverlapAnchor,
   );
 
@@ -415,7 +415,7 @@ class _RenderPopover({
         placement.arrowDirection == PopoverArrowDirection.up;
     return PopoverShape(
       content: placement.content.shift(-bounds.topLeft),
-      direction: placement.arrowDirection,
+      arrowDirection: placement.arrowDirection,
       arrowCenter:
           placement.arrowCenter - (vertical ? bounds.left : bounds.top),
       cornerRadius: PopoverTuning.cornerRadius,
@@ -429,7 +429,7 @@ class _RenderPopover({
     if (kept == null) return false;
     const within = 1e-6;
     bool near(double a, double b) => (a - b).abs() <= within;
-    return shape.direction == kept.direction &&
+    return shape.arrowDirection == kept.arrowDirection &&
         shape.cornerRadius == kept.cornerRadius &&
         near(shape.arrowCenter, kept.arrowCenter) &&
         near(shape.content.left, kept.content.left) &&

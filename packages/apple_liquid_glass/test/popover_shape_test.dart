@@ -6,7 +6,7 @@ import 'package:liquid_glass_renderer/painting.dart';
 
 PopoverShape _down(double width, double height, double center) => PopoverShape(
   content: Rect.fromLTWH(0, 0, width, height),
-  direction: PopoverArrowDirection.down,
+  arrowDirection: PopoverArrowDirection.down,
   arrowCenter: center,
   cornerRadius: 34,
 );
@@ -87,7 +87,7 @@ void main() {
           direction == PopoverArrowDirection.up;
       final shape = PopoverShape(
         content: content,
-        direction: direction,
+        arrowDirection: direction,
         arrowCenter: vertical ? 140 : 150,
         cornerRadius: 34,
       );
@@ -118,7 +118,7 @@ void main() {
       _down(240, 80, 120),
       const PopoverShape(
         content: Rect.fromLTWH(13, 0, 240, h),
-        direction: PopoverArrowDirection.left,
+        arrowDirection: PopoverArrowDirection.left,
         arrowCenter: 132.17,
         cornerRadius: 34,
       ),

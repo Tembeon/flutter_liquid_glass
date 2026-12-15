@@ -9002,15 +9002,15 @@ class PopoverPlacement
 class PopoverShape
   const PopoverShape({
     required Rect content,
-    required PopoverArrowDirection direction,
+    required PopoverArrowDirection arrowDirection,
     required double arrowCenter,
     required double cornerRadius,
   })
   final double arrowCenter
+  final PopoverArrowDirection arrowDirection
   Rect get bounds
   final Rect content
   final double cornerRadius
-  final PopoverArrowDirection direction
   static const double fieldStep
   GlassOutline get outline
   Path get path
@@ -9428,7 +9428,7 @@ class RawGlassPopover extends StatefulWidget
   const RawGlassPopover({
     required GlassAnchor anchor,
     required PopoverMotion motion,
-    required Widget Function(BuildContext, GlassPopoverDetails) glass,
+    required Widget Function(BuildContext, GlassPopoverDetails) glassBuilder,
     required Widget child,
     Set<PopoverArrowDirection> permittedArrowDirections = ...,
     bool canOverlapAnchor = ...,
@@ -9441,7 +9441,7 @@ class RawGlassPopover extends StatefulWidget
   final bool canOverlapAnchor
   final Widget child
   final Size? defaultContentSize
-  final Widget Function(BuildContext, GlassPopoverDetails) glass
+  final Widget Function(BuildContext, GlassPopoverDetails) glassBuilder
   final EdgeInsets margin
   final double? maxWidth
   final PopoverMotion motion
@@ -11336,7 +11336,7 @@ PopoverPlacement placePopover({
   required Size screen,
   EdgeInsets padding = ...,
   TextDirection textDirection = ...,
-  Set<PopoverArrowDirection> permitted = ...,
+  Set<PopoverArrowDirection> permittedArrowDirections = ...,
   bool canOverlapSource = ...,
 })
 Future<LiquidGlassSupport> precacheGlass({bool warmUp = ...})

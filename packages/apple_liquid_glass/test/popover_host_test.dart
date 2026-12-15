@@ -15,7 +15,7 @@ const _width = 300;
 
 const _shape = PopoverShape(
   content: Rect.fromLTWH(0, 0, 240, 120),
-  direction: PopoverArrowDirection.down,
+  arrowDirection: PopoverArrowDirection.down,
   arrowCenter: 120,
   cornerRadius: 34,
 );

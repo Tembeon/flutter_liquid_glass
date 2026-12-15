@@ -110,7 +110,7 @@ class _AlertViewState() extends State<_AlertView> {
         canOverlapAnchor: true,
         maxWidth: metrics.popoverWidth,
         defaultContentSize: null,
-        glass: (context, details) => PopoverGlass(details: details),
+        glassBuilder: (context, details) => PopoverGlass(details: details),
         child: body,
       );
     }

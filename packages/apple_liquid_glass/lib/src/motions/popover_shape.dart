@@ -42,7 +42,7 @@ class const PopoverShape({
   required final Rect content,
 
   /// The edge the arrow sits on.
-  required final PopoverArrowDirection direction,
+  required final PopoverArrowDirection arrowDirection,
 
   /// The arrow's center along its edge.
   required final double arrowCenter,
@@ -52,7 +52,7 @@ class const PopoverShape({
   required final double cornerRadius,
 }) {
   /// The shape of a popover whose content box is [content] and whose
-  /// arrow, on the edge [direction] names, is centered at [arrowCenter]
+  /// arrow, on the edge [arrowDirection] names, is centered at [arrowCenter]
   /// along that edge, in the same coordinates.
   this;
 
@@ -102,13 +102,13 @@ class const PopoverShape({
   bool operator ==(Object other) =>
       other is PopoverShape &&
       other.content == content &&
-      other.direction == direction &&
+      other.arrowDirection == arrowDirection &&
       other.arrowCenter == arrowCenter &&
       other.cornerRadius == cornerRadius;
 
   @override
   int get hashCode =>
-      Object.hash(content, direction, arrowCenter, cornerRadius);
+      Object.hash(content, arrowDirection, arrowCenter, cornerRadius);
 }
 
 // Apple's continuous corner, in multiples of its radius: how far along each
@@ -147,10 +147,10 @@ class _Trace._(
   factory _Trace.of(PopoverShape shape) {
     final content = shape.content;
     final vertical =
-        shape.direction == PopoverArrowDirection.down ||
-        shape.direction == PopoverArrowDirection.up;
+        shape.arrowDirection == PopoverArrowDirection.down ||
+        shape.arrowDirection == PopoverArrowDirection.up;
     final trace = _Trace._(
-      shape.direction,
+      shape.arrowDirection,
       content,
       vertical ? content.width : content.height,
       vertical ? content.height : content.width,
