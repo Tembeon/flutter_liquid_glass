@@ -99,22 +99,25 @@ Future<RgbaPixels> _scrolled(
   return pixels;
 }
 
-/// [_scrolled] at [dpr], with the images its frames drew for reads, as the
-/// frames' reports count them. The capture's scene reports with the frame
-/// after it, which is pumped too.
-Future<(RgbaPixels, int)> _scrolledCountingImages(
+/// [_scrolled] at [dpr], with the reports of its frames and the images they
+/// drew for reads.
+Future<(RgbaPixels, {int reports, int images})> _scrolledCountingImages(
   WidgetTester tester,
   double dpr, {
   required bool hard,
 }) async {
+  var reports = 0;
   var images = 0;
-  void hear(LiquidGlassFrameReport report) => images += report.imagesDrawn;
+  void hear(LiquidGlassFrameReport report) {
+    reports++;
+    images += report.imagesDrawn;
+  }
+
   LiquidGlassFrameReports.addListener(hear);
   addTearDown(() => LiquidGlassFrameReports.removeListener(hear));
   final pixels = await _scrolled(tester, dpr, hard: hard);
-  await tester.pump();
   LiquidGlassFrameReports.removeListener(hear);
-  return (pixels, images);
+  return (pixels, reports: reports, images: images);
 }
 
 int _difference(RgbaPixels a, RgbaPixels b, {required int columns, int? rows}) {
@@ -236,22 +239,20 @@ void main() {
       addTearDown(tester.view.reset);
 
       debugGlassPolicy = const PlanPolicy(maxPasses: 0);
-      final (image, imagesForImage) = await _scrolledCountingImages(
-        tester,
-        dpr,
-        hard: true,
-      );
+      final (image, images: imagesForImage, reports: _) =
+          await _scrolledCountingImages(tester, dpr, hard: true);
       expect(scrollEdgeBand(tester).debugImageCopy, isNotNull);
       expect(imagesForImage, greaterThan(0));
 
       debugGlassPolicy = const PlanPolicy();
-      final (inFrame, imagesInFrame) = await _scrolledCountingImages(
+      final (inFrame, :images, :reports) = await _scrolledCountingImages(
         tester,
         dpr,
         hard: true,
       );
       expect(scrollEdgeBand(tester).debugImageCopy, isNull);
-      expect(imagesInFrame, 0);
+      expect(reports, greaterThan(0));
+      expect(images, 0);
       expect(
         _difference(
           image,
