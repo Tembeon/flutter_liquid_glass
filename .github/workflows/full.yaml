@@ -197,6 +197,18 @@ jobs:
             flutter test integration_test/gallery_device_test.dart -d linux \
             --enable-impeller --enable-flutter-gpu -r expanded
 
+      - name: Run the journeys and the platform suites on Linux
+        # What the platform suites can check without a person: the traits
+        # where the scope reads nothing, and no edit menu asked for; the
+        # keyboard suite needs a script that types, which runs by hand.
+        working-directory: packages/apple_liquid_glass/example
+        run: |
+          xvfb-run -a -s "-screen 0 1280x900x24" \
+            flutter test integration_test/journeys_device_test.dart \
+            integration_test/platform_device_test.dart \
+            integration_test/edit_menu_device_test.dart -d linux \
+            --enable-impeller --enable-flutter-gpu -r expanded
+
   windows_device:
     name: Windows Device Tour
     # The gallery's tour on the Windows desktop engine, which draws with
@@ -224,6 +236,24 @@ jobs:
         run: >-
           flutter test integration_test/gallery_device_test.dart -d windows
           --enable-impeller --enable-flutter-gpu -r expanded
+
+      - name: Run the journeys and the platform suites on Windows
+        # GLASS_EXPECT holds the two settings the scope reads on Windows, as
+        # the runner's own system reports them.
+        working-directory: packages/apple_liquid_glass/example
+        shell: pwsh
+        run: |
+          Add-Type -Name Spi -Namespace Glass -MemberDefinition '[DllImport("user32.dll")] public static extern bool SystemParametersInfoW(uint a, uint b, out int c, uint d);'
+          $animations = 0
+          [Glass.Spi]::SystemParametersInfoW(0x1042, 0, [ref]$animations, 0) | Out-Null
+          $transparency = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name EnableTransparency -ErrorAction SilentlyContinue).EnableTransparency
+          $expect = "reduceMotion=$(($animations -eq 0).ToString().ToLower()),reduceTransparency=$(($transparency -eq 0).ToString().ToLower())"
+          Write-Output "GLASS_EXPECT=$expect"
+          flutter test integration_test/journeys_device_test.dart `
+            integration_test/platform_device_test.dart `
+            integration_test/edit_menu_device_test.dart -d windows `
+            --enable-impeller --enable-flutter-gpu -r expanded `
+            "--dart-define=GLASS_EXPECT=$expect"
 
   macos_device:
     name: Renderer device tests, macOS
