@@ -236,8 +236,7 @@ void main() {
         sizes.add(_replayError(device, ours));
         peaks.add(ours.map(((double, double) f) => f.$2).reduce(math.max));
       }
-      // ignore: avoid_print
-      print(
+      printOnFailure(
         '$name menu replay: open $openError, close $closeError, '
         'width ${sizes[0]}, height ${sizes[1]}, peaks $peaks',
       );
