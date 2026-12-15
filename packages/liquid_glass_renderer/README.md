@@ -52,10 +52,15 @@ private material APIs.
   `flutter run`, or turn it on in the app: `FLTEnableFlutterGPU` in
   `Info.plist` (iOS, macOS) and the
   `io.flutter.embedding.android.EnableFlutterGPU` meta-data in
-  `AndroidManifest.xml`. The example app shows both.
-- iOS, Android and macOS are the platforms the renderer is tested on. Web
-  builds compile and render [fake glass](#fake-glass). Windows and Linux are
-  untested.
+  `AndroidManifest.xml`. On Windows and Linux, Impeller is on by default
+  and the runner turns Flutter GPU on: `project.set_enable_flutter_gpu(true)`
+  in `windows/runner/main.cpp`, `fl_dart_project_set_enable_flutter_gpu`
+  in `linux/runner/my_application.cc`. The example app shows iOS, macOS and
+  Android.
+- iOS, Android and macOS are the platforms the renderer is tested on.
+  Windows and Linux draw full glass: `apple_liquid_glass`'s gallery tour, on
+  this renderer, runs on both. Web builds compile and render
+  [fake glass](#fake-glass).
 
 Wherever full glass is unavailable, layers draw fake glass automatically.
 
