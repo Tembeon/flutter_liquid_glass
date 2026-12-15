@@ -166,6 +166,29 @@ void main() {
   );
 
   testWidgets(
+    'glass that reads a copy paints into the same slot layer frame after '
+    'frame',
+    (tester) async {
+      debugLiquidGlassReadsCopies = true;
+      await tester.pumpWidget(
+        const Directionality(
+          textDirection: TextDirection.ltr,
+          child: regularGlass,
+        ),
+      );
+      final layer = glassLayerOf(tester);
+      final slot = tester.layers.whereType<GlassSlotLayer>().single;
+      for (var i = 0; i < 3; i++) {
+        layer.markNeedsPaint();
+        await tester.pump();
+        expect(layer.debugDrewOverCopy, isTrue);
+        expect(tester.layers.whereType<GlassSlotLayer>().single, same(slot));
+      }
+    },
+    skip: skipProperGlassTests,
+  );
+
+  testWidgets(
     'glass turned to its backdrop while it shows paints again without a '
     'copy slot, and back',
     (tester) async {

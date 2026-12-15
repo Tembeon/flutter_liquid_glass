@@ -25,6 +25,7 @@ class BackdropRig {
   final _clipRect = LayerHandle<ClipRectLayer>();
 
   final _slot = LayerHandle<GlassSlotLayer>();
+  bool _slotPainted = false;
 
   /// The filter layer the rig reads the backdrop with.
   BackdropFilterLayer? get filterLayer => _filter.layer;
@@ -34,10 +35,10 @@ class BackdropRig {
 
   /// Whether the last paint left room for a picture over a copy (see
   /// [paintBackdropRead]).
-  bool get hasSlot => _slot.layer != null;
+  bool get hasSlot => _slotPainted;
 
   /// The slot the last paint left for a picture over a copy, if any.
-  GlassSlotLayer? get slot => _slot.layer;
+  GlassSlotLayer? get slot => _slotPainted ? _slot.layer : null;
 
   /// The clip the filter is painted in, if the rig painted one.
   ContainerLayer? get clip => _clipRect.layer ?? _clipPath.layer;
@@ -53,16 +54,19 @@ class BackdropRig {
   }) {
     if (slotFor != null) {
       final slot = (_slot.layer ??= GlassSlotLayer())..tracking = slotFor;
+      _slotPainted = true;
       context.pushLayer(slot, backdrop, offset);
       return;
     }
     _slot.layer = null;
+    _slotPainted = false;
     backdrop(context, offset);
   }
 
-  /// Leaves no slot until the next [paintBackdropRead].
+  /// Leaves no slot until the next [paintBackdropRead], which pushes the
+  /// slot layer the last one pushed again rather than a new one.
   void releaseSlot() {
-    _slot.layer = null;
+    _slotPainted = false;
   }
 
   /// Hands [filter] to the filter layer, which keeps the backdrop it shares
@@ -152,6 +156,7 @@ class BackdropRig {
   /// Releases every layer.
   void clear() {
     _slot.layer = null;
+    _slotPainted = false;
     _filter.layer = null;
     _clipPath.layer = null;
     _clipRect.layer = null;
