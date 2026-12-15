@@ -522,8 +522,8 @@ Future<GlassAlertAction?> showGlassActionSheet({
   GlassAnchor? anchor,
   GlassAlertStyle? style,
   Offset? anchorPoint,
-  Set<PopoverArrowDirection> permittedArrowDirections =
-      PopoverArrowDirection.any,
+  Set<GlassPopoverArrowDirection> permittedArrowDirections =
+      GlassPopoverArrowDirection.any,
   VoidCallback? onDismissed,
   RouteSettings? routeSettings,
   PresentationLevel level = PresentationLevel.window,
@@ -567,8 +567,8 @@ PresentationRoute<GlassAlertAction> glassActionSheetRoute({
   GlassAnchor? anchor,
   GlassAlertStyle? style,
   Offset? anchorPoint,
-  Set<PopoverArrowDirection> permittedArrowDirections =
-      PopoverArrowDirection.any,
+  Set<GlassPopoverArrowDirection> permittedArrowDirections =
+      GlassPopoverArrowDirection.any,
   VoidCallback? onDismissed,
   RouteSettings? routeSettings,
 }) {
@@ -608,7 +608,7 @@ Presentation<GlassAlertAction, PresentedProgress> _alert({
   List<GlassAlertTextField> textFields = const [],
   GlassAnchor? anchor,
   Offset? anchorPoint,
-  Set<PopoverArrowDirection> permitted = PopoverArrowDirection.any,
+  Set<GlassPopoverArrowDirection> permitted = GlassPopoverArrowDirection.any,
   VoidCallback? onDismissed,
 }) {
   final cancel = _cancelOf(actions);
@@ -722,7 +722,8 @@ class const _AlertView({
   required final GlassAlertForm form,
   required final GlassAnchor? anchor,
   required final Offset? anchorPoint,
-  final Set<PopoverArrowDirection> permitted = PopoverArrowDirection.any,
+  final Set<GlassPopoverArrowDirection> permitted =
+      GlassPopoverArrowDirection.any,
 }) extends StatefulWidget {
   @override
   State<_AlertView> createState() => _AlertViewState();

@@ -289,10 +289,11 @@ from libwebp.
 of the package, kinesis, and the glass renderer's shapes (`LiquidShape` and
 its kinds) and fields (`LiquidGlassField`). `widgets.dart` holds the controls, navigation and
 presentations below, and `surfaces.dart` the surfaces. The others are
-`foundation.dart` (colors, type, theme, traits, and `GlassEnvironment`: the
+`foundation.dart` (colors, type, theme, traits, `GlassEnvironment`: the
 form factor, the size classes and what the window and the hardware cover,
 which `GlassPlatformScope` reads from the platform and
-`GlassEnvironmentOverride` sets for a subtree), `liquid.dart` (`GlassScope`,
+`GlassEnvironmentOverride` sets for a subtree, and the values the widgets
+take, such as `GlassSheetDetent` and the controls' metrics), `liquid.dart` (`GlassScope`,
 the glass renderers and `precacheGlass`), `raw.dart` and `motions.dart`. Each
 library can also be imported alone.
 

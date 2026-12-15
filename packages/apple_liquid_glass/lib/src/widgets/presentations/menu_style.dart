@@ -2,7 +2,6 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
-import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/motions/menu_tuning.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_parts.dart';
 import 'package:flutter/foundation.dart';
@@ -26,7 +25,7 @@ part 'package:apple_liquid_glass/src/widgets/presentations/menu_style.style.g.da
 /// See also:
 ///
 ///  * `GlassMenuAnchor` and `GlassContextMenu`, which wear it.
-///  * [MenuMetrics], the layout of the inside of a menu.
+///  * [GlassMenuMetrics], the layout of the inside of a menu.
 @immutable
 class const GlassMenuStyle({
   /// The row titles, whose color also draws row glyphs, over the default 17
@@ -54,13 +53,13 @@ class const GlassMenuStyle({
   final Color? paletteSelectionColor,
 
   /// The layout of the menu's inside: its width, its rows, its header, its
-  /// separators and its cells; [MenuMetrics.standard], the measured iOS 27
-  /// menu, by default.
+  /// separators and its cells; [GlassMenuMetrics.standard], the measured
+  /// iOS 27 menu, by default.
   ///
   /// The menu grows it with the text size as it grows the standard one
-  /// ([MenuMetrics.scaled]). UIKit gives an app no say over these, so a menu
-  /// laid out by other metrics no longer matches iOS's.
-  final MenuMetrics? metrics,
+  /// ([GlassMenuMetrics.scaled]). UIKit gives an app no say over these, so a
+  /// menu laid out by other metrics no longer matches iOS's.
+  final GlassMenuMetrics? metrics,
 
   /// Builds a row or a cell of an item or a submenu in place of
   /// [GlassMenuRow].
@@ -189,7 +188,7 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
         disabledColor: colors.tertiaryLabel,
         separatorColor: MenuLook.separatorColor,
         paletteSelectionColor: MenuLook.paletteSelectionColor,
-        metrics: MenuMetrics.standard,
+        metrics: GlassMenuMetrics.standard,
       ),
     );
     final text = look.textStyle!;

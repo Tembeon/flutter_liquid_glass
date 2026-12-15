@@ -75,19 +75,19 @@ Widget plantRow(String name) => GlassListRow(title: Text(name), id: name);
 
 PopoverShape popoverShape(Rect content) => PopoverShape(
   content: content,
-  arrowDirection: PopoverArrowDirection.up,
+  arrowDirection: GlassPopoverArrowDirection.up,
   arrowCenter: content.center.dx,
   cornerRadius: 34,
 );
 
 bool pointsUp(PopoverShape shape) =>
-    shape.arrowDirection == PopoverArrowDirection.up;
+    shape.arrowDirection == GlassPopoverArrowDirection.up;
 
 PopoverPlacement placeBelow(Rect source, Size screen) => placePopover(
   size: const Size(240, 200),
   source: source,
   screen: screen,
-  permittedArrowDirections: const {PopoverArrowDirection.up},
+  permittedArrowDirections: const {GlassPopoverArrowDirection.up},
 );
 
 String sheetLabel(GlassLocalizations strings) => strings.sheetDragHandleLabel;
@@ -186,3 +186,7 @@ RenderGlassScrollIndicator indicatorRender(ScrollController controller) => Rende
   flashTrigger: null,
   following: true,
 );
+
+Set<GlassPopoverArrowDirection> popoverSides() => GlassPopoverArrowDirection.any;
+
+GlassMenuMetrics menuMetrics() => GlassMenuMetrics.standard;

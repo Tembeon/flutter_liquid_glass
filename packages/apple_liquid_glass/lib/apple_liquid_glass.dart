@@ -46,8 +46,9 @@
 ///  * `kinesis.dart`, with its parts under `kinesis/`: the motion, input and
 ///    overlay engine everything runs on, which stands on Flutter alone.
 ///  * `foundation.dart`: the iOS design language as values: colours, type,
-///    the theme, the traits and the environment, and the values that
-///    describe a body of glass.
+///    the theme, the traits and the environment, the values that describe a
+///    body of glass, and the values an app hands the controls (a sheet's
+///    detents, the controls' metrics).
 ///  * `motions.dart`: the measured laws of iOS motion as pure classes, for a
 ///    component of your own that moves as iOS does.
 ///  * `surfaces.dart`: `GlassSurface`, a body of glass of your own, and

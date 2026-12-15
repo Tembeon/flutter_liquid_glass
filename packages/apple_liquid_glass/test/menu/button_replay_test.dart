@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:apple_liquid_glass/src/motions/menu_metrics.dart';
+import 'package:apple_liquid_glass/src/foundation/menu_metrics.dart';
 import 'package:apple_liquid_glass/src/motions/menu_motion.dart';
 import 'package:apple_liquid_glass/src/motions/menu_tuning.dart';
 import 'package:apple_liquid_glass/src/motions/menu_values.dart';
@@ -18,7 +18,7 @@ const _device = 'test/fixtures/ios27-device/menu';
 const _screen = Size(390, 844);
 const _safeArea = EdgeInsets.only(top: 47, bottom: 34);
 const _tuning = MenuTuning.standard;
-const _metrics = MenuMetrics.standard;
+const _metrics = GlassMenuMetrics.standard;
 
 // The captures record the springs ringing out to rest, past the point where the
 // close hands the source back.

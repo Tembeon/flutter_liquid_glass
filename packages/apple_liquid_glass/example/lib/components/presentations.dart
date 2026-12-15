@@ -630,14 +630,14 @@ class _PopoverPageState() extends State<PopoverPage> {
       margin: _live ? const EdgeInsets.symmetric(horizontal: 24) : null,
     ),
     permittedArrowDirections: switch (_sides) {
-      _Sides.any => PopoverArrowDirection.any,
+      _Sides.any => GlassPopoverArrowDirection.any,
       _Sides.aboveOrBelow => const {
-        PopoverArrowDirection.up,
-        PopoverArrowDirection.down,
+        GlassPopoverArrowDirection.up,
+        GlassPopoverArrowDirection.down,
       },
       _Sides.beside => const {
-        PopoverArrowDirection.left,
-        PopoverArrowDirection.right,
+        GlassPopoverArrowDirection.left,
+        GlassPopoverArrowDirection.right,
       },
     },
     // A popover squeezed into the room beside its source keeps the height

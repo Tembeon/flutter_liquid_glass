@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:apple_liquid_glass/src/motions/menu_metrics.dart';
+import 'package:apple_liquid_glass/src/foundation/menu_metrics.dart';
 import 'package:apple_liquid_glass/src/motions/menu_placed.dart';
 import 'package:apple_liquid_glass/src/motions/menu_specs.dart';
 import 'package:flutter/foundation.dart';
@@ -11,7 +11,7 @@ import 'package:flutter/foundation.dart';
 ///
 /// See also:
 ///
-///  * [MenuMetrics], the sizes it is laid out with.
+///  * [GlassMenuMetrics], the sizes it is laid out with.
 ///  * [MenuSpec], what [MenuLayout.build] lays out.
 ///  * [MenuTarget] and [MenuPlaced], its touch places and elements.
 @immutable
@@ -37,9 +37,9 @@ class const MenuLayout({
   /// [rows] rows of [rowHeight] between [inset]s, reversed when
   /// [reversed]: target `i` is row `i`.
   ///
-  /// [width], [rowHeight] and [inset] default to [MenuMetrics.width],
-  /// [MenuMetrics.rowHeight] and [MenuMetrics.topInset] of
-  /// [MenuMetrics.standard].
+  /// [width], [rowHeight] and [inset] default to [GlassMenuMetrics.width],
+  /// [GlassMenuMetrics.rowHeight] and [GlassMenuMetrics.topInset] of
+  /// [GlassMenuMetrics.standard].
   factory MenuLayout.uniform(
     int rows, {
     double? width,
@@ -47,7 +47,7 @@ class const MenuLayout({
     double? inset,
     bool reversed = false,
   }) {
-    const m = MenuMetrics.standard;
+    const m = GlassMenuMetrics.standard;
     final w = width ?? m.width;
     final row = rowHeight ?? m.rowHeight;
     final pad = inset ?? m.topInset;
@@ -80,7 +80,7 @@ class const MenuLayout({
   /// the frames.
   factory MenuLayout.build(
     List<MenuSpec> specs, {
-    MenuMetrics metrics = MenuMetrics.standard,
+    GlassMenuMetrics metrics = GlassMenuMetrics.standard,
     bool reversed = false,
     TextDirection textDirection = TextDirection.ltr,
     MenuRowSpec? header,

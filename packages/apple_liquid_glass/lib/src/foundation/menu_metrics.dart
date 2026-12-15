@@ -18,7 +18,7 @@ import 'package:flutter/foundation.dart';
 ///  * `MenuLayout`, the layout these metrics give a menu's content.
 ///  * `MenuTuning`, the springs and delays of the same menu.
 @immutable
-class const MenuMetrics({
+class const GlassMenuMetrics({
   /// The width of the menu.
   final double width = 250,
 
@@ -169,12 +169,12 @@ class const MenuMetrics({
 
   /// The tallest a menu gets; taller content scrolls inside it.
   final double maxHeight = 520,
-}) {
+}) with Diagnosticable {
   /// Creates metrics from explicit values.
   this;
 
   /// The measured iOS 27 menu.
-  static const standard = MenuMetrics();
+  static const standard = GlassMenuMetrics();
 
   /// These metrics for a menu whose row titles are drawn [titleSize] tall,
   /// in a space [availableWidth] wide.
@@ -197,7 +197,7 @@ class const MenuMetrics({
   /// checkmarks, palette and small cells, the gaps between groups and
   /// [maxHeight] stay as they are. Titles of 17 or smaller keep these
   /// metrics.
-  MenuMetrics scaled({
+  GlassMenuMetrics scaled({
     required double titleSize,
     required double availableWidth,
   }) {
@@ -209,7 +209,7 @@ class const MenuMetrics({
     final grownWidth = titleSize > _largestTitleSize
         ? math.max(width, availableWidth - 2 * _largeTextMargin)
         : width;
-    return MenuMetrics(
+    return GlassMenuMetrics(
       width: grownWidth,
       topInset: topInset,
       bottomInset: bottomInset,
@@ -256,8 +256,55 @@ class const MenuMetrics({
   }
 
   @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DoubleProperty('width', width))
+      ..add(DoubleProperty('topInset', topInset))
+      ..add(DoubleProperty('bottomInset', bottomInset))
+      ..add(DoubleProperty('rowHeight', rowHeight))
+      ..add(DoubleProperty('subtitleRowHeight', subtitleRowHeight))
+      ..add(DoubleProperty('extraLineHeight', extraLineHeight))
+      ..add(DoubleProperty('extraSubtitleLineHeight', extraSubtitleLineHeight))
+      ..add(DoubleProperty('imageCenter', imageCenter))
+      ..add(DoubleProperty('titleStart', titleStart))
+      ..add(DoubleProperty('selectionCheckCenter', selectionCheckCenter))
+      ..add(DoubleProperty('selectionImageCenter', selectionImageCenter))
+      ..add(DoubleProperty('selectionTitleStart', selectionTitleStart))
+      ..add(DoubleProperty('selectionOnlyTitleStart', selectionOnlyTitleStart))
+      ..add(DoubleProperty('plainTitleStart', plainTitleStart))
+      ..add(IntProperty('titleLines', titleLines))
+      ..add(DoubleProperty('titleEnd', titleEnd))
+      ..add(DoubleProperty('chevronCenter', chevronCenter))
+      ..add(DoubleProperty('headerHeight', headerHeight))
+      ..add(DoubleProperty('headerLabelTop', headerLabelTop))
+      ..add(DoubleProperty('headerStart', headerStart))
+      ..add(DoubleProperty('selectionHeaderStart', selectionHeaderStart))
+      ..add(DoubleProperty('rowsAfterHeader', rowsAfterHeader))
+      ..add(DoubleProperty('cellsAfterHeader', cellsAfterHeader))
+      ..add(DoubleProperty('sectionInset', sectionInset))
+      ..add(DoubleProperty('separatorHeight', separatorHeight))
+      ..add(DoubleProperty('separatorInset', separatorInset))
+      ..add(DoubleProperty('paletteCellWidth', paletteCellWidth))
+      ..add(DoubleProperty('paletteMaxCellWidth', paletteMaxCellWidth))
+      ..add(DoubleProperty('paletteCellHeight', paletteCellHeight))
+      ..add(DoubleProperty('paletteImageSize', paletteImageSize))
+      ..add(DoubleProperty('palettePlatter', palettePlatter))
+      ..add(DoubleProperty('palettePlatterRadius', palettePlatterRadius))
+      ..add(DoubleProperty('cellInset', cellInset))
+      ..add(DoubleProperty('smallCellHeight', smallCellHeight))
+      ..add(IntProperty('smallPerRow', smallPerRow))
+      ..add(DoubleProperty('mediumCellHeight', mediumCellHeight))
+      ..add(IntProperty('mediumPerRow', mediumPerRow))
+      ..add(DoubleProperty('mediumLabelTop', mediumLabelTop))
+      ..add(DoubleProperty('cardHeaderHeight', cardHeaderHeight))
+      ..add(DoubleProperty('widgetInset', widgetInset))
+      ..add(DoubleProperty('maxHeight', maxHeight));
+  }
+
+  @override
   bool operator ==(Object other) =>
-      other is MenuMetrics && listEquals(other._values, _values);
+      other is GlassMenuMetrics && listEquals(other._values, _values);
 
   @override
   int get hashCode => Object.hashAll(_values);

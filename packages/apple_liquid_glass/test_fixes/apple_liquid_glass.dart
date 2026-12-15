@@ -186,3 +186,7 @@ RenderGlassScrollIndicator indicatorRender(ScrollController controller) => Rende
   flashTrigger: null,
   following: true,
 );
+
+Set<PopoverArrowDirection> popoverSides() => PopoverArrowDirection.any;
+
+MenuMetrics menuMetrics() => MenuMetrics.standard;

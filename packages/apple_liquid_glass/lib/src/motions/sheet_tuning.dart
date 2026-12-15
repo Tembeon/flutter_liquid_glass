@@ -15,25 +15,6 @@ abstract final class SheetTuning() {
 
   static const double _response = 0.3441;
 
-  /// The medium detent as a fraction of the maximum, in a container taller
-  /// than [shortContainer].
-  ///
-  /// Measured: 435.68 of 778 on a 402 x 874 screen (sheets passport,
-  /// "Spec - motion").
-  static const double mediumFraction = 0.56;
-
-  /// The medium detent as a fraction of the maximum in a container
-  /// [shortContainer] points tall or less.
-  ///
-  /// From UIKit's code: its medium detent resolver.
-  static const double shortMediumFraction = 0.63;
-
-  /// The container height, in points, up to which the medium detent takes
-  /// [shortMediumFraction].
-  ///
-  /// From UIKit's code: its medium detent resolver.
-  static const double shortContainer = 568;
-
   /// The display corner radius assumed for a floating sheet when the
   /// platform reports none: the iPhone 16 Pro's.
   ///

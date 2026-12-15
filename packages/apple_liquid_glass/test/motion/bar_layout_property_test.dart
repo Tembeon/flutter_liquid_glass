@@ -4,6 +4,7 @@
 import 'dart:math' as math;
 import 'dart:ui' show TextDirection;
 
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:flutter_test/flutter_test.dart';
 

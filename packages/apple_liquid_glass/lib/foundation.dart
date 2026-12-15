@@ -20,7 +20,15 @@
 /// `GlassResolvedColorScheme`, and its type, `GlassTextTheme`): a
 /// container of colours, type and a list of component styles
 /// (`GlassStyle`), found by type, that names no component and does
-/// nothing by itself; and the words the widgets say to assistive
+/// nothing by itself; the values an app hands the package's controls and
+/// presentations: the heights a sheet rests at (`GlassSheetDetent`), the
+/// geometry of the switch, slider, segmented control, bars, alert and menu
+/// (`GlassSwitchMetrics`, `GlassSliderMetrics`, `GlassSegmentedMetrics`,
+/// `GlassBarMetrics`, `GlassAlertMetrics`, `GlassMenuMetrics`), the side a
+/// popover points from (`GlassPopoverArrowDirection`), when a tab bar
+/// minimizes (`GlassTabBarMinimizeBehavior`), a scroll indicator's shade
+/// (`GlassScrollIndicatorShade`) and how a list row comes and goes
+/// (`GlassListRowAnimation`); and the words the widgets say to assistive
 /// technology (`GlassLocalizations`), English unless the app loads a
 /// translation through Flutter's `Localizations`.
 ///
@@ -38,6 +46,8 @@
 /// It declares no control and no presentation.
 library;
 
+export 'src/foundation/alert_metrics.dart' show GlassAlertMetrics;
+export 'src/foundation/bar_metrics.dart' show GlassBarMetrics;
 export 'src/foundation/body.dart'
     show GlassBody, GlassCornerRadii, glassCornerRadii;
 export 'src/foundation/colors.dart' show GlassColors, GlassDynamicColor;
@@ -63,14 +73,27 @@ export 'src/foundation/keyboard.dart'
         GlassKeyboardReading,
         glassKeyboardDuration;
 export 'src/foundation/label_text.dart' show glassLabelTextOf;
+export 'src/foundation/list_row_animation.dart' show GlassListRowAnimation;
 export 'src/foundation/localizations.dart'
     show DefaultGlassLocalizations, GlassLocalizations;
 export 'src/foundation/media.dart' show GlassInsets;
+export 'src/foundation/menu_metrics.dart' show GlassMenuMetrics;
 export 'src/foundation/outline.dart' show GlassOutline;
 export 'src/foundation/platform.dart'
     show GlassBarColumnBehavior, GlassKeyboardReader, GlassPlatformScope;
+export 'src/foundation/popover_arrow_direction.dart'
+    show GlassPopoverArrowDirection;
 export 'src/foundation/presentation_stack.dart'
     show GlassStackHost, GlassStackedPresence;
+export 'src/foundation/scroll_indicator_shade.dart'
+    show GlassScrollIndicatorShade;
+export 'src/foundation/segmented_metrics.dart' show GlassSegmentedMetrics;
+export 'src/foundation/sheet_detent.dart'
+    show GlassSheetDetent, GlassSheetDetentContext, GlassSheetDetentResolver;
+export 'src/foundation/slider_metrics.dart' show GlassSliderMetrics;
+export 'src/foundation/switch_metrics.dart' show GlassSwitchMetrics;
+export 'src/foundation/tab_bar_minimize_behavior.dart'
+    show GlassTabBarMinimizeBehavior;
 export 'src/foundation/target.dart'
     show glassButtonReach, glassMinimumTargetExtent, glassTargetReach;
 export 'src/foundation/theme.dart'

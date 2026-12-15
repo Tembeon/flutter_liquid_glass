@@ -1,5 +1,0 @@
-GlassSegmentedMetrics
-GlassSliderMetrics
-GlassSwitchMetrics
-GlassTabBarMetrics
-MenuMetrics

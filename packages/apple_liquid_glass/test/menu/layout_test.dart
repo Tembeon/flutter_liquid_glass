@@ -1,7 +1,7 @@
 import 'dart:convert';
 
+import 'package:apple_liquid_glass/src/foundation/menu_metrics.dart';
 import 'package:apple_liquid_glass/src/motions/menu_layout.dart';
-import 'package:apple_liquid_glass/src/motions/menu_metrics.dart';
 import 'package:apple_liquid_glass/src/motions/menu_placed.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_content.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
@@ -112,7 +112,7 @@ void main() {
   group('layout (device view tree)', () {
     test('the measured metrics match layout.json', () {
       final layout = _layout;
-      const m = MenuMetrics.standard;
+      const m = GlassMenuMetrics.standard;
       expect(m.width, layout['menu_width']);
       expect(m.rowHeight, layout['row_height']);
       expect(m.subtitleRowHeight, layout['row_height_with_subtitle']);
@@ -126,14 +126,17 @@ void main() {
     });
 
     test('titles of the default size keep the measured metrics', () {
-      const m = MenuMetrics.standard;
+      const m = GlassMenuMetrics.standard;
       expect(m.scaled(titleSize: 17, availableWidth: 402), same(m));
       expect(m.scaled(titleSize: 14, availableWidth: 402), same(m));
     });
 
     test('at the third accessibility text size the menu is 370 wide on a '
         'phone, its rows 96.67 tall and a plain title 314 wide', () {
-      final m = MenuMetrics.standard.scaled(titleSize: 40, availableWidth: 402);
+      final m = GlassMenuMetrics.standard.scaled(
+        titleSize: 40,
+        availableWidth: 402,
+      );
       expect(m.width, 370);
       expect(m.rowHeight, closeTo(96.67, 1e-9));
       expect(m.plainTitleStart, 28);
@@ -152,7 +155,7 @@ void main() {
 
     test('the menu keeps 250 below the accessibility sizes and takes the '
         'space less 16 a side at them, never narrower than 250', () {
-      const m = MenuMetrics.standard;
+      const m = GlassMenuMetrics.standard;
       expect(m.scaled(titleSize: 19, availableWidth: 402).width, 250);
       expect(m.scaled(titleSize: 23, availableWidth: 402).width, 250);
       expect(m.scaled(titleSize: 28, availableWidth: 402).width, 370);
@@ -518,7 +521,7 @@ void main() {
           menuSpecs(const [
             GlassMenuItem(title: 'A 5'),
           ], loadingLabel: 'Loading...'),
-          metrics: MenuMetrics.standard.scaled(
+          metrics: GlassMenuMetrics.standard.scaled(
             titleSize: titleSize,
             availableWidth: 402,
           ),

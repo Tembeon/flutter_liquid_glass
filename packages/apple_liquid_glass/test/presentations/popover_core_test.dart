@@ -347,7 +347,7 @@ void main() {
       'corners', () {
     PopoverShape shape({double arrow = 120}) => PopoverShape(
       content: const Rect.fromLTWH(0, 13, 240, 120),
-      arrowDirection: PopoverArrowDirection.up,
+      arrowDirection: GlassPopoverArrowDirection.up,
       arrowCenter: arrow,
       cornerRadius: 34,
     );

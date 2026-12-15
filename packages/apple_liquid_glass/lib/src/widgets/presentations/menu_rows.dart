@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/activity_indicator.dart';
@@ -219,7 +220,7 @@ class const _MenuElement({
     );
   }
 
-  MenuMetrics get _metrics => content.metrics;
+  GlassMenuMetrics get _metrics => content.metrics;
 
   TextDirection get _direction =>
       content.rtl ? TextDirection.rtl : TextDirection.ltr;

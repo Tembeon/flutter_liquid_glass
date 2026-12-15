@@ -1,6 +1,6 @@
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/src/motions/small_lens_motion.dart';
-import 'package:apple_liquid_glass/src/motions/switch_motion.dart';
 
 import 'onset.dart';
 

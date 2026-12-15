@@ -1,12 +1,13 @@
 import 'dart:ui';
 
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
 PopoverShape _down(double width, double height, double center) => PopoverShape(
   content: Rect.fromLTWH(0, 0, width, height),
-  arrowDirection: PopoverArrowDirection.down,
+  arrowDirection: GlassPopoverArrowDirection.down,
   arrowCenter: center,
   cornerRadius: 34,
 );
@@ -70,21 +71,21 @@ void main() {
     const content = Rect.fromLTWH(20, 30, 240, h);
     for (final (direction, tip, inside) in const [
       (
-        PopoverArrowDirection.down,
+        GlassPopoverArrowDirection.down,
         Offset(140, 30 + h + 13),
         Offset(0, -1),
       ),
-      (PopoverArrowDirection.up, Offset(140, 30 - 13.0), Offset(0, 1)),
-      (PopoverArrowDirection.left, Offset(20 - 13.0, 150), Offset(1, 0)),
+      (GlassPopoverArrowDirection.up, Offset(140, 30 - 13.0), Offset(0, 1)),
+      (GlassPopoverArrowDirection.left, Offset(20 - 13.0, 150), Offset(1, 0)),
       (
-        PopoverArrowDirection.right,
+        GlassPopoverArrowDirection.right,
         Offset(20 + 240 + 13, 150),
         Offset(-1, 0),
       ),
     ]) {
       final vertical =
-          direction == PopoverArrowDirection.down ||
-          direction == PopoverArrowDirection.up;
+          direction == GlassPopoverArrowDirection.down ||
+          direction == GlassPopoverArrowDirection.up;
       final shape = PopoverShape(
         content: content,
         arrowDirection: direction,
@@ -118,7 +119,7 @@ void main() {
       _down(240, 80, 120),
       const PopoverShape(
         content: Rect.fromLTWH(13, 0, 240, h),
-        arrowDirection: PopoverArrowDirection.left,
+        arrowDirection: GlassPopoverArrowDirection.left,
         arrowCenter: 132.17,
         cornerRadius: 34,
       ),

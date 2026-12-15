@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
+import 'package:apple_liquid_glass/src/foundation/menu_metrics.dart';
 import 'package:apple_liquid_glass/src/motions/flex_interaction.dart';
 import 'package:apple_liquid_glass/src/motions/flex_spec.dart';
-import 'package:apple_liquid_glass/src/motions/menu_metrics.dart';
 import 'package:apple_liquid_glass/src/motions/menu_motion.dart';
 import 'package:apple_liquid_glass/src/motions/menu_tuning.dart';
 import 'package:apple_liquid_glass/src/motions/menu_values.dart';
@@ -10,7 +10,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _tuning = MenuTuning.standard;
-const _metrics = MenuMetrics(topInset: 41);
+const _metrics = GlassMenuMetrics(topInset: 41);
 final _d = _tuning.flexDelay;
 const _period = 1 / 30;
 

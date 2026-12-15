@@ -1,6 +1,6 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
-import 'package:apple_liquid_glass/src/motions/sheet_detent.dart';
+import 'package:apple_liquid_glass/src/foundation/sheet_detent.dart';
 import 'package:apple_liquid_glass/src/motions/sheet_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 

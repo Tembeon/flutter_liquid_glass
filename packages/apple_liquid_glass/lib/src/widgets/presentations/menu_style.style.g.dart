@@ -35,7 +35,7 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
     Color? disabledColor,
     Color? separatorColor,
     Color? paletteSelectionColor,
-    MenuMetrics? metrics,
+    GlassMenuMetrics? metrics,
     GlassMenuRowBuilder? rowBuilder,
     GlassMenuHeaderBuilder? headerBuilder,
     GlassMenuHighlightBuilder? highlightBuilder,
@@ -201,7 +201,7 @@ mixin _$GlassMenuStyle on GlassStyle<GlassMenuStyle> {
       ),
     );
     properties.add(
-      DiagnosticsProperty<MenuMetrics>(
+      DiagnosticsProperty<GlassMenuMetrics>(
         'metrics',
         self.metrics,
         defaultValue: null,

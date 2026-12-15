@@ -2,20 +2,8 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/src/foundation/scroll_indicator_shade.dart';
 import 'package:flutter/painting.dart';
-
-/// The shade of a scroll indicator (UIKit's `UIScrollView.IndicatorStyle`).
-enum GlassScrollIndicatorShade() {
-  /// Follows the interface brightness: dark on light, light on dark.
-  automatic,
-
-  /// A dark translucent indicator (`rgba(0, 0, 0, 0.5)`), UIKit's `.black`.
-  dark,
-
-  /// A light translucent indicator (`rgba(255, 255, 255, 0.5)`), UIKit's
-  /// `.white`.
-  light,
-}
 
 /// The motion, geometry and luma-reactive color law of iOS 27's scroll
 /// indicator.

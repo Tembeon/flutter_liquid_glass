@@ -172,9 +172,9 @@ void main() {
     GlassTestWindows.iPhone.apply(tester);
     for (final (metrics, scale, width, pitch) in [
       (null, 1.0, 250.0, 42.0),
-      (const MenuMetrics(width: 300, rowHeight: 50), 1.0, 300.0, 50.0),
+      (const GlassMenuMetrics(width: 300, rowHeight: 50), 1.0, 300.0, 50.0),
       (
-        const MenuMetrics(width: 300, rowHeight: 50),
+        const GlassMenuMetrics(width: 300, rowHeight: 50),
         40 / 17,
         402 - 32.0,
         50 * 96.67 / 42,

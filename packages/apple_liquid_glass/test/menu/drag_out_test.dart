@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:apple_liquid_glass/src/motions/menu_metrics.dart';
+import 'package:apple_liquid_glass/src/foundation/menu_metrics.dart';
 import 'package:apple_liquid_glass/src/motions/menu_motion.dart';
 import 'package:apple_liquid_glass/src/motions/menu_values.dart';
 import 'package:flutter/painting.dart';
@@ -12,7 +12,7 @@ import '../support/fixtures.dart';
 /// The standard tuning with this phone's 250 pt tall four-row menu (82 +
 /// 42 per row: menu/manifest.json), so the finger crosses the recorded
 /// menu's edges where it did on the device.
-const _device = MenuMetrics(topInset: 41);
+const _device = GlassMenuMetrics(topInset: 41);
 
 /// A capture of UIKit's open-menu flex: its touches and, per 120 Hz lab
 /// tick, the list view's frame and the flex's state.

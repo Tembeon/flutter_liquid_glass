@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' show DisplayFeature;
 
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
@@ -81,8 +82,8 @@ class const RawGlassPopover({
 
   /// The sides of the anchor the popover may sit on, as the arrow points
   /// from them.
-  final Set<PopoverArrowDirection> permittedArrowDirections =
-      PopoverArrowDirection.any,
+  final Set<GlassPopoverArrowDirection> permittedArrowDirections =
+      GlassPopoverArrowDirection.any,
 
   /// Whether a popover no side holds keeps its size over the anchor rather
   /// than being squeezed beside or below it (UIKit
@@ -119,7 +120,7 @@ class const RawGlassPopover({
       ..add(DiagnosticsProperty<GlassAnchor>('anchor', anchor))
       ..add(DiagnosticsProperty<PopoverMotion>('motion', motion))
       ..add(
-        IterableProperty<PopoverArrowDirection>(
+        IterableProperty<GlassPopoverArrowDirection>(
           'permittedArrowDirections',
           permittedArrowDirections,
         ),
@@ -206,7 +207,7 @@ class _PopoverLayout({
   required final EdgeInsets margin,
   required final List<DisplayFeature> displayFeatures,
   required final TextDirection textDirection,
-  required final Set<PopoverArrowDirection> permittedArrowDirections,
+  required final Set<GlassPopoverArrowDirection> permittedArrowDirections,
   required final bool canOverlapAnchor,
   required Widget glass,
   required Widget card,
@@ -271,7 +272,7 @@ class _RenderPopover({
   required var EdgeInsets _margin,
   required var List<DisplayFeature> _displayFeatures,
   required var TextDirection _textDirection,
-  required var Set<PopoverArrowDirection> _permittedArrowDirections,
+  required var Set<GlassPopoverArrowDirection> _permittedArrowDirections,
   required var bool _canOverlapAnchor,
   required bool following,
 }) extends RenderBox
@@ -293,7 +294,7 @@ class _RenderPopover({
     required EdgeInsets margin,
     required List<DisplayFeature> displayFeatures,
     required TextDirection textDirection,
-    required Set<PopoverArrowDirection> permittedArrowDirections,
+    required Set<GlassPopoverArrowDirection> permittedArrowDirections,
     required bool canOverlapAnchor,
   }) {
     if (anchor != _anchor) {
@@ -447,8 +448,8 @@ class _RenderPopover({
   static PopoverShape _shapeOf(PopoverPlacement placement) {
     final bounds = placement.bounds;
     final vertical =
-        placement.arrowDirection == PopoverArrowDirection.down ||
-        placement.arrowDirection == PopoverArrowDirection.up;
+        placement.arrowDirection == GlassPopoverArrowDirection.down ||
+        placement.arrowDirection == GlassPopoverArrowDirection.up;
     return PopoverShape(
       content: placement.content.shift(-bounds.topLeft),
       arrowDirection: placement.arrowDirection,

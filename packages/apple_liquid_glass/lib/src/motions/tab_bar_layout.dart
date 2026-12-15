@@ -217,7 +217,7 @@ final class const GlassTabBarMetrics({
   /// NEAR, ours: not found in UIKit's code.
   final EdgeInsetsDirectional accessoryPadding =
       const EdgeInsetsDirectional.fromSTEB(16, 8, 16, 8),
-}) {
+}) with Diagnosticable {
   /// Describes a tab bar's geometry.
   this;
 
@@ -452,6 +452,58 @@ final class const GlassTabBarMetrics({
     besideBadgeOverlap,
     accessoryPadding,
   ];
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DoubleProperty('height', height))
+      ..add(DoubleProperty('bottomInset', bottomInset))
+      ..add(DoubleProperty('sideInset', sideInset))
+      ..add(
+        FlagProperty(
+          'titlesBeside',
+          value: titlesBeside,
+          ifTrue: 'titles beside',
+        ),
+      )
+      ..add(DoubleProperty('glyphSize', glyphSize))
+      ..add(DoubleProperty('glyphCenter', glyphCenter))
+      ..add(DoubleProperty('slotInset', slotInset))
+      ..add(DoubleProperty('crowdedSlotInset', crowdedSlotInset))
+      ..add(DoubleProperty('gap', gap))
+      ..add(DoubleProperty('fillAdjustment', fillAdjustment))
+      ..add(
+        FlagProperty(
+          'sizesToContent',
+          value: sizesToContent,
+          ifTrue: 'sizes to content',
+        ),
+      )
+      ..add(DoubleProperty('hostedMaximum', hostedMaximum))
+      ..add(DoubleProperty('unboundWidth', unboundWidth))
+      ..add(DoubleProperty('circleSize', circleSize))
+      ..add(DoubleProperty('minimizedSize', minimizedSize))
+      ..add(DoubleProperty('minimizedInset', minimizedInset))
+      ..add(DoubleProperty('inlineAccessoryHeight', inlineAccessoryHeight))
+      ..add(DoubleProperty('searchFieldHeight', searchFieldHeight))
+      ..add(DoubleProperty('searchFieldShare', searchFieldShare))
+      ..add(DoubleProperty('sheetBottomInset', sheetBottomInset))
+      ..add(DoubleProperty('sheetSideInset', sheetSideInset))
+      ..add(DoubleProperty('titleBottom', titleBottom))
+      ..add(DoubleProperty('badgeInset', badgeInset))
+      ..add(DoubleProperty('badgeDrop', badgeDrop))
+      ..add(DoubleProperty('circleBadgeInset', circleBadgeInset))
+      ..add(DoubleProperty('circleBadgeDrop', circleBadgeDrop))
+      ..add(DoubleProperty('besideGap', besideGap))
+      ..add(DoubleProperty('besideBadgeOverlap', besideBadgeOverlap))
+      ..add(
+        DiagnosticsProperty<EdgeInsetsDirectional>(
+          'accessoryPadding',
+          accessoryPadding,
+        ),
+      );
+  }
 
   @override
   bool operator ==(Object other) =>

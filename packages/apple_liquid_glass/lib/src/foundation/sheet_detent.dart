@@ -1,5 +1,4 @@
-import 'package:apple_liquid_glass/foundation.dart' show GlassSizeClass;
-import 'package:apple_liquid_glass/src/motions/sheet_tuning.dart';
+import 'package:apple_liquid_glass/src/foundation/environment.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
@@ -106,6 +105,25 @@ class GlassSheetDetent {
   /// A sheet at the large detent docks to the screen edges and turns opaque.
   static const large = GlassSheetDetent._(_DetentKind.large, 1);
 
+  /// The medium detent as a fraction of the maximum, in a container taller
+  /// than [_shortContainer].
+  ///
+  /// Measured: 435.68 of 778 on a 402 x 874 screen (sheets passport,
+  /// "Spec - motion").
+  static const double _mediumFraction = 0.56;
+
+  /// The medium detent as a fraction of the maximum in a container
+  /// [_shortContainer] points tall or less.
+  ///
+  /// From UIKit's code: its medium detent resolver.
+  static const double _shortMediumFraction = 0.63;
+
+  /// The container height, in points, up to which the medium detent takes
+  /// [_shortMediumFraction].
+  ///
+  /// From UIKit's code: its medium detent resolver.
+  static const double _shortContainer = 568;
+
   final _DetentKind _kind;
   final double _value;
   final GlassSheetDetentResolver? _resolver;
@@ -130,9 +148,9 @@ class GlassSheetDetent {
       _DetentKind.large => maximum,
       _DetentKind.medium =>
         maximum *
-            (context.container.height <= SheetTuning.shortContainer
-                ? SheetTuning.shortMediumFraction
-                : SheetTuning.mediumFraction),
+            (context.container.height <= _shortContainer
+                ? _shortMediumFraction
+                : _mediumFraction),
       _DetentKind.fraction => maximum * _value.clamp(0.0, 1.0),
       _DetentKind.height => _value.clamp(0.0, maximum),
       _DetentKind.custom => _custom(context),

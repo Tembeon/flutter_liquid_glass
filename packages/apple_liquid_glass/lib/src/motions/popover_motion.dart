@@ -1,32 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/src/foundation/popover_arrow_direction.dart';
 import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
-
-/// The edge of a popover that points at its source.
-///
-/// See also:
-///
-///  * [placePopover], which picks one.
-///  * [PopoverPlacement], where the popover then stands.
-enum PopoverArrowDirection() {
-  /// The popover sits above its source; the arrow points down.
-  down,
-
-  /// The popover sits below its source; the arrow points up.
-  up,
-
-  /// The popover sits to the right of its source; the arrow points left.
-  left,
-
-  /// The popover sits to the left of its source; the arrow points right.
-  right;
-
-  /// Every direction, so the popover may sit on any side of its source
-  /// (UIKit `UIPopoverArrowDirection.any`).
-  static const Set<PopoverArrowDirection> any = {down, up, left, right};
-}
 
 /// Where a popover sits relative to its source, as UIKit places an action
 /// sheet presented from a source view on iOS 27.
@@ -41,7 +18,7 @@ class const PopoverPlacement({
   required final Rect content,
 
   /// The content edge the arrow sits on.
-  required final PopoverArrowDirection arrowDirection,
+  required final GlassPopoverArrowDirection arrowDirection,
 
   /// The arrow's center along [arrowDirection], in the same coordinates as
   /// [content].
@@ -53,19 +30,19 @@ class const PopoverPlacement({
   /// The tip of the arrow: the point the popover grows out of and shrinks
   /// back into.
   Offset get anchor => switch (arrowDirection) {
-    PopoverArrowDirection.down => Offset(
+    GlassPopoverArrowDirection.down => Offset(
       arrowCenter,
       content.bottom + PopoverTuning.arrowLength,
     ),
-    PopoverArrowDirection.up => Offset(
+    GlassPopoverArrowDirection.up => Offset(
       arrowCenter,
       content.top - PopoverTuning.arrowLength,
     ),
-    PopoverArrowDirection.left => Offset(
+    GlassPopoverArrowDirection.left => Offset(
       content.left - PopoverTuning.arrowLength,
       arrowCenter,
     ),
-    PopoverArrowDirection.right => Offset(
+    GlassPopoverArrowDirection.right => Offset(
       content.right + PopoverTuning.arrowLength,
       arrowCenter,
     ),
@@ -246,15 +223,15 @@ final class PopoverMotion({
 /// See also:
 ///
 ///  * [PopoverPlacement], what it returns.
-///  * [PopoverArrowDirection], the sides it tries.
+///  * [GlassPopoverArrowDirection], the sides it tries.
 PopoverPlacement placePopover({
   required Size size,
   required Rect source,
   required Size screen,
   EdgeInsets padding = EdgeInsets.zero,
   TextDirection textDirection = TextDirection.ltr,
-  Set<PopoverArrowDirection> permittedArrowDirections =
-      PopoverArrowDirection.any,
+  Set<GlassPopoverArrowDirection> permittedArrowDirections =
+      GlassPopoverArrowDirection.any,
   bool canOverlapSource = false,
 }) {
   assert(
@@ -270,16 +247,16 @@ PopoverPlacement placePopover({
   );
   final candidates = textDirection == TextDirection.ltr
       ? const [
-          PopoverArrowDirection.down,
-          PopoverArrowDirection.up,
-          PopoverArrowDirection.left,
-          PopoverArrowDirection.right,
+          GlassPopoverArrowDirection.down,
+          GlassPopoverArrowDirection.up,
+          GlassPopoverArrowDirection.left,
+          GlassPopoverArrowDirection.right,
         ]
       : const [
-          PopoverArrowDirection.down,
-          PopoverArrowDirection.up,
-          PopoverArrowDirection.right,
-          PopoverArrowDirection.left,
+          GlassPopoverArrowDirection.down,
+          GlassPopoverArrowDirection.up,
+          GlassPopoverArrowDirection.right,
+          GlassPopoverArrowDirection.left,
         ];
   final edges = candidates.where(permittedArrowDirections.contains);
   return _leastShifted(edges, size, source, room) ??
@@ -294,7 +271,7 @@ typedef _Room = ({double left, double right, double top, double bottom});
 // points along, by at most the arrow's length, and across it while the
 // arrow keeps clear of the corners; null where none fits.
 PopoverPlacement? _leastShifted(
-  Iterable<PopoverArrowDirection> edges,
+  Iterable<GlassPopoverArrowDirection> edges,
   Size size,
   Rect source,
   _Room room,
@@ -305,7 +282,8 @@ PopoverPlacement? _leastShifted(
   var bestShift = double.infinity;
   for (final edge in edges) {
     final vertical =
-        edge == PopoverArrowDirection.down || edge == PopoverArrowDirection.up;
+        edge == GlassPopoverArrowDirection.down ||
+        edge == GlassPopoverArrowDirection.up;
     final double ideal;
     final double low;
     final double high;
@@ -315,7 +293,7 @@ PopoverPlacement? _leastShifted(
     final double length;
     final double crossLength;
     if (vertical) {
-      ideal = edge == PopoverArrowDirection.down
+      ideal = edge == GlassPopoverArrowDirection.down
           ? source.top - arrow - size.height
           : source.bottom + arrow;
       low = room.top;
@@ -326,7 +304,7 @@ PopoverPlacement? _leastShifted(
       center = source.center.dx;
       crossLength = size.width;
     } else {
-      ideal = edge == PopoverArrowDirection.right
+      ideal = edge == GlassPopoverArrowDirection.right
           ? source.left - arrow - size.width
           : source.right + arrow;
       low = room.left;
@@ -361,7 +339,7 @@ PopoverPlacement? _leastShifted(
 // its middle beside it; squeezed into that room, or at its own size over the
 // source with [overlap].
 PopoverPlacement _mostKept(
-  Iterable<PopoverArrowDirection> edges,
+  Iterable<GlassPopoverArrowDirection> edges,
   Size size,
   Rect source,
   _Room room, {
@@ -373,27 +351,28 @@ PopoverPlacement _mostKept(
   final wide = math.min(size.width, math.max<double>(0, right - left));
   final tall = math.min(size.height, math.max<double>(0, bottom - top));
   // Where the popover starts toward its edge and the room it has there.
-  (double, double) reach(PopoverArrowDirection edge) => switch (edge) {
-    PopoverArrowDirection.down => (
+  (double, double) reach(GlassPopoverArrowDirection edge) => switch (edge) {
+    GlassPopoverArrowDirection.down => (
       source.top - arrow,
       source.top - arrow - top,
     ),
-    PopoverArrowDirection.up => (
+    GlassPopoverArrowDirection.up => (
       source.bottom + arrow,
       bottom - source.bottom - arrow,
     ),
-    PopoverArrowDirection.left => (
+    GlassPopoverArrowDirection.left => (
       source.center.dx + arrow,
       right - source.center.dx - arrow,
     ),
-    PopoverArrowDirection.right => (
+    GlassPopoverArrowDirection.right => (
       source.center.dx - arrow,
       source.center.dx - arrow - left,
     ),
   };
-  bool vertical(PopoverArrowDirection edge) =>
-      edge == PopoverArrowDirection.down || edge == PopoverArrowDirection.up;
-  Size kept(PopoverArrowDirection edge) {
+  bool vertical(GlassPopoverArrowDirection edge) =>
+      edge == GlassPopoverArrowDirection.down ||
+      edge == GlassPopoverArrowDirection.up;
+  Size kept(GlassPopoverArrowDirection edge) {
     final room = math.max<double>(0, reach(edge).$2);
     return vertical(edge)
         ? Size(wide, math.min(size.height, room))
@@ -415,7 +394,9 @@ PopoverPlacement _mostKept(
   final double cross;
   final double center;
   if (vertical(edge)) {
-    final y = edge == PopoverArrowDirection.down ? start - shown.height : start;
+    final y = edge == GlassPopoverArrowDirection.down
+        ? start - shown.height
+        : start;
     main = y.clamp(top, math.max(top, bottom - shown.height)).toDouble();
     cross = (source.center.dx - shown.width / 2)
         .clamp(left, math.max(left, right - shown.width))
@@ -423,7 +404,9 @@ PopoverPlacement _mostKept(
     final inset = math.min(clearance, shown.width / 2);
     center = source.center.dx.clamp(cross + inset, cross + shown.width - inset);
   } else {
-    final x = edge == PopoverArrowDirection.right ? start - shown.width : start;
+    final x = edge == GlassPopoverArrowDirection.right
+        ? start - shown.width
+        : start;
     main = x.clamp(left, math.max(left, right - shown.width)).toDouble();
     cross = (source.center.dy - shown.height / 2)
         .clamp(top, math.max(top, bottom - shown.height))
@@ -440,14 +423,15 @@ PopoverPlacement _mostKept(
 // A popover of [size] on [edge]: [main] along the axis the arrow points,
 // [cross] across it, the arrow centered at [center].
 PopoverPlacement _placement(
-  PopoverArrowDirection edge,
+  GlassPopoverArrowDirection edge,
   Size size, {
   required double main,
   required double cross,
   required double center,
 }) {
   final vertical =
-      edge == PopoverArrowDirection.down || edge == PopoverArrowDirection.up;
+      edge == GlassPopoverArrowDirection.down ||
+      edge == GlassPopoverArrowDirection.up;
   final content = vertical
       ? Rect.fromLTWH(cross, main, size.width, size.height)
       : Rect.fromLTWH(main, cross, size.width, size.height);

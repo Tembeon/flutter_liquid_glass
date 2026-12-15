@@ -3029,12 +3029,12 @@ final class GlassMenuHeaderDetails
   const GlassMenuHeaderDetails({
     required String title,
     required MenuPlaced element,
-    required MenuMetrics metrics,
+    required GlassMenuMetrics metrics,
     required TextDirection textDirection,
     required GlassMenuStyle style,
   })
   final MenuPlaced element
-  final MenuMetrics metrics
+  final GlassMenuMetrics metrics
   final GlassMenuStyle style
   final TextDirection textDirection
   final String title
@@ -3092,6 +3092,97 @@ enum GlassMenuItemState
   off,
   on,
   mixed,
+class GlassMenuMetrics with Diagnosticable
+  const GlassMenuMetrics({
+    double width = ...,
+    double topInset = ...,
+    double bottomInset = ...,
+    double rowHeight = ...,
+    double subtitleRowHeight = ...,
+    double extraLineHeight = ...,
+    double extraSubtitleLineHeight = ...,
+    double imageCenter = ...,
+    double titleStart = ...,
+    double selectionCheckCenter = ...,
+    double selectionImageCenter = ...,
+    double selectionTitleStart = ...,
+    double selectionOnlyTitleStart = ...,
+    double plainTitleStart = ...,
+    int titleLines = ...,
+    double titleEnd = ...,
+    double chevronCenter = ...,
+    double headerHeight = ...,
+    double headerLabelTop = ...,
+    double headerStart = ...,
+    double selectionHeaderStart = ...,
+    double rowsAfterHeader = ...,
+    double cellsAfterHeader = ...,
+    double sectionInset = ...,
+    double separatorHeight = ...,
+    double separatorInset = ...,
+    double paletteCellWidth = ...,
+    double paletteMaxCellWidth = ...,
+    double paletteCellHeight = ...,
+    double paletteImageSize = ...,
+    double palettePlatter = ...,
+    double palettePlatterRadius = ...,
+    double cellInset = ...,
+    double smallCellHeight = ...,
+    int smallPerRow = ...,
+    double mediumCellHeight = ...,
+    int mediumPerRow = ...,
+    double mediumLabelTop = ...,
+    double cardHeaderHeight = ...,
+    double widgetInset = ...,
+    double maxHeight = ...,
+  })
+  final double bottomInset
+  final double cardHeaderHeight
+  final double cellInset
+  final double cellsAfterHeader
+  final double chevronCenter
+  final double extraLineHeight
+  final double extraSubtitleLineHeight
+  final double headerHeight
+  final double headerLabelTop
+  final double headerStart
+  final double imageCenter
+  final double maxHeight
+  final double mediumCellHeight
+  final double mediumLabelTop
+  final int mediumPerRow
+  final double paletteCellHeight
+  final double paletteCellWidth
+  final double paletteImageSize
+  final double paletteMaxCellWidth
+  final double palettePlatter
+  final double palettePlatterRadius
+  final double plainTitleStart
+  final double rowHeight
+  final double rowsAfterHeader
+  GlassMenuMetrics scaled({
+    required double titleSize,
+    required double availableWidth,
+  })
+  final double sectionInset
+  final double selectionCheckCenter
+  final double selectionHeaderStart
+  final double selectionImageCenter
+  final double selectionOnlyTitleStart
+  final double selectionTitleStart
+  final double separatorHeight
+  final double separatorInset
+  final double smallCellHeight
+  final int smallPerRow
+  static const GlassMenuMetrics standard
+  final double subtitleRowHeight
+  final double titleEnd
+  final int titleLines
+  final double titleStart
+  final double topInset
+  final double widgetInset
+  final double width
+  overrides: ==, debugFillProperties, hashCode
 class GlassMenuMotionStyle with Diagnosticable
   const GlassMenuMotionStyle({
     Spring? open,
@@ -3139,7 +3230,7 @@ final class GlassMenuRowDetails
     required MenuPlaced element,
     required bool enabled,
     required ValueListenable<bool> highlighted,
-    required MenuMetrics metrics,
+    required GlassMenuMetrics metrics,
     required TextDirection textDirection,
     required GlassMenuStyle style,
   })
@@ -3147,7 +3238,7 @@ final class GlassMenuRowDetails
   final bool enabled
   final GlassMenuEntry entry
   final ValueListenable<bool> highlighted
-  final MenuMetrics metrics
+  final GlassMenuMetrics metrics
   final GlassMenuStyle style
   final TextDirection textDirection
 class GlassMenuSection extends GlassMenuEntry
@@ -3188,7 +3279,7 @@ class GlassMenuStyle extends GlassStyle<GlassMenuStyle>
     Color? disabledColor,
     Color? separatorColor,
     Color? paletteSelectionColor,
-    MenuMetrics? metrics,
+    GlassMenuMetrics? metrics,
     Widget Function(BuildContext, GlassMenuRowDetails)? rowBuilder,
     Widget Function(BuildContext, GlassMenuHeaderDetails)? headerBuilder,
     Widget Function(BuildContext, GlassMenuHighlightDetails)? highlightBuilder,
@@ -3202,7 +3293,7 @@ class GlassMenuStyle extends GlassStyle<GlassMenuStyle>
     Color? disabledColor,
     Color? separatorColor,
     Color? paletteSelectionColor,
-    MenuMetrics? metrics,
+    GlassMenuMetrics? metrics,
     Widget Function(BuildContext, GlassMenuRowDetails)? rowBuilder,
     Widget Function(BuildContext, GlassMenuHeaderDetails)? headerBuilder,
     Widget Function(BuildContext, GlassMenuHighlightDetails)? highlightBuilder,
@@ -3213,7 +3304,7 @@ class GlassMenuStyle extends GlassStyle<GlassMenuStyle>
   final Widget Function(BuildContext, GlassMenuHeaderDetails)? headerBuilder
   final Widget Function(BuildContext, GlassMenuHighlightDetails)? highlightBuilder
   final Color? highlightColor
-  final MenuMetrics? metrics
+  final GlassMenuMetrics? metrics
   final GlassMenuMotionStyle? motion
   final Color? paletteSelectionColor
   final Widget Function(BuildContext, GlassMenuRowDetails)? rowBuilder
@@ -3805,6 +3896,12 @@ final class GlassPopoverAdaptation
 enum GlassPopoverAdaptsTo
   popover,
   sheet,
+enum GlassPopoverArrowDirection
+  down,
+  up,
+  left,
+  right,
+  static const Set<GlassPopoverArrowDirection> any
 final class GlassPopoverDetails
   const GlassPopoverDetails({
     required PopoverShape shape,
@@ -4438,7 +4535,7 @@ class GlassSegmentedControl<T> extends StatelessWidget
     Widget Function(BuildContext, GlassSelectorDetails)? builder,
   })
   overrides: build
-final class GlassSegmentedMetrics
+final class GlassSegmentedMetrics with Diagnosticable
   const GlassSegmentedMetrics({
     required double height,
     required double inset,
@@ -4460,7 +4557,7 @@ final class GlassSegmentedMetrics
     double t,
   )
   final double padding
-  overrides: ==, hashCode
+  overrides: ==, debugFillProperties, hashCode
 class GlassSegmentedStyle extends GlassStyle<GlassSegmentedStyle>
   const GlassSegmentedStyle({
     WidgetStateProperty<Color?>? backgroundColor,
@@ -4811,7 +4908,7 @@ final class GlassSliderDetails
   final MotionSelection<GlassFrame> thumb
   final List<Offset> ticks
   final MotionSelection<GlassFrame> track
-final class GlassSliderMetrics
+final class GlassSliderMetrics with Diagnosticable
   const GlassSliderMetrics({
     required double height,
     required double trackHeight,
@@ -4851,7 +4948,7 @@ final class GlassSliderMetrics
   final double tickSize
   final double trackHeight
   double travelIn(double width)
-  overrides: ==, hashCode
+  overrides: ==, debugFillProperties, hashCode
 class GlassSliderStyle extends GlassStyle<GlassSliderStyle>
   const GlassSliderStyle({
     WidgetStateProperty<Color?>? thumbColor,
@@ -5561,7 +5658,7 @@ class GlassSwitchLabels extends StatelessWidget
   final GlassSwitchDetails details
   final Color? ringColor
   overrides: build
-final class GlassSwitchMetrics
+final class GlassSwitchMetrics with Diagnosticable
   const GlassSwitchMetrics({
     required Size trackSize,
     required double inset,
@@ -5586,7 +5683,7 @@ final class GlassSwitchMetrics
   final Size thumbSize
   final Size trackSize
   double get travel
-  overrides: ==, hashCode
+  overrides: ==, debugFillProperties, hashCode
 class GlassSwitchStyle extends GlassStyle<GlassSwitchStyle>
   const GlassSwitchStyle({
     WidgetStateProperty<Color?>? thumbColor,
@@ -5743,7 +5840,7 @@ final class GlassTabBarCustomTrailing extends GlassTabBarTrailing
     Widget Function(BuildContext, GlassTabBarTrailingDetails) builder,
   )
   final Widget Function(BuildContext, GlassTabBarTrailingDetails) builder
-final class GlassTabBarMetrics
+final class GlassTabBarMetrics with Diagnosticable
   const GlassTabBarMetrics({
     required double height,
     required double bottomInset,
@@ -5846,7 +5943,7 @@ final class GlassTabBarMetrics
   final double unboundWidth
   static const GlassTabBarMetrics wide
   static const double wideFrom
-  overrides: ==, hashCode
+  overrides: ==, debugFillProperties, hashCode
 enum GlassTabBarMinimizeBehavior
   automatic,
   never,
@@ -7834,7 +7931,7 @@ final class MenuHighlightChanged extends MenuEvent
 class MenuLayout
   factory MenuLayout.build(
     List<MenuSpec> specs, {
-    MenuMetrics metrics = ...,
+    GlassMenuMetrics metrics = ...,
     bool reversed = ...,
     TextDirection textDirection = ...,
     MenuRowSpec? header,
@@ -7865,97 +7962,6 @@ class MenuLayout
 final class MenuLoadingSpec extends MenuSpec
   const MenuLoadingSpec(String title, {Object? entry})
   final String title
-class MenuMetrics
-  const MenuMetrics({
-    double width = ...,
-    double topInset = ...,
-    double bottomInset = ...,
-    double rowHeight = ...,
-    double subtitleRowHeight = ...,
-    double extraLineHeight = ...,
-    double extraSubtitleLineHeight = ...,
-    double imageCenter = ...,
-    double titleStart = ...,
-    double selectionCheckCenter = ...,
-    double selectionImageCenter = ...,
-    double selectionTitleStart = ...,
-    double selectionOnlyTitleStart = ...,
-    double plainTitleStart = ...,
-    int titleLines = ...,
-    double titleEnd = ...,
-    double chevronCenter = ...,
-    double headerHeight = ...,
-    double headerLabelTop = ...,
-    double headerStart = ...,
-    double selectionHeaderStart = ...,
-    double rowsAfterHeader = ...,
-    double cellsAfterHeader = ...,
-    double sectionInset = ...,
-    double separatorHeight = ...,
-    double separatorInset = ...,
-    double paletteCellWidth = ...,
-    double paletteMaxCellWidth = ...,
-    double paletteCellHeight = ...,
-    double paletteImageSize = ...,
-    double palettePlatter = ...,
-    double palettePlatterRadius = ...,
-    double cellInset = ...,
-    double smallCellHeight = ...,
-    int smallPerRow = ...,
-    double mediumCellHeight = ...,
-    int mediumPerRow = ...,
-    double mediumLabelTop = ...,
-    double cardHeaderHeight = ...,
-    double widgetInset = ...,
-    double maxHeight = ...,
-  })
-  final double bottomInset
-  final double cardHeaderHeight
-  final double cellInset
-  final double cellsAfterHeader
-  final double chevronCenter
-  final double extraLineHeight
-  final double extraSubtitleLineHeight
-  final double headerHeight
-  final double headerLabelTop
-  final double headerStart
-  final double imageCenter
-  final double maxHeight
-  final double mediumCellHeight
-  final double mediumLabelTop
-  final int mediumPerRow
-  final double paletteCellHeight
-  final double paletteCellWidth
-  final double paletteImageSize
-  final double paletteMaxCellWidth
-  final double palettePlatter
-  final double palettePlatterRadius
-  final double plainTitleStart
-  final double rowHeight
-  final double rowsAfterHeader
-  MenuMetrics scaled({
-    required double titleSize,
-    required double availableWidth,
-  })
-  final double sectionInset
-  final double selectionCheckCenter
-  final double selectionHeaderStart
-  final double selectionImageCenter
-  final double selectionOnlyTitleStart
-  final double selectionTitleStart
-  final double separatorHeight
-  final double separatorInset
-  final double smallCellHeight
-  final int smallPerRow
-  static const MenuMetrics standard
-  final double subtitleRowHeight
-  final double titleEnd
-  final int titleLines
-  final double titleStart
-  final double topInset
-  final double widgetInset
-  final double width
-  overrides: ==, hashCode
 final class MenuMotion extends Motion with Presented
   MenuMotion.context({
     required MenuSource source,
@@ -7963,7 +7969,7 @@ final class MenuMotion extends Motion with Presented
     required MenuAttachment attachment,
     MenuLayout Function({required bool reversed})? layout,
     EdgeInsets padding = ...,
-    MenuMetrics metrics = ...,
+    GlassMenuMetrics metrics = ...,
     MotionClock? clock,
   })
   MenuMotion({
@@ -7972,7 +7978,7 @@ final class MenuMotion extends Motion with Presented
     int itemCount = ...,
     MenuLayout Function({required bool reversed})? layout,
     EdgeInsets padding = ...,
-    MenuMetrics metrics = ...,
+    GlassMenuMetrics metrics = ...,
     MenuAttachment? attachment,
     MotionClock? clock,
   })
@@ -8023,7 +8029,7 @@ final class MenuMotion extends Motion with Presented
   double get menuKick
   Rect get menuRect
   double get menuWidth
-  MenuMetrics get metrics
+  GlassMenuMetrics get metrics
   void moveSource(double t, MenuSource source)
   void openAfterTap(double t)
   void openCard(double t, int index)
@@ -8052,7 +8058,7 @@ final class MenuMotion extends Motion with Presented
     required MenuSource source,
     required Size bounds,
     EdgeInsets padding = ...,
-    MenuMetrics? metrics,
+    GlassMenuMetrics? metrics,
     MenuAttachment? attachment,
   })
   void releaseBeforeOpen(double t, Offset position)
@@ -9063,12 +9069,6 @@ final class PointerUpInput extends TouchInput
   final Offset position
   final Rect regionBox
   final Offset velocity
-enum PopoverArrowDirection
-  down,
-  up,
-  left,
-  right,
-  static const Set<PopoverArrowDirection> any
 final class PopoverMotion extends PresentedProgress
   PopoverMotion({double hiddenScale = ..., MotionClock? clock})
   static const Size defaultContentSize
@@ -9079,24 +9079,24 @@ final class PopoverMotion extends PresentedProgress
 class PopoverPlacement
   const PopoverPlacement({
     required Rect content,
-    required PopoverArrowDirection arrowDirection,
+    required GlassPopoverArrowDirection arrowDirection,
     required double arrowCenter,
   })
   Offset get anchor
   final double arrowCenter
-  final PopoverArrowDirection arrowDirection
+  final GlassPopoverArrowDirection arrowDirection
   Rect get bounds
   final Rect content
   overrides: ==, hashCode, toString
 class PopoverShape
   const PopoverShape({
     required Rect content,
-    required PopoverArrowDirection arrowDirection,
+    required GlassPopoverArrowDirection arrowDirection,
     required double arrowCenter,
     required double cornerRadius,
   })
   final double arrowCenter
-  final PopoverArrowDirection arrowDirection
+  final GlassPopoverArrowDirection arrowDirection
   Rect get bounds
   final Rect content
   final double cornerRadius
@@ -9519,7 +9519,7 @@ class RawGlassPopover extends StatefulWidget
     required PopoverMotion motion,
     required Widget Function(BuildContext, GlassPopoverDetails) glassBuilder,
     required Widget child,
-    Set<PopoverArrowDirection> permittedArrowDirections = ...,
+    Set<GlassPopoverArrowDirection> permittedArrowDirections = ...,
     bool canOverlapAnchor = ...,
     double? maxWidth,
     Size? defaultContentSize = ...,
@@ -9534,7 +9534,7 @@ class RawGlassPopover extends StatefulWidget
   final EdgeInsets margin
   final double? maxWidth
   final PopoverMotion motion
-  final Set<PopoverArrowDirection> permittedArrowDirections
+  final Set<GlassPopoverArrowDirection> permittedArrowDirections
   overrides: createState, debugFillProperties
 class RawGlassReorderHandle extends StatefulWidget
   const RawGlassReorderHandle({
@@ -11357,7 +11357,7 @@ PresentationRoute<GlassAlertAction> glassActionSheetRoute({
   GlassAnchor? anchor,
   GlassAlertStyle? style,
   Offset? anchorPoint,
-  Set<PopoverArrowDirection> permittedArrowDirections = ...,
+  Set<GlassPopoverArrowDirection> permittedArrowDirections = ...,
   void Function()? onDismissed,
   RouteSettings? routeSettings,
 })
@@ -11397,7 +11397,7 @@ PresentationRoute<T> glassPopoverRoute<T>({
   required Widget Function(BuildContext) builder,
   required GlassAnchor anchor,
   GlassPopoverAdaptation adaptation = ...,
-  Set<PopoverArrowDirection> permittedArrowDirections = ...,
+  Set<GlassPopoverArrowDirection> permittedArrowDirections = ...,
   bool canOverlapAnchor = ...,
   GlassPopoverStyle? style,
   String? semanticLabel,
@@ -11482,7 +11482,7 @@ PopoverPlacement placePopover({
   required Size screen,
   EdgeInsets padding = ...,
   TextDirection textDirection = ...,
-  Set<PopoverArrowDirection> permittedArrowDirections = ...,
+  Set<GlassPopoverArrowDirection> permittedArrowDirections = ...,
   bool canOverlapSource = ...,
 })
 Future<LiquidGlassSupport> precacheGlass({bool warmUp = ...})
@@ -11510,7 +11510,7 @@ Future<GlassAlertAction?> showGlassActionSheet({
   GlassAnchor? anchor,
   GlassAlertStyle? style,
   Offset? anchorPoint,
-  Set<PopoverArrowDirection> permittedArrowDirections = ...,
+  Set<GlassPopoverArrowDirection> permittedArrowDirections = ...,
   void Function()? onDismissed,
   RouteSettings? routeSettings,
   PresentationLevel level = ...,
@@ -11547,7 +11547,7 @@ Future<T?> showGlassPopover<T>({
   required Widget Function(BuildContext) builder,
   required GlassAnchor anchor,
   GlassPopoverAdaptation adaptation = ...,
-  Set<PopoverArrowDirection> permittedArrowDirections = ...,
+  Set<GlassPopoverArrowDirection> permittedArrowDirections = ...,
   bool canOverlapAnchor = ...,
   GlassPopoverStyle? style,
   String? semanticLabel,
@@ -11643,9 +11643,11 @@ re-exported from package:liquid_glass_renderer:
 # package:apple_liquid_glass/foundation.dart
 class DefaultGlassLocalizations (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Glass (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassAlertMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarColumn (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassBarColumnBehavior (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassBarColumnSide (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassBarMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBody (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassColorScheme (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassColors (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -11667,15 +11669,26 @@ class GlassKeyboardReader (see package:apple_liquid_glass/apple_liquid_glass.dar
 class GlassKeyboardReading (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLens (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLensContent (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassListRowAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLocalizations (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassMenuMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassOutline (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPlatformScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassPopoverArrowDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassResolvedColorScheme (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassScrollIndicatorShade (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSegmentedMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSheetDetent (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSheetDetentContext (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef GlassSheetDetentResolver (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassSizeClass (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSliderMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassStackHost (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassStackedPresence (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSwitchMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassTabBarMinimizeBehavior (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextMeasure (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTextRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextScale (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12170,7 +12183,6 @@ class FloatingSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dar
 class FormSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FullScreenMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FullScreenSheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassAlertMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassArrangementFrames (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassArrangementLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassArrangementPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12181,7 +12193,6 @@ class GlassBarCapsuleLayout (see package:apple_liquid_glass/apple_liquid_glass.d
 class GlassBarCapsuleSpec (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarItemId (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarItemLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassBarMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassBarSegment (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassBarTitleKind (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassContainerVariant (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12198,7 +12209,6 @@ class GlassIslandMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassIslandPlan (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassIslandStays (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassIslandTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum GlassListRowAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassNavigationBarOverflow (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassOverlayArrangement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPartnerMotionStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12206,18 +12216,10 @@ class GlassPickerCylinder (see package:apple_liquid_glass/apple_liquid_glass.dar
 class GlassPressContent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPressMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension GlassPressing (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum GlassScrollIndicatorShade (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassSegmentedMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassSheetDetent (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassSheetDetentContext (see package:apple_liquid_glass/apple_liquid_glass.dart)
-typedef GlassSheetDetentResolver (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassSliderMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSplitArrangement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSplitProperties (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassSwipeSide (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassSwitchMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabBarMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum GlassTabBarMinimizeBehavior (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassToolbarOverflow (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class HoldRepeat (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LargeTitleSnap (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12243,7 +12245,6 @@ class MenuFlexShape (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MenuHighlightChanged (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MenuLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MenuLoadingSpec (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class MenuMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MenuMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MenuPlaced (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MenuPlacedKind (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12265,7 +12266,6 @@ class PageFadeOpacity (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PageMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PageSlideMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PartPresence (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum PopoverArrowDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PopoverMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PopoverPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PopoverShape (see package:apple_liquid_glass/apple_liquid_glass.dart)

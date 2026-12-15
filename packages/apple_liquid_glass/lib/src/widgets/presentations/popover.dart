@@ -139,8 +139,8 @@ Future<T?> showGlassPopover<T>({
   required WidgetBuilder builder,
   required GlassAnchor anchor,
   GlassPopoverAdaptation adaptation = const GlassPopoverAdaptation(),
-  Set<PopoverArrowDirection> permittedArrowDirections =
-      PopoverArrowDirection.any,
+  Set<GlassPopoverArrowDirection> permittedArrowDirections =
+      GlassPopoverArrowDirection.any,
   bool canOverlapAnchor = false,
   GlassPopoverStyle? style,
   String? semanticLabel,
@@ -214,8 +214,8 @@ PresentationRoute<T> glassPopoverRoute<T>({
   required WidgetBuilder builder,
   required GlassAnchor anchor,
   GlassPopoverAdaptation adaptation = const GlassPopoverAdaptation(),
-  Set<PopoverArrowDirection> permittedArrowDirections =
-      PopoverArrowDirection.any,
+  Set<GlassPopoverArrowDirection> permittedArrowDirections =
+      GlassPopoverArrowDirection.any,
   bool canOverlapAnchor = false,
   GlassPopoverStyle? style,
   String? semanticLabel,
@@ -362,7 +362,7 @@ final class const GlassPopoverAdaptation({
 class const _PopoverView({
   required final PopoverMotion motion,
   required final GlassAnchor anchor,
-  required final Set<PopoverArrowDirection> permitted,
+  required final Set<GlassPopoverArrowDirection> permitted,
   required final bool canOverlapSource,
   required final GlassPopoverStyle? style,
   required final WidgetBuilder builder,

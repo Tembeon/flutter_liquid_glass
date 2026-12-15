@@ -134,7 +134,7 @@ transforms:
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
           field: 'ios.trackSize'
           inClass: 'GlassSwitchMetrics'
 
@@ -147,7 +147,7 @@ transforms:
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
           field: 'ios.trackSize'
           inClass: 'GlassSwitchMetrics'
 
@@ -160,7 +160,7 @@ transforms:
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
           field: 'ios.inset'
           inClass: 'GlassSwitchMetrics'
 
@@ -173,7 +173,7 @@ transforms:
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
           field: 'ios.thumbSize'
           inClass: 'GlassSwitchMetrics'
 
@@ -186,7 +186,7 @@ transforms:
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
           field: 'ios.liftedThumbSize'
           inClass: 'GlassSwitchMetrics'
 
@@ -199,7 +199,7 @@ transforms:
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
           field: 'ios.height'
           inClass: 'GlassSliderMetrics'
 
@@ -212,7 +212,7 @@ transforms:
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
           field: 'ios.tickSize'
           inClass: 'GlassSliderMetrics'
 
@@ -225,7 +225,7 @@ transforms:
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
           field: 'ios.thumbSize'
           inClass: 'GlassSliderMetrics'
 
@@ -238,7 +238,7 @@ transforms:
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
           field: 'ios.liftedThumbSize'
           inClass: 'GlassSliderMetrics'
 
@@ -251,7 +251,7 @@ transforms:
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
           field: 'ios.trackHeight'
           inClass: 'GlassSliderMetrics'
 
@@ -264,7 +264,7 @@ transforms:
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
           field: 'ios.thumblessTrackHeight'
           inClass: 'GlassSliderMetrics'
 
@@ -277,7 +277,7 @@ transforms:
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
           field: 'ios.tickSize'
           inClass: 'GlassSliderMetrics'
 
@@ -290,7 +290,7 @@ transforms:
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
           field: 'ios.tickInset'
           inClass: 'GlassSliderMetrics'
 
@@ -303,7 +303,7 @@ transforms:
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
           field: 'ios.tickOffset'
           inClass: 'GlassSliderMetrics'
 
@@ -316,7 +316,7 @@ transforms:
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
           method: 'ios.tickCenters'
           inClass: 'GlassSliderMetrics'
 
@@ -329,7 +329,7 @@ transforms:
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
           field: 'ios.height'
           inClass: 'GlassSegmentedMetrics'
 
@@ -342,7 +342,7 @@ transforms:
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
           field: 'ios.inset'
           inClass: 'GlassSegmentedMetrics'
 
@@ -355,7 +355,7 @@ transforms:
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['foundation.dart', 'apple_liquid_glass.dart']
           field: 'ios.padding'
           inClass: 'GlassSegmentedMetrics'
 
@@ -1299,7 +1299,7 @@ transforms:
   - title: "Rename to 'thumbSize'"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['foundation.dart', 'apple_liquid_glass.dart']
       field: 'knobSize'
       inClass: 'GlassSwitchMetrics'
     changes:
@@ -1309,7 +1309,7 @@ transforms:
   - title: "Rename to 'liftedThumbSize'"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['foundation.dart', 'apple_liquid_glass.dart']
       field: 'liftedKnobSize'
       inClass: 'GlassSwitchMetrics'
     changes:
@@ -1319,7 +1319,7 @@ transforms:
   - title: "Rename to 'thumbSize' and 'liftedThumbSize'"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['foundation.dart', 'apple_liquid_glass.dart']
       constructor: ''
       inClass: 'GlassSwitchMetrics'
     changes:
@@ -1333,7 +1333,7 @@ transforms:
   - title: "Rename to 'thumbSize' and 'liftedThumbSize'"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['foundation.dart', 'apple_liquid_glass.dart']
       method: 'copyWith'
       inClass: 'GlassSwitchMetrics'
     changes:
@@ -1676,7 +1676,7 @@ transforms:
   - title: "Rename to 'GlassScrollIndicatorShade'"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['foundation.dart', 'apple_liquid_glass.dart']
       enum: 'GlassScrollIndicatorStyle'
     changes:
       - kind: 'rename'
@@ -1850,3 +1850,21 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'ListRowHighlightMotion'
+
+  - title: "Rename to 'GlassPopoverArrowDirection'"
+    date: 2026-12-15
+    element:
+      uris: ['foundation.dart', 'motions.dart', 'apple_liquid_glass.dart']
+      enum: 'PopoverArrowDirection'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassPopoverArrowDirection'
+
+  - title: "Rename to 'GlassMenuMetrics'"
+    date: 2026-12-15
+    element:
+      uris: ['foundation.dart', 'motions.dart', 'apple_liquid_glass.dart']
+      class: 'MenuMetrics'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassMenuMetrics'

@@ -63,7 +63,7 @@ final class const GlassMenuRowDetails({
   required final ValueListenable<bool> highlighted,
 
   /// The layout of the menu's inside, grown with the text size.
-  required final MenuMetrics metrics,
+  required final GlassMenuMetrics metrics,
 
   /// The direction the menu was laid out in; [element]'s columns run from
   /// its leading edge.
@@ -100,7 +100,7 @@ final class const GlassMenuHeaderDetails({
   required final MenuPlaced element,
 
   /// The layout of the menu's inside, grown with the text size.
-  required final MenuMetrics metrics,
+  required final GlassMenuMetrics metrics,
 
   /// The direction the menu was laid out in.
   required final TextDirection textDirection,

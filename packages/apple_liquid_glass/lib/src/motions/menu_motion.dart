@@ -7,7 +7,6 @@ import 'package:apple_liquid_glass/src/motions/menu_event.dart';
 import 'package:apple_liquid_glass/src/motions/menu_flex.dart';
 import 'package:apple_liquid_glass/src/motions/menu_fusion.dart';
 import 'package:apple_liquid_glass/src/motions/menu_layout.dart';
-import 'package:apple_liquid_glass/src/motions/menu_metrics.dart';
 import 'package:apple_liquid_glass/src/motions/menu_outline_math.dart';
 import 'package:apple_liquid_glass/src/motions/menu_placed.dart';
 import 'package:apple_liquid_glass/src/motions/menu_tuning.dart';
@@ -74,7 +73,7 @@ part 'package:apple_liquid_glass/src/motions/menu_commands.dart';
 /// card; a card's header, or a touch beside it, sends it back. Content
 /// that changes while the menu is open ([updateLayout]) resizes the menu
 /// on [MenuTuning.growSpring] or [MenuTuning.shrinkSpring].
-/// Content taller than [MenuMetrics.maxHeight] or the safe area is
+/// Content taller than [GlassMenuMetrics.maxHeight] or the safe area is
 /// cut to it and scrolls by [scrollOffset].
 ///
 /// Feed the finger the host follows in the coordinate space the menu is placed
@@ -125,7 +124,7 @@ final class MenuMotion._({
   final int _itemCount = 0,
   MenuLayout Function({required bool reversed})? layout,
   var EdgeInsets _padding = EdgeInsets.zero,
-  var MenuMetrics _metrics = MenuMetrics.standard,
+  var GlassMenuMetrics _metrics = GlassMenuMetrics.standard,
   final MenuTuning _tuning = MenuTuning.standard,
   var MenuAttachment? _attachment,
   super.clock,
@@ -152,7 +151,7 @@ final class MenuMotion._({
     int itemCount = 0,
     MenuLayout Function({required bool reversed})? layout,
     EdgeInsets padding = EdgeInsets.zero,
-    MenuMetrics metrics = MenuMetrics.standard,
+    GlassMenuMetrics metrics = GlassMenuMetrics.standard,
     MenuAttachment? attachment,
     MotionClock? clock,
   }) : this._(
@@ -203,7 +202,7 @@ final class MenuMotion._({
     required MenuAttachment attachment,
     MenuLayout Function({required bool reversed})? layout,
     EdgeInsets padding = EdgeInsets.zero,
-    MenuMetrics metrics = MenuMetrics.standard,
+    GlassMenuMetrics metrics = GlassMenuMetrics.standard,
     MotionClock? clock,
   }) : this._(
          source: source,
@@ -229,7 +228,7 @@ final class MenuMotion._({
 
   /// The layout of the inside of the menu, which its content is laid out
   /// with.
-  MenuMetrics get metrics => _metrics;
+  GlassMenuMetrics get metrics => _metrics;
 
   /// The width of the open menu.
   double get menuWidth => _metrics.width;
@@ -447,7 +446,7 @@ final class MenuMotion._({
     required MenuSource source,
     required Size bounds,
     EdgeInsets padding = EdgeInsets.zero,
-    MenuMetrics? metrics,
+    GlassMenuMetrics? metrics,
     MenuAttachment? attachment,
   }) {
     if (_phase != _Phase.idle) return;
@@ -1459,7 +1458,7 @@ extension MenuMotionInternal on MenuMotion {
     int itemCount = 0,
     MenuLayout Function({required bool reversed})? layout,
     EdgeInsets padding = EdgeInsets.zero,
-    MenuMetrics metrics = MenuMetrics.standard,
+    GlassMenuMetrics metrics = GlassMenuMetrics.standard,
     MenuAttachment? attachment,
     MotionClock? clock,
   }) => MenuMotion._(

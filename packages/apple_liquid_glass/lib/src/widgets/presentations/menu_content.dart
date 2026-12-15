@@ -47,7 +47,7 @@ class MenuContent({
 
   /// The layout of the inside of the menu: what its lists are laid out
   /// with, its rows drawn with and its motion sized by.
-  MenuMetrics metrics = MenuMetrics.standard;
+  GlassMenuMetrics metrics = GlassMenuMetrics.standard;
 
   final Map<Object, List<GlassMenuEntry>> _cached = {};
   final Map<Object, List<GlassMenuEntry>> _session = {};

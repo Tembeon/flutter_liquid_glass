@@ -1,5 +1,6 @@
 import 'dart:ui' show Brightness;
 
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:flutter/painting.dart';

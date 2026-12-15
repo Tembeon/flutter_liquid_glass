@@ -1,4 +1,4 @@
-import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -11,8 +11,7 @@ Size switchSize(RawGlassSwitch control) => GlassSwitchMetrics.ios.trackSize;
 
 Size stepperSize(RawGlassStepper control) => GlassStepperMetrics.ios.size;
 
-Object? wheelStates(GlassWheelSelectionDetails details) =>
-    details.statesListenable;
+Object? wheelStates(GlassWheelSelectionDetails details) => details.statesListenable;
 
 GlassWheelSelectionDetails wheelDetails(
   ValueListenable<Set<WidgetState>> states,
@@ -25,8 +24,7 @@ Widget popover(RawGlassPopover shown, Widget child) => RawGlassPopover(
   child: child,
 );
 
-GlassPopoverGlassBuilder popoverGlass(RawGlassPopover popover) =>
-    popover.glassBuilder;
+GlassPopoverGlassBuilder popoverGlass(RawGlassPopover popover) => popover.glassBuilder;
 
 Widget datePickerDay(BuildContext context, GlassDatePickerDayDetails day) =>
     Text('${day.date.day}');

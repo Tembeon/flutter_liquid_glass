@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/src/foundation/bar_metrics.dart';
 import 'package:apple_liquid_glass/src/motions/glass_press_motion.dart';
 import 'package:apple_liquid_glass/src/motions/island_motion.dart'
     show GlassContainerTuning;
@@ -47,7 +48,7 @@ abstract final class SearchTuning() {
   /// The height of the field, the close button and the toolbar's items.
   ///
   /// Measured (search passport, "Spec - bottom search toolbar").
-  static const double fieldHeight = 48;
+  static const double fieldHeight = glassSearchFieldHeight;
 
   /// The space between the screen's sides and the bar at rest, and between the
   /// screen's bottom and the bar.

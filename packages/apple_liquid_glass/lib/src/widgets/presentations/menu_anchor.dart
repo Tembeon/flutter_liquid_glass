@@ -352,7 +352,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
 
   /// What the rows are measured in, as the text size and Bold Text stand
   /// where the source is, in a room [availableWidth] wide.
-  ({({MenuText title, MenuText subtitle}) texts, MenuMetrics metrics})
+  ({({MenuText title, MenuText subtitle}) texts, GlassMenuMetrics metrics})
   _measured(double availableWidth) {
     final textScale = GlassTextScale.of(context, role: MenuLook.titleRole);
     return (

@@ -227,6 +227,7 @@ GlassMenuHighlightDetails
 GlassMenuIconVisibility
 GlassMenuItem
 GlassMenuItemState
+GlassMenuMetrics
 GlassMenuMotionStyle
 GlassMenuOrder
 GlassMenuRow
@@ -272,6 +273,7 @@ GlassPopUpButtonDetails
 GlassPopUpItem
 GlassPopoverAdaptation
 GlassPopoverAdaptsTo
+GlassPopoverArrowDirection
 GlassPopoverDetails
 GlassPopoverGlassBuilder
 GlassPopoverStyle
@@ -571,7 +573,6 @@ MenuFlexShape
 MenuHighlightChanged
 MenuLayout
 MenuLoadingSpec
-MenuMetrics
 MenuMotion
 MenuPlaced
 MenuPlacedKind
@@ -660,7 +661,6 @@ PointerHoverInput
 PointerMoveInput
 PointerScrollInput
 PointerUpInput
-PopoverArrowDirection
 PopoverMotion
 PopoverPlacement
 PopoverShape

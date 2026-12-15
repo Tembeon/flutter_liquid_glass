@@ -34,7 +34,7 @@ import 'package:liquid_glass_renderer/painting.dart';
 ///
 /// See also:
 ///
-///  * [PopoverArrowDirection], the edge the arrow sits on.
+///  * [GlassPopoverArrowDirection], the edge the arrow sits on.
 ///  * `placePopover`, where the popover stands.
 @immutable
 class const PopoverShape({
@@ -42,7 +42,7 @@ class const PopoverShape({
   required final Rect content,
 
   /// The edge the arrow sits on.
-  required final PopoverArrowDirection arrowDirection,
+  required final GlassPopoverArrowDirection arrowDirection,
 
   /// The arrow's center along its edge.
   required final double arrowCenter,
@@ -142,7 +142,7 @@ const double _arrowDepth = 32;
 /// edge of a `w` x `h` box at `c`: the exact path mapped onto the shape's
 /// own edge, and the edge flattened for its distance field.
 class _Trace._(
-  final PopoverArrowDirection _direction,
+  final GlassPopoverArrowDirection _direction,
   final Rect _content,
   final double _w,
   final double _h,
@@ -152,8 +152,8 @@ class _Trace._(
   factory _Trace.of(PopoverShape shape) {
     final content = shape.content;
     final vertical =
-        shape.arrowDirection == PopoverArrowDirection.down ||
-        shape.arrowDirection == PopoverArrowDirection.up;
+        shape.arrowDirection == GlassPopoverArrowDirection.down ||
+        shape.arrowDirection == GlassPopoverArrowDirection.up;
     final trace = _Trace._(
       shape.arrowDirection,
       content,
@@ -193,10 +193,10 @@ class _Trace._(
     final l = _content.left;
     final t = _content.top;
     return switch (_direction) {
-      PopoverArrowDirection.down => Offset(l + x, t + y),
-      PopoverArrowDirection.up => Offset(l + x, t + _h - y),
-      PopoverArrowDirection.left => Offset(l + _h - y, t + x),
-      PopoverArrowDirection.right => Offset(l + y, t + x),
+      GlassPopoverArrowDirection.down => Offset(l + x, t + y),
+      GlassPopoverArrowDirection.up => Offset(l + x, t + _h - y),
+      GlassPopoverArrowDirection.left => Offset(l + _h - y, t + x),
+      GlassPopoverArrowDirection.right => Offset(l + y, t + x),
     };
   }
 
@@ -505,8 +505,8 @@ class _Trace._(
         ]),
     ];
     final vertical =
-        _direction == PopoverArrowDirection.down ||
-        _direction == PopoverArrowDirection.up;
+        _direction == GlassPopoverArrowDirection.down ||
+        _direction == GlassPopoverArrowDirection.up;
     final outCols = vertical ? cols : rows;
     final outRows = vertical ? rows : cols;
     final near = _map(x0, y0);
@@ -523,16 +523,16 @@ class _Trace._(
       int rj,
       int r0,
     ) = switch (_direction) {
-      PopoverArrowDirection.down => (1, 0, 0, 0, 1, 0),
-      PopoverArrowDirection.up => (1, 0, 0, 0, -1, rows - 1),
-      PopoverArrowDirection.left => (0, -1, rows - 1, 1, 0, 0),
-      PopoverArrowDirection.right => (0, 1, 0, 1, 0, 0),
+      GlassPopoverArrowDirection.down => (1, 0, 0, 0, 1, 0),
+      GlassPopoverArrowDirection.up => (1, 0, 0, 0, -1, rows - 1),
+      GlassPopoverArrowDirection.left => (0, -1, rows - 1, 1, 0, 0),
+      GlassPopoverArrowDirection.right => (0, 1, 0, 1, 0, 0),
     };
     final (double xx, double xy, double yx, double yy) = switch (_direction) {
-      PopoverArrowDirection.down => (1, 0, 0, 1),
-      PopoverArrowDirection.up => (1, 0, 0, -1),
-      PopoverArrowDirection.left => (0, -1, 1, 0),
-      PopoverArrowDirection.right => (0, 1, 1, 0),
+      GlassPopoverArrowDirection.down => (1, 0, 0, 1),
+      GlassPopoverArrowDirection.up => (1, 0, 0, -1),
+      GlassPopoverArrowDirection.left => (0, -1, 1, 0),
+      GlassPopoverArrowDirection.right => (0, 1, 1, 0),
     };
     final turn = Float64List(2);
     final samples = Float32List(cols * rows * 4);

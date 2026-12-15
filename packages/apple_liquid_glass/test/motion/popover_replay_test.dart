@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/popover_motion.dart';
 import 'package:flutter/painting.dart';
@@ -63,7 +64,7 @@ void main() {
           screen: size,
           padding: const EdgeInsets.only(top: 62, bottom: 34),
         );
-        expect(placement.arrowDirection, PopoverArrowDirection.down);
+        expect(placement.arrowDirection, GlassPopoverArrowDirection.down);
         final motion = PopoverMotion();
         motion.open(start);
         final yErrors = [
@@ -161,9 +162,9 @@ void main() {
       'the room beside the source or below it, or at its own size over '
       'the source when it may overlap it (popover passport, runtime check)',
       () {
-        const left = PopoverArrowDirection.left;
-        const up = PopoverArrowDirection.up;
-        const down = PopoverArrowDirection.down;
+        const left = GlassPopoverArrowDirection.left;
+        const up = GlassPopoverArrowDirection.up;
+        const down = GlassPopoverArrowDirection.down;
         for (final (name, size, source, overlap, content, arrow) in [
           (
             'p1default',
@@ -254,8 +255,8 @@ void main() {
 
     test('a popover sits only on the sides it is permitted, and falls back '
         'to a permitted one where none fits', () {
-      PopoverArrowDirection side(
-        Set<PopoverArrowDirection> permitted, {
+      GlassPopoverArrowDirection side(
+        Set<GlassPopoverArrowDirection> permitted, {
         Rect source = const Rect.fromLTWH(180, 400, 80, 44),
       }) => placePopover(
         size: const Size(240, 200),
@@ -265,21 +266,30 @@ void main() {
         permittedArrowDirections: permitted,
       ).arrowDirection;
 
-      expect(side(PopoverArrowDirection.any), PopoverArrowDirection.down);
-      expect(side(const {PopoverArrowDirection.up}), PopoverArrowDirection.up);
       expect(
-        side(
-          const {PopoverArrowDirection.left, PopoverArrowDirection.right},
-          source: const Rect.fromLTWH(20, 400, 44, 44),
-        ),
-        PopoverArrowDirection.left,
+        side(GlassPopoverArrowDirection.any),
+        GlassPopoverArrowDirection.down,
+      );
+      expect(
+        side(const {GlassPopoverArrowDirection.up}),
+        GlassPopoverArrowDirection.up,
       );
       expect(
         side(
-          const {PopoverArrowDirection.right},
+          const {
+            GlassPopoverArrowDirection.left,
+            GlassPopoverArrowDirection.right,
+          },
+          source: const Rect.fromLTWH(20, 400, 44, 44),
+        ),
+        GlassPopoverArrowDirection.left,
+      );
+      expect(
+        side(
+          const {GlassPopoverArrowDirection.right},
           source: const Rect.fromLTWH(12, 400, 44, 44),
         ),
-        PopoverArrowDirection.right,
+        GlassPopoverArrowDirection.right,
       );
     });
 
