@@ -1,6 +1,5 @@
-import 'package:flutter/painting.dart' show AxisDirection;
-
 import 'package:apple_liquid_glass/src/motions/page_control_motion.dart';
+import 'package:flutter/painting.dart' show AxisDirection;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
