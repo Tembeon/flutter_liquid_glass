@@ -752,11 +752,17 @@ class _Journey() {
     await wait(900);
   }
 
+  /// Pops what lies on top: a page, photo or sheet presented over the tabs
+  /// first, then a page pushed inside a tab.
   Future<void> back() async {
-    final navigator = _elements()
-        .where((e) => e is StatefulElement && e.state is NavigatorState)
-        .last;
-    await ((navigator as StatefulElement).state as NavigatorState).maybePop();
+    final navigators = _elements()
+        .whereType<StatefulElement>()
+        .map((e) => e.state)
+        .whereType<NavigatorState>();
+    final top = _root.canPop()
+        ? _root
+        : navigators.lastWhere((n) => n.canPop(), orElse: () => _root);
+    await top.maybePop();
   }
 
   void _send(PointerEvent event) =>
