@@ -6785,6 +6785,8 @@ final class MotionValue<T> extends MotionPart implements ValueListenable<T>, Ren
   set velocity(T next)
   T velocityAt(double t)
   overrides: addListener, addRenderListener, clock, dueAfter, removeListener, removeRenderListener, restFrom, restTime, restsAt, toString, value
+extension MotionValueAnimation on MotionValue<double>
+  Animation<double> get asAnimation
 abstract class PointerFollower
   PointerFollower()
   abstract void cancel(PointerCancelInput input)
@@ -9256,8 +9258,7 @@ class MotionTransitionLayer extends OffsetLayer
   })
   overrides: addToScene, applyTransform, dispose, findAnnotations
 class MotionValue (see package:apple_liquid_glass/apple_liquid_glass.dart)
-extension MotionValueAnimation on MotionValue<double>
-  Animation<double> get asAnimation
+extension MotionValueAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionVisibility extends SingleChildRenderObjectWidget
   const MotionVisibility({
     required ValueListenable<bool> visible,
@@ -9983,7 +9984,7 @@ class MotionTraits (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTransaction (see package:apple_liquid_glass/kinesis.dart)
 class MotionTransactionKey (see package:apple_liquid_glass/kinesis.dart)
 class MotionValue (see package:apple_liquid_glass/apple_liquid_glass.dart)
-extension MotionValueAnimation (see package:apple_liquid_glass/kinesis.dart)
+extension MotionValueAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum NumericRollDirection (see package:apple_liquid_glass/kinesis.dart)
 class PagingPhysics (see package:apple_liquid_glass/kinesis.dart)
 mixin PredictiveBack (see package:apple_liquid_glass/kinesis.dart)

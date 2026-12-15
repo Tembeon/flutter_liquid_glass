@@ -87,6 +87,7 @@ export 'kinesis.dart'
         MotionTraitsOverride,
         MotionTransition,
         MotionValue,
+        MotionValueAnimation,
         PointerFollower,
         PresenceStatus,
         PresentationLevel,
