@@ -725,12 +725,14 @@ class RenderGlassHighlightPaint({
     markNeedsPaint();
   }
 
-  /// What fills the part under it while it shows the keyboard focus.
+  /// What fills the part under it while it shows the keyboard focus. A new
+  /// fill repaints only a focused part: the tint it comes from dims under
+  /// every presentation, and an unfocused part draws none of it.
   Color? get focusFillColor => _focusFillColor;
   set focusFillColor(Color? value) {
     if (value == _focusFillColor) return;
     _focusFillColor = value;
-    markNeedsPaint();
+    if (highlight.focused) markNeedsPaint();
   }
 
   /// How strongly the part shows its press, or null for its pressed state.
