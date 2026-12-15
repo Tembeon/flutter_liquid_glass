@@ -170,6 +170,11 @@ final class const GlassHighlightLook._(
 
   @override
   int get hashCode => Object.hash(focusColor, hoverColor, motionTraits);
+
+  @override
+  String toString() =>
+      'GlassHighlightLook(hoverColor: $hoverColor, focusColor: $focusColor, '
+      'motionTraits: $motionTraits)';
 }
 
 /// Whether an interactive part shows the keyboard focus and how strongly it

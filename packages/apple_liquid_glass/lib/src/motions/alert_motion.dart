@@ -1,8 +1,7 @@
 import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:flutter/foundation.dart' show listEquals;
-import 'package:meta/meta.dart';
+import 'package:flutter/foundation.dart';
 
 /// The measured tuning and geometry of an iOS 27 alert
 /// (UIAlertController with the alert style).
@@ -198,7 +197,7 @@ final class const GlassAlertMetrics({
   /// The space between the last text field and the buttons, 20 by default
   /// (alerts passport, 27.2).
   final double buttonsBelowFields = 20,
-}) {
+}) with Diagnosticable {
   /// Describes an alert's geometry; a field left out takes iOS's.
   this;
 
@@ -302,4 +301,27 @@ final class const GlassAlertMetrics({
 
   @override
   int get hashCode => Object.hashAll(_fields);
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DoubleProperty('width', width))
+      ..add(DoubleProperty('popoverWidth', popoverWidth))
+      ..add(DoubleProperty('cornerRadius', cornerRadius))
+      ..add(DoubleProperty('screenMargin', screenMargin))
+      ..add(DoubleProperty('safeAreaInset', safeAreaInset))
+      ..add(DoubleProperty('headerTop', headerTop))
+      ..add(DoubleProperty('textInset', textInset))
+      ..add(DoubleProperty('titleGap', titleGap))
+      ..add(DoubleProperty('headerBottom', headerBottom))
+      ..add(DoubleProperty('singleHeaderBottom', singleHeaderBottom))
+      ..add(DoubleProperty('buttonInset', buttonInset))
+      ..add(DoubleProperty('buttonHeight', buttonHeight))
+      ..add(DoubleProperty('buttonGap', buttonGap))
+      ..add(DoubleProperty('buttonTextInset', buttonTextInset))
+      ..add(DoubleProperty('fieldInset', fieldInset))
+      ..add(DoubleProperty('fieldsTop', fieldsTop))
+      ..add(DoubleProperty('buttonsBelowFields', buttonsBelowFields));
+  }
 }

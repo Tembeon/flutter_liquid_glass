@@ -80,4 +80,11 @@ final class DismissPolicy {
 
   @override
   int get hashCode => Object.hashAllUnordered(triggers);
+
+  @override
+  String toString() {
+    if (_triggers == null) return 'DismissPolicy.all';
+    final names = [for (final trigger in triggers) trigger.name];
+    return 'DismissPolicy({${names.join(', ')}})';
+  }
 }

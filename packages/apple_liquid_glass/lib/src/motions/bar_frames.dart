@@ -1,6 +1,6 @@
 import 'package:apple_liquid_glass/src/motions/bar_layout.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
-import 'package:meta/meta.dart';
 
 /// Where one item of a bar sits in a [GlassBarCapsuleLayout].
 @immutable
@@ -13,6 +13,16 @@ class const GlassBarItemLayout(
 ) {
   /// Creates an item layout.
   this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassBarItemLayout && other.id == id && other.rect == rect;
+
+  @override
+  int get hashCode => Object.hash(id, rect);
+
+  @override
+  String toString() => 'GlassBarItemLayout($id, $rect)';
 }
 
 /// One glass capsule of a bar layout: a group of items that share one piece
@@ -51,6 +61,24 @@ class const GlassBarCapsuleLayout(
 }) {
   /// Creates a capsule layout.
   this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassBarCapsuleLayout &&
+      other.id == id &&
+      other.rect == rect &&
+      listEquals(other.items, items) &&
+      other.segment == segment &&
+      other.anonymous == anonymous;
+
+  @override
+  int get hashCode =>
+      Object.hash(id, rect, Object.hashAll(items), segment, anonymous);
+
+  @override
+  String toString() =>
+      'GlassBarCapsuleLayout($id, $rect, items: $items, segment: $segment, '
+      'anonymous: $anonymous)';
 }
 
 /// A capsule of a bar's items' motion in one frame: where its items stand

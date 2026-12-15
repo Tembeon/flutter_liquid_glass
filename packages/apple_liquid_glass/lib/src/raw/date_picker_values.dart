@@ -83,6 +83,9 @@ final class const GlassDateBounds._(
 
   @override
   int get hashCode => Object.hash(minimum, maximum);
+
+  @override
+  String toString() => 'GlassDateBounds(minimum: $minimum, maximum: $maximum)';
 }
 
 /// Midnight of [moment]'s day.

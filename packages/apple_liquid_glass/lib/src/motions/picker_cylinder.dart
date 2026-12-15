@@ -89,4 +89,7 @@ final class const GlassPickerCylinder({
 
   @override
   int get hashCode => Object.hash(height, row);
+
+  @override
+  String toString() => 'GlassPickerCylinder(height: $height, row: $row)';
 }

@@ -57,6 +57,11 @@ final class const GlassBackdropFillDetails({
   @override
   int get hashCode =>
       Object.hash(Object.hashAll(matrix), fallback, identityHashCode(strength));
+
+  @override
+  String toString() =>
+      'GlassBackdropFillDetails(fallback: $fallback, matrix: $matrix, '
+      'strength: $strength)';
 }
 
 /// A box filled with what lies under it seen through [matrix], drawn by the

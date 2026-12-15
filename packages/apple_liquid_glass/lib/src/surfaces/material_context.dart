@@ -72,6 +72,11 @@ final class const GlassMaterialContext._(
 
   @override
   int get hashCode => Object.hash(identityHashCode(glass), isGlass);
+
+  @override
+  String toString() => _alwaysOpaque
+      ? 'GlassMaterialContext.opaque'
+      : 'GlassMaterialContext(isGlass: $isGlass, glass: ${glass.value})';
 }
 
 /// Says what the content below sits on, for [GlassMaterialContext.of].

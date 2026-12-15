@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/src/foundation/colors.dart';
 import 'package:apple_liquid_glass/src/foundation/frame.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -14,7 +15,7 @@ import 'package:flutter/widgets.dart';
 ///  * [GlassRole], the family a surface belongs to, which gives it its look.
 ///  * [GlassLens], what a lens body asks of its glass.
 @immutable
-final class Glass {
+final class Glass with Diagnosticable {
   /// The regular glass, the one bars, buttons and menus use, filled with
   /// [tint] when given.
   const Glass.regular({this.tint}) : isClear = false;
@@ -51,6 +52,21 @@ final class Glass {
 
   @override
   int get hashCode => Object.hash(isClear, tint);
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(
+        FlagProperty(
+          'isClear',
+          value: isClear,
+          ifTrue: 'clear',
+          ifFalse: 'regular',
+        ),
+      )
+      ..add(ColorProperty('tint', tint, defaultValue: null));
+  }
 }
 
 /// The UIKit glass family a surface belongs to.
@@ -90,7 +106,7 @@ enum GlassRole() {
 ///  * [GlassLensContent], how a lens shows what its control draws over it.
 ///  * [GlassFrame.lift], how far a frame lifts the lens.
 @immutable
-final class GlassLens {
+final class GlassLens with Diagnosticable {
   /// The selection lens UIKit lifts out of a held tab bar or segmented control:
   /// it rests clear, and lifted it bends what lies under it, pulls in its
   /// surroundings and parts colors at its rim.
@@ -136,6 +152,21 @@ final class GlassLens {
 
   @override
   int get hashCode => Object.hash(small, pulls, restingShadow);
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(FlagProperty('small', value: small, ifTrue: 'small'))
+      ..add(FlagProperty('pulls', value: pulls, ifTrue: 'pulls'))
+      ..add(
+        DiagnosticsProperty<BoxShadow>(
+          'restingShadow',
+          restingShadow,
+          defaultValue: null,
+        ),
+      );
+  }
 }
 
 /// How the renderer of a lens body ([GlassRole.lens]) shows what its

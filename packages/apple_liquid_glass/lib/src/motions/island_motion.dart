@@ -146,6 +146,11 @@ final class const GlassIslandAppearance({
   @override
   int get hashCode =>
       Object.hash(partnerScale, growth, reach, fadesMatches, blur);
+
+  @override
+  String toString() =>
+      'GlassIslandAppearance(partnerScale: $partnerScale, growth: $growth, '
+      'reach: $reach, fadesMatches: $fadesMatches, blur: $blur)';
 }
 
 /// The springs of iOS 27's glass container law, one per host variant.
@@ -341,6 +346,11 @@ final class const GlassIslandMomentum({
 
   @override
   int get hashCode => Object.hash(presence, presenceVelocity, velocity);
+
+  @override
+  String toString() =>
+      'GlassIslandMomentum(presence: $presence, '
+      'presenceVelocity: $presenceVelocity, velocity: $velocity)';
 }
 
 /// What an island does as it comes in or leaves, as [GlassIslandLaw]
@@ -1626,6 +1636,17 @@ final class const GlassPartnerMotionStyle({
     kickBack,
     kickBackDelay,
   );
+
+  @override
+  String toString() =>
+      'GlassPartnerMotionStyle(pulseMaxScale: $pulseMaxScale, '
+      'pulseMaxPoints: $pulseMaxPoints, pulseUp: $pulseUp, '
+      'pulseHeightDown: $pulseHeightDown, '
+      'pulseHeightDownDelay: $pulseHeightDownDelay, '
+      'pulseWidthDown: $pulseWidthDown, '
+      'pulseWidthDownDelay: $pulseWidthDownDelay, kickFactor: $kickFactor, '
+      'kickOut: $kickOut, kickOutDelay: $kickOutDelay, kickBack: $kickBack, '
+      'kickBackDelay: $kickBackDelay)';
 }
 
 /// The swells and pushes a partner island runs ([GlassPartnerMotionStyle]),

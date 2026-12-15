@@ -109,6 +109,11 @@ class const PopoverShape({
   @override
   int get hashCode =>
       Object.hash(content, arrowDirection, arrowCenter, cornerRadius);
+
+  @override
+  String toString() =>
+      'PopoverShape(content: $content, arrowDirection: $arrowDirection, '
+      'arrowCenter: $arrowCenter, cornerRadius: $cornerRadius)';
 }
 
 // Apple's continuous corner, in multiples of its radius: how far along each

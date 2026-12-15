@@ -172,6 +172,9 @@ class const DatePickerPlacement({
 
   @override
   int get hashCode => Object.hash(rect, anchor);
+
+  @override
+  String toString() => 'DatePickerPlacement(anchor: $anchor, rect: $rect)';
 }
 
 /// Places the overlay of a compact date picker of [size] for a [label] in

@@ -168,6 +168,11 @@ final class const GlassDimensionRange({
 
   @override
   int get hashCode => Object.hash(minimum, preferred, maximum);
+
+  @override
+  String toString() =>
+      'GlassDimensionRange(minimum: $minimum, preferred: $preferred, '
+      'maximum: $maximum)';
 }
 
 /// How a child of a split arrangement takes its share.
@@ -256,6 +261,11 @@ final class const GlassSplitArrangement({
   @override
   int get hashCode =>
       Object.hash(Object.hashAllUnordered(axes), primary, secondary);
+
+  @override
+  String toString() =>
+      'GlassArrangementLayout.split(axes: $axes, primary: $primary, '
+      'secondary: $secondary)';
 }
 
 /// [GlassArrangementLayout.overlay].
@@ -268,6 +278,9 @@ final class const GlassOverlayArrangement() extends GlassArrangementLayout {
 
   @override
   int get hashCode => (GlassOverlayArrangement).hashCode;
+
+  @override
+  String toString() => 'GlassArrangementLayout.overlay()';
 }
 
 /// Where an arrangement puts its children.

@@ -210,4 +210,12 @@ final class const GlassFrame({
     blur,
     contentBlur,
   );
+
+  @override
+  String toString() =>
+      'GlassFrame(shape: $shape, rect: $rect, scaleX: $scaleX, '
+      'scaleY: $scaleY, restingSize: $restingSize, tint: $tint, '
+      'tintAmount: $tintAmount, lift: $lift, glow: $glow, opacity: $opacity, '
+      'outline: $outline, apart: $apart, blur: $blur, '
+      'contentBlur: $contentBlur)';
 }

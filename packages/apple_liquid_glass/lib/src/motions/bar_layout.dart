@@ -3,9 +3,8 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/src/motions/bar_frames.dart';
 import 'package:apple_liquid_glass/src/motions/search_motion.dart';
-import 'package:flutter/foundation.dart' show listEquals;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
-import 'package:meta/meta.dart';
 
 /// The geometry of a bar's glass buttons, in points.
 ///
@@ -89,7 +88,7 @@ class const GlassBarMetrics({
   /// to (iOS 27.2 simulator), reused for the item that stands in its place;
   /// a title item's own is not captured.
   final double titleItemMinWidth = glassBarTitleMinWidth,
-}) {
+}) with Diagnosticable {
   /// Creates metrics from explicit values.
   this;
 
@@ -278,6 +277,35 @@ class const GlassBarMetrics({
     iconPadding: 8,
     iconSize: 22,
   );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties
+      ..add(DoubleProperty('capsuleHeight', capsuleHeight))
+      ..add(DoubleProperty('buttonHeight', buttonHeight))
+      ..add(DoubleProperty('capsulePadding', capsulePadding))
+      ..add(DoubleProperty('buttonGap', buttonGap))
+      ..add(DoubleProperty('labelPadding', labelPadding))
+      ..add(DoubleProperty('iconPadding', iconPadding))
+      ..add(DoubleProperty('iconSize', iconSize))
+      ..add(DoubleProperty('groupGap', groupGap))
+      ..add(DoubleProperty('backChevronInset', backChevronInset))
+      ..add(DoubleProperty('backChevronWidth', backChevronWidth))
+      ..add(DoubleProperty('backChevronGap', backChevronGap))
+      ..add(DoubleProperty('backTrailingPadding', backTrailingPadding))
+      ..add(
+        FlagProperty(
+          'loneIconHugsGlyph',
+          value: loneIconHugsGlyph,
+          ifTrue: 'lone icon hugs glyph',
+        ),
+      )
+      ..add(DoubleProperty('selectedIndicatorOutset', selectedIndicatorOutset))
+      ..add(DoubleProperty('selectedIndicatorHeight', selectedIndicatorHeight))
+      ..add(DiagnosticsProperty<Offset>('badgeOffset', badgeOffset))
+      ..add(DoubleProperty('titleItemMinWidth', titleItemMinWidth));
+  }
 }
 
 /// What a bar button shows, which sets how its content is padded.
@@ -320,6 +348,19 @@ class const GlassBarButtonSpec(
 ) {
   /// A button [id] whose content is [contentWidth] wide.
   this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassBarButtonSpec &&
+      other.id == id &&
+      other.contentWidth == contentWidth &&
+      other.kind == kind;
+
+  @override
+  int get hashCode => Object.hash(id, contentWidth, kind);
+
+  @override
+  String toString() => 'GlassBarButtonSpec($id, $contentWidth, $kind)';
 }
 
 /// One capsule to lay out: adjacent buttons sharing one piece of glass.
@@ -348,6 +389,22 @@ class const GlassBarCapsuleSpec(
   /// A capsule of [buttons], [spaceBefore] further from the capsule before
   /// it than the bar's gap.
   this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassBarCapsuleSpec &&
+      listEquals(other.buttons, buttons) &&
+      other.spaceBefore == spaceBefore &&
+      other.flexible == flexible;
+
+  @override
+  int get hashCode =>
+      Object.hash(Object.hashAll(buttons), spaceBefore, flexible);
+
+  @override
+  String toString() =>
+      'GlassBarCapsuleSpec($buttons, spaceBefore: $spaceBefore, '
+      'flexible: $flexible)';
 }
 
 /// The identity of a button whose id another button of the same bar took

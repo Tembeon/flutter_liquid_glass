@@ -202,7 +202,7 @@ class DatePickerPlacement
   final Offset anchor
   bool get below
   final Rect rect
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 class DefaultGlassLocalizations extends GlassLocalizations
   const DefaultGlassLocalizations()
   static const LocalizationsDelegate<GlassLocalizations> delegate
@@ -219,7 +219,7 @@ final class DismissPolicy
   static const DismissPolicy allButOutside
   bool allows(DismissTrigger trigger)
   Set<DismissTrigger> get triggers
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 enum DismissTrigger
   outsideTap,
   scroll,
@@ -299,6 +299,7 @@ final class FlexLaw
   final bool glows
   final bool stretches
   final double touchDelay
+  overrides: ==, hashCode, toString
 final class FlexValues
   const FlexValues({
     required double scaleX,
@@ -341,14 +342,14 @@ final class FullScreenMotion extends PresentedProgress
 final class FullScreenSheetStance extends SheetStance
   const FullScreenSheetStance()
   overrides: ==, hashCode, toString
-final class Glass
+final class Glass with Diagnosticable
   const Glass.clear({Color? tint})
   const Glass.regular({Color? tint})
   final bool isClear
   static Glass? lerp(Glass? a, Glass? b, double t)
   final Color? tint
   Glass withTint(Color? tint)
-  overrides: ==, hashCode
+  overrides: ==, debugFillProperties, hashCode
 class GlassActivityIndicator extends StatefulWidget
   const GlassActivityIndicator({
     bool animating = ...,
@@ -497,7 +498,7 @@ enum GlassAlertForm
   alert,
   actionSheet,
   popover,
-final class GlassAlertMetrics
+final class GlassAlertMetrics with Diagnosticable
   const GlassAlertMetrics({
     double width = ...,
     double popoverWidth = ...,
@@ -559,7 +560,7 @@ final class GlassAlertMetrics
   final double textInset
   final double titleGap
   final double width
-  overrides: ==, hashCode
+  overrides: ==, debugFillProperties, hashCode
 class GlassAlertStyle extends GlassStyle<GlassAlertStyle>
   const GlassAlertStyle({
     TextStyle? titleTextStyle,
@@ -704,7 +705,7 @@ final class GlassBackdropFillDetails
   final List<double> matrix
   List<double> matrixAt(double share)
   final ValueListenable<double>? strength
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 class GlassBadge extends StatelessWidget
   const GlassBadge.count(int count, {GlassBadgeStyle? style, Key? key})
   const GlassBadge.indicator({GlassBadgeStyle? style, Key? key})
@@ -799,6 +800,7 @@ class GlassBarButtonSpec
   final double contentWidth
   final Object id
   final GlassBarButtonKind kind
+  overrides: ==, hashCode, toString
 class GlassBarCapsuleLayout
   const GlassBarCapsuleLayout(
     Object id,
@@ -812,6 +814,7 @@ class GlassBarCapsuleLayout
   final List<GlassBarItemLayout> items
   final Rect rect
   final Object? segment
+  overrides: ==, hashCode, toString
 class GlassBarCapsuleSpec
   const GlassBarCapsuleSpec(
     List<GlassBarButtonSpec> buttons, {
@@ -821,6 +824,7 @@ class GlassBarCapsuleSpec
   final List<GlassBarButtonSpec> buttons
   final bool flexible
   final double spaceBefore
+  overrides: ==, hashCode, toString
 final class GlassBarColumn
   const GlassBarColumn({
     required GlassBarColumnSide side,
@@ -931,6 +935,7 @@ class GlassBarItemLayout
   const GlassBarItemLayout(Object id, Rect rect)
   final Object id
   final Rect rect
+  overrides: ==, hashCode, toString
 enum GlassBarItemPriority
   low,
   normal,
@@ -960,7 +965,7 @@ class GlassBarItemStyle with Diagnosticable
   final Color? prominentForegroundColor
   final TextStyle? textStyle
   overrides: ==, debugFillProperties, hashCode
-class GlassBarMetrics
+class GlassBarMetrics with Diagnosticable
   const GlassBarMetrics({
     required double capsuleHeight,
     required double buttonHeight,
@@ -1022,7 +1027,7 @@ class GlassBarMetrics
   static const GlassBarMetrics tallNavigation
   final double titleItemMinWidth
   static const GlassBarMetrics toolbar
-  overrides: ==, hashCode
+  overrides: ==, debugFillProperties, hashCode
 final class GlassBarSearchItem extends GlassBarItem
   const GlassBarSearchItem({
     required GlassSearchController controller,
@@ -1649,7 +1654,7 @@ final class GlassDateBounds
   final DateTime? minimum
   bool offersDay(DateTime day)
   bool offersMonth(DateTime month)
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 class GlassDatePicker extends StatelessWidget
   const GlassDatePicker({
     required DateTime value,
@@ -1879,7 +1884,7 @@ final class GlassDimensionRange
   final GlassDimension maximum
   final GlassDimension minimum
   final GlassDimension preferred
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 final class GlassDynamicColor implements Color
   const GlassDynamicColor({
     required Color color,
@@ -2055,7 +2060,7 @@ final class GlassFrame
   final LiquidShape shape
   final Color? tint
   final double tintAmount
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 abstract class GlassFullScreenTransition
   const GlassFullScreenTransition()
   MotionAnimation? get animation
@@ -2110,7 +2115,7 @@ final class GlassHighlightLook
   final Color focusColor
   final Color hoverColor
   final MotionTraits motionTraits
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 class GlassHighlightPaint extends SingleChildRenderObjectWidget
   const GlassHighlightPaint.held({
     required Set<WidgetState> heldStates,
@@ -2211,7 +2216,7 @@ final class GlassIslandAppearance
   static const GlassIslandAppearance reduced
   static const GlassIslandAppearance standard
   GlassIslandAppearance under(MotionTraits traits)
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 final class GlassIslandController
   GlassIslandController()
   Rect? bodyRect()
@@ -2294,7 +2299,7 @@ final class GlassIslandMomentum
   final double presence
   final double presenceVelocity
   final RectVelocity velocity
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 final class GlassIslandMotion extends Motion
   GlassIslandMotion({required LiquidShape shape, MotionClock? clock})
   static Color? appearingTint(
@@ -2477,14 +2482,14 @@ final class GlassKeyboardReading
   final double period
   final double velocity
   overrides: ==, hashCode, toString
-final class GlassLens
+final class GlassLens with Diagnosticable
   const GlassLens.selection({BoxShadow? restingShadow})
   const GlassLens.sliderThumb({BoxShadow? restingShadow})
   const GlassLens.switchThumb({BoxShadow? restingShadow})
   final bool pulls
   final BoxShadow? restingShadow
   final bool small
-  overrides: ==, hashCode
+  overrides: ==, debugFillProperties, hashCode
 abstract interface class GlassLensContent
   GlassLensContent()
   abstract void paint(
@@ -2936,7 +2941,7 @@ final class GlassMaterialContext
   static GlassMaterialContext? maybeOf(BuildContext context)
   static GlassMaterialContext of(BuildContext context)
   static const GlassMaterialContext opaque
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 class GlassMaterialScope extends StatefulWidget
   const GlassMaterialScope({
     required ValueListenable<double> glass,
@@ -3172,7 +3177,7 @@ final class GlassMenuSelection
   const GlassMenuSelection({Object? value, void Function(Object?)? onChanged})
   final void Function(Object?)? onChanged
   final Object? value
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 class GlassMenuStyle extends GlassStyle<GlassMenuStyle>
   const GlassMenuStyle({
     TextStyle? textStyle,
@@ -3228,7 +3233,7 @@ final class GlassMerge
   const GlassMerge.none()
   const GlassMerge.spacing(double spacing)
   final double? spacing
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 class GlassMonthYearPicker extends StatelessWidget
   const GlassMonthYearPicker({
     required DateTime value,
@@ -3355,7 +3360,7 @@ final class GlassOutline
   final Path path
 final class GlassOverlayArrangement extends GlassArrangementLayout
   const GlassOverlayArrangement()
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 final class GlassPage<T> extends Page<T>
   const GlassPage({
     required Widget child,
@@ -3474,7 +3479,7 @@ final class GlassPageControlPose
   final int page
   final double platter
   final double? progress
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 class GlassPageControlStyle extends GlassStyle<GlassPageControlStyle>
   const GlassPageControlStyle({
     WidgetStateProperty<Color?>? pageIndicatorColor,
@@ -3638,7 +3643,7 @@ final class GlassPartnerMotionStyle
   static const GlassPartnerMotionStyle search
   static const GlassPartnerMotionStyle standard
   static const GlassPartnerMotionStyle toolbar
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 class GlassPicker extends StatelessWidget
   const GlassPicker({
     required List<GlassPickerColumn> columns,
@@ -3700,7 +3705,7 @@ final class GlassPickerCylinder
   int get rowsPerTurn
   double squeezeIn(double extent)
   double get tableHeight
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 class GlassPickerStyle extends GlassStyle<GlassPickerStyle>
   const GlassPickerStyle({
     Color? bandColor,
@@ -4996,7 +5001,7 @@ final class GlassSplitArrangement extends GlassArrangementLayout
   final Set<Axis> axes
   final GlassSplitProperties primary
   final GlassSplitProperties secondary
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 final class GlassSplitProperties
   const GlassSplitProperties({
     GlassDimensionRange width = ...,
@@ -7756,6 +7761,7 @@ class MenuBlob
   final Rect rect
   RRect get rrect
   final double scale
+  overrides: ==, hashCode, toString
 final class MenuBody
   const MenuBody({required RRect shape, GlassOutline? outline})
   final GlassOutline? outline
@@ -7804,6 +7810,7 @@ class MenuCard
   double get shownRowOpacity
   double get shownRowsOpacity
   final int? source
+  overrides: ==, hashCode, toString
 final class MenuDividerSpec extends MenuSpec
   const MenuDividerSpec({Object? entry})
 sealed class MenuEvent
@@ -7853,6 +7860,7 @@ class MenuLayout
   int? targetAt(Offset position)
   final List<MenuTarget> targets
   final double width
+  overrides: ==, hashCode, toString
 final class MenuLoadingSpec extends MenuSpec
   const MenuLoadingSpec(String title, {Object? entry})
   final String title
@@ -8088,6 +8096,7 @@ class MenuPlaced
   final String? title
   final double titleEnd
   final double titleStart
+  overrides: ==, hashCode, toString
 enum MenuPlacedKind
   row,
   header,
@@ -8168,6 +8177,7 @@ class MenuTarget
   final bool keepsOpen
   final MenuTargetKind kind
   final Rect rect
+  overrides: ==, hashCode, toString
 enum MenuTargetKind
   action,
   submenu,
@@ -9092,7 +9102,7 @@ class PopoverShape
   static const double fieldStep
   GlassOutline get outline
   Path get path
-  overrides: ==, hashCode
+  overrides: ==, hashCode, toString
 base mixin PredictiveBack on Presented
   abstract void backEnded(
     double t, {

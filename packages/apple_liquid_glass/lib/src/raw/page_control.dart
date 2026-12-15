@@ -151,6 +151,12 @@ final class const GlassPageControlPose({
     Object.hashAll(indicators),
     Object.hashAll(fills),
   );
+
+  @override
+  String toString() =>
+      'GlassPageControlPose(indicators: $indicators, fills: $fills, '
+      'platter: $platter, page: $page, direction: $direction, '
+      'progress: $progress)';
 }
 
 /// Turns a page control's pages on a timer, a stories-style progress.

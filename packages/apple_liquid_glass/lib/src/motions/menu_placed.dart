@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:apple_liquid_glass/src/motions/menu_layout.dart';
 import 'package:apple_liquid_glass/src/motions/menu_specs.dart';
+import 'package:meta/meta.dart';
 
 /// What choosing a [MenuTarget] does.
 enum MenuTargetKind() {
@@ -20,6 +21,7 @@ enum MenuTargetKind() {
 /// See also:
 ///
 ///  * [MenuPlaced], an element the menu draws.
+@immutable
 class const MenuTarget({
   /// The frame, in the coordinates of its card's content.
   required final Rect rect,
@@ -39,6 +41,23 @@ class const MenuTarget({
 }) {
   /// Creates a target.
   this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MenuTarget &&
+      other.rect == rect &&
+      other.kind == kind &&
+      other.keepsOpen == keepsOpen &&
+      other.entry == entry &&
+      other.element == element;
+
+  @override
+  int get hashCode => Object.hash(rect, kind, keepsOpen, entry, element);
+
+  @override
+  String toString() =>
+      'MenuTarget(rect: $rect, kind: ${kind.name}, keepsOpen: $keepsOpen, '
+      'entry: $entry, element: $element)';
 }
 
 /// The kind of a [MenuPlaced] element.
@@ -76,6 +95,7 @@ enum MenuPlacedKind() {
 /// See also:
 ///
 ///  * [MenuTarget], where the element reacts to a touch.
+@immutable
 class const MenuPlaced({
   /// The kind of the element.
   required final MenuPlacedKind kind,
@@ -114,4 +134,41 @@ class const MenuPlaced({
 }) {
   /// Creates an element.
   this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MenuPlaced &&
+      other.kind == kind &&
+      other.rect == rect &&
+      other.entry == entry &&
+      other.title == title &&
+      other.checkCenter == checkCenter &&
+      other.imageCenter == imageCenter &&
+      other.titleStart == titleStart &&
+      other.titleEnd == titleEnd &&
+      other.maxLines == maxLines &&
+      other.target == target &&
+      other.key == key;
+
+  @override
+  int get hashCode => Object.hash(
+    kind,
+    rect,
+    entry,
+    title,
+    checkCenter,
+    imageCenter,
+    titleStart,
+    titleEnd,
+    maxLines,
+    target,
+    key,
+  );
+
+  @override
+  String toString() =>
+      'MenuPlaced(kind: ${kind.name}, rect: $rect, entry: $entry, '
+      'title: $title, checkCenter: $checkCenter, imageCenter: $imageCenter, '
+      'titleStart: $titleStart, titleEnd: $titleEnd, maxLines: $maxLines, '
+      'target: $target, key: $key)';
 }

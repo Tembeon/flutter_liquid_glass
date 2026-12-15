@@ -27,6 +27,10 @@ final class GlassMerge {
 
   @override
   int get hashCode => spacing.hashCode;
+
+  @override
+  String toString() =>
+      spacing == null ? 'GlassMerge.none()' : 'GlassMerge.spacing($spacing)';
 }
 
 /// Surfaces that belong together, such as the buttons of a toolbar.

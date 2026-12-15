@@ -56,6 +56,25 @@ final class FlexLaw {
   final double touchDelay;
 
   final Spring? _spring;
+
+  @override
+  bool operator ==(Object other) =>
+      other is FlexLaw &&
+      other.stretches == stretches &&
+      other.glows == glows &&
+      other.activationDelay == activationDelay &&
+      other.touchDelay == touchDelay &&
+      other._spring == _spring;
+
+  @override
+  int get hashCode =>
+      Object.hash(stretches, glows, activationDelay, touchDelay, _spring);
+
+  @override
+  String toString() =>
+      'FlexLaw(stretches: $stretches, glows: $glows, '
+      'activationDelay: $activationDelay, touchDelay: $touchDelay'
+      '${_spring == null ? '' : ', spring: $_spring'})';
 }
 
 /// Package-internal members of [FlexLaw].

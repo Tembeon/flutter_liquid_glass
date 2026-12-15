@@ -364,4 +364,10 @@ final class const GlassMenuSelection({
 
   @override
   int get hashCode => Object.hash(value, onChanged);
+
+  @override
+  String toString() {
+    final changes = onChanged == null ? '' : ', onChanged';
+    return 'GlassMenuSelection(value: $value$changes)';
+  }
 }

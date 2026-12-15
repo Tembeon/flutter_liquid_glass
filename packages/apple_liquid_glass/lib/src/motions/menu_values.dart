@@ -246,6 +246,7 @@ class const MenuAttachment({
 /// See also:
 ///
 ///  * `MenuMotion`, which gives the two of a morph.
+@immutable
 class const MenuBlob({
   /// The visible frame.
   required final Rect rect,
@@ -271,6 +272,22 @@ class const MenuBlob({
     width: localSize.width,
     height: localSize.height,
   );
+
+  @override
+  bool operator ==(Object other) =>
+      other is MenuBlob &&
+      other.rect == rect &&
+      other.radius == radius &&
+      other.scale == scale &&
+      other.localSize == localSize;
+
+  @override
+  int get hashCode => Object.hash(rect, radius, scale, localSize);
+
+  @override
+  String toString() =>
+      'MenuBlob(rect: $rect, radius: $radius, scale: $scale, '
+      'localSize: $localSize)';
 }
 
 /// Where a point lies on an open menu, as a touch that lands there finds
@@ -297,6 +314,7 @@ enum MenuArea() {
 ///
 ///  * `MenuLayout`, the content of a card.
 ///  * `MenuMotion`, which moves the cards.
+@immutable
 class const MenuCard({
   /// The content of the card.
   required final MenuLayout layout,
@@ -368,6 +386,49 @@ class const MenuCard({
 
   /// [platterOpacity] within 0 and 1.
   double get shownPlatterOpacity => platterOpacity.clamp(0.0, 1.0);
+
+  @override
+  bool operator ==(Object other) =>
+      other is MenuCard &&
+      other.layout == layout &&
+      other.rect == rect &&
+      other.scale == scale &&
+      other.rowOpacity == rowOpacity &&
+      other.progress == progress &&
+      other.contentTop == contentTop &&
+      other.rowsOpacity == rowsOpacity &&
+      other.platterOpacity == platterOpacity &&
+      other.headerBold == headerBold &&
+      other.chevronTurn == chevronTurn &&
+      other.closeOpacity == closeOpacity &&
+      other.backing == backing &&
+      other.source == source;
+
+  @override
+  int get hashCode => Object.hash(
+    layout,
+    rect,
+    scale,
+    rowOpacity,
+    progress,
+    contentTop,
+    rowsOpacity,
+    platterOpacity,
+    headerBold,
+    chevronTurn,
+    closeOpacity,
+    backing,
+    source,
+  );
+
+  @override
+  String toString() =>
+      'MenuCard(rect: $rect, scale: $scale, rowOpacity: $rowOpacity, '
+      'progress: $progress, contentTop: $contentTop, '
+      'rowsOpacity: $rowsOpacity, platterOpacity: $platterOpacity, '
+      'headerBold: $headerBold, chevronTurn: $chevronTurn, '
+      'closeOpacity: $closeOpacity, backing: $backing, source: $source, '
+      'layout: $layout)';
 }
 
 /// What a menu grows out of, in an overlay's coordinates.

@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:apple_liquid_glass/src/motions/menu_metrics.dart';
 import 'package:apple_liquid_glass/src/motions/menu_placed.dart';
 import 'package:apple_liquid_glass/src/motions/menu_specs.dart';
+import 'package:flutter/foundation.dart';
 
 /// The laid out content of one menu card: its height, what it draws and
 /// where it reacts to touches.
@@ -13,6 +14,7 @@ import 'package:apple_liquid_glass/src/motions/menu_specs.dart';
 ///  * [MenuMetrics], the sizes it is laid out with.
 ///  * [MenuSpec], what [MenuLayout.build] lays out.
 ///  * [MenuTarget] and [MenuPlaced], its touch places and elements.
+@immutable
 class const MenuLayout({
   /// The height of the content.
   required final double height,
@@ -468,6 +470,29 @@ class const MenuLayout({
     }
     return null;
   }
+
+  @override
+  bool operator ==(Object other) =>
+      other is MenuLayout &&
+      other.height == height &&
+      other.width == width &&
+      listEquals(other.targets, targets) &&
+      listEquals(other.elements, elements) &&
+      other.loading == loading;
+
+  @override
+  int get hashCode => Object.hash(
+    height,
+    width,
+    Object.hashAll(targets),
+    Object.hashAll(elements),
+    loading,
+  );
+
+  @override
+  String toString() =>
+      'MenuLayout(height: $height, width: $width, targets: $targets, '
+      'elements: $elements, loading: $loading)';
 }
 
 MenuTargetKind? _targetKind(MenuRowSpec spec) => !spec.enabled
