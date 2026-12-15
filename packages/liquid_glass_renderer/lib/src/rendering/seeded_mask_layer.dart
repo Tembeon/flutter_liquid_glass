@@ -35,8 +35,9 @@ typedef LiquidGlassMaskFade = ({Rect rect, Shader shader});
 /// The seed's pass takes the place of the masks' passes, and adds a read of
 /// the backdrop under [seedClip] (Measured on a Pixel 6a, under a floating
 /// sheet's scroll edge band: about one pass and 0.2 ms a frame). The plan's
-/// pass budget leaves it out, as it leaves out a mask's pass and Flutter's
-/// `BackdropFilter`: the budget counts the plan's reads, to move copies to
+/// pass budget leaves it out, as it leaves out the passes the screen's own
+/// masks and Flutter's `BackdropFilter` take (a copy that replays a mask
+/// counts its pass): the budget counts the plan's reads, to move copies to
 /// images while a frame issues too many, and no image removes a seed, which
 /// only what reads the backdrop brings, one a layer.
 ///

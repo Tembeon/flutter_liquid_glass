@@ -258,13 +258,14 @@ void main() {
 
   for (final copies in [false, true]) {
     for (final rows in _Rows.values) {
-      // On flutter_tester, where Flutter's BackdropFilter reads inside the
-      // seeded pass, what lies under the rows the fade erases keeps three
-      // samples of four (alpha 192) at some scroll offsets, from 42 points
-      // on, even in a fresh process; the renderer's filter never. Measured
-      // on a Pixel 6a, a sheet's seeded rows drew no holes in about 250
-      // frames.
-      final checksErased = rows == _Rows.renderer || !binding.isFlutterTester;
+      // On flutter_tester, with a copy and Flutter's BackdropFilter inside
+      // the seeded pass, what lies under the rows the fade erases keeps
+      // three samples of four (alpha 192) 42 points down after a capture of
+      // nothing, and holds there first in a process. Past 42 points, the
+      // pixels of every case with Flutter's filter inside depend on what
+      // flutter_tester drew before: the erased rows, then the fills.
+      final checksErased =
+          !(copies && rows == _Rows.mixed) || !binding.isFlutterTester;
       testWidgets(
         '${copies ? 'reading copies' : 'reading the backdrop'}, '
         '${rows.description} inside a seeded mask keeps its fill in every '
