@@ -742,12 +742,15 @@ SelectorGeometry
 SelectorLayout
 SessionOutput
 SheetDetentChanged
+SheetDetentHeights
 SheetDismissRefused
 SheetDismissed
 SheetEvent
 SheetLayout
 SheetMotion
+SheetRecede
 SheetStance
+SheetZoom
 SliderChangeEnded
 SliderChanged
 SliderEvent

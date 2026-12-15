@@ -10406,6 +10406,22 @@ final class SheetDetentChanged extends SheetEvent
   const SheetDetentChanged(int index, {required bool byUser})
   final bool byUser
   final int index
+final class SheetDetentHeights
+  const SheetDetentHeights({
+    required List<double> heights,
+    required List<bool> capsules,
+    required List<int> order,
+    required int? docked,
+    required int? undimmed,
+    required bool active,
+  })
+  final bool active
+  final List<bool> capsules
+  final int? docked
+  final List<double> heights
+  final List<int> order
+  final int? undimmed
+  overrides: ==, hashCode, toString
 final class SheetDismissRefused extends SheetEvent
   const SheetDismissRefused()
 final class SheetDismissed extends SheetEvent
@@ -10454,7 +10470,7 @@ final class SheetLayout
   final EdgeInsets padding
   static double perspective(double depth)
   static const double phoneTopOffset
-  static ({double scale, Offset shift}) recede({
+  static SheetRecede recede({
     required double depth,
     required double recede,
     required double width,
@@ -10465,7 +10481,7 @@ final class SheetLayout
     bool insetBothSides = ...,
   })
   static double recedeMargin(double width, {bool insetBothSides = ...})
-  ({bool active, List<bool> capsules, int? docked, List<double> heights, List<int> order, int? undimmed}) resolve()
+  SheetDetentHeights resolve()
   final GlassSheetDetent selected
   final Size size
   static const double stackCover
@@ -10580,8 +10596,13 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced
   void unpress(double t)
   Rect visibleRect(double containerHeight)
   double width
-  ({double look, double reach, Rect rect, Size source, double sourceRadius})? get zoom
+  SheetZoom? get zoom
   overrides: backEnded, backMoved, backStarted, didAdvance, hidesSource, holds, leave, needsFullFrameRate, open, presence, sourceMoved
+final class SheetRecede
+  const SheetRecede({required double scale, required Offset shift})
+  final double scale
+  final Offset shift
+  overrides: ==, hashCode, toString
 sealed class SheetStance
   factory SheetStance.of({
     required Size window,
@@ -10602,6 +10623,20 @@ sealed class SheetStance
     double keyboard = ...,
   })
   static Size formSize(double screen)
+final class SheetZoom
+  const SheetZoom({
+    required Rect rect,
+    required double reach,
+    required Size source,
+    required double sourceRadius,
+    required double look,
+  })
+  final double look
+  final double reach
+  final Rect rect
+  final Size source
+  final double sourceRadius
+  overrides: ==, hashCode, toString
 final class SliderChangeEnded extends SliderEvent
   const SliderChangeEnded(double value)
   final double value
@@ -12193,12 +12228,15 @@ class SegmentedSelectorLayout (see package:apple_liquid_glass/apple_liquid_glass
 class SelectorGeometry (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SelectorLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SheetDetentChanged (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class SheetDetentHeights (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SheetDismissRefused (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SheetDismissed (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SheetEvent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SheetLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SheetMotion (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class SheetRecede (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SheetStance (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class SheetZoom (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliderChangeEnded (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliderChanged (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SliderEvent (see package:apple_liquid_glass/apple_liquid_glass.dart)

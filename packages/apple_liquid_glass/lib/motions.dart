@@ -150,9 +150,11 @@ export 'src/motions/sheet_layout.dart'
         FloatingSheetStance,
         FormSheetStance,
         FullScreenSheetStance,
+        SheetDetentHeights,
         SheetLayout,
+        SheetRecede,
         SheetStance;
-export 'src/motions/sheet_motion.dart' show SheetMotion;
+export 'src/motions/sheet_motion.dart' show SheetMotion, SheetZoom;
 export 'src/motions/slider_motion.dart'
     show
         GlassSliderMetrics,

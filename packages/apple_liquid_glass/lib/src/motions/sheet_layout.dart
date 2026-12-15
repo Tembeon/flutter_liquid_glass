@@ -229,7 +229,7 @@ final class const SheetLayout({
   /// From UIKit's code; the scale and the top measured on the iOS 27.2
   /// simulator (sheets passport, "Spec - sheet on sheet, dimming, Reduce
   /// Motion").
-  static ({double scale, Offset shift}) recede({
+  static SheetRecede recede({
     required double depth,
     required double recede,
     required double width,
@@ -245,7 +245,10 @@ final class const SheetLayout({
         ? topOffset * recede
         : topOffset * (recede - depth.clamp(0.0, 1.0));
     final newTop = s * top + (1 - s) * fullTop - rise;
-    return (scale: s, shift: Offset(width / 2 * (1 - s), newTop - s * top));
+    return SheetRecede(
+      scale: s,
+      shift: Offset(width / 2 * (1 - s), newTop - s * top),
+    );
   }
 
   /// The release speed down, in points per second, from which a drag on a
@@ -306,13 +309,11 @@ final class const SheetLayout({
   /// The detents resolved for this layout: their heights in pixels, ascending,
   /// each raised by the keyboard up to the maximum as UIKit's sheet raises it,
   /// the bottom safe area included but under a capsule or a sheet that is not
-  /// [edgeAttached]; `order` maps each height to its detent's position in
-  /// [detents], and `capsules` says which heights are capsules.
+  /// [edgeAttached].
   ///
-  /// A custom detent its resolver turns inactive has no height: `order`
-  /// leaves its position out. Where every detent is inactive, `active` is
-  /// false and each stands at the maximum, so the sheet still has a height;
-  /// a sheet keeps the heights it resolved last instead.
+  /// A custom detent its resolver turns inactive has no height. Where every
+  /// detent is inactive, each stands at the maximum, so the sheet still has a
+  /// height; a sheet keeps the heights it resolved last instead.
   ///
   /// In [fullScreen] every height is the container's and none is a capsule, in
   /// the order the detents take otherwise, as UIKit resolves every detent to
@@ -320,15 +321,7 @@ final class const SheetLayout({
   ///
   /// Measured on the iOS 27 simulator and an iPhone 16 Pro: the keyboard's
   /// rise (sheets passport, "Spec - keyboard and scrolling").
-  ({
-    List<double> heights,
-    List<bool> capsules,
-    List<int> order,
-    int? docked,
-    int? undimmed,
-    bool active,
-  })
-  resolve() {
+  SheetDetentHeights resolve() {
     late final GlassSheetDetentContext context;
     context = GlassSheetDetentContext(
       maximum: maximum,
@@ -375,7 +368,7 @@ final class const SheetLayout({
     final undimmedAt = undimmed == null
         ? -1
         : order.indexWhere((i) => detents[i] == undimmed);
-    return (
+    return SheetDetentHeights(
       heights: fullScreen
           ? List.filled(order.length, size.height)
           : [for (final i in order) values[i]],
@@ -416,6 +409,91 @@ final class const SheetLayout({
     horizontalSizeClass,
     verticalSizeClass,
   );
+}
+
+/// A sheet's detents as [SheetLayout.resolve] resolves them: their heights,
+/// ascending, and what each height is.
+///
+/// Each list but [order]'s positions runs parallel to [heights].
+@immutable
+final class const SheetDetentHeights({
+  /// The heights, in pixels, ascending.
+  required final List<double> heights,
+
+  /// Whether each height draws as a capsule.
+  required final List<bool> capsules,
+
+  /// The position in [SheetLayout.detents] of each height's detent; a detent
+  /// its resolver turns inactive has no height, and its position is left out.
+  required final List<int> order,
+
+  /// The index in [heights] of the large detent, where an edge-attached
+  /// sheet docks; null where it has none.
+  required final int? docked,
+
+  /// The index in [heights] of [SheetLayout.largestUndimmed]; null where it
+  /// has none.
+  required final int? undimmed,
+
+  /// Whether any detent is active; where none is, each stands at the
+  /// maximum.
+  required final bool active,
+}) {
+  /// Creates the resolved detents.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SheetDetentHeights &&
+      listEquals(other.heights, heights) &&
+      listEquals(other.capsules, capsules) &&
+      listEquals(other.order, order) &&
+      other.docked == docked &&
+      other.undimmed == undimmed &&
+      other.active == active;
+
+  @override
+  int get hashCode => Object.hash(
+    Object.hashAll(heights),
+    Object.hashAll(capsules),
+    Object.hashAll(order),
+    docked,
+    undimmed,
+    active,
+  );
+
+  @override
+  String toString() =>
+      'SheetDetentHeights($heights, capsules: $capsules, order: $order, '
+      'docked: $docked, undimmed: $undimmed, active: $active)';
+}
+
+/// How a docked sheet recedes behind a sheet stacked on it: drawn at
+/// [scale], then moved by [shift].
+///
+/// See also:
+///
+///  * [SheetLayout.recede], which answers it.
+@immutable
+final class const SheetRecede({
+  /// The uniform scale of the sheet.
+  required final double scale,
+
+  /// How far the scaled sheet moves, in points.
+  required final Offset shift,
+}) {
+  /// Creates the recede.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SheetRecede && other.scale == scale && other.shift == shift;
+
+  @override
+  int get hashCode => Object.hash(scale, shift);
+
+  @override
+  String toString() => 'SheetRecede($scale, $shift)';
 }
 
 /// Where a sheet stands in its window, decided in one place from the window

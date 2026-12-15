@@ -20,6 +20,51 @@ import 'package:meta/meta.dart';
 
 part 'package:apple_liquid_glass/src/motions/sheet_geometry.dart';
 
+/// A sheet's zoom out of its source or back into it, while the zoom draws
+/// the sheet.
+///
+/// See also:
+///
+///  * [SheetMotion.zoom], which answers it.
+@immutable
+final class const SheetZoom({
+  /// The container's frame, in the container's coordinates.
+  required final Rect rect,
+
+  /// How far the container has come from the source toward the sheet, 0 to
+  /// 1.
+  required final double reach,
+
+  /// The source's size.
+  required final Size source,
+
+  /// The source's corner radius.
+  required final double sourceRadius,
+
+  /// The opacity of the source's look over the container, 0 to 1.
+  required final double look,
+}) {
+  /// Creates the zoom.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is SheetZoom &&
+      other.rect == rect &&
+      other.reach == reach &&
+      other.source == source &&
+      other.sourceRadius == sourceRadius &&
+      other.look == look;
+
+  @override
+  int get hashCode => Object.hash(rect, reach, source, sourceRadius, look);
+
+  @override
+  String toString() =>
+      'SheetZoom($rect, reach: $reach, source: $source, '
+      'sourceRadius: $sourceRadius, look: $look)';
+}
+
 /// The motion of an iOS 27 sheet: its height between detents, its
 /// translation while presenting and dismissing, how far it docks to the
 /// screen edges and how much it dims what is behind it.
@@ -412,19 +457,15 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     _ZoomPhase.scrubbing || _ZoomPhase.closing => true,
   };
 
-  /// The zoom out of the source or back into it, while it draws the sheet:
-  /// the container's frame, in the container's coordinates; how far it has
-  /// come from the source toward the sheet, 0 to 1; the source's size and
-  /// corner radius; and the opacity of the source's look over the
-  /// container. Null while the sheet slides or rests as any sheet does.
-  ({Rect rect, double reach, Size source, double sourceRadius, double look})?
-  get zoom {
+  /// The zoom out of the source or back into it, while it draws the sheet;
+  /// null while the sheet slides or rests as any sheet does.
+  SheetZoom? get zoom {
     if (!_zoomDraws) return null;
     final t = now;
     final source = _sourceRect;
     final rect = _zoom.valueAt(t);
     final reach = ZoomFrame.reach(rect, source.size, _zoomSheet.size);
-    return (
+    return SheetZoom(
       rect: rect,
       reach: reach.clamp(0.0, 1.0),
       source: source.size,
