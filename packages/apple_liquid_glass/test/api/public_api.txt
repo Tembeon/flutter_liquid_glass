@@ -1403,11 +1403,8 @@ class GlassColumnDivider extends StatefulWidget
   })
   final String decreasedValue
   final FocusNode? focusNode
-  static const double grabberLength
-  static const double grabberWidth
   final String increasedValue
   static double keyStepOf(double width)
-  static const int keyboardSteps
   final void Function() onDragEnd
   final void Function() onDragStart
   final void Function(double) onDragUpdate
@@ -1610,7 +1607,6 @@ class GlassCountDownPicker extends StatefulWidget
   final int minuteInterval
   final void Function(Duration)? onChanged
   static Duration shownFor(Duration value, {int minuteInterval = ...})
-  static const Size size
   final WidgetStatesController? statesController
   final GlassDatePickerStyle? style
   final Duration value
@@ -3221,7 +3217,6 @@ class GlassMonthYearPicker extends StatelessWidget
   final DateTime? maximumDate
   final DateTime? minimumDate
   final void Function(DateTime)? onChanged
-  static const Size size
   final WidgetStatesController? statesController
   final GlassDatePickerStyle? style
   final DateTime value
@@ -3252,9 +3247,7 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
   final Widget Function(BuildContext, GlassBarItemDetails)? itemBuilder
   static EdgeInsets itemPaddingOf(BuildContext context)
   final Widget? largeSubtitle
-  static const double largeSubtitleHeight
   final Widget? largeTitle
-  static const double largeTitleHeight
   final bool largeTitleInBar
   final List<GlassBarEntry> leading
   final bool leadingSupplementsBackButton
@@ -3265,7 +3258,6 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
   })
   final String? previousPageTitle
   final Widget? searchField
-  static const double searchFieldHeight
   static double sideInsetOf(BuildContext context)
   final GlassNavigationBarStyle? style
   static GlassNavigationBarStyle styleFrom({
@@ -3872,7 +3864,6 @@ class GlassProgressView extends StatefulWidget
   final DateTime? start
   final GlassProgressViewStyle? style
   final double total
-  static const GlassDynamicColor track
   final double value
   overrides: createState, debugFillProperties
 typedef GlassProgressViewBuilder = Widget Function(BuildContext, GlassProgressViewDetails)

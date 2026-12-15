@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -29,8 +30,8 @@ class const GlassColumnDividerStyle({
   /// does, so the other states are not read.
   final WidgetStateProperty<Color?>? grabberColor,
 
-  /// The size of the grabber: [GlassColumnDivider.grabberWidth] wide and
-  /// [GlassColumnDivider.grabberLength] long by default, the package's own.
+  /// The size of the grabber: 5 points wide and 36 long by default, the
+  /// package's own.
   final Size? grabberSize,
 }) extends GlassStyle<GlassColumnDividerStyle> with _$GlassColumnDividerStyle {
   /// Creates a style.
@@ -114,20 +115,15 @@ class const GlassColumnDivider({
 
   /// The width of the grabber a mouse over the divider shows: a sheet's
   /// grabber stood upright, the package's own.
-  static const double grabberWidth = 5;
+  static const double _grabberWidth = 5;
 
   /// The length of the grabber a mouse over the divider shows.
-  static const double grabberLength = 36;
+  static const double _grabberLength = 36;
 
-  /// How many arrow key presses cross the view a divider stands in, and
-  /// how many steps of a screen reader cross a column's share of it: the
-  /// package's own.
-  static const int keyboardSteps = 20;
-
-  /// How far an arrow key moves a divider in a view [width] wide: the view
-  /// over [keyboardSteps] in whole points, at least one.
+  /// How far an arrow key moves a divider in a view [width] wide: a
+  /// twentieth of the view in whole points, at least one.
   static double keyStepOf(double width) =>
-      math.max(1, (width / keyboardSteps).roundToDouble());
+      math.max(1, (width / ColumnDividerTuning.keyboardSteps).roundToDouble());
 
   /// How far [command] moves a divider in a view [width] wide, from a
   /// column [from] wide that stays between [min] and [max]: [keyStepOf]
@@ -158,7 +154,7 @@ class const GlassColumnDivider({
     grabberColor: WidgetStateMapper<Color?>({
       WidgetState.hovered: GlassColors.tertiaryLabel,
     }),
-    grabberSize: Size(grabberWidth, grabberLength),
+    grabberSize: Size(_grabberWidth, _grabberLength),
   );
 
   @override
@@ -249,4 +245,14 @@ class _PointerTaps({super.onTap}) extends TapInteraction {
 
   @override
   Set<InputKind> get takes => const {InputKind.pointer};
+}
+
+/// The keyboard and screen reader steps of [GlassColumnDivider] and the
+/// split view it resizes.
+@internal
+abstract final class ColumnDividerTuning() {
+  /// How many arrow key presses cross the view a divider stands in, and
+  /// how many steps of a screen reader cross a column's share of it: the
+  /// package's own.
+  static const int keyboardSteps = 20;
 }

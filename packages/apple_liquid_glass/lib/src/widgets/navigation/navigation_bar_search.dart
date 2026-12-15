@@ -7,7 +7,6 @@ import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
-import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/search_host.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -80,7 +79,7 @@ class _StackedSearchState() extends State<StackedSearch> with SearchLaw {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: GlassNavigationBar.searchFieldHeight,
+    height: StackedSearchMetrics.addedHeight,
     child: SearchHost(
       law: this,
       field: widget.field,
@@ -115,6 +114,10 @@ abstract final class StackedSearchMetrics() {
   ///
   /// Measured on the iOS 27.0 simulator (search passport, "Stacked field").
   static const double bottomGap = 10;
+
+  /// The height a stacked search field adds under a navigation bar's
+  /// titles: the field and the space below it.
+  static const double addedHeight = fieldHeight + bottomGap;
 
   /// The space between the presented field and its close button.
   ///
@@ -269,7 +272,7 @@ class _RenderStackedLayout({
   @override
   void performLayout() {
     size = constraints.constrain(
-      Size(constraints.maxWidth, GlassNavigationBar.searchFieldHeight),
+      Size(constraints.maxWidth, StackedSearchMetrics.addedHeight),
     );
     final field = firstChild!;
     final close = childAfter(field)!;

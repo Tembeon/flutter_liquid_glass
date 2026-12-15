@@ -76,7 +76,7 @@ void main() {
     final box = tester.getTopLeft(find.byType(GlassCountDownPicker));
     expect(
       tester.getSize(find.byType(GlassCountDownPicker)),
-      GlassCountDownPicker.size,
+      const Size(320, 216),
     );
     final hour = tester.getTopLeft(find.text('hour')) - box;
     expect(hour.dx, moreOrLessEquals(112.67, epsilon: 0.01));

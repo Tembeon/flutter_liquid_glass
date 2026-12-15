@@ -71,7 +71,7 @@ class const GlassCountDownPicker({
       );
 
   /// The size of the wheels.
-  static const Size size = Size(320, 216);
+  static const Size _size = Size(320, 216);
 
   /// The duration the wheels show for [value]: floored to [minuteInterval],
   /// at least one interval and at most 23 hours and the last multiple of
@@ -203,7 +203,7 @@ class _CountDownState() extends State<GlassCountDownPicker> {
       builder: (context, parts) => DefaultTextStyle(
         style: look.labelStyle(context, fixed),
         child: SizedBox.fromSize(
-          size: GlassCountDownPicker.size,
+          size: GlassCountDownPicker._size,
           child: Stack(
             alignment: Alignment.center,
             clipBehavior: Clip.none,

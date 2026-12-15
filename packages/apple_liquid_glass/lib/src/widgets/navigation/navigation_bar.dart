@@ -217,7 +217,7 @@ class const GlassNavigationBar({
   /// The line under the [largeTitle], or null for none (UIKit
   /// `UINavigationItem.largeSubtitle`): 11 points medium in the secondary label
   /// color, its top 38.33 below the large title's, which keeps its 34 points;
-  /// the bar grows by [largeSubtitleHeight] more.
+  /// the bar grows by 19.33 points more.
   ///
   /// Measured on the iOS 27.2 simulator (bars passport, "Static layout and the
   /// 27.x API").
@@ -401,24 +401,17 @@ class const GlassNavigationBar({
   /// The height a large title adds under the row.
   ///
   /// Measured (bars passport, "Static layout and the 27.x API").
-  static const double largeTitleHeight = 52;
+  static const double _largeTitleHeight = 52;
 
   /// The height a [largeSubtitle] adds under a large title.
   ///
   /// Measured on the iOS 27.2 simulator (bars passport, "Static layout and the
   /// 27.x API").
-  static const double largeSubtitleHeight = 71.33 - largeTitleHeight;
+  static const double _largeSubtitleHeight = 71.33 - _largeTitleHeight;
 
   double get _large => largeTitle == null || largeTitleInBar
       ? 0
-      : largeTitleHeight + (largeSubtitle == null ? 0 : largeSubtitleHeight);
-
-  /// The height a stacked search field adds under the titles: the field
-  /// and the space below it.
-  ///
-  /// Measured on the iOS 27.0 simulator (search passport, "Stacked field").
-  static const double searchFieldHeight =
-      StackedSearchMetrics.fieldHeight + StackedSearchMetrics.bottomGap;
+      : _largeTitleHeight + (largeSubtitle == null ? 0 : _largeSubtitleHeight);
 
   // The field the bar stacks at [context]: its own, else the one a
   // container gives its pages.
@@ -426,7 +419,7 @@ class const GlassNavigationBar({
       searchField ?? GlassSearchSupplement.fieldOf(context);
 
   double _scrolledUnderAfter(Widget? field) =>
-      _large + (field == null ? 0 : searchFieldHeight);
+      _large + (field == null ? 0 : StackedSearchMetrics.addedHeight);
 
   /// The bar's height with an iPhone's or an iPad's row and its own
   /// [searchField]; a [GlassPageScaffold] asks [extentOf], which reads
@@ -943,7 +936,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                           shift: _awayAfter(
                             field == null
                                 ? 0
-                                : GlassNavigationBar.searchFieldHeight,
+                                : StackedSearchMetrics.addedHeight,
                           ),
                           opacity: _largeShown,
                           child: Padding(

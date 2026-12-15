@@ -78,7 +78,8 @@ class const GlassProgressViewStyle({
   /// with the tint, as under an alert ([GlassTintAdjustment]).
   final Color? progressColor,
 
-  /// The track's color; [GlassProgressView.track] by default. The bar kind
+  /// The track's color; by default 120, 120, 128 at 0.2 in light, 0.36 in
+  /// dark and about 0.28 with Increase Contrast. The bar kind
   /// draws none.
   final Color? trackColor,
 
@@ -210,7 +211,7 @@ class GlassProgressView extends StatefulWidget {
 
   /// The track: 120, 120, 128 at 0.2 in light, 0.36 in dark and about
   /// 0.28 with Increase Contrast.
-  static const track = GlassDynamicColor.withBrightnessAndContrast(
+  static const _track = GlassDynamicColor.withBrightnessAndContrast(
     color: Color(0x33787880),
     darkColor: Color(0x5C787880),
     highContrastColor: Color(0x47787880),
@@ -344,7 +345,7 @@ class _GlassProgressViewState() extends State<GlassProgressView> {
       GlassProgressViewStyle(
         progressColor:
             GlassTheme.primaryColorOf(context) ?? GlassColors.systemBlue,
-        trackColor: GlassProgressView.track,
+        trackColor: GlassProgressView._track,
       );
 
   Widget _bar(BuildContext context) {

@@ -75,7 +75,6 @@ void main() {
   test('the step laws: an arrow key moves a twentieth of the view in whole '
       'points, at least one, a large step five of those, and an end the rest '
       'of the way', () {
-    expect(GlassColumnDivider.keyboardSteps, 20);
     expect(GlassColumnDivider.keyStepOf(867), 43);
     expect(GlassColumnDivider.keyStepOf(5), 1);
     double step(ValueCommand command) => GlassColumnDivider.stepOf(

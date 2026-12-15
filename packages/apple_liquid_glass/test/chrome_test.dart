@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/liquid/scroll_edge.dart';
 import 'package:apple_liquid_glass/src/surfaces/scroll_edge.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_search.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
@@ -195,7 +196,7 @@ void main() {
     expect(find.byKey(const ValueKey('field')), findsOneWidget);
     expect(
       tester.getTopLeft(find.text('Row 0')).dy,
-      62 + 54 + GlassNavigationBar.searchFieldHeight,
+      62 + 54 + StackedSearchMetrics.addedHeight,
     );
     final bar = tester.widget<GlassNavigationBar>(
       find.byType(GlassNavigationBar),
@@ -203,7 +204,7 @@ void main() {
     expect(bar.preferredSize.height, 54);
     expect(
       bar.scrolledUnderAfterOf(tester.element(find.byType(GlassNavigationBar))),
-      GlassNavigationBar.searchFieldHeight,
+      StackedSearchMetrics.addedHeight,
     );
   });
 

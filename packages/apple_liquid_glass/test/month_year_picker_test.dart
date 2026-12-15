@@ -39,7 +39,7 @@ void main() {
     );
     expect(
       tester.getSize(find.byType(GlassMonthYearPicker)),
-      GlassMonthYearPicker.size,
+      const Size(288, 216),
     );
     final wheels = find.byType(ListWheelScrollView);
     expect(wheels, findsNWidgets(2));

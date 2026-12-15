@@ -69,7 +69,7 @@ class const GlassMonthYearPicker({
   this;
 
   /// The size of the wheels.
-  static const Size size = Size(288, 216);
+  static const Size _size = Size(288, 216);
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +91,7 @@ class const GlassMonthYearPicker({
     return DefaultTextStyle(
       style: look.labelStyle(context, GlassTextScale.fixed(context)),
       child: SizedBox.fromSize(
-        size: size,
+        size: _size,
         child: wheels,
       ),
     );

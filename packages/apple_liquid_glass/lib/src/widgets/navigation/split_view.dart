@@ -1416,7 +1416,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
           String value(double share) =>
               widget.semanticFormatterCallback?.call(share) ??
               strings.percentValue(share);
-          final step = rest > 0 ? 1 / GlassColumnDivider.keyboardSteps : 0.0;
+          final step = rest > 0 ? 1 / ColumnDividerTuning.keyboardSteps : 0.0;
           final divider =
               widget.resizable && band == null && (_shows || _fold != null)
               ? GlassColumnDivider(
