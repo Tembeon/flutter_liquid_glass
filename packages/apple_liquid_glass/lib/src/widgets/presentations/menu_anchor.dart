@@ -630,7 +630,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     return room != null && _roomOf(overlayBox) != room;
   }
 
-  // Asked at the start of each round of a frame's resolve phase while the
+  // Asked at its turn in each round of a frame's resolve phase while the
   // menu shows: whether [_resolve] has a change to answer there, as a
   // source can move without laying the menu out.
   bool _wantsResolve() {

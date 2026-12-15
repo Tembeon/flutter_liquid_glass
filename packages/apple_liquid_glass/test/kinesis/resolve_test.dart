@@ -265,6 +265,24 @@ void main() {
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
+  testWidgets('a box that asks whether it moved follows a move another '
+      "host's resolve paints, in the same frame", (tester) async {
+    Widget shifted(double shift) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: _PaintMover(shift, child: const _ScreenPlaced(polls: true)),
+    );
+    await tester.pumpWidget(shifted(30));
+    final placed = tester.renderObject<_RenderScreenPlaced>(
+      find.byType(_ScreenPlaced),
+    );
+    expect(placed.painted, [70]);
+    await tester.pumpWidget(shifted(60));
+    expect(placed.painted, [70, 40]);
+    await tester.pump();
+    expect(placed.painted, [70, 40]);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
   testWidgets('hosts that keep marking each other finish in the next '
       'frame', (tester) async {
     await tester.pumpWidget(
@@ -427,21 +445,68 @@ class _RenderMover()
   }
 }
 
-class const _ScreenPlaced() extends LeafRenderObjectWidget {
+class const _PaintMover(final double shift, {required super.child})
+    extends SingleChildRenderObjectWidget {
+  @override
+  _RenderPaintMover createRenderObject(BuildContext context) =>
+      _RenderPaintMover(shift);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderPaintMover mover) {
+    mover.target = shift;
+    mover.markNeedsLayout();
+  }
+}
+
+// Paints its child shifted right, and takes a new shift in its resolve
+// without laying anything out.
+class _RenderPaintMover(var double target)
+    extends RenderProxyBox
+    with MotionResolveHost {
+  double _shift = 0;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    scheduleResolve();
+  }
+
+  @override
+  void resolve() {
+    if (_shift == target) return;
+    _shift = target;
+    markNeedsPaint();
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) =>
+      transform.translateByDouble(_shift, 0, 0, 1);
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      context.paintChild(child!, offset + Offset(_shift, 0));
+}
+
+class const _ScreenPlaced({final bool polls = false})
+    extends LeafRenderObjectWidget {
   @override
   _RenderScreenPlaced createRenderObject(BuildContext context) =>
-      _RenderScreenPlaced();
+      _RenderScreenPlaced(polls);
 }
 
 // Lays out an inner offset that puts a mark at screen x 100, from where the
-// resolve phase saw its box: a popover's placement in small.
-class _RenderScreenPlaced() extends RenderBox with MotionResolveHost {
+// resolve phase saw its box: a popover's placement in small. Polling, it
+// asks to resolve only where its box moved.
+class _RenderScreenPlaced(final bool polls)
+    extends RenderBox
+    with MotionResolveHost {
   double _seen = 0;
   double _inner = 0;
   final List<double> painted = [];
 
   @override
-  bool get resolvesEveryFrame => true;
+  bool get resolvesEveryFrame =>
+      !polls || localToGlobal(Offset.zero).dx != _seen;
 
   @override
   void performLayout() {
