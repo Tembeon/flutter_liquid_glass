@@ -62,8 +62,8 @@ class const _SelectorRow({
   }
 }
 
-/// One look of an item, a repaint boundary while its row says the selector
-/// rests ([_RenderSelectorRow]).
+/// One look of an item, a repaint boundary unless its row says a lifted lens
+/// bends the copies through its content ([_RenderSelectorRow]).
 class const _ItemLook({required super.child, super.key})
     extends SingleChildRenderObjectWidget {
   @override

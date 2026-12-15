@@ -511,17 +511,49 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('the item looks are repaint boundaries while the selector '
-      'rests, none while the bar swells under a finger', (tester) async {
+  testWidgets('the item looks stay repaint boundaries while a tab bar swells '
+      'under a finger, so the swell paints each look at most once', (
+    tester,
+  ) async {
+    final painted = <String, int>{};
     await tester.pumpWidget(
-      _app(_selector(layout: const TabBarSelectorLayout()), width: 400),
+      _app(
+        RawGlassSelector(
+          layout: const TabBarSelectorLayout(),
+          itemCount: 3,
+          selectedIndex: 0,
+          onChanged: (_) {},
+          itemBuilder: (context, item) {
+            final look =
+                '${item.index} ${item.states.contains(WidgetState.selected)}';
+            return CustomPaint(
+              key: ValueKey('item ${item.index}'),
+              size: const Size(40, 20),
+              painter: _Counting(
+                () => painted.update(look, (n) => n + 1, ifAbsent: () => 1),
+              ),
+            );
+          },
+          builder: (context, details) => details.items(),
+        ),
+        width: 400,
+      ),
     );
+    await tester.settleMotion();
     expect(_boundaries(tester), 6);
+    final item = find.byKey(const ValueKey('item 0')).first;
+    final resting = _painted(tester, item).size;
+    painted.clear();
     final gesture = await tester.startGesture(
       tester.getCenter(find.byKey(const ValueKey('item 2')).first),
     );
-    await tester.pumpMotionFrames(10);
-    expect(_boundaries(tester), 0);
+    for (var frame = 0; frame < 10; frame++) {
+      await tester.pumpMotionFrames(1);
+      expect(_boundaries(tester), 6, reason: 'frame $frame');
+    }
+    expect(_painted(tester, item).size.width, greaterThan(resting.width));
+    expect(painted, isNotEmpty);
+    expect(painted.values, everyElement(1));
     await gesture.up();
     await tester.settleMotion();
     expect(_boundaries(tester), 6);

@@ -110,8 +110,6 @@ class _RenderSelectorRow({
   void _hear() => motionFollow.hear([
     (_frames.lens, markNeedsPaint),
     (_frames.lens, _settle),
-    (_frames.scaleX, _settle),
-    (_frames.scaleY, _settle),
     (_frames.dim, markNeedsPaint),
     (_frames.items, markNeedsPaint),
     if (_collapse case final collapse?) ...[
@@ -124,18 +122,17 @@ class _RenderSelectorRow({
 
   bool _resting = true;
 
-  // The items are repaint boundaries while the selector rests, so that a
-  // selection repaints the items it changes and not every item. While the
-  // chrome swells or a lifted lens bends the copies through its content,
-  // every item paints each frame, and a layer each would only add to the
-  // frame (tab bar passport, "Repaints"). The flip comes from the motion's
+  // The items are repaint boundaries, so that a selection repaints the items
+  // it changes and not every item, and a swelling bar, whose scale moves
+  // only the layer of the transition above the row, paints none of them
+  // again. While a lifted lens bends the copies through its content, every
+  // item paints each frame, and a layer each would only add to the frame
+  // (tab bar passport, "Repaints"). The flip comes from the motion's
   // listeners, before the frame's compositing bits are worked out.
   void _settle() {
     final resting =
-        _frames.scaleX.value == 1 &&
-        _frames.scaleY.value == 1 &&
-        (_frames.lens.value.lift <= GlassFrame.restingLift ||
-            _lensContent.value == null);
+        _frames.lens.value.lift <= GlassFrame.restingLift ||
+        _lensContent.value == null;
     if (resting == _resting) return;
     _resting = resting;
     visitChildren((child) {
