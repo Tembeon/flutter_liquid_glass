@@ -9,7 +9,6 @@ import 'package:liquid_glass_renderer/src/composer/glass_form.dart';
 import 'package:liquid_glass_renderer/src/composer/liquid_glass_underlay.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
-import 'package:liquid_glass_renderer/src/plan/scenery.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 
@@ -118,13 +117,21 @@ void main() {
           for (var i = 0; i < form.length; i++)
             if (form.nodeAt(i) case VolatileNode(:final screen)
                 when !screen.isEmpty)
-              i,
+              (i, screen),
         ];
+        expect(form.dirty.isEmpty, volatile.isEmpty, reason: 'seed $seed');
         expect(
           form.dirty.length,
-          volatile.length.clamp(0, DirtyLog.capacity),
+          lessThanOrEqualTo(volatile.length),
           reason: 'seed $seed',
         );
+        for (final (order, screen) in volatile) {
+          expect(
+            form.dirty.meets(order + 1, screen),
+            isTrue,
+            reason: 'seed $seed: $order',
+          );
+        }
         for (var i = 0; i < form.length; i++) {
           if (form.nodeAt(i) is VolatileNode) continue;
           expect(form.nodeAt(i).changedAt, stamps[i], reason: 'seed $seed');
