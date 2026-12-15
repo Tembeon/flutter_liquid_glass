@@ -996,6 +996,75 @@ void main() {
     });
   });
 
+  group('showing', () {
+    const phone = PlanBasis(
+      screen: Rect.fromLTWH(0, 0, 402, 874),
+      devicePixelRatio: 2,
+    );
+
+    test('glass its clip leaves a hair of the screen shows nothing', () {
+      // A sheet's first frame as it rises from under the screen: its clip
+      // starts a float's hair above the screen's bottom edge.
+      final sheet = _site(0, const Rect.fromLTRB(-1, 873.0078, 387, 1345))
+        .._place(clip: const Rect.fromLTRB(0, 873.9999999999998, 386, 1344));
+      final plan = _plan(_Scene([sheet]), basis: phone);
+      expect(plan.reads, isEmpty);
+      expect(plan.fates.single, isA<HiddenFate>());
+    });
+
+    test('a read led by glass that shows holds some of the screen', () {
+      // 400 logical pixels lie on whole cells of every share at dpr 2.
+      for (final across in [false, true]) {
+        final end = across ? phone.screen.right : phone.screen.bottom;
+        Rect span(double lo, double hi) => across
+            ? Rect.fromLTRB(lo, 20, hi, 200)
+            : Rect.fromLTRB(20, lo, 200, hi);
+        for (var sliver = 1e-13; sliver < 2e-3; sliver *= 2) {
+          final shown = [
+            (0.0, sliver),
+            (400 - sliver, 400.0),
+            (400.0, 400 + sliver),
+            (end - sliver, end),
+          ];
+          for (final (lo, hi) in shown) {
+            for (final share in [1, 2, 4, 8, 16]) {
+              for (final clipped in [false, true]) {
+                final drawn = clipped
+                    ? span(lo - 100, hi + 100)
+                    : span(lo == 0 ? -50 : lo, hi == end ? end + 50 : hi);
+                final site = WritableSiteFacts(Object())
+                  ..takeAsk(
+                    SiteAsk(
+                      drawn: drawn,
+                      reads: drawn,
+                      look: FilterLook(
+                        key: 0,
+                        need: FrostNeed(8, share: share),
+                        glass: const GlassLook(drawsBand: true),
+                      ),
+                    ),
+                  )
+                  ..settleFloor(-1);
+                if (clipped) site._place(clip: span(lo, hi));
+                final why =
+                    'across $across, $lo-$hi, share $share, '
+                    'clipped $clipped';
+                final plan = _plan(_Scene([site]), basis: phone);
+                for (final read in plan.reads) {
+                  expect(read.layout.layer.isEmpty, isFalse, reason: why);
+                }
+                if (sliver >= 1e-3) {
+                  expect(plan.reads, hasLength(1), reason: why);
+                }
+                if (sliver <= 1e-9) expect(plan.reads, isEmpty, reason: why);
+              }
+            }
+          }
+        }
+      }
+    });
+  });
+
   group('policy', () {
     test('a large read pays for an image sooner than a small one', () {
       const policy = PlanPolicy();

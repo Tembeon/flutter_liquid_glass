@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:liquid_glass_renderer/src/painting/geometry_kind.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
+import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/ledger.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
@@ -325,13 +326,12 @@ void _decideFates(
   List<String>? notes,
 ) {
   final screen = basis.screen;
+  final view = ViewPixels(basis.devicePixelRatio);
   final sites = scene.sites;
   for (var at = 0; at < sites.length; at++) {
     final site = sites[at];
     if (site.ask.hidden ||
-        !meets(site.ask.drawn, screen) ||
-        (site.clip != null &&
-            !meets(site.clip!, site.ask.drawn.intersect(screen)))) {
+        !view.holdsPixels(_drawnInClip(site).intersect(screen))) {
       fates.add(const HiddenFate());
       continue;
     }

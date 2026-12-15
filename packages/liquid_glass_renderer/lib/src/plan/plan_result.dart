@@ -161,7 +161,7 @@ sealed class SiteFate {
   const SiteFate();
 }
 
-/// Idle, off screen or outside its clips.
+/// Idle, or on no pixel of the screen inside its clips.
 final class HiddenFate extends SiteFate {
   /// Creates the fate.
   const HiddenFate();
