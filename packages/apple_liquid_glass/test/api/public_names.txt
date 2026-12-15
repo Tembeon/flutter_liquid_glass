@@ -257,7 +257,7 @@ GlassPageScaffold
 GlassPageScrollPhysics
 GlassPageView
 GlassPane
-GlassPartnerTuning
+GlassPartnerMotionStyle
 GlassPicker
 GlassPickerColumn
 GlassPickerCylinder

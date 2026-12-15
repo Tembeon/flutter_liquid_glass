@@ -239,11 +239,11 @@ void main() {
     );
     expect(toolbar.stagger(Offset.zero, screen), 0.083);
     expect(search.stagger(Offset.zero, screen), 0.1);
-    expect(standard.partner, GlassPartnerTuning.standard);
+    expect(standard.partner, GlassPartnerMotionStyle.standard);
     final pulses = {
       for (final (name, tuning) in [
-        ('toolbar', GlassPartnerTuning.toolbar),
-        ('search', GlassPartnerTuning.search),
+        ('toolbar', GlassPartnerMotionStyle.toolbar),
+        ('search', GlassPartnerMotionStyle.search),
       ])
         name: [
           tuning.pulseMaxPoints,
@@ -296,8 +296,8 @@ void main() {
         0.18,
       ],
     });
-    expect(toolbar.partner, GlassPartnerTuning.toolbar);
-    expect(search.partner, GlassPartnerTuning.search);
+    expect(toolbar.partner, GlassPartnerMotionStyle.toolbar);
+    expect(search.partner, GlassPartnerMotionStyle.search);
   });
 
   group('the law decides each island in order', () {

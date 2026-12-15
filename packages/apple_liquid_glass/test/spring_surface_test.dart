@@ -44,12 +44,12 @@ const _allowed = {
   // on, and the springs of the partner's swell and push.
   'GlassContainerVariant.GlassContainerVariant',
   'GlassContainerVariant.spring',
-  'GlassPartnerTuning.GlassPartnerTuning',
-  'GlassPartnerTuning.kickBack',
-  'GlassPartnerTuning.kickOut',
-  'GlassPartnerTuning.pulseHeightDown',
-  'GlassPartnerTuning.pulseUp',
-  'GlassPartnerTuning.pulseWidthDown',
+  'GlassPartnerMotionStyle.GlassPartnerMotionStyle',
+  'GlassPartnerMotionStyle.kickBack',
+  'GlassPartnerMotionStyle.kickOut',
+  'GlassPartnerMotionStyle.pulseHeightDown',
+  'GlassPartnerMotionStyle.pulseUp',
+  'GlassPartnerMotionStyle.pulseWidthDown',
 };
 
 final _spring = RegExp(r'\bSpring\b');

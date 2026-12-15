@@ -1743,3 +1743,12 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'shade'
+
+  - title: "Rename to 'GlassPartnerMotionStyle'"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      class: 'GlassPartnerTuning'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassPartnerMotionStyle'

@@ -1518,7 +1518,7 @@ final class GlassContainerVariant
     double minHold = ...,
     double maxHold = ...,
     double holdFactor = ...,
-    GlassPartnerTuning partner = ...,
+    GlassPartnerMotionStyle partner = ...,
     GlassIslandAppearance appearance = ...,
     String? debugLabel,
   })
@@ -1528,7 +1528,7 @@ final class GlassContainerVariant
   MatchPolicy get matchPolicy
   final double maxHold
   final double minHold
-  final GlassPartnerTuning partner
+  final GlassPartnerMotionStyle partner
   static const GlassContainerVariant search
   final Spring spring
   double stagger(Offset offset, Size container)
@@ -3574,8 +3574,8 @@ class GlassPane extends StatelessWidget
   final bool top
   final Size? within
   overrides: build, debugFillProperties
-final class GlassPartnerTuning
-  const GlassPartnerTuning({
+final class GlassPartnerMotionStyle
+  const GlassPartnerMotionStyle({
     required double pulseMaxScale,
     required double pulseMaxPoints,
     required Spring pulseUp,
@@ -3603,9 +3603,9 @@ final class GlassPartnerTuning
   final Spring pulseUp
   final Spring pulseWidthDown
   final double pulseWidthDownDelay
-  static const GlassPartnerTuning search
-  static const GlassPartnerTuning standard
-  static const GlassPartnerTuning toolbar
+  static const GlassPartnerMotionStyle search
+  static const GlassPartnerMotionStyle standard
+  static const GlassPartnerMotionStyle toolbar
   overrides: ==, hashCode
 class GlassPicker extends StatelessWidget
   const GlassPicker({
@@ -12061,7 +12061,7 @@ class GlassIslandStays (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassIslandTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassListRowAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassOverlayArrangement (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassPartnerTuning (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassPartnerMotionStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPickerCylinder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPress (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassPressContent (see package:apple_liquid_glass/apple_liquid_glass.dart)

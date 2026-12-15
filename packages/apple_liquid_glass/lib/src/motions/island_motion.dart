@@ -226,7 +226,7 @@ final class const GlassContainerVariant({
 
   /// How the partner of an island that grows out of it or shrinks into it
   /// swells and is pushed.
-  final GlassPartnerTuning partner = GlassPartnerTuning.standard,
+  final GlassPartnerMotionStyle partner = GlassPartnerMotionStyle.standard,
 
   /// How islands grow out of a partner, materialize and fade.
   final GlassIslandAppearance appearance = GlassIslandAppearance.standard,
@@ -253,7 +253,7 @@ final class const GlassContainerVariant({
     minHold: 0.083,
     maxHold: 0.166,
     holdFactor: 0.33,
-    partner: GlassPartnerTuning.toolbar,
+    partner: GlassPartnerMotionStyle.toolbar,
     debugLabel: 'toolbar',
   );
 
@@ -262,7 +262,7 @@ final class const GlassContainerVariant({
   /// of the search variant's own (NEAR).
   static const search = GlassContainerVariant(
     spring: GlassContainerTuning.search,
-    partner: GlassPartnerTuning.search,
+    partner: GlassPartnerMotionStyle.search,
     debugLabel: 'search',
   );
 
@@ -867,7 +867,7 @@ final class GlassIslandMotion({
     box: box,
     anchor: anchor,
     kick: kick,
-    tuning: variant.partner,
+    style: variant.partner,
     delay: delay,
   );
 
@@ -1476,7 +1476,7 @@ final class GlassMemberLeavesMotion<T extends Object>({
 ///
 ///  * [GlassContainerVariant.partner], the variant that runs it.
 @immutable
-final class const GlassPartnerTuning({
+final class const GlassPartnerMotionStyle({
   /// The largest relative swell on an axis.
   required final double pulseMaxScale,
 
@@ -1514,7 +1514,7 @@ final class const GlassPartnerTuning({
   /// The time from the change to the push's return, in seconds.
   required final double kickBackDelay,
 }) {
-  /// Creates a tuning.
+  /// Creates a partner motion style.
   this;
 
   /// The default container's (islands passport, partner pulse and kick;
@@ -1526,7 +1526,7 @@ final class const GlassPartnerTuning({
   /// 0.5 s, bounce 0.6 after 0.17 s; a push of the mean offset / 6 out on
   /// 0.3 s, bounce 0, after 0.06 s and back on 0.6 s, bounce 0.2, after 0.18
   /// s.
-  static const standard = GlassPartnerTuning(
+  static const standard = GlassPartnerMotionStyle(
     pulseMaxScale: 1.2,
     pulseMaxPoints: 16,
     pulseUp: Spring.response(0.35, dampingRatio: 0.4),
@@ -1545,7 +1545,7 @@ final class const GlassPartnerTuning({
   /// height back on 0.416 s, bounce 0.416 after 0.113 s, the width on 0.416
   /// s, bounce 0.5 after 0.142 s; a push out on 0.25 s, bounce 0, after 0.05
   /// s and back on 0.5 s, bounce 0.166, after 0.15 s.
-  static const toolbar = GlassPartnerTuning(
+  static const toolbar = GlassPartnerMotionStyle(
     pulseMaxScale: 1.2,
     pulseMaxPoints: 16,
     pulseUp: Spring.response(0.292, dampingRatio: 0.5),
@@ -1563,7 +1563,7 @@ final class const GlassPartnerTuning({
   /// The search variant's: a swell of at most 10 points rising on 0.1 s
   /// with bounce 0.25, the height back on 0.176 s, bounce 0.4 after 0.08 s,
   /// the width on 0.196 s, bounce 0.4 after 0.1 s; the default's push.
-  static const search = GlassPartnerTuning(
+  static const search = GlassPartnerMotionStyle(
     pulseMaxScale: 1.2,
     pulseMaxPoints: 10,
     pulseUp: Spring.response(0.1, dampingRatio: 0.75),
@@ -1597,7 +1597,7 @@ final class const GlassPartnerTuning({
 
   @override
   bool operator ==(Object other) =>
-      other is GlassPartnerTuning &&
+      other is GlassPartnerMotionStyle &&
       other.pulseMaxScale == pulseMaxScale &&
       other.pulseMaxPoints == pulseMaxPoints &&
       other.pulseUp == pulseUp &&
@@ -1628,7 +1628,7 @@ final class const GlassPartnerTuning({
   );
 }
 
-/// The swells and pushes a partner island runs ([GlassPartnerTuning]),
+/// The swells and pushes a partner island runs ([GlassPartnerMotionStyle]),
 /// each change's on top of the ones still under way.
 @internal
 final class GlassPartnerMotion({super.clock}) extends Motion {
@@ -1641,14 +1641,14 @@ final class GlassPartnerMotion({super.clock}) extends Motion {
 
   /// Swells a body laid out at [box] about [anchor]
   /// ([GlassIslandLaw.pulseAnchor]) and, unless [kick] is zero, pushes it
-  /// by [kick] and back, as [tuning] has it, from [delay] seconds after
+  /// by [kick] and back, as [style] has it, from [delay] seconds after
   /// [t].
   void react(
     double t, {
     required Size box,
     required Offset anchor,
     Offset kick = Offset.zero,
-    GlassPartnerTuning tuning = GlassPartnerTuning.standard,
+    GlassPartnerMotionStyle style = GlassPartnerMotionStyle.standard,
     double delay = 0,
   }) {
     _box = box;
@@ -1657,7 +1657,7 @@ final class GlassPartnerMotion({super.clock}) extends Motion {
     // an axis of [extent], not within an opacity's step: a bouncy return
     // would keep the clock awake for a quarter second of swing no one sees.
     double restOn(double extent) {
-      final s = tuning.pulseRoot(extent);
+      final s = style.pulseRoot(extent);
       return MotionRest.scale(extent * (s * s - 1));
     }
 
@@ -1673,23 +1673,23 @@ final class GlassPartnerMotion({super.clock}) extends Motion {
       width: progress(1, restOn(box.width)),
       height: progress(1, restOn(box.height)),
       anchor: anchor,
-      tuning: tuning,
+      style: style,
       settlesFrom:
           start +
-          math.max(tuning.pulseWidthDownDelay, tuning.pulseHeightDownDelay),
+          math.max(style.pulseWidthDownDelay, style.pulseHeightDownDelay),
     );
-    pulse.up.retarget(start, 1, spring: tuning.pulseUp);
+    pulse.up.retarget(start, 1, spring: style.pulseUp);
     pulse.height.retarget(
       start,
       0,
-      spring: tuning.pulseHeightDown,
-      delay: tuning.pulseHeightDownDelay,
+      spring: style.pulseHeightDown,
+      delay: style.pulseHeightDownDelay,
     );
     pulse.width.retarget(
       start,
       0,
-      spring: tuning.pulseWidthDown,
-      delay: tuning.pulseWidthDownDelay,
+      spring: style.pulseWidthDown,
+      delay: style.pulseWidthDownDelay,
     );
     _pulses.add(pulse);
     if (kick == Offset.zero) return;
@@ -1697,17 +1697,17 @@ final class GlassPartnerMotion({super.clock}) extends Motion {
       own(
         MotionValue<Offset>(Offset.zero),
       ),
-      settlesFrom: start + tuning.kickBackDelay,
+      settlesFrom: start + style.kickBackDelay,
     );
     push.offset.retarget(
       start,
       kick,
-      spring: tuning.kickOut,
-      delay: tuning.kickOutDelay,
+      spring: style.kickOut,
+      delay: style.kickOutDelay,
     );
     at(
-      start + tuning.kickBackDelay,
-      (t) => push.offset.retarget(t, Offset.zero, spring: tuning.kickBack),
+      start + style.kickBackDelay,
+      (t) => push.offset.retarget(t, Offset.zero, spring: style.kickBack),
     );
     _kicks.add(push);
   }
@@ -1724,12 +1724,12 @@ final class GlassPartnerMotion({super.clock}) extends Motion {
     var scaleY = 1.0;
     for (final pulse in _pulses) {
       final up = pulse.up.valueAt(t);
-      final kx = pulse.tuning.pulseScale(
+      final kx = pulse.style.pulseScale(
         rect.width,
         up,
         pulse.width.valueAt(t),
       );
-      final ky = pulse.tuning.pulseScale(
+      final ky = pulse.style.pulseScale(
         rect.height,
         up,
         pulse.height.valueAt(t),
@@ -1783,7 +1783,7 @@ final class _PartnerPulse({
   required final MotionValue<double> width,
   required final MotionValue<double> height,
   required final Offset anchor,
-  required final GlassPartnerTuning tuning,
+  required final GlassPartnerMotionStyle style,
   required final double settlesFrom,
 }) {}
 
@@ -1995,21 +1995,21 @@ final class GlassUnionMotion({super.clock}) extends Motion {
   }) => _tint.to(t, tint, animation: animation, delay: delay);
 
   /// Reacts at [t] as the partner of the islands that joined or left the
-  /// union in one change ([GlassIslandMotion.react]), as [tuning] has it,
+  /// union in one change ([GlassIslandMotion.react]), as [style] has it,
   /// [delay] seconds later.
   void react(
     double t, {
     required Size box,
     required Offset anchor,
     Offset kick = Offset.zero,
-    GlassPartnerTuning tuning = GlassPartnerTuning.standard,
+    GlassPartnerMotionStyle style = GlassPartnerMotionStyle.standard,
     double delay = 0,
   }) => _partner.react(
     t,
     box: box,
     anchor: anchor,
     kick: kick,
-    tuning: tuning,
+    style: style,
     delay: delay,
   );
 

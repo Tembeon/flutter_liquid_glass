@@ -1022,7 +1022,7 @@ class _GlassContainerState() extends State<GlassContainer> {
     }
     final now = _clock.now;
     final change = _change();
-    final tuning = change.variant.partner;
+    final style = change.variant.partner;
     for (final MapEntry(key: partner, value: own) in byPartner.entries) {
       final rect = own.first.rect;
       final anchor = GlassIslandLaw.pulseAnchor(rect, [
@@ -1031,7 +1031,7 @@ class _GlassContainerState() extends State<GlassContainer> {
       final kick = GlassIslandLaw.kickOf(rect, [
         for (final match in own)
           if (match.inserted) match.center,
-      ], tuning.kickFactor);
+      ], style.kickFactor);
       switch (partner) {
         case _UnionSlot(:final motion):
           motion.react(
@@ -1039,7 +1039,7 @@ class _GlassContainerState() extends State<GlassContainer> {
             box: rect.size,
             anchor: anchor,
             kick: kick,
-            tuning: tuning,
+            style: style,
             delay: change.wait,
           );
         case _GlassIslandState(:final mounted) when mounted:
@@ -1296,7 +1296,7 @@ class _GlassContainerState() extends State<GlassContainer> {
           }
         }
         if (change.byContainer) {
-          final tuning = change.variant.partner;
+          final style = change.variant.partner;
           slot.motion.react(
             now,
             box: before.size,
@@ -1306,8 +1306,8 @@ class _GlassContainerState() extends State<GlassContainer> {
             ]),
             kick: GlassIslandLaw.kickOf(before, [
               for (final island in split) previous[island]!.center,
-            ], tuning.kickFactor),
-            tuning: tuning,
+            ], style.kickFactor),
+            style: style,
             delay: change.wait,
           );
         }
