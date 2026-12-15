@@ -625,9 +625,10 @@ void main() {
   });
 
   // The cards of a list on a sheet's glass fill with what lies under them
-  // through a color matrix, and a pressed row's highlight too.
+  // through a color matrix, and a pressed row's highlight too; once the
+  // sheet docks they are their opaque colour and read nothing.
   testWidgets('a list on a sheet costs what test/cost.txt says at rest, '
-      'scrolled and pressed', (tester) async {
+      'scrolled, pressed and docked', (tester) async {
     final worst = _Worst()..listen();
     final scroll = ScrollController();
     addTearDown(scroll.dispose);
@@ -664,6 +665,18 @@ void main() {
       await tester.pumpMotionFrames(20);
       _table['scene.sheet list pressed'] = worst.take();
       await press.up();
+      await tester.pumpMotionFrames(entryFrames);
+      GlassSheet.of(
+        tester.element(find.text('Row 1.1')),
+      ).animateTo(GlassSheetDetent.large);
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.sheet list docking'] = worst.take();
+      final docked = await tester.startGesture(
+        tester.getCenter(find.text('Row 1.1')),
+      );
+      await tester.pumpMotionFrames(20);
+      _table['scene.sheet list docked pressed'] = worst.take();
+      await docked.up();
       await tester.pumpMotionFrames(entryFrames);
     } finally {
       worst.stop();

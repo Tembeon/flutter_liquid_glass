@@ -205,6 +205,21 @@ final class _OpaqueShare(final ValueListenable<double> _glass)
   void removeListener(VoidCallback listener) => _glass.removeListener(listener);
 }
 
+// Whether a colour shown at an opaque share leaves what lies under it in
+// sight, heard through the share itself: what hides behind it acts only
+// when the answer flips.
+final class const _Uncovered(final ValueListenable<double> _share)
+    implements ValueListenable<bool> {
+  @override
+  bool get value => _share.value < 1;
+
+  @override
+  void addListener(VoidCallback listener) => _share.addListener(listener);
+
+  @override
+  void removeListener(VoidCallback listener) => _share.removeListener(listener);
+}
+
 /// How a [GlassVibrantFill] shifts the glass under it: every colour
 /// channel moved by [light] levels of 255 in the light appearance and by
 /// [dark] in the dark one, negative toward black.
@@ -255,8 +270,10 @@ final class const GlassVibrancy({
 ///
 /// Without a [strength] the fill follows the material as the sheet's own
 /// fill does: [color] fades in over the shifted glass by the share of
-/// the material that is not glass. Without a [vibrancy] the glass shows as
-/// it is, as a grouped list's page does in a floating sheet.
+/// the material that is not glass; once an opaque [color] covers it whole,
+/// as on a docked sheet, the shifted glass is left out and reads nothing.
+/// Without a [vibrancy] the glass shows as it is, as a grouped list's page
+/// does in a floating sheet.
 ///
 /// With a [strength], for a highlight that shows for a moment, the fill
 /// shows at that share, and switches where the content stops counting as
@@ -320,13 +337,20 @@ class const GlassVibrantFill({
     final on = material ?? GlassMaterialContext.opaque;
     final vibrancy = this.vibrancy;
     final glass = !on._alwaysOpaque && (strength == null || on.isGlass);
+    final shifted = glass && vibrancy != null
+        ? GlassBackdropFill(
+            matrix: vibrancy.matrixOf(traits.brightness),
+            fallback: color,
+            strength: strength,
+          )
+        : null;
     final layers = [
-      if (glass && vibrancy != null)
-        GlassBackdropFill(
-          matrix: vibrancy.matrixOf(traits.brightness),
-          fallback: color,
-          strength: strength,
-        ),
+      // An opaque colour at a whole share hides the shifted glass: left
+      // unpainted until the share drops, it reads nothing.
+      if (shifted != null && strength == null && color.a == 1)
+        MotionVisibility(visible: _Uncovered(on._opaqueShare), child: shifted)
+      else
+        ?shifted,
       if (strength == null || !on.isGlass)
         MotionTransition(
           opacity: strength ?? on._opaqueShare,
