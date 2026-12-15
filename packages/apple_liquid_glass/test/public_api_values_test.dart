@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:api_listing/api_listing.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/api_listing.dart';
@@ -31,31 +30,18 @@ void main() {
         describesItself(classes[declaration.superclass]);
   }
 
-  test('every public class with value equality says what it holds, but the '
-      'ones test/api/equality_without_to_string.txt lists', () {
-    final found = [
-      for (final declaration in classes.values)
-        if (overridesOf(declaration).contains('==') &&
-            !describesItself(declaration))
-          declaration.name!,
-    ]..sort();
-    final file = File('test/api/equality_without_to_string.txt');
-    if (updateRequested) {
-      file.writeAsStringSync(found.isEmpty ? '' : '${found.join('\n')}\n');
-      return;
-    }
-    final listed = [
-      for (final line in file.readAsLinesSync())
-        if (line.trim().isNotEmpty) line.trim(),
-    ];
+  test('every public class with value equality says what it holds', () {
     expect(
-      found,
-      listed,
+      [
+        for (final declaration in classes.values)
+          if (overridesOf(declaration).contains('==') &&
+              !describesItself(declaration))
+            declaration.name,
+      ],
+      isEmpty,
       reason:
           'A public class that overrides == also overrides toString or '
-          'mixes in Diagnosticable (dart-flutter.md section 2). The list only '
-          'shrinks: give a new class a toString, and drop a fixed one from '
-          '${file.path} (or regenerate it with UPDATE_API=1).',
+          'mixes in Diagnosticable, so a failed expect shows what differs.',
     );
   });
 
