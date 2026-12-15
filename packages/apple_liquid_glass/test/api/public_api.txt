@@ -2137,6 +2137,14 @@ abstract final class GlassHighlights
   static double hoverDimOf(double pressed)
   static Color hoverFillOf(Color pressed)
   static const double hoverGain
+abstract final class GlassInsets
+  GlassInsets()
+  static EdgeInsets overlayPaddingOf(
+    BuildContext context, {
+    Offset? anchorPoint,
+  })
+  static EdgeInsets paddingAboveKeyboardOf(BuildContext context)
+  static Rect? verticalBandOf(BuildContext context)
 enum GlassInterfaceLevel
   base,
   elevated,
@@ -2919,13 +2927,6 @@ class GlassMaterialScope extends StatefulWidget
   final Widget child
   final ValueListenable<double> glass
   overrides: createState
-extension GlassMediaQueryData on MediaQueryData
-  static EdgeInsets overlayPaddingOf(
-    BuildContext context, {
-    Offset? anchorPoint,
-  })
-  static EdgeInsets paddingAboveKeyboardOf(BuildContext context)
-  static Rect? verticalBandOf(BuildContext context)
 class GlassMenuAnchor extends StatefulWidget
   const GlassMenuAnchor({
     required List<GlassMenuEntry> menuChildren,
@@ -11516,6 +11517,7 @@ class GlassEnvironment (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassEnvironmentOverride (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassFormFactor (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassFrame (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassInsets (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassInterfaceLevel (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassKeyboard (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassKeyboardDismissBehavior (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -11527,7 +11529,6 @@ class GlassKeyboardReading (see package:apple_liquid_glass/apple_liquid_glass.da
 class GlassLens (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLensContent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLocalizations (see package:apple_liquid_glass/apple_liquid_glass.dart)
-extension GlassMediaQueryData (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassOutline (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPlatformScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassResolvedColorScheme (see package:apple_liquid_glass/apple_liquid_glass.dart)

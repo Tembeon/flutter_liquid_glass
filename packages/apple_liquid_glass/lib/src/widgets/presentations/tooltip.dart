@@ -466,7 +466,7 @@ class _GlassTooltipState() extends State<GlassTooltip> {
             child: CustomSingleChildLayout(
               delegate: _TipLayout(
                 anchor: anchor,
-                padding: GlassMediaQueryData.overlayPaddingOf(
+                padding: GlassInsets.overlayPaddingOf(
                   Overlay.of(context).context,
                   anchorPoint: anchor.center,
                 ),

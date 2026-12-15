@@ -129,3 +129,9 @@ SwipeActionsMotion swipeMotion() =>
     SwipeActionsMotion()..trailingFullSwipe = false;
 
 bool motionSwipesFully(SwipeActionsMotion motion) => motion.trailingFullSwipe;
+
+EdgeInsets overlayInsets(BuildContext context) =>
+    GlassInsets.overlayPaddingOf(context) +
+    GlassInsets.paddingAboveKeyboardOf(context);
+
+Rect? hingeBand(BuildContext context) => GlassInsets.verticalBandOf(context);

@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
 
 /// What a glass overlay reads of the screen's insets.
-extension GlassMediaQueryData on MediaQueryData {
+abstract final class GlassInsets() {
   /// The safe area at [context] with its bottom grown to the keyboard's
   /// height in this frame where the keyboard stands higher
   /// ([GlassKeyboard.heightOf]).
@@ -58,7 +58,7 @@ extension GlassMediaQueryData on MediaQueryData {
 }
 
 // The band of [features] that splits a view of [size] from top to bottom
-// ([GlassMediaQueryData.verticalBandOf]).
+// ([GlassInsets.verticalBandOf]).
 Rect? _verticalBandIn(List<DisplayFeature> features, Size size) {
   Rect? band;
   for (final feature in features) {
@@ -75,10 +75,10 @@ Rect? _verticalBandIn(List<DisplayFeature> features, Size size) {
   return band;
 }
 
-/// Package-internal members of [GlassMediaQueryData].
+/// Package-internal reads of [MediaQueryData] behind [GlassInsets].
 @internal
 extension GlassMediaQueryDataInternal on MediaQueryData {
-  /// The band of [GlassMediaQueryData.verticalBandOf] in this data.
+  /// The band of [GlassInsets.verticalBandOf] in this data.
   Rect? get verticalBand => _verticalBandIn(displayFeatures, size);
 
   /// The bottom padding as it stands with no keyboard: Flutter takes the part

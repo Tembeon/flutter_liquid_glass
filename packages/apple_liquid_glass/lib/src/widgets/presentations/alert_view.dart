@@ -117,7 +117,7 @@ class _AlertViewState() extends State<_AlertView> {
     // A view split by a hinge keeps a centered alert on one part.
     final onPart = GlassMediaQueryDataInternal.onSubScreenOf(
       context,
-      GlassMediaQueryData.paddingAboveKeyboardOf(context) +
+      GlassInsets.paddingAboveKeyboardOf(context) +
           EdgeInsets.symmetric(vertical: metrics.safeAreaInset),
       anchorPoint: widget.anchorPoint,
     );

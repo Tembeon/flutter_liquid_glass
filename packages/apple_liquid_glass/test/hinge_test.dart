@@ -70,7 +70,7 @@ void main() {
             child: Builder(
               builder: (context) {
                 seen.add(
-                  GlassMediaQueryData.overlayPaddingOf(
+                  GlassInsets.overlayPaddingOf(
                     context,
                     anchorPoint: anchor,
                   ),

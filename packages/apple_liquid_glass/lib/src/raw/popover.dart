@@ -141,7 +141,7 @@ class _RawGlassPopoverState() extends State<RawGlassPopover> {
     opacity: _opacity,
     maxWidth: widget.maxWidth,
     defaultContentSize: widget.defaultContentSize,
-    padding: GlassMediaQueryData.paddingAboveKeyboardOf(context),
+    padding: GlassInsets.paddingAboveKeyboardOf(context),
     margin: widget.margin,
     displayFeatures: MediaQuery.displayFeaturesOf(context),
     textDirection: Directionality.of(context),

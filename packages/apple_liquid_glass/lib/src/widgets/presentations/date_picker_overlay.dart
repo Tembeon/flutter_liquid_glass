@@ -237,7 +237,7 @@ class _OverlayViewState() extends State<_OverlayView> {
       child: const SizedBox.expand(),
     );
     final shown = content(part);
-    final padding = GlassMediaQueryData.paddingAboveKeyboardOf(context);
+    final padding = GlassInsets.paddingAboveKeyboardOf(context);
     final displayFeatures = MediaQuery.displayFeaturesOf(context);
     final direction = Directionality.maybeOf(context) ?? TextDirection.ltr;
     return Stack(

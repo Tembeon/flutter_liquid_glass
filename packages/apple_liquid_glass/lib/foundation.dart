@@ -11,7 +11,7 @@
 /// system decides about the window and takes of it (`GlassEnvironment`:
 /// phone, tablet or desktop, the size classes, a window's buttons, iPhone
 /// Duo's bar column) and the insets a floating layer keeps clear
-/// (`GlassMediaQueryData`); the values that describe a glass body, which
+/// (`GlassInsets`); the values that describe a glass body, which
 /// pick no renderer: its material (`Glass`, `GlassRole`), free outline
 /// (`GlassOutline`), touch glow (`GlassTouchGlow`) and one frame of it
 /// (`GlassFrame`), whose shape is one of the glass renderer's values
@@ -65,7 +65,7 @@ export 'src/foundation/keyboard.dart'
 export 'src/foundation/label_text.dart' show glassLabelTextOf;
 export 'src/foundation/localizations.dart'
     show DefaultGlassLocalizations, GlassLocalizations;
-export 'src/foundation/media.dart' show GlassMediaQueryData;
+export 'src/foundation/media.dart' show GlassInsets;
 export 'src/foundation/outline.dart' show GlassOutline;
 export 'src/foundation/platform.dart'
     show GlassBarColumnBehavior, GlassKeyboardReader, GlassPlatformScope;

@@ -998,7 +998,7 @@ class _GlassTabScaffoldState()
         ? layout.sidebarMargin
         : 0.0;
     final range = layout.sidebarWidth;
-    final band = GlassMediaQueryData.verticalBandOf(context);
+    final band = GlassInsets.verticalBandOf(context);
     final widest = math.max(
       range.minimum,
       math.min(

@@ -159,6 +159,7 @@ GlassHighlight
 GlassHighlightLook
 GlassHighlightPaint
 GlassHighlights
+GlassInsets
 GlassInterfaceLevel
 GlassIsland
 GlassIslandAppearance
@@ -210,7 +211,6 @@ GlassMagnifier
 GlassMagnifierDetails
 GlassMaterialContext
 GlassMaterialScope
-GlassMediaQueryData
 GlassMenuAnchor
 GlassMenuAnchorChildBuilder
 GlassMenuCheckmark

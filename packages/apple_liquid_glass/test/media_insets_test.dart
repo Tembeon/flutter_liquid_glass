@@ -15,7 +15,7 @@ void main() {
           ),
           child: Builder(
             builder: (context) {
-              seen = GlassMediaQueryData.paddingAboveKeyboardOf(context);
+              seen = GlassInsets.paddingAboveKeyboardOf(context);
               return const SizedBox();
             },
           ),
@@ -50,7 +50,7 @@ void main() {
               windowControls: controls,
               child: Builder(
                 builder: (context) {
-                  seen.add(GlassMediaQueryData.overlayPaddingOf(context));
+                  seen.add(GlassInsets.overlayPaddingOf(context));
                   return const SizedBox();
                 },
               ),

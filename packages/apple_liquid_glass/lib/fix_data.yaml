@@ -1277,3 +1277,12 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'trailingFullSwipe'
+
+  - title: "Rename to 'GlassInsets'"
+    date: 2026-12-15
+    element:
+      uris: ['foundation.dart', 'apple_liquid_glass.dart']
+      extension: 'GlassMediaQueryData'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassInsets'

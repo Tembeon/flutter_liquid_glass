@@ -128,3 +128,10 @@ Rect formCard(Size window) => SheetPlacement.formFrame(
 SwipeActionsMotion swipeMotion() => SwipeActionsMotion()..fullSwipe = false;
 
 bool motionSwipesFully(SwipeActionsMotion motion) => motion.fullSwipe;
+
+EdgeInsets overlayInsets(BuildContext context) =>
+    GlassMediaQueryData.overlayPaddingOf(context) +
+    GlassMediaQueryData.paddingAboveKeyboardOf(context);
+
+Rect? hingeBand(BuildContext context) =>
+    GlassMediaQueryData.verticalBandOf(context);

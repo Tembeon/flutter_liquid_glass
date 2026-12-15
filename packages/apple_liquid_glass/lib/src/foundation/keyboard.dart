@@ -52,7 +52,7 @@ enum GlassKeyboardPhase() {
 /// See also:
 ///
 ///  * [GlassKeyboardDismissRegion], which lets a drag pull it down.
-///  * `GlassMediaQueryData.paddingAboveKeyboardOf`, the safe area above it.
+///  * `GlassInsets.paddingAboveKeyboardOf`, the safe area above it.
 ///  * `GlassPlatformScope`, which reads it on iOS.
 @immutable
 final class const GlassKeyboard({
