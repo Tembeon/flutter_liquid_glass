@@ -7,6 +7,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/kinesis/motion.dart'
+    show LayoutChange, LayoutItem, LayoutMotion, LayoutPlanner;
+
 /// Builds a [MotionLayout]'s layout around its [children], which are the
 /// layout's children wrapped for motion.
 typedef MotionLayoutBuilder = Widget Function(

@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:apple_liquid_glass/src/foundation/menu_metrics.dart';
 import 'package:apple_liquid_glass/src/motions/menu_layout.dart';
 import 'package:apple_liquid_glass/src/motions/menu_placed.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_content.dart';

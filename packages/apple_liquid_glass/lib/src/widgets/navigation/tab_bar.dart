@@ -19,6 +19,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/foundation.dart'
+    show GlassTabBarMinimizeBehavior;
+export 'package:apple_liquid_glass/motions.dart' show GlassTabBarMetrics;
+
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar.style.g.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_accessory.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_bar_action.dart';

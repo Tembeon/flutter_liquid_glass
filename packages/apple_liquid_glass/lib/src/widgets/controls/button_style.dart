@@ -5,7 +5,8 @@ import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:liquid_glass_renderer/painting.dart';
+
+export 'package:apple_liquid_glass/raw.dart' show GlassButtonDetails;
 
 part 'package:apple_liquid_glass/src/widgets/controls/button_style.style.g.dart';
 

@@ -4,8 +4,12 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/glass_press_motion.dart';
 import 'package:flutter/painting.dart';
-import 'package:liquid_glass_renderer/painting.dart';
 import 'package:meta/meta.dart';
+
+export 'package:apple_liquid_glass/foundation.dart' show GlassFrame;
+export 'package:apple_liquid_glass/kinesis/motion.dart'
+    show MatchPolicy, MotionTraits, RectAnimation, RectVelocity, Spring;
+export 'package:liquid_glass_renderer/painting.dart' show LiquidShape;
 
 /// How a glass island comes and goes when no island hands it its
 /// identity.

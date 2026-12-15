@@ -50,20 +50,34 @@ export 'src/widgets/controls/activity_indicator.dart'
         GlassActivityIndicatorDetails,
         GlassActivityIndicatorSize,
         GlassActivityIndicatorSpokes,
-        GlassActivityIndicatorStyle;
+        GlassActivityIndicatorStyle,
+        GlassStyle;
 export 'src/widgets/controls/badge.dart' show GlassBadge, GlassBadgeStyle;
 export 'src/widgets/controls/button.dart'
-    show GlassButton, GlassButtonFill, GlassButtonLabel, GlassControlSize;
-export 'src/widgets/controls/button_style.dart' show GlassButtonStyle;
+    show
+        GlassButton,
+        GlassButtonFill,
+        GlassButtonLabel,
+        GlassButtonRole,
+        GlassControlSize,
+        GlassTextRole,
+        LiquidShape;
+export 'src/widgets/controls/button_style.dart'
+    show GlassButtonDetails, GlassButtonStyle;
 export 'src/widgets/controls/clear_button.dart' show GlassClearButton;
 export 'src/widgets/controls/date_picker.dart'
     show
         GlassCountDownPicker,
         GlassDatePicker,
         GlassDatePickerArrowChevron,
+        GlassDatePickerArrowDetails,
         GlassDatePickerDayCell,
+        GlassDatePickerDayDetails,
+        GlassDatePickerTitleDetails,
         GlassDatePickerTitleLabel,
+        GlassHighlightLook,
         GlassMonthYearPicker,
+        GlassTextScale,
         GlassTimePicker;
 export 'src/widgets/controls/date_picker_style.dart' show GlassDatePickerStyle;
 export 'src/widgets/controls/list.dart'
@@ -76,6 +90,7 @@ export 'src/widgets/controls/list.dart'
         GlassListEditingDetails,
         GlassListLayout,
         GlassListRow,
+        GlassListRowAnimation,
         GlassListRowBody,
         GlassListRowMark,
         GlassListSection,
@@ -87,7 +102,14 @@ export 'src/widgets/controls/list_section_index.dart'
 export 'src/widgets/controls/list_style.dart'
     show GlassListRowBodyBuilder, GlassListRowBodyDetails, GlassListStyle;
 export 'src/widgets/controls/page_control.dart'
-    show GlassPageControl, GlassPageControlIndicators, GlassPageControlStyle;
+    show
+        GlassDynamicColor,
+        GlassPageControl,
+        GlassPageControlBackground,
+        GlassPageControlDetails,
+        GlassPageControlIndicators,
+        GlassPageControlStyle,
+        GlassPageControlTimer;
 export 'src/widgets/controls/picker.dart'
     show GlassPicker, GlassPickerColumn, GlassPickerStyle;
 export 'src/widgets/controls/progress_view.dart'
@@ -99,27 +121,61 @@ export 'src/widgets/controls/progress_view.dart'
         GlassProgressViewKind,
         GlassProgressViewStyle;
 export 'src/widgets/controls/refresh_control.dart'
-    show GlassRefreshControlStyle, GlassSliverRefreshControl;
+    show
+        GlassRefreshControlStyle,
+        GlassRefreshController,
+        GlassSliverRefreshControl;
 export 'src/widgets/controls/scroll_indicator.dart'
-    show GlassScrollIndicator, RenderGlassScrollIndicator;
+    show
+        GlassScrollIndicator,
+        GlassScrollIndicatorShade,
+        RenderGlassScrollIndicator,
+        RenderMotionFollowMixin,
+        ScrollIndicatorMotion;
 export 'src/widgets/controls/search_field.dart'
-    show GlassSearchField, GlassSearchFieldStyle;
+    show GlassSearchField, GlassSearchFieldDetails, GlassSearchFieldStyle;
 export 'src/widgets/controls/search_glyphs.dart'
     show GlassCloseIcon, GlassSearchIcon;
 export 'src/widgets/controls/segmented_control.dart'
-    show GlassSegment, GlassSegmentedControl, GlassSegmentedStyle;
+    show
+        GlassSegment,
+        GlassSegmentedControl,
+        GlassSegmentedMetrics,
+        GlassSegmentedStyle,
+        GlassSelectorDetails;
 export 'src/widgets/controls/selector_glass.dart'
-    show GlassSelectorBody, GlassSelectorLens;
+    show GlassRole, GlassSelectorBody, GlassSelectorLens;
 export 'src/widgets/controls/slider.dart'
-    show GlassSlider, GlassSliderStyle, GlassSliderThumb, GlassSliderTrack;
+    show
+        GlassSlider,
+        GlassSliderDetails,
+        GlassSliderMetrics,
+        GlassSliderStyle,
+        GlassSliderThumb,
+        GlassSliderTrack;
 export 'src/widgets/controls/stepper.dart'
-    show GlassStepper, GlassStepperPlatter, GlassStepperSign, GlassStepperStyle;
+    show
+        GlassStepper,
+        GlassStepperDetails,
+        GlassStepperHalf,
+        GlassStepperMetrics,
+        GlassStepperPlatter,
+        GlassStepperSign,
+        GlassStepperStyle;
 export 'src/widgets/controls/swipe_actions.dart'
-    show GlassSwipeActionButton, GlassSwipeActions, GlassSwipeActionsStyle;
+    show
+        GlassSwipeAction,
+        GlassSwipeActionButton,
+        GlassSwipeActionDetails,
+        GlassSwipeActions,
+        GlassSwipeActionsController,
+        GlassSwipeActionsStyle;
 export 'src/widgets/controls/switch.dart'
     show
         GlassSwitch,
+        GlassSwitchDetails,
         GlassSwitchLabels,
+        GlassSwitchMetrics,
         GlassSwitchStyle,
         GlassSwitchThumb,
         GlassSwitchTrack;
@@ -128,13 +184,16 @@ export 'src/widgets/controls/text_field.dart'
         GlassClearButtonMode,
         GlassTextField,
         GlassTextFieldBorderStyle,
+        GlassTextFieldDetails,
         GlassTextFieldStyle;
-export 'src/widgets/controls/text_loupe.dart' show GlassTextLoupe;
+export 'src/widgets/controls/text_loupe.dart'
+    show GlassTextLoupe, GlassTextLoupeDetails;
 export 'src/widgets/controls/text_view.dart'
     show GlassTextView, GlassTextViewStyle;
 export 'src/widgets/controls/wheel_frame.dart'
     show GlassWheelFade, GlassWheelFadeStop, GlassWheelFrame;
-export 'src/widgets/navigation/arrangement.dart' show GlassArrangement;
+export 'src/widgets/navigation/arrangement.dart'
+    show GlassArrangement, GlassArrangementLayout, GlassArrangementState;
 export 'src/widgets/navigation/bar.dart'
     show GlassBackChevron, debugIsGlassBarItem;
 export 'src/widgets/navigation/bar_entry.dart'
@@ -149,7 +208,8 @@ export 'src/widgets/navigation/bar_entry.dart'
         GlassBarItemPriority,
         GlassBarItemStyle,
         GlassBarSearchItem,
-        GlassBarSpacer;
+        GlassBarSpacer,
+        GlassSearchController;
 export 'src/widgets/navigation/chrome.dart'
     show
         GlassBarEdge,
@@ -157,19 +217,25 @@ export 'src/widgets/navigation/chrome.dart'
         GlassScrollEdgeEffect,
         GlassScrollEdgeEffects;
 export 'src/widgets/navigation/chrome_content_scroll.dart'
-    show GlassContentScroll;
+    show GlassContentScroll, GlassKeyboardDismissBehavior, MotionScroll;
 export 'src/widgets/navigation/chrome_keyboard_bar.dart' show GlassKeyboardBar;
 export 'src/widgets/navigation/chrome_page_scaffold.dart'
     show GlassPageScaffold;
 export 'src/widgets/navigation/chrome_safe_area_bar.dart' show GlassSafeAreaBar;
 export 'src/widgets/navigation/column_divider.dart'
-    show GlassColumnDivider, GlassColumnDividerStyle;
+    show AdjustRange, GlassColumnDivider, GlassColumnDividerStyle, ValueCommand;
 export 'src/widgets/navigation/floating_tab_bar.dart' show GlassFloatingTabBar;
-export 'src/widgets/navigation/navigation_bar.dart' show GlassNavigationBar;
+export 'src/widgets/navigation/navigation_bar.dart'
+    show GlassNavigationBar, MotionNamespace;
 export 'src/widgets/navigation/navigation_bar_style.dart'
     show GlassNavigationBarStyle;
 export 'src/widgets/navigation/page_route.dart'
-    show GlassPage, GlassPageRoute, GlassZoomSource;
+    show
+        GlassPage,
+        GlassPageRoute,
+        GlassZoomSource,
+        MotionSource,
+        PresentationPageRoute;
 export 'src/widgets/navigation/page_scroll_physics.dart'
     show GlassPageScrollPhysics;
 export 'src/widgets/navigation/page_view.dart'
@@ -196,6 +262,8 @@ export 'src/widgets/navigation/tab_bar.dart'
         GlassTabBarAccessoryDetails,
         GlassTabBarAction,
         GlassTabBarCustomTrailing,
+        GlassTabBarMetrics,
+        GlassTabBarMinimizeBehavior,
         GlassTabBarSearch,
         GlassTabBarStyle,
         GlassTabBarTrailing,
@@ -222,7 +290,7 @@ export 'src/widgets/navigation/tab_scaffold.dart'
         GlassTabSidebarStyle,
         GlassTabStack;
 export 'src/widgets/navigation/toolbar.dart'
-    show GlassToolbar, GlassToolbarStyle;
+    show Glass, GlassBarMetrics, GlassToolbar, GlassToolbarStyle;
 export 'src/widgets/presentations/alert.dart'
     show
         GlassAlert,
@@ -232,8 +300,14 @@ export 'src/widgets/presentations/alert.dart'
         GlassAlertDetails,
         GlassAlertFields,
         GlassAlertForm,
+        GlassAlertMetrics,
         GlassAlertStyle,
         GlassAlertTextField,
+        GlassAnchor,
+        GlassPopoverArrowDirection,
+        MotionSelection,
+        PresentationLevel,
+        PresentationRoute,
         glassActionSheetRoute,
         glassAlertRoute,
         showGlassActionSheet,
@@ -242,13 +316,19 @@ export 'src/widgets/presentations/date_picker.dart'
     show GlassCompactDatePicker, GlassDatePickerMode;
 export 'src/widgets/presentations/edit_menu.dart' show GlassEditMenu;
 export 'src/widgets/presentations/full_screen.dart'
-    show GlassFullScreenTransition, glassFullScreenRoute, showGlassFullScreen;
+    show
+        FullScreenMotion,
+        GlassFullScreenTransition,
+        MotionAnimation,
+        glassFullScreenRoute,
+        showGlassFullScreen;
 export 'src/widgets/presentations/menu_anchor.dart'
     show
         GlassContextMenu,
         GlassMenuAnchor,
         GlassMenuAnchorChildBuilder,
-        GlassMenuController;
+        GlassMenuController,
+        MenuSource;
 export 'src/widgets/presentations/menu_entries.dart'
     show
         GlassMenuDeferred,
@@ -272,16 +352,19 @@ export 'src/widgets/presentations/menu_parts.dart'
         GlassMenuHighlight,
         GlassMenuHighlightBuilder,
         GlassMenuHighlightDetails,
+        GlassMenuMetrics,
         GlassMenuRow,
         GlassMenuRowBuilder,
         GlassMenuRowDetails,
-        GlassMenuSectionHeader;
+        GlassMenuSectionHeader,
+        MenuPlaced;
 export 'src/widgets/presentations/menu_style.dart'
-    show GlassMenuMotionStyle, GlassMenuStyle;
+    show GlassMenuMotionStyle, GlassMenuStyle, Spring;
 export 'src/widgets/presentations/pop_up_button.dart'
     show GlassPopUpButton, GlassPopUpButtonBuilder, GlassPopUpButtonDetails;
 export 'src/widgets/presentations/popover.dart'
     show
+        GlassEnvironment,
         GlassPopoverAdaptation,
         GlassPopoverAdaptsTo,
         GlassPopoverStyle,
@@ -289,14 +372,23 @@ export 'src/widgets/presentations/popover.dart'
         showGlassPopover;
 export 'src/widgets/presentations/sheet.dart'
     show
+        GlassFrame,
         GlassSheetBackground,
         GlassSheetBackgroundBuilder,
         GlassSheetBackgroundDetails,
+        GlassSheetController,
+        GlassSheetDetent,
         GlassSheetDragHandle,
         GlassSheetDragHandleBuilder,
         GlassSheetDragHandleDetails,
         GlassSheetMotionStyle,
+        GlassSheetPlacement,
+        GlassSheetSizing,
         GlassSheetStyle,
+        Projection,
+        RawGlassSheetBackgroundDetails,
+        RawGlassSheetDragHandleDetails,
+        SheetStance,
         glassSheetRoute,
         showGlassSheet;
 export 'src/widgets/presentations/toast.dart'

@@ -7,6 +7,9 @@ import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/foundation.dart' show GlassSegmentedMetrics;
+export 'package:apple_liquid_glass/raw.dart' show GlassSelectorDetails;
+
 part 'package:apple_liquid_glass/src/widgets/controls/segmented_control.style.g.dart';
 
 /// One segment of a [GlassSegmentedControl].

@@ -6,6 +6,8 @@ import 'package:apple_liquid_glass/src/foundation/slider_metrics.dart';
 import 'package:apple_liquid_glass/src/motions/small_lens_motion.dart';
 import 'package:meta/meta.dart';
 
+export 'package:apple_liquid_glass/foundation.dart' show GlassSliderMetrics;
+
 /// The springs of an iOS 27 slider.
 @internal
 abstract final class SliderTuning() {

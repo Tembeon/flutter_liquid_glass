@@ -5,6 +5,8 @@ import 'package:apple_liquid_glass/src/motions/bar_frames.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
+export 'package:apple_liquid_glass/foundation.dart' show GlassBarMetrics;
+
 /// What a bar button shows, which sets how its content is padded.
 enum GlassBarButtonKind() {
   /// An icon, padded by [GlassBarMetrics.iconPadding].

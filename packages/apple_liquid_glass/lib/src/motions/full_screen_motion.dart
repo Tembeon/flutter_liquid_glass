@@ -1,6 +1,8 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/sheet_tuning.dart';
 
+export 'package:apple_liquid_glass/kinesis/motion.dart' show MotionAnimation;
+
 /// A full-screen presentation's slide: [progress] runs from 0, the page
 /// below the screen, to 1, the page covering it.
 ///

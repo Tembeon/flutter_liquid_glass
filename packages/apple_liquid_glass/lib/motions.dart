@@ -19,7 +19,8 @@
 library;
 
 export 'src/motions/activity_motion.dart' show ActivityMotion;
-export 'src/motions/alert_motion.dart' show AlertMotion;
+export 'src/motions/alert_motion.dart'
+    show AlertMotion, MotionPose, PresentedProgress;
 export 'src/motions/arrangement_layout.dart'
     show
         GlassArrangementFrames,
@@ -40,6 +41,7 @@ export 'src/motions/bar_layout.dart'
         GlassBarButtonSpec,
         GlassBarCapsuleSpec,
         GlassBarItemId,
+        GlassBarMetrics,
         GlassBarSegment,
         GlassBarTitleKind,
         GlassNavigationBarOverflow,
@@ -57,15 +59,27 @@ export 'src/motions/date_picker_motion.dart'
         DatePickerLabelMotion,
         DatePickerMotion,
         DatePickerPlacement,
+        Motion,
+        MotionClock,
+        Presented,
         placeDatePicker;
 export 'src/motions/flex_interaction.dart' show FlexValues;
-export 'src/motions/full_screen_motion.dart' show FullScreenMotion;
+export 'src/motions/full_screen_motion.dart'
+    show FullScreenMotion, MotionAnimation;
 export 'src/motions/glass_press_motion.dart'
-    show FlexLaw, GlassPressContent, GlassPressMotion, GlassPressing;
+    show
+        FlexLaw,
+        GlassPressContent,
+        GlassPressMotion,
+        GlassPressing,
+        GlassTouchGlow,
+        MotionSelection,
+        PointerFollower;
 export 'src/motions/hold_repeat.dart' show HoldRepeat;
 export 'src/motions/island_motion.dart'
     show
         GlassContainerVariant,
+        GlassFrame,
         GlassIslandAppearance,
         GlassIslandCut,
         GlassIslandLaw,
@@ -77,18 +91,31 @@ export 'src/motions/island_motion.dart'
         GlassIslandPlan,
         GlassIslandStays,
         GlassIslandTransition,
-        GlassPartnerMotionStyle;
+        GlassPartnerMotionStyle,
+        LiquidShape,
+        MatchPolicy,
+        MotionTraits,
+        RectAnimation,
+        RectVelocity,
+        Spring;
 export 'src/motions/large_title_snap.dart' show LargeTitleSnap;
 export 'src/motions/lens_motion.dart' show LensMotion;
 export 'src/motions/lens_values.dart' show LensEvent, LensSelected, LensSlot;
 export 'src/motions/list_highlight.dart' show ListRowHighlightMotion;
-export 'src/motions/list_reorder.dart' show ListReorder, ListReorderPlacement;
+export 'src/motions/list_reorder.dart'
+    show LayoutMotion, ListReorder, ListReorderPlacement;
 export 'src/motions/list_row_animation.dart'
-    show ListEditMotion, ListRowPlanner, OutlineDisclosureMotion;
+    show
+        GlassListRowAnimation,
+        LayoutPlanner,
+        ListEditMotion,
+        ListRowPlanner,
+        MotionValue,
+        OutlineDisclosureMotion;
 export 'src/motions/menu_context_hold.dart' show ContextHoldMotion;
 export 'src/motions/menu_event.dart'
     show MenuActivated, MenuEvent, MenuHighlightChanged;
-export 'src/motions/menu_layout.dart' show MenuLayout;
+export 'src/motions/menu_layout.dart' show GlassMenuMetrics, MenuLayout;
 export 'src/motions/menu_motion.dart' show MenuMotion;
 export 'src/motions/menu_placed.dart'
     show MenuPlaced, MenuPlacedKind, MenuTarget, MenuTargetKind;
@@ -103,6 +130,7 @@ export 'src/motions/menu_specs.dart'
         MenuWidgetSpec;
 export 'src/motions/menu_values.dart'
     show
+        GlassOutline,
         MenuArea,
         MenuAttachment,
         MenuBlob,
@@ -113,23 +141,34 @@ export 'src/motions/menu_values.dart'
         MenuPlacement,
         MenuSource;
 export 'src/motions/navigation_motion.dart'
-    show NavigationPopMotion, PageFadeOpacity, PageMotion, PageSlideMotion;
+    show
+        NavigationPopMotion,
+        PageFadeOpacity,
+        PageMotion,
+        PageSlideMotion,
+        PredictiveBack;
 export 'src/motions/page_control_motion.dart'
     show PageControlEvent, PageControlMotion, PageControlPicked;
-export 'src/motions/part_presence.dart' show PartPresence;
+export 'src/motions/part_presence.dart' show PartPresence, Presence;
 export 'src/motions/picker_cylinder.dart' show GlassPickerCylinder;
 export 'src/motions/popover_motion.dart'
-    show PopoverMotion, PopoverPlacement, placePopover;
+    show
+        GlassPopoverArrowDirection,
+        PopoverMotion,
+        PopoverPlacement,
+        placePopover;
 export 'src/motions/popover_shape.dart' show PopoverShape;
 export 'src/motions/progress_motion.dart' show ProgressMotion;
 export 'src/motions/refresh_motion.dart' show RefreshMotion;
-export 'src/motions/scroll_indicator_motion.dart' show ScrollIndicatorMotion;
+export 'src/motions/scroll_indicator_motion.dart'
+    show GlassScrollIndicatorShade, ScrollIndicatorMotion;
 export 'src/motions/search_motion.dart'
     show SearchMotion, SearchTabGeometry, TabBarGroupSpan, searchTabLayout;
 export 'src/motions/search_tab_motion.dart' show SearchTabMotion;
 export 'src/motions/segment_highlight_motion.dart' show SegmentHighlightMotion;
 export 'src/motions/selector_motion.dart'
     show
+        GlassSegmentedMetrics,
         SegmentedSelectorLayout,
         SelectorGeometry,
         SelectorLayout,
@@ -142,13 +181,17 @@ export 'src/motions/sheet_layout.dart'
         FloatingSheetStance,
         FormSheetStance,
         FullScreenSheetStance,
+        GlassSheetDetent,
+        GlassSizeClass,
         SheetDetentHeights,
         SheetLayout,
         SheetRecede,
         SheetStance;
-export 'src/motions/sheet_motion.dart' show SheetMotion, SheetZoom;
+export 'src/motions/sheet_motion.dart'
+    show Projection, SheetMotion, SheetZoom, Sourced;
 export 'src/motions/slider_motion.dart'
     show
+        GlassSliderMetrics,
         SliderChangeEnded,
         SliderChanged,
         SliderEvent,
@@ -161,10 +204,16 @@ export 'src/motions/stacked_search_motion.dart' show StackedSearchMotion;
 export 'src/motions/swipe_actions_motion.dart'
     show GlassSwipeSide, SwipeActionsMotion, SwipeRelease, SwipeReleaseResult;
 export 'src/motions/switch_motion.dart'
-    show SwitchChanged, SwitchEvent, SwitchMotion, SwitchShown;
+    show
+        GlassSwitchMetrics,
+        SwitchChanged,
+        SwitchEvent,
+        SwitchMotion,
+        SwitchShown;
 export 'src/motions/tab_bar_hiding_motion.dart' show TabBarHidingMotion;
 export 'src/motions/tab_bar_layout.dart'
     show
+        GlassEnvironment,
         GlassTabBarMetrics,
         TabBarButtonSpan,
         TabBarGroupGeometry,
@@ -172,10 +221,11 @@ export 'src/motions/tab_bar_layout.dart'
         TabBarLayout,
         tabBarGroupGeometry;
 export 'src/motions/tab_circle_motion.dart' show TabCircleMotion;
-export 'src/motions/tab_minimize.dart' show ScrollAway, TabBarMinimizeMotion;
+export 'src/motions/tab_minimize.dart'
+    show GlassTabBarMinimizeBehavior, ScrollAway, TabBarMinimizeMotion;
 export 'src/motions/tab_sidebar_motion.dart' show TabSidebarMotion;
 export 'src/motions/text_loupe_motion.dart' show TextLoupeMotion;
-export 'src/motions/toast_motion.dart' show ToastMotion;
+export 'src/motions/toast_motion.dart' show RubberBand, ToastMotion;
 export 'src/motions/touch_glow.dart' show TouchGlowMotion;
 export 'src/motions/zoom_frame.dart' show ZoomPlacement;
 export 'src/motions/zoom_page_motion.dart' show ZoomPageMotion;

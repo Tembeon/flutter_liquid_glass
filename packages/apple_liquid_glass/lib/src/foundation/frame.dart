@@ -2,7 +2,6 @@ import 'package:apple_liquid_glass/src/foundation/body.dart';
 import 'package:apple_liquid_glass/src/foundation/outline.dart';
 import 'package:apple_liquid_glass/src/foundation/touch_glow.dart';
 import 'package:flutter/widgets.dart';
-import 'package:liquid_glass_renderer/painting.dart';
 
 /// One frame of one glass surface: where its body is drawn, how far it is
 /// lifted, the tint it turns to and how a touch lights it.

@@ -41,4 +41,29 @@ mixin M on A
     expect(read[3].byReference, isTrue);
     expect(kinesisNames(read), {'f', 'M'});
   });
+  test('declares names a top-level function or variable as well as a type, '
+      'and nothing for the lines that close a signature or a re-export', () {
+    const listing = '''
+# package:apple_liquid_glass/glass.dart
+const double reach
+Future<T?> showThing<T>({
+  required int count,
+})
+class A (see package:x/x.dart)
+variable v (see package:x/x.dart)
+re-exported from package:y:
+  C
+''';
+    expect(
+      [for (final d in readApiListing(listing)) d.declares],
+      [
+        'reach',
+        'showThing',
+        null,
+        'A',
+        'v',
+        null,
+      ],
+    );
+  });
 }

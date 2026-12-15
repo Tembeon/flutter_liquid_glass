@@ -10,6 +10,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/motions.dart' show GlassSwipeSide;
+
 part 'package:apple_liquid_glass/src/raw/swipe_actions_render.dart';
 
 /// Builds one action of a swiped row from [details]; it runs when the row

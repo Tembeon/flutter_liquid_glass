@@ -27,12 +27,13 @@
 /// A core has no look of its own.
 library;
 
-export 'src/raw/anchor.dart' show GlassAnchor;
+export 'src/raw/anchor.dart' show GlassAnchor, MotionSource;
 export 'src/raw/button.dart'
     show
         GlassButtonBuilder,
         GlassButtonDetails,
         GlassButtonRole,
+        GlassFrame,
         RawGlassButton;
 export 'src/raw/date_picker.dart' show RawGlassDatePicker;
 export 'src/raw/date_picker_values.dart'
@@ -48,8 +49,9 @@ export 'src/raw/date_picker_values.dart'
         GlassDatePickerTitleDetails,
         GlassDatePickerWeekdayBuilder,
         GlassDatePickerWeekdayDetails;
-export 'src/raw/keyboard_guide.dart' show GlassKeyboardGuide;
-export 'src/raw/list.dart' show RawGlassList, RawGlassReorderHandle;
+export 'src/raw/keyboard_guide.dart' show GlassKeyboardGuide, MotionClock;
+export 'src/raw/list.dart'
+    show LayoutPlanner, RawGlassList, RawGlassReorderHandle;
 export 'src/raw/list_row.dart'
     show GlassListRowBuilder, GlassListRowDetails, RawGlassListRow;
 export 'src/raw/page_control.dart'
@@ -61,7 +63,13 @@ export 'src/raw/page_control.dart'
         GlassPageControlTimer,
         RawGlassPageControl;
 export 'src/raw/popover.dart'
-    show GlassPopoverDetails, GlassPopoverGlassBuilder, RawGlassPopover;
+    show
+        GlassPopoverArrowDirection,
+        GlassPopoverDetails,
+        GlassPopoverGlassBuilder,
+        PopoverMotion,
+        PopoverShape,
+        RawGlassPopover;
 export 'src/raw/refresh_control.dart'
     show
         GlassRefreshBuilder,
@@ -77,6 +85,9 @@ export 'src/raw/search_field.dart'
         GlassSearchFieldBuilder,
         GlassSearchFieldDetails,
         GlassSearchFieldHost,
+        GlassTextScale,
+        MotionValue,
+        PointerFollower,
         RawGlassSearchField;
 export 'src/raw/section_index.dart'
     show
@@ -87,35 +98,46 @@ export 'src/raw/section_index.dart'
         GlassSectionIndexTitleBuilder,
         GlassSectionIndexTitleDetails,
         RawGlassSectionIndex;
-export 'src/raw/selector.dart' show RawGlassSelector;
+export 'src/raw/selector.dart' show RawGlassSelector, SelectorLayout;
 export 'src/raw/selector_values.dart'
     show
+        GlassLensContent,
         GlassSelectorBuilder,
         GlassSelectorCollapse,
         GlassSelectorDetails,
         GlassSelectorItemBuilder,
-        GlassSelectorItemDetails;
+        GlassSelectorItemDetails,
+        MotionSelection;
 export 'src/raw/sheet.dart'
     show
         GlassSheet,
         GlassSheetCapsule,
         GlassSheetController,
+        GlassSheetDetent,
         GlassSheetPlacement,
         GlassSheetSizing,
         GlassSheetStackHost,
+        GlassStackHost,
         RawGlassSheet,
         RawGlassSheetBackgroundBuilder,
         RawGlassSheetBackgroundDetails,
         RawGlassSheetDragHandleBuilder,
-        RawGlassSheetDragHandleDetails;
+        RawGlassSheetDragHandleDetails,
+        SheetMotion,
+        SheetStance;
 export 'src/raw/slider.dart'
-    show GlassSliderBuilder, GlassSliderDetails, RawGlassSlider;
+    show
+        GlassSliderBuilder,
+        GlassSliderDetails,
+        GlassSliderMetrics,
+        RawGlassSlider;
 export 'src/raw/source.dart'
     show
         GlassSource,
         GlassSourceContent,
         GlassSourceDescription,
-        GlassSourceScope;
+        GlassSourceScope,
+        LiquidShape;
 export 'src/raw/stepper.dart'
     show
         GlassStepperBuilder,
@@ -129,14 +151,23 @@ export 'src/raw/swipe_actions.dart'
         GlassSwipeActionBuilder,
         GlassSwipeActionDetails,
         GlassSwipeActionsController,
+        GlassSwipeSide,
         RawGlassSwipeActions,
         SwipeGroup;
 export 'src/raw/switch.dart'
-    show GlassSwitchBuilder, GlassSwitchDetails, RawGlassSwitch;
+    show
+        GlassSwitchBuilder,
+        GlassSwitchDetails,
+        GlassSwitchMetrics,
+        RawGlassSwitch;
 export 'src/raw/text_field.dart'
     show GlassTextFieldBuilder, GlassTextFieldDetails, RawGlassTextField;
 export 'src/raw/text_loupe.dart'
     show GlassTextLoupeBuilder, GlassTextLoupeDetails;
 export 'src/raw/tooltip_scope.dart' show RawTooltipClaim, RawTooltipScope;
 export 'src/raw/wheel.dart'
-    show GlassWheelSelectionBuilder, GlassWheelSelectionDetails, RawGlassWheel;
+    show
+        GlassPickerCylinder,
+        GlassWheelSelectionBuilder,
+        GlassWheelSelectionDetails,
+        RawGlassWheel;

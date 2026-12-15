@@ -15,7 +15,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:liquid_glass_renderer/painting.dart';
+
+export 'package:apple_liquid_glass/foundation.dart'
+    show GlassAlertMetrics, GlassPopoverArrowDirection;
+export 'package:apple_liquid_glass/kinesis/motion.dart' show MotionSelection;
+export 'package:apple_liquid_glass/kinesis/presentation.dart'
+    show PresentationLevel, PresentationRoute;
+export 'package:apple_liquid_glass/raw.dart' show GlassAnchor;
 
 part 'package:apple_liquid_glass/src/widgets/presentations/alert.style.g.dart';
 part 'package:apple_liquid_glass/src/widgets/presentations/alert_look.dart';

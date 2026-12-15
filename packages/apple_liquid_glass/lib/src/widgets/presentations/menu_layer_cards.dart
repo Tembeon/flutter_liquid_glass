@@ -12,7 +12,6 @@ import 'package:apple_liquid_glass/src/widgets/presentations/menu_rows_header.da
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:liquid_glass_renderer/painting.dart';
 
 /// The trees of an open menu's cards: the root list in its scroll view and
 /// each submenu card on its glass, with their rows, highlight and header,

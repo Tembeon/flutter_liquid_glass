@@ -3,6 +3,9 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/raw/selector.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/foundation.dart' show GlassLensContent;
+export 'package:apple_liquid_glass/kinesis/motion.dart' show MotionSelection;
+
 /// What turns a tab bar selector into a circle and back: the same bar
 /// throughout, its glass and content following [morph], whatever asks for
 /// it (a scroll, a search).

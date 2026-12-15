@@ -35,25 +35,41 @@ export 'src/surfaces/highlight.dart'
         GlassHighlight,
         GlassHighlightLook,
         GlassHighlightPaint,
-        GlassHighlights;
+        GlassHighlights,
+        GlassOutline,
+        LiquidShape,
+        MotionClock,
+        MotionTraits;
 export 'src/surfaces/island.dart'
     show
+        Glass,
         GlassContainer,
         GlassContainerChange,
         GlassContainerController,
         GlassContainerDrawing,
+        GlassContainerVariant,
         GlassIsland,
         GlassIslandController,
+        GlassIslandTransition,
+        MotionAnimation,
+        MotionNamespace,
+        PointerFollower,
         withGlassContainerAnimation;
 export 'src/surfaces/magnifier.dart'
-    show FlatMagnifier, GlassMagnifier, GlassMagnifierDetails;
+    show
+        FlatMagnifier,
+        GlassFrame,
+        GlassMagnifier,
+        GlassMagnifierDetails,
+        MotionSelection;
 export 'src/surfaces/material_context.dart'
     show
         GlassMaterialContext,
         GlassMaterialScope,
         GlassVibrancy,
         GlassVibrantFill;
-export 'src/surfaces/presentation_boundary.dart' show GlassPresentationBoundary;
+export 'src/surfaces/presentation_boundary.dart'
+    show GlassInterfaceLevel, GlassPresentationBoundary, GlassStackHost;
 export 'src/surfaces/renderer.dart'
     show
         GlassGroupDetails,
@@ -64,9 +80,12 @@ export 'src/surfaces/renderer_scope.dart' show GlassRendererScope;
 export 'src/surfaces/scroll_edge.dart'
     show
         GlassScrollEdgeMask,
+        LiquidGlassFrostBand,
+        RenderMotionFollowMixin,
         RenderScrollEdge,
         RenderScrollEdgeMasked,
         ScrollEdgeBand,
         ScrollEdgeMasked;
 export 'src/surfaces/solid_backdrop.dart' show GlassSolidBackdrop;
-export 'src/surfaces/surface.dart' show GlassSurface;
+export 'src/surfaces/surface.dart'
+    show GlassLens, GlassLensContent, GlassRole, GlassSurface;

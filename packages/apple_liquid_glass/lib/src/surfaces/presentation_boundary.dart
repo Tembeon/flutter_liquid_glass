@@ -6,6 +6,9 @@ import 'package:apple_liquid_glass/src/surfaces/solid_backdrop.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/foundation.dart'
+    show GlassInterfaceLevel, GlassStackHost;
+
 /// Where a presentation's own place begins: what it carries from where it
 /// was shown, and what it starts afresh.
 ///

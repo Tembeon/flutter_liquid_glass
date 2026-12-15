@@ -1,5 +1,4 @@
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis/input.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';

@@ -12,6 +12,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/foundation.dart' show GlassSliderMetrics;
+
 /// Builds a glass slider from [details].
 ///
 /// {@macro apple_liquid_glass.raw_builder}

@@ -2,6 +2,8 @@ import 'package:apple_liquid_glass/kinesis/input.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/kinesis/input.dart' show ValueCommand;
+
 /// Asks the focused control for its context menu, through
 /// [defaultShortcuts] or an app's own keys.
 ///

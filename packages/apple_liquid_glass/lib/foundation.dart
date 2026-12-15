@@ -49,7 +49,16 @@ library;
 export 'src/foundation/alert_metrics.dart' show GlassAlertMetrics;
 export 'src/foundation/bar_metrics.dart' show GlassBarMetrics;
 export 'src/foundation/body.dart'
-    show GlassBody, GlassCornerRadii, glassCornerRadii;
+    show
+        GlassBody,
+        GlassCornerRadii,
+        LiquidGlassBody,
+        LiquidGlassSilhouette,
+        LiquidOval,
+        LiquidRoundedRectangle,
+        LiquidRoundedSuperellipse,
+        LiquidShape,
+        glassCornerRadii;
 export 'src/foundation/colors.dart' show GlassColors, GlassDynamicColor;
 export 'src/foundation/environment.dart'
     show
@@ -78,13 +87,13 @@ export 'src/foundation/localizations.dart'
     show DefaultGlassLocalizations, GlassLocalizations;
 export 'src/foundation/media.dart' show GlassInsets;
 export 'src/foundation/menu_metrics.dart' show GlassMenuMetrics;
-export 'src/foundation/outline.dart' show GlassOutline;
+export 'src/foundation/outline.dart' show GlassOutline, LiquidGlassField;
 export 'src/foundation/platform.dart'
     show GlassBarColumnBehavior, GlassKeyboardReader, GlassPlatformScope;
 export 'src/foundation/popover_arrow_direction.dart'
     show GlassPopoverArrowDirection;
 export 'src/foundation/presentation_stack.dart'
-    show GlassStackHost, GlassStackedPresence;
+    show GlassStackHost, GlassStackedPresence, PresenceStatus;
 export 'src/foundation/scroll_indicator_shade.dart'
     show GlassScrollIndicatorShade;
 export 'src/foundation/segmented_metrics.dart' show GlassSegmentedMetrics;
@@ -95,7 +104,11 @@ export 'src/foundation/switch_metrics.dart' show GlassSwitchMetrics;
 export 'src/foundation/tab_bar_minimize_behavior.dart'
     show GlassTabBarMinimizeBehavior;
 export 'src/foundation/target.dart'
-    show glassButtonReach, glassMinimumTargetExtent, glassTargetReach;
+    show
+        PressReach,
+        glassButtonReach,
+        glassMinimumTargetExtent,
+        glassTargetReach;
 export 'src/foundation/theme.dart'
     show
         GlassColorScheme,

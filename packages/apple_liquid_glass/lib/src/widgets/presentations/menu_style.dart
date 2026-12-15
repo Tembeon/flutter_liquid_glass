@@ -7,6 +7,8 @@ import 'package:apple_liquid_glass/src/widgets/presentations/menu_parts.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/kinesis/motion.dart' show Spring;
+
 part 'package:apple_liquid_glass/src/widgets/presentations/menu_style.style.g.dart';
 
 /// The look of a glass menu's rows; a null field leaves it to the theme's

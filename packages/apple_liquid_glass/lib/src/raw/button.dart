@@ -8,7 +8,8 @@ import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-import 'package:liquid_glass_renderer/painting.dart';
+
+export 'package:apple_liquid_glass/foundation.dart' show GlassFrame;
 
 /// Builds a glass button from [details]; it runs when the button builds,
 /// such as when its states change, never on a frame of its motion.

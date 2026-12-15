@@ -5,6 +5,9 @@ import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
+export 'package:apple_liquid_glass/kinesis/motion.dart'
+    show Motion, MotionClock, Presented;
+
 /// The tuning and geometry of the iOS 27 compact date picker
 /// (UIDatePicker with the compact style) and the overlay it opens.
 ///

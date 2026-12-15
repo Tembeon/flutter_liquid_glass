@@ -12,8 +12,6 @@ const _gestures = 'package:flutter/gestures.dart';
 
 /// The glass renderer's values: its shapes, fields and looks, which draw
 /// nothing.
-const _glassValues = 'package:liquid_glass_renderer/painting.dart';
-
 /// The glass renderer past its values.
 const _glassDrawing = [
   'package:liquid_glass_renderer/liquid_glass_renderer.dart',
@@ -59,7 +57,7 @@ const _kinesisCode = {'lib/src/kinesis/', 'lib/kinesis/'};
 /// draws with the glass renderer, and nothing but the umbrella imports
 /// liquid, so no other library picks a renderer for the app; a core knows no
 /// surface. Below widgets, a library reaches kinesis no higher than its
-/// widgets. Every library takes the renderer's values ([_glassValues]): a
+/// widgets. Every library takes the renderer's values (its `painting.dart`): a
 /// body's shape and field are the renderer's, and foundation lays a body out
 /// as live glass does.
 ///
@@ -103,7 +101,6 @@ final _rules = LayerRules(
     'widgets': {'foundation', 'motions', 'surfaces', 'raw', ..._kinesis},
   },
   umbrella: 'apple_liquid_glass',
-  umbrellaReexports: const {_glassValues},
   otherUmbrellas: const {'kinesis': _kinesis},
   unchecked: const {'kinesis/testing'},
   sourceSharedWithin: const {'kinesis'},

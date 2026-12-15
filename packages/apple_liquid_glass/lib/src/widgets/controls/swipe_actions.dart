@@ -2,13 +2,14 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
-import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/raw/swipe_actions.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-import 'package:liquid_glass_renderer/painting.dart';
+
+export 'package:apple_liquid_glass/raw.dart'
+    show GlassSwipeAction, GlassSwipeActionDetails, GlassSwipeActionsController;
 
 part 'package:apple_liquid_glass/src/widgets/controls/swipe_actions.style.g.dart';
 

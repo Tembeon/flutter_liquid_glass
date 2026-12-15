@@ -1,6 +1,5 @@
 import 'dart:ui';
 
-import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/testing.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:flutter_test/flutter_test.dart';

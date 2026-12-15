@@ -2,6 +2,8 @@ import 'package:flutter/painting.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:meta/meta.dart';
 
+export 'package:liquid_glass_renderer/painting.dart' show LiquidGlassField;
+
 /// The outline of a glass body that no [LiquidShape] describes, such as a
 /// popover and its arrow as one shape.
 ///

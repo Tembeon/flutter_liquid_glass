@@ -7,6 +7,9 @@ import 'package:apple_liquid_glass/src/motions/liquid_morph_tuning.dart';
 import 'package:apple_liquid_glass/src/motions/tab_bar_layout.dart';
 import 'package:meta/meta.dart';
 
+export 'package:apple_liquid_glass/foundation.dart'
+    show GlassTabBarMinimizeBehavior;
+
 /// The measured tuning of a minimizing tab bar and its bottom accessory.
 ///
 /// The bar turns into the circle, matched to the search tab's circle (48

@@ -28,6 +28,14 @@ final class ListedDeclaration(
   /// The class a `class` extends, or null.
   String? get superclass => _declared?.group(3);
 
+  /// The name it declares: [name], or the name of a top-level function or
+  /// variable, written as its signature or named by reference
+  /// (`variable name (see package:...)`); null for another line.
+  String? get declares =>
+      name ??
+      _reference.firstMatch(header)?.group(1) ??
+      _topLevel.firstMatch(header)?.group(1);
+
   /// Whether it is listed in full under another library and only named
   /// here, `(see package:...)`.
   bool get byReference => header.contains('(see package:');
@@ -63,6 +71,10 @@ final _declaration = RegExp(
   r'(class|mixin|enum|extension type|extension|typedef|function)\s+(\w+)'
   r'(?:<[^>]*>)?(?:\s+extends\s+(\w+))?',
 );
+
+final _reference = RegExp(r'^\w+ (\w+) \(see package:');
+
+final _topLevel = RegExp(r'\b([a-z]\w*)(?:<[^()]*>)?(?:\(|$)');
 
 /// The declarations of [listing], the text of an API listing, in order.
 List<ListedDeclaration> readApiListing(String listing) {

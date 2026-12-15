@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:flutter/foundation.dart';
 
+export 'package:apple_liquid_glass/kinesis/motion.dart' show PredictiveBack;
+
 /// The tuning of a page sliding onto and off a navigation stack.
 ///
 /// As `UINavigationController`'s transition and its interactive pop run on

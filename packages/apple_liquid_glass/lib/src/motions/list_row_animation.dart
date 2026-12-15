@@ -4,6 +4,10 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/foundation/list_row_animation.dart';
 import 'package:meta/meta.dart';
 
+export 'package:apple_liquid_glass/foundation.dart' show GlassListRowAnimation;
+export 'package:apple_liquid_glass/kinesis/motion.dart'
+    show LayoutPlanner, MotionValue;
+
 /// Plans a list change as UIKit's table animates it: every row moves on one
 /// critically damped spring of response 0.3 (stiffness 438.65, damping 41.89),
 /// whatever spring the change came with, and a row that leaves or arrives wears

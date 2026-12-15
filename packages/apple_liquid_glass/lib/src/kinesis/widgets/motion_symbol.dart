@@ -4,6 +4,8 @@ import 'package:apple_liquid_glass/src/kinesis/widgets/transition.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/kinesis/motion.dart' show SymbolEffectMotion;
+
 /// Hosts a [SymbolEffectMotion] and puts its composed [MotionPose] on
 /// [child] through one `MotionTransition` layer, with no rebuild, layout or
 /// repaint per frame.

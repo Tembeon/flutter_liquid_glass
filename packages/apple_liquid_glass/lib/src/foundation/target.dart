@@ -2,6 +2,8 @@ import 'dart:ui';
 
 import 'package:apple_liquid_glass/kinesis/input.dart';
 
+export 'package:apple_liquid_glass/kinesis/input.dart' show PressReach;
+
 /// The side, in points, of the smallest area that takes a finger: Apple's
 /// Human Interface Guidelines ask for a target of at least 44 by 44 points
 /// for every control, whatever the size of its look.

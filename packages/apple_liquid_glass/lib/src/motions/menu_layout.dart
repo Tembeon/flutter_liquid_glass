@@ -6,6 +6,8 @@ import 'package:apple_liquid_glass/src/motions/menu_placed.dart';
 import 'package:apple_liquid_glass/src/motions/menu_specs.dart';
 import 'package:flutter/foundation.dart';
 
+export 'package:apple_liquid_glass/foundation.dart' show GlassMenuMetrics;
+
 /// The laid out content of one menu card: its height, what it draws and
 /// where it reacts to touches.
 ///

@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:flutter/foundation.dart';
 
+export 'package:apple_liquid_glass/kinesis/motion.dart' show LayoutMotion;
+
 /// UIKit's reorder drag of a table row: where the held row stands as it
 /// moves, how the rows that give way move, and how a dropped row lands.
 ///

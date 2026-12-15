@@ -8,6 +8,8 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/kinesis/motion.dart' show LayoutPlanner;
+
 /// The rows of a list by id in a sliver: a change of [ids] inside
 /// `withSpring` slides the rows that stay to their new places, fades new
 /// rows in and gone rows out where they were, and moves reordered rows;

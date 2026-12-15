@@ -5,6 +5,8 @@ import 'package:apple_liquid_glass/src/kinesis/widgets/inherited_theme_chain.dar
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/kinesis/motion.dart' show Motion;
+
 /// Holds [motion] on its clock while this widget is in the tree, so the
 /// clock steps it whenever it moves, and gives it the motion preferences
 /// of its place ([MotionTraitsOverride.of]).

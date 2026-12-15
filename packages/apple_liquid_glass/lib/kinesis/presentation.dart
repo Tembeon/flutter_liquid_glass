@@ -36,10 +36,17 @@ export '../src/kinesis/presentation/level.dart'
 export '../src/kinesis/presentation/portal.dart'
     show PresentationPortal, PresentationPortalController;
 export '../src/kinesis/presentation/presentation.dart'
-    show Presentation, PresentationEnvironment, PresentationHandle;
+    show
+        MotionClock,
+        MotionSource,
+        MotionTraits,
+        Presentation,
+        PresentationEnvironment,
+        PresentationHandle;
 export '../src/kinesis/presentation/route.dart'
     show
         PresentationPageRoute,
         PresentationRoute,
         PresentationRouteMixin,
+        Presented,
         showPresentation;

@@ -23,6 +23,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show MouseTrackerAnnotation;
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/kinesis/widgets.dart' show MotionNamespace;
+
 part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dart';
 
 /// An iOS 27 navigation bar: a title and glass capsules of buttons at the

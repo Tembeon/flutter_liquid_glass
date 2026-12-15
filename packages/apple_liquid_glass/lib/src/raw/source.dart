@@ -3,6 +3,8 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:meta/meta.dart';
 
+export 'package:liquid_glass_renderer/painting.dart' show LiquidShape;
+
 /// What a presentation that grows out of a control carries of it: the
 /// outline of its body, its tint, and its name.
 ///

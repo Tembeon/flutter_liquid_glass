@@ -18,8 +18,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-import 'package:liquid_glass_renderer/painting.dart'
-    show LiquidRoundedSuperellipse;
+
+export 'package:apple_liquid_glass/kinesis/presentation.dart'
+    show PresentationPageRoute;
+export 'package:apple_liquid_glass/kinesis/widgets.dart' show MotionSource;
 
 part 'package:apple_liquid_glass/src/widgets/navigation/page_route_card.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/page_route_slide.dart';

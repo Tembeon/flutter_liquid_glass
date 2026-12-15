@@ -6,6 +6,13 @@ import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/foundation.dart' show GlassDynamicColor;
+export 'package:apple_liquid_glass/raw.dart'
+    show
+        GlassPageControlBackground,
+        GlassPageControlDetails,
+        GlassPageControlTimer;
+
 part 'package:apple_liquid_glass/src/widgets/controls/page_control.style.g.dart';
 
 /// The look of a [GlassPageControl], like Flutter's `ButtonStyle`.

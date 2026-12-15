@@ -15,6 +15,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/motions.dart' show SelectorLayout;
+
 part 'package:apple_liquid_glass/src/raw/selector_frames.dart';
 part 'package:apple_liquid_glass/src/raw/selector_inputs.dart';
 part 'package:apple_liquid_glass/src/raw/selector_nodes.dart';

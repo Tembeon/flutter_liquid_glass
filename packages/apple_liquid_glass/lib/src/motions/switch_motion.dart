@@ -3,6 +3,8 @@ import 'package:apple_liquid_glass/src/foundation/switch_metrics.dart';
 import 'package:apple_liquid_glass/src/motions/small_lens_motion.dart';
 import 'package:meta/meta.dart';
 
+export 'package:apple_liquid_glass/foundation.dart' show GlassSwitchMetrics;
+
 /// The springs of an iOS 27 switch.
 @internal
 abstract final class SwitchTuning() {

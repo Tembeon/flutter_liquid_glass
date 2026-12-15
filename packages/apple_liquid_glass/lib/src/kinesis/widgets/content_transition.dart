@@ -8,6 +8,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/kinesis/motion.dart'
+    show MotionAnimation, MotionPose;
+
 /// How content of a [MotionContentTransition] looks while it comes in or
 /// goes out.
 ///

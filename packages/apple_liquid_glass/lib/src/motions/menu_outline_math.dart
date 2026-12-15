@@ -4,7 +4,6 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/motions/outline_boxes.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
-import 'package:liquid_glass_renderer/painting.dart';
 
 /// The field samples of an outline, four per node, row-major, on `cols`
 /// by `rows` nodes `step` logical pixels apart from `origin`: a

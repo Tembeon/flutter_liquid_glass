@@ -5,6 +5,9 @@ import 'package:apple_liquid_glass/src/foundation/sheet_detent.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
+export 'package:apple_liquid_glass/foundation.dart'
+    show GlassSheetDetent, GlassSizeClass;
+
 /// What a sheet's host tells its law (`SheetMotion.layout`): the room the
 /// sheet has and the detents it rests at.
 ///

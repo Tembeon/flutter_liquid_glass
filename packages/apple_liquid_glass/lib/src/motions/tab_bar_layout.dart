@@ -6,6 +6,8 @@ import 'package:apple_liquid_glass/src/motions/search_motion.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show EdgeInsetsDirectional;
 
+export 'package:apple_liquid_glass/foundation.dart' show GlassEnvironment;
+
 /// What a tab bar hosts beside its tabs, which decides how wide it lays
 /// out and where it stands in a wider box.
 ///

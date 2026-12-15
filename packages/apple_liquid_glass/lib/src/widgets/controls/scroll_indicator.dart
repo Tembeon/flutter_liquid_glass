@@ -6,6 +6,12 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/foundation.dart'
+    show GlassScrollIndicatorShade;
+export 'package:apple_liquid_glass/kinesis/widgets.dart'
+    show RenderMotionFollowMixin;
+export 'package:apple_liquid_glass/motions.dart' show ScrollIndicatorMotion;
+
 /// iOS 27's scroll indicator over the scroll view [child]: hidden at rest, it
 /// fades in as the content scrolls and out a second after it stops, and a
 /// finger held on it while it shows grabs it and scrubs the content.

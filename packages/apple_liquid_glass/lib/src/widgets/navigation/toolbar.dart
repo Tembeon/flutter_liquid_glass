@@ -1,5 +1,4 @@
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/motions/search_motion.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
@@ -10,6 +9,8 @@ import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+
+export 'package:apple_liquid_glass/foundation.dart' show Glass, GlassBarMetrics;
 
 part 'package:apple_liquid_glass/src/widgets/navigation/toolbar.style.g.dart';
 

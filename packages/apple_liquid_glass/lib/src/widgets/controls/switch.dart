@@ -1,11 +1,13 @@
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+
+export 'package:apple_liquid_glass/foundation.dart' show GlassSwitchMetrics;
+export 'package:apple_liquid_glass/raw.dart' show GlassSwitchDetails;
 
 part 'package:apple_liquid_glass/src/widgets/controls/switch.style.g.dart';
 

@@ -8,7 +8,10 @@ import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:liquid_glass_renderer/painting.dart';
+
+export 'package:apple_liquid_glass/foundation.dart' show GlassTextRole;
+export 'package:apple_liquid_glass/raw.dart' show GlassButtonRole;
+export 'package:liquid_glass_renderer/painting.dart' show LiquidShape;
 
 /// A button's constructor: whether it is prominent and how it draws.
 enum _Variant(

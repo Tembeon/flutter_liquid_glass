@@ -13,6 +13,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/kinesis/input.dart'
+    show InputPort, PressReach;
+
 /// Turns pointer, keyboard, hover and accessibility input into the input
 /// of its [interactions].
 ///

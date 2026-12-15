@@ -10,6 +10,8 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/kinesis/motion.dart' show Presented;
+
 /// Lifecycle, dismissal gating, focus restoration, and predictive-back
 /// behavior shared by [PresentationRoute] and [PresentationPageRoute].
 ///

@@ -9,7 +9,6 @@ import 'package:apple_liquid_glass/src/motions/search_motion.dart'
     show SearchTuning;
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:liquid_glass_renderer/painting.dart';
 
 import 'support/onset.dart' show springProgress;
 

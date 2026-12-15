@@ -6,6 +6,8 @@ import 'package:apple_liquid_glass/motions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/foundation.dart' show GlassStyle;
+
 part 'package:apple_liquid_glass/src/widgets/controls/activity_indicator.style.g.dart';
 
 /// How large a [GlassActivityIndicator] is.

@@ -12,6 +12,10 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/foundation.dart'
+    show GlassKeyboardDismissBehavior;
+export 'package:apple_liquid_glass/kinesis/widgets.dart' show MotionScroll;
+
 /// Marks the scroll view the bars of its page follow, and draws its edge
 /// effects where its content passes under them.
 ///

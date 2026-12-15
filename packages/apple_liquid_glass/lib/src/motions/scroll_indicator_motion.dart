@@ -5,6 +5,9 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/foundation/scroll_indicator_shade.dart';
 import 'package:flutter/painting.dart';
 
+export 'package:apple_liquid_glass/foundation.dart'
+    show GlassScrollIndicatorShade;
+
 /// The motion, geometry and luma-reactive color law of iOS 27's scroll
 /// indicator.
 ///

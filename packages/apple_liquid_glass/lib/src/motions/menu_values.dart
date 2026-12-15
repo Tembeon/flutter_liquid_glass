@@ -8,6 +8,8 @@ import 'package:apple_liquid_glass/src/motions/menu_tuning.dart';
 import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
 
+export 'package:apple_liquid_glass/foundation.dart' show GlassOutline;
+
 /// How the page under an open menu dims: black, alpha only, on a spring
 /// of its own that starts a delay after the menu's open or close.
 ///

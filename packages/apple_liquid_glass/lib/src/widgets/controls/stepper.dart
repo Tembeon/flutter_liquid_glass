@@ -5,6 +5,9 @@ import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/raw.dart'
+    show GlassStepperDetails, GlassStepperHalf, GlassStepperMetrics;
+
 part 'package:apple_liquid_glass/src/widgets/controls/stepper.style.g.dart';
 
 /// The look of a [GlassStepper], like Flutter's `ButtonStyle`.

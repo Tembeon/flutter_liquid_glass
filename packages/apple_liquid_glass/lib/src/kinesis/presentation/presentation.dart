@@ -5,6 +5,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/kinesis/motion.dart'
+    show MotionClock, MotionTraits;
+export 'package:apple_liquid_glass/kinesis/widgets.dart' show MotionSource;
+
 /// Where and how big a presentation may be, read from the place it shows
 /// in when it commits.
 ///

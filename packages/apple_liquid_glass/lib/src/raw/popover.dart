@@ -13,6 +13,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/foundation.dart'
+    show GlassPopoverArrowDirection;
+export 'package:apple_liquid_glass/motions.dart'
+    show PopoverMotion, PopoverShape;
+
 /// Builds a popover's glass from [GlassPopoverDetails].
 typedef GlassPopoverGlassBuilder = Widget Function(
   BuildContext context,

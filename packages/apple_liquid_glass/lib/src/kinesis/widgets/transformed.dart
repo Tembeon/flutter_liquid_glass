@@ -2,6 +2,8 @@ import 'package:apple_liquid_glass/src/kinesis/motion/rect.dart';
 import 'package:apple_liquid_glass/src/kinesis/motion/source_geometry.dart';
 import 'package:flutter/rendering.dart';
 
+export 'package:apple_liquid_glass/kinesis/motion.dart' show RectVelocity;
+
 /// A [SourceGeometry] in the coordinates of a transform.
 extension SourceGeometryTransform on SourceGeometry {
   /// This geometry in the coordinates [transform] maps it to: its rect as

@@ -2,6 +2,9 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/foundation/alert_metrics.dart';
 import 'package:flutter/foundation.dart';
 
+export 'package:apple_liquid_glass/kinesis/motion.dart'
+    show MotionPose, PresentedProgress;
+
 /// The measured tuning and geometry of an iOS 27 alert
 /// (UIAlertController with the alert style).
 @internal

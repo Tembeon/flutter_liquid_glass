@@ -4,6 +4,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
+export 'package:liquid_glass_renderer/painting.dart'
+    show
+        LiquidGlassBody,
+        LiquidGlassSilhouette,
+        LiquidOval,
+        LiquidRoundedRectangle,
+        LiquidRoundedSuperellipse,
+        LiquidShape;
+
 /// Where a frame draws its body in the box its surface was laid out in, as
 /// live glass draws it ([LiquidGlassBody]), and the shape it draws there.
 ///

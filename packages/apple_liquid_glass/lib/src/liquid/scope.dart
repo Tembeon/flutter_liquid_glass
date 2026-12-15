@@ -12,6 +12,14 @@ import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/foundation.dart'
+    show
+        GlassBarColumnBehavior,
+        GlassKeyboardReader,
+        GlassThemeData,
+        GlassTraitsOverrideData;
+export 'package:apple_liquid_glass/kinesis/motion.dart' show Spring;
+
 /// The root of an app's glass: the traits, theme and renderer of every
 /// control below, and the rate the app draws frames at.
 ///

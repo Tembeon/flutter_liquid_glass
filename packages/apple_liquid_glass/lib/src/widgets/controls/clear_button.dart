@@ -7,7 +7,6 @@ import 'package:apple_liquid_glass/src/widgets/controls/search_glyphs.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-import 'package:liquid_glass_renderer/painting.dart';
 
 /// The clear button of a field, a part of its look a raw field's builder
 /// may keep: a cross on a disc that calls [onPressed] (usually the details'

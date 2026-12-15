@@ -63,14 +63,6 @@
 /// `apple_liquid_glass_test` package.
 library;
 
-export 'package:liquid_glass_renderer/painting.dart'
-    show
-        LiquidGlassField,
-        LiquidOval,
-        LiquidRoundedRectangle,
-        LiquidRoundedSuperellipse,
-        LiquidShape;
-
 export 'foundation.dart';
 export 'kinesis.dart';
 export 'liquid.dart';

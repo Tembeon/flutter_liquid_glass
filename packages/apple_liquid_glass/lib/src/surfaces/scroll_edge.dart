@@ -8,6 +8,10 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
+export 'package:apple_liquid_glass/kinesis/widgets.dart'
+    show RenderMotionFollowMixin;
+export 'package:liquid_glass_renderer/painting.dart' show LiquidGlassFrostBand;
+
 /// The numbers of iOS 27's scroll edge effect.
 ///
 /// Radii come to Gaussian sigmas by [blurSigmaOf].

@@ -7,6 +7,8 @@ import 'package:apple_liquid_glass/src/motions/sheet_motion.dart'
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/kinesis/motion.dart' show MotionClock;
+
 /// Where what rides on the software keyboard stands over the bottom of its
 /// box, in each frame: a bar seated on the keyboard, a panel kept above it.
 ///

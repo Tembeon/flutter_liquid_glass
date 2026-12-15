@@ -1,8 +1,9 @@
-import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+
+export 'package:apple_liquid_glass/raw.dart' show GlassTextLoupeDetails;
 
 /// The loupe of a text or search field as iOS 27 draws it: the caret's line
 /// magnified under a lifted lens of clear glass, moved by its field through

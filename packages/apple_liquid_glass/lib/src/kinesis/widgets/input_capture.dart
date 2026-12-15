@@ -6,6 +6,9 @@ import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/kinesis/input.dart'
+    show Interaction, InteractionEvent;
+
 /// Takes the touches that land where no input host of a control lies yet,
 /// anywhere on the screen, while it is [armed].
 ///

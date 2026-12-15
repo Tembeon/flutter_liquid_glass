@@ -9,6 +9,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/foundation.dart' show GlassSwitchMetrics;
+
 /// Builds a glass switch from [details].
 ///
 /// {@macro apple_liquid_glass.raw_builder}

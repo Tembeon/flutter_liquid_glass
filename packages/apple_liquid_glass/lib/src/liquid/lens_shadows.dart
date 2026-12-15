@@ -9,6 +9,8 @@ import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/surfaces.dart' show GlassSurfaceDetails;
+
 /// The shadows iOS 27 gives a lifted lens: a ring shadow and a weak inner
 /// shadow, and no drop shadow.
 ///

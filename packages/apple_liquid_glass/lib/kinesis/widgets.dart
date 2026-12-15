@@ -44,7 +44,11 @@
 library;
 
 export '../src/kinesis/widgets/content_transition.dart'
-    show ContentTransition, MotionContentTransition;
+    show
+        ContentTransition,
+        MotionAnimation,
+        MotionContentTransition,
+        MotionPose;
 export '../src/kinesis/widgets/control_states.dart' show ControlStates;
 export '../src/kinesis/widgets/controlled_value.dart' show ControlledValue;
 export '../src/kinesis/widgets/drawn.dart'
@@ -62,11 +66,13 @@ export '../src/kinesis/widgets/haptics.dart'
         MotionHapticScope;
 export '../src/kinesis/widgets/inherited_theme_chain.dart'
     show InheritedThemeChain;
-export '../src/kinesis/widgets/input_capture.dart' show InputCapture;
+export '../src/kinesis/widgets/input_capture.dart'
+    show InputCapture, Interaction, InteractionEvent;
 export '../src/kinesis/widgets/input_commands.dart' show InputCommands;
 export '../src/kinesis/widgets/input_intents.dart'
-    show AdjustRange, AdjustValueIntent, ContextMenuIntent;
-export '../src/kinesis/widgets/input_region.dart' show InputRegion;
+    show AdjustRange, AdjustValueIntent, ContextMenuIntent, ValueCommand;
+export '../src/kinesis/widgets/input_region.dart'
+    show InputPort, InputRegion, PressReach;
 export '../src/kinesis/widgets/input_zone.dart'
     show InputZone, InputZoneArrows, InputZoneFrame, InputZoneStops;
 export '../src/kinesis/widgets/input_zones.dart'
@@ -74,23 +80,36 @@ export '../src/kinesis/widgets/input_zones.dart'
 export '../src/kinesis/widgets/keyboard_use.dart' show KeyboardUse;
 export '../src/kinesis/widgets/last_presented.dart' show RenderLastPresented;
 export '../src/kinesis/widgets/layout.dart'
-    show MotionLayout, MotionLayoutBuilder;
+    show
+        LayoutChange,
+        LayoutItem,
+        LayoutMotion,
+        LayoutPlanner,
+        MotionLayout,
+        MotionLayoutBuilder;
 export '../src/kinesis/widgets/matched.dart' show Matched, MatchedParticipant;
 export '../src/kinesis/widgets/matched_identity.dart'
     show
         MatchMembership,
         MatchParticipant,
+        MatchPolicy,
         MatchRole,
+        MotionClock,
         MotionNamespace,
-        MotionNamespaceScope;
+        MotionNamespaceScope,
+        MotionTraits,
+        RectAnimation,
+        SourceGeometry;
 export '../src/kinesis/widgets/measure.dart' show MotionMeasure;
 export '../src/kinesis/widgets/motion_numeric_text.dart'
-    show MotionNumericText, NumericTextTransition;
-export '../src/kinesis/widgets/motion_symbol.dart' show MotionSymbol;
+    show MotionNumericText, NumericRollDirection, NumericTextTransition;
+export '../src/kinesis/widgets/motion_symbol.dart'
+    show MotionSymbol, SymbolEffectMotion;
 export '../src/kinesis/widgets/motion_text.dart' show MotionText;
 export '../src/kinesis/widgets/resolve.dart' show MotionResolveHost;
 export '../src/kinesis/widgets/scope.dart'
     show
+        Motion,
         MotionClockScope,
         MotionPlatformTraits,
         MotionScope,
@@ -100,6 +119,6 @@ export '../src/kinesis/widgets/scroll.dart'
 export '../src/kinesis/widgets/sliver_layout.dart' show SliverMotionList;
 export '../src/kinesis/widgets/source.dart' show MotionSource, MotionSourceBox;
 export '../src/kinesis/widgets/transformed.dart'
-    show RectVelocityTransform, SourceGeometryTransform;
+    show RectVelocity, RectVelocityTransform, SourceGeometryTransform;
 export '../src/kinesis/widgets/transition.dart' show MotionTransition;
 export '../src/kinesis/widgets/visibility.dart' show MotionVisibility;

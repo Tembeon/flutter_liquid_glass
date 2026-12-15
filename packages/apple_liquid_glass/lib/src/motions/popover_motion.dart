@@ -5,6 +5,9 @@ import 'package:apple_liquid_glass/src/foundation/popover_arrow_direction.dart';
 import 'package:flutter/painting.dart';
 import 'package:meta/meta.dart';
 
+export 'package:apple_liquid_glass/foundation.dart'
+    show GlassPopoverArrowDirection;
+
 /// Where a popover sits relative to its source, as UIKit places an action
 /// sheet presented from a source view on iOS 27.
 ///

@@ -13,6 +13,9 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
 
+export 'package:apple_liquid_glass/kinesis/motion.dart'
+    show MatchPolicy, MotionClock, MotionTraits, RectAnimation, SourceGeometry;
+
 /// A space of identities for `Matched`: the same id in two namespaces is
 /// two identities.
 ///

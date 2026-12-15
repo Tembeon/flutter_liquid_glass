@@ -8,6 +8,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/kinesis/input.dart' show ValueCommand;
+export 'package:apple_liquid_glass/kinesis/widgets.dart' show AdjustRange;
+
 part 'package:apple_liquid_glass/src/widgets/navigation/column_divider.style.g.dart';
 
 /// The look of a [GlassColumnDivider]; a null field leaves it to the theme's

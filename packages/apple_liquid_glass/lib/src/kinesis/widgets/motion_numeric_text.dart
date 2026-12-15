@@ -11,6 +11,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/kinesis/motion.dart'
+    show NumericRollDirection;
+
 /// How a glyph of a [MotionNumericText] looks while it comes in or goes
 /// out.
 ///

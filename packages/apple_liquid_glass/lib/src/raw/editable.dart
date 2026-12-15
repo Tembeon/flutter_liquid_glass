@@ -9,7 +9,6 @@ import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:liquid_glass_renderer/painting.dart';
 
 /// The editable text a field's details give its builder, in the look the
 /// builder hands it: one shape for every field's `text()`.

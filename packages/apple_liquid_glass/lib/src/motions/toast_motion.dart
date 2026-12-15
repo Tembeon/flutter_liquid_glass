@@ -1,6 +1,8 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:flutter/painting.dart';
 
+export 'package:apple_liquid_glass/kinesis/motion.dart' show RubberBand;
+
 /// How a toast moves.
 ///
 /// UIKit has no toast: every number here is this package's own, chosen to

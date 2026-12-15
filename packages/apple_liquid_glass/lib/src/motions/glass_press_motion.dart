@@ -9,6 +9,10 @@ import 'package:apple_liquid_glass/src/motions/flex_spec.dart';
 import 'package:apple_liquid_glass/src/motions/touch_glow.dart';
 import 'package:meta/meta.dart';
 
+export 'package:apple_liquid_glass/foundation.dart' show GlassTouchGlow;
+export 'package:apple_liquid_glass/kinesis/input.dart' show PointerFollower;
+export 'package:apple_liquid_glass/kinesis/motion.dart' show MotionSelection;
+
 /// How a [GlassPressMotion] takes a touch: whether it stretches after a
 /// dragging finger and glows, and how late it takes the touch up.
 ///

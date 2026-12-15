@@ -7,6 +7,9 @@ import 'package:apple_liquid_glass/src/surfaces/clip.dart';
 import 'package:apple_liquid_glass/src/surfaces/renderer_scope.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/foundation.dart' show GlassFrame;
+export 'package:apple_liquid_glass/kinesis/motion.dart' show MotionSelection;
+
 /// What a renderer needs to draw a magnifier: what lies under the body of
 /// [frame] at the place [lens] maps there, clipped to the body and faded
 /// with its [GlassFrame.drawnOpacity].

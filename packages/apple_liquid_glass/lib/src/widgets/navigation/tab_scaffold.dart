@@ -34,7 +34,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
-import 'package:liquid_glass_renderer/painting.dart';
 
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.style.g.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold_regular.dart';

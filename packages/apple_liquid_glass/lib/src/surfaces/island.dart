@@ -15,7 +15,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
-import 'package:liquid_glass_renderer/painting.dart';
+
+export 'package:apple_liquid_glass/foundation.dart' show Glass;
+export 'package:apple_liquid_glass/kinesis/input.dart' show PointerFollower;
+export 'package:apple_liquid_glass/kinesis/motion.dart' show MotionAnimation;
+export 'package:apple_liquid_glass/kinesis/widgets.dart' show MotionNamespace;
+export 'package:apple_liquid_glass/motions.dart'
+    show GlassContainerVariant, GlassIslandTransition;
 
 /// Glass islands that belong together: they read what lies behind them
 /// once, fuse where they come within [spacing] of each other, and morph

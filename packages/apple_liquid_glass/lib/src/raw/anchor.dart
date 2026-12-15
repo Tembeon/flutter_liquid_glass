@@ -1,6 +1,8 @@
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/kinesis/widgets.dart' show MotionSource;
+
 /// Where an anchored presentation, such as a popover, points: a widget, a
 /// rect on the screen, or a source a control shows.
 ///

@@ -13,6 +13,8 @@ import 'package:apple_liquid_glass/src/motions/touch_glow.dart';
 import 'package:flutter/animation.dart' show Curve;
 import 'package:flutter/foundation.dart';
 
+export 'package:apple_liquid_glass/foundation.dart' show GlassSegmentedMetrics;
+
 /// The UIKit control whose motion and geometry a selector takes.
 ///
 /// Measured on a device and the simulator (segmented-control passport,

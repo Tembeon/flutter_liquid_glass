@@ -1,7 +1,8 @@
-import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/raw/selector_values.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/widgets.dart';
+
+export 'package:apple_liquid_glass/foundation.dart' show GlassRole;
 
 /// The body of a glass selector, a part of its look a raw selector's
 /// builder may keep: its track or bar as glass of [role], tinted [color],

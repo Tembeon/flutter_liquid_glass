@@ -7,6 +7,8 @@ import 'package:apple_liquid_glass/raw.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/raw.dart' show GlassRefreshController;
+
 part 'package:apple_liquid_glass/src/widgets/controls/refresh_control.style.g.dart';
 
 /// The look of a [GlassSliverRefreshControl]; a null field leaves it to the

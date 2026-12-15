@@ -4,7 +4,6 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/glass_press_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:liquid_glass_renderer/painting.dart';
 
 const _size = Size(120, 44);
 const _center = Offset(60, 22);

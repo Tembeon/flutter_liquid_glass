@@ -12,7 +12,8 @@ import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart' show SemanticsRole;
 import 'package:flutter/widgets.dart';
-import 'package:liquid_glass_renderer/painting.dart';
+
+export 'package:apple_liquid_glass/foundation.dart' show GlassEnvironment;
 
 part 'package:apple_liquid_glass/src/widgets/presentations/popover.style.g.dart';
 

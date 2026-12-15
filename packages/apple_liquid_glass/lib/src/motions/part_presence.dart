@@ -3,6 +3,8 @@ import 'dart:ui';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/touch_glow.dart';
 
+export 'package:apple_liquid_glass/kinesis/motion.dart' show Presence;
+
 /// The measured presences of parts that are there or not and ease between
 /// the two: the inline title of a navigation bar, the effect at a scroll
 /// edge, the response to a pointer.

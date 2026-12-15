@@ -10,6 +10,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/foundation.dart' show GlassTextScale;
+export 'package:apple_liquid_glass/kinesis/input.dart' show PointerFollower;
+export 'package:apple_liquid_glass/kinesis/motion.dart' show MotionValue;
+
 /// Builds a search field from [details]; it runs when the field builds,
 /// such as when its states change, never on a frame of its motion.
 typedef GlassSearchFieldBuilder = Widget Function(

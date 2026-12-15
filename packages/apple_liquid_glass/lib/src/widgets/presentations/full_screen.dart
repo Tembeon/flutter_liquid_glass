@@ -14,6 +14,9 @@ import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/kinesis/motion.dart' show MotionAnimation;
+export 'package:apple_liquid_glass/motions.dart' show FullScreenMotion;
+
 /// Shows a page over the whole screen, sliding up from the bottom, and
 /// completes with the result it is closed with.
 ///

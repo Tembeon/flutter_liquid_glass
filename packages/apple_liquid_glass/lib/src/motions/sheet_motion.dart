@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:apple_liquid_glass/foundation.dart' show GlassOutline;
 import 'package:apple_liquid_glass/kinesis/input.dart' show InteractionSession;
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/src/motions/flex_integrator.dart';
@@ -17,6 +16,9 @@ import 'package:apple_liquid_glass/src/motions/zoom_frame.dart';
 import 'package:flutter/foundation.dart' show ValueGetter;
 import 'package:flutter/painting.dart' show EdgeInsets;
 import 'package:meta/meta.dart';
+
+export 'package:apple_liquid_glass/kinesis/motion.dart'
+    show Projection, Sourced;
 
 part 'package:apple_liquid_glass/src/motions/sheet_geometry.dart';
 

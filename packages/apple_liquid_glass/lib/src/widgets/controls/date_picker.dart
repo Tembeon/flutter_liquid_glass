@@ -15,7 +15,14 @@ import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-import 'package:liquid_glass_renderer/painting.dart';
+
+export 'package:apple_liquid_glass/foundation.dart' show GlassTextScale;
+export 'package:apple_liquid_glass/raw.dart'
+    show
+        GlassDatePickerArrowDetails,
+        GlassDatePickerDayDetails,
+        GlassDatePickerTitleDetails;
+export 'package:apple_liquid_glass/surfaces.dart' show GlassHighlightLook;
 
 part 'package:apple_liquid_glass/src/widgets/controls/date_picker_calendar.dart';
 part 'package:apple_liquid_glass/src/widgets/controls/date_picker_count_down.dart';

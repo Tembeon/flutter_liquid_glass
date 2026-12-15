@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/widgets.dart';
 
+export 'package:apple_liquid_glass/surfaces.dart' show GlassRenderer;
 export 'package:liquid_glass_renderer/painting.dart'
     show
         LiquidGlassAvailableSupport,

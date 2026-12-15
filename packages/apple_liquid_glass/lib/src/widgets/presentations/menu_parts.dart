@@ -6,6 +6,9 @@ import 'package:apple_liquid_glass/src/widgets/presentations/menu_style.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/foundation.dart' show GlassMenuMetrics;
+export 'package:apple_liquid_glass/motions.dart' show MenuPlaced;
+
 /// Builds a row or a cell of a glass menu from [details]; it runs when the
 /// menu builds its rows, not as the menu moves or its highlight slides.
 typedef GlassMenuRowBuilder = Widget Function(

@@ -3,7 +3,6 @@ import 'dart:ui';
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:liquid_glass_renderer/painting.dart';
 
 PopoverShape _down(double width, double height, double center) => PopoverShape(
   content: Rect.fromLTWH(0, 0, width, height),

@@ -35,6 +35,7 @@ library;
 export 'src/liquid/adaptive.dart'
     show
         AdaptiveGlassRenderer,
+        GlassRenderer,
         LiquidGlassAvailableSupport,
         LiquidGlassDeviceClass,
         LiquidGlassPendingSupport,
@@ -52,6 +53,14 @@ export 'src/liquid/frame_report.dart'
         debugPrintLiquidGlassFrameReports;
 export 'src/liquid/lens_content.dart'
     show GlassLensContentLaw, LiquidGlassContentBend, LiquidLensContent;
-export 'src/liquid/lens_shadows.dart' show GlassLensShadowLaw, GlassLensShadows;
+export 'src/liquid/lens_shadows.dart'
+    show GlassLensShadowLaw, GlassLensShadows, GlassSurfaceDetails;
 export 'src/liquid/liquid.dart' show FakeGlassRenderer, LiquidGlassRenderer;
-export 'src/liquid/scope.dart' show GlassScope;
+export 'src/liquid/scope.dart'
+    show
+        GlassBarColumnBehavior,
+        GlassKeyboardReader,
+        GlassScope,
+        GlassThemeData,
+        GlassTraitsOverrideData,
+        Spring;

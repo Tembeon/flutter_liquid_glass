@@ -2,7 +2,6 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-import 'package:liquid_glass_renderer/painting.dart';
 
 /// How the rows of picker wheels fade toward the wheels' top and bottom:
 /// stops of a distance from the middle and an alpha, linear between them,

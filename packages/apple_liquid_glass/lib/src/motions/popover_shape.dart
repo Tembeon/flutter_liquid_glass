@@ -5,7 +5,6 @@ import 'package:apple_liquid_glass/src/motions/outline_boxes.dart';
 import 'package:apple_liquid_glass/src/motions/popover_motion.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
-import 'package:liquid_glass_renderer/painting.dart';
 
 /// The outline of an iOS 27 popover: its content box and its arrow as one
 /// shape, the path UIKit's popover chrome draws and shades as one glass.
