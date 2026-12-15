@@ -88,7 +88,7 @@ class const RawGlassList({
 
   /// The id of the row around [context], for a widget inside a row
   /// [itemBuilder] built; null outside a [RawGlassList].
-  static Object? idOf(BuildContext context) =>
+  static Object? maybeIdOf(BuildContext context) =>
       _ReorderItem.maybeOf(context)?.id;
 
   /// The outline level the list's [ListRowPlanner] gives the row around

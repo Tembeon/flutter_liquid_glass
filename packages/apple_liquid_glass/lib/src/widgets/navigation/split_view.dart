@@ -754,7 +754,7 @@ class const GlassSplitView({
   /// The column of the nearest split view that [context] stands in, or
   /// null outside one; in a collapsed stack, the column of the page it
   /// stands on.
-  static GlassSplitViewColumn? columnOf(BuildContext context) =>
+  static GlassSplitViewColumn? maybeColumnOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_SplitColumn>()?.column;
 
   /// Whether the column [context] stands in shows beside the other one: side by

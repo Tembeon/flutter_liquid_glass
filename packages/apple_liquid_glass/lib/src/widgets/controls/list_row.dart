@@ -341,7 +341,7 @@ class _GlassListRowState() extends State<GlassListRow> {
 
   // The row's id: its list's, or its own.
   Object? _idIn(BuildContext context) {
-    final listed = RawGlassList.idOf(context);
+    final listed = RawGlassList.maybeIdOf(context);
     assert(
       widget.id == null || listed == null || widget.id == listed,
       'The row of id ${widget.id} stands at the id $listed in its section.',

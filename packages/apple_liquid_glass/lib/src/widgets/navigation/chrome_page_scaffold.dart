@@ -312,7 +312,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
     // capsule, as Maps' search field is its collapsed card: the page's
     // navigation bar slides up and its content down out of it, and the
     // toolbar settles centred in it.
-    final sheet = floating ? GlassSheet.capsuleOf(context) : null;
+    final sheet = floating ? GlassSheet.maybeCapsuleOf(context) : null;
     final capsule = sheet == null
         ? null
         : _shiftsOf(

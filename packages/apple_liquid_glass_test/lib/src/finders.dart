@@ -102,7 +102,7 @@ extension GlassFinders on CommonFinders {
       byElementPredicate(
         (element) => switch (element.widget) {
           final GlassListRow widget =>
-            (RawGlassList.idOf(element) ?? widget.id) == row ||
+            (RawGlassList.maybeIdOf(element) ?? widget.id) == row ||
                 glassLabelTextOf(widget.title ?? widget.child) == row,
           _ => false,
         },

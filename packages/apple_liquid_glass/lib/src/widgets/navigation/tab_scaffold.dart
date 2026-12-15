@@ -346,7 +346,7 @@ class const GlassTabScaffold({
   /// [layout] resolved it, or null outside a scaffold: where the tabs stand
   /// and how a list tab shows its list, for a page that lays itself out
   /// by the same answer.
-  static GlassTabLayout? layoutOf(BuildContext context) =>
+  static GlassTabLayout? maybeLayoutOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_LayoutScope>()?.layout;
 
   @override

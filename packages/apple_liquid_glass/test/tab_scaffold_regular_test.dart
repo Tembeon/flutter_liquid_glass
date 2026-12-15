@@ -44,7 +44,7 @@ class const _Page(final String name, {final bool hidesTabBar = false})
   Widget build(BuildContext context) {
     _padding[name] = MediaQuery.paddingOf(context);
     _beside[name] = GlassSplitView.besideOf(context);
-    _layouts[name] = GlassTabScaffold.layoutOf(context);
+    _layouts[name] = GlassTabScaffold.maybeLayoutOf(context);
     return GlassPageScaffold(
       hidesTabBar: hidesTabBar,
       navigationBar: GlassNavigationBar(title: Text('$name bar')),

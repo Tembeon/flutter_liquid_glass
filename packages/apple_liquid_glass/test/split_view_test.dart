@@ -139,7 +139,7 @@ void main() {
     Widget page(String title) => Builder(
       builder: (context) {
         read[title] = (
-          GlassSplitView.columnOf(context),
+          GlassSplitView.maybeColumnOf(context),
           GlassSplitView.besideOf(context),
         );
         return _page(title);

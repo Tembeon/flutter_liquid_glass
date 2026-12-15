@@ -128,7 +128,7 @@ void main() {
       },
       detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
     );
-    final capsule = GlassSheet.capsuleOf(page)!;
+    final capsule = GlassSheet.maybeCapsuleOf(page)!;
     var heard = 0;
     capsule.addListener(() => heard++);
     GlassSheet.of(page).animateTo(GlassSheetDetent.large);
@@ -147,7 +147,7 @@ void main() {
     double? heard;
     await _present(tester, (context) {
       page = context;
-      capsule ??= GlassSheet.capsuleOf(context)!
+      capsule ??= GlassSheet.maybeCapsuleOf(context)!
         ..addListener(() => heard = -capsule!.height * capsule!.share);
       return _page();
     }, initialDetent: GlassSheetDetent.medium);
@@ -174,7 +174,7 @@ void main() {
         },
       ),
     );
-    expect(GlassSheet.capsuleOf(outside), isNull);
+    expect(GlassSheet.maybeCapsuleOf(outside), isNull);
 
     final plain = ValueNotifier(false);
     addTearDown(plain.dispose);

@@ -395,7 +395,7 @@ abstract interface class GlassSheet() {
 
   /// How far the sheet around [context] has become a capsule, or null
   /// outside a sheet. It makes no dependency: listen to it.
-  static GlassSheetCapsule? capsuleOf(BuildContext context) =>
+  static GlassSheetCapsule? maybeCapsuleOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<_SheetScope>()?.state._capsule;
 }
 
@@ -408,7 +408,7 @@ abstract interface class GlassSheet() {
 /// its toolbar moves to stand centred in the capsule. They move rather
 /// than fade: glass under a fractional opacity reads an empty pass.
 /// `GlassPageScaffold` does this by itself; a page of the app's own reads
-/// [GlassSheet.capsuleOf] to do the same.
+/// [GlassSheet.maybeCapsuleOf] to do the same.
 ///
 /// It notifies its listeners in the frame's motion step, only when [share]
 /// or [height] changes: a sheet with no capsule detent never notifies.

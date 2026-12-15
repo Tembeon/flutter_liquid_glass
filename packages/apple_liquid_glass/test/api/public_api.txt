@@ -4509,11 +4509,11 @@ class GlassSelectorLens extends StatelessWidget
 abstract interface class GlassSheet
   GlassSheet()
   abstract void animateTo(GlassSheetDetent detent)
-  static GlassSheetCapsule? capsuleOf(BuildContext context)
   abstract GlassSheetDetent get detent
   abstract List<GlassSheetDetent> get detents
   abstract void invalidateDetents()
   abstract GlassSheetDetent? get largestUndimmedDetent
+  static GlassSheetCapsule? maybeCapsuleOf(BuildContext context)
   static GlassSheet? maybeOf(BuildContext context)
   static GlassSheet of(BuildContext context)
   static ScrollController scrollControllerOf(BuildContext context)
@@ -4986,11 +4986,11 @@ class GlassSplitView extends StatefulWidget
     Key? key,
   })
   static bool besideOf(BuildContext context)
-  static GlassSplitViewColumn? columnOf(BuildContext context)
   final GlassSplitViewController? controller
   static const double defaultMinimumSecondaryWidth
   static const GlassWidthRange defaultPrimaryWidth
   final double leadingInset
+  static GlassSplitViewColumn? maybeColumnOf(BuildContext context)
   final double minimumSecondaryWidth
   final GlassSplitViewMode? mode
   final void Function(GlassPage<Object?>)? onDidRemoveSecondaryPage
@@ -6005,7 +6005,7 @@ class GlassTabScaffold extends StatefulWidget
   final GlassTabController? controller
   final FocusNode? focusNode
   final GlassTabLayoutPolicy layout
-  static GlassTabLayout? layoutOf(BuildContext context)
+  static GlassTabLayout? maybeLayoutOf(BuildContext context)
   final GlassTabBarMinimizeBehavior minimizeBehavior
   final bool resizable
   final String? restorationId
@@ -9332,11 +9332,11 @@ class RawGlassList extends StatefulWidget
     void Function(int, int)? onReorderItem,
     Key? key,
   })
-  static Object? idOf(BuildContext context)
   final List<Object> ids
   final Widget Function(BuildContext, Object) itemBuilder
   static int? levelOf(BuildContext context)
   static ValueListenable<double>? liftOf(BuildContext context)
+  static Object? maybeIdOf(BuildContext context)
   final void Function(int, int)? onReorderItem
   final LayoutPlanner planner
   static int? positionOf(BuildContext context)

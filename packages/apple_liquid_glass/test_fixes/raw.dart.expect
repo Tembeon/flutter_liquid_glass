@@ -104,3 +104,7 @@ Widget rawCustomStepper() => RawGlassStepper.custom(
 
 String? rawStepperLabel(RawGlassStepper stepper) =>
     stepper.incrementSemanticLabel ?? stepper.decrementSemanticLabel;
+
+Object? sheetCapsule(BuildContext context) => GlassSheet.maybeCapsuleOf(context);
+
+Object? listRowId(BuildContext context) => RawGlassList.maybeIdOf(context);

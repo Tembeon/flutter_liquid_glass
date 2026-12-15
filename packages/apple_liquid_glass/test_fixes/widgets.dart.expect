@@ -162,3 +162,7 @@ Object? barNamespace(BuildContext context) =>
     GlassNavigationBar.maybeNamespaceOf(context);
 
 double splitDividerWidth() => GlassColumnDivider.width;
+
+Object? splitColumn(BuildContext context) => GlassSplitView.maybeColumnOf(context);
+
+Object? tabLayout(BuildContext context) => GlassTabScaffold.maybeLayoutOf(context);

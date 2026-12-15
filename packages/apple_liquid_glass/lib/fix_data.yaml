@@ -1765,3 +1765,43 @@ transforms:
           uris: ['widgets.dart', 'apple_liquid_glass.dart']
           field: 'width'
           inClass: 'GlassColumnDivider'
+
+  - title: "Rename to 'maybeCapsuleOf'"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      method: 'capsuleOf'
+      inClass: 'GlassSheet'
+    changes:
+      - kind: 'rename'
+        newName: 'maybeCapsuleOf'
+
+  - title: "Rename to 'maybeIdOf'"
+    date: 2026-12-15
+    element:
+      uris: ['raw.dart', 'apple_liquid_glass.dart']
+      method: 'idOf'
+      inClass: 'RawGlassList'
+    changes:
+      - kind: 'rename'
+        newName: 'maybeIdOf'
+
+  - title: "Rename to 'maybeColumnOf'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      method: 'columnOf'
+      inClass: 'GlassSplitView'
+    changes:
+      - kind: 'rename'
+        newName: 'maybeColumnOf'
+
+  - title: "Rename to 'maybeLayoutOf'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      method: 'layoutOf'
+      inClass: 'GlassTabScaffold'
+    changes:
+      - kind: 'rename'
+        newName: 'maybeLayoutOf'
