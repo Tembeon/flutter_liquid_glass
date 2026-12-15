@@ -71,6 +71,7 @@ export '../src/kinesis/widgets/input_zone.dart'
     show InputZone, InputZoneArrows, InputZoneFrame, InputZoneStops;
 export '../src/kinesis/widgets/input_zones.dart'
     show InputZones, InputZonesController;
+export '../src/kinesis/widgets/keyboard_use.dart' show KeyboardUse;
 export '../src/kinesis/widgets/last_presented.dart' show RenderLastPresented;
 export '../src/kinesis/widgets/layout.dart'
     show MotionLayout, MotionLayoutBuilder;

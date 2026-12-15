@@ -8,6 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/pickers.dart';
+
 const _body = Size(120, 44);
 const _screen = ValueKey('screen');
 
@@ -215,8 +217,27 @@ void main() {
     expect(look.focusColor.a, 0);
   });
 
+  testWidgets('a focused part rings itself only while the keyboard is in '
+      'use: a finger that focused it lights no ring, a key lights it', (
+    tester,
+  ) async {
+    final states = WidgetStatesController({WidgetState.focused});
+    addTearDown(states.dispose);
+    await tester.pumpWidget(_app(const FlatGlassRenderer(), _surface(states)));
+    await tester.tapAt(const Offset(400, 500));
+    await tester.pump();
+    expect(_rings(tester, find.byType(GlassSurface)), isEmpty);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+    await tester.pump();
+    expect(_rings(tester, find.byType(GlassSurface)), hasLength(1));
+    await tester.tapAt(const Offset(400, 500));
+    await tester.pump();
+    expect(_rings(tester, find.byType(GlassSurface)), isEmpty);
+  });
+
   group('the flat renderer', () {
     const renderer = FlatGlassRenderer();
+    useKeyboardFocusHighlight();
 
     testWidgets('a focused body fills the ring outside its shape', (
       tester,
@@ -298,6 +319,7 @@ void main() {
   ]) {
     group('${renderer.runtimeType}', () {
       final outside = Offset(_body.width + 1.75, _body.height / 2);
+      useKeyboardFocusHighlight();
 
       testWidgets('draws the ring outside a focused body only', (
         tester,
@@ -480,6 +502,8 @@ void main() {
   }
 
   group('a part that is not glass', () {
+    useKeyboardFocusHighlight();
+
     Widget part(
       WidgetStatesController states, {
       bool inside = false,

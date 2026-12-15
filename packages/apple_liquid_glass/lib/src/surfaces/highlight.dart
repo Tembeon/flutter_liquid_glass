@@ -233,7 +233,10 @@ final class GlassHighlight({
 
   bool _has(WidgetState state) => (_states?.value ?? _held).contains(state);
 
-  /// Whether the part shows the keyboard focus.
+  bool get _showsFocus => _has(WidgetState.focused) && KeyboardUse.inUse;
+
+  /// Whether the part shows the keyboard focus: it is focused while the
+  /// keyboard is in use, so a text field a finger focused shows no ring.
   bool get focused => _focused;
 
   /// Whether the part is pressed.
@@ -246,7 +249,8 @@ final class GlassHighlight({
   void addListener(VoidCallback listener) {
     if (_listeners.isEmpty) {
       _states?.addListener(_changed);
-      _focused = _has(WidgetState.focused);
+      KeyboardUse.changes.addListener(_changed);
+      _focused = _showsFocus;
       _pressed = _has(WidgetState.pressed);
       _hover.turn(
         _hover.clock.now,
@@ -262,11 +266,14 @@ final class GlassHighlight({
   void removeListener(VoidCallback listener) {
     _listeners.remove(listener);
     _hover.progressListenable.removeRenderListener(listener);
-    if (_listeners.isEmpty) _states?.removeListener(_changed);
+    if (_listeners.isEmpty) {
+      _states?.removeListener(_changed);
+      KeyboardUse.changes.removeListener(_changed);
+    }
   }
 
   void _changed() {
-    final focused = _has(WidgetState.focused);
+    final focused = _showsFocus;
     final pressed = _has(WidgetState.pressed);
     _hover.turn(_hover.clock.now, shown: _has(WidgetState.hovered));
     if (focused == _focused && pressed == _pressed) return;

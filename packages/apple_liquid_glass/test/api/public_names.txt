@@ -498,6 +498,7 @@ InteractionRole
 InteractionSession
 InteractionUpdate
 InteractionVerdict
+KeyboardUse
 KeyframeMode
 KeyframeStop
 KeyframeValue

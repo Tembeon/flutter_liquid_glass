@@ -14,6 +14,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/capturing_view.dart';
+import 'support/pickers.dart';
 
 const _viewSize = Size(402, 400);
 const _dpr = 3.0;
@@ -114,6 +115,8 @@ bool _blue(RgbaPixels pixels, Offset at) {
 }
 
 void main() {
+  useKeyboardFocusHighlight();
+
   // The first body's right edge sits 12 points left of the view's middle.
   final ring = Offset(_viewSize.width / 2 - 12 + 1.75, _viewSize.height / 2);
 

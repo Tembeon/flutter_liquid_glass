@@ -7312,6 +7312,11 @@ enum InteractionVerdict
   none,
   claimed,
   recognized,
+abstract final class KeyboardUse
+  KeyboardUse()
+  static Listenable get changes
+  static bool get inUse
+  static bool isShortcut(HardwareKeyboard keyboard)
 enum KeyframeMode
   linear,
   discrete,
@@ -11589,6 +11594,7 @@ enum InteractionRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class InteractionSession (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class InteractionUpdate (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum InteractionVerdict (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class KeyboardUse (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum KeyframeMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyframeStop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyframeValue (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -11928,6 +11934,7 @@ class InputZoneFrame (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum InputZoneStops (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class InputZones (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class InputZonesController (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class KeyboardUse (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MatchMembership (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MatchParticipant (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MatchRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
