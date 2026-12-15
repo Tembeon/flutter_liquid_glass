@@ -164,7 +164,7 @@ transforms:
           field: 'ios.inset'
           inClass: 'GlassSwitchMetrics'
 
-  - title: 'Use GlassSwitchMetrics.ios.knobSize'
+  - title: 'Use GlassSwitchMetrics.ios.thumbSize'
     date: 2026-12-02
     element:
       uris: ['motions.dart', 'apple_liquid_glass.dart']
@@ -174,10 +174,10 @@ transforms:
       - kind: 'replacedBy'
         newElement:
           uris: ['motions.dart', 'apple_liquid_glass.dart']
-          field: 'ios.knobSize'
+          field: 'ios.thumbSize'
           inClass: 'GlassSwitchMetrics'
 
-  - title: 'Use GlassSwitchMetrics.ios.liftedKnobSize'
+  - title: 'Use GlassSwitchMetrics.ios.liftedThumbSize'
     date: 2026-12-02
     element:
       uris: ['motions.dart', 'apple_liquid_glass.dart']
@@ -187,7 +187,7 @@ transforms:
       - kind: 'replacedBy'
         newElement:
           uris: ['motions.dart', 'apple_liquid_glass.dart']
-          field: 'ios.liftedKnobSize'
+          field: 'ios.liftedThumbSize'
           inClass: 'GlassSwitchMetrics'
 
   - title: 'Use GlassSliderMetrics.ios.height'
@@ -1286,3 +1286,90 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'GlassInsets'
+
+  - title: "Rename to 'GlassSwitchThumb'"
+    date: 2026-12-15
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      class: 'GlassSwitchKnob'
+    changes:
+      - kind: 'rename'
+        newName: 'GlassSwitchThumb'
+
+  - title: "Rename to 'thumbSize'"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      field: 'knobSize'
+      inClass: 'GlassSwitchMetrics'
+    changes:
+      - kind: 'rename'
+        newName: 'thumbSize'
+
+  - title: "Rename to 'liftedThumbSize'"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      field: 'liftedKnobSize'
+      inClass: 'GlassSwitchMetrics'
+    changes:
+      - kind: 'rename'
+        newName: 'liftedThumbSize'
+
+  - title: "Rename to 'thumbSize' and 'liftedThumbSize'"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassSwitchMetrics'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'knobSize'
+        newName: 'thumbSize'
+      - kind: 'renameParameter'
+        oldName: 'liftedKnobSize'
+        newName: 'liftedThumbSize'
+
+  - title: "Rename to 'thumbSize' and 'liftedThumbSize'"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      method: 'copyWith'
+      inClass: 'GlassSwitchMetrics'
+    changes:
+      - kind: 'renameParameter'
+        oldName: 'knobSize'
+        newName: 'thumbSize'
+      - kind: 'renameParameter'
+        oldName: 'liftedKnobSize'
+        newName: 'liftedThumbSize'
+
+  - title: "Rename to 'thumb'"
+    date: 2026-12-15
+    element:
+      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      getter: 'knob'
+      inClass: 'SwitchMotion'
+    changes:
+      - kind: 'rename'
+        newName: 'thumb'
+
+  - title: "Rename to 'switchThumb'"
+    date: 2026-12-15
+    element:
+      uris: ['foundation.dart', 'apple_liquid_glass.dart']
+      constructor: 'knob'
+      inClass: 'GlassLens'
+    changes:
+      - kind: 'rename'
+        newName: 'switchThumb'
+
+  - title: "Rename to 'sliderThumb'"
+    date: 2026-12-15
+    element:
+      uris: ['foundation.dart', 'apple_liquid_glass.dart']
+      constructor: 'thumb'
+      inClass: 'GlassLens'
+    changes:
+      - kind: 'rename'
+        newName: 'sliderThumb'

@@ -24,7 +24,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/switch.style.g.dart';
 ///  * [GlassSwitchMetrics], its geometry.
 @immutable
 class const GlassSwitchStyle({
-  /// The fill of the resting knob (UIKit `thumbTintColor`).
+  /// The fill of the resting thumb (UIKit `thumbTintColor`).
   final WidgetStateProperty<Color?>? thumbColor,
 
   /// The track when on (UIKit `onTintColor`).
@@ -47,11 +47,11 @@ class const GlassSwitchStyle({
   /// glass's wash at half strength, and a transparent color shows none.
   final Color? hoverColor,
 
-  /// The switch's geometry: its track and its knob at rest and lifted; null
+  /// The switch's geometry: its track and its thumb at rest and lifted; null
   /// leaves it to the theme, then iOS's ([GlassSwitchMetrics.ios]).
   ///
-  /// The knob's travel and the drag's distances follow it, and a [builder] lays
-  /// out by it too.
+  /// The thumb's travel and the drag's distances follow it, and a [builder]
+  /// lays out by it too.
   ///
   /// Fidelity. Only iOS's metrics are measured; others carry the measured
   /// motion scaled to their box.
@@ -67,11 +67,11 @@ class const GlassSwitchStyle({
   this;
 }
 
-/// UIKit's lifted knob: on the iPhone 16 Pro references it shows the
+/// UIKit's lifted thumb: on the iPhone 16 Pro references it shows the
 /// track's edges 0.755 of its height apart.
-const _knobLens = GlassLens.knob();
+const _thumbLens = GlassLens.switchThumb();
 
-/// An iOS 27 on/off switch whose knob turns into glass under the finger.
+/// An iOS 27 on/off switch whose thumb turns into glass under the finger.
 ///
 /// UIKit: `UISwitch`. SwiftUI: `Toggle` with the switch style. Flutter:
 /// `CupertinoSwitch`.
@@ -79,7 +79,7 @@ const _knobLens = GlassLens.knob();
 /// The app holds the state: pass it as [value] and set it again in
 /// [onChanged]; a switch whose [value] does not follow returns to it. A
 /// null [onChanged] disables the switch. [style], usually built with
-/// [styleFrom], changes the knob and track colors, and its metrics the
+/// [styleFrom], changes the thumb and track colors, and its metrics the
 /// switch's size. A switch often stands as the `trailing` control of a
 /// `GlassListRow`.
 ///
@@ -90,8 +90,8 @@ const _knobLens = GlassLens.knob();
 /// )
 /// ```
 ///
-/// The track is a plain fill on every renderer, and the knob an opaque
-/// platter at rest. While a finger lifts the knob, the liquid renderer
+/// The track is a plain fill on every renderer, and the thumb an opaque
+/// platter at rest. While a finger lifts the thumb, the liquid renderer
 /// turns it into liquid glass and the fake renderer into blurred glass;
 /// the flat renderer, which also draws when no `GlassScope` is above,
 /// fades the platter and gives it a rim.
@@ -103,7 +103,7 @@ const _knobLens = GlassLens.knob();
 /// hover response.
 ///
 /// Fidelity. Measured on an iPhone 16 Pro: the disabled opacity, in light and
-/// dark, on and off (switch passport, "Disabled"). NEAR: the lifted knob shows
+/// dark, on and off (switch passport, "Disabled"). NEAR: the lifted thumb shows
 /// the track's edges 0.77 of its height apart on the liquid renderer, where the
 /// iPhone shows 0.755 (glass optics passport, "Lifted lens optics"). The focus
 /// ring and the hover response are approximations of the platform, not
@@ -222,7 +222,7 @@ class const GlassSwitch({
           ),
         ),
         Positioned.fill(
-          child: GlassSwitchKnob(
+          child: GlassSwitchThumb(
             details: details,
             color: color(look.thumbColor),
           ),
@@ -246,7 +246,7 @@ class const GlassSwitch({
 /// they mirror.
 ///
 /// It fills its box; put it in the switch's box over a [GlassSwitchTrack]
-/// and under a [GlassSwitchKnob], which passes over the marks as it travels.
+/// and under a [GlassSwitchThumb], which passes over the marks as it travels.
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator: the marks' geometry, the
 /// white bar, black on a track the app colors, and the ring's opacity.
@@ -254,7 +254,7 @@ class const GlassSwitch({
 /// See also:
 ///
 ///  * [GlassSwitchTrack], the track under it.
-///  * [GlassSwitchKnob], the knob over it.
+///  * [GlassSwitchThumb], the thumb over it.
 ///  * [RawGlassSwitch], whose builder may keep it.
 class const GlassSwitchLabels({
   /// The switch, as its raw core describes it.
@@ -337,11 +337,11 @@ class _OnOffLabels({
 /// may keep: glass tinted from [offColor] to [onColor] as the switch's
 /// progress turns, with the switch's focus ring and hover response.
 ///
-/// It fills its box; put it under a [GlassSwitchKnob] in the switch's box.
+/// It fills its box; put it under a [GlassSwitchThumb] in the switch's box.
 ///
 /// See also:
 ///
-///  * [GlassSwitchKnob], the knob over it.
+///  * [GlassSwitchThumb], the thumb over it.
 ///  * [GlassSwitchLabels], the On/Off Labels marks over it.
 ///  * [RawGlassSwitch], whose builder may keep it.
 class const GlassSwitchTrack({
@@ -406,32 +406,32 @@ class _GlassSwitchTrackState() extends State<GlassSwitchTrack> {
   );
 }
 
-/// The knob of a glass switch, a part of its look a raw switch's builder
+/// The thumb of a glass switch, a part of its look a raw switch's builder
 /// may keep: a platter of [color] that a finger lifts into a clear lens,
 /// where the switch's motion puts it.
 ///
-/// It fills the switch's box and draws the knob at the details' thumb.
+/// It fills the switch's box and draws the thumb at [GlassSwitchDetails.thumb].
 ///
 /// See also:
 ///
 ///  * [GlassSwitchTrack], the track under it.
 ///  * [GlassSwitchLabels], the On/Off Labels marks under it.
 ///  * [RawGlassSwitch], whose builder may keep it.
-class const GlassSwitchKnob({
+class const GlassSwitchThumb({
   /// The switch, as its raw core describes it.
   required final GlassSwitchDetails details,
 
-  /// The resting knob's color, resolved.
+  /// The resting thumb's color, resolved.
   final Color color = const Color(0xFFFFFFFF),
   super.key,
 }) extends StatelessWidget {
-  /// Draws the knob of the switch [details] describes.
+  /// Draws the thumb of the switch [details] describes.
   this;
 
   @override
   Widget build(BuildContext context) => GlassSurface.live(
     role: GlassRole.lens,
-    lens: _knobLens,
+    lens: _thumbLens,
     glass: Glass.regular(tint: color),
     frame: details.thumb,
     child: const SizedBox.expand(),

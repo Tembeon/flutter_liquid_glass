@@ -12,7 +12,7 @@ import 'support/slider_feed.dart';
 import 'support/trace.dart';
 
 // The flex movement law against the targets UIKit recorded on an iPhone 16 Pro
-// (iOS 27.0.1): every lens, knob and thumb frame that logs the filtered motion
+// (iOS 27.0.1): every lens and thumb frame that logs the filtered motion
 // (`vi_ax` rate of change of speed, `vi_vx` velocity) and the flex targets it
 // set (`f_scaleX`, `f_scaleY`, `f_driftX`) is fed to
 // FlexInteraction.withMovement with FlexSpec.loupeForSize of the lens.
@@ -79,7 +79,8 @@ void main() {
     }
   });
 
-  test('the knob and thumb targets follow the law at their size', () {
+  test('the thumb targets of the switch and the slider follow the law at '
+      'their size', () {
     final files = [
       for (final name in Fixtures.names('$_device/controls'))
         if (name.endsWith('.jsonl')) '$_device/controls/$name',

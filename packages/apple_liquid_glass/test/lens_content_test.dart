@@ -258,7 +258,9 @@ void main() {
       expect(first.value, isNull);
       expect(second.value, same(content));
 
-      await tester.pumpWidget(lens(second, kind: const GlassLens.knob()));
+      await tester.pumpWidget(
+        lens(second, kind: const GlassLens.switchThumb()),
+      );
       expect(second.value, isNull);
       await tester.pumpWidget(lens(second));
       expect(second.value, same(content));

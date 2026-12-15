@@ -289,7 +289,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('the builder runs on state edges only while the knob lifts '
+  testWidgets('the builder runs on state edges only while the thumb lifts '
       'and travels', (tester) async {
     final probe = _Probe();
     var value = false;
@@ -342,7 +342,7 @@ void main() {
     expect(probe.thumb!.value.rect!.center.dx, lessThan(31.5));
   });
 
-  testWidgets('on liquid glass the knob gets a glass layer only while '
+  testWidgets('on liquid glass the thumb gets a glass layer only while '
       'lifted', (tester) async {
     await tester.pumpWidget(
       _app(const _Controlled(), renderer: const LiquidGlassRenderer()),
@@ -374,7 +374,7 @@ void main() {
     await tester.settleMotion();
   });
 
-  testWidgets('on liquid glass the lifted knob covers its platter instead '
+  testWidgets('on liquid glass the lifted thumb covers its platter instead '
       'of fading it', (tester) async {
     await tester.pumpWidget(
       _app(const _Controlled(), renderer: const LiquidGlassRenderer()),
@@ -397,7 +397,7 @@ void main() {
     await tester.settleMotion();
   });
 
-  testWidgets('a held knob on fake glass does not rebuild its layer every '
+  testWidgets('a held thumb on fake glass does not rebuild its layer every '
       'frame', (tester) async {
     await tester.pumpWidget(
       _app(const _Controlled(), renderer: const FakeGlassRenderer()),
@@ -418,7 +418,7 @@ void main() {
     await tester.settleMotion();
   });
 
-  testWidgets('a switch in a larger box keeps its size and its knob', (
+  testWidgets('a switch in a larger box keeps its size and its thumb', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -431,10 +431,10 @@ void main() {
       ),
     );
     expect(tester.getSize(find.byType(RawGlassSwitch)), const Size(120, 50));
-    final knob = find.byType(GlassSurface).last;
-    expect(tester.getSize(knob), GlassSwitchMetrics.ios.trackSize);
+    final thumb = find.byType(GlassSurface).last;
+    expect(tester.getSize(thumb), GlassSwitchMetrics.ios.trackSize);
     expect(
-      tester.getCenter(knob),
+      tester.getCenter(thumb),
       tester.getCenter(find.byType(RawGlassSwitch)),
     );
   });
@@ -579,7 +579,7 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('Reduce Motion from MotionTraitsOverride keeps the knob '
+  testWidgets('Reduce Motion from MotionTraitsOverride keeps the thumb '
       'down', (tester) async {
     final probe = _Probe();
     await tester.pumpWidget(
@@ -698,8 +698,8 @@ void main() {
     expect(track(), same(before));
   });
 
-  testWidgets("a raw switch's own look keeps the glass knob and draws its "
-      'own track, and the knob follows a tap as in the default look', (
+  testWidgets("a raw switch's own look keeps the glass thumb and draws its "
+      'own track, and the thumb follows a tap as in the default look', (
     tester,
   ) async {
     var on = false;
@@ -729,7 +729,9 @@ void main() {
                           ),
                         ),
                       ),
-                      Positioned.fill(child: GlassSwitchKnob(details: details)),
+                      Positioned.fill(
+                        child: GlassSwitchThumb(details: details),
+                      ),
                     ],
                   ),
                 );
@@ -739,23 +741,23 @@ void main() {
         ),
       ),
     );
-    GlassFrame knob() => tester
-        .widget<GlassSwitchKnob>(find.byType(GlassSwitchKnob))
+    GlassFrame thumb() => tester
+        .widget<GlassSwitchThumb>(find.byType(GlassSwitchThumb))
         .details
         .thumb
         .value;
-    final before = knob().rect!.center.dx;
+    final before = thumb().rect!.center.dx;
     await tester.tap(find.byType(RawGlassSwitch));
     await tester.pumpAndSettle();
     expect(on, isTrue);
     expect(
-      knob().rect!.center.dx - before,
+      thumb().rect!.center.dx - before,
       moreOrLessEquals(GlassSwitchMetrics.ios.travel, epsilon: 0.5),
     );
   });
 
   testWidgets("a raw switch's own look keeps the On/Off Labels marks between "
-      'its track and its knob, and they draw nothing without the setting', (
+      'its track and its thumb, and they draw nothing without the setting', (
     tester,
   ) async {
     var on = false;
@@ -784,7 +786,9 @@ void main() {
                       Positioned.fill(
                         child: GlassSwitchLabels(details: details),
                       ),
-                      Positioned.fill(child: GlassSwitchKnob(details: details)),
+                      Positioned.fill(
+                        child: GlassSwitchThumb(details: details),
+                      ),
                     ],
                   ),
                 );
@@ -826,17 +830,17 @@ void main() {
     expect(tester.renderObject(labels), paintsNothing);
   });
 
-  testWidgets('a live switch takes new metrics at once, its knob at the end '
+  testWidgets('a live switch takes new metrics at once, its thumb at the end '
       'of its state', (tester) async {
     const big = GlassSwitchMetrics(
       trackSize: Size(126, 56),
       inset: 4,
-      knobSize: Size(74, 48),
-      liftedKnobSize: Size(116, 76.66),
+      thumbSize: Size(74, 48),
+      liftedThumbSize: Size(116, 76.66),
     );
     var metrics = GlassSwitchMetrics.ios;
     late StateSetter rebuild;
-    MotionSelection<GlassFrame>? knob;
+    MotionSelection<GlassFrame>? thumb;
     await tester.pumpWidget(
       _app(
         StatefulBuilder(
@@ -847,7 +851,7 @@ void main() {
               metrics: metrics,
               onChanged: (_) {},
               builder: (context, details) {
-                knob = details.thumb;
+                thumb = details.thumb;
                 return const SizedBox.expand();
               },
             );
@@ -855,10 +859,10 @@ void main() {
         ),
       ),
     );
-    expect(knob!.value.rect, const Rect.fromLTWH(24, 2, 37, 24));
+    expect(thumb!.value.rect, const Rect.fromLTWH(24, 2, 37, 24));
     rebuild(() => metrics = big);
     await tester.pump();
     expect(tester.getSize(find.byType(RawGlassSwitch)), const Size(126, 56));
-    expect(knob!.value.rect, const Rect.fromLTWH(48, 4, 74, 48));
+    expect(thumb!.value.rect, const Rect.fromLTWH(48, 4, 74, 48));
   });
 }

@@ -397,7 +397,7 @@ class _SwitchPageState() extends State<SwitchPage> {
   Widget build(BuildContext context) => ComponentPage(
     name: 'GlassSwitch',
     summary:
-        'A switch whose knob lifts into a lens of glass while a finger '
+        'A switch whose thumb lifts into a lens of glass while a finger '
         'holds it, and can be dragged across.',
     stage: GlassSwitch(
       value: _on,
@@ -638,7 +638,7 @@ class _SliderPageState() extends State<SliderPage> {
   Widget build(BuildContext context) => BenchPage(
     name: 'GlassSlider',
     summary:
-        'A slider whose knob is a lens over its track. Pulled past an end, '
+        'A slider whose thumb is a lens over its track. Pulled past an end, '
         'the track stretches and springs back.',
     stageHeight: 150,
     levels: _levels,

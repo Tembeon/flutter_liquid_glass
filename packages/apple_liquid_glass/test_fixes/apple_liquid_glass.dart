@@ -135,3 +135,25 @@ EdgeInsets overlayInsets(BuildContext context) =>
 
 Rect? hingeBand(BuildContext context) =>
     GlassMediaQueryData.verticalBandOf(context);
+
+Widget switchThumb(GlassSwitchDetails details) =>
+    GlassSwitchKnob(details: details);
+
+Size switchThumbSize({required bool lifted}) =>
+    lifted ? GlassSwitchMetrics.ios.liftedKnobSize : GlassSwitchMetrics.ios.knobSize;
+
+GlassSwitchMetrics bigSwitch() => GlassSwitchMetrics(
+  trackSize: const Size(126, 56),
+  inset: 4,
+  knobSize: const Size(74, 48),
+  liftedKnobSize: const Size(116, 76.66),
+);
+
+GlassSwitchMetrics wideThumb(GlassSwitchMetrics metrics) =>
+    metrics.copyWith(knobSize: const Size(40, 24), liftedKnobSize: const Size(60, 38));
+
+double switchThumbAt(SwitchMotion motion) => motion.knob;
+
+GlassLens switchLens() => GlassLens.knob();
+
+GlassLens sliderLens() => GlassLens.thumb();

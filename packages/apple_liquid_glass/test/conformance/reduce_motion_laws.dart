@@ -33,7 +33,7 @@ const _menu = HeldBy(
 );
 const _switch = HeldBy(
   'test/switch_test.dart',
-  'Reduce Motion from MotionTraitsOverride keeps the knob',
+  'Reduce Motion from MotionTraitsOverride keeps the thumb',
 );
 const _slider = HeldBy(
   'test/slider_test.dart',

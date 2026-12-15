@@ -149,7 +149,7 @@ final class KnobRecording(
 }
 
 /// The app's own control next to two package controls with an app look:
-/// the knob, a `RawGlassSwitch` whose knob the app draws, and
+/// the knob, a `RawGlassSwitch` whose thumb the app draws, and
 /// `GlassButton`s styled with `styleFrom` and with a builder.
 class const OwnControlSection({
   required final KnobRecording recording,

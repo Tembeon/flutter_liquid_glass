@@ -34,7 +34,7 @@ abstract final class SmallLensTuning() {
   static final stretchSpring = FlexSpec.smallLoupe.trackingSpring;
 }
 
-/// The small liquid lens of a switch knob or a slider thumb.
+/// The small liquid lens of a switch's or slider's thumb.
 ///
 /// A touch lifts it on a slightly bouncy spring (it grows and turns from its
 /// solid platter into clear glass); the landing waits at least [hangTime] after
@@ -60,7 +60,7 @@ abstract final class SmallLensTuning() {
 /// once its filter is still, and comes to rest undeformed with the filter
 /// primed at the position.
 ///
-/// From UIKit's code, checked on switch knobs and slider thumbs on a
+/// From UIKit's code, checked on switch and slider thumbs on a
 /// device (lens-and-flex passport, "Spec").
 ///
 /// See also:

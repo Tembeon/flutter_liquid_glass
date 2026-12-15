@@ -2455,9 +2455,9 @@ final class GlassKeyboardReading
   final double velocity
   overrides: ==, hashCode, toString
 final class GlassLens
-  const GlassLens.knob({BoxShadow? restingShadow})
   const GlassLens.selection({BoxShadow? restingShadow})
-  const GlassLens.thumb({BoxShadow? restingShadow})
+  const GlassLens.sliderThumb({BoxShadow? restingShadow})
+  const GlassLens.switchThumb({BoxShadow? restingShadow})
   final bool pulls
   final BoxShadow? restingShadow
   final bool small
@@ -5514,15 +5514,6 @@ final class GlassSwitchDetails
   final Set<WidgetState> states
   final ValueListenable<Set<WidgetState>>? statesListenable
   final MotionSelection<GlassFrame> thumb
-class GlassSwitchKnob extends StatelessWidget
-  const GlassSwitchKnob({
-    required GlassSwitchDetails details,
-    Color color = ...,
-    Key? key,
-  })
-  final Color color
-  final GlassSwitchDetails details
-  overrides: build
 class GlassSwitchLabels extends StatelessWidget
   const GlassSwitchLabels({
     required GlassSwitchDetails details,
@@ -5538,25 +5529,25 @@ final class GlassSwitchMetrics
   const GlassSwitchMetrics({
     required Size trackSize,
     required double inset,
-    required Size knobSize,
-    required Size liftedKnobSize,
+    required Size thumbSize,
+    required Size liftedThumbSize,
   })
   GlassSwitchMetrics copyWith({
     Size? trackSize,
     double? inset,
-    Size? knobSize,
-    Size? liftedKnobSize,
+    Size? thumbSize,
+    Size? liftedThumbSize,
   })
   final double inset
   static const GlassSwitchMetrics ios
-  final Size knobSize
   static GlassSwitchMetrics? lerp(
     GlassSwitchMetrics? a,
     GlassSwitchMetrics? b,
     double t,
   )
-  final Size liftedKnobSize
+  final Size liftedThumbSize
   double get scale
+  final Size thumbSize
   final Size trackSize
   double get travel
   overrides: ==, hashCode
@@ -5587,6 +5578,15 @@ class GlassSwitchStyle extends GlassStyle<GlassSwitchStyle>
   final GlassSwitchMetrics? metrics
   final WidgetStateProperty<Color?>? thumbColor
   overrides: ==, debugFillProperties, hashCode, lerp, merge
+class GlassSwitchThumb extends StatelessWidget
+  const GlassSwitchThumb({
+    required GlassSwitchDetails details,
+    Color color = ...,
+    Key? key,
+  })
+  final Color color
+  final GlassSwitchDetails details
+  overrides: build
 class GlassSwitchTrack extends StatefulWidget
   const GlassSwitchTrack({
     required GlassSwitchDetails details,
@@ -10842,7 +10842,6 @@ final class SwitchMotion extends Motion
   static const double deadZoneWindow
   static const double flipDistance
   bool get isTouched
-  double get knob
   late final SmallLens lens
   GlassSwitchMetrics get metrics
   set metrics(GlassSwitchMetrics value)
@@ -10853,6 +10852,7 @@ final class SwitchMotion extends Motion
   void pointerMove(double t, double x)
   void pointerUp(double t, double x)
   void setValue(double t, {required bool value})
+  double get thumb
   double get travel
   bool get value
 final class SwitchShown extends SwitchEvent
@@ -12492,9 +12492,9 @@ class GlassSwipeActionButton (see package:apple_liquid_glass/apple_liquid_glass.
 class GlassSwipeActions (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwipeActionsStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitch (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassSwitchKnob (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitchLabels (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitchStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSwitchThumb (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitchTrack (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTab (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTabAccessoryPlacement (see package:apple_liquid_glass/apple_liquid_glass.dart)

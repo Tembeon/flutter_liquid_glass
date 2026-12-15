@@ -20,9 +20,9 @@ import 'package:flutter/widgets.dart';
 /// down, with a Gaussian edge of [sigma]: 2 pt inside the moved outline it
 /// reaches 0.495 of its opacity. So it darkens the lens 10 pt under its top
 /// and the page 6 pt under its bottom. Its opacity is [largeRing] on a
-/// selection, and on a knob or thumb [smallRingDark] in dark mode and
-/// [smallRingLight] in light mode. On the iPhone 16 Pro references a
-/// slider's thumb over black shows 20 of 255 under the ring and 25 beside
+/// selection, and on a switch's or slider's thumb [smallRingDark] in dark
+/// mode and [smallRingLight] in light mode. On the iPhone 16 Pro references
+/// a slider's thumb over black shows 20 of 255 under the ring and 25 beside
 /// it, and this law gives 20.4.
 ///
 /// The inner shadow is black at [inner] inside the lens: the shadow the lens's
@@ -124,7 +124,7 @@ double _depthIn(Size size, double radius, Offset point) {
 /// ([LiquidLensContent] shows an example).
 class const GlassLensShadows({
   /// The lens body whose shadows it draws: its frame, and whether it is a
-  /// knob or thumb ([GlassLens.small]) rather than a selection.
+  /// switch's or slider's thumb ([GlassLens.small]) rather than a selection.
   required final GlassSurfaceDetails details,
   super.key,
 }) extends LeafRenderObjectWidget {
@@ -181,7 +181,7 @@ class RenderGlassLensShadows({
     markNeedsPaint();
   }
 
-  /// Whether the lens is a knob or thumb.
+  /// Whether the lens is a switch's or slider's thumb.
   bool get small => _small;
   set small(bool value) {
     if (value == _small) return;

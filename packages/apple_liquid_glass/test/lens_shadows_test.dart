@@ -40,7 +40,7 @@ Future<int Function(double x, double y)> _levels(
                 GlassFrame(shape: shape, rect: rect, lift: lift),
               ),
               lens: small
-                  ? const GlassLens.knob()
+                  ? const GlassLens.switchThumb()
                   : const GlassLens.selection(),
               child: const SizedBox(),
             ),
@@ -82,7 +82,7 @@ void main() {
       expect(GlassLensShadowLaw.ringAt(13), lessThan(0.002));
     });
 
-    test('the ring is 0.1 on a selection and by the appearance on a knob', () {
+    test('the ring is 0.1 on a selection and by the appearance on a thumb', () {
       for (final brightness in Brightness.values) {
         expect(
           GlassLensShadowLaw.ringOpacity(small: false, brightness: brightness),
@@ -172,24 +172,27 @@ void main() {
       expect(level(x, _lens.bottom - 14), 255);
     });
 
-    testWidgets('a knob takes the ring at 0.4 in dark mode and 0.15 in light '
-        'mode, and its inner shadow unbent', (tester) async {
-      const knob = Rect.fromLTWH(60, 40, 58, 38);
-      final dark = await _levels(
-        tester,
-        rect: knob,
-        small: true,
-        brightness: Brightness.dark,
-      );
-      // Ring 0.198 and inner 0.009.
-      expect(dark(knob.center.dx, knob.top + 10), closeTo(203, 3));
-      expect(dark(knob.center.dx, knob.bottom + 6), closeTo(205, 3));
-      final light = await _levels(tester, rect: knob, small: true);
-      expect(light(knob.center.dx, knob.top + 10), closeTo(234, 2));
-      // Unbent, the inner shadow is 0.059 at the top edge, where the ring
-      // adds 0.001.
-      expect(light(knob.center.dx, knob.top + 0.5), closeTo(240, 3));
-    });
+    testWidgets(
+      'the switch thumb takes the ring at 0.4 in dark mode and 0.15 in light '
+      'mode, and its inner shadow unbent',
+      (tester) async {
+        const thumb = Rect.fromLTWH(60, 40, 58, 38);
+        final dark = await _levels(
+          tester,
+          rect: thumb,
+          small: true,
+          brightness: Brightness.dark,
+        );
+        // Ring 0.198 and inner 0.009.
+        expect(dark(thumb.center.dx, thumb.top + 10), closeTo(203, 3));
+        expect(dark(thumb.center.dx, thumb.bottom + 6), closeTo(205, 3));
+        final light = await _levels(tester, rect: thumb, small: true);
+        expect(light(thumb.center.dx, thumb.top + 10), closeTo(234, 2));
+        // Unbent, the inner shadow is 0.059 at the top edge, where the ring
+        // adds 0.001.
+        expect(light(thumb.center.dx, thumb.top + 0.5), closeTo(240, 3));
+      },
+    );
 
     testWidgets('a lens at rest paints nothing, and one that appears paints '
         'by how far its glass has', (tester) async {

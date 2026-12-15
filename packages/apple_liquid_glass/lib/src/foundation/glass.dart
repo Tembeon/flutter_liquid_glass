@@ -66,8 +66,8 @@ enum GlassRole() {
   /// A card that floats over the page: a menu, popover, alert or sheet.
   panel,
 
-  /// A selection that slides over its control, or a knob or thumb that
-  /// lifts into a clear lens under the finger.
+  /// A selection that slides over its control, or a switch's or slider's
+  /// thumb that lifts into a clear lens under the finger.
   lens,
 
   /// A plain fill that draws no glass: a switch's or segmented control's
@@ -98,17 +98,22 @@ final class GlassLens {
   /// The default of a lens body.
   const GlassLens.selection({this.restingShadow}) : small = false, pulls = true;
 
-  /// A held switch's knob: it rests bending and frosting what lies under it
+  /// A held switch's thumb: it rests bending and frosting what lies under it
   /// strongly and lifts clear, pulling in its surroundings as a selection
   /// does.
-  const GlassLens.knob({this.restingShadow}) : small = true, pulls = true;
+  const GlassLens.switchThumb({this.restingShadow})
+    : small = true,
+      pulls = true;
 
-  /// A held slider's thumb: a knob that pulls nothing in.
-  const GlassLens.thumb({this.restingShadow}) : small = true, pulls = false;
+  /// A held slider's thumb: a small lens, as [GlassLens.switchThumb] is, that
+  /// pulls nothing in.
+  const GlassLens.sliderThumb({this.restingShadow})
+    : small = true,
+      pulls = false;
 
-  /// Whether the lens is a small one, a knob or a thumb, whose glass bends
-  /// and frosts what lies under it strongly at rest and lifts clear; a
-  /// large lens, a selection, rests clear.
+  /// Whether the lens is a small one, a switch's or slider's thumb, whose
+  /// glass bends and frosts what lies under it strongly at rest and lifts
+  /// clear; a large lens, a selection, rests clear.
   final bool small;
 
   /// Whether the lifted lens pulls in what lies just outside it.

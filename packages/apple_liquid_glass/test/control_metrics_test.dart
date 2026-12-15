@@ -24,8 +24,8 @@ Widget _app(
 const _bigSwitch = GlassSwitchMetrics(
   trackSize: Size(126, 56),
   inset: 4,
-  knobSize: Size(74, 48),
-  liftedKnobSize: Size(116, 76.66),
+  thumbSize: Size(74, 48),
+  liftedThumbSize: Size(116, 76.66),
 );
 
 const _bigSlider = GlassSliderMetrics(
@@ -86,11 +86,11 @@ void main() {
   });
 
   testWidgets("a switch takes the theme's metrics under its own style: its "
-      'box, its knob, and a drag that flips it at twice the distance', (
+      'box, its thumb, and a drag that flips it at twice the distance', (
     tester,
   ) async {
     final haptics = MotionHapticRecorder();
-    MotionSelection<GlassFrame>? knob;
+    MotionSelection<GlassFrame>? thumb;
     await tester.pumpWidget(
       MotionHapticScope(
         player: haptics,
@@ -98,8 +98,8 @@ void main() {
           _SwitchHost(
             style: GlassSwitchStyle(
               builder: (context, details) {
-                knob = details.thumb;
-                return GlassSwitchKnob(details: details);
+                thumb = details.thumb;
+                return GlassSwitchThumb(details: details);
               },
             ),
           ),
@@ -112,7 +112,7 @@ void main() {
     );
     final box = find.byType(RawGlassSwitch);
     expect(tester.getSize(box), const Size(126, 56));
-    expect(knob!.value.rect, const Rect.fromLTWH(4, 4, 74, 48));
+    expect(thumb!.value.rect, const Rect.fromLTWH(4, 4, 74, 48));
 
     final start = tester.getTopLeft(box) + const Offset(41, 28);
     final gesture = await tester.startGesture(start);
@@ -132,7 +132,7 @@ void main() {
     expect(haptics.played, [MotionHaptic.lightImpact]);
     await gesture.up();
     await tester.settleMotion();
-    expect(knob!.value.rect, const Rect.fromLTWH(48, 4, 74, 48));
+    expect(thumb!.value.rect, const Rect.fromLTWH(48, 4, 74, 48));
   });
 
   testWidgets("a slider's own style sets its metrics: the box, the thumb's "

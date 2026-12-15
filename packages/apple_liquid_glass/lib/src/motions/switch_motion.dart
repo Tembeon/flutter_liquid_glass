@@ -7,10 +7,10 @@ import 'package:meta/meta.dart';
 /// The springs of an iOS 27 switch.
 @internal
 abstract final class SwitchTuning() {
-  /// The spring that carries the knob, near critically damped.
+  /// The spring that carries the thumb, near critically damped.
   ///
   /// Fitted to recorded taps (switch passport, "Spec").
-  static const knobSpring = Spring.response(0.3, dampingRatio: 0.99);
+  static const thumbSpring = Spring.response(0.3, dampingRatio: 0.99);
 
   /// The spring of the track color turning on, critically damped.
   ///
@@ -23,10 +23,10 @@ abstract final class SwitchTuning() {
   static const offColorSpring = Spring.response(0.4);
 }
 
-/// The geometry of a switch: its track, the knob at rest and lifted, and
-/// the knob's inset; iOS's by default.
+/// The geometry of a switch: its track, the thumb at rest and lifted, and
+/// the thumb's inset; iOS's by default.
 ///
-/// A design system of another size gives a raw switch its own: the knob
+/// A design system of another size gives a raw switch its own: the thumb
 /// travels its track's width, and the drag's dead zone, flip distance and
 /// rubber band scale with that travel, so the motion keeps its feel in the
 /// other box. The springs are times and do not scale.
@@ -34,38 +34,38 @@ abstract final class SwitchTuning() {
 /// See also:
 ///
 ///  * `GlassSwitch`, the widget drawn at it.
-///  * [SwitchMotion], which moves the knob over it.
+///  * [SwitchMotion], which moves the thumb over it.
 @immutable
 final class const GlassSwitchMetrics({
   /// The track, the switch's box.
   required final Size trackSize,
 
-  /// The space between the resting knob and the track's ends.
+  /// The space between the resting thumb and the track's ends.
   required final double inset,
 
-  /// The resting knob.
-  required final Size knobSize,
+  /// The resting thumb.
+  required final Size thumbSize,
 
-  /// The knob lifted under a finger.
-  required final Size liftedKnobSize,
+  /// The thumb lifted under a finger.
+  required final Size liftedThumbSize,
 }) {
   /// Describes a switch's geometry.
   this;
 
-  /// iOS 27's `UISwitch`: a 63 x 28 track and a 37 x 24 knob 2 points in,
+  /// iOS 27's `UISwitch`: a 63 x 28 track and a 37 x 24 thumb 2 points in,
   /// lifted to 58 x 38.33.
   ///
   /// Measured on an iPhone 16 Pro (switch passport, "Spec").
   static const ios = GlassSwitchMetrics(
     trackSize: Size(63, 28),
     inset: 2,
-    knobSize: Size(37, 24),
-    liftedKnobSize: Size(58, 38.33),
+    thumbSize: Size(37, 24),
+    liftedThumbSize: Size(58, 38.33),
   );
 
-  /// How far the knob travels between off and on: the track's width less
-  /// the knob's and both insets, 22 on iOS.
-  double get travel => trackSize.width - knobSize.width - 2 * inset;
+  /// How far the thumb travels between off and on: the track's width less
+  /// the thumb's and both insets, 22 on iOS.
+  double get travel => trackSize.width - thumbSize.width - 2 * inset;
 
   /// The scale of the drag's distances against iOS's: this travel over
   /// iOS's.
@@ -75,13 +75,13 @@ final class const GlassSwitchMetrics({
   GlassSwitchMetrics copyWith({
     Size? trackSize,
     double? inset,
-    Size? knobSize,
-    Size? liftedKnobSize,
+    Size? thumbSize,
+    Size? liftedThumbSize,
   }) => GlassSwitchMetrics(
     trackSize: trackSize ?? this.trackSize,
     inset: inset ?? this.inset,
-    knobSize: knobSize ?? this.knobSize,
-    liftedKnobSize: liftedKnobSize ?? this.liftedKnobSize,
+    thumbSize: thumbSize ?? this.thumbSize,
+    liftedThumbSize: liftedThumbSize ?? this.liftedThumbSize,
   );
 
   /// The metrics between [a] and [b] at [t]; a null end jumps to the other
@@ -96,8 +96,8 @@ final class const GlassSwitchMetrics({
     return GlassSwitchMetrics(
       trackSize: Size.lerp(a.trackSize, b.trackSize, t)!,
       inset: lerpDouble(a.inset, b.inset, t)!,
-      knobSize: Size.lerp(a.knobSize, b.knobSize, t)!,
-      liftedKnobSize: Size.lerp(a.liftedKnobSize, b.liftedKnobSize, t)!,
+      thumbSize: Size.lerp(a.thumbSize, b.thumbSize, t)!,
+      liftedThumbSize: Size.lerp(a.liftedThumbSize, b.liftedThumbSize, t)!,
     );
   }
 
@@ -106,19 +106,19 @@ final class const GlassSwitchMetrics({
       other is GlassSwitchMetrics &&
       other.trackSize == trackSize &&
       other.inset == inset &&
-      other.knobSize == knobSize &&
-      other.liftedKnobSize == liftedKnobSize;
+      other.thumbSize == thumbSize &&
+      other.liftedThumbSize == liftedThumbSize;
 
   @override
-  int get hashCode => Object.hash(trackSize, inset, knobSize, liftedKnobSize);
+  int get hashCode => Object.hash(trackSize, inset, thumbSize, liftedThumbSize);
 }
 
-/// The motion of an iOS 27 switch: knob, track color and knob lens.
+/// The motion of an iOS 27 switch: thumb, track color and thumb lens.
 ///
-/// A touch lifts the knob lens. A tap toggles on release: the knob
+/// A touch lifts the thumb lens. A tap toggles on release: the thumb
 /// travels on a critically damped spring while the lens may still be
 /// lifted, and the track color fades on its own spring, slower toward on
-/// than toward off. A drag moves the knob with the finger, with a rubber
+/// than toward off. A drag moves the thumb with the finger, with a rubber
 /// band past each end; a drag that starts moving within [deadZoneWindow]
 /// of the touch first crosses a [deadZone]. The drag flips the state the
 /// switch shows each time the finger has travelled more than
@@ -127,11 +127,11 @@ final class const GlassSwitchMetrics({
 /// release keeps the shown state if the drag ever flipped it and toggles
 /// like a tap otherwise.
 ///
-/// Under Reduce Motion (the motion's [Motion.traits]) the knob never lifts or
+/// Under Reduce Motion (the motion's [Motion.traits]) the thumb never lifts or
 /// grows and a drag holds it between the ends without the rubber band; its
-/// travel and the track color move as usual. UISwitch lifts its knob only while
-/// pressed without Reduce Motion, keeps the 37 x 24 knob size for a press under
-/// it, and clamps a dragged knob instead of rubber-banding it.
+/// travel and the track color move as usual. UISwitch lifts its thumb only
+/// while pressed without Reduce Motion, keeps the 37 x 24 thumb size for a
+/// press under it, and clamps a dragged thumb instead of rubber-banding it.
 ///
 /// Times are seconds and positions pixels along the track.
 ///
@@ -155,13 +155,13 @@ final class SwitchMotion({
   super.clock,
 }) extends Motion {
   /// Creates a switch resting at [value], stepped by [clock]
-  /// ([MotionClock.instance] when null) on screen; its knob lens filters
+  /// ([MotionClock.instance] when null) on screen; its thumb lens filters
   /// its motion once per frame of that clock.
   this {
-    _knob = own(
+    _thumb = own(
       MotionValue<double>(
         _value ? _metrics.travel : 0,
-        spring: SwitchTuning.knobSpring,
+        spring: SwitchTuning.thumbSpring,
         converter: MotionConverter.length,
       ),
     );
@@ -174,40 +174,40 @@ final class SwitchMotion({
     );
     lens = own(
       SmallLens(
-        restSize: _metrics.knobSize,
-        liftedSize: _metrics.liftedKnobSize,
-        position: _knob.valueAt,
+        restSize: _metrics.thumbSize,
+        liftedSize: _metrics.liftedThumbSize,
+        position: _thumb.valueAt,
       ),
     );
   }
 
-  /// The switch's geometry; a new one takes effect at once, the knob at
+  /// The switch's geometry; a new one takes effect at once, the thumb at
   /// the end of its state.
   GlassSwitchMetrics get metrics => _metrics;
   set metrics(GlassSwitchMetrics value) {
     if (value == _metrics) return;
     _metrics = value;
     lens
-      ..restSize = value.knobSize
-      ..liftedSize = value.liftedKnobSize;
-    _knob.snap(now, _value ? value.travel : 0);
+      ..restSize = value.thumbSize
+      ..liftedSize = value.liftedThumbSize;
+    _thumb.snap(now, _value ? value.travel : 0);
     lens
-      ..resetFlex(now, _knob.valueAt(now))
+      ..resetFlex(now, _thumb.valueAt(now))
       ..follow(now);
     changed();
   }
 
-  /// How far the knob travels between off and on.
+  /// How far the thumb travels between off and on.
   double get travel => metrics.travel;
 
-  /// The drag distance before the knob starts to follow, for a drag that
+  /// The drag distance before the thumb starts to follow, for a drag that
   /// starts moving within [deadZoneWindow] of the touch.
   ///
   /// Fitted to device drags (switch passport, "Spec").
   static const double deadZone = 5;
 
   /// Seconds after the touch within which a starting drag crosses
-  /// [deadZone] first; a finger held still that long drags the knob
+  /// [deadZone] first; a finger held still that long drags the thumb
   /// directly.
   ///
   /// Fitted to device drags (switch passport, "Spec").
@@ -231,17 +231,17 @@ final class SwitchMotion({
   /// Fitted to device drags (switch passport, "Spec").
   static const (double, double) overdrag = (12, 0.54);
 
-  late final MotionValue<double> _knob;
+  late final MotionValue<double> _thumb;
   late final MotionValue<double> _color;
 
-  /// The knob's lens; it follows the knob.
+  /// The thumb's lens; it follows the thumb.
   late final SmallLens lens;
 
   static const _colorSlot = #color;
   double? _downX;
   double _anchor = 0;
   double _downT = 0;
-  double _downKnob = 0;
+  double _downThumb = 0;
   double? _slop;
   bool _committed = false;
   bool _everCommitted = false;
@@ -252,8 +252,8 @@ final class SwitchMotion({
   /// Whether a finger is on the switch.
   bool get isTouched => _downX != null;
 
-  /// The knob position from the off end, rubber band included.
-  double get knob => _knob.valueAt(now);
+  /// The thumb position from the off end, rubber band included.
+  double get thumb => _thumb.valueAt(now);
 
   /// How far the track color has turned toward on, 0 to 1.
   double get color => _color.valueAt(now).clamp(0.0, 1.0);
@@ -265,7 +265,7 @@ final class SwitchMotion({
     changed();
     _anchor = x;
     _downT = t;
-    _downKnob = _knob.target;
+    _downThumb = _thumb.target;
     _slop = null;
     _committed = false;
     _everCommitted = false;
@@ -290,8 +290,8 @@ final class SwitchMotion({
         : 0;
     final dx = x - downX;
     if (dx.abs() <= slop) return;
-    final position = _downKnob + dx - slop * dx.sign;
-    _knobTo(
+    final position = _downThumb + dx - slop * dx.sign;
+    _thumbTo(
       t,
       traits.reduceMotion ? position.clamp(0.0, travel) : _band(position),
     );
@@ -318,32 +318,32 @@ final class SwitchMotion({
     _downX = null;
     changed();
     unschedule(_colorSlot);
-    _knobTo(t, _value ? travel : 0);
+    _thumbTo(t, _value ? travel : 0);
     _colorTo(t, on: _value);
     lens.unlift(t);
   }
 
   /// Sets the value without a touch, on a tap release's transitions; a
-  /// finger dragging the knob keeps its flex and goes on from the new value.
+  /// finger dragging the thumb keeps its flex and goes on from the new value.
   void setValue(double t, {required bool value}) {
     advance(t);
     if (value == _value) return;
     unschedule(_colorSlot);
     _value = value;
-    _knobTo(t, value ? travel : 0);
+    _thumbTo(t, value ? travel : 0);
     _colorTo(t, on: value);
   }
 
   void _settle(double t, {required bool next}) {
     final changed = next != _value;
     _value = next;
-    _knobTo(t, next ? travel : 0);
+    _thumbTo(t, next ? travel : 0);
     _colorTo(t, on: next);
     if (changed) _emit(SwitchChanged(on: next));
   }
 
-  void _knobTo(double t, double position) {
-    _knob.retarget(t, position);
+  void _thumbTo(double t, double position) {
+    _thumb.retarget(t, position);
     lens.follow(t);
   }
 

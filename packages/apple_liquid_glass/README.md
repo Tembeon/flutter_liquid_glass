@@ -302,7 +302,7 @@ library can also be imported alone.
 | --- | --- |
 | `GlassButton` | A button: glass (`GlassButton`, `.clear`, `.prominent`, `.prominentClear`) or without glass (`.plain`, `.gray`, `.tinted`, `.filled`); `styleFrom` sets a `GlassControlSize` and a shape, and `loading` shows a spinner. |
 | `GlassPopUpButton` | A button that shows its selected item and picks another from a menu. |
-| `GlassSwitch` | A switch; `GlassSwitchTrack` and `GlassSwitchKnob` are the parts of its look a `RawGlassSwitch` builder can keep. |
+| `GlassSwitch` | A switch; `GlassSwitchTrack` and `GlassSwitchThumb` are the parts of its look a `RawGlassSwitch` builder can keep. |
 | `GlassSlider` | A slider, optionally with ticks; `GlassSliderTrack` and `GlassSliderThumb` are the parts of its look. |
 | `GlassStepper` | A stepper with a minus and a plus half, or icons of your own; `GlassStepper.custom` steps through anything with its own callbacks. |
 | `GlassSegmentedControl` | A segmented control of `GlassSegment`s. |

@@ -397,10 +397,10 @@ GlassSwipeSide
 GlassSwitch
 GlassSwitchBuilder
 GlassSwitchDetails
-GlassSwitchKnob
 GlassSwitchLabels
 GlassSwitchMetrics
 GlassSwitchStyle
+GlassSwitchThumb
 GlassSwitchTrack
 GlassTab
 GlassTabAccessoryPlacement

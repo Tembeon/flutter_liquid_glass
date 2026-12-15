@@ -45,7 +45,7 @@ import 'package:meta/meta.dart';
 ///
 ///  * [LensTuning], the springs and delays it runs.
 ///  * [LensEvent], what it tells its host.
-///  * `SmallLens`, the lens of a switch knob or slider thumb.
+///  * `SmallLens`, the lens of a switch's or slider's thumb.
 final class LensMotion._({
   required final LensTuning _tuning,
   required List<LensSlot> slots,

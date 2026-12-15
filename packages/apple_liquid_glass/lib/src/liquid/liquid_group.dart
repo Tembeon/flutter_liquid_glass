@@ -11,7 +11,7 @@ class const _LiquidGroup({
   /// and whose blur it draws, or null.
   final ValueListenable<GlassFrame>? body,
 
-  /// The lone lens or knob whose lift sets the layer's optics, or null.
+  /// The lone lens or thumb whose lift sets the layer's optics, or null.
   final GlassSurfaceDetails? lens,
 }) extends StatefulWidget {
   @override

@@ -371,8 +371,8 @@ class _GlassSliderState() extends State<GlassSlider> {
 /// Measured on the iPhone 16 Pro references: under a resting thumb the
 /// light page reads 224, 233 and 238 of 242 at 0.3, 3 and 6.7 pt below it,
 /// where this shadow under a straight edge gives 223, 230 and 238. Neither
-/// a switch's knob nor a selection casts one at rest.
-const _thumbLens = GlassLens.thumb(
+/// a switch's thumb nor a selection casts one at rest.
+const _thumbLens = GlassLens.sliderThumb(
   restingShadow: BoxShadow(
     color: Color(0x24000000),
     offset: Offset(0, 1),

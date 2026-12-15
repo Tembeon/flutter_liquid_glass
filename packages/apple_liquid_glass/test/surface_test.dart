@@ -558,13 +558,16 @@ void main() {
 
       final (selection, _) = await lifted(const GlassLens.selection(), 1);
       expect(selection, const LiquidGlassSettings.ios27Lens(lift: 1));
-      final (knob, knobShape) = await lifted(const GlassLens.knob(), 1);
+      final (knob, knobShape) = await lifted(const GlassLens.switchThumb(), 1);
       expect(knob, const LiquidGlassSettings.ios27SwitchThumb(lift: 1));
       expect(knobShape.tint, isNull);
       expect(knobShape.visibility, 1);
-      final (thumb, _) = await lifted(const GlassLens.thumb(), 1);
+      final (thumb, _) = await lifted(const GlassLens.sliderThumb(), 1);
       expect(thumb, const LiquidGlassSettings.ios27SliderThumb(lift: 1));
-      final (rising, risingShape) = await lifted(const GlassLens.knob(), 0.1);
+      final (rising, risingShape) = await lifted(
+        const GlassLens.switchThumb(),
+        0.1,
+      );
       expect(rising, const LiquidGlassSettings.ios27SwitchThumb(lift: 0.1));
       expect(risingShape.visibility, GlassFrame.glassnessAt(0.1));
     });
@@ -603,11 +606,11 @@ void main() {
         ),
         (
           GlassSwitch(value: true, onChanged: (_) {}),
-          const GlassLens.knob(),
+          const GlassLens.switchThumb(),
         ),
         (
           GlassSlider(value: 0.5, onChanged: (_) {}),
-          const GlassLens.thumb(
+          const GlassLens.sliderThumb(
             restingShadow: BoxShadow(
               color: Color(0x24000000),
               offset: Offset(0, 1),

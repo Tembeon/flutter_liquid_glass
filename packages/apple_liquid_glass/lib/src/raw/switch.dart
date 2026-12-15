@@ -25,10 +25,10 @@ typedef GlassSwitchBuilder = Widget Function(
 /// See also:
 ///
 ///  * [RawGlassSwitch], which describes its look with these.
-///  * `GlassSwitchTrack` and `GlassSwitchKnob`, parts a builder may keep.
+///  * `GlassSwitchTrack` and `GlassSwitchThumb`, parts a builder may keep.
 @immutable
 final class const GlassSwitchDetails({
-  /// The frames of the knob in the switch's box: where it sits, how it
+  /// The frames of the thumb in the switch's box: where it sits, how it
   /// stretches, and how far a finger has lifted it into glass.
   required final MotionSelection<GlassFrame> thumb,
 
@@ -56,14 +56,14 @@ final class const GlassSwitchDetails({
 ///
 /// UIKit: `UISwitch`. SwiftUI: `Toggle`. Flutter: `CupertinoSwitch`.
 ///
-/// The knob lifts into a clear lens under the finger, a tap toggles on release,
-/// and a drag carries the knob with a rubber band past the ends and flips the
-/// shown state every 25 points toward the other one. In a right-to-left context
-/// on is to the left. The app's `ActivateIntent` (Space and Enter under a
-/// `WidgetsApp`) and the accessibility tap toggle it. A finger takes it within
-/// a 44 by 44 point area around its box (63 by 28, [metrics]), as UIKit's
-/// does, where the
-/// switch's parent leaves that room. Under Reduce Motion the knob travels
+/// The thumb lifts into a clear lens under the finger, a tap toggles on
+/// release, and a drag carries the thumb with a rubber band past the ends and
+/// flips the shown state every 25 points toward the other one. In a
+/// right-to-left context on is to the left. The app's `ActivateIntent` (Space
+/// and Enter under a `WidgetsApp`) and the accessibility tap toggle it. A
+/// finger takes it within a 44 by 44 point area around its box (63 by 28,
+/// [metrics]), as UIKit's does, where the switch's parent leaves that room.
+/// Under Reduce Motion the thumb travels
 /// without lifting, growing or rubber-banding, as UIKit's does, and without
 /// stretching, an approximation. A touch that changes the shown state plays a
 /// light impact, as UIKit does; a key or an accessibility action plays none,
@@ -71,7 +71,7 @@ final class const GlassSwitchDetails({
 /// switch's own node carries the tooltip.
 ///
 /// A look of its own keeps what it likes of the default: this one keeps
-/// iOS's glass knob and draws a flat track of its own.
+/// iOS's glass thumb and draws a flat track of its own.
 ///
 /// ```dart
 /// RawGlassSwitch(
@@ -90,14 +90,14 @@ final class const GlassSwitchDetails({
 ///           ),
 ///         ),
 ///       ),
-///       Positioned.fill(child: GlassSwitchKnob(details: details)),
+///       Positioned.fill(child: GlassSwitchThumb(details: details)),
 ///     ],
 ///   ),
 /// )
 /// ```
 ///
-/// Fidelity. From UIKit's code: the flip every 25 points of a drag and the knob
-/// under Reduce Motion (switch passport, "Spec" and "Not reproduced / open").
+/// Fidelity. From UIKit's code: the flip every 25 points of a drag and the
+/// thumb under Reduce Motion (switch passport, "Spec" and "Not reproduced / open").
 /// Measured on the iOS 27.2 simulator: the 63 by 28 box (switch passport,
 /// "Recheck").
 ///
@@ -105,7 +105,7 @@ final class const GlassSwitchDetails({
 ///
 ///  * `GlassSwitch`, the iOS switch built on it.
 ///  * `GlassSwitchStyle`, the look of that switch.
-///  * [SwitchMotion], how its knob and track move.
+///  * [SwitchMotion], how its thumb and track move.
 ///  * [GlassSwitchMetrics], its geometry.
 class const RawGlassSwitch({
   /// Whether the switch is on.
@@ -139,7 +139,7 @@ class const RawGlassSwitch({
   final String? semanticLabel,
 
   /// The switch's geometry, iOS's by default: a look of another size gives
-  /// its own, and the knob's travel and the drag's distances follow it.
+  /// its own, and the thumb's travel and the drag's distances follow it.
   final GlassSwitchMetrics metrics = GlassSwitchMetrics.ios,
   super.key,
 }) extends StatefulWidget {
@@ -184,8 +184,8 @@ class _RawGlassSwitchState()
         final metrics = motion.metrics;
         var x =
             metrics.inset +
-            metrics.knobSize.width / 2 +
-            motion.knob +
+            metrics.thumbSize.width / 2 +
+            motion.thumb +
             lens.shift(t);
         if (mirrored) x = metrics.trackSize.width - x;
         return GlassFrame(

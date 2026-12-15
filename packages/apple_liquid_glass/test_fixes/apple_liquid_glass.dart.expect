@@ -23,7 +23,7 @@ Widget switchTrack(Widget knob) {
 }
 
 Size switchKnob({required bool lifted}) =>
-    lifted ? GlassSwitchMetrics.ios.liftedKnobSize : GlassSwitchMetrics.ios.knobSize;
+    lifted ? GlassSwitchMetrics.ios.liftedThumbSize : GlassSwitchMetrics.ios.thumbSize;
 
 double switchWidth() => GlassSwitchMetrics.ios.trackSize.width;
 
@@ -135,3 +135,25 @@ EdgeInsets overlayInsets(BuildContext context) =>
     GlassInsets.paddingAboveKeyboardOf(context);
 
 Rect? hingeBand(BuildContext context) => GlassInsets.verticalBandOf(context);
+
+Widget switchThumb(GlassSwitchDetails details) =>
+    GlassSwitchThumb(details: details);
+
+Size switchThumbSize({required bool lifted}) =>
+    lifted ? GlassSwitchMetrics.ios.liftedThumbSize : GlassSwitchMetrics.ios.thumbSize;
+
+GlassSwitchMetrics bigSwitch() => GlassSwitchMetrics(
+  trackSize: const Size(126, 56),
+  inset: 4,
+  thumbSize: const Size(74, 48),
+  liftedThumbSize: const Size(116, 76.66),
+);
+
+GlassSwitchMetrics wideThumb(GlassSwitchMetrics metrics) =>
+    metrics.copyWith(thumbSize: const Size(40, 24), liftedThumbSize: const Size(60, 38));
+
+double switchThumbAt(SwitchMotion motion) => motion.thumb;
+
+GlassLens switchLens() => GlassLens.switchThumb();
+
+GlassLens sliderLens() => GlassLens.sliderThumb();

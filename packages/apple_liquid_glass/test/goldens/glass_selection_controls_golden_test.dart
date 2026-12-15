@@ -105,7 +105,7 @@ GoldenCell _switch(
     press: (tester) => holdDown(tester, find.byType(GlassSwitch)),
     verify: () {
       final details = tester
-          .widget<GlassSwitchKnob>(find.byType(GlassSwitchKnob))
+          .widget<GlassSwitchThumb>(find.byType(GlassSwitchThumb))
           .details;
       expect(details.progress.value, on ? 1 : 0);
       expect(details.thumb.value.lift, _lift(state));

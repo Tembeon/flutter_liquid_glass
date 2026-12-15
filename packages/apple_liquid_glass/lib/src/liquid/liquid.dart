@@ -76,7 +76,7 @@ Widget carryTraitsToLiquidGlass(
 /// frame.
 ///
 /// A surface outside a group draws as a group of one, and a track as a
-/// plain fill, as iOS draws one. A lens or knob is an opaque platter at
+/// plain fill, as iOS draws one. A lens or thumb is an opaque platter at
 /// rest and gets a glass layer of its own over the platter only while it
 /// is lifted.
 ///

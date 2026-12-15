@@ -119,9 +119,9 @@ export 'src/widgets/controls/swipe_actions.dart'
 export 'src/widgets/controls/switch.dart'
     show
         GlassSwitch,
-        GlassSwitchKnob,
         GlassSwitchLabels,
         GlassSwitchStyle,
+        GlassSwitchThumb,
         GlassSwitchTrack;
 export 'src/widgets/controls/text_field.dart'
     show

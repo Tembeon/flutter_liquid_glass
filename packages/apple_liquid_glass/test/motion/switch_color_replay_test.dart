@@ -9,7 +9,7 @@ import 'support/onset.dart';
 import 'support/switch_lift.dart';
 import 'support/trace.dart';
 
-/// The knob center x of the off switch in the recorded scene.
+/// The thumb center x of the off switch in the recorded scene.
 const double _offX = 210;
 
 /// One frame of the 60 Hz simulator recordings.
@@ -34,11 +34,11 @@ List<({double t, double color})> _strip(Trace trace) {
 
 /// A recorded tap replayed for its track color.
 ///
-/// The knob's lift and travel starts are solved from the knob frames as
+/// The thumb's lift and travel starts are solved from the thumb frames as
 /// switch_test.dart solves them, because the simulator delivers touches
 /// late; the color start is then the touch-up shift, within 50 ms either
 /// side, that best replays the strip.
-({double rms, double colorStart, double knobStart, int n}) _tap(
+({double rms, double colorStart, double thumbStart, int n}) _tap(
   String file, {
   required bool on,
 }) {
@@ -55,7 +55,7 @@ List<({double t, double color})> _strip(Trace trace) {
   final moved = frames.firstWhere(
     (f) => f.t > up.t && (f.x - rest.x).abs() > 0.3,
   );
-  final knobStart = frames[frames.indexOf(moved) - 1].t;
+  final thumbStart = frames[frames.indexOf(moved) - 1].t;
   final strip = [
     for (final s in _strip(trace))
       if (s.t >= down.t) s,
@@ -92,7 +92,7 @@ List<({double t, double color})> _strip(Trace trace) {
   return (
     rms: best,
     colorStart: colorStart,
-    knobStart: knobStart,
+    thumbStart: thumbStart,
     n: strip.length,
   );
 }
@@ -150,11 +150,11 @@ void main() {
       final e = _tap(file, on: on);
       expect(e.n, greaterThan(30), reason: file);
       expect(e.rms, lessThan(_colorTolerance), reason: '$file color');
-      // The knob's start is known to the frame before it first moved.
+      // The thumb's start is known to the frame before it first moved.
       expect(
-        (e.colorStart - e.knobStart).abs(),
+        (e.colorStart - e.thumbStart).abs(),
         lessThan(_frame),
-        reason: '$file color start against the knob',
+        reason: '$file color start against the thumb',
       );
     }
   });

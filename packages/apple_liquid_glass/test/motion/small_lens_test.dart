@@ -8,7 +8,7 @@ import 'support/switch_lift.dart';
 void main() {
   test('a re-lift carries the progress and the size on at their landing '
       'velocity', () {
-    final lens = knobLens(frameRate: 120);
+    final lens = thumbLens(frameRate: 120);
     lens.lift(0);
     lens.unlift(0.3);
     lens.advance(0.4);
@@ -27,8 +27,8 @@ void main() {
 
   test('extreme position samples never invert the small lens', () {
     final lens = SmallLens(
-      restSize: GlassSwitchMetrics.ios.knobSize,
-      liftedSize: GlassSwitchMetrics.ios.liftedKnobSize,
+      restSize: GlassSwitchMetrics.ios.thumbSize,
+      liftedSize: GlassSwitchMetrics.ios.liftedThumbSize,
       position: (t) => t < 0.1 ? 0 : 1000000,
       clock: ManualMotionClock(frameRate: 120),
     );

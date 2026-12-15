@@ -10,19 +10,19 @@ import 'support/onset.dart';
 import 'support/switch_lift.dart';
 import 'support/trace.dart';
 
-/// The knob center x of the off switch in the recorded scene.
+/// The thumb center x of the off switch in the recorded scene.
 const double _offX = 210;
 
-List<TraceFrame> _knob(Trace trace) => [
+List<TraceFrame> _thumbFrames(Trace trace) => [
   for (final f in trace.frames)
     if (f.cls == 'lens') f,
 ];
 
-/// Replays a recorded tap and returns rms errors of the knob center and
-/// the knob's lifted width.
+/// Replays a recorded tap and returns rms errors of the thumb center and
+/// the thumb's lifted width.
 ({double center, double width}) _replayTap(String file, {required bool on}) {
   final trace = ControlsCapture.simulator.load(file);
-  final frames = _knob(trace);
+  final frames = _thumbFrames(trace);
   final down = trace.touches.firstWhere((t) => t.phase == TraceTouch.began);
   final up = trace.touches.firstWhere((t) => t.phase == TraceTouch.ended);
   final rest = frames.first;
@@ -50,20 +50,20 @@ List<TraceFrame> _knob(Trace trace) => [
     }
     motion.advance(f.t);
     final size = motion.lens.size(f.t);
-    center.add(_offX + motion.knob - f.x);
+    center.add(_offX + motion.thumb - f.x);
     width.add(size.width - f.bw);
   }
   return (center: rms(center), width: rms(width));
 }
 
 /// Replays every touch of the device capture [file] and returns the
-/// model's final value, the recorded one, the error of the settled knob
-/// and the rms error of the knob while the finger is down.
+/// model's final value, the recorded one, the error of the settled thumb
+/// and the rms error of the thumb while the finger is down.
 ({bool value, bool recorded, double settled, double drag}) _replayDevice(
   String file,
 ) {
   final trace = ControlsCapture.device.load(file);
-  final frames = _knob(trace);
+  final frames = _thumbFrames(trace);
   final states = [
     for (final row in trace.states)
       if (row['on'] != null) row['on']! as bool,
@@ -94,13 +94,13 @@ List<TraceFrame> _knob(Trace trace) => [
       }
     });
     motion.advance(f.t);
-    if (down) drag.add(off + motion.knob - f.x);
+    if (down) drag.add(off + motion.thumb - f.x);
   }
   motion.advance(frames.last.t + 2);
   return (
     value: motion.value,
     recorded: states.last,
-    settled: (off + motion.knob - frames.last.x).abs(),
+    settled: (off + motion.thumb - frames.last.x).abs(),
     drag: rms(drag),
   );
 }
@@ -144,8 +144,8 @@ void main() {
       }
       motion.advance(trace.touches.last.t + 2);
       expect(motion.value, expected, reason: file);
-      final settled = _knob(trace).last;
-      expect(_offX + motion.knob, closeTo(settled.x, 0.5), reason: file);
+      final settled = _thumbFrames(trace).last;
+      expect(_offX + motion.thumb, closeTo(settled.x, 0.5), reason: file);
     }
   });
 
@@ -158,7 +158,7 @@ void main() {
         final e = _replayDevice(file);
         expect(e.value, expected, reason: file);
         expect(e.recorded, expected, reason: '$file recording');
-        expect(e.settled, lessThan(0.5), reason: '$file settled knob');
+        expect(e.settled, lessThan(0.5), reason: '$file settled thumb');
         expect(e.drag, lessThan(1.6), reason: '$file drag');
         drag.add(e.drag);
       }
@@ -171,8 +171,8 @@ void main() {
     const big = GlassSwitchMetrics(
       trackSize: Size(126, 56),
       inset: 4,
-      knobSize: Size(74, 48),
-      liftedKnobSize: Size(116, 76.66),
+      thumbSize: Size(74, 48),
+      liftedThumbSize: Size(116, 76.66),
     );
     expect(big.travel, 44);
     expect(big.scale, 2);
@@ -192,7 +192,7 @@ void main() {
     expect(shown, [true]);
     motion.pointerUp(0.4, 10 + 52);
     motion.advance(2);
-    expect(motion.knob, moreOrLessEquals(44, epsilon: 0.5));
+    expect(motion.thumb, moreOrLessEquals(44, epsilon: 0.5));
   });
 
   test('earlier device captures keep their release rules', () {
@@ -210,21 +210,21 @@ void main() {
     ]) {
       final e = _replayDevice(file);
       expect(e.value, e.recorded, reason: file);
-      expect(e.settled, lessThan(0.5), reason: '$file settled knob');
+      expect(e.settled, lessThan(0.5), reason: '$file settled thumb');
     }
   });
 
-  test('a drag whose recorded knob never reached the far end toggles', () {
+  test('a drag whose recorded thumb never reached the far end toggles', () {
     // The earliest device there-and-back capture tracked the finger late:
-    // its knob trails the finger by about 20 pixels and even retreats
+    // its thumb trails the finger by about 20 pixels and even retreats
     // while the finger advances, so its touches cannot be replayed. The
-    // release rule still holds on the knob it recorded.
+    // release rule still holds on the thumb it recorded.
     final trace = ControlsCapture.device.load(
       'switch-off-drag-there-back.jsonl',
     );
     final up = trace.touches.lastWhere((t) => t.phase == TraceTouch.ended).t;
     final frames = [
-      for (final f in _knob(trace))
+      for (final f in _thumbFrames(trace))
         if (f.t <= up) f,
     ];
     final rest = frames.first.x;
@@ -241,7 +241,7 @@ void main() {
     expect(on.last, isTrue);
   });
 
-  test('a value the app sets while the finger drags the knob leaves its '
+  test('a value the app sets while the finger drags the thumb leaves its '
       'flex where it is', () {
     final motion = SwitchMotion(
       value: false,

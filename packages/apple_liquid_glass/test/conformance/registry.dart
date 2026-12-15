@@ -1767,11 +1767,11 @@ const Map<String, String> nonInteractive = {
       "a part of a stepper's look, drawn from the raw stepper's details; "
       "the "
       'stepper takes the input',
-  'GlassSwitchKnob':
+  'GlassSwitchLabels':
       "a part of a switch's look, drawn from the raw switch's details; "
       "the "
       'switch takes the input',
-  'GlassSwitchLabels':
+  'GlassSwitchThumb':
       "a part of a switch's look, drawn from the raw switch's details; "
       "the "
       'switch takes the input',
