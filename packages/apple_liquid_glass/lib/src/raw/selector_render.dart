@@ -125,13 +125,43 @@ class _RenderSelectorRow({
     if (_resolvedAt != null) markNeedsLayout();
   }
 
-  // The blur of the items that dissolve as the bar collapses, kept between
-  // paints.
-  final _othersBlur = LayerHandle<ImageFilterLayer>();
+  // The layers the lens and the morph push, kept between paints: each
+  // slot's cut around the lens and its dim; the copies' mask and fade, and
+  // each copy's zoom; the dissolving items' clip, fade, blur and move; the
+  // travelling glyph's move and fade.
+  final _cutRects = _KeptLayers<ClipRectLayer>();
+  final _cutPaths = _KeptLayers<ClipPathLayer>();
+  final _dims = _KeptLayers<OpacityLayer>();
+  final _copiesMask = _KeptLayers<ClipRSuperellipseLayer>();
+  final _copiesFade = _KeptLayers<OpacityLayer>();
+  final _copyZooms = _KeptLayers<TransformLayer>();
+  final _dissolveClip = _KeptLayers<ClipRSuperellipseLayer>();
+  final _dissolveFade = _KeptLayers<OpacityLayer>();
+  final _dissolveBlur = _KeptLayers<ImageFilterLayer>();
+  final _dissolveMove = _KeptLayers<TransformLayer>();
+  final _glyphMove = _KeptLayers<TransformLayer>();
+  final _glyphFade = _KeptLayers<OpacityLayer>();
+
+  late final List<_KeptLayers<Layer>> _kept = [
+    _cutRects,
+    _cutPaths,
+    _dims,
+    _copiesMask,
+    _copiesFade,
+    _copyZooms,
+    _dissolveClip,
+    _dissolveFade,
+    _dissolveBlur,
+    _dissolveMove,
+    _glyphMove,
+    _glyphFade,
+  ];
 
   @override
   void dispose() {
-    _othersBlur.layer = null;
+    for (final kept in _kept) {
+      kept.dispose();
+    }
     super.dispose();
   }
 
@@ -368,6 +398,7 @@ class _RenderSelectorRow({
     final slots = <Rect>[];
     var i = 0;
     for (final (regular, _) in _items) {
+      final index = i;
       final live = i < _keys.length;
       final drawn = _motion.drawn(
         live ? _keys[i] : _ghosts[i - _keys.length],
@@ -395,17 +426,25 @@ class _RenderSelectorRow({
         cut.fillType = PathFillType.evenOdd;
         cut.addRect(slot);
         cut.addRSuperellipse(cutter);
-        context.pushClipRect(
-          needsCompositing,
-          offset,
-          slot,
-          (context, offset) => context.pushClipPath(
+        _cutRects.keep(
+          index,
+          context.pushClipRect(
             needsCompositing,
             offset,
             slot,
-            cut,
-            (context, offset) =>
-                context.paintChild(regular, offset + slot.topLeft),
+            (context, offset) => _cutPaths.keep(
+              index,
+              context.pushClipPath(
+                needsCompositing,
+                offset,
+                slot,
+                cut,
+                (context, offset) =>
+                    context.paintChild(regular, offset + slot.topLeft),
+                oldLayer: _cutPaths.at(index),
+              ),
+            ),
+            oldLayer: _cutRects.at(index),
           ),
         );
       }
@@ -414,10 +453,14 @@ class _RenderSelectorRow({
       if (morph != 0) {
         // Drawn together below, where they dissolve as one.
       } else if (alpha < 1) {
-        context.pushOpacity(
-          offset,
-          Color.getAlphaFromOpacity(alpha.clamp(0.0, 1.0)),
-          paintRegular,
+        _dims.keep(
+          index,
+          context.pushOpacity(
+            offset,
+            Color.getAlphaFromOpacity(alpha.clamp(0.0, 1.0)),
+            paintRegular,
+            oldLayer: _dims.at(index),
+          ),
         );
       } else {
         paintRegular(context, offset);
@@ -442,6 +485,9 @@ class _RenderSelectorRow({
       );
     }
     if (morph != 0) _paintGlyph(context, offset, slots, morph, lift);
+    for (final kept in _kept) {
+      kept.endPaint();
+    }
   }
 
   // The tabs, the selected one's regular look among them, go as one
@@ -464,41 +510,51 @@ class _RenderSelectorRow({
     final transform = Matrix4.translationValues(body.left, body.top, 0);
     transform.scaleByDouble(scale, scale, 1, 1);
     transform.translateByDouble(-from.dx, -from.dy, 0, 1);
-    void items(PaintingContext context, Offset offset) => context.pushTransform(
-      needsCompositing,
-      offset,
-      transform,
-      (context, offset) {
-        var i = 0;
-        for (final (regular, _) in _live) {
-          context.paintChild(regular, offset + slots[i++].topLeft);
-        }
-      },
+    void items(PaintingContext context, Offset offset) => _dissolveMove.keep(
+      0,
+      context.pushTransform(
+        needsCompositing,
+        offset,
+        transform,
+        (context, offset) {
+          var i = 0;
+          for (final (regular, _) in _live) {
+            context.paintChild(regular, offset + slots[i++].topLeft);
+          }
+        },
+        oldLayer: _dissolveMove.at(0),
+      ),
     );
 
     void dissolved(PaintingContext context, Offset offset) {
       final sigma = TabBarMinimizeMotion.contentBlur * progress;
-      if (sigma <= 0) {
-        _othersBlur.layer = null;
-        return items(context, offset);
-      }
-      final layer = _othersBlur.layer ??= ImageFilterLayer();
+      if (sigma <= 0) return items(context, offset);
+      final layer = _dissolveBlur.at(0) ?? ImageFilterLayer();
       layer.imageFilter = ImageFilter.blur(sigmaX: sigma, sigmaY: sigma);
       context.pushLayer(layer, items, offset);
+      _dissolveBlur.keep(0, layer);
     }
 
-    context.pushClipRSuperellipse(
-      true,
-      offset,
-      body,
-      RSuperellipse.fromRectAndRadius(
-        body,
-        Radius.circular(body.shortestSide / 2),
-      ),
-      (context, offset) => context.pushOpacity(
+    _dissolveClip.keep(
+      0,
+      context.pushClipRSuperellipse(
+        true,
         offset,
-        Color.getAlphaFromOpacity(left.clamp(0.0, 1.0)),
-        dissolved,
+        body,
+        RSuperellipse.fromRectAndRadius(
+          body,
+          Radius.circular(body.shortestSide / 2),
+        ),
+        (context, offset) => _dissolveFade.keep(
+          0,
+          context.pushOpacity(
+            offset,
+            Color.getAlphaFromOpacity(left.clamp(0.0, 1.0)),
+            dissolved,
+            oldLayer: _dissolveFade.at(0),
+          ),
+        ),
+        oldLayer: _dissolveClip.at(0),
       ),
     );
   }
@@ -518,17 +574,29 @@ class _RenderSelectorRow({
     final slot = slots[selected];
     final (regular, above) = _live.elementAt(selected);
     final transform = _glyphTransform(regular, slot, morph);
-    void glyph(PaintingContext context, Offset offset) => context.pushTransform(
-      needsCompositing,
-      offset,
-      transform,
-      (context, offset) => context.paintChild(above, offset + slot.topLeft),
+    void glyph(PaintingContext context, Offset offset) => _glyphMove.keep(
+      0,
+      context.pushTransform(
+        needsCompositing,
+        offset,
+        transform,
+        (context, offset) => context.paintChild(above, offset + slot.topLeft),
+        oldLayer: _glyphMove.at(0),
+      ),
     );
     final shows =
         1 -
         lift * (1 - morph / TabBarMinimizeMotion.lensGoneAt).clamp(0.0, 1.0);
     if (shows >= 1) return glyph(context, offset);
-    context.pushOpacity(offset, Color.getAlphaFromOpacity(shows), glyph);
+    _glyphFade.keep(
+      0,
+      context.pushOpacity(
+        offset,
+        Color.getAlphaFromOpacity(shows),
+        glyph,
+        oldLayer: _glyphFade.at(0),
+      ),
+    );
   }
 
   // The selected copy of every item the lens reaches, masked by the lens
@@ -545,26 +613,39 @@ class _RenderSelectorRow({
   }) {
     final bounds = mask.outerRect;
     void paintMasked(PaintingContext context, Offset offset) =>
-        context.pushClipRSuperellipse(needsCompositing, offset, bounds, mask, (
-          context,
-          offset,
-        ) {
-          var i = 0;
-          for (final (_, copy) in _live) {
-            final slot = slots[i++];
-            final transform = _copyTransform(slot.center, zoom);
-            if (!MatrixUtils.transformRect(transform, slot).overlaps(bounds)) {
-              continue;
-            }
-            context.pushTransform(
-              needsCompositing,
-              offset,
-              transform,
-              (context, offset) =>
-                  context.paintChild(copy, offset + slot.topLeft),
-            );
-          }
-        });
+        _copiesMask.keep(
+          0,
+          context.pushClipRSuperellipse(
+            needsCompositing,
+            offset,
+            bounds,
+            mask,
+            (context, offset) {
+              for (final (i, (_, copy)) in _live.indexed) {
+                final slot = slots[i];
+                final transform = _copyTransform(slot.center, zoom);
+                if (!MatrixUtils.transformRect(
+                  transform,
+                  slot,
+                ).overlaps(bounds)) {
+                  continue;
+                }
+                _copyZooms.keep(
+                  i,
+                  context.pushTransform(
+                    needsCompositing,
+                    offset,
+                    transform,
+                    (context, offset) =>
+                        context.paintChild(copy, offset + slot.topLeft),
+                    oldLayer: _copyZooms.at(i),
+                  ),
+                );
+              }
+            },
+            oldLayer: _copiesMask.at(0),
+          ),
+        );
     final shown = _lensContent.value;
     void paintShown(PaintingContext context, Offset offset) => shown == null
         ? paintMasked(context, offset)
@@ -579,10 +660,14 @@ class _RenderSelectorRow({
     if (opacity >= 1) {
       paintShown(context, offset);
     } else {
-      context.pushOpacity(
-        offset,
-        Color.getAlphaFromOpacity(opacity),
-        paintShown,
+      _copiesFade.keep(
+        0,
+        context.pushOpacity(
+          offset,
+          Color.getAlphaFromOpacity(opacity),
+          paintShown,
+          oldLayer: _copiesFade.at(0),
+        ),
       );
     }
   }
@@ -593,5 +678,41 @@ class _RenderSelectorRow({
     transform.scaleByDouble(zoom, zoom, 1, 1);
     transform.translateByDouble(-slot.dx, -slot.dy, 0, 1);
     return transform;
+  }
+}
+
+/// The layers a paint pushed, by slot, which the next paint pushes again as
+/// their `oldLayer`: a frame of a moving lens updates its layers rather than
+/// makes them anew. A slot that pushes nothing in a paint lets its layer go.
+final class _KeptLayers<T extends Layer>() {
+  final _handles = <int, LayerHandle<T>>{};
+  final _pushed = <int>{};
+
+  /// The layer [slot] pushed in the last paint, or null where it pushed none
+  /// or already pushed one in this paint: a lens content may paint the
+  /// copies more than once.
+  T? at(int slot) => _pushed.contains(slot) ? null : _handles[slot]?.layer;
+
+  /// Keeps [layer], which [slot] pushed in this paint.
+  void keep(int slot, T? layer) {
+    _pushed.add(slot);
+    (_handles[slot] ??= LayerHandle<T>()).layer = layer;
+  }
+
+  void endPaint() {
+    _handles.removeWhere((slot, handle) {
+      if (_pushed.contains(slot)) return false;
+      handle.layer = null;
+      return true;
+    });
+    _pushed.clear();
+  }
+
+  void dispose() {
+    for (final handle in _handles.values) {
+      handle.layer = null;
+    }
+    _handles.clear();
+    _pushed.clear();
   }
 }
