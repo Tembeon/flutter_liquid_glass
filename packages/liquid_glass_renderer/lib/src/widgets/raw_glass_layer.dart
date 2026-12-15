@@ -100,9 +100,9 @@ class RawGlassLayer extends StatefulWidget {
   /// Every notification writes the new frame straight into the layer's
   /// render object, real or fake, so the glass the layer draws shows it in
   /// the same frame, its shapes that set no appearance or shadows of their
-  /// own included; nothing rebuilds. A frame's blur
-  /// (`LiquidGlassLayerFrame.blur`) blurs the layer's glass and child
-  /// together where its glass reads a copy of what lies under it. Widgets
+  /// own included; nothing rebuilds. A frame's content blur
+  /// (`LiquidGlassLayerFrame.contentBlurSigma`) blurs the layer's glass and
+  /// child together where its glass reads a copy of what lies under it. Widgets
   /// below that read the settings or the default appearance from the tree
   /// ([settingsOf], a nested `LiquidGlass` that opens its own layer, the
   /// fade of a `LiquidGlass`'s child that sets no appearance) see those of

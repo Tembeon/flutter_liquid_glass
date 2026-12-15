@@ -442,7 +442,7 @@ BandUniforms _bandUniformsOf(
   final dpr = look.devicePixelRatio;
   final from = look.origin.dy;
   double row(double y) => ((y + from) * dpr - origin.dy) / targetShare;
-  final fade = band.fade;
+  final fade = band.fadeColor;
   final alpha = fade.a * band.presence;
   final dissolve = look.dissolve;
   final (lineStart, lineEnd) = band.lineRows(

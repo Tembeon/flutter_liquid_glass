@@ -56,8 +56,8 @@ LiquidGlassFrostBand _hard(LiquidGlassFrostFill fill) =>
     LiquidGlassFrostBand.hard(
       sigma: _sigma,
       edge: AxisDirection.up,
-      fade: const Color(0x00000000),
-      line: const Color(0x00000000),
+      fadeColor: const Color(0x00000000),
+      lineColor: const Color(0x00000000),
       saturation: 1,
       lighten: 0,
       frostStart: 62 / _band,
@@ -70,7 +70,7 @@ LiquidGlassFrostBand _soft(LiquidGlassFrostFill fill) =>
     LiquidGlassFrostBand.soft(
       sigma: _sigma,
       edge: AxisDirection.up,
-      fade: const Color(0x00000000),
+      fadeColor: const Color(0x00000000),
       fadeStart: 0.5,
       taper: _taper,
       fill: fill,

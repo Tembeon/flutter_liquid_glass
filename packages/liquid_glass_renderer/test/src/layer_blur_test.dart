@@ -124,7 +124,7 @@ void main() {
         Future<Uint8List> drawn(double blur) async {
           frame.value = LiquidGlassLayerFrame(
             settings: const LiquidGlassSettings.ios27Regular(),
-            blur: blur,
+            contentBlurSigma: blur,
           );
           await tester.pumpWidget(const SizedBox());
           await tester.pumpWidget(
@@ -196,7 +196,7 @@ void main() {
     useView(tester, const Size(260, 280));
     LiquidGlassLayerFrame blurredBy(double blur) => LiquidGlassLayerFrame(
       settings: const LiquidGlassSettings.ios27Regular(),
-      blur: blur,
+      contentBlurSigma: blur,
     );
     final frame = ValueNotifier(blurredBy(10));
     addTearDown(frame.dispose);

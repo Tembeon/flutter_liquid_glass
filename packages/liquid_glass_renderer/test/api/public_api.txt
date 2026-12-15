@@ -248,8 +248,8 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect
   const factory LiquidGlassFrostBand.hard({
     required double sigma,
     required AxisDirection edge,
-    required Color fade,
-    required Color line,
+    required Color fadeColor,
+    required Color lineColor,
     required double saturation,
     required double lighten,
     double frostStart,
@@ -261,7 +261,7 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect
   const factory LiquidGlassFrostBand.soft({
     required double sigma,
     required AxisDirection edge,
-    required Color fade,
+    required Color fadeColor,
     required double fadeStart,
     double fadeEnd,
     LiquidGlassFrostTaper taper,
@@ -269,7 +269,7 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect
     double presence,
   })
   final AxisDirection edge
-  final Color fade
+  final Color fadeColor
   abstract Shader fadeShader(Rect rect, Color color)
   final LiquidGlassFrostFill fill
   abstract void paintOver(
@@ -329,7 +329,7 @@ final class LiquidGlassHardFrostBand extends LiquidGlassFrostBand
   final double frostFloor
   final double frostStart
   final double lighten
-  final Color line
+  final Color lineColor
   final double saturation
   overrides: ==, fadeShader, hashCode, paintOver, toString
 final class LiquidGlassImageFilterEffect extends LiquidGlassFilterEffect
@@ -377,9 +377,9 @@ final class LiquidGlassLayerFrame
   const LiquidGlassLayerFrame({
     required LiquidGlassSettings settings,
     LiquidGlassField? field,
-    double blur = ...,
+    double contentBlurSigma = ...,
   })
-  final double blur
+  final double contentBlurSigma
   final LiquidGlassField? field
   final LiquidGlassSettings settings
   overrides: ==, hashCode, toString

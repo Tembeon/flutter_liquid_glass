@@ -19,8 +19,8 @@ LiquidGlassFrostBand _hard(
 }) => LiquidGlassFrostBand.hard(
   sigma: 2,
   edge: edge,
-  fade: _fade,
-  line: _line,
+  fadeColor: _fade,
+  lineColor: _line,
   saturation: saturation,
   lighten: brightness,
   presence: presence,
@@ -30,7 +30,7 @@ LiquidGlassFrostBand _soft(AxisDirection edge, {double fadeStart = 0.25}) =>
     LiquidGlassFrostBand.soft(
       sigma: 1.5,
       edge: edge,
-      fade: _fade,
+      fadeColor: _fade,
       fadeStart: fadeStart,
     );
 
@@ -76,8 +76,8 @@ void main() {
       const band = LiquidGlassFrostBand.hard(
         sigma: 0,
         edge: AxisDirection.up,
-        fade: _fade,
-        line: _line,
+        fadeColor: _fade,
+        lineColor: _line,
         saturation: 1.25,
         lighten: 0.1,
       );
@@ -92,8 +92,8 @@ void main() {
           LiquidGlassFrostBand.hard(
             sigma: 0,
             edge: AxisDirection.up,
-            fade: _fade,
-            line: _line,
+            fadeColor: _fade,
+            lineColor: _line,
             saturation: saturation,
             lighten: 0,
             presence: 0.5,
@@ -115,8 +115,8 @@ void main() {
           LiquidGlassFrostBand.hard(
             sigma: 0,
             edge: AxisDirection.up,
-            fade: _fade,
-            line: _line,
+            fadeColor: _fade,
+            lineColor: _line,
             saturation: saturation,
             lighten: 0,
             presence: presence,
@@ -145,8 +145,8 @@ void main() {
       layer.effect = const LiquidGlassFrostBand.hard(
         sigma: 2,
         edge: AxisDirection.up,
-        fade: Color(0x80FF0000),
-        line: _line,
+        fadeColor: Color(0x80FF0000),
+        lineColor: _line,
         saturation: 1.25,
         lighten: 0.05,
       );
@@ -185,7 +185,7 @@ void main() {
       const band = LiquidGlassFrostBand.soft(
         sigma: 1.5,
         edge: AxisDirection.up,
-        fade: _fade,
+        fadeColor: _fade,
         fadeStart: 0.25,
         fadeEnd: 0.75,
       );
@@ -196,7 +196,7 @@ void main() {
       const bottom = LiquidGlassFrostBand.soft(
         sigma: 1.5,
         edge: AxisDirection.down,
-        fade: _fade,
+        fadeColor: _fade,
         fadeStart: 0,
         fadeEnd: 0.75,
       );
@@ -210,7 +210,7 @@ void main() {
       const band = LiquidGlassFrostBand.soft(
         sigma: 1.5,
         edge: AxisDirection.up,
-        fade: Color(0xFF000000),
+        fadeColor: Color(0xFF000000),
         fadeStart: 0.25,
         fadeEnd: 1,
       );
@@ -236,7 +236,7 @@ void main() {
       const band = LiquidGlassFrostBand.soft(
         sigma: 1.5,
         edge: AxisDirection.down,
-        fade: Color(0x80FFFFFF),
+        fadeColor: Color(0x80FFFFFF),
         fadeStart: 0.3,
         fadeEnd: 0.9,
       );
@@ -319,8 +319,8 @@ void main() {
       const band = LiquidGlassFrostBand.hard(
         sigma: 2,
         edge: AxisDirection.up,
-        fade: Color(0xFF000000),
-        line: Color(0x00000000),
+        fadeColor: Color(0xFF000000),
+        lineColor: Color(0x00000000),
         saturation: 1,
         lighten: 0,
         frostStart: 0.5,
@@ -334,8 +334,8 @@ void main() {
       const bottom = LiquidGlassFrostBand.hard(
         sigma: 2,
         edge: AxisDirection.down,
-        fade: Color(0xFF000000),
-        line: Color(0x00000000),
+        fadeColor: Color(0xFF000000),
+        lineColor: Color(0x00000000),
         saturation: 1,
         lighten: 0,
         frostStart: 0.25,

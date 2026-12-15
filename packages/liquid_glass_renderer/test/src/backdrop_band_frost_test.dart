@@ -9,8 +9,8 @@ import 'hosted_band.dart';
 const _hardBand = LiquidGlassFrostBand.hard(
   sigma: _sigma,
   edge: AxisDirection.up,
-  fade: Color(0x80FFFFFF),
-  line: Color(0x1A000000),
+  fadeColor: Color(0x80FFFFFF),
+  lineColor: Color(0x1A000000),
   saturation: 1.25,
   lighten: 0.03,
 );

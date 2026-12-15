@@ -566,7 +566,7 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect {
   const LiquidGlassFrostBand._({
     required this.sigma,
     required this.edge,
-    required this.fade,
+    required this.fadeColor,
     required this.presence,
     this.taper = LiquidGlassFrostTaper.followsMask,
     this.fill = LiquidGlassFrostFill.none,
@@ -580,8 +580,8 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect {
   /// A hard band, a navigation bar's, along the [edge] of the screen
   /// ([AxisDirection.up] or [AxisDirection.down]): what lies under it
   /// blurred, with [fill] mixed in, saturated by [saturation] and
-  /// lightened by [lighten], all of it faded toward [fade], and a hairline
-  /// of [line], one device pixel wide, along its side away from [edge].
+  /// lightened by [lighten], all of it faded toward [fadeColor], and a hairline
+  /// of [lineColor], one device pixel wide, along its side away from [edge].
   ///
   /// The band's mask is whole from [edge] to [frostStart] of the way across
   /// the band, then eases down to [frostFloor] at the far side. The blur
@@ -591,8 +591,8 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect {
   const factory LiquidGlassFrostBand.hard({
     required double sigma,
     required AxisDirection edge,
-    required Color fade,
-    required Color line,
+    required Color fadeColor,
+    required Color lineColor,
     required double saturation,
     required double lighten,
     double frostStart,
@@ -604,7 +604,7 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect {
 
   /// A soft band along the [edge] of the screen ([AxisDirection.up] or
   /// [AxisDirection.down]): what lies under it blurred, with [fill] mixed
-  /// in, and faded toward [fade].
+  /// in, and faded toward [fadeColor].
   ///
   /// The band's mask is whole from [edge] to [fadeStart] of the way across
   /// the band and gone from [fadeEnd] of the way on, on one ease. The blur
@@ -615,7 +615,7 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect {
   const factory LiquidGlassFrostBand.soft({
     required double sigma,
     required AxisDirection edge,
-    required Color fade,
+    required Color fadeColor,
     required double fadeStart,
     double fadeEnd,
     LiquidGlassFrostTaper taper,
@@ -648,7 +648,11 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect {
   final AxisDirection edge;
 
   /// The color the band fades what lies under it toward, straight.
-  final Color fade;
+  ///
+  /// A hard band's fade holds all across the band, where only its frost
+  /// falls with the mask; a soft band's falls with the mask, as its frost
+  /// and its fill do.
+  final Color fadeColor;
 
   /// How much of the band shows, 0 to 1.
   final double presence;
@@ -665,9 +669,9 @@ sealed class LiquidGlassFrostBand extends LiquidGlassBackdropEffect {
     required double devicePixelRatio,
   });
 
-  /// The fade [paintOver] lays over [rect], in [color] rather than [fade]:
-  /// at each point of [rect] the alpha of [color] the band fades what lies
-  /// under it by.
+  /// The fade [paintOver] lays over [rect], in [color] rather than
+  /// [fadeColor]: at each point of [rect] the alpha of [color] the band fades
+  /// what lies under it by.
   ///
   /// For a mask that fades the content a band lies over without drawing a
   /// color, such as content over glass, whose background the band would
@@ -684,8 +688,8 @@ final class LiquidGlassHardFrostBand extends LiquidGlassFrostBand {
   const LiquidGlassHardFrostBand._({
     required super.sigma,
     required super.edge,
-    required super.fade,
-    required this.line,
+    required super.fadeColor,
+    required this.lineColor,
     required this.saturation,
     required this.lighten,
     this.frostStart = 1,
@@ -703,11 +707,16 @@ final class LiquidGlassHardFrostBand extends LiquidGlassFrostBand {
        ),
        super._();
 
-  /// The hairline along the band's side away from [edge], straight.
-  final Color line;
+  /// The color of the hairline along the band's side away from [edge],
+  /// straight. It holds whatever the mask, as the fade does.
+  final Color lineColor;
 
   /// Where the band's mask starts to fall, as a fraction of the way across
   /// the band from [edge]: it is whole up to it.
+  ///
+  /// Only the frost falls with a hard band's mask, its blur narrowing as
+  /// [taper] says; the fill, the saturation, the lightening, the fade and
+  /// the hairline hold all across.
   final double frostStart;
 
   /// The band's mask at its side away from [edge], where it has fallen from
@@ -736,8 +745,11 @@ final class LiquidGlassHardFrostBand extends LiquidGlassFrostBand {
         ? Rect.fromLTRB(rect.left, rect.top, rect.right, start)
         : Rect.fromLTRB(rect.left, end, rect.right, rect.bottom);
     canvas
-      ..drawRect(band, Paint()..color = fade)
-      ..drawRect(strip, Paint()..color = Color.alphaBlend(line, fade));
+      ..drawRect(band, Paint()..color = fadeColor)
+      ..drawRect(
+        strip,
+        Paint()..color = Color.alphaBlend(lineColor, fadeColor),
+      );
   }
 
   // The hard band fades what lies under it evenly, its hairline included.
@@ -750,8 +762,8 @@ final class LiquidGlassHardFrostBand extends LiquidGlassFrostBand {
       other is LiquidGlassHardFrostBand &&
       other.sigma == sigma &&
       other.edge == edge &&
-      other.fade == fade &&
-      other.line == line &&
+      other.fadeColor == fadeColor &&
+      other.lineColor == lineColor &&
       other.saturation == saturation &&
       other.lighten == lighten &&
       other.frostStart == frostStart &&
@@ -764,8 +776,8 @@ final class LiquidGlassHardFrostBand extends LiquidGlassFrostBand {
   int get hashCode => Object.hash(
     sigma,
     edge,
-    fade,
-    line,
+    fadeColor,
+    lineColor,
     saturation,
     lighten,
     frostStart,
@@ -778,7 +790,7 @@ final class LiquidGlassHardFrostBand extends LiquidGlassFrostBand {
   @override
   String toString() =>
       'LiquidGlassFrostBand.hard(sigma: $sigma, edge: $edge, '
-      'fade: $fade, line: $line, saturation: $saturation, '
+      'fadeColor: $fadeColor, lineColor: $lineColor, saturation: $saturation, '
       'lighten: $lighten, frostStart: $frostStart, '
       'frostFloor: $frostFloor, taper: $taper, fill: $fill, '
       'presence: $presence)';
@@ -790,7 +802,7 @@ final class LiquidGlassSoftFrostBand extends LiquidGlassFrostBand {
   const LiquidGlassSoftFrostBand._({
     required super.sigma,
     required super.edge,
-    required super.fade,
+    required super.fadeColor,
     required this.fadeStart,
     this.fadeEnd = 1,
     super.taper,
@@ -804,6 +816,10 @@ final class LiquidGlassSoftFrostBand extends LiquidGlassFrostBand {
 
   /// Where the band's mask starts to fall, as a fraction of the way across
   /// the band from [edge]: the mask is whole up to it.
+  ///
+  /// Everything a soft band draws falls with its mask: the frost, the fill
+  /// and the fade, so what lies under the band shows as it is where the
+  /// mask is gone.
   final double fadeStart;
 
   /// Where the band's mask is gone, as a fraction of the way across the band
@@ -816,7 +832,7 @@ final class LiquidGlassSoftFrostBand extends LiquidGlassFrostBand {
     Rect rect, {
     required double devicePixelRatio,
   }) {
-    canvas.drawRect(rect, Paint()..shader = fadeShader(rect, fade));
+    canvas.drawRect(rect, Paint()..shader = fadeShader(rect, fadeColor));
   }
 
   @override
@@ -828,7 +844,7 @@ final class LiquidGlassSoftFrostBand extends LiquidGlassFrostBand {
       other is LiquidGlassSoftFrostBand &&
       other.sigma == sigma &&
       other.edge == edge &&
-      other.fade == fade &&
+      other.fadeColor == fadeColor &&
       other.fadeStart == fadeStart &&
       other.fadeEnd == fadeEnd &&
       other.taper == taper &&
@@ -839,7 +855,7 @@ final class LiquidGlassSoftFrostBand extends LiquidGlassFrostBand {
   int get hashCode => Object.hash(
     sigma,
     edge,
-    fade,
+    fadeColor,
     fadeStart,
     fadeEnd,
     taper,
@@ -850,7 +866,7 @@ final class LiquidGlassSoftFrostBand extends LiquidGlassFrostBand {
   @override
   String toString() =>
       'LiquidGlassFrostBand.soft(sigma: $sigma, edge: $edge, '
-      'fade: $fade, fadeStart: $fadeStart, fadeEnd: $fadeEnd, '
+      'fadeColor: $fadeColor, fadeStart: $fadeStart, fadeEnd: $fadeEnd, '
       'taper: $taper, fill: $fill, presence: $presence)';
 }
 
@@ -905,7 +921,7 @@ extension DrawnFrostBand on LiquidGlassFrostBand {
 
   /// The hairline, straight; transparent where the band has none.
   Color get drawnLine => switch (this) {
-    LiquidGlassHardFrostBand(:final line) => line,
+    LiquidGlassHardFrostBand(:final lineColor) => lineColor,
     LiquidGlassSoftFrostBand() => const Color(0x00000000),
   };
 

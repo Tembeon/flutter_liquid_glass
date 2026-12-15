@@ -162,8 +162,8 @@ void main() {
         LiquidGlassFrostBand.hard(
           sigma: v[0],
           edge: edge ?? AxisDirection.up,
-          fade: Color.from(alpha: v[1], red: 1, green: 1, blue: 1),
-          line: Color.from(alpha: v[2], red: 0, green: 0, blue: 0),
+          fadeColor: Color.from(alpha: v[1], red: 1, green: 1, blue: 1),
+          lineColor: Color.from(alpha: v[2], red: 0, green: 0, blue: 0),
           saturation: v[3],
           lighten: v[4],
           frostStart: v[5],
@@ -182,7 +182,7 @@ void main() {
         LiquidGlassFrostBand.soft(
           sigma: v[0],
           edge: edge ?? AxisDirection.up,
-          fade: Color.from(alpha: v[1], red: 1, green: 1, blue: 1),
+          fadeColor: Color.from(alpha: v[1], red: 1, green: 1, blue: 1),
           fadeStart: v[2],
           fadeEnd: v[3],
           presence: v[4],
@@ -223,22 +223,22 @@ void main() {
       () => LiquidGlassLayerFrame(
         settings: LiquidGlassSettings.ios27Knob(lift: n(0.5)),
         field: field(),
-        blur: n(2),
+        contentBlurSigma: n(2),
       ),
       [
         LiquidGlassLayerFrame(
           settings: const LiquidGlassSettings.ios27Knob(lift: 0.25),
           field: field(),
-          blur: 2,
+          contentBlurSigma: 2,
         ),
         const LiquidGlassLayerFrame(
           settings: LiquidGlassSettings.ios27Knob(lift: 0.5),
-          blur: 2,
+          contentBlurSigma: 2,
         ),
         LiquidGlassLayerFrame(
           settings: const LiquidGlassSettings.ios27Knob(lift: 0.5),
           field: field(),
-          blur: 3,
+          contentBlurSigma: 3,
         ),
       ],
     );

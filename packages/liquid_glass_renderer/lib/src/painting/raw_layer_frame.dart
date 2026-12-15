@@ -33,7 +33,7 @@ final class RawLayerFrame {
   /// stand in for [settings]; null for optics that are [settings].
   final GlassOpticsLaw? lens;
 
-  /// See `LiquidGlassLayerFrame.blur`.
+  /// See `LiquidGlassLayerFrame.contentBlurSigma`.
   final double blur;
 
   @override

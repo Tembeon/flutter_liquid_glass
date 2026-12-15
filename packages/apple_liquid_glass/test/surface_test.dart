@@ -699,7 +699,7 @@ void main() {
       final layer = tester.widget<LiquidGlassLayer>(
         find.byType(LiquidGlassLayer),
       );
-      expect(layer.frame!.value.blur, 6);
+      expect(layer.frame!.value.contentBlurSigma, 6);
       expect(filters(), isNot(contains(_decalBlur(6))));
     });
 

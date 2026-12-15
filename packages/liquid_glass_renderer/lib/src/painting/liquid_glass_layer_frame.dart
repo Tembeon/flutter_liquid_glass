@@ -10,12 +10,13 @@ import 'package:liquid_glass_renderer/src/painting/liquid_glass_settings.dart';
 /// last.
 @immutable
 final class LiquidGlassLayerFrame {
-  /// A frame of [settings], shading [field] where given, blurred by [blur].
+  /// A frame of [settings], shading [field] where given, its content blurred
+  /// by [contentBlurSigma].
   const LiquidGlassLayerFrame({
     required this.settings,
     this.field,
-    this.blur = 0,
-  }) : assert(blur >= 0, 'A blur has no negative sigma.');
+    this.contentBlurSigma = 0,
+  }) : assert(contentBlurSigma >= 0, 'A blur has no negative sigma.');
 
   /// The layer's glass this frame.
   final LiquidGlassSettings settings;
@@ -32,21 +33,26 @@ final class LiquidGlassLayerFrame {
   /// which the frame's composer (`installLiquidGlassComposer`) draws: glass
   /// that reads its backdrop inside a blur would read the blur's empty
   /// layer, so there the layer draws unblurred.
-  final double blur;
+  ///
+  /// Not the backdrop's blur, which the glass of [settings] gives
+  /// (`LiquidGlassSettings.custom`'s `blur`): this one blurs what the layer
+  /// draws, the glass and its child.
+  final double contentBlurSigma;
 
   @override
   bool operator ==(Object other) =>
       other is LiquidGlassLayerFrame &&
       other.settings == settings &&
       other.field == field &&
-      other.blur == blur;
+      other.contentBlurSigma == contentBlurSigma;
 
   @override
-  int get hashCode => Object.hash(settings, field, blur);
+  int get hashCode => Object.hash(settings, field, contentBlurSigma);
 
   @override
   String toString() =>
       'LiquidGlassLayerFrame($settings'
       '${field == null ? '' : ', field: $field'}'
-      '${blur == 0 ? '' : ', blur: $blur'})';
+      '${contentBlurSigma == 0 ? '' : ', contentBlurSigma: $contentBlurSigma'}'
+      ')';
 }

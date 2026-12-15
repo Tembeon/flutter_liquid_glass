@@ -115,7 +115,7 @@ const _bandLook = BandLook(
   band: LiquidGlassFrostBand.soft(
     sigma: 2,
     edge: AxisDirection.up,
-    fade: Color(0x00000000),
+    fadeColor: Color(0x00000000),
     fadeStart: 0,
   ),
   dissolve: FrostDissolve(0, 0),

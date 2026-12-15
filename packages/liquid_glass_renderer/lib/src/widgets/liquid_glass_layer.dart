@@ -173,7 +173,7 @@ class _LiquidGlassLayerState extends State<LiquidGlassLayer> {
       defaultAppearance: resolved.appearance,
       shadows: resolved.shadows,
       lens: resolved.lens,
-      blur: frame.blur,
+      blur: frame.contentBlurSigma,
     );
   }
 
