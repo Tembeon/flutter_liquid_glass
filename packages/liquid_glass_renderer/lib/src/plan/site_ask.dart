@@ -116,6 +116,7 @@ final class SiteAsk {
     this.paints,
     this.clip,
     this.backdropOnly = false,
+    this.glows = 0,
   }) : hidden = false;
 
   const SiteAsk._none()
@@ -128,6 +129,7 @@ final class SiteAsk {
       backdropOnly = false,
       paints = null,
       clip = null,
+      glows = 0,
       hidden = true;
 
   /// A site that draws nothing this frame.
@@ -165,6 +167,10 @@ final class SiteAsk {
   /// the walk does not pass on its way to the site, or null for none.
   final Rect? clip;
 
+  /// How many glowing shapes its shader lights: a read that several glass
+  /// share lights at most `glowSlotCount` of all of theirs.
+  final int glows;
+
   /// Whether it draws nothing this frame.
   final bool hidden;
 
@@ -180,6 +186,7 @@ final class SiteAsk {
       other.backdropOnly == backdropOnly &&
       other.paints == paints &&
       other.clip == clip &&
+      other.glows == glows &&
       other.hidden == hidden;
 
   @override
@@ -193,6 +200,7 @@ final class SiteAsk {
     backdropOnly,
     paints,
     clip,
+    glows,
     hidden,
   );
 }

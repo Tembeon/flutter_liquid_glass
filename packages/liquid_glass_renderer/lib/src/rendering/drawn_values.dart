@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' show clampDouble;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
@@ -263,6 +264,109 @@ extension type const DrawnGlow._(LiquidGlassGlow _glow)
   /// Whether the wash raises the channels.
   bool get drawsWash => wash > 0;
 }
+
+/// A shape a final shader draw lights: its glow, from its own coordinates
+/// into the layer by `toLayer`, its `size` in its own coordinates and its
+/// `visibility`.
+@internal
+typedef GlowingShape = ({
+  DrawnGlow glow,
+  Matrix4 toLayer,
+  Size size,
+  double visibility,
+});
+
+/// The touch glows a draw of the final shader lights, one slot of
+/// [GlowLane]s each, in paint order.
+@internal
+@immutable
+final class DrawnGlows {
+  const DrawnGlows._(this.floats);
+
+  /// The glows of [shapes] in a matte of the layer's logical pixels times
+  /// [devicePixelRatio], each fenced to its box, the box of the outline a
+  /// glow's picture clips to.
+  ///
+  /// The spot's radius goes in as its falloff `log2(e) / (2 sigma^2)` per
+  /// squared device pixel, so the shader's Gaussian is one exp2 with no
+  /// divide.
+  factory DrawnGlows.of(
+    Iterable<GlowingShape> shapes, {
+    required double devicePixelRatio,
+  }) {
+    final dpr = devicePixelRatio;
+    final floats = <double>[];
+    for (final (:glow, :toLayer, :size, :visibility) in shapes) {
+      final m = toLayer.storage;
+      final stretch = math.sqrt((m[0] * m[5] - m[1] * m[4]).abs());
+      final sigma = glow.sigma * stretch * dpr;
+      final spot = glow.drawsSpot && sigma > 0;
+      final center = MatrixUtils.transformPoint(toLayer, glow.center) * dpr;
+      final box = MatrixUtils.transformRect(toLayer, Offset.zero & size);
+      floats.addAll(
+        laneBlock(GlowLane.values, {
+          GlowLane.spot: [
+            center.dx,
+            center.dy,
+            if (spot) math.log2e / (2 * sigma * sigma) else 0,
+            if (spot) glow.gain else 0,
+          ],
+          GlowLane.fence: [
+            box.center.dx * dpr,
+            box.center.dy * dpr,
+            box.width / 2 * dpr + _antialiasedEdgeRoom,
+            box.height / 2 * dpr + _antialiasedEdgeRoom,
+          ],
+          GlowLane.wash: [if (glow.drawsWash) glow.wash * visibility else 0],
+          GlowLane.visibility: [visibility],
+        }),
+      );
+    }
+    return DrawnGlows._(List.unmodifiable(floats));
+  }
+
+  /// No glow.
+  static const DrawnGlows none = DrawnGlows._([]);
+
+  /// The slots' floats, [GlowLane]s in whole vec4s.
+  final List<double> floats;
+
+  /// How many shapes it lights.
+  int get count => floats.length ~/ _slotFloats;
+
+  static final int _slotFloats = laneBlockFloats(GlowLane.values);
+
+  /// These glows, then [other]'s.
+  DrawnGlows followedBy(DrawnGlows other) => other.count == 0
+      ? this
+      : count == 0
+      ? other
+      : DrawnGlows._(List.unmodifiable([...floats, ...other.floats]));
+
+  /// These glows moved by [offset], in device pixels.
+  DrawnGlows translated(Offset offset) {
+    if (offset == Offset.zero || count == 0) return this;
+    final moved = [...floats];
+    final spot = laneOffset(GlowLane.values, GlowLane.spot);
+    final fence = laneOffset(GlowLane.values, GlowLane.fence);
+    for (var at = 0; at < moved.length; at += _slotFloats) {
+      for (final lane in [spot, fence]) {
+        moved[at + lane] += offset.dx;
+        moved[at + lane + 1] += offset.dy;
+      }
+    }
+    return DrawnGlows._(List.unmodifiable(moved));
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is DrawnGlows && listEquals(other.floats, floats);
+
+  @override
+  int get hashCode => Object.hashAll(floats);
+}
+
+const double _antialiasedEdgeRoom = 1;
 
 /// The slider position of [GlassOptics] as glass draws it.
 @internal

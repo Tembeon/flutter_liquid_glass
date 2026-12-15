@@ -21,6 +21,7 @@ SiteAsk _ask({
   Object? paints = 'paints',
   Rect? clip = const Rect.fromLTWH(0, 0, 200, 200),
   bool backdropOnly = false,
+  int glows = 1,
 }) => SiteAsk(
   drawn: drawn,
   reads: reads,
@@ -39,6 +40,7 @@ SiteAsk _ask({
   paints: paints,
   clip: clip,
   backdropOnly: backdropOnly,
+  glows: glows,
 );
 
 void main() {
@@ -59,6 +61,7 @@ void main() {
       'paints': _ask(paints: 'other'),
       'clip': _ask(clip: const Rect.fromLTWH(0, 0, 201, 200)),
       'backdropOnly': _ask(backdropOnly: true),
+      'glows': _ask(glows: 2),
     };
     for (final MapEntry(key: field, value: other) in others.entries) {
       expect(other, isNot(_ask()), reason: field);

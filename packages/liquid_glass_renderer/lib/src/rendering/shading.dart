@@ -33,9 +33,14 @@ final class GlassDraw {
     required this.mapping,
     this.reading = const BackdropReading(),
     this.band,
+    this.glows = DrawnGlows.none,
   }) : assert(
          (band != null) == FinalShaderVariant.all[variant].band,
          'A band variant draws a band, and no other variant does.',
+       ),
+       assert(
+         glows.count <= FinalShaderVariant.all[variant].glowSlots,
+         'A draw lights no more glows than its variant has slots for.',
        );
 
   /// The index in [FinalShaderVariant.all] of the shader it draws with.
@@ -56,6 +61,9 @@ final class GlassDraw {
   /// The scroll edge the band variant draws beside the glass.
   final BandUniforms? band;
 
+  /// The touch glows it lights.
+  final DrawnGlows glows;
+
   /// This draw with the parts given changed.
   GlassDraw copyWith({MatteMapping? mapping, GlassReading? reading}) =>
       GlassDraw(
@@ -65,6 +73,7 @@ final class GlassDraw {
         mapping: mapping ?? this.mapping,
         reading: reading ?? this.reading,
         band: band,
+        glows: glows,
       );
 
   @override
@@ -75,7 +84,8 @@ final class GlassDraw {
       other.geometry == geometry &&
       other.mapping == mapping &&
       other.reading == reading &&
-      other.band == band;
+      other.band == band &&
+      other.glows == glows;
 
   @override
   int get hashCode => Object.hash(variant, geometry, mapping, reading);
@@ -785,6 +795,7 @@ final class FinalLayout {
       effects = uniformAt(shader, 'uEffects'),
       copy = uniformAt(shader, 'uCopy'),
       band = variant.band ? uniformAt(shader, 'uBand') : null,
+      glows = variant.glowSlots > 0 ? uniformAt(shader, 'uGlows') : null,
       lookCount = variant.kind.looks.count;
 
   /// The float index of uSize.
@@ -817,6 +828,9 @@ final class FinalLayout {
 
   /// uBand, in the band variant.
   final int? band;
+
+  /// uGlows, in the variants that light glows.
+  final int? glows;
 
   /// How many looks the variant reads beside the atlas.
   final int lookCount;
@@ -953,7 +967,11 @@ final class GlassShading {
         binding.edge.aberration,
         binding.edge.aberrationDepth,
       ],
+      EffectsLane.glowCount: [draw.glows.count.toDouble()],
     });
+    if (layout.glows case final at? when draw.glows.count > 0) {
+      put(at, draw.glows.floats);
+    }
     put(layout.copy, reading.copy);
     if (layout.band case final at?) put(at, draw.band!.floats);
     switch (binding.source) {

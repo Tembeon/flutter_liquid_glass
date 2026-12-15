@@ -49,12 +49,16 @@ final class GlassRead {
     : footprint = lead.ask.reads,
       drawn = lead.ask.drawn,
       askedShare = lead.ask.look.need.share,
-      shapes = lead.ask.look.shapes {
+      shapes = lead.ask.look.shapes,
+      glows = lead.ask.glows {
     members.add(lead);
   }
 
   /// The shapes in its members' shared atlas.
   int shapes;
+
+  /// The glowing shapes its members' shaders light.
+  int glows;
 
   /// The first member in paint order; the filter draws at its place.
   final SiteFacts lead;

@@ -224,6 +224,7 @@ final class GlassPlanSite extends TrackedPlanSite {
         groupsBackdrop: hasGeometry,
         backdropOnly: true,
         paints: paints,
+        glows: glass.glows.count,
       );
       return (answer, null);
     }
@@ -279,6 +280,7 @@ final class GlassPlanSite extends TrackedPlanSite {
       noJoin: noJoin,
       groupsBackdrop: hasGeometry,
       paints: paints,
+      glows: glass.glows.count,
     );
     return (answer, (screen: screen, logical: logical, blur: blur));
   }
@@ -581,9 +583,25 @@ final class GlassPainter implements ReadPainter {
             ),
       faded: copy.place.blursOrFills,
       groupTints: groupTints,
+      glows: group == null ? null : _glowsIn(read, group),
     );
     if (!kReleaseMode) _debugDraw = draw;
     return draw;
+  }
+
+  // The glows of every glass [read] holds, each in the matte of [group]'s
+  // atlas, whose origin lies at the group's on the screen.
+  DrawnGlows _glowsIn(GlassRead read, GroupAtlas group) {
+    var glows = DrawnGlows.none;
+    for (final (site, role, _) in _glassIn(read)) {
+      final glass = site.glass;
+      glows = glows.followedBy(
+        glass.glows.translated(
+          (role.originOnScreen - group.origin) * glass.devicePixelRatio,
+        ),
+      );
+    }
+    return glows;
   }
 
   static final ui.ImageFilter _drawsNothing = ui.ImageFilter.matrix(

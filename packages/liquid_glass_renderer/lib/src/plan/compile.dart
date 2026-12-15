@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:liquid_glass_renderer/src/painting/geometry_kind.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
+import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/ledger.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
@@ -91,6 +92,7 @@ enum _Apart {
   clipCut,
   otherLook,
   atlasFull,
+  glowsFull,
   costsMore,
 }
 
@@ -117,6 +119,9 @@ _Apart? _apart(GlassRead read, SiteFacts site, PlanBasis basis) {
   }
   if (read.shapes + site.ask.look.shapes > basis.policy.maxShapes) {
     return _Apart.atlasFull;
+  }
+  if (site.ask.glows > 0 && read.glows + site.ask.glows > glowSlotCount) {
+    return _Apart.glowsFull;
   }
   if (!bandLeads && !(_mergeDelta(read, site, basis) < 0)) {
     return _Apart.costsMore;
@@ -150,6 +155,7 @@ String _note(
     _Apart.clipCut => 'a clip would cut it',
     _Apart.otherLook => 'other look',
     _Apart.atlasFull => 'shared atlas is full',
+    _Apart.glowsFull => 'shared glows are full',
     _Apart.costsMore =>
       'costs more together: ${_mergeDelta(read!, site, basis).round()} px',
   };
@@ -363,7 +369,9 @@ void _decideFates(
     }
     if (joined != null) {
       joined.members.add(site);
-      joined.shapes += site.ask.look.shapes;
+      joined
+        ..shapes += site.ask.look.shapes
+        ..glows += site.ask.glows;
       joined.footprint = joined.footprint.expandToInclude(site.ask.reads);
       joined.drawn = joined.drawn.expandToInclude(site.ask.drawn);
       joined.askedShare = math.min(joined.askedShare, site.ask.look.need.share);

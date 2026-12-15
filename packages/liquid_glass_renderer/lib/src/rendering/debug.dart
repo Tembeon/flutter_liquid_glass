@@ -16,3 +16,11 @@ bool debugPaintLiquidGlassGeometry = false;
 /// Always `true` outside debug builds.
 @pragma('vm:platform-const-if', !kDebugMode)
 bool debugGlassShaderVariants = true;
+
+/// Whether the final shader lights glowing shapes in its glow slots
+/// (`FinalShaderVariant.glowSlots`); false paints every glow over the glass,
+/// for tests that hold the two to each other.
+///
+/// Always `true` outside debug builds.
+@pragma('vm:platform-const-if', !kDebugMode)
+bool debugGlassGlowsInShader = true;

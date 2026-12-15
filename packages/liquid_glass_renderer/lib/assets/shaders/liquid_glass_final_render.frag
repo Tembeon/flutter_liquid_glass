@@ -18,4 +18,5 @@
 #define FROST_BAND 0
 #define ABERRATION 1
 #define PLAIN_INTERIOR 0
+#define GLOW_SLOTS 0
 #include "liquid_glass_final_render_core.glsl"

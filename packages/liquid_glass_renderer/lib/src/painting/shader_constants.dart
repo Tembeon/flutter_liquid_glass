@@ -832,9 +832,42 @@ enum EffectsLane implements UniformLane {
   /// screen, so no glass reads its own texel; at 1 or more, the copy fills
   /// the top-left 1 / reduced of its texture along each side (a layer whose
   /// copy is drawn in its corner).
-  backdropReduced;
+  backdropReduced,
+
+  /// How many of the slots of uGlows the draw lights, in order.
+  glowCount;
 
   const EffectsLane([this.width = 1]);
+
+  @override
+  final int width;
+}
+
+/// How many lit shapes the final shader variants that read an atlas light
+/// in one draw, each in a slot of uGlows; a read that several glass share
+/// lights at most this many.
+@internal
+const int glowSlotCount = 4;
+
+/// The floats of one slot of the final shader's uGlows: the touch glow of
+/// one lit shape (glass_glow.glsl), in the draw's matte device pixels.
+@internal
+enum GlowLane implements UniformLane {
+  /// The spot's center, its falloff `log2(e) / (2 sigma^2)` per squared
+  /// device pixel, and its gain.
+  spot(4),
+
+  /// The box the glow lights: its center and half size, unbounded where
+  /// the draw holds one shape.
+  fence(4),
+
+  /// The wash, faded by the shape's visibility.
+  wash,
+
+  /// The shape's visibility, which fades the spot's dodge.
+  visibility;
+
+  const GlowLane([this.width = 1]);
 
   @override
   final int width;
@@ -1047,8 +1080,9 @@ String _laneName(String prefix, UniformLane lane) =>
 String _slotLanes(
   String block,
   List<UniformLane> lanes, {
-  required int slots,
+  required String slots,
   required String prefix,
+  bool highp = false,
 }) {
   final vec4s = laneBlockFloats(lanes) ~/ 4;
   String vec4(int i) => '$block[(slot) * $vec4s${i == 0 ? '' : ' + $i'}]';
@@ -1056,7 +1090,7 @@ String _slotLanes(
       '#define ${_laneName(prefix, lane)}(slot) '
       '${_laneValue(vec4, laneOffset(lanes, lane), lane.width)}';
   return [
-    'uniform vec4 $block[${slots * vec4s}];',
+    'uniform ${highp ? 'highp ' : ''}vec4 $block[$slots * $vec4s];',
     for (final lane in lanes) define(lane),
   ].join('\n');
 }
@@ -1212,9 +1246,13 @@ ${_lanes('uFace', FaceLane.values)}
 
 ${_lanes('uMapping', MappingLane.values, highp: true)}
 
-${_slotLanes('uRecipes', RecipeLane.values, slots: colorModelSlotCount, prefix: 'recipe')}
+${_slotLanes('uRecipes', RecipeLane.values, slots: 'COLOR_MODEL_SLOTS', prefix: 'recipe')}
 
 ${_lanes('uEffects', EffectsLane.values, highp: true)}
+
+#if GLOW_SLOTS > 0
+${_slotLanes('uGlows', GlowLane.values, slots: 'GLOW_SLOTS', prefix: 'glow', highp: true)}
+#endif
 
 #include "copy_lanes.glsl"
 

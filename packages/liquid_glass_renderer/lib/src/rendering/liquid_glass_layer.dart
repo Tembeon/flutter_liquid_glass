@@ -178,6 +178,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   void _shadingChanged() {
     _face = null;
     _fadedFace = null;
+    _heldGlows = null;
   }
 
   GlassFace get _glassFace {
@@ -250,37 +251,116 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
 
   @override
   void glowChanged() {
-    if (!_refreshGlows()) markNeedsPaint();
+    _heldGlows = null;
+    if (!_refreshRetainedFilter() || !_refreshGlows()) markNeedsPaint();
   }
 
-  // The glows of the shapes, drawn over the glass and under its content.
-  final _glows = LayerHandle<PictureLayer>();
+  @override
+  void onFrameGeometryCommitted() => _heldGlows = null;
+
+  // The glows of the frame's glowing shapes in paint order: the first the
+  // final shader lights, the rest painted over the glass.
+  ({DrawnGlows inShader, List<FrameShape> painted})? _heldGlows;
+
+  ({DrawnGlows inShader, List<FrameShape> painted}) get _glows =>
+      _heldGlows ??= _splitGlows();
+
+  ({DrawnGlows inShader, List<FrameShape> painted}) _splitGlows() {
+    final lit = [
+      for (final drawn in frameShapes.drawn)
+        if (drawn.glow != null) drawn,
+    ];
+    if (lit.isEmpty) return (inShader: DrawnGlows.none, painted: const []);
+    final slots = min(_glowSlots, lit.length);
+    return (
+      inShader: DrawnGlows.of([
+        for (final drawn in lit.take(slots))
+          (
+            glow: drawn.glow!,
+            toLayer: drawn.toLayer,
+            size: drawn.shape.renderObject.paintSize,
+            visibility: drawn.shape.appearance.visibility,
+          ),
+      ], devicePixelRatio: devicePixelRatio),
+      painted: lit.sublist(slots),
+    );
+  }
+
+  // How many glowing shapes the final shader lights: as many as every
+  // variant that may draw the glass has slots for, beside a band or, where
+  // it may share a read, from a shared atlas.
+  int get _glowSlots {
+    if (!debugGlassGlowsInShader) return 0;
+    final geometry = _geometry ?? AtlasGeometry.none;
+    var slots = FinalShaderVariant.all[_variant(geometry)].glowSlots;
+    if (!plannerReadsCopies) return slots;
+    final shared = AtlasGeometry.none;
+    for (final variant in [
+      if (!_blurs) _bandVariant(geometry),
+      _variant(shared),
+      _variant(shared, groupTints: true),
+      if (!_blurs) ...[
+        _bandVariant(shared),
+        _bandVariant(shared, groupTints: true),
+      ],
+    ]) {
+      if (variant != null) {
+        slots = min(slots, FinalShaderVariant.all[variant].glowSlots);
+      }
+    }
+    return slots;
+  }
+
+  /// Hands the final pass's current uniforms to the retained filter layer
+  /// and schedules a frame to composite it; false when there is no
+  /// retained pass to update, so the layer has to paint.
+  bool _refreshRetainedFilter() {
+    if (!attached || drawableEmpty || !hasReusableGeometry) return false;
+    if (readsBackdrop) {
+      if (!_rebindsBackdropFilter) return false;
+      _bindFilter();
+    } else if (!_rig.hasSlot) {
+      return false;
+    }
+    SchedulerBinding.instance.ensureVisualUpdate();
+    return true;
+  }
+
+  // The glows past the final shader's slots, painted over the glass and
+  // under its content.
+  final _glowsPicture = LayerHandle<PictureLayer>();
   Offset _glowsOffset = Offset.zero;
+
+  /// The picture of the glows the final shader does not light, if any.
+  @visibleForTesting
+  PictureLayer? get debugGlowsPicture => _glowsPicture.layer;
 
   void _paintGlows(PaintingContext context, Offset offset) {
     _glowsOffset = offset;
-    final layer = _glows.layer = _recordGlows(null);
+    final layer = _glowsPicture.layer = _recordGlows(null);
     if (layer != null) context.addLayer(layer);
   }
 
   PictureLayer? _recordGlows(PictureLayer? layer) {
-    if (!frameShapes.drawn.any((drawn) => drawn.glow != null)) return null;
+    final painted = _glows.painted;
+    if (painted.isEmpty) return null;
     final recorder = ui.PictureRecorder();
-    paintShapeGlows(Canvas(recorder), frameShapes.drawn, _glowsOffset);
+    paintShapeGlows(Canvas(recorder), painted, _glowsOffset);
     return (layer ?? PictureLayer(effectPaintBounds.shift(_glowsOffset)))
       ..picture = recorder.endRecording();
   }
 
-  /// Draws the shapes' new glows into the glows the layer last painted and
-  /// schedules a frame to composite them; false where the layer has to
-  /// paint, as when glass starts to glow.
+  /// Draws the painted glows anew into the picture the layer last painted
+  /// and schedules a frame to composite it; false where the layer has to
+  /// paint, as when a glow the shader has no slot for starts.
   bool _refreshGlows() {
-    final layer = _glows.layer;
-    if (layer == null || !layer.attached || drawableEmpty) return false;
+    final layer = _glowsPicture.layer;
+    if (layer == null) return _glows.painted.isEmpty;
+    if (!layer.attached || drawableEmpty) return false;
     final next = _recordGlows(layer);
     if (next == null) {
       layer.remove();
-      _glows.layer = null;
+      _glowsPicture.layer = null;
     }
     SchedulerBinding.instance.ensureVisualUpdate();
     return true;
@@ -515,6 +595,8 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
         _encodeGeometry(geometryBounds);
       }
     }
+    // The geometry decides the variants and so the glows' slots.
+    _heldGlows = null;
 
     paintRetainedEffect(context, offset, (effectContext, effectOffset) {
       if (debugPaintLiquidGlassGeometry) {
@@ -924,7 +1006,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
 
   @override
   void dispose() {
-    _glows.layer = null;
+    _glowsPicture.layer = null;
     _rig.clear();
     _clearGeometry();
     _gpuGeometryRenderer.dispose();
@@ -1185,10 +1267,14 @@ extension ComposedGlassLayer on RenderLiquidGlassLayer {
   GeometryBinding bindingOf(GlassGeometry geometry, {required Rect bounds}) =>
       _bindingOf(geometry, bounds: bounds);
 
+  /// The glows of its shapes the final shader lights, in its own matte.
+  DrawnGlows get glows => _glows.inShader;
+
   /// The glass drawn over [binding], its fragments taken into the matte by
   /// [mapping], over what [reading] reads: beside [band] where it joins one,
   /// in its material faded by its alpha where [faded] (over a copy it blurs
-  /// or fills), and with the tints a shared atlas holds where [groupTints].
+  /// or fills), with the tints a shared atlas holds where [groupTints], and
+  /// lighting [glows], its own where none are given.
   GlassDraw drawOver(
     GeometryBinding binding, {
     required MatteMapping mapping,
@@ -1196,6 +1282,7 @@ extension ComposedGlassLayer on RenderLiquidGlassLayer {
     BandUniforms? band,
     bool faded = false,
     bool groupTints = false,
+    DrawnGlows? glows,
   }) {
     final variant = _variant(
       binding.source,
@@ -1209,6 +1296,7 @@ extension ComposedGlassLayer on RenderLiquidGlassLayer {
       mapping: mapping,
       reading: reading,
       band: FinalShaderVariant.all[variant].band ? band : null,
+      glows: glows ?? _glows.inShader,
     );
   }
 

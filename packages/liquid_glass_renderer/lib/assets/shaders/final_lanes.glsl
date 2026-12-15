@@ -40,7 +40,7 @@ uniform highp vec4 uMapping[3];
 #define uFilterToMatteOffset uMapping[2].xy
 #define uBackdropOrigin uMapping[2].zw
 
-uniform vec4 uRecipes[30];
+uniform vec4 uRecipes[COLOR_MODEL_SLOTS * 10];
 #define recipeFace(slot) uRecipes[(slot) * 10].xyz
 #define recipeFaceRollOff(slot) uRecipes[(slot) * 10].w
 #define recipeFaceFill(slot) uRecipes[(slot) * 10 + 1]
@@ -71,6 +71,15 @@ uniform highp vec4 uEffects[3];
 #define uBackdropPull uEffects[1]
 #define uBackdropAberration uEffects[2].xy
 #define uBackdropReduced uEffects[2].z
+#define uGlowCount uEffects[2].w
+
+#if GLOW_SLOTS > 0
+uniform highp vec4 uGlows[GLOW_SLOTS * 3];
+#define glowSpot(slot) uGlows[(slot) * 3]
+#define glowFence(slot) uGlows[(slot) * 3 + 1]
+#define glowWash(slot) uGlows[(slot) * 3 + 2].x
+#define glowVisibility(slot) uGlows[(slot) * 3 + 2].y
+#endif
 
 #include "copy_lanes.glsl"
 

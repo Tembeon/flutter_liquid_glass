@@ -90,6 +90,10 @@ final class FinalShaderVariant {
   bool get plainInterior =>
       models == FinalShaderModels.recipe && kind == FinalShaderKind.single;
 
+  /// How many lit shapes the variant lights by their touch glows (uGlows,
+  /// glass_glow.glsl). A glass's glows past them are painted over it.
+  int get glowSlots => 0;
+
   /// What the variant's file defines for liquid_glass_final_render_core.glsl.
   Map<String, String> get defines {
     String flag(bool value) => value ? '1' : '0';
@@ -101,6 +105,7 @@ final class FinalShaderVariant {
       'FROST_BAND': flag(band),
       'ABERRATION': flag(aberrates),
       'PLAIN_INTERIOR': flag(plainInterior),
+      'GLOW_SLOTS': '$glowSlots',
     };
   }
 
