@@ -56,12 +56,15 @@ bool _lookFits(GlassRead read, SiteFacts site) {
   if (read.lead.isBand) {
     final glass = look.glass;
     final band = read.lead.ask.drawn;
-    // Glass mixes a band's fill in all over itself, so it draws a band that
-    // fills only from inside it.
-    final fills = (lead.need.levels?.bandFill ?? 0) > 0;
+    // Glass mixes a band's fill in all over itself, and glass that fills of
+    // its own draws the band under itself, so either draws a band only from
+    // inside it.
+    final inside =
+        (lead.need.levels?.bandFill ?? 0) > 0 ||
+        (look.need.levels?.fills ?? false);
     return glass != null &&
         glass.drawsBand &&
-        (fills
+        (inside
             ? encloses(band, site.ask.drawn)
             : meets(site.ask.drawn, band)) &&
         lead.need is LevelNeed &&

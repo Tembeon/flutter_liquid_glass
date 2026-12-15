@@ -410,14 +410,24 @@ BandLook? _bandOf(GlassRead read) => switch (read.lead.ask.role) {
   _ => null,
 };
 
+// Whether the glass [read] holds fills of its own beside the band leading
+// it, so it draws the band under itself and fills from what the band draws
+// over its fill level.
+bool _drawsBandUnder(GlassRead read) =>
+    read.lead.isBand &&
+    (read.bandPainter?.ask.look.need.levels?.fills ?? false);
+
 // How far glass that draws [look]'s band beside it moves what it shows
 // toward the band's fill, as `fillMix` takes it, or null where the band
-// fills nothing: the glass fills nothing of its own, and under it the band
-// fills as its mask keeps the fill at the middle row of the glass [read]
-// draws. NEAR: a soft band's mask falls across glass that spans part of its
-// dissolve, which this takes at one row.
+// fills nothing or the glass draws the band under itself: the glass fills
+// nothing of its own, and under it the band fills as its mask keeps the fill
+// at the middle row of the glass [read] draws. NEAR: a soft band's mask
+// falls across glass that spans part of its dissolve, which this takes at
+// one row.
 List<double>? _bandFillUnder(GlassRead read, BandLook? look) {
-  if (look == null || !look.band.fill.fills) return null;
+  if (look == null || !look.band.fill.fills || _drawsBandUnder(read)) {
+    return null;
+  }
   final [lighten, darken, cover, follows] = bandFillOf(look.band);
   final glass = read.glassMembers
       .map((site) => site.ask.drawn)

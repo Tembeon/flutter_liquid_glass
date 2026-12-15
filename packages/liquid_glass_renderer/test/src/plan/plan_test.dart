@@ -409,6 +409,64 @@ void main() {
       );
     });
 
+    test('glass that fills of its own joins a band only from inside it', () {
+      final band = _site(0, const Rect.fromLTWH(0, 0, 411, 79));
+      void bandFills(double fill) => band.takeAsk(
+        SiteAsk(
+          drawn: band.ask.drawn,
+          reads: band.ask.reads,
+          look: FilterLook(
+            key: null,
+            need: LevelNeed(
+              CopyLevels(least: 1, most: 3.8, bandFill: fill, margin: 0),
+              share: 2,
+            ),
+          ),
+          role: const BandSiteRole(_bandLook),
+        ),
+      );
+      WritableSiteFacts glassAt(Rect drawn, {required double fill}) {
+        final glass = _site(2, drawn);
+        glass.takeAsk(
+          glass._with(
+            look: FilterLook(
+              key: fill,
+              need: LevelNeed(CopyLevels(fill: fill), share: 2),
+              glass: const GlassLook(drawsBand: true),
+            ),
+          ),
+        );
+        return glass;
+      }
+
+      const inside = Rect.fromLTWH(348, 20, 52, 52);
+      const across = Rect.fromLTWH(348, 40, 52, 52);
+      for (final fill in [30.2, 0.0]) {
+        bandFills(fill);
+        final joined = _plan(
+          _Scene([band, glassAt(inside, fill: 15.5)]),
+        ).reads;
+        expect(joined, hasLength(1), reason: 'band fill $fill');
+        expect(
+          joined.single.layout.levels,
+          CopyLevels(least: 1, most: 3.8, fill: 15.5, bandFill: fill),
+          reason: 'the copy carries the fill of each',
+        );
+        expect(
+          _plan(_Scene([band, glassAt(across, fill: 15.5)])).reads,
+          hasLength(2),
+          reason: 'band fill $fill',
+        );
+      }
+      expect(
+        _plan(_Scene([band, glassAt(across, fill: 0)])).reads,
+        hasLength(1),
+        reason:
+            'glass that fills nothing draws a band that fills nothing '
+            'from anywhere over it',
+      );
+    });
+
     test('glass stays over the glass it overlaps', () {
       final low = _site(0, const Rect.fromLTWH(0, 0, 100, 100));
       final other = _site(2, const Rect.fromLTWH(200, 0, 100, 100));

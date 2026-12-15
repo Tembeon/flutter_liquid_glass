@@ -18,8 +18,9 @@ final class GlassLook {
   });
 
   /// Whether this glass's shader can draw a scroll edge beside it: glass
-  /// that neither blurs nor fills what it shows, so the levels of the copy
-  /// they share are the band's alone.
+  /// that blurs nothing it shows, so the levels of the copy they share blur
+  /// for the band alone. Glass that fills of its own draws the band under
+  /// itself and fills from its fill level beside the band's.
   final bool drawsBand;
 
   /// The tint, which one filter can draw per shape, but not beside a band.
