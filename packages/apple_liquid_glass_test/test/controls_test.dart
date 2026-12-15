@@ -334,7 +334,10 @@ void main() {
     expect(on, isTrue);
     await tester.stepGlassStepper(find.byType(GlassStepper));
     expect(count, 2);
-    await tester.stepGlassStepper(find.byType(GlassStepper), up: false);
+    await tester.stepGlassStepper(
+      find.byType(GlassStepper),
+      half: GlassStepperHalf.decrement,
+    );
     expect(count, 1);
   });
 

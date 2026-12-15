@@ -129,7 +129,6 @@ export 'src/raw/swipe_actions.dart'
         GlassSwipeActionBuilder,
         GlassSwipeActionDetails,
         GlassSwipeActionsController,
-        GlassSwipeSide,
         RawGlassSwipeActions,
         SwipeGroup;
 export 'src/raw/switch.dart'

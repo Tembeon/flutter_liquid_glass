@@ -161,7 +161,7 @@ export 'src/motions/small_lens.dart' show SmallLens;
 export 'src/motions/split_view_motion.dart' show SplitViewMotion;
 export 'src/motions/stacked_search_motion.dart' show StackedSearchMotion;
 export 'src/motions/swipe_actions_motion.dart'
-    show SwipeActionsMotion, SwipeRelease;
+    show GlassSwipeSide, SwipeActionsMotion, SwipeRelease;
 export 'src/motions/switch_motion.dart'
     show
         GlassSwitchMetrics,

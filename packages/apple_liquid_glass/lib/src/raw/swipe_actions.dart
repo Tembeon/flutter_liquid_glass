@@ -19,17 +19,6 @@ typedef GlassSwipeActionBuilder = Widget Function(
   GlassSwipeActionDetails details,
 );
 
-/// A side of a swiped row: the edge its actions stand at.
-enum GlassSwipeSide() {
-  /// The actions at the row's leading edge, which a swipe toward its
-  /// trailing edge shows.
-  leading,
-
-  /// The actions at the row's trailing edge, which a swipe toward its
-  /// leading edge shows.
-  trailing,
-}
-
 /// One swipe action of a row.
 ///
 /// UIKit: `UIContextualAction`. SwiftUI: a `Button` in `swipeActions`.
@@ -511,10 +500,12 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   }
 
   void _openTo(GlassSwipeSide side) {
-    final leading = side == GlassSwipeSide.leading;
-    if (_pending || _actionsOf(leading: leading).isEmpty) return;
+    if (_pending ||
+        _actionsOf(leading: side == GlassSwipeSide.leading).isEmpty) {
+      return;
+    }
     _group?.opened(this);
-    _motion.open(_motion.clock.now, leading: leading);
+    _motion.open(_motion.clock.now, side: side);
     _report(side);
   }
 

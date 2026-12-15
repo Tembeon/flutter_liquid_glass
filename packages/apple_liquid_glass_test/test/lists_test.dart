@@ -222,14 +222,16 @@ void main() {
     expect(log, ['wifi', 'home']);
   });
 
-  testWidgets('closeGlassSwipeActions closes an open row, either side, '
-      'without pressing it', (tester) async {
+  testWidgets('swipeGlassRow opens the side it names, and '
+      'closeGlassSwipeActions closes it without pressing the row, in either '
+      'reading direction', (tester) async {
     final log = <String>[];
     final controller = GlassSwipeActionsController();
     addTearDown(controller.dispose);
-    await tester.pumpWidget(
-      _app(
-        GlassListSection(
+    Widget list(TextDirection direction) => _app(
+      Directionality(
+        textDirection: direction,
+        child: GlassListSection(
           children: [
             GlassSwipeActions(
               controller: controller,
@@ -248,11 +250,14 @@ void main() {
         ),
       ),
     );
-    for (final leading in [false, true]) {
-      await tester.swipeGlassRow(find.text('Fern'), leading: leading);
-      expect(controller.openSide, isNotNull);
-      await tester.closeGlassSwipeActions(find.text('Fern'));
-      expect(controller.openSide, isNull);
+    for (final direction in TextDirection.values) {
+      await tester.pumpWidget(list(direction));
+      for (final side in GlassSwipeSide.values) {
+        await tester.swipeGlassRow(find.text('Fern'), side: side);
+        expect(controller.openSide, side, reason: '$direction');
+        await tester.closeGlassSwipeActions(find.text('Fern'));
+        expect(controller.openSide, isNull);
+      }
     }
     expect(log, isEmpty);
   });

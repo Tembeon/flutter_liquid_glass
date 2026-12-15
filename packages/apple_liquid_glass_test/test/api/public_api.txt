@@ -180,7 +180,7 @@ extension GlassTester on WidgetTester
   Future<void> pickGlassSwipeAction(
     Finder row,
     String title, {
-    bool leading = ...,
+    GlassSwipeSide side = ...,
   })
   Future<void> popGlassPage()
   Future<void> pullGlassRefresh(Finder scrollView, {Duration timeout = ...})
@@ -204,10 +204,10 @@ extension GlassTester on WidgetTester
   })
   Future<TestGesture> showGlassTooltip(Finder child, {Offset? at})
   Future<TestGesture> startGlassPageBackSwipe(double progress)
-  Future<void> stepGlassStepper(Finder stepper, {bool up = ...})
+  Future<void> stepGlassStepper(Finder stepper, {GlassStepperHalf half = ...})
   Future<void> submitGlassText(Finder field, String text)
   Future<void> swipeGlassPageBack()
-  Future<void> swipeGlassRow(Finder row, {bool leading = ...})
+  Future<void> swipeGlassRow(Finder row, {GlassSwipeSide side = ...})
   Future<void> tapGlassBarItem(LocalKey key)
   Future<void> tapGlassRowDetail(Finder row)
   Future<void> toggleGlassOutlineRow(Finder row)

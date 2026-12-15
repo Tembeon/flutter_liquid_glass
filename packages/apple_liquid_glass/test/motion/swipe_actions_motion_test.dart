@@ -10,7 +10,7 @@ void main() {
       ..trailingButtons = const [63.33, 63.33]
       ..trailingCount = 2
       ..trailingFullSwipe = false;
-    final strip = motion.stripWidth(leading: false);
+    final strip = motion.stripWidth(side: GlassSwipeSide.trailing);
     expect(strip, closeTo(156.67, 0.01));
     motion.grab(0);
     const measured = [
@@ -43,14 +43,23 @@ void main() {
       ..leadingCount = 2
       ..trailingDestructive = true;
     // The two commits measured on a 370 point row.
-    expect(motion.commitDistance(leading: false), closeTo(284.33, 1e-9));
-    expect(motion.commitDistance(leading: true), closeTo(195.96, 1e-9));
+    expect(
+      motion.commitDistance(side: GlassSwipeSide.trailing),
+      closeTo(284.33, 1e-9),
+    );
+    expect(
+      motion.commitDistance(side: GlassSwipeSide.leading),
+      closeTo(195.96, 1e-9),
+    );
     motion
       ..trailingDestructive = false
       ..leadingDestructive = true;
-    expect(motion.commitDistance(leading: false), closeTo(0.525 * 370, 1e-9));
     expect(
-      motion.commitDistance(leading: true),
+      motion.commitDistance(side: GlassSwipeSide.trailing),
+      closeTo(0.525 * 370, 1e-9),
+    );
+    expect(
+      motion.commitDistance(side: GlassSwipeSide.leading),
       closeTo(370 - 21.67 - 29, 1e-9),
     );
   });
@@ -106,7 +115,10 @@ void main() {
 
     test('faster than 50 points a second the direction decides, whatever '
         'the offset: the probe opens 35 points out, held, at -285.5', () {
-      expect(row().stripWidth(leading: false), closeTo(169.33, 0.01));
+      expect(
+        row().stripWidth(side: GlassSwipeSide.trailing),
+        closeTo(169.33, 0.01),
+      );
       expect(released([-35], -285.5), SwipeRelease.opens);
       expect(released([-95], -200), SwipeRelease.opens);
       expect(released([-150], 300), SwipeRelease.closes);

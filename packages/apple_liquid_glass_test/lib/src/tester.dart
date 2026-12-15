@@ -532,30 +532,38 @@ extension GlassTester on WidgetTester {
   }
 
   /// Swipes the row [row] finds, inside a `GlassSwipeActions` or a raw one,
-  /// open on its trailing actions, or its leading ones, and waits for it to
-  /// rest open: a quick swipe, which opens a row however wide its actions,
-  /// 20 points short of where a full swipe performs the first action
-  /// (`SwipeActionsMotion.commitShare` of the row).
-  Future<void> swipeGlassRow(Finder row, {bool leading = false}) async {
+  /// open on the actions of [side], and waits for it to rest open: a quick
+  /// swipe, which opens a row however wide its actions, 20 points short of
+  /// where a full swipe performs the first action
+  /// (`SwipeActionsMotion.commitShare` of the row). The swipe runs toward
+  /// the other side's edge, which in right to left is the other way, as
+  /// the row's own drag reads it.
+  Future<void> swipeGlassRow(
+    Finder row, {
+    GlassSwipeSide side = GlassSwipeSide.trailing,
+  }) async {
     final actions = find
         .ancestor(of: row, matching: find.byType(RawGlassSwipeActions))
         .first;
     final reach = getSize(actions).width * SwipeActionsMotion.commitShare - 20;
+    final ltr = Directionality.of(element(actions)) == TextDirection.ltr;
+    final rightward = (side == GlassSwipeSide.leading) == ltr;
     final gesture = await startGesture(getCenter(row));
     await pump(glassPumpStep);
-    await gesture.moveBy(Offset(leading ? reach : -reach, 0));
+    await gesture.moveBy(Offset(rightward ? reach : -reach, 0));
     await pump(glassPumpStep);
     await gesture.up();
     await settleMotion();
   }
 
-  /// Swipes the row [row] finds open and taps its action titled [title].
+  /// Swipes the row [row] finds open on the actions of [side] and taps its
+  /// action titled [title].
   Future<void> pickGlassSwipeAction(
     Finder row,
     String title, {
-    bool leading = false,
+    GlassSwipeSide side = GlassSwipeSide.trailing,
   }) async {
-    await swipeGlassRow(row, leading: leading);
+    await swipeGlassRow(row, side: side);
     await tap(find.text(title));
     await settleMotion();
   }
@@ -747,11 +755,12 @@ extension GlassTester on WidgetTester {
     await settleMotion();
   }
 
-  /// Taps the plus half of the stepper [stepper] finds, or the minus half
-  /// when [up] is false; in right to left the halves trade sides, as the
-  /// stepper's do.
-  Future<void> stepGlassStepper(Finder stepper, {bool up = true}) async {
-    final half = up ? GlassStepperHalf.increment : GlassStepperHalf.decrement;
+  /// Taps [half] of the stepper [stepper] finds, its plus half by default;
+  /// in right to left the halves trade sides, as the stepper's do.
+  Future<void> stepGlassStepper(
+    Finder stepper, {
+    GlassStepperHalf half = GlassStepperHalf.increment,
+  }) async {
     await tapAt(
       half.rectIn(getRect(stepper), Directionality.of(element(stepper))).center,
     );

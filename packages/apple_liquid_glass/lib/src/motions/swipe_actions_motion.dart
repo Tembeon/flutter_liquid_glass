@@ -2,6 +2,17 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/kinesis/motion.dart';
 
+/// A side of a swiped row: the edge its actions stand at.
+enum GlassSwipeSide() {
+  /// The actions at the row's leading edge, which a swipe toward its
+  /// trailing edge shows.
+  leading,
+
+  /// The actions at the row's trailing edge, which a swipe toward its
+  /// leading edge shows.
+  trailing,
+}
+
 /// Where a released swiped row goes.
 enum SwipeRelease() {
   /// It closes.
@@ -175,24 +186,26 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// Whether the first leading action destroys.
   bool leadingDestructive = false;
 
-  /// How far the row moves toward a side's edge, the leading one where
-  /// [leading], for a full swipe of its first action to commit, as UIKit's
+  /// How far the row moves toward the edge of [side], for a full swipe of
+  /// its first action to commit, as UIKit's
   /// swipe handler sets it: a destructive action short of the row's width
   /// by its insets and [destructiveTrailingReserve] or
   /// [destructiveLeadingReserve]; another at [commitShare] of the row, at
   /// least [commitPastStrip] past the open strip, at most the row.
-  double commitDistance({required bool leading}) {
-    if (leading ? leadingDestructive : trailingDestructive) {
-      final reserve = leading
-          ? destructiveLeadingReserve
-          : destructiveTrailingReserve;
-      return rowWidth - _commitInsets - reserve;
-    }
+  double commitDistance({required GlassSwipeSide side}) {
+    final (destructive, reserve) = switch (side) {
+      GlassSwipeSide.leading => (leadingDestructive, destructiveLeadingReserve),
+      GlassSwipeSide.trailing => (
+        trailingDestructive,
+        destructiveTrailingReserve,
+      ),
+    };
+    if (destructive) return rowWidth - _commitInsets - reserve;
     return math.min(
       rowWidth,
       math.max(
         commitShare * rowWidth,
-        stripWidth(leading: leading) + commitPastStrip,
+        stripWidth(side: side) + commitPastStrip,
       ),
     );
   }
@@ -203,25 +216,38 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   bool _performing = false;
   bool _held = false;
 
-  /// The width a side's strip opens to: its buttons, the gaps between them
-  /// and a margin at each end.
-  double stripWidth({required bool leading}) {
-    final count = leading ? leadingCount : trailingCount;
+  /// The width the strip of [side] opens to: its buttons, the gaps between
+  /// them and a margin at each end.
+  double stripWidth({required GlassSwipeSide side}) {
+    final count = _countOf(side);
     if (count == 0) return 0;
-    return gap + _wholeBefore(count, leading: leading) + count * gap;
+    return gap + _wholeBefore(count, side: side) + count * gap;
   }
 
-  /// The whole width of button [index] of a side.
-  double wholeWidth(int index, {required bool leading}) {
-    final buttons = leading ? leadingButtons : trailingButtons;
+  /// The whole width of button [index] of [side].
+  double wholeWidth(int index, {required GlassSwipeSide side}) {
+    final buttons = switch (side) {
+      GlassSwipeSide.leading => leadingButtons,
+      GlassSwipeSide.trailing => trailingButtons,
+    };
     return index < buttons.length ? buttons[index] : 0;
   }
 
-  /// The whole widths of a side's buttons before button [index].
-  double _wholeBefore(int index, {required bool leading}) {
+  int _countOf(GlassSwipeSide side) => switch (side) {
+    GlassSwipeSide.leading => leadingCount,
+    GlassSwipeSide.trailing => trailingCount,
+  };
+
+  bool _fullSwipeOf(GlassSwipeSide side) => switch (side) {
+    GlassSwipeSide.leading => leadingFullSwipe,
+    GlassSwipeSide.trailing => trailingFullSwipe,
+  };
+
+  /// The whole widths of the buttons of [side] before button [index].
+  double _wholeBefore(int index, {required GlassSwipeSide side}) {
     var sum = 0.0;
     for (var i = 0; i < index; i++) {
-      sum += wholeWidth(i, leading: leading);
+      sum += wholeWidth(i, side: side);
     }
     return sum;
   }
@@ -233,38 +259,34 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   // on the scroll view's band past the row's width, without one on UIKit's
   // swipe law past the strip.
   double _bandApply(double raw) => raw < 0
-      ? -_sideApply(-raw, leading: false)
-      : _sideApply(raw, leading: true);
+      ? -_sideApply(-raw, GlassSwipeSide.trailing)
+      : _sideApply(raw, GlassSwipeSide.leading);
 
   double _bandInvert(double value) => value < 0
-      ? -_sideInvert(-value, leading: false)
-      : _sideInvert(value, leading: true);
+      ? -_sideInvert(-value, GlassSwipeSide.trailing)
+      : _sideInvert(value, GlassSwipeSide.leading);
 
   RubberBand get _rowBand =>
       RubberBand(-rowWidth, rowWidth, dimension: math.max(rowWidth, 1));
 
-  double _sideApply(double reach, {required bool leading}) {
-    if (leading ? leadingFullSwipe : trailingFullSwipe) {
-      return _rowBand.apply(reach);
-    }
-    final strip = stripWidth(leading: leading);
+  double _sideApply(double reach, GlassSwipeSide side) {
+    if (_fullSwipeOf(side)) return _rowBand.apply(reach);
+    final strip = stripWidth(side: side);
     return reach <= strip
         ? reach
         : strip + math.pow(reach - strip, _bandPower).toDouble();
   }
 
-  double _sideInvert(double shown, {required bool leading}) {
-    if (leading ? leadingFullSwipe : trailingFullSwipe) {
-      return _rowBand.invert(shown);
-    }
-    final strip = stripWidth(leading: leading);
+  double _sideInvert(double shown, GlassSwipeSide side) {
+    if (_fullSwipeOf(side)) return _rowBand.invert(shown);
+    final strip = stripWidth(side: side);
     return shown <= strip
         ? shown
         : strip + math.pow(shown - strip, 1 / _bandPower).toDouble();
   }
 
-  double get _commitAt => -commitDistance(leading: false);
-  double get _leadingCommitAt => commitDistance(leading: true);
+  double get _commitAt => -commitDistance(side: GlassSwipeSide.trailing);
+  double get _leadingCommitAt => commitDistance(side: GlassSwipeSide.leading);
 
   /// Whether the swipe has committed and the row stands past the commit, so
   /// that a release now performs a first action.
@@ -283,7 +305,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   bool get fullSwipeStretches {
     final value = offset.valueAt(now);
     return (isCommitted || _performing) &&
-        value.abs() > stripWidth(leading: value > 0);
+        value.abs() > stripWidth(side: _sideAt(value));
   }
 
   /// A finger takes the row where it is shown at time [t].
@@ -370,7 +392,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     _held = false;
     final value = offset.valueAt(t);
     final leading = value > 0;
-    final strip = stripWidth(leading: leading);
+    final strip = stripWidth(side: _sideAt(value));
     final opens = velocity.abs() > releaseSpeed
         ? (leading ? velocity > 0 : velocity < 0)
         : _bandInvert(value).abs() > strip / 2;
@@ -409,13 +431,13 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     return toward.clamp(0, _openVelocityLimit * distance) * (to - from).sign;
   }
 
-  /// Opens the row from time [t] on its trailing actions, or its leading
-  /// ones where [leading], as the edit control's tap does.
-  void open(double t, {bool leading = false}) {
+  /// Opens the row from time [t] on the actions of [side], as the edit
+  /// control's tap does.
+  void open(double t, {GlassSwipeSide side = GlassSwipeSide.trailing}) {
     advance(t);
     _show(t, 0);
-    final strip = stripWidth(leading: leading);
-    moveTo(t, leading ? strip : -strip);
+    final strip = stripWidth(side: side);
+    moveTo(t, side == GlassSwipeSide.leading ? strip : -strip);
   }
 
   void _show(double t, double from) {
@@ -433,18 +455,20 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     if (value == 0) appear.retarget(t, 0, spring: _appearSpring);
   }
 
-  /// How wide button [index] of a side stands (0 the first, outermost),
+  /// How wide button [index] of [side] stands (0 the first, outermost),
   /// before [appear] scales it, with the row moved [pull] points toward the
   /// other side.
-  double buttonWidth(int index, {required bool leading, required double pull}) {
-    final count = leading ? leadingCount : trailingCount;
-    if (index >= count) return 0;
-    final whole = wholeWidth(index, leading: leading);
-    final strip = stripWidth(leading: leading);
-    final full = leading ? leadingFullSwipe : trailingFullSwipe;
+  double buttonWidth(
+    int index, {
+    required GlassSwipeSide side,
+    required double pull,
+  }) {
+    if (index >= _countOf(side)) return 0;
+    final whole = wholeWidth(index, side: side);
+    final strip = stripWidth(side: side);
     if (pull > strip) {
-      if (full) {
-        if (leading && _leadingCommitted) {
+      if (_fullSwipeOf(side)) {
+        if (side == GlassSwipeSide.leading && _leadingCommitted) {
           return index == 0 ? math.max(0, pull - 2 * gap) : 0;
         }
         return index == 0 ? pull - (strip - whole) : whole;
@@ -453,7 +477,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
       return whole * share;
     }
     if (!_held) return whole;
-    final before = _wholeBefore(index, leading: leading) + index * gap;
+    final before = _wholeBefore(index, side: side) + index * gap;
     final start = before + _growLead;
     final end = before + gap + whole;
     if (end <= start) return pull >= end ? whole : 0;
@@ -463,15 +487,17 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// Where the gaps stand with the row moved [pull] points: the margin at
   /// each end and between the buttons, wider when the row stretches past
   /// its strip without a full swipe.
-  double gapAt({required bool leading, required double pull}) {
-    final count = leading ? leadingCount : trailingCount;
-    final strip = stripWidth(leading: leading);
-    final full = leading ? leadingFullSwipe : trailingFullSwipe;
-    if (count == 0 || full || pull <= strip) return gap;
+  double gapAt({required GlassSwipeSide side, required double pull}) {
+    final count = _countOf(side);
+    final strip = stripWidth(side: side);
+    if (count == 0 || _fullSwipeOf(side) || pull <= strip) return gap;
     var buttons = 0.0;
     for (var i = 0; i < count; i++) {
-      buttons += buttonWidth(i, leading: leading, pull: pull);
+      buttons += buttonWidth(i, side: side, pull: pull);
     }
     return (pull - buttons) / (count + 1);
   }
 }
+
+GlassSwipeSide _sideAt(double offset) =>
+    offset > 0 ? GlassSwipeSide.leading : GlassSwipeSide.trailing;

@@ -222,23 +222,23 @@ class _RenderSwipe({
       ..leadingButtons = leadingSide.widths;
     final value = _offset.value;
     final pull = value.abs();
-    final leading = value > 0;
+    final side = value > 0 ? GlassSwipeSide.leading : GlassSwipeSide.trailing;
     _rects
       ..clear()
       ..addAll(List<Rect?>.filled(actions.length, null));
     for (final (i, box) in actions.indexed) {
       final ofLeading = i >= _trailingCount;
       final index = ofLeading ? i - _trailingCount : i;
-      final shown = pull > 0 && ofLeading == leading;
+      final shown = pull > 0 && ofLeading == (side == GlassSwipeSide.leading);
       final width = shown
-          ? motion.buttonWidth(index, leading: leading, pull: pull)
+          ? motion.buttonWidth(index, side: side, pull: pull)
           : 0.0;
       box.layout(
         BoxConstraints.tightFor(width: width, height: room),
         parentUsesSize: true,
       );
       if (!shown || width <= 0) continue;
-      _rects[i] = _place(index, width, leading: leading, pull: pull);
+      _rects[i] = _place(index, width, side: side, pull: pull);
     }
   }
 
@@ -270,19 +270,19 @@ class _RenderSwipe({
   Rect _place(
     int index,
     double width, {
-    required bool leading,
+    required GlassSwipeSide side,
     required double pull,
   }) {
-    final gap = motion.gapAt(leading: leading, pull: pull);
+    final gap = motion.gapAt(side: side, pull: pull);
     var from = gap;
     for (var j = 0; j < index; j++) {
-      final w = motion.buttonWidth(j, leading: leading, pull: pull);
-      from += math.max(w, motion.wholeWidth(j, leading: leading)) + gap;
+      final w = motion.buttonWidth(j, side: side, pull: pull);
+      from += math.max(w, motion.wholeWidth(j, side: side)) + gap;
     }
-    final slot = math.max(width, motion.wholeWidth(index, leading: leading));
+    final slot = math.max(width, motion.wholeWidth(index, side: side));
     // Distance from the row's edge to the slot's center, along the row.
     final center = from + slot / 2;
-    final edgeRight = leading == _rtl;
+    final edgeRight = (side == GlassSwipeSide.leading) == _rtl;
     final x = edgeRight ? size.width - center : center;
     return Rect.fromCenter(
       center: Offset(x, _stripTop + _strip / 2),

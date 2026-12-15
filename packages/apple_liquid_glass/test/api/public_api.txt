@@ -10773,8 +10773,12 @@ final class StackedSearchMotion extends Motion
 final class SwipeActionsMotion extends Motion
   SwipeActionsMotion({MotionClock? clock})
   late final MotionValue<double> appear
-  double buttonWidth(int index, {required bool leading, required double pull})
-  double commitDistance({required bool leading})
+  double buttonWidth(
+    int index, {
+    required GlassSwipeSide side,
+    required double pull,
+  })
+  double commitDistance({required GlassSwipeSide side})
   static const double commitPastStrip
   static const double commitShare
   static const double commitStep
@@ -10788,7 +10792,7 @@ final class SwipeActionsMotion extends Motion
   })
   bool get fullSwipeStretches
   static const double gap
-  double gapAt({required bool leading, required double pull})
+  double gapAt({required GlassSwipeSide side, required double pull})
   void grab(double t)
   bool get held
   bool get isCommitted
@@ -10798,7 +10802,7 @@ final class SwipeActionsMotion extends Motion
   bool leadingFullSwipe
   void moveTo(double t, double value, {double velocity = ...})
   late final MotionValue<double> offset
-  void open(double t, {bool leading = ...})
+  void open(double t, {GlassSwipeSide side = ...})
   ({bool leading, SwipeRelease release}) release(
     double t,
     double velocity, {
@@ -10807,12 +10811,12 @@ final class SwipeActionsMotion extends Motion
   static const double releaseSpeed
   double rowWidth
   static const double slop
-  double stripWidth({required bool leading})
+  double stripWidth({required GlassSwipeSide side})
   List<double> trailingButtons
   int trailingCount
   bool trailingDestructive
   bool trailingFullSwipe
-  double wholeWidth(int index, {required bool leading})
+  double wholeWidth(int index, {required GlassSwipeSide side})
 class SwipeGroup extends StatefulWidget
   const SwipeGroup({required Widget child, Key? key})
   final Widget child
@@ -12070,6 +12074,7 @@ typedef GlassSheetDetentResolver (see package:apple_liquid_glass/apple_liquid_gl
 class GlassSliderMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSplitArrangement (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSplitProperties (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassSwipeSide (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitchMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTabBarMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTabBarMinimizeBehavior (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12241,7 +12246,6 @@ class GlassSwipeAction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassSwipeActionBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwipeActionDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwipeActionsController (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum GlassSwipeSide (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassSwitchBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitchDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef GlassTextFieldBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)

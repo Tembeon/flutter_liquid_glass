@@ -305,10 +305,7 @@ GoldenCell _swipeCell(
       ),
     ),
     act: (tester) async {
-      await tester.swipeGlassRow(
-        find.text('Message'),
-        leading: side == GlassSwipeSide.leading,
-      );
+      await tester.swipeGlassRow(find.text('Message'), side: side);
       return null;
     },
     verify: () => expect(controller.openSide, side),

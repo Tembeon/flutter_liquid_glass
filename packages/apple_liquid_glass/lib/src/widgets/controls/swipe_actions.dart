@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
+import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/raw/swipe_actions.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
@@ -81,8 +82,8 @@ class const GlassSwipeActionsStyle({
 /// ([trailingFullSwipe], [leadingFullSwipe]) commits only as the finger
 /// moves the row most of its width and performs the side's first action on
 /// release, as UIKit's `performsFirstActionWithFullSwipe`; a quick short
-/// flick only opens the row. A tap on the open row closes it, and so does a scroll, or
-/// a swipe of another row of the same `GlassListSection` or
+/// flick only opens the row. A tap on the open row closes it, and so does a
+/// scroll, or a swipe of another row of the same `GlassListSection` or
 /// `GlassSliverListSection`. A [controller] opens and closes it from code
 /// and hears which side is open; an action's [GlassSwipeAction.confirm]
 /// holds the row until it answers.
