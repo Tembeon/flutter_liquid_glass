@@ -5,7 +5,6 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
@@ -207,15 +206,17 @@ LiquidGlassSeededMaskLayer _mask(WidgetTester tester) =>
     tester.layers.whereType<LiquidGlassSeededMaskLayer>().single;
 
 void main() {
-  final binding = SubmittedSceneBinding()
+  runSeededMaskTests(SubmittedSceneBinding());
+}
+
+/// Shared host/device workload; the device binding must capture submitted
+/// scenes (see [SubmittedSceneCapture]).
+void runSeededMaskTests(TestWidgetsFlutterBinding testBinding) {
+  final binding = (testBinding as SubmittedSceneCapture)
     ..captureWidth = _view.width.toInt()
     ..captureHeight = _view.height.toInt();
 
-  Future<void> expectFills(
-    WidgetTester tester, {
-    required String at,
-    required bool checksErased,
-  }) async {
+  Future<void> expectFills(WidgetTester tester, {required String at}) async {
     final pixels = await binding.nextFramePixels(tester);
     for (final (x, y) in const [(100.0, 100.0), (300.0, 100.0)]) {
       final backdrop = _backdropAt(y);
@@ -232,7 +233,6 @@ void main() {
         reason: 'the fill at ($x, $y) $at',
       );
     }
-    if (!checksErased) return;
     final erased = _backdropAt(10);
     final pixel = pixels.rgbaAt(200, 10);
     expect(
@@ -248,60 +248,36 @@ void main() {
   }
 
   // flutter_tester keeps what its last capture drew in the targets of the
-  // next: after a capture of masks over copies, a backdrop read inside a
-  // seeded pass drew half its alpha. A capture of nothing first draws each
-  // case as it draws in a fresh process, whatever ran before it.
+  // next, which a seeded pass reads: a capture of nothing first draws each
+  // frame as a fresh process draws it, whatever ran before it.
   Future<void> captureNothing(WidgetTester tester) async {
     useView(tester, _view);
     await tester.pumpWidget(const SizedBox());
     await binding.nextFramePixels(tester);
   }
 
-  // flutter_tester of Flutter 3.47 keeps what earlier cases drew in a
-  // backdrop read inside a seeded pass, a capture of nothing first or not:
-  // each case with Flutter's filter inside draws its fill alone and loses a
-  // quarter to half its alpha after the others. Later SDKs check them.
-  final keepsEarlierCases =
-      binding.isFlutterTester &&
-      (FlutterVersion.version?.startsWith('3.47.') ?? false);
-
   for (final copies in [false, true]) {
     for (final rows in _Rows.values) {
-      // On flutter_tester, with a copy and Flutter's BackdropFilter inside
-      // the seeded pass, what lies under the rows the fade erases keeps
-      // three samples of four (alpha 192) 42 points down after a capture of
-      // nothing, and holds there first in a process. Past 42 points, the
-      // pixels of every case with Flutter's filter inside depend on what
-      // flutter_tester drew before: the erased rows, then the fills.
-      final checksErased =
-          !(copies && rows == _Rows.mixed) || !binding.isFlutterTester;
       testWidgets(
         '${copies ? 'reading copies' : 'reading the backdrop'}, '
         '${rows.description} inside a seeded mask keeps its fill in every '
         'frame of a scroll',
         (tester) async {
-          await captureNothing(tester);
+          useView(tester, _view);
           debugLiquidGlassReadsCopies = copies;
           final controller = ScrollController();
           addTearDown(controller.dispose);
           await tester.pumpWidget(_scene(controller, _row(rows)));
-          await expectFills(
-            tester,
-            at: 'at rest',
-            checksErased: checksErased,
-          );
+          await expectFills(tester, at: 'at rest');
           for (var frame = 1; frame <= 6; frame++) {
             controller.jumpTo(frame * 7.0);
-            await expectFills(
-              tester,
-              at: 'scrolled ${frame * 7} points',
-              checksErased: checksErased,
-            );
+            await expectFills(tester, at: 'scrolled ${frame * 7} points');
           }
         },
-        skip:
-            skipProperGlassTests ||
-            (keepsEarlierCases && rows != _Rows.renderer),
+        // flutter_tester draws a fill inside a seeded pass with three or one
+        // of its four samples now and then, alone in a process too (about
+        // one run in twelve on Linux); a GPU draws all four every time.
+        skip: skipProperGlassTests || binding.isFlutterTester,
       );
     }
   }
@@ -335,8 +311,10 @@ void main() {
             (drawn.r - (backdrop.r * 255).round()).abs() +
                 (drawn.g - (backdrop.g * 255).round()).abs() +
                 (drawn.b - (backdrop.b * 255).round()).abs(),
-            greaterThan(6),
-            reason: 'the fake glass at ($x, $y) draws over the stripes',
+            greaterThan(3),
+            reason:
+                'the fake glass at ($x, $y) draws over the stripes, past '
+                'what rounding gives its three channels',
           );
           final kept = masked.rgbaAt(x, y);
           expect(
