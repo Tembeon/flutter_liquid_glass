@@ -44,11 +44,13 @@ enum FinalShaderModels {
 
 /// One compiled specialization of the final glass shader.
 ///
-/// A variant that shades one color model family drops the other family's
-/// arithmetic and the slot loop's uniform reads. On a Mali-G78 that halves
-/// the registers of the one-appearance shader, which doubles its fragments
-/// in flight; the tint variants keep their occupancy and spill less. The
-/// general variants serve mixed models and [FinalShaderKind.material].
+/// Each kind draws with its general variant, which shades every color
+/// model, and glass of one shape with its twin that works the shape out
+/// itself: variants that shaded one color model family alone won under 1 %
+/// of the GPU time a frame on a Pixel 6a. The tint kind keeps a variant for one
+/// recipe and one for the direct model, which light glows in the shader:
+/// with glow slots the general tint variant takes 61 work registers on a
+/// Mali-G78, 64 on a Mali-G52, and spills 16 bytes, so it lights none.
 ///
 /// Every variant blurs a copy it reads by depth from the levels beside it
 /// (copy_levels.glsl), except the variants that draw a scroll edge beside the
@@ -121,13 +123,6 @@ final class FinalShaderVariant {
     _ => glowSlotCount,
   };
 
-  /// Whether the variant lights glows over its dark specular and at the
-  /// plain interior's exit, as their picture would. The variants with a
-  /// plain interior and no band light them under the dark specular and keep
-  /// the plain interior to glass that glows nowhere: measured, that keeps
-  /// them at 32 registers on a Mali-G78.
-  bool get glowsLate => !plainInterior || band;
-
   /// What the variant's file defines for liquid_glass_final_render_core.glsl.
   Map<String, String> get defines {
     String flag(bool value) => value ? '1' : '0';
@@ -141,7 +136,6 @@ final class FinalShaderVariant {
       'ABERRATION': flag(aberrates),
       'PLAIN_INTERIOR': flag(plainInterior),
       'GLOW_SLOTS': '$glowSlots',
-      'GLOW_LATE': flag(glowsLate),
     };
   }
 
@@ -188,28 +182,32 @@ final class FinalShaderVariant {
     FinalShaderKind kind, {
     required bool shape,
   }) => [
-    if (kind == FinalShaderKind.material)
-      FinalShaderVariant._(kind, FinalShaderModels.all)
-    else
-      for (final models in FinalShaderModels.values) ...[
-        FinalShaderVariant._(kind, models, shape: shape),
-        if (kind == FinalShaderKind.single &&
-            models == FinalShaderModels.recipe) ...[
-          FinalShaderVariant._(kind, models, band: true, shape: shape),
-          FinalShaderVariant._(
-            kind,
-            models,
-            band: true,
-            bandUnder: true,
-            shape: shape,
-          ),
-        ],
-      ],
+    FinalShaderVariant._(kind, FinalShaderModels.all, shape: shape),
+    if (kind == FinalShaderKind.tint) ...[
+      FinalShaderVariant._(kind, FinalShaderModels.recipe),
+      FinalShaderVariant._(kind, FinalShaderModels.direct),
+    ],
+    if (kind == FinalShaderKind.single) ...[
+      FinalShaderVariant._(
+        kind,
+        FinalShaderModels.recipe,
+        band: true,
+        shape: shape,
+      ),
+      FinalShaderVariant._(
+        kind,
+        FinalShaderModels.recipe,
+        band: true,
+        bandUnder: true,
+        shape: shape,
+      ),
+    ],
   ];
 
   /// The index in [all] of the cheapest variant that draws [kind] with
-  /// [models] and parts colors when [aberrates]; with [shape] the one that
-  /// works one shape out itself, which is of [FinalShaderKind.single].
+  /// [models] and parts colors when [aberrates], its general variant where
+  /// none shades [models] alone; with [shape] the one that works one shape
+  /// out itself, which is of [FinalShaderKind.single].
   static int indexOf(
     FinalShaderKind kind,
     FinalShaderModels models, {

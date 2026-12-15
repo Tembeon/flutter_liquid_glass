@@ -245,7 +245,6 @@ final class GlassPlanSite extends TrackedPlanSite {
           maxShare: glassPolicy.maxCopyShare,
         );
     final appearance = appearances.face;
-    final family = glass.colorModelFamily;
     final answer = SiteAsk(
       drawn: drawn,
       reads: shifted.inflate(
@@ -266,7 +265,6 @@ final class GlassPlanSite extends TrackedPlanSite {
           dpr,
           need.levels,
           need.share,
-          family,
         ),
         need: need,
         imageRead: sigma > 0 ? BlurredImage(blurX, blurY) : null,

@@ -8,14 +8,10 @@ copy_levels_cover.frag 32 g52=29 spill=0
 fake_glass_field_surface.frag 19 g52=21 spill=0
 fake_glass_surface.frag 24 g52=28 spill=0
 liquid_glass_final_render.frag 55 g52=64 spill=0
-liquid_glass_final_render_direct.frag 32 g52=47 spill=0
 liquid_glass_final_render_material.frag 60 g52=64 spill=0
-liquid_glass_final_render_recipe.frag 32 g52=32 spill=0
 liquid_glass_final_render_recipe_band.frag 32 g52=48 spill=0
 liquid_glass_final_render_recipe_band_under.frag 53 g52=59 spill=0
 liquid_glass_final_render_shape.frag 64 g52=64 spill=0
-liquid_glass_final_render_shape_direct.frag 32 g52=32 spill=0
-liquid_glass_final_render_shape_recipe.frag 32 g52=64 spill=0
 liquid_glass_final_render_shape_recipe_band.frag 64 g52=63 spill=0
 liquid_glass_final_render_shape_recipe_band_under.frag 64 g52=63 spill=0
 liquid_glass_final_render_tint.frag 59 g52=64 spill=0

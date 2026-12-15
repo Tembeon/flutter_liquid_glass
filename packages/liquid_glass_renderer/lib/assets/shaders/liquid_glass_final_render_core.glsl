@@ -455,9 +455,6 @@ float plainInteriorDepth() {
         max(uBlurSigmas.x, uBlurSigmas.y) <= 0.0 &&
         uTint.a < 0.001 &&
         uVisibility >= 1.0 &&
-        #if GLOW_SLOTS > 0 && !GLOW_LATE
-        uGlowCount <= 0.0 &&
-        #endif
         uSolidBackdrop.a <= 0.5 &&
         backdropFade.a <= 0.0;
     return plain ? uReadDepth : 32000.0;
@@ -609,7 +606,7 @@ GLASS_MAIN {
             0.0,
             1.0
         );
-        #if GLOW_SLOTS > 0 && GLOW_LATE
+        #if GLOW_SLOTS > 0
         plainColor = glowOf(plainColor);
         #endif
         fragColor = vec4(plainColor, 1.0);
@@ -1008,7 +1005,7 @@ GLASS_MAIN {
             specularDarkening(refractColor);
     }
     #endif
-    #if GLOW_SLOTS > 0 && GLOW_LATE
+    #if GLOW_SLOTS > 0
     // A glow lights the glass as it is drawn, its dark specular included.
     #if COLOR_MODELS != COLOR_MODELS_DIRECT
     if (specular > 0.0) {
@@ -1017,9 +1014,6 @@ GLASS_MAIN {
     #endif
     vec3 premultipliedColor = glowOf(finalColor) * visibleMaterialAlpha;
     #else
-    #if GLOW_SLOTS > 0
-    finalColor = glowOf(finalColor);
-    #endif
     vec3 premultipliedColor = finalColor * visibleMaterialAlpha;
     #if COLOR_MODELS != COLOR_MODELS_DIRECT
     if (specular > 0.0) {

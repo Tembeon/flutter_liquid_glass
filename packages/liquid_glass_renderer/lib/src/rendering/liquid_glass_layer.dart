@@ -150,10 +150,8 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
 
   /// The color models the layer shades: the direct model alone, one iOS
   /// 27 model in the first slot, or any.
-  FinalShaderModels get _colorModelFamily {
-    if (!debugGlassShaderVariants) return FinalShaderModels.all;
-    return colorModelFamily(_appearances.shaded);
-  }
+  FinalShaderModels get _colorModelFamily =>
+      colorModelFamily(_appearances.shaded);
 
   final FlutterGpuGeometryRenderer _gpuGeometryRenderer;
 
@@ -1276,9 +1274,6 @@ extension ComposedGlassLayer on RenderLiquidGlassLayer {
 
   /// The appearances of the glass's shapes.
   ShapeAppearances get appearances => _appearances;
-
-  /// The color models the glass shades.
-  FinalShaderModels get colorModelFamily => _colorModelFamily;
 
   /// The final shader variant that draws the glass's own geometry beside a
   /// band, or null where none does.

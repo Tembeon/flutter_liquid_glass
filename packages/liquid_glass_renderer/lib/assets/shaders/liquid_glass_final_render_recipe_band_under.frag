@@ -20,5 +20,4 @@
 #define ABERRATION 0
 #define PLAIN_INTERIOR 0
 #define GLOW_SLOTS 0
-#define GLOW_LATE 1
 #include "liquid_glass_final_render_core.glsl"

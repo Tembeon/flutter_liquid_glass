@@ -5,8 +5,8 @@ import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
-import 'package:liquid_glass_renderer/src/rendering/debug.dart';
 import 'package:liquid_glass_renderer/src/rendering/final_shader_variant.dart';
+import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
@@ -54,10 +54,16 @@ Widget _scene(List<GlassAppearance?> appearances) => Directionality(
 );
 
 void main() {
-  test('every kind but material has a variant per model family', () {
+  test('the tint kind has a variant per model family, the others their '
+      'general one and the band variants', () {
     final names = {for (final v in FinalShaderVariant.all) v.name};
     expect(names, hasLength(FinalShaderVariant.all.length));
-    expect(FinalShaderVariant.all, hasLength(14));
+    expect(FinalShaderVariant.all, hasLength(10));
+    for (final v in FinalShaderVariant.all) {
+      if (v.kind != FinalShaderKind.tint && !v.band) {
+        expect(v.models, FinalShaderModels.all, reason: v.name);
+      }
+    }
     final material =
         FinalShaderVariant.all[FinalShaderVariant.indexOf(
           FinalShaderKind.material,
@@ -171,23 +177,14 @@ void main() {
           brightness: Brightness.light,
         ),
       );
-  for (final (name, appearances, models) in [
-    ('one iOS 27 model', [null, null], FinalShaderModels.recipe),
-    ('the direct model', [direct, direct], FinalShaderModels.direct),
-    ('mixed models', [null, direct], FinalShaderModels.all),
+  for (final (name, appearances, oneRecipe) in [
+    ('one iOS 27 model', [null, null], true),
+    ('the direct model', [direct, direct], false),
+    ('mixed models', [null, direct], false),
   ]) {
-    testWidgets('a layer of $name draws with its variant what the general '
-        'shader draws', (tester) async {
+    testWidgets('a layer of $name draws with the general variant of its kind, '
+        'and beside a band only with one recipe', (tester) async {
       useView(tester, _view);
-      addTearDown(() => debugGlassShaderVariants = true);
-
-      debugGlassShaderVariants = false;
-      await tester.pumpWidget(_scene(appearances));
-      await tester.pump();
-      final general = await boundaryPixels(tester, find.byKey(_key));
-
-      debugGlassShaderVariants = true;
-      await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(_scene(appearances));
       await tester.pump();
       final layer = glassLayerOf(tester);
@@ -197,12 +194,14 @@ void main() {
       expect(
         identical(
           layer.debugBackdropShader,
-          layer.finalShaders[FinalShaderVariant.indexOf(kind, models)],
+          layer.finalShaders[FinalShaderVariant.indexOf(
+            kind,
+            FinalShaderModels.all,
+          )],
         ),
         isTrue,
       );
-      final variant = await boundaryPixels(tester, find.byKey(_key));
-      expect(largestDifference(general, variant), lessThanOrEqualTo(1));
+      expect(layer.bandVariant != null, oneRecipe);
     }, skip: skipProperGlassTests);
   }
 }
