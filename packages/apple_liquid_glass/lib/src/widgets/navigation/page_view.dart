@@ -139,17 +139,19 @@ class _GlassPageViewState() extends State<GlassPageView> {
     if (spacing > 0) {
       final spaced = pages;
       pages = ClipRect(
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final size = constraints.biggest;
-            return OverflowBox(
-              minWidth: size.width + gap.horizontal,
-              maxWidth: size.width + gap.horizontal,
-              minHeight: size.height + gap.vertical,
-              maxHeight: size.height + gap.vertical,
-              child: spaced,
-            );
-          },
+        child: RepaintBoundary(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final size = constraints.biggest;
+              return OverflowBox(
+                minWidth: size.width + gap.horizontal,
+                maxWidth: size.width + gap.horizontal,
+                minHeight: size.height + gap.vertical,
+                maxHeight: size.height + gap.vertical,
+                child: spaced,
+              );
+            },
+          ),
         ),
       );
     }

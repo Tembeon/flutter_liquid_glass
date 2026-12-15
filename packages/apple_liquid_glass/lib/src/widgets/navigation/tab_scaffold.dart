@@ -922,38 +922,44 @@ class _GlassTabScaffoldState()
     );
     final scaffold = ColoredBox(
       color: background,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final size = constraints.biggest;
-          final layout = widget.layout.resolve(
-            GlassEnvironment.of(context),
-            size,
-          );
-          final list = searching || selected < 0
-              ? null
-              : _listToggle(selected, layout);
-          return _LayoutScope(
-            layout: layout,
-            child: layout.placement == GlassTabPlacement.bottom
-                ? _keys(
-                    toggle: list,
-                    child: GlassFloatingTabBar(
-                      tabBar: bar,
-                      backgroundColor: background,
-                      child: tabs(layout: layout, inset: 0, pageSearch: false),
+      child: RepaintBoundary(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final size = constraints.biggest;
+            final layout = widget.layout.resolve(
+              GlassEnvironment.of(context),
+              size,
+            );
+            final list = searching || selected < 0
+                ? null
+                : _listToggle(selected, layout);
+            return _LayoutScope(
+              layout: layout,
+              child: layout.placement == GlassTabPlacement.bottom
+                  ? _keys(
+                      toggle: list,
+                      child: GlassFloatingTabBar(
+                        tabBar: bar,
+                        backgroundColor: background,
+                        child: tabs(
+                          layout: layout,
+                          inset: 0,
+                          pageSearch: false,
+                        ),
+                      ),
+                    )
+                  : _regular(
+                      size: size,
+                      layout: layout,
+                      selected: selected,
+                      searching: searching,
+                      background: background,
+                      listToggle: list,
+                      tabs: tabs,
                     ),
-                  )
-                : _regular(
-                    size: size,
-                    layout: layout,
-                    selected: selected,
-                    searching: searching,
-                    background: background,
-                    listToggle: list,
-                    tabs: tabs,
-                  ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
     return GlassSearchScope(

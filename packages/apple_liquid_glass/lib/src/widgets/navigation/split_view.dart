@@ -1342,21 +1342,23 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                         child: _SplitColumn(
                           column: GlassSplitViewColumn.primary,
                           beside: _shows,
-                          child: pages == null
-                              ? GlassMovableSubtree(
-                                  key: _primaryKey,
-                                  child: widget.primary,
-                                )
-                              : GlassNestedPop(
-                                  navigator: _primaryStack,
-                                  active: pages.isEmpty,
-                                  child: Navigator(
-                                    key: _primaryStack,
-                                    restorationScopeId: scope('primary'),
-                                    pages: [_primaryPage(beside: _shows)],
-                                    onDidRemovePage: _removed,
+                          child: RepaintBoundary(
+                            child: pages == null
+                                ? GlassMovableSubtree(
+                                    key: _primaryKey,
+                                    child: widget.primary,
+                                  )
+                                : GlassNestedPop(
+                                    navigator: _primaryStack,
+                                    active: pages.isEmpty,
+                                    child: Navigator(
+                                      key: _primaryStack,
+                                      restorationScopeId: scope('primary'),
+                                      pages: [_primaryPage(beside: _shows)],
+                                      onDidRemovePage: _removed,
+                                    ),
                                   ),
-                                ),
+                          ),
                         ),
                       ),
                     ),
@@ -1390,21 +1392,23 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                     child: _SplitColumn(
                       column: GlassSplitViewColumn.secondary,
                       beside: _shows,
-                      child: KeyedSubtree(
-                        key: _secondaryKey,
-                        child: pages == null || pages.isEmpty
-                            ? widget.secondary
-                            : GlassNestedPop(
-                                navigator: _secondaryStack,
-                                child: Navigator(
-                                  key: _secondaryStack,
-                                  restorationScopeId: scope('secondary'),
-                                  pages: pages,
-                                  transitionDelegate:
-                                      const _SecondaryTransitions(),
-                                  onDidRemovePage: _removed,
+                      child: RepaintBoundary(
+                        child: KeyedSubtree(
+                          key: _secondaryKey,
+                          child: pages == null || pages.isEmpty
+                              ? widget.secondary
+                              : GlassNestedPop(
+                                  navigator: _secondaryStack,
+                                  child: Navigator(
+                                    key: _secondaryStack,
+                                    restorationScopeId: scope('secondary'),
+                                    pages: pages,
+                                    transitionDelegate:
+                                        const _SecondaryTransitions(),
+                                    onDidRemovePage: _removed,
+                                  ),
                                 ),
-                              ),
+                        ),
                       ),
                     ),
                   ),

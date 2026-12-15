@@ -1141,7 +1141,9 @@ class _SheetViewState()
                       key: _body,
                       fit: StackFit.expand,
                       children: [
-                        _hiddenWhileLiquid(_backgroundFor()),
+                        RepaintBoundary(
+                          child: _hiddenWhileLiquid(_backgroundFor()),
+                        ),
                         // Fitted content lays out up to the maximum, not
                         // the sheet's height, so content that grows is
                         // measured at its new height in the frame it
