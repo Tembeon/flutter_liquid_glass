@@ -25,9 +25,9 @@ const _rules = LayerRules(
       allowedIn: {'lib/src/top/t.dart'},
     ),
     Ban(
-      'ignore',
-      r'//\s*ignore:',
-      reason: 'A lint is fixed, not silenced.',
+      'todo',
+      r'//\s*TODO:',
+      reason: 'Work left goes to the tracker.',
       code: false,
     ),
   ],
@@ -76,7 +76,7 @@ void main() {
       '4:forbidden lib/src/base/a.dart 1',
       '4:package lib/src/base/a.dart 1',
       '5:dynamic lib/src/base/a.dart 2',
-      '5:ignore lib/src/base/a.dart 1',
+      '5:todo lib/src/base/a.dart 1',
     ]);
   });
 
