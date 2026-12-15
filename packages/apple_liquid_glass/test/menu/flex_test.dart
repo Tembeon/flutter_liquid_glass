@@ -38,7 +38,7 @@ const _period = 1 / 30;
   );
 }
 
-MenuMotion _open({bool down = true}) {
+MenuMotion _open({bool down = true, double at = 0}) {
   final motion = MenuMotion(
     source: MenuSource(Rect.fromLTWH(179, down ? 300 : 760, 44, 44)),
     itemCount: 4,
@@ -46,9 +46,9 @@ MenuMotion _open({bool down = true}) {
     padding: const EdgeInsets.only(top: 62, bottom: 34),
     metrics: _metrics,
   );
-  motion.advance(-4);
-  motion.open(-3);
-  motion.advance(-1);
+  motion.advance(at - 4);
+  motion.open(at - 3);
+  motion.advance(at - 1);
   expect(motion.opensDown, down);
   return motion;
 }
@@ -332,6 +332,22 @@ void main() {
         lessThan(MenuTuning.flexPulseRest),
       );
     });
+
+    for (final t0 in [1e9, 1e11]) {
+      test('a clock far from zero (t = $t0) still steps once per grid '
+          'step and rests', () {
+        final motion = _open(at: t0);
+        final start = motion.menuRect.center;
+        motion.pointerDown(t0, start);
+        motion.pointerMove(t0 + 0.01, start.translate(0, 10));
+        motion.advance(t0 + _d + _period + 1e-3);
+        final (x, v) = _step(0, 0, 10, 1 / 60);
+        expect(motion.flexPulse.value, moreOrLessEquals(x, epsilon: 1e-9));
+        expect(motion.flexPulse.velocity, moreOrLessEquals(v, epsilon: 1e-9));
+        motion.advance(t0 + 3);
+        expect(motion.isSettled, isTrue);
+      });
+    }
   });
 
   group('the flex while the finger is down and after it lifts', () {

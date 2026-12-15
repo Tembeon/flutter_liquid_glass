@@ -261,6 +261,28 @@ void main() {
     expect(log, ['Delete']);
   });
 
+  testWidgets('a finger on the menu outlasts a frame that jumps the clock '
+      'far from zero, and chooses its row on release', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final log = <String>[];
+    await tester.pumpWidget(_app(log: log));
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byKey(_held)),
+    );
+    await tester.pumpMotionFrames(60);
+    await gesture.moveTo(tester.getCenter(find.text('Share')));
+    await tester.pumpMotionFrames(2);
+    await gesture.moveBy(const Offset(0, 6));
+    await tester.pump(const Duration(seconds: 1000000000));
+    await gesture.moveBy(const Offset(0, 6));
+    await tester.pumpMotionFrames(10);
+    await gesture.moveTo(tester.getCenter(find.text('Delete')));
+    await tester.pumpMotionFrames(10);
+    await gesture.up();
+    await tester.settleMotion();
+    expect(log, ['Delete']);
+  });
+
   testWidgets('a tap reaches the view; a finger that moves before the commit '
       'drops the hold', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

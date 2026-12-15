@@ -244,12 +244,17 @@ final class MenuFlex(
   }
 
   /// Makes sure the pulse channel steps after time [t] while the finger
-  /// is down, on its grid from the touch-down.
+  /// is down, on its grid from the touch-down, past the steps it took: far
+  /// from zero, where rounding can count a step's own time one step short,
+  /// a step never comes due again at once.
   void _schedulePulse(_Touch touch, double t) {
     if (touch.stepping) return;
     final period = 1 / tuning.flexPulseRate;
-    final steps =
-        MotionLoop.wholeFrames(t - touch.start, tuning.flexPulseRate) + 1;
+    final steps = math.max(
+      touch.steps + 1,
+      MotionLoop.wholeFrames(t - touch.start, tuning.flexPulseRate) + 1,
+    );
+    touch.steps = steps;
     final due = touch.start + steps * period;
     touch.stepping = true;
     at(due, (double s) {
@@ -283,6 +288,10 @@ class _Touch(
 
   /// Whether a step of the pulse channel is pending.
   bool stepping = false;
+
+  /// The grid step from [start] the pulse channel last stepped or waits
+  /// for; 0 before its first.
+  int steps = 0;
 }
 
 /// The open menu's pulse channel: a spring that runs on a clock of its own,
