@@ -28,6 +28,5 @@ MenuAttachment
 MenuMetrics
 Ramp
 SegmentedSelectorLayout
-SheetLayout
 SourceGeometry
 TabBarSelectorLayout
