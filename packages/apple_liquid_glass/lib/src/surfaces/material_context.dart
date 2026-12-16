@@ -202,16 +202,24 @@ class _GlassMaterialScopeState() extends State<GlassMaterialScope> {
     super.dispose();
   }
 
+  // Kept while its color and child stay, so that the scope rebuilding as
+  // its share crosses the half does not rebuild it too.
+  GlassSolidBackdrop? _backdrop;
+
   @override
-  Widget build(BuildContext context) => _MaterialScope(
-    material: _material,
-    child: GlassSolidBackdrop(
-      color: widget._backdrop
-          ? GlassDynamicColor.maybeResolve(widget.color, context)
-          : GlassSolidBackdrop.colorOf(context),
-      child: widget.child,
-    ),
-  );
+  Widget build(BuildContext context) {
+    final color = widget._backdrop
+        ? GlassDynamicColor.maybeResolve(widget.color, context)
+        : GlassSolidBackdrop.colorOf(context);
+    final kept = _backdrop;
+    final backdrop = _backdrop =
+        kept != null &&
+            kept.color == color &&
+            identical(kept.child, widget.child)
+        ? kept
+        : GlassSolidBackdrop(color: color, child: widget.child);
+    return _MaterialScope(material: _material, child: backdrop);
+  }
 }
 
 class const _MaterialScope({
