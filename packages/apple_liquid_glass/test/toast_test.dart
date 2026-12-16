@@ -302,6 +302,45 @@ void main() {
     expect(toast.isShown, isFalse);
   });
 
+  testWidgets('a toast leaves from where it stood and the toasts that stay '
+      'stay put, however wide the toast that leaves', (tester) async {
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
+    await tester.pumpWidget(_app());
+    final context = _context(tester);
+    const long = 'Moved to the archive folder';
+    final narrow = _toast(context, 'Copied', duration: null);
+    final wide = _toast(context, long, duration: null);
+    await _pumpRest(tester);
+    final stood = _rect(tester, 'Copied').center.dx;
+    final wideStood = _rect(tester, long).center.dx;
+    expect(
+      _rect(tester, long).width,
+      greaterThan(_rect(tester, 'Copied').width + 40),
+    );
+
+    wide.dismiss();
+    await tester.pump();
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(glassPumpStep);
+      expect(_rect(tester, 'Copied').center.dx, moreOrLessEquals(stood));
+      if (find.text(long).evaluate().isNotEmpty) {
+        expect(_rect(tester, long).center.dx, moreOrLessEquals(wideStood));
+      }
+    }
+    await _pumpRest(tester);
+    expect(find.text(long), findsNothing);
+
+    narrow.dismiss();
+    await tester.pump();
+    for (var i = 0; i < 12; i++) {
+      await tester.pump(glassPumpStep);
+      expect(_rect(tester, 'Copied').center.dx, moreOrLessEquals(stood));
+    }
+    await _pumpRest(tester);
+    expect(find.text('Copied'), findsNothing);
+  });
+
   testWidgets('touches beside a toast reach the app, and the toast takes '
       'no focus', (tester) async {
     toastWindow.apply(tester);

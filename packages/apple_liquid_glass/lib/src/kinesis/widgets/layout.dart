@@ -43,9 +43,12 @@ typedef MotionLayoutBuilder = Widget Function(
 /// default where layout put them) and read as [semanticsPolicy] says (by
 /// default where they are drawn once they rest); a child that left is
 /// neither hit nor read. Nothing builds or lays out while children
-/// slide. No scroll view may sit between the layout and a child, as a
-/// `ListView` inside [layoutBuilder] would: a list that scrolls is a
-/// `SliverMotionList`. A descendant may draw its child's item itself
+/// slide. The children move in the layout's own box: a box that moves, as
+/// a layout that shrinks around its children under an `Align` does, takes
+/// the children that slide and leave with it, so align the children inside
+/// [layoutBuilder] instead. No scroll view may sit between the layout and a
+/// child, as a `ListView` inside [layoutBuilder] would: a list that scrolls
+/// is a `SliverMotionList`. A descendant may draw its child's item itself
 /// ([adoptItemOf]), its leave included while [leavingOf] says the child
 /// left, and hold that leave until its own ends ([holdLeaveOf]).
 ///

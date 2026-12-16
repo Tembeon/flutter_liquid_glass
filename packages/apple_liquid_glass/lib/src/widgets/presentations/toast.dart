@@ -276,14 +276,23 @@ class const _ToastStack({
         alignment: alignment,
         child: ConstrainedBox(
           constraints: BoxConstraints(maxWidth: maxWidth),
-          child: MotionLayout(
-            planner: ToastMotion.planner,
-            layoutBuilder: (context, children) =>
-                Column(mainAxisSize: MainAxisSize.min, children: children),
-            children: [
-              for (final entry in entries)
-                _ToastView(key: ObjectKey(entry), entry: entry, gap: gap),
-            ],
+          // The layout keeps one box whatever its toasts' sizes: a toast
+          // that leaves and the toasts that stay move in it, not with it.
+          child: SizedBox.expand(
+            child: MotionLayout(
+              planner: ToastMotion.planner,
+              layoutBuilder: (context, children) => Align(
+                alignment: alignment,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: children,
+                ),
+              ),
+              children: [
+                for (final entry in entries)
+                  _ToastView(key: ObjectKey(entry), entry: entry, gap: gap),
+              ],
+            ),
           ),
         ),
       ),
