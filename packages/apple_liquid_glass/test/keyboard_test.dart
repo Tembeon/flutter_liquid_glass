@@ -28,7 +28,7 @@ Future<void> _pump(
   WidgetTester tester,
   Widget child, {
   double inset = 336,
-  GlassTestKeyboard? keyboard,
+  GlassKeyboardReader? keyboard,
 }) {
   tester.setGlassKeyboardInset(inset);
   return tester.pumpWidget(
@@ -43,6 +43,38 @@ Future<void> _pump(
 }
 
 const _open = GlassKeyboard(phase: GlassKeyboardPhase.shown, restHeight: 336);
+
+// A drag moves the keyboard only from a region, which starts the tracking.
+Widget _region(Widget child) => GlassKeyboardDismissRegion(child: child);
+
+final class _CountingKeyboard()
+    extends ChangeNotifier
+    implements GlassKeyboardReader {
+  int tracks = 0;
+  int frames = 0;
+  int reads = 0;
+
+  @override
+  GlassKeyboard? read() {
+    reads++;
+    return _open;
+  }
+
+  @override
+  bool track(VoidCallback moved) {
+    tracks++;
+    return true;
+  }
+
+  @override
+  GlassKeyboardReading readFrame() {
+    frames++;
+    return const GlassKeyboardReading(height: 336);
+  }
+
+  @override
+  void setDismissPoints(List<Offset> points) {}
+}
 
 void main() {
   group('the height a frame ahead', () {
@@ -317,7 +349,7 @@ void main() {
       'reads', (tester) async {
     final reader = GlassTestKeyboard(keyboard: _open);
     final seen = _Seen();
-    await _pump(tester, seen.widget(), inset: 0, keyboard: reader);
+    await _pump(tester, _region(seen.widget()), inset: 0, keyboard: reader);
     reader.move([
       const GlassKeyboardReading(height: 40, velocity: 2400, moving: true),
       const GlassKeyboardReading(height: 120, velocity: 4800, moving: true),
@@ -329,6 +361,7 @@ void main() {
     await tester.pump(glassPumpStep);
     expect(seen.height, 250);
     expect(seen.keyboard.phase, GlassKeyboardPhase.shown);
+    expect(reader.reads, isNotEmpty, reason: 'the probe was read');
   });
 
   testWidgets('a drag is the probe frame by frame, a frame ahead, while the '
@@ -336,7 +369,7 @@ void main() {
     final reader = GlassTestKeyboard(keyboard: _open);
     final seen = _Seen();
     reader.move([const GlassKeyboardReading(height: 336)]);
-    await _pump(tester, seen.widget(), keyboard: reader);
+    await _pump(tester, _region(seen.widget()), keyboard: reader);
     expect(seen.height, 336);
 
     reader.move([
@@ -382,11 +415,13 @@ void main() {
     ).apply(tester);
     await _pump(
       tester,
-      Builder(
-        builder: (context) {
-          media = MediaQuery.of(context);
-          return const SizedBox();
-        },
+      _region(
+        Builder(
+          builder: (context) {
+            media = MediaQuery.of(context);
+            return const SizedBox();
+          },
+        ),
       ),
       keyboard: reader,
     );
@@ -412,7 +447,7 @@ void main() {
       'jump back up while the view inset eases down', (tester) async {
     final reader = GlassTestKeyboard(keyboard: _open);
     final seen = _Seen();
-    await _pump(tester, seen.widget(), keyboard: reader);
+    await _pump(tester, _region(seen.widget()), keyboard: reader);
     reader.move([
       const GlassKeyboardReading(
         height: 26,
@@ -458,7 +493,7 @@ void main() {
       'height back to the view inset', (tester) async {
     final reader = GlassTestKeyboard(keyboard: _open);
     final seen = _Seen();
-    await _pump(tester, seen.widget(), keyboard: reader);
+    await _pump(tester, _region(seen.widget()), keyboard: reader);
     reader.move([
       const GlassKeyboardReading(
         height: 200,
@@ -498,11 +533,13 @@ void main() {
     var outer = 0;
     await _pump(
       tester,
-      Builder(
-        builder: (context) {
-          outer++;
-          return seen.widget();
-        },
+      _region(
+        Builder(
+          builder: (context) {
+            outer++;
+            return seen.widget();
+          },
+        ),
       ),
       keyboard: reader,
     );
@@ -529,11 +566,13 @@ void main() {
     final seen = _Seen();
     await _pump(
       tester,
-      Builder(
-        builder: (context) => MediaQuery.removeViewInsets(
-          context: context,
-          removeBottom: true,
-          child: seen.widget(),
+      _region(
+        Builder(
+          builder: (context) => MediaQuery.removeViewInsets(
+            context: context,
+            removeBottom: true,
+            child: seen.widget(),
+          ),
         ),
       ),
       keyboard: reader,
@@ -550,6 +589,7 @@ void main() {
     await tester.pump();
     await tester.pump(glassPumpStep);
     expect(seen.height, 0);
+    expect(reader.reads, isNotEmpty, reason: 'the probe was read');
   });
 
   testWidgets('without tracking the height is the bottom view inset', (
@@ -574,6 +614,77 @@ void main() {
       ),
     );
     expect(seen.height, 120);
+  });
+
+  group('the tracking starts with the first dismiss region', () {
+    Widget regions(int count) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Column(
+        children: [
+          for (var i = 0; i < count; i++)
+            const Expanded(
+              child: GlassKeyboardDismissRegion(child: SizedBox.expand()),
+            ),
+        ],
+      ),
+    );
+
+    testWidgets('and not before: a scope with no region reads no frame', (
+      tester,
+    ) async {
+      final reader = _CountingKeyboard();
+      await _pump(tester, regions(0), keyboard: reader);
+      tester.setGlassKeyboardInset(200);
+      await tester.pump();
+      expect(reader.tracks, 0);
+      expect(reader.frames, 0);
+      expect(reader.reads, isPositive, reason: 'the notifications start');
+    });
+
+    testWidgets('once for two regions, and once for the app', (tester) async {
+      final reader = _CountingKeyboard();
+      await _pump(tester, regions(2), keyboard: reader);
+      expect(reader.tracks, 1);
+      await _pump(tester, regions(0), keyboard: reader);
+      await _pump(tester, regions(1), keyboard: reader);
+      expect(reader.tracks, 1);
+    });
+
+    testWidgets('a reader that cannot track leaves the region inert and '
+        'what lies below the scope mounted', (tester) async {
+      final reader = GlassTestKeyboard(tracks: false);
+      final dismisses = <bool>[];
+      await _pump(
+        tester,
+        StatefulBuilder(
+          builder: (context, _) {
+            dismisses.add(GlassKeyboardScope.dismissesOf(context));
+            return regions(1);
+          },
+        ),
+        keyboard: reader,
+      );
+      final below = tester.state(find.byType(StatefulBuilder));
+      await tester.pump();
+      expect(dismisses, [true, false]);
+      expect(tester.state(find.byType(StatefulBuilder)), same(below));
+      final gesture = await tester.startGesture(const Offset(50, 60));
+      await gesture.up();
+      expect(reader.armed, isEmpty);
+    });
+
+    testWidgets('outside a scope a region dismisses nothing', (tester) async {
+      late bool dismisses;
+      await tester.pumpWidget(
+        Builder(
+          builder: (context) {
+            dismisses = GlassKeyboardScope.dismissesOf(context);
+            return regions(1);
+          },
+        ),
+      );
+      expect(dismisses, isFalse);
+    });
   });
 
   group('a dismiss region', () {

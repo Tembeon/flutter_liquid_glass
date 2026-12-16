@@ -2448,7 +2448,7 @@ void main() {
         builder: (context) {
           padding = MediaQuery.paddingOf(context);
           viewInsets = MediaQuery.viewInsetsOf(context).bottom;
-          return sheetContent(context);
+          return GlassKeyboardDismissRegion(child: sheetContent(context));
         },
       ),
       detents: const [GlassSheetDetent.medium],

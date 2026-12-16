@@ -181,7 +181,10 @@ void main() {
     tester.setGlassKeyboardInset(336);
     final content = _Content();
     await tester.pumpWidget(
-      _app(_keyboardBar(content), keyboardReader: reader),
+      _app(
+        GlassKeyboardDismissRegion(child: _keyboardBar(content)),
+        keyboardReader: reader,
+      ),
     );
     expect(_barRect(tester).bottom, 874 - 344);
 

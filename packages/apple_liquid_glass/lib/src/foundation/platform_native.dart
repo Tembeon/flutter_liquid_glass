@@ -32,17 +32,37 @@ MotionHapticPlayer createGlassHapticPlayer() {
 
 /// Plays haptics through the generators of src/ios/glass_haptics.m and
 /// src/macos/glass_haptics.m.
+///
+/// On iOS the generators are made for the app's Flutter view, from the first
+/// haptic on.
 final class const _NativeHapticPlayer() implements MotionHapticPlayer {
-  @override
-  void touchBegan() => glass_haptic_touch_began();
+  static bool _attached = false;
+
+  static void _attach() {
+    if (_attached || !Platform.isIOS) return;
+    final view = _flutterViewOnMainThread();
+    if (view == nullptr) return;
+    _attached = true;
+    glass_haptic_attach(view);
+  }
 
   @override
-  void prepare(MotionHaptic haptic) =>
-      glass_haptic_prepare(nativeHapticOf(haptic));
+  void touchBegan() {
+    _attach();
+    glass_haptic_touch_began();
+  }
 
   @override
-  void play(MotionHaptic haptic, {double intensity = 1}) =>
-      glass_haptic_play(nativeHapticOf(haptic), intensity);
+  void prepare(MotionHaptic haptic) {
+    _attach();
+    glass_haptic_prepare(nativeHapticOf(haptic));
+  }
+
+  @override
+  void play(MotionHaptic haptic, {double intensity = 1}) {
+    _attach();
+    glass_haptic_play(nativeHapticOf(haptic), intensity);
+  }
 }
 
 /// [haptic] as src/glass_platform.h numbers it.
