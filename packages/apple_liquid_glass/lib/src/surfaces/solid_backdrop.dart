@@ -1,25 +1,21 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// Says that [color] is what lies under the glass in [child], so the glass
 /// reads nothing of the screen: no copy, no pass, no blur.
 ///
-/// `GlassListRow` says it for its `trailing` control, in a section and with no
-/// `onPressed`: nothing but the card lies under that control. Anything else on
-/// a card reads the screen, because a card can hold a photo. Content of the
-/// app's own that paints only an opaque color says it with this widget. A
-/// translucent [color] reads the screen as usual, and so does a null one, for
-/// a `trailing` control over a picture of its own.
-///
-/// NEAR: what is painted between the color and the glass does not show
-/// through the glass, such as a separator its rim would bend, and a button on
-/// a plain card is 0.02 levels of 255 off the read on average and 16 at most,
-/// at its rim, at 3 device pixels per point. Thumbs and other lifted lenses
-/// keep reading, because what they magnify is the point.
+/// `GlassMaterialScope.opaque` says it for an opaque card, and
+/// `GlassPresentationBoundary` resets it for a presentation's content.
+/// `GlassListRow` says it for its `trailing` control alone, in a section and
+/// with no `onPressed`: nothing but the card lies under that control, and the
+/// control keeps the card's material. A translucent [color] reads the screen
+/// as usual, and so does a null one.
 ///
 /// See also:
 ///
 ///  * `GlassSurface`, the glass it saves a read for.
-///  * `GlassMaterialScope.opaque`, which says what content sits on.
+///  * `GlassMaterialScope.opaque`, the public way to say it.
+@internal
 class const GlassSolidBackdrop({
   /// The color under the glass, or null to read the screen.
   required final Color? color,

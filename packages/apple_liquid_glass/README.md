@@ -387,10 +387,10 @@ by name.
 | Name | What it is |
 | --- | --- |
 | `GlassSurface` | A glass body behind its child, drawn by the ambient renderer. `GlassSurface.live` follows a moving frame without rebuilding. |
-| `GlassGroup` | Surfaces that belong together, such as the buttons of a toolbar. `GlassMerge` says how they fuse. |
+| `GlassGroup` | Surfaces that belong together, for renderers and the parts of controls; apps use `GlassContainer`. `GlassMerge` says how they fuse. |
 | `GlassContainer`, `GlassIsland` | Glass that morphs by id, as SwiftUI's `GlassEffectContainer` and `glassEffectID`: an island added beside another grows out of it, one that leaves shrinks back, one whose id another island takes flies there, and the rest materialize (`GlassIslandTransition`). |
 | `GlassClip` | Clips its child to a glass body. |
-| `GlassSolidBackdrop` | Says which color lies under the glass, so the glass reads nothing of the screen. |
+| `GlassMaterialScope` | Says what the content below sits on, glass or an opaque fill. `GlassMaterialScope.opaque(color: ...)` around a card of your own color also draws the glass on it over that color, with no read of the screen. |
 | `GlassRendererScope` | Sets the renderer below it. |
 | `GlassRenderer` | The base class of every renderer. |
 | `FlatGlassRenderer` | The flat renderer. |

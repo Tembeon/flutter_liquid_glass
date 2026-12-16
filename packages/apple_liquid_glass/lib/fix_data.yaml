@@ -1907,3 +1907,16 @@ transforms:
     changes:
       - kind: 'rename'
         newName: 'GlassMenuMetrics'
+
+  - title: 'Use GlassMaterialScope.opaque'
+    date: 2026-12-16
+    element:
+      uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassSolidBackdrop'
+    changes:
+      - kind: 'replacedBy'
+        newElement:
+          uris: ['surfaces.dart', 'apple_liquid_glass.dart']
+          constructor: 'opaque'
+          inClass: 'GlassMaterialScope'
