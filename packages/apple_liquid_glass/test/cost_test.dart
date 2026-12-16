@@ -17,6 +17,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart'
     show debugLiquidGlassReadsCopies;
+import 'package:liquid_glass_renderer/painting.dart' show LiquidGlassFallback;
+import 'package:liquid_glass_renderer/widgets.dart'
+    show LiquidGlass, LiquidGlassTheme, debugOverrideLiquidGlassSupport;
 
 import 'conformance/harness.dart';
 import 'conformance/registry.dart';
@@ -1242,6 +1245,54 @@ void main() {
         tester.getRect(find.byType(GlassButton)).bottom,
         lessThan(874 - 336),
       );
+    } finally {
+      worst.stop();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpMotionFrames(30);
+    }
+  });
+
+  // GlassScope's default renderer, the adaptive one: the liquid renderer
+  // while full glass is available, the fake glass renderer while it is not.
+  testWidgets('a button under the adaptive renderer costs what test/cost.txt '
+      'says at rest, as full glass becomes unavailable and as it comes '
+      'back', (tester) async {
+    final worst = _Worst()..listen();
+    addTearDown(() => debugOverrideLiquidGlassSupport(null));
+    LiquidGlassFallback drawn() => LiquidGlassTheme.of(
+      tester.element(find.byType(LiquidGlass).first),
+    ).effectiveFallback;
+    try {
+      phone.apply(tester);
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          builder: (context, _) => GlassScope(
+            child: ColoredBox(
+              color: const Color(0xFF3366CC),
+              child: Center(
+                child: GlassButton(
+                  onPressed: () {},
+                  child: const Text('Button'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpMotionFrames(entryFrames);
+      expect(drawn(), LiquidGlassFallback.whereUnavailable);
+      _table['scene.adaptive button rest'] = worst.take();
+      debugOverrideLiquidGlassSupport(
+        const LiquidGlassSupport.unavailable('a cost row'),
+      );
+      await tester.pumpMotionFrames(30);
+      expect(drawn(), LiquidGlassFallback.always);
+      _table['scene.adaptive button fallback'] = worst.take();
+      debugOverrideLiquidGlassSupport(null);
+      await tester.pumpMotionFrames(30);
+      expect(drawn(), LiquidGlassFallback.whereUnavailable);
+      _table['scene.adaptive button capable again'] = worst.take();
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());

@@ -510,6 +510,52 @@ void main() {
     expect(first.isIdle, isTrue);
     expect(second.isIdle, isTrue);
   });
+
+  test('commands write their components into the same two lists, a drag '
+      'aiming a value every frame allocates none', () {
+    final converter = _Recording();
+    final value = MotionValue<double>(0, converter: converter);
+    converter.outs.clear();
+    for (var i = 1; i <= 5; i++) {
+      value.retarget(i * 0.1, i * 10.0, tracking: true);
+    }
+    value
+      ..setPresentation(0.6, 3, velocity: 1)
+      ..shift(0, 1)
+      ..snap(0.7, 2);
+    expect(converter.outs, hasLength(10));
+    expect((Set<List<double>>.identity()..addAll(converter.outs)).length, 2);
+  });
+
+  test('a delayed change keeps its target while later commands write their '
+      'components', () {
+    final value = MotionValue<double>(0);
+    value.retarget(0, 10, delay: 0.5);
+    value
+      ..setVelocity(0.1, 5)
+      ..shift(0, 1);
+    expect(value.target, 11);
+    expect(value.valueAt(5), moreOrLessEquals(11, epsilon: 1e-3));
+  });
+}
+
+final class _Recording() extends MotionConverter<double> {
+  final outs = <List<double>>[];
+
+  @override
+  int get dimensions => 1;
+
+  @override
+  double restFor(double swing) => 1e-3;
+
+  @override
+  void write(double value, List<double> out) {
+    outs.add(out);
+    out[0] = value;
+  }
+
+  @override
+  double read(List<double> values) => values[0];
 }
 
 final class _ClockedOwner({super.clock}) extends Motion {

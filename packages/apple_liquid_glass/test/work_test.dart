@@ -297,5 +297,307 @@ void main() {
     }
   });
 
+  testWidgets("a scope's accent and label color changed under a button, a "
+      'switch and a label, and sprung to the new ones', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final theme = ValueNotifier(
+      const GlassThemeData(
+        primaryColor: Color(0xFFFF2D55),
+        colorScheme: GlassColorScheme(label: Color(0xFF000000)),
+      ),
+    );
+    addTearDown(theme.dispose);
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => ValueListenableBuilder(
+          valueListenable: theme,
+          builder: (context, data, child) =>
+              GlassScope(theme: data, child: child!),
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GlassButton(onPressed: () {}, child: const Text('Button')),
+                GlassSwitch(value: true, onChanged: (_) {}),
+                const Text('Label'),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final meter = _meter()..start();
+    try {
+      await meter.pump(tester);
+      _table['GlassScope theme rest'] = meter.take();
+      theme.value = const GlassThemeData(
+        primaryColor: Color(0xFF34C759),
+        colorScheme: GlassColorScheme(label: Color(0xFF3478F6)),
+      );
+      await meter.pump(tester);
+      _table['GlassScope theme change'] = meter.take();
+      await meter.untilRest(tester);
+      _table['GlassScope theme moving'] = meter.take();
+    } finally {
+      meter.stop();
+    }
+  });
+
+  testWidgets('a picker wheel flung up and let go', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    var value = 4;
+    await tester.pumpWidget(
+      _app(
+        Center(
+          child: SizedBox(
+            width: 320,
+            child: StatefulBuilder(
+              builder: (context, setState) => GlassPicker(
+                columns: [
+                  GlassPickerColumn(
+                    titles: [for (var i = 0; i < 30; i++) 'Row $i'],
+                    value: value,
+                    semanticLabel: 'Size',
+                    onChanged: (next) => setState(() => value = next),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final meter = _meter()..start();
+    try {
+      var time = Duration.zero;
+      final finger = await tester.createGesture();
+      await finger.down(
+        tester.getCenter(find.byType(GlassPicker)),
+        timeStamp: time,
+      );
+      for (var i = 0; i < 6; i++) {
+        time += WorkMeter.frame;
+        await finger.moveBy(const Offset(0, -24), timeStamp: time);
+        await meter.pump(tester);
+      }
+      _table['GlassPicker fling drag'] = meter.take();
+      await finger.up(timeStamp: time);
+      await meter.untilRest(tester);
+      _table['GlassPicker fling settle'] = meter.take();
+      expect(value, greaterThan(4));
+    } finally {
+      meter.stop();
+    }
+  });
+
+  testWidgets('a page view of three pages turned by a drag', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      _app(
+        GlassPageView(
+          children: [
+            for (final color in const [
+              Color(0xFF3478F6),
+              Color(0xFF34C759),
+              Color(0xFFFF9500),
+            ])
+              ColoredBox(color: color),
+          ],
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final meter = _meter()..start();
+    try {
+      var time = Duration.zero;
+      final finger = await tester.createGesture();
+      await finger.down(const Offset(300, 437), timeStamp: time);
+      for (var i = 0; i < 8; i++) {
+        time += WorkMeter.frame;
+        await finger.moveBy(const Offset(-24, 0), timeStamp: time);
+        await meter.pump(tester);
+      }
+      _table['GlassPageView page turn drag'] = meter.take();
+      await finger.up(timeStamp: time);
+      await meter.untilRest(tester);
+      _table['GlassPageView page turn settle'] = meter.take();
+    } finally {
+      meter.stop();
+    }
+  });
+
+  testWidgets('an activity indicator spinning for a second, counted in the '
+      'frames it asks for', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      _app(const Center(child: GlassActivityIndicator())),
+    );
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(WorkMeter.frame);
+    }
+    final meter = _meter()..start();
+    try {
+      for (var i = 0; i < 60; i++) {
+        await meter.pumpIfAsked(tester);
+      }
+      _table['GlassActivityIndicator spinning'] = meter.take();
+    } finally {
+      meter.stop();
+    }
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets("a list row's trailing actions swiped open", (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      _app(
+        Align(
+          alignment: Alignment.topCenter,
+          child: SizedBox(
+            width: 402,
+            child: GlassSwipeActions(
+              trailing: [
+                GlassSwipeAction(title: 'Flag', onPressed: () {}),
+                GlassSwipeAction(
+                  title: 'Delete',
+                  destructive: true,
+                  onPressed: () {},
+                ),
+              ],
+              child: GlassListRow(
+                title: const Text('Message'),
+                onPressed: () {},
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final meter = _meter()..start();
+    try {
+      var time = Duration.zero;
+      final finger = await tester.createGesture();
+      await finger.down(
+        tester.getCenter(find.byType(GlassListRow)),
+        timeStamp: time,
+      );
+      for (var i = 0; i < 12; i++) {
+        time += WorkMeter.frame;
+        await finger.moveBy(const Offset(-12, 0), timeStamp: time);
+        await meter.pump(tester);
+      }
+      _table['GlassSwipeActions swipe drag'] = meter.take();
+      await finger.up(timeStamp: time);
+      await meter.untilRest(tester);
+      _table['GlassSwipeActions swipe settle'] = meter.take();
+      expect(find.text('Delete'), findsOneWidget);
+    } finally {
+      meter.stop();
+    }
+  });
+
+  testWidgets('a row of a list of twelve dragged down by its grip and '
+      'dropped', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final ids = [for (var i = 0; i < 12; i++) 'Row $i'];
+    await tester.pumpWidget(
+      _app(
+        GlassListEditing(
+          editing: true,
+          child: StatefulBuilder(
+            builder: (context, setState) => CustomScrollView(
+              slivers: [
+                GlassSliverListSection(
+                  ids: ids,
+                  itemCount: ids.length,
+                  onReorderItem: (from, to) =>
+                      setState(() => ids.insert(to, ids.removeAt(from))),
+                  itemBuilder: (context, i) => GlassListRow(
+                    key: ValueKey(ids[i]),
+                    id: ids[i],
+                    title: Text(ids[i]),
+                    accessories: const [GlassListAccessory.reorder()],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final grip = find.descendant(
+      of: find.byKey(const ValueKey('Row 1')),
+      matching: find.byType(RawGlassReorderHandle),
+    );
+    final meter = _meter()..start();
+    try {
+      var time = Duration.zero;
+      final finger = await tester.createGesture();
+      await finger.down(tester.getCenter(grip), timeStamp: time);
+      for (var i = 0; i < 15; i++) {
+        time += WorkMeter.frame;
+        await finger.moveBy(const Offset(0, 8), timeStamp: time);
+        await meter.pump(tester);
+      }
+      _table['GlassSliverListSection reorder drag'] = meter.take();
+      await finger.up(timeStamp: time);
+      await meter.untilRest(tester);
+      _table['GlassSliverListSection reorder drop'] = meter.take();
+      expect(ids.indexOf('Row 1'), greaterThan(1));
+    } finally {
+      meter.stop();
+    }
+  });
+
+  testWidgets('a list of twelve rows put into editing', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final editing = ValueNotifier(false);
+    addTearDown(editing.dispose);
+    final ids = [for (var i = 0; i < 12; i++) 'Row $i'];
+    await tester.pumpWidget(
+      _app(
+        ValueListenableBuilder(
+          valueListenable: editing,
+          builder: (context, on, child) =>
+              GlassListEditing(editing: on, child: child!),
+          child: CustomScrollView(
+            slivers: [
+              GlassSliverListSection(
+                ids: ids,
+                itemCount: ids.length,
+                onReorderItem: (from, to) {},
+                itemBuilder: (context, i) => GlassListRow(
+                  key: ValueKey(ids[i]),
+                  id: ids[i],
+                  title: Text(ids[i]),
+                  accessories: [
+                    GlassListAccessory.delete(onPressed: () {}),
+                    const GlassListAccessory.reorder(),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final meter = _meter()..start();
+    try {
+      editing.value = true;
+      await meter.pump(tester);
+      _table['GlassListEditing editing on change'] = meter.take();
+      await meter.untilRest(tester);
+      _table['GlassListEditing editing on moving'] = meter.take();
+    } finally {
+      meter.stop();
+    }
+  });
+
   tearDownAll(_table.check);
 }

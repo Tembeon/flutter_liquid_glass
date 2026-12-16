@@ -71,6 +71,9 @@ final class ActivityMotion({super.clock}) extends Motion {
   }
 }
 
+// Between two images nothing moves: the loop rests until its next frame,
+// so the clock sleeps through the display's frames in between. A stopped
+// loop still runs that frame, which ends it.
 final class _ActivityLoop() extends MotionLoop {
   this : super(frameRate: ActivityMotion.images / ActivityMotion.turn);
 
@@ -86,4 +89,13 @@ final class _ActivityLoop() extends MotionLoop {
     image = (from + steps) % ActivityMotion.images;
     return true;
   }
+
+  @override
+  bool restsAt(double t, [double? tolerance]) =>
+      !isMoving ||
+      MotionLoop.wholeFrames(t, frameRate) <=
+          MotionLoop.wholeFrames(lastFrame, frameRate);
+
+  @override
+  double? dueAfter(double t) => isMoving ? lastFrame + framePeriod : null;
 }
