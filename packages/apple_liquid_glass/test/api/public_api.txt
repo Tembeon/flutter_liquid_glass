@@ -1441,8 +1441,14 @@ class GlassDatePickerStyle extends GlassStyle<GlassDatePickerStyle>
     TextStyle? selectedDayTextStyle,
     TextStyle? labelTextStyle,
     GlassPickerStyle? wheels,
+    Widget Function(BuildContext, GlassDatePickerDayDetails)? dayBuilder,
+    Widget Function(BuildContext, GlassDatePickerTitleDetails)? titleBuilder,
+    Widget Function(BuildContext, GlassDatePickerArrowDetails)? arrowBuilder,
+    Widget Function(BuildContext, GlassDatePickerWeekdayDetails)? weekdayBuilder,
+    Widget Function(BuildContext, GlassDatePickerMonthYearDetails)? monthYearBuilder,
   })
   final Color? accentColor
+  final Widget Function(BuildContext, GlassDatePickerArrowDetails)? arrowBuilder
   GlassDatePickerStyle copyWith({
     Color? accentColor,
     Color? labelColor,
@@ -1459,18 +1465,27 @@ class GlassDatePickerStyle extends GlassStyle<GlassDatePickerStyle>
     TextStyle? selectedDayTextStyle,
     TextStyle? labelTextStyle,
     GlassPickerStyle? wheels,
+    Widget Function(BuildContext, GlassDatePickerDayDetails)? dayBuilder,
+    Widget Function(BuildContext, GlassDatePickerTitleDetails)? titleBuilder,
+    Widget Function(BuildContext, GlassDatePickerArrowDetails)? arrowBuilder,
+    Widget Function(BuildContext, GlassDatePickerWeekdayDetails)? weekdayBuilder,
+    Widget Function(BuildContext, GlassDatePickerMonthYearDetails)? monthYearBuilder,
   })
+  final Widget Function(BuildContext, GlassDatePickerDayDetails)? dayBuilder
   final TextStyle? dayTextStyle
   final Color? focusColor
   final Color? hoverColor
   final Color? labelColor
   final Color? labelFillColor
   final TextStyle? labelTextStyle
+  final Widget Function(BuildContext, GlassDatePickerMonthYearDetails)? monthYearBuilder
   final Color? selectedDayTextColor
   final TextStyle? selectedDayTextStyle
+  final Widget Function(BuildContext, GlassDatePickerTitleDetails)? titleBuilder
   final TextStyle? titleTextStyle
   final Color? todayFillColor
   final Color? unavailableDayTextColor
+  final Widget Function(BuildContext, GlassDatePickerWeekdayDetails)? weekdayBuilder
   final Color? weekdayColor
   final TextStyle? weekdayTextStyle
   final GlassPickerStyle? wheels
@@ -12434,9 +12449,11 @@ class GlassDatePickerArrowDetails (see package:apple_liquid_glass/apple_liquid_g
 class GlassDatePickerDayCell (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePickerDayDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassDatePickerMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassDatePickerMonthYearDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePickerStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePickerTitleDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePickerTitleLabel (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassDatePickerWeekdayDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDynamicColor (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassEditMenu (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassEnvironment (see package:apple_liquid_glass/apple_liquid_glass.dart)

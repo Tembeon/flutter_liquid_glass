@@ -82,7 +82,11 @@ export 'src/widgets/controls/date_picker.dart'
         GlassMonthYearPicker,
         GlassTextScale,
         GlassTimePicker;
-export 'src/widgets/controls/date_picker_style.dart' show GlassDatePickerStyle;
+export 'src/widgets/controls/date_picker_style.dart'
+    show
+        GlassDatePickerMonthYearDetails,
+        GlassDatePickerStyle,
+        GlassDatePickerWeekdayDetails;
 export 'src/widgets/controls/list.dart'
     show
         GlassListAccessory,

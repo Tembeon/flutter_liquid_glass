@@ -1,9 +1,13 @@
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/date_picker.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+
+export 'package:apple_liquid_glass/raw.dart'
+    show GlassDatePickerMonthYearDetails, GlassDatePickerWeekdayDetails;
 
 part 'package:apple_liquid_glass/src/widgets/controls/date_picker_style.style.g.dart';
 
@@ -89,6 +93,32 @@ class const GlassDatePickerStyle({
   /// calendar's month and year wheels, over the theme's [GlassPickerStyle]
   /// and a picker's defaults, as one `UIPickerView` styles every wheel.
   final GlassPickerStyle? wheels,
+
+  /// Builds each day of the calendar's month, as wide as its cell
+  /// ([GlassDatePickerDayDetails.size]), in place of the default
+  /// [GlassDatePickerDayCell] in this style's colors and text styles, which
+  /// it may keep; null leaves it to the theme's builder, then the default.
+  final GlassDatePickerDayBuilder? dayBuilder,
+
+  /// Builds the calendar's month title in place of the default
+  /// [GlassDatePickerTitleLabel], which it may keep; null leaves it to the
+  /// theme's builder, then the default.
+  final GlassDatePickerTitleBuilder? titleBuilder,
+
+  /// Builds each of the calendar's two month arrows in place of the default
+  /// [GlassDatePickerArrowChevron], which it may keep; null leaves it to the
+  /// theme's builder, then the default.
+  final GlassDatePickerArrowBuilder? arrowBuilder,
+
+  /// Builds the head of each of the calendar's weekday columns in place of
+  /// the default initial in [weekdayTextStyle]; null leaves it to the
+  /// theme's builder, then the default.
+  final GlassDatePickerWeekdayBuilder? weekdayBuilder,
+
+  /// Builds what the calendar's title opens in place of the default month
+  /// and year wheels in [wheels], the ones a [GlassMonthYearPicker] shows;
+  /// null leaves it to the theme's builder, then the default.
+  final GlassDatePickerMonthYearBuilder? monthYearBuilder,
 }) extends GlassStyle<GlassDatePickerStyle> with _$GlassDatePickerStyle {
   /// Creates a style.
   this;
@@ -196,6 +226,11 @@ extension GlassDatePickerStyleInternal on GlassDatePickerStyle {
       selectedDayTextStyle: look.selectedDayTextStyle,
       labelTextStyle: look.labelTextStyle,
       wheels: look.wheels,
+      dayBuilder: look.dayBuilder,
+      titleBuilder: look.titleBuilder,
+      arrowBuilder: look.arrowBuilder,
+      weekdayBuilder: look.weekdayBuilder,
+      monthYearBuilder: look.monthYearBuilder,
     );
   }
 }

@@ -36,6 +36,11 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
           other.labelTextStyle?.merge(self.labelTextStyle) ??
           self.labelTextStyle,
       wheels: self.wheels?.merge(other.wheels) ?? other.wheels,
+      dayBuilder: self.dayBuilder ?? other.dayBuilder,
+      titleBuilder: self.titleBuilder ?? other.titleBuilder,
+      arrowBuilder: self.arrowBuilder ?? other.arrowBuilder,
+      weekdayBuilder: self.weekdayBuilder ?? other.weekdayBuilder,
+      monthYearBuilder: self.monthYearBuilder ?? other.monthYearBuilder,
     );
   }
 
@@ -56,6 +61,11 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
     TextStyle? selectedDayTextStyle,
     TextStyle? labelTextStyle,
     GlassPickerStyle? wheels,
+    GlassDatePickerDayBuilder? dayBuilder,
+    GlassDatePickerTitleBuilder? titleBuilder,
+    GlassDatePickerArrowBuilder? arrowBuilder,
+    GlassDatePickerWeekdayBuilder? weekdayBuilder,
+    GlassDatePickerMonthYearBuilder? monthYearBuilder,
   }) {
     final self = _self;
     return GlassDatePickerStyle(
@@ -75,6 +85,11 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
       selectedDayTextStyle: selectedDayTextStyle ?? self.selectedDayTextStyle,
       labelTextStyle: labelTextStyle ?? self.labelTextStyle,
       wheels: wheels ?? self.wheels,
+      dayBuilder: dayBuilder ?? self.dayBuilder,
+      titleBuilder: titleBuilder ?? self.titleBuilder,
+      arrowBuilder: arrowBuilder ?? self.arrowBuilder,
+      weekdayBuilder: weekdayBuilder ?? self.weekdayBuilder,
+      monthYearBuilder: monthYearBuilder ?? self.monthYearBuilder,
     );
   }
 
@@ -142,6 +157,13 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
         t,
       ),
       wheels: GlassStyle.lerpStyle(self.wheels, other.wheels, t),
+      dayBuilder: t < 0.5 ? self.dayBuilder : other.dayBuilder,
+      titleBuilder: t < 0.5 ? self.titleBuilder : other.titleBuilder,
+      arrowBuilder: t < 0.5 ? self.arrowBuilder : other.arrowBuilder,
+      weekdayBuilder: t < 0.5 ? self.weekdayBuilder : other.weekdayBuilder,
+      monthYearBuilder: t < 0.5
+          ? self.monthYearBuilder
+          : other.monthYearBuilder,
     );
   }
 
@@ -164,7 +186,12 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
         other.dayTextStyle == self.dayTextStyle &&
         other.selectedDayTextStyle == self.selectedDayTextStyle &&
         other.labelTextStyle == self.labelTextStyle &&
-        other.wheels == self.wheels;
+        other.wheels == self.wheels &&
+        other.dayBuilder == self.dayBuilder &&
+        other.titleBuilder == self.titleBuilder &&
+        other.arrowBuilder == self.arrowBuilder &&
+        other.weekdayBuilder == self.weekdayBuilder &&
+        other.monthYearBuilder == self.monthYearBuilder;
   }
 
   @override
@@ -186,6 +213,11 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
       self.selectedDayTextStyle,
       self.labelTextStyle,
       self.wheels,
+      self.dayBuilder,
+      self.titleBuilder,
+      self.arrowBuilder,
+      self.weekdayBuilder,
+      self.monthYearBuilder,
     );
   }
 
@@ -296,6 +328,36 @@ mixin _$GlassDatePickerStyle on GlassStyle<GlassDatePickerStyle> {
         'wheels',
         self.wheels,
         defaultValue: null,
+      ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassDatePickerDayBuilder>.has(
+        'dayBuilder',
+        self.dayBuilder,
+      ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassDatePickerTitleBuilder>.has(
+        'titleBuilder',
+        self.titleBuilder,
+      ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassDatePickerArrowBuilder>.has(
+        'arrowBuilder',
+        self.arrowBuilder,
+      ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassDatePickerWeekdayBuilder>.has(
+        'weekdayBuilder',
+        self.weekdayBuilder,
+      ),
+    );
+    properties.add(
+      ObjectFlagProperty<GlassDatePickerMonthYearBuilder>.has(
+        'monthYearBuilder',
+        self.monthYearBuilder,
       ),
     );
   }
