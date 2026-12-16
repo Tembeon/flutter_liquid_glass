@@ -2,11 +2,12 @@ import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-/// A zone whose states go to a controller an app gives its control: the
-/// zone, the controller, and whether the control is enabled.
+/// A controller an app gives a control, the zone whose states go there, or
+/// null for a control that takes no input, and whether the control is
+/// enabled.
 typedef ZoneStatesFollow<T extends Object> = ({
-  T zone,
   WidgetStatesController controller,
+  T? zone,
   bool enabled,
 });
 
@@ -23,30 +24,35 @@ class ZoneStatesMirror<T extends Object>(final InputZonesController<T> _zones) {
   /// Creates a mirror of the zones of [_zones].
   this;
 
-  final Map<T, _ZoneMirror> _followed = {};
+  final Map<WidgetStatesController, _ZoneMirror> _followed = Map.identity();
 
-  /// Follows each zone of [follows] into its controller, and stops following
-  /// every zone it no longer names.
+  /// Shows each of [follows] in its controller, and stops showing anything in
+  /// every controller it no longer names. A controller named twice follows
+  /// its first.
   void update(Iterable<ZoneStatesFollow<T>> follows) {
-    final named = <T>{};
+    final named = Set<WidgetStatesController>.identity();
     for (final follow in follows) {
-      named.add(follow.zone);
-      final mirror = _followed[follow.zone];
-      if (mirror != null && identical(mirror.controller, follow.controller)) {
-        mirror.enabled = follow.enabled;
-        mirror.write();
-        continue;
-      }
-      mirror?.release();
-      _followed[follow.zone] = _ZoneMirror(
-        _zones.states(follow.zone),
+      if (!named.add(follow.controller)) continue;
+      final mirror = _followed[follow.controller] ??= _ZoneMirror(
         follow.controller,
-        enabled: follow.enabled,
-      )..write();
+      );
+      mirror.enabled = follow.enabled;
+      if (mirror.zone != follow.zone) {
+        mirror.listenTo(
+          follow.zone,
+          switch (follow.zone) {
+            final zone? => _zones.states(zone),
+            null => null,
+          },
+        );
+      }
+      mirror.write();
     }
-    _followed.removeWhere((zone, mirror) {
-      if (named.contains(zone)) return false;
-      mirror.release();
+    _followed.removeWhere((controller, mirror) {
+      if (named.contains(controller)) return false;
+      mirror
+        ..listenTo(null, null)
+        ..show(const {});
       return true;
     });
   }
@@ -55,36 +61,36 @@ class ZoneStatesMirror<T extends Object>(final InputZonesController<T> _zones) {
   /// goes.
   void dispose() {
     for (final mirror in _followed.values) {
-      mirror.stop();
+      mirror.listenTo(null, null);
     }
     _followed.clear();
   }
 }
 
-class _ZoneMirror(
-  final ValueListenable<Set<WidgetState>> _source,
-  final WidgetStatesController controller, {
-  required var bool enabled,
-}) {
-  this {
-    _source.addListener(write);
-  }
-
+class _ZoneMirror(final WidgetStatesController controller) {
+  bool enabled = true;
+  Object? zone;
+  ValueListenable<Set<WidgetState>>? _source;
   Set<WidgetState> _written = const {};
 
-  void write() {
-    final shown = enabled
+  void listenTo(Object? zone, ValueListenable<Set<WidgetState>>? source) {
+    _source?.removeListener(write);
+    this.zone = zone;
+    _source = source?..addListener(write);
+  }
+
+  void write() => show(
+    enabled
         ? {
-            for (final state in _source.value)
+            for (final state in _source?.value ?? const <WidgetState>{})
               if (state != WidgetState.disabled &&
                   state != WidgetState.selected)
                 state,
           }
-        : const {WidgetState.disabled};
-    _show(shown);
-  }
+        : const {WidgetState.disabled},
+  );
 
-  void _show(Set<WidgetState> shown) {
+  void show(Set<WidgetState> shown) {
     final next = {
       for (final state in controller.value)
         if (!_written.contains(state)) state,
@@ -93,11 +99,4 @@ class _ZoneMirror(
     _written = shown;
     if (!setEquals(next, controller.value)) controller.value = next;
   }
-
-  void release() {
-    stop();
-    _show(const {});
-  }
-
-  void stop() => _source.removeListener(write);
 }

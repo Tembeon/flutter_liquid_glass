@@ -2512,9 +2512,12 @@ class GlassMenuItem extends GlassMenuEntry
     GlassMenuItemState state = ...,
     void Function()? onPressed,
     void Function(bool)? onHighlightChanged,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
   })
   final bool destructive
   final bool enabled
+  final FocusNode? focusNode
   final bool hidden
   final Widget? icon
   final Color? iconColor
@@ -2524,6 +2527,7 @@ class GlassMenuItem extends GlassMenuEntry
   final void Function()? onPressed
   final Widget? selectedIcon
   final GlassMenuItemState state
+  final WidgetStatesController? statesController
   final String? subtitle
   final String title
 enum GlassMenuItemState

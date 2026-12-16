@@ -133,6 +133,19 @@ class const GlassMenuItem({
   /// Called when the row gains or loses the highlight under a finger or
   /// the keyboard.
   final ValueChanged<bool>? onHighlightChanged,
+
+  /// The row's states as it shows while its card is on top, for the app to
+  /// follow: pressed while a finger holds it, hovered, focused while focus
+  /// shows, and disabled while it cannot be chosen.
+  ///
+  /// The menu writes it only when they change, and never disposes it.
+  final WidgetStatesController? statesController,
+
+  /// The node the row takes focus with while its card is on top; null for
+  /// one of the menu's own.
+  ///
+  /// The menu never disposes it.
+  final FocusNode? focusNode,
 }) extends GlassMenuEntry {
   /// Creates a menu row.
   this;

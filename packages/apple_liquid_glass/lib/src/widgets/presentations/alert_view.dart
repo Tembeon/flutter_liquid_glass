@@ -415,7 +415,7 @@ mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
     _mirror.update([
       for (final (i, action) in _shown.indexed)
         if (action.statesController case final controller?)
-          (zone: i, controller: controller, enabled: action.isEnabled),
+          (controller: controller, zone: i, enabled: action.isEnabled),
     ]);
     return InputZones<int>(
       zones: [

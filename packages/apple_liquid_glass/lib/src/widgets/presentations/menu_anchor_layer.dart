@@ -40,6 +40,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
     highlight: _highlight,
   );
   final _zones = InputZonesController<int>();
+  late final _items = ZoneStatesMirror<int>(_zones);
 
   // A row's interactions by card, zone id and whether it opens a submenu:
   // new ones on another card end the touch on the old row.
@@ -111,6 +112,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
     _zones.removeListener(_keys.focusMoved);
     _zones.removeListener(_focusChanged);
     _cancelRefresh?.call();
+    _items.dispose();
     _zones.dispose();
     _scroll.dispose();
     super.dispose();
@@ -313,6 +315,22 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
     // A menu fading in place lies over its source, which fades on glass of
     // its own.
     final fades = motion.drawsSource && motion.fadesInPlace;
+    final shown = structure.open ? layouts[structure.top] : null;
+    _items.update([
+      for (final (i, target)
+          in (shown?.targets ?? const <MenuTarget>[]).indexed)
+        if (target.entry case GlassMenuItem(
+          :final statesController?,
+          :final enabled,
+        ))
+          (controller: statesController, zone: _ids.idOf(i), enabled: enabled),
+      for (final element in shown?.elements ?? const <MenuPlaced>[])
+        if (element.entry case GlassMenuItem(
+          :final statesController?,
+          :final enabled,
+        ))
+          (controller: statesController, zone: null, enabled: enabled),
+    ]);
     final layer = InputZones<int>(
       zones: structure.open
           ? _keys.zonesOf(layouts[structure.top], _inputsOf)

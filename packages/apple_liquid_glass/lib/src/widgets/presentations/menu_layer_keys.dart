@@ -179,6 +179,10 @@ class MenuLayerKeys(
           id: id,
           interactions: inputsOf(id, target),
           reach: glassTargetReach,
+          focusNode: switch (target.entry) {
+            GlassMenuItem(:final focusNode) => focusNode,
+            _ => null,
+          },
           semantics: menuRowSemantics(
             target.element < 0
                 ? MenuPlaced(

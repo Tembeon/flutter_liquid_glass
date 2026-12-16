@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -1337,5 +1338,161 @@ void main() {
       [1, 1, 1, 1],
       reason: 'another repaint boundary repaints',
     );
+  });
+
+  testWidgets("a row's focus node and states controller are the app's: the "
+      'node takes the focus, the states show pressed, hovered, focused and '
+      'disabled while the menu shows, and lose them when it closes', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    final states = WidgetStatesController({WidgetState.error});
+    addTearDown(states.dispose);
+    final off = WidgetStatesController();
+    addTearDown(off.dispose);
+    final controller = GlassMenuController();
+    await tester.pumpWidget(
+      _app(
+        GlassMenuAnchor(
+          controller: controller,
+          menuChildren: [
+            GlassMenuItem(
+              title: 'Copy',
+              focusNode: focus,
+              statesController: states,
+              onPressed: () {},
+            ),
+            GlassMenuItem(
+              title: 'Paste',
+              enabled: false,
+              statesController: off,
+            ),
+            GlassMenuItem(title: 'Delete', onPressed: () {}),
+          ],
+          builder: (context, controller, child) => GlassButton(
+            onPressed: controller.open,
+            child: const Text('More'),
+          ),
+        ),
+      ),
+    );
+    expect(states.value, {WidgetState.error});
+    controller.open();
+    await tester.settleMotion();
+    expect(states.value, {WidgetState.error});
+    expect(off.value, {WidgetState.disabled});
+
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('Copy')),
+    );
+    await tester.pump();
+    expect(states.value, {WidgetState.error, WidgetState.pressed});
+    await finger.cancel();
+    await tester.pump();
+    expect(states.value, {WidgetState.error});
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(find.text('Copy')));
+    await tester.pump();
+    expect(states.value, contains(WidgetState.hovered));
+    await mouse.moveTo(Offset.zero);
+    await tester.pump();
+    expect(states.value, isNot(contains(WidgetState.hovered)));
+
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    focus.requestFocus();
+    await tester.pump();
+    expect(focus.hasPrimaryFocus, isTrue);
+    expect(states.value, {WidgetState.error, WidgetState.focused});
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    expect(focus.hasFocus, isFalse);
+    expect(states.value, {WidgetState.error});
+
+    controller.close();
+    await tester.settleMotion();
+    expect(states.value, {WidgetState.error});
+    expect(off.value, isEmpty);
+  });
+
+  testWidgets('a row that swaps its states controller while the menu shows '
+      'shows its states on the new one and leaves the old one as the app '
+      'wrote it; a swapped focus node takes the focus', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final first = WidgetStatesController({WidgetState.selected});
+    addTearDown(first.dispose);
+    final second = WidgetStatesController();
+    addTearDown(second.dispose);
+    final firstFocus = FocusNode();
+    addTearDown(firstFocus.dispose);
+    final secondFocus = FocusNode();
+    addTearDown(secondFocus.dispose);
+    final controller = GlassMenuController();
+    late StateSetter swap;
+    var swapped = false;
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, setState) {
+            swap = setState;
+            return GlassMenuAnchor(
+              controller: controller,
+              menuChildren: [
+                GlassMenuItem(
+                  title: 'Copy',
+                  statesController: swapped ? second : first,
+                  focusNode: swapped ? secondFocus : firstFocus,
+                  onPressed: () {},
+                ),
+                GlassMenuItem(title: 'Delete', onPressed: () {}),
+              ],
+              builder: (context, controller, child) => GlassButton(
+                onPressed: controller.open,
+                child: const Text('More'),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    controller.open();
+    await tester.settleMotion();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(find.text('Copy')));
+    await tester.pump();
+    expect(first.value, {WidgetState.selected, WidgetState.hovered});
+    expect(second.value, isEmpty);
+
+    swap(() => swapped = true);
+    await tester.settleMotion();
+    expect(first.value, {WidgetState.selected});
+    expect(second.value, {WidgetState.hovered});
+    await mouse.moveTo(Offset.zero);
+    await tester.pump();
+    expect(first.value, {WidgetState.selected});
+    expect(second.value, isEmpty);
+
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    secondFocus.requestFocus();
+    await tester.pump();
+    expect(secondFocus.hasPrimaryFocus, isTrue);
+    expect(second.value, {WidgetState.focused});
+    expect(firstFocus.hasFocus, isFalse);
   });
 }
