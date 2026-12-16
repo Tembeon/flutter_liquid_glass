@@ -112,6 +112,7 @@ Future<AsyncCallback?> _holdComing(
 
   scene.start();
   await tester.pump();
+  await loadGlass(tester);
   for (var i = 0; !clock.isSettled; i++) {
     if (i > 600) fail('The islands do not rest before the change.');
     await frame();
