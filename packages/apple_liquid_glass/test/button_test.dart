@@ -1,3 +1,5 @@
+import 'dart:ui' show Tristate;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
@@ -273,6 +275,44 @@ void main() {
       contains(containsAll({WidgetState.selected, WidgetState.pressed})),
     );
     expect(states.value, {WidgetState.selected});
+  });
+
+  testWidgets('a toggle keeps the selected state among its states while on '
+      'and tells accessibility whether it is selected; a button that is no '
+      'toggle says neither', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final states = WidgetStatesController();
+    addTearDown(states.dispose);
+    Future<void> pump({required bool? isSelected}) => tester.pumpWidget(
+      _app(
+        const FlatGlassRenderer(),
+        GlassButton(
+          onPressed: () {},
+          isSelected: isSelected,
+          statesController: states,
+          semanticLabel: 'Bold',
+          child: const SizedBox(width: 100, height: 44),
+        ),
+      ),
+    );
+    SemanticsData data() =>
+        tester.getSemantics(find.bySemanticsLabel('Bold')).getSemanticsData();
+
+    await pump(isSelected: true);
+    expect(states.value, contains(WidgetState.selected));
+    expect(data().flagsCollection.isSelected, Tristate.isTrue);
+
+    await pump(isSelected: false);
+    expect(states.value, isNot(contains(WidgetState.selected)));
+    expect(data().flagsCollection.isSelected, Tristate.isFalse);
+
+    await pump(isSelected: null);
+    expect(data().flagsCollection.isSelected, Tristate.none);
+
+    states.value = {WidgetState.selected};
+    await tester.pump();
+    expect(data().flagsCollection.isSelected, Tristate.none);
+    semantics.dispose();
   });
 
   testWidgets("the button's role reaches its builder, from a raw button and "

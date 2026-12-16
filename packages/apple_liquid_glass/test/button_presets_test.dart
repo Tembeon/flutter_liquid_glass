@@ -107,6 +107,161 @@ void main() {
     expect(_label(tester), 0xFFFFFFFF);
   });
 
+  testWidgets("a selected toggle takes UIKit's selected look: a plain or gray "
+      'button the tinted look, a tinted one the filled look, regular glass '
+      'the tint under white; filled, prominent and clear glass stay', (
+    tester,
+  ) async {
+    const tint = Color(0xFF0088FF);
+    final tintedFill = tint.withValues(alpha: 0x2E / 255);
+    Color? glassTint() => GlassDynamicColor.maybeResolve(
+      tester.widget<GlassSurface>(find.byType(GlassSurface)).glass.tint,
+      tester.element(find.byType(GlassSurface)),
+    );
+    Future<void> pump(
+      GlassButton Function({required bool? isSelected}) kind, {
+      bool? isSelected = true,
+    }) => tester.pumpWidget(_app(kind(isSelected: isSelected)));
+
+    GlassButton plain({required bool? isSelected}) => GlassButton.plain(
+      onPressed: () {},
+      isSelected: isSelected,
+      child: const Text('Go'),
+    );
+    await pump(plain, isSelected: false);
+    expect(find.byType(GlassButtonFill), findsNothing);
+    await pump(plain);
+    expect(find.byType(GlassButton), _fills(tintedFill));
+    expect(_label(tester), tint.toARGB32());
+
+    await pump(
+      ({required isSelected}) => GlassButton.gray(
+        onPressed: () {},
+        isSelected: isSelected,
+        child: const Text('Go'),
+      ),
+    );
+    expect(find.byType(GlassButton), _fills(tintedFill));
+    expect(_label(tester), tint.toARGB32());
+
+    for (final solid in [GlassButton.tinted, GlassButton.filled]) {
+      await pump(
+        ({required isSelected}) => solid(
+          onPressed: () {},
+          isSelected: isSelected,
+          child: const Text('Go'),
+        ),
+      );
+      expect(find.byType(GlassButton), _fills(tint));
+      expect(_label(tester), 0xFFFFFFFF);
+    }
+
+    GlassButton regular({required bool? isSelected}) => GlassButton(
+      onPressed: () {},
+      isSelected: isSelected,
+      child: const Text('Go'),
+    );
+    await pump(regular, isSelected: false);
+    expect(glassTint(), isNull);
+    expect(_label(tester), 0xFF000000);
+    await pump(regular);
+    expect(glassTint(), isSameColorAs(tint));
+    expect(_label(tester), 0xFFFFFFFF);
+
+    await pump(
+      ({required isSelected}) => GlassButton.prominent(
+        onPressed: () {},
+        isSelected: isSelected,
+        child: const Text('Go'),
+      ),
+    );
+    expect(glassTint(), isSameColorAs(tint));
+    expect(_label(tester), 0xFFFFFFFF);
+
+    await pump(
+      ({required isSelected}) => GlassButton.clear(
+        onPressed: () {},
+        isSelected: isSelected,
+        child: const Text('Go'),
+      ),
+    );
+    expect(glassTint(), isNull);
+    expect(_label(tester), 0xFF000000);
+  });
+
+  testWidgets("an app's selected state on the states controller gives the "
+      'selected look, and a press dims a toggle as the look it takes: a '
+      "tinted look's fill to 0.65, a filled look's to 0.75", (tester) async {
+    const tint = Color(0xFF0088FF);
+    final states = WidgetStatesController({WidgetState.selected});
+    addTearDown(states.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlassButton.gray(
+          onPressed: () {},
+          statesController: states,
+          child: const Text('Go'),
+        ),
+      ),
+    );
+    expect(
+      find.byType(GlassButton),
+      _fills(tint.withValues(alpha: 0x2E / 255)),
+    );
+    Future<void> expectPressedFill(GlassButton button, Color fill) async {
+      await tester.pumpWidget(_app(button));
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(GlassButton)),
+      );
+      await tester.pump();
+      expect(find.byType(GlassButton), _fills(fill));
+      await gesture.up();
+      await tester.pumpAndSettle();
+    }
+
+    await expectPressedFill(
+      GlassButton.gray(
+        onPressed: () {},
+        isSelected: true,
+        child: const Text('Go'),
+      ),
+      tint.withValues(alpha: 0x2E / 255 * 0.65),
+    );
+    await expectPressedFill(
+      GlassButton.tinted(
+        onPressed: () {},
+        isSelected: true,
+        child: const Text('Go'),
+      ),
+      tint.withValues(alpha: 0.75),
+    );
+  });
+
+  testWidgets('a disabled selected toggle draws as a disabled button', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _app(
+        const GlassButton.plain(
+          onPressed: null,
+          isSelected: true,
+          child: Text('Go'),
+        ),
+      ),
+    );
+    expect(find.byType(GlassButtonFill), findsNothing);
+    await tester.pumpWidget(
+      _app(
+        const GlassButton.tinted(
+          onPressed: null,
+          isSelected: true,
+          child: Text('Go'),
+        ),
+      ),
+    );
+    expect(find.byType(GlassButton), _fills(const Color(0x1F787880)));
+  });
+
   testWidgets('a disabled gray or filled button fills with (120, 120, 128) at '
       '0.12, 0.24 in dark, 0.18 and 0.30 under Increase Contrast', (
     tester,

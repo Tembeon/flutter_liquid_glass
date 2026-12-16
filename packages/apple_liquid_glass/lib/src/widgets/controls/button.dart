@@ -152,6 +152,7 @@ class GlassButton extends StatelessWidget {
     required this.child,
     this.style,
     this.statesController,
+    this.isSelected,
     this.focusNode,
     this.autofocus = false,
     this.semanticLabel,
@@ -172,6 +173,7 @@ class GlassButton extends StatelessWidget {
     required this.child,
     this.style,
     this.statesController,
+    this.isSelected,
     this.focusNode,
     this.autofocus = false,
     this.semanticLabel,
@@ -191,6 +193,7 @@ class GlassButton extends StatelessWidget {
     required this.child,
     this.style,
     this.statesController,
+    this.isSelected,
     this.focusNode,
     this.autofocus = false,
     this.semanticLabel,
@@ -215,6 +218,7 @@ class GlassButton extends StatelessWidget {
     required this.child,
     this.style,
     this.statesController,
+    this.isSelected,
     this.focusNode,
     this.autofocus = false,
     this.semanticLabel,
@@ -251,6 +255,7 @@ class GlassButton extends StatelessWidget {
     required this.child,
     this.style,
     this.statesController,
+    this.isSelected,
     this.focusNode,
     this.autofocus = false,
     this.semanticLabel,
@@ -283,6 +288,7 @@ class GlassButton extends StatelessWidget {
     required this.child,
     this.style,
     this.statesController,
+    this.isSelected,
     this.focusNode,
     this.autofocus = false,
     this.semanticLabel,
@@ -308,6 +314,7 @@ class GlassButton extends StatelessWidget {
     required this.child,
     this.style,
     this.statesController,
+    this.isSelected,
     this.focusNode,
     this.autofocus = false,
     this.semanticLabel,
@@ -329,6 +336,7 @@ class GlassButton extends StatelessWidget {
     required this.child,
     this.style,
     this.statesController,
+    this.isSelected,
     this.focusNode,
     this.autofocus = false,
     this.semanticLabel,
@@ -356,6 +364,27 @@ class GlassButton extends StatelessWidget {
   /// (`touchUpOutside`) or a cancel (`touchCancel`), where [onPressed] does not
   /// run.
   final WidgetStatesController? statesController;
+
+  /// Whether the button is a toggle that is on, as UIKit's `isSelected`; null
+  /// for a button that is not a toggle ([RawGlassButton.isSelected]).
+  ///
+  /// A toggle that is on takes UIKit's selected look: a plain or gray button
+  /// the tinted button's look, with a tinted fill a plain button otherwise
+  /// lacks, a tinted button the filled one's, and a regular glass button the
+  /// tint in its glass under a label in the color that reads on it. The
+  /// filled, prominent and clear buttons look the same either way. A disabled
+  /// toggle draws as a disabled button. An app's [WidgetState.selected] on
+  /// [statesController] gives the same look, as a `ButtonStyle` resolves it
+  /// on Flutter's buttons, but tells accessibility nothing.
+  ///
+  /// Measured on the iOS 27.2 simulator, in light and at rest (button
+  /// passport, "Selected look"). NEAR: the dark look takes the tinted
+  /// button's dark fill, and a press dims as the look the toggle takes does
+  /// (a tinted look's fill to 0.65, a filled look's to 0.75); on regular
+  /// glass UIKit lays a vibrant plate of the tint over
+  /// the glass, drawn here as the tint in the glass, as a prominent button's.
+  /// None of these was measured, nor a disabled toggle's look.
+  final bool? isSelected;
 
   /// The button's focus node, or null for its own.
   final FocusNode? focusNode;
@@ -499,7 +528,8 @@ class GlassButton extends StatelessWidget {
   /// field but [GlassButtonStyle.iconColor], which takes the foreground's,
   /// [GlassButtonStyle.shape], whose absence gives a flat fill its control
   /// size's corner, and [GlassButtonStyle.builder] is set, and
-  /// [GlassButtonStyle.backgroundColor] only on a prominent or flat button.
+  /// [GlassButtonStyle.backgroundColor] only on a prominent or flat button
+  /// and for the selected state of a plain or regular one.
   ///
   /// [GlassButtonStyle.focusColor] and [GlassButtonStyle.hoverColor] stay
   /// unset too, so the ring and the hover wash derive from the fill. The text
@@ -522,24 +552,30 @@ class GlassButton extends StatelessWidget {
       iconSize: const WidgetStatePropertyAll(_iconSize),
       controlSize: size,
     );
+    final tint = GlassTheme.tintOf(context);
+    final tintedFill = tint.withValues(
+      alpha: GlassDynamicColor.resolve(_tintedAlpha, context).a * tint.a,
+    );
+    final content = GlassTheme.contentColorOf(context);
     if (_plain) {
       return sized.copyWith(
+        backgroundColor: WidgetStateMapper<Color?>({
+          WidgetState.disabled: null,
+          WidgetState.selected: tintedFill,
+        }),
         foregroundColor: WidgetStateMapper<Color?>({
           WidgetState.disabled: disabledLabel,
-          WidgetState.any: GlassTheme.tintOf(context),
+          WidgetState.any: tint,
         }),
       );
     }
     final label = GlassTheme.colorsOf(context).label;
     if (_flat) {
-      final tint = GlassTheme.tintOf(context);
-      final tintedFill = tint.withValues(
-        alpha: GlassDynamicColor.resolve(_tintedAlpha, context).a * tint.a,
-      );
-      final content = GlassTheme.contentColorOf(context);
+      final solid = _variant != _Variant.gray;
       return sized.copyWith(
         backgroundColor: WidgetStateMapper<Color?>({
           WidgetState.disabled: _disabledFill,
+          WidgetState.selected: solid ? tint : tintedFill,
           WidgetState.any: switch (_variant) {
             _Variant.tinted => tintedFill,
             _Variant.filled => tint,
@@ -548,6 +584,7 @@ class GlassButton extends StatelessWidget {
         }),
         foregroundColor: WidgetStateMapper<Color?>({
           WidgetState.disabled: disabledLabel,
+          WidgetState.selected: solid ? content(tint) : tint,
           WidgetState.any: switch (_variant) {
             _Variant.tinted => tint,
             _Variant.filled => content(tint),
@@ -557,29 +594,33 @@ class GlassButton extends StatelessWidget {
       );
     }
     // Prominent clear glass lays a grey over the clear glass, under a title
-    // of the label color, where prominent glass takes the tint.
+    // of the label color, where prominent glass takes the tint; selected
+    // regular glass takes the tint too.
     final fill = _prominent
         ? WidgetStateMapper<Color?>({
             WidgetState.disabled: GlassColors.systemGray4,
-            WidgetState.any: _clear
-                ? _prominentClearGrey
-                : GlassTheme.tintOf(context),
+            WidgetState.any: _clear ? _prominentClearGrey : tint,
           })
-        : null;
+        : _clear
+        ? null
+        : WidgetStateMapper<Color?>({
+            WidgetState.disabled: null,
+            WidgetState.selected: tint,
+          });
     final ownFill = given?.backgroundColor != null;
     final drawnFill = fill == null
         ? null
         : GlassStyle.mergeStates(given?.backgroundColor, fill);
-    final content = GlassTheme.contentColorOf(context);
     return sized.copyWith(
       backgroundColor: fill,
-      foregroundColor: WidgetStateProperty.resolveWith<Color?>(
-        (states) => states.contains(WidgetState.disabled)
-            ? disabledLabel
-            : drawnFill == null || (_clear && !ownFill)
+      foregroundColor: WidgetStateProperty.resolveWith<Color?>((states) {
+        if (states.contains(WidgetState.disabled)) return disabledLabel;
+        final drawn = drawnFill?.resolve(states);
+        final tinted = _prominent || states.contains(WidgetState.selected);
+        return drawn == null || !tinted || (_clear && !ownFill)
             ? label
-            : content(drawnFill.resolve(states)!),
-      ),
+            : content(drawn);
+      }),
     );
   }
 
@@ -595,6 +636,7 @@ class GlassButton extends StatelessWidget {
       onPressed: onPressed,
       shape: look.shape ?? LiquidRoundedSuperellipse.capsule,
       statesController: statesController,
+      isSelected: isSelected,
       focusNode: focusNode,
       autofocus: autofocus,
       semanticLabel: semanticLabel,
@@ -621,7 +663,10 @@ class GlassButton extends StatelessWidget {
       },
     );
     if (!GlassSource.isSourceAt(context)) return button;
-    final states = {if (onPressed == null) WidgetState.disabled};
+    final states = {
+      if (onPressed == null) WidgetState.disabled,
+      if (isSelected ?? false) WidgetState.selected,
+    };
     return GlassSource(
       description: GlassSourceDescription(
         tint: StateColors(
@@ -664,9 +709,11 @@ class GlassButton extends StatelessWidget {
         ? GlassHighlights.hoverDimOf(pressed)
         : 1.0;
     final dim = dimTo(_pressedPlain);
-    final fillDim = _variant == _Variant.tinted
-        ? dimTo(_pressedTintedFill)
-        : dim;
+    final selected = states.contains(WidgetState.selected);
+    final tintedLook = _variant == _Variant.tinted
+        ? !selected
+        : selected && _variant != _Variant.filled;
+    final fillDim = tintedLook ? dimTo(_pressedTintedFill) : dim;
     final label = _label(context, look, states, details.label, dim: dim);
     final colors = StateColors(context, states);
     return GlassHighlightPaint(
@@ -675,7 +722,9 @@ class GlassButton extends StatelessWidget {
       focusColor: look.focusColor,
       hoverColor: hover ?? _transparent,
       tint: colors(look.foregroundColor),
-      child: switch (_flat ? colors.maybe(look.backgroundColor) : null) {
+      child: switch (_flat || selected
+          ? colors.maybe(look.backgroundColor)
+          : null) {
         final fill? => GlassButtonFill(
           color: fill,
           opacity: fillDim,

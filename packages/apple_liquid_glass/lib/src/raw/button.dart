@@ -163,6 +163,15 @@ class const RawGlassButton({
   /// [GlassButtonDetails.role].
   final GlassButtonRole role = GlassButtonRole.normal,
 
+  /// Whether the button is a toggle that is on, as UIKit's `isSelected`; null
+  /// for a button that is not a toggle.
+  ///
+  /// A toggle that is on keeps [WidgetState.selected] among its states and
+  /// tells accessibility it is selected, as Flutter's `IconButton.isSelected`;
+  /// one that is off tells it is not. The button does not flip it: its
+  /// [onPressed] does.
+  final bool? isSelected,
+
   /// The button's focus node, or null for its own.
   final FocusNode? focusNode,
 
@@ -204,6 +213,14 @@ class const RawGlassButton({
           'role',
           role,
           defaultValue: GlassButtonRole.normal,
+        ),
+      )
+      ..add(
+        FlagProperty(
+          'isSelected',
+          value: isSelected,
+          ifTrue: 'selected',
+          ifFalse: 'not selected',
         ),
       )
       ..add(
@@ -279,12 +296,14 @@ class _RawGlassButtonState()
       interactions: pressed ? _sourceInteractions : _interactions,
       enabled: widget.onPressed != null,
       statesController: widgetStates,
+      states: {if (widget.isSelected ?? false) WidgetState.selected},
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
       semantics: SemanticsProperties(
         label: widget.semanticLabel,
         tooltip: tooltip,
         button: true,
+        selected: widget.isSelected,
       ),
       reach: glassButtonReach,
       child: ExcludeSemantics(

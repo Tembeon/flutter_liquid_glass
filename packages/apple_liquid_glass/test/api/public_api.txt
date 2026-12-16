@@ -716,6 +716,7 @@ class GlassButton extends StatelessWidget
     required Widget child,
     GlassButtonStyle? style,
     WidgetStatesController? statesController,
+    bool? isSelected,
     FocusNode? focusNode,
     bool autofocus = ...,
     String? semanticLabel,
@@ -730,6 +731,7 @@ class GlassButton extends StatelessWidget
     required Widget child,
     GlassButtonStyle? style,
     WidgetStatesController? statesController,
+    bool? isSelected,
     FocusNode? focusNode,
     bool autofocus = ...,
     String? semanticLabel,
@@ -744,6 +746,7 @@ class GlassButton extends StatelessWidget
     required Widget child,
     GlassButtonStyle? style,
     WidgetStatesController? statesController,
+    bool? isSelected,
     FocusNode? focusNode,
     bool autofocus = ...,
     String? semanticLabel,
@@ -758,6 +761,7 @@ class GlassButton extends StatelessWidget
     required Widget child,
     GlassButtonStyle? style,
     WidgetStatesController? statesController,
+    bool? isSelected,
     FocusNode? focusNode,
     bool autofocus = ...,
     String? semanticLabel,
@@ -772,6 +776,7 @@ class GlassButton extends StatelessWidget
     required Widget child,
     GlassButtonStyle? style,
     WidgetStatesController? statesController,
+    bool? isSelected,
     FocusNode? focusNode,
     bool autofocus = ...,
     String? semanticLabel,
@@ -786,6 +791,7 @@ class GlassButton extends StatelessWidget
     required Widget child,
     GlassButtonStyle? style,
     WidgetStatesController? statesController,
+    bool? isSelected,
     FocusNode? focusNode,
     bool autofocus = ...,
     String? semanticLabel,
@@ -800,6 +806,7 @@ class GlassButton extends StatelessWidget
     required Widget child,
     GlassButtonStyle? style,
     WidgetStatesController? statesController,
+    bool? isSelected,
     FocusNode? focusNode,
     bool autofocus = ...,
     String? semanticLabel,
@@ -814,6 +821,7 @@ class GlassButton extends StatelessWidget
     required Widget child,
     GlassButtonStyle? style,
     WidgetStatesController? statesController,
+    bool? isSelected,
     FocusNode? focusNode,
     bool autofocus = ...,
     String? semanticLabel,
@@ -827,6 +835,7 @@ class GlassButton extends StatelessWidget
   final bool autorepeat
   final Widget child
   final FocusNode? focusNode
+  final bool? isSelected
   final bool loading
   final void Function()? onPressed
   final GlassButtonRole role
@@ -6951,6 +6960,7 @@ class RawGlassButton extends StatefulWidget
     LiquidShape shape = ...,
     WidgetStatesController? statesController,
     GlassButtonRole role = ...,
+    bool? isSelected,
     FocusNode? focusNode,
     bool autofocus = ...,
     String? semanticLabel,
@@ -6961,6 +6971,7 @@ class RawGlassButton extends StatefulWidget
   final Widget Function(BuildContext, GlassButtonDetails) builder
   final Widget child
   final FocusNode? focusNode
+  final bool? isSelected
   final void Function()? onPressed
   final GlassButtonRole role
   final String? semanticLabel

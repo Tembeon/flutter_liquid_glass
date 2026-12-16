@@ -31,7 +31,7 @@ part 'package:apple_liquid_glass/src/widgets/controls/button_style.style.g.dart'
 class const GlassButtonStyle({
   /// The tint of a glass button's glass, or the fill of a gray, tinted or
   /// filled one; an untinted glass button's resolves to null, and a plain
-  /// button draws no body to color.
+  /// button draws no body to color but the fill of its selected state.
   final WidgetStateProperty<Color?>? backgroundColor,
 
   /// The color of the label's text, and of its icons without [iconColor].
