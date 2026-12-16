@@ -3,7 +3,9 @@ part of 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 /// Builds the control a [GlassMenuAnchor] wraps, given the anchor's
 /// [controller] and its `child`.
 ///
-/// Flutter: `MenuAnchorChildBuilder`.
+/// Flutter: `MenuAnchorChildBuilder`. It keeps that shape rather than this
+/// package's `(context, details)`, so a builder written for `MenuAnchor`
+/// moves over unchanged.
 typedef GlassMenuAnchorChildBuilder = Widget Function(
   BuildContext context,
   GlassMenuController controller,

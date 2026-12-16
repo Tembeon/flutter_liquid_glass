@@ -12,6 +12,9 @@ part 'package:apple_liquid_glass/src/widgets/presentations/toast.style.g.dart';
 
 /// Builds the content of a toast, usually a [GlassToast]; [toast]
 /// dismisses it, as its action does.
+///
+/// It takes the toast's entry rather than a details value: the entry
+/// outlives the build, so the content can dismiss its toast later.
 typedef GlassToastBuilder = Widget Function(
   BuildContext context,
   GlassToastEntry toast,
