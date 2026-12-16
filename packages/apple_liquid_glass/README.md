@@ -776,9 +776,9 @@ false)` from `package:liquid_glass_renderer/composer.dart` before `runApp`.
   while it is open; on macOS timers and platform messages wait for it to
   close, as under any AppKit menu.
 - On iOS before 16, and over read-only text on any iOS, a text field shows no
-  edit menu: UIKit shows its items (Copy, Look Up, Translate, Share) only
-  for a text view of its own, which Flutter has there only for an editable
-  field. Pass a `contextMenuBuilder` to give such text a menu.
+  edit menu yet: Flutter's `SystemContextMenu` shows UIKit's only for an
+  editable field from iOS 16. Pass a `contextMenuBuilder` to give such text a
+  menu.
 - On Windows on Arm, an app's build links the `jni` package's plugin (the
   Android edit menu's) against the JDK CMake finds. An x64 JDK there fails
   the link (`LNK4272`, then `JNI_CreateJavaVM` unresolved); set `JAVA_HOME`
