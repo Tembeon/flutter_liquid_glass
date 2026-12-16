@@ -32,6 +32,7 @@ final class AndroidEditMenu() implements SystemEditMenu {
   @override
   SystemEditMenuSession? show({
     required Rect rect,
+    required Offset anchor,
     required double devicePixelRatio,
     required List<SystemEditMenuItem> items,
     required VoidCallback onClosed,
@@ -203,6 +204,7 @@ final class _ToolbarSession._(
   @override
   void update({
     required Rect rect,
+    required Offset anchor,
     required double devicePixelRatio,
     required List<SystemEditMenuItem> items,
   }) {

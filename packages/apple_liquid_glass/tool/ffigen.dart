@@ -28,16 +28,66 @@ const _members = <String, Set<String>>{
 /// The library hook/build.dart compiles from src/ for iOS and macOS.
 const _appleAsset = 'apple_liquid_glass.dylib';
 
-/// The Win32 functions each system library gives the Windows reader, and the
-/// constants they take.
+/// The Win32 functions each system library gives the Windows reader and
+/// the Windows edit menu, and the constants they take.
 const _windows = <String, Set<String>>{
-  'user32': {'SystemParametersInfoW', 'SPI_GETCLIENTAREAANIMATION'},
+  'user32': {
+    'SystemParametersInfoW',
+    'SPI_GETCLIENTAREAANIMATION',
+    'EnumThreadWindows',
+    'IsWindowVisible',
+    'GetActiveWindow',
+    'FindWindowExW',
+    'ClientToScreen',
+    'tagPOINT',
+    'SetForegroundWindow',
+    'PostMessageW',
+    'WM_NULL',
+    'CreatePopupMenu',
+    'AppendMenuW',
+    'MF_STRING',
+    'TrackPopupMenuEx',
+    'TPM_RETURNCMD',
+    'TPM_RIGHTBUTTON',
+    'TPM_NONOTIFY',
+    'EndMenu',
+    'DestroyMenu',
+  },
+  'kernel32': {'GetCurrentThreadId'},
   'advapi32': {
     'RegGetValueW',
     'RRF_RT_REG_DWORD',
     'ERROR_SUCCESS',
     'ERROR_FILE_NOT_FOUND',
   },
+};
+
+/// The GTK, GObject and GLib functions the Linux edit menu calls, and the
+/// types and constants they take.
+const _gtk = {
+  'g_main_context_default',
+  'g_main_context_is_owner',
+  'g_signal_connect_data',
+  'g_dgettext',
+  'g_list_free',
+  '_GList',
+  'gtk_window_list_toplevels',
+  'gtk_window_is_active',
+  'gtk_widget_get_visible',
+  'gtk_bin_get_child',
+  'gtk_widget_get_window',
+  'gtk_widget_get_has_window',
+  'gtk_widget_get_allocation',
+  '_cairo_rectangle_int',
+  'gtk_menu_new',
+  'gtk_menu_item_new_with_label',
+  'gtk_menu_item_new_with_mnemonic',
+  'gtk_menu_shell_append',
+  'gtk_widget_show',
+  'gtk_menu_attach_to_widget',
+  'gtk_menu_popup_at_rect',
+  'GdkGravity',
+  'gtk_widget_destroy',
 };
 
 String? _classOf(Object parent) => switch (parent) {
@@ -84,6 +134,43 @@ Future<void> main() async {
     ),
   );
   await generatePlatformBindings(root);
+  await _generate(
+    root,
+    entryPoint: Uri.file(_gtkHeader()),
+    compilerOptions: [
+      '-isysroot',
+      macSdkPath,
+      '-isystem',
+      _clangIncludeDirectory(),
+      ..._gtkFlags(),
+    ],
+    bindings: 'lib/src/foundation/gtk.g.dart',
+    asset: 'libgtk-3.so.0',
+    visitor: Visitor(
+      func: (node) {
+        if (_gtk.contains(node.originalName)) node.isIncluded = true;
+      },
+      // GLib names its structs with a leading underscore, private in Dart.
+      struct: (node) {
+        if (_gtk.contains(node.originalName)) node.isIncluded = true;
+        if (node.originalName.startsWith('_')) {
+          node.name = node.originalName.substring(1);
+        }
+      },
+      union: (node) {
+        if (node.originalName.startsWith('_')) {
+          node.name = node.originalName.substring(1);
+        }
+      },
+      // GCC gives GLib's enums an int, as ffigen's warning says a C compiler
+      // may not.
+      enumClass: (node) {
+        if (_gtk.contains(node.originalName)) node.isIncluded = true;
+        node.style = EnumStyle.intConstants;
+        node.silenceWarning = true;
+      },
+    ),
+  );
   final mingw = _mingwIncludeDirectory();
   final windows = [
     '-nostdinc',
@@ -106,6 +193,9 @@ Future<void> main() async {
           if (names.contains(node.originalName)) node.isIncluded = true;
         },
         macroConstant: (node) {
+          if (names.contains(node.originalName)) node.isIncluded = true;
+        },
+        struct: (node) {
           if (names.contains(node.originalName)) node.isIncluded = true;
         },
       ),
@@ -158,6 +248,21 @@ String _clangIncludeDirectory() {
               as String)
           .trim();
   return '$resources/include';
+}
+
+// The GTK 3 headers pkg-config finds (`brew install gtk+3` on a Mac). Built
+// against the Mac's own headers, the bindings keep the C types, which 64-bit
+// Linux sizes as the Mac does.
+List<String> _gtkFlags() =>
+    (Process.runSync('pkg-config', ['--cflags', 'gtk+-3.0']).stdout as String)
+        .trim()
+        .split(' ');
+
+String _gtkHeader() {
+  final include = _gtkFlags().firstWhere(
+    (flag) => flag.endsWith('/include/gtk-3.0'),
+  );
+  return '${include.substring(2)}/gtk/gtk.h';
 }
 
 // The Windows headers are mingw-w64's (`brew install mingw-w64`). Its x86-64

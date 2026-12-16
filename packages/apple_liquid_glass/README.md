@@ -771,6 +771,14 @@ false)` from `package:liquid_glass_renderer/composer.dart` before `runApp`.
   a test's body, before its `addTearDown` callbacks run. A test there lets go
   of the motions it started inside its body; from 3.50 the check runs after
   the tear-downs.
+- On macOS and Windows a text field's context menu is the platform's modal
+  menu, which runs its own loop inside the call that opens it. Frames go on
+  while it is open; on macOS timers and platform messages wait for it to
+  close, as under any AppKit menu.
+- On iOS before 16, and over read-only text on any iOS, a text field shows no
+  edit menu: UIKit shows its items (Copy, Look Up, Translate, Share) only
+  for a text view of its own, which Flutter has there only for an editable
+  field. Pass a `contextMenuBuilder` to give such text a menu.
 - On Windows on Arm, an app's build links the `jni` package's plugin (the
   Android edit menu's) against the JDK CMake finds. An x64 JDK there fails
   the link (`LNK4272`, then `JNI_CreateJavaVM` unresolved); set `JAVA_HOME`

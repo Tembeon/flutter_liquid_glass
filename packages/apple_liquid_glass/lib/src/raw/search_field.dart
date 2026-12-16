@@ -94,8 +94,8 @@ final class const GlassSearchFieldDetails._(
 /// It is [height] tall. A touch lifts it [GlassPressMotion.searchDelay] seconds
 /// later on the glass button's lift, without stretching, and a tap focuses
 /// it. Its text follows the scale the builder draws it at. The keyboard offers
-/// no suggestions, as UIKit's search field does not. On iOS a long press shows
-/// the system edit menu; other platforms show none.
+/// no suggestions, as UIKit's search field does not. A long press, or a
+/// secondary click on a desktop, shows the platform's own edit menu.
 ///
 /// Fidelity. Fitted to the iOS 27 frames: the delay of the lift,
 /// [GlassPressMotion.searchDelay] (search passport, "Spec - field").
@@ -222,8 +222,8 @@ class const RawGlassSearchField({
   /// app puts there, such as selected or error, stays.
   final WidgetStatesController? statesController,
 
-  /// Builds the edit menu of the field's selection, or null for UIKit's
-  /// own on iOS where Flutter can show it and none elsewhere.
+  /// Builds the edit menu of the field's selection, or null for the
+  /// platform's own where one can show.
   final EditableTextContextMenuBuilder? contextMenuBuilder,
   super.key,
 }) extends StatefulWidget {

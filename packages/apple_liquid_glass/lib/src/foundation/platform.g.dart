@@ -80,6 +80,24 @@ external ffi.Pointer<ffi.Void> glass_controller_of_engine(
 @ffi.Native<ffi.Pointer<ffi.Void> Function()>()
 external ffi.Pointer<ffi.Void> glass_controller_of_scenes();
 
+@ffi.Native<ffi.Void Function()>()
+external void glass_edit_menu_cancel();
+
+@ffi.Native<
+  ffi.Int64 Function(
+    ffi.Double,
+    ffi.Double,
+    ffi.Pointer<ffi.Pointer<ffi.Char>>,
+    ffi.Int64,
+  )
+>()
+external int glass_edit_menu_open(
+  double x,
+  double y,
+  ffi.Pointer<ffi.Pointer<ffi.Char>> titles,
+  int count,
+);
+
 @ffi.Native<ffi.Void Function(ffi.Int64, ffi.Double)>(
   symbol: 'glass_haptic_play',
 )

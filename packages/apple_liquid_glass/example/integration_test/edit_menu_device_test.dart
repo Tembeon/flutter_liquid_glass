@@ -1,6 +1,6 @@
 // The edit menu a GlassTextField asks for, on a device's own engine: UIKit's
 // through SystemContextMenu on iOS, Android's floating text toolbar through
-// jni, and none where the package shows no menu.
+// jni, and the context menu of macOS, Windows and Linux through FFI.
 //
 // flutter test integration_test/edit_menu_device_test.dart -d <device>
 //   --enable-impeller --enable-flutter-gpu --dart-define=GLASS_MENU=tap
@@ -10,11 +10,23 @@
 // (Android's floating toolbar is a popup window uiautomator does not see).
 // GLASS_MENU=look holds the menu up five seconds for it; GLASS_MENU=tap waits
 // for the script to tap the menu's Copy, and the copied word then proves the
-// platform's item ran the field's action. The word is selected as
+// platform's item ran the field's action. On a phone the word is selected as
 // a person selects it, by a double tap, which shows the toolbar.
+//
+// On a desktop the word is double-clicked and the menu asked for by a
+// secondary click. AppKit's and Win32's menus run their own loop inside the
+// call that opens them, and Dart's frames (on Windows its timers too) run
+// nested in it, so with no script the first callback that finds that call
+// on its stack closes the menu; GLASS_MENU=keys prints GLASS_MENU_UP just
+// before the menu opens and waits for the script's keys (down twice, return)
+// to choose its Copy. A run with a script needs a timeout of its own: on
+// macOS Dart's timers wait for the loop.
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,9 +40,15 @@ const _word = 'Liquid';
 
 bool get _onDevice => !Platform.environment.containsKey('FLUTTER_TEST');
 
-bool get _hasMenu => Platform.isIOS || Platform.isAndroid;
+bool get _touchMenu => Platform.isIOS || Platform.isAndroid;
 
-Future<EditableTextState> _selectWord(WidgetTester tester) async {
+bool get _desktopMenu =>
+    Platform.isMacOS || Platform.isWindows || Platform.isLinux;
+
+Future<EditableTextState> _selectWord(
+  WidgetTester tester, {
+  PointerDeviceKind kind = PointerDeviceKind.touch,
+}) async {
   final controller = TextEditingController(text: _text);
   addTearDown(controller.dispose);
   await tester.pumpWidget(
@@ -51,18 +69,21 @@ Future<EditableTextState> _selectWord(WidgetTester tester) async {
   await tester.tap(find.byType(EditableText));
   await tester.pump(const Duration(seconds: 1));
   final editable = tester.state<EditableTextState>(find.byType(EditableText));
-  final word = editable.renderEditable.localToGlobal(
-    editable.renderEditable
-        .getLocalRectForCaret(const TextPosition(offset: 2))
-        .center,
-  );
-  await tester.tapAt(word);
+  final word = _wordOf(editable);
+  await tester.tapAt(word, kind: kind);
   await tester.pump(const Duration(milliseconds: 50));
-  await tester.tapAt(word);
+  await tester.tapAt(word, kind: kind);
   await tester.pump(const Duration(milliseconds: 500));
   expect(controller.selection.textInside(_text), _word);
   return editable;
 }
+
+Offset _wordOf(EditableTextState editable) =>
+    editable.renderEditable.localToGlobal(
+      editable.renderEditable
+          .getLocalRectForCaret(const TextPosition(offset: 2))
+          .center,
+    );
 
 Future<void> _pumpUntil(
   WidgetTester tester,
@@ -78,7 +99,7 @@ Future<void> _pumpUntil(
 }
 
 void main() {
-  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets(
     "a selection's toolbar shows the platform's own menu",
@@ -109,15 +130,64 @@ void main() {
       editable.hideToolbar();
       await tester.pump(const Duration(milliseconds: 300));
     },
-    skip: !(_onDevice && _hasMenu),
+    skip: !(_onDevice && _touchMenu),
   );
 
   testWidgets(
-    'where the package shows no menu, a selection asks for none',
+    "a secondary click on a selection shows the desktop's own context menu",
     (tester) async {
-      final editable = await _selectWord(tester);
-      expect(GlassEditMenu.isShownFor(editable), isFalse);
+      final editable = await _selectWord(tester, kind: PointerDeviceKind.mouse);
+      expect(GlassEditMenu.isShownFor(editable), isTrue);
+      expect(editable.selectionOverlay?.toolbarIsVisible ?? false, isFalse);
+      await Clipboard.setData(const ClipboardData(text: '-'));
+      await tester.pump(const Duration(milliseconds: 300));
+
+      // Frames draw on their own, as the app's do, so that they run inside
+      // the menu's loop.
+      final policy = binding.framePolicy;
+      binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
+      var inMenu = false;
+      void look() {
+        if (inMenu) return;
+        if (!StackTrace.current.toString().contains('_ModalSession._run')) {
+          return;
+        }
+        inMenu = true;
+        if (_script.isEmpty) editable.hideToolbar();
+      }
+
+      final timer = Timer.periodic(
+        const Duration(milliseconds: 5),
+        (_) => look(),
+      );
+      final ticker = Ticker((_) => look())..start();
+      addTearDown(() {
+        binding.framePolicy = policy;
+        ticker.dispose();
+        timer.cancel();
+      });
+
+      await tester.tapAt(
+        _wordOf(editable),
+        buttons: kSecondaryButton,
+        kind: PointerDeviceKind.mouse,
+      );
+      if (_script == 'keys') debugPrint('GLASS_MENU_UP');
+      await tester.pump(const Duration(seconds: 2));
+      if (_script == 'keys') {
+        await _pumpUntil(
+          tester,
+          () async => (await Clipboard.getData('text/plain'))?.text == _word,
+          within: const Duration(minutes: 2),
+          what: "the menu's Copy",
+        );
+      } else {
+        expect(inMenu, !Platform.isLinux);
+      }
+      editable.hideToolbar();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(editable.selectionOverlay?.toolbarIsVisible ?? false, isFalse);
     },
-    skip: !_onDevice || _hasMenu,
+    skip: !(_onDevice && _desktopMenu),
   );
 }

@@ -1,6 +1,8 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/foundation/edit_menu.dart';
+import 'package:apple_liquid_glass/src/foundation/edit_menu_modal.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -16,6 +18,7 @@ final class _FakeAndroidMenu() implements SystemEditMenu {
   @override
   SystemEditMenuSession? show({
     required Rect rect,
+    required Offset anchor,
     required double devicePixelRatio,
     required List<SystemEditMenuItem> items,
     required VoidCallback onClosed,
@@ -23,7 +26,13 @@ final class _FakeAndroidMenu() implements SystemEditMenu {
     for (final open in shown) {
       open.close();
     }
-    final session = _FakeSession(rect, devicePixelRatio, items, onClosed);
+    final session = _FakeSession(
+      rect,
+      anchor,
+      devicePixelRatio,
+      items,
+      onClosed,
+    );
     shown.add(session);
     return session;
   }
@@ -31,6 +40,7 @@ final class _FakeAndroidMenu() implements SystemEditMenu {
 
 final class _FakeSession(
   var Rect rect,
+  var Offset anchor,
   var double devicePixelRatio,
   var List<SystemEditMenuItem> items,
   final VoidCallback onClosed,
@@ -42,10 +52,12 @@ final class _FakeSession(
   @override
   void update({
     required Rect rect,
+    required Offset anchor,
     required double devicePixelRatio,
     required List<SystemEditMenuItem> items,
   }) {
     this.rect = rect;
+    this.anchor = anchor;
     this.devicePixelRatio = devicePixelRatio;
     this.items = items;
   }
@@ -53,6 +65,51 @@ final class _FakeSession(
   @override
   void close() => closed = true;
 }
+
+/// A desktop's modal menu as the package drives it: where it opens, with
+/// what, and the index its loop returns.
+final class _FakeModalMenu() extends ModalEditMenu {
+  final List<({Offset anchor, List<String> titles})> opened = [];
+  int cancels = 0;
+  int Function(List<String> titles) choose = (_) => -1;
+
+  @override
+  bool get canShow => true;
+
+  @override
+  int open(Offset anchor, double devicePixelRatio, List<String> titles) {
+    opened.add((anchor: anchor, titles: titles));
+    return choose(titles);
+  }
+
+  @override
+  void cancel() => cancels++;
+}
+
+List<SystemEditMenuItem> _logged(List<String> log, [VoidCallback? then]) => [
+  for (final label in ['Cut', 'Copy', 'Paste'])
+    SystemEditMenuItem(
+      type: ContextMenuButtonType.custom,
+      label: label,
+      onPressed: () {
+        log.add(label);
+        then?.call();
+      },
+    ),
+];
+
+SystemEditMenuSession _showAt(
+  ModalEditMenu menu,
+  Offset anchor,
+  List<SystemEditMenuItem> items,
+  List<String> log,
+) => menu.show(
+  rect: Rect.zero,
+  anchor: anchor,
+  devicePixelRatio: 2,
+  items: items,
+  onClosed: () => log.add('closed'),
+)!;
 
 _FakeAndroidMenu _fakeAndroidMenu() {
   final menu = _FakeAndroidMenu();
@@ -270,4 +327,146 @@ void main() {
     expect(second.closed, isTrue);
     expect(menu.shown, hasLength(2));
   }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  group('a desktop context menu', () {
+    testWidgets('opens from a timer of its own, not inside the show that '
+        'asks for it, where the last update put it', (tester) async {
+      final menu = _FakeModalMenu();
+      final log = <String>[];
+      final session = _showAt(menu, const Offset(10, 20), _logged(log), log);
+      expect(menu.opened, isEmpty);
+      session.update(
+        rect: Rect.zero,
+        anchor: const Offset(30, 40),
+        devicePixelRatio: 2,
+        items: _logged(log).sublist(0, 2),
+      );
+      await tester.pump(Duration.zero);
+      expect(menu.opened.single.anchor, const Offset(30, 40));
+      expect(menu.opened.single.titles, ['Cut', 'Copy']);
+      expect(log, ['closed']);
+    });
+
+    testWidgets('runs the item chosen, then tells the field it closed', (
+      tester,
+    ) async {
+      final menu = _FakeModalMenu()
+        ..choose = (titles) => titles.indexOf('Copy');
+      final log = <String>[];
+      _showAt(menu, Offset.zero, _logged(log), log);
+      await tester.pump(Duration.zero);
+      expect(log, ['Copy', 'closed']);
+    });
+
+    testWidgets('an item that closes the menu itself, as the field hides its '
+        'menu after a copy, is not told the menu closed', (tester) async {
+      final menu = _FakeModalMenu()
+        ..choose = (titles) => titles.indexOf('Copy');
+      final log = <String>[];
+      late final SystemEditMenuSession session;
+      session = _showAt(
+        menu,
+        Offset.zero,
+        _logged(log, () => session.close()),
+        log,
+      );
+      await tester.pump(Duration.zero);
+      expect(log, ['Copy']);
+      expect(menu.cancels, 0);
+    });
+
+    testWidgets('closed before its timer, never opens and tells nothing', (
+      tester,
+    ) async {
+      final menu = _FakeModalMenu();
+      final log = <String>[];
+      _showAt(menu, Offset.zero, _logged(log), log).close();
+      await tester.pump(Duration.zero);
+      expect(menu.opened, isEmpty);
+      expect(log, isEmpty);
+    });
+
+    testWidgets('closed from a frame inside its loop, ends the loop and runs '
+        'nothing after it', (tester) async {
+      final menu = _FakeModalMenu();
+      final log = <String>[];
+      late final SystemEditMenuSession session;
+      menu.choose = (titles) {
+        session.update(
+          rect: Rect.zero,
+          anchor: const Offset(50, 50),
+          devicePixelRatio: 2,
+          items: const [],
+        );
+        session.close();
+        return titles.indexOf('Copy');
+      };
+      session = _showAt(menu, Offset.zero, _logged(log), log);
+      await tester.pump(Duration.zero);
+      expect(menu.cancels, 1);
+      expect(log, isEmpty);
+    });
+
+    testWidgets('a second menu closes the first before it opens', (
+      tester,
+    ) async {
+      final menu = _FakeModalMenu();
+      final log = <String>[];
+      _showAt(menu, const Offset(1, 1), _logged(log), log);
+      _showAt(menu, const Offset(2, 2), _logged(log), log);
+      await tester.pump(Duration.zero);
+      expect(
+        [for (final open in menu.opened) open.anchor],
+        [
+          const Offset(2, 2),
+        ],
+      );
+      expect(log, ['closed']);
+    });
+  });
+
+  testWidgets("on macOS a secondary click on a text field opens the system's "
+      'context menu at the click, and its Copy copies the word clicked', (
+    tester,
+  ) async {
+    final menu = _FakeModalMenu()..choose = (titles) => titles.indexOf('Copy');
+    SystemEditMenu.debugInstance = menu;
+    addTearDown(() => SystemEditMenu.debugInstance = null);
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map<Object?, Object?>)['text'] as String?;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final controller = TextEditingController(text: 'Hello world');
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(_app(controller));
+    final word =
+        tester.getTopLeft(find.byType(EditableText)) + const Offset(15, 11);
+    await tester.tapAt(
+      word,
+      buttons: kSecondaryButton,
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump(Duration.zero);
+    await tester.pump(Duration.zero);
+    expect(menu.opened.single.anchor, word);
+    expect(
+      menu.opened.single.titles,
+      containsAllInOrder(<String>['Cut', 'Copy', 'Paste']),
+    );
+    expect(copied, 'Hello');
+    final editable = tester.state<EditableTextState>(find.byType(EditableText));
+    expect(editable.selectionOverlay?.toolbarIsVisible ?? false, isFalse);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 }

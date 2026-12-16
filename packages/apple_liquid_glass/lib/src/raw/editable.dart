@@ -269,8 +269,8 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
 
   /// The editable text in [style], with its selection gestures while the field
   /// takes input, read by accessibility as [semanticLabel] with [semanticHint];
-  /// its edit menu is [contextMenuBuilder]'s, or the system's on iOS and none
-  /// elsewhere when that is null.
+  /// its edit menu is [contextMenuBuilder]'s, or the platform's own where
+  /// one can show when that is null (`PlatformEditMenu`).
   ///
   /// The cursor is [cursorColor], and its resting ghost while a force press
   /// moves it [backgroundCursorColor], or else the cursor's color. The

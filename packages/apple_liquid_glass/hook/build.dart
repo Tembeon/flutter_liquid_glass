@@ -7,7 +7,11 @@ const _assetName = 'apple_liquid_glass.dylib';
 
 /// The system libraries the Windows bindings call, which Windows loads by
 /// name: nothing to build.
-const _windowsLibraries = ['user32.dll', 'advapi32.dll'];
+const _windowsLibraries = ['user32.dll', 'kernel32.dll', 'advapi32.dll'];
+
+/// GTK 3, which the Linux edit menu calls and Flutter's Linux embedder has
+/// loaded already: nothing to build.
+const _gtkLibrary = 'libgtk-3.so.0';
 
 /// The root app's user define that builds the read of iOS 27's Liquid Glass
 /// slider into the library (src/ios/glass_settings.m), which looks up
@@ -19,6 +23,16 @@ void main(List<String> args) async {
   await build(args, (input, output) async {
     if (!input.config.buildCodeAssets) return;
     final code = input.config.code;
+    if (code.targetOS == OS.linux) {
+      output.assets.code.add(
+        CodeAsset(
+          package: input.packageName,
+          name: _gtkLibrary,
+          linkMode: DynamicLoadingSystem(Uri.file(_gtkLibrary)),
+        ),
+      );
+      return;
+    }
     if (code.targetOS == OS.windows) {
       for (final library in _windowsLibraries) {
         output.assets.code.add(

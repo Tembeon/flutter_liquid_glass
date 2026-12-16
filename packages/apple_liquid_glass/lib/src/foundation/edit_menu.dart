@@ -22,7 +22,7 @@ final class const SystemEditMenuItem({
 }
 
 /// The platform's own edit menu where Flutter shows none: Android's floating
-/// text toolbar.
+/// text toolbar, and the context menu of macOS, Windows and Linux.
 abstract interface class SystemEditMenu() {
   /// The menu of the platform the app runs on, or [debugInstance] when a
   /// test set one.
@@ -37,17 +37,19 @@ abstract interface class SystemEditMenu() {
   /// A platform without a menu of its own the package shows.
   static const SystemEditMenu none = _NoSystemEditMenu();
 
-  /// Whether the menu can show: Android's only on its main thread, where
-  /// Flutter runs Dart unless the app turned that off.
+  /// Whether the menu can show: only on the thread the platform's windows
+  /// live on, where Flutter runs Dart unless the app turned that off.
   bool get canShow;
 
-  /// Shows [items], in order, over [rect], in the logical pixels of a view
+  /// Shows [items], in order: Android's toolbar over [rect], a desktop's
+  /// menu at [anchor], both in the logical pixels of a view
   /// [devicePixelRatio] device pixels to the logical one; [onClosed] runs
-  /// when the platform closes the menu on its own. A menu shown before is
-  /// closed as [SystemEditMenuSession.close] closes it. Null where it cannot
-  /// show.
+  /// when the platform closes the menu on its own, after the item chosen
+  /// ran. A menu shown before is closed as [SystemEditMenuSession.close]
+  /// closes it. Null where it cannot show.
   SystemEditMenuSession? show({
     required Rect rect,
+    required Offset anchor,
     required double devicePixelRatio,
     required List<SystemEditMenuItem> items,
     required VoidCallback onClosed,
@@ -56,9 +58,12 @@ abstract interface class SystemEditMenu() {
 
 /// A menu [SystemEditMenu.show] put up.
 abstract interface class SystemEditMenuSession() {
-  /// Moves the menu over [rect] and gives it [items].
+  /// Moves the menu over [rect] or to [anchor] and gives it [items]; a
+  /// desktop's menu stays where it opened with the items it opened with, as
+  /// the platform's own do.
   void update({
     required Rect rect,
+    required Offset anchor,
     required double devicePixelRatio,
     required List<SystemEditMenuItem> items,
   });
@@ -75,6 +80,7 @@ final class const _NoSystemEditMenu() implements SystemEditMenu {
   @override
   SystemEditMenuSession? show({
     required Rect rect,
+    required Offset anchor,
     required double devicePixelRatio,
     required List<SystemEditMenuItem> items,
     required VoidCallback onClosed,
@@ -82,8 +88,9 @@ final class const _NoSystemEditMenu() implements SystemEditMenu {
 }
 
 /// The edit menu of a text input drawn by the platform itself: UIKit's,
-/// which Flutter shows on iOS (`SystemContextMenu`), and Android's floating
-/// text toolbar ([SystemEditMenu]). Where neither can show it shows nothing.
+/// which Flutter shows on iOS (`SystemContextMenu`), Android's floating text
+/// toolbar and the desktops' context menus ([SystemEditMenu]). Where none
+/// can show it shows nothing.
 class const PlatformEditMenu.editableText({
   /// The input whose selection the menu points at.
   required final EditableTextState editableTextState,
@@ -102,7 +109,7 @@ class const PlatformEditMenu.editableText({
       SystemContextMenu.isSupported(context) || SystemEditMenu.instance.canShow;
 
   /// Whether the platform's edit menu can show for [editableTextState]: UIKit's
-  /// for an input that takes text, Android's for any.
+  /// for an input that takes text, the others for any.
   static bool isShownFor(EditableTextState editableTextState) =>
       SystemContextMenu.isSupportedByField(editableTextState) ||
       SystemEditMenu.instance.canShow;
@@ -147,17 +154,20 @@ class _PlatformEditMenuState() extends State<PlatformEditMenu> {
           SystemEditMenuItem(type: item.type, label: label, onPressed: pressed),
     ];
     final rect = _selectionRectOf(editable);
+    final anchor = editable.contextMenuAnchors.primaryAnchor;
     final devicePixelRatio = GlassTraits.of(context).viewPixelRatio;
     final session = _session;
     if (session != null) {
       session.update(
         rect: rect,
+        anchor: anchor,
         devicePixelRatio: devicePixelRatio,
         items: items,
       );
     } else {
       _session = menu.show(
         rect: rect,
+        anchor: anchor,
         devicePixelRatio: devicePixelRatio,
         items: items,
         onClosed: () => editable.hideToolbar(false),

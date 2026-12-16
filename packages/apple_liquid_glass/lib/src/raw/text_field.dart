@@ -85,12 +85,11 @@ final class const GlassTextFieldDetails._(
 /// caret. The field is one Tab stop, shows the text cursor to a mouse, and
 /// says focused while its text has the focus. The keyboard capitalizes
 /// sentences by default, as UIKit's does. A touch's selection shows
-/// UIKit's handles; the edit menu is [contextMenuBuilder]'s, by default
-/// UIKit's own on iOS and none elsewhere. A long press or a handle drag
-/// raises the loupe of iOS 27 (`TextLoupeMotion`) over the caret when the
-/// builder gives one a look ([GlassTextFieldDetails.text]); a handle
-/// raises it once its drag starts, as Flutter's handles report it, where
-/// iOS raises it at the grab (NEAR).
+/// UIKit's handles; the edit menu is [contextMenuBuilder]'s, by default the
+/// platform's own. A long press or a handle drag raises the loupe of iOS 27
+/// (`TextLoupeMotion`) over the caret when the builder gives one a look
+/// ([GlassTextFieldDetails.text]); a handle raises it once its drag starts,
+/// as Flutter's handles report it, where iOS raises it at the grab (NEAR).
 ///
 /// A look of its own: the text over a single underline; the core keeps
 /// the editing, the selection, the loupe and the edit menu.
@@ -185,8 +184,8 @@ class const RawGlassTextField({
   /// text view's does; it needs no [maxLines] nor [minLines].
   final bool expands = false,
 
-  /// Builds the edit menu of the field's selection, or null for UIKit's
-  /// own on iOS where Flutter can show it and none elsewhere.
+  /// Builds the edit menu of the field's selection, or null for the
+  /// platform's own where one can show.
   final EditableTextContextMenuBuilder? contextMenuBuilder,
 
   /// The keyboard, or null for text on one line and multiline text on more.

@@ -311,8 +311,7 @@ class const GlassTextField({
   final bool expands = false,
 
   /// Builds the edit menu of the field's selection: by default
-  /// [GlassEditMenu.editableText], UIKit's own menu where Flutter can show
-  /// it, on iOS, and none elsewhere.
+  /// [GlassEditMenu.editableText], the platform's own menu.
   final EditableTextContextMenuBuilder? contextMenuBuilder = _editMenu,
 
   /// The keyboard, or null for text on one line and multiline text on more.

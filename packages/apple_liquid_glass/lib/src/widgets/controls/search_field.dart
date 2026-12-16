@@ -250,8 +250,7 @@ class const GlassSearchField({
   final WidgetStatesController? statesController,
 
   /// Builds the edit menu of the field's selection: by default
-  /// [GlassEditMenu.editableText], UIKit's own menu where Flutter can show
-  /// it, on iOS, and none elsewhere.
+  /// [GlassEditMenu.editableText], the platform's own menu.
   final EditableTextContextMenuBuilder? contextMenuBuilder = _editMenu,
   super.key,
 }) extends StatelessWidget {

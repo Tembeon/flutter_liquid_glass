@@ -36,6 +36,15 @@ GLASS_EXPORT double glass_tint_amount(void);
 // behind.
 GLASS_EXPORT void glass_observe_settings(void (^changed)(void));
 
+// macOS only. Shows the key window's context menu of count titles at x, y,
+// in the points of its Flutter view from the top left, and returns once the
+// menu closed: the index of the title chosen, or -1.
+GLASS_EXPORT int64_t glass_edit_menu_open(double x, double y,
+                                          const char *const *titles, int64_t count);
+
+// macOS only. Ends the menu glass_edit_menu_open shows, from inside its loop.
+GLASS_EXPORT void glass_edit_menu_cancel(void);
+
 // The haptics, named as kinesis's MotionHaptic names them.
 typedef NS_ENUM(int64_t, GlassNativeHaptic) {
   GlassNativeHapticSelection,

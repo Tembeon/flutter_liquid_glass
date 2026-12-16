@@ -4,6 +4,9 @@ import 'dart:io';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/edit_menu.dart';
 import 'package:apple_liquid_glass/src/foundation/edit_menu_android.dart';
+import 'package:apple_liquid_glass/src/foundation/edit_menu_linux.dart';
+import 'package:apple_liquid_glass/src/foundation/edit_menu_macos.dart';
+import 'package:apple_liquid_glass/src/foundation/edit_menu_windows.dart';
 import 'package:apple_liquid_glass/src/foundation/environment.dart';
 import 'package:apple_liquid_glass/src/foundation/keyboard.dart';
 import 'package:apple_liquid_glass/src/foundation/platform.dart';
@@ -104,12 +107,16 @@ GlassPlatformReader createGlassPlatformReader() {
 }
 
 /// The edit menu of the platform the app runs on where Flutter shows none of
-/// the platform's own: Android's floating text toolbar.
+/// the platform's own: Android's floating text toolbar, and the context menu
+/// of macOS, Windows and Linux.
 SystemEditMenu createSystemEditMenu() {
   if (Platform.environment.containsKey('FLUTTER_TEST')) {
     return SystemEditMenu.none;
   }
   if (Platform.isAndroid) return AndroidEditMenu();
+  if (Platform.isMacOS) return MacEditMenu();
+  if (Platform.isWindows) return WindowsEditMenu();
+  if (Platform.isLinux) return LinuxEditMenu();
   return SystemEditMenu.none;
 }
 

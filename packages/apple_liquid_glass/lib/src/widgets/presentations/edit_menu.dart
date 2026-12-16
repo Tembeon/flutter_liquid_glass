@@ -5,10 +5,13 @@ import 'package:flutter/widgets.dart';
 /// Flutter shows on iOS (`SystemContextMenu`), so Paste asks nothing and the
 /// system's actions come with it; on Android the floating text toolbar a
 /// `TextView` shows, which names Cut, Copy, Paste and Select All in the
-/// system's words.
+/// system's words; on macOS, Windows and Linux the context menu a secondary
+/// click opens where it clicked, GTK's naming its entry's actions in its own
+/// words.
 ///
 /// UIKit: `UIEditMenuInteraction`, the menu a text input shows. Android:
-/// `ActionMode.TYPE_FLOATING`. Flutter: `SystemContextMenu`, given to a
+/// `ActionMode.TYPE_FLOATING`. AppKit: `NSMenu`. Win32: `TrackPopupMenuEx`.
+/// GTK: `GtkMenu`. Flutter: `SystemContextMenu`, given to a
 /// `contextMenuBuilder`.
 ///
 /// ```dart
@@ -25,8 +28,11 @@ import 'package:flutter/widgets.dart';
 /// ```
 ///
 /// The package draws no edit menu of its own: where the system's cannot
-/// show (on iOS before 16 or on a read-only input, on the web and desktops)
-/// nothing does.
+/// show (on iOS before 16 or on a read-only input, and on the web, which
+/// keeps the browser's own) nothing does. AppKit's and Win32's menus run a
+/// loop of their own inside the call that opens them, and Dart's frames go
+/// on in it; on macOS its timers and platform messages wait for the menu to
+/// close.
 ///
 /// See also:
 ///
