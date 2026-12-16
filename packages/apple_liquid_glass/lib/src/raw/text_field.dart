@@ -492,7 +492,7 @@ class _RawGlassTextFieldState()
 
   final _regionFocus = FocusNode(skipTraversal: true);
   late final _tap = _FocusOnTap(this);
-  late final List<Interaction> _interactions = [_tap, tapReport];
+  late final List<Interaction> _interactions = [_tap, caretPress, tapReport];
 
   @override
   VoidCallback? get onTap => widget.onTap;

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/input.dart';
 import 'package:apple_liquid_glass/kinesis/motion.dart';
@@ -8,6 +10,8 @@ import 'package:apple_liquid_glass/src/raw/caret_drag.dart';
 import 'package:apple_liquid_glass/src/raw/selection_handles.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -87,6 +91,10 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
   GlassTextLoupeBuilder? _loupeBuilder;
   ValueNotifier<MagnifierInfo>? _loupeInfo;
   CaretDrag? _loupeDrag;
+  CaretDrag? _caretDrag;
+  Offset _caretDragOrigin = Offset.zero;
+  bool _caretHidden = false;
+  bool _pressesCaret = false;
   Offset _loupeOrigin = Offset.zero;
   int _loupeSession = 0;
   bool _hearsLoupe = false;
@@ -97,10 +105,158 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
   @protected
   late final Interaction tapReport = _TapReport(this);
 
+  /// The press on the text that grabs or places the caret and raises the
+  /// loupe on iOS, as UIKit's does (`_CaretPress`): an interaction of the
+  /// field's input region, beside [tapReport].
+  @protected
+  late final Interaction caretPress = _CaretPress(this);
+
   bool _onText(Offset global) {
     final box = _editableKey.currentContext?.findRenderObject();
     if (box is! RenderBox || !box.attached || !box.hasSize) return false;
     return (Offset.zero & box.size).contains(box.globalToLocal(global));
+  }
+
+  RenderEditable? get _renderEditable {
+    final render = _editableKey.currentState?.renderEditable;
+    return render != null && render.attached && render.hasSize ? render : null;
+  }
+
+  // The caret of a collapsed selection in the text's own coordinates, where
+  // [_CaretPress] measures, or null.
+  Rect? _caret(RenderEditable render) {
+    final selection = controller.selection;
+    if (!focusNode.hasFocus || !selection.isValid || !selection.isCollapsed) {
+      return null;
+    }
+    return render.getLocalRectForCaret(selection.extent);
+  }
+
+  bool _onSelection(Offset global) {
+    final render = _renderEditable;
+    final selection = controller.selection;
+    if (render == null || !selection.isValid || selection.isCollapsed) {
+      return false;
+    }
+    final local = render.globalToLocal(global);
+    return render
+        .getBoxesForSelection(selection)
+        .any((box) => box.toRect().contains(local));
+  }
+
+  void _pressBegan(Offset start) {
+    final state = _editableKey.currentState;
+    final render = _renderEditable;
+    if (state == null || render == null) return;
+    final local = render.globalToLocal(start);
+    final caret = _caret(render);
+    final grab =
+        caret != null &&
+        _CaretPress.distanceTo(caret, local) < _CaretPress.near;
+    if (!focusNode.hasFocus) {
+      state.requestKeyboard();
+      render.hasFocus = true;
+    }
+    state.hideToolbar();
+    _caretDragOrigin = local;
+    _caretDrag = CaretDrag(
+      start: local,
+      offset: grab ? local - caret.center : Offset.zero,
+      startFromTop: grab ? local.dy - caret.top : 0,
+    );
+    if (!grab) MotionHaptic.selection.play(context);
+    render.selectPositionAt(
+      from: start,
+      cause: SelectionChangedCause.longPress,
+    );
+    final selection = state.textEditingValue.selection;
+    state.updateFloatingCursor(
+      RawFloatingCursorPoint(
+        state: FloatingCursorDragState.Start,
+        startLocation: (
+          local,
+          TextPosition(
+            offset: selection.baseOffset,
+            affinity: selection.affinity,
+          ),
+        ),
+        offset: Offset.zero,
+      ),
+    );
+    setState(() => _caretHidden = true);
+    state.showMagnifier(start);
+  }
+
+  // Moves the caret and its floating cursor where the rule puts the finger at
+  // [finger], and gives that point in global coordinates; null once the press
+  // has ended.
+  Offset? _alignCaret(Offset finger) {
+    final state = _editableKey.currentState;
+    final render = _renderEditable;
+    final drag = _caretDrag;
+    if (state == null || render == null || drag == null) return null;
+    final aligned = drag.align(
+      render.globalToLocal(finger),
+      bottom: render.size.height,
+    );
+    final point = render.localToGlobal(aligned);
+    render.selectPositionAt(
+      from: point,
+      cause: SelectionChangedCause.longPress,
+    );
+    state.updateFloatingCursor(
+      RawFloatingCursorPoint(
+        state: FloatingCursorDragState.Update,
+        offset: aligned - _caretDragOrigin,
+      ),
+    );
+    return point;
+  }
+
+  void _pressMoved(Offset finger) {
+    final point = _alignCaret(finger);
+    final state = _editableKey.currentState;
+    if (point == null || state == null) return;
+    if (_caretDrag?.dropped ?? true) {
+      state.hideMagnifier();
+    } else {
+      state.showMagnifier(point);
+    }
+  }
+
+  void _pressEnded(Offset finger) {
+    _alignCaret(finger);
+    _endPress();
+  }
+
+  void _endPress() {
+    _caretDrag = null;
+    final state = _editableKey.currentState;
+    if (state == null) return;
+    state.hideMagnifier();
+    if (state.textEditingValue.selection.isCollapsed) {
+      state.updateFloatingCursor(
+        RawFloatingCursorPoint(state: FloatingCursorDragState.End),
+      );
+    } else {
+      _showCaret();
+    }
+  }
+
+  void _onHandleTapped() {
+    if (controller.selection.isCollapsed) {
+      _editableKey.currentState?.toggleToolbar();
+    }
+  }
+
+  void _showCaret() {
+    if (mounted && _caretHidden) setState(() => _caretHidden = false);
+  }
+
+  void _pressMenu() {
+    if (_caretDrag == null && controller.selection.isValid) {
+      _editableKey.currentState?.showToolbar();
+    }
   }
 
   /// The field's text: the widget's controller, or the state's own, which
@@ -191,7 +347,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
       _loupeShown.addListener(_loupeShownChanged);
     }
     _loupeOrigin = place.origin;
-    _loupeDrag = CaretDrag(start: place.point);
+    _loupeDrag = _caretDrag == null ? CaretDrag(start: place.point) : null;
     _loupe.open(
       _loupe.clock.now,
       caret: place.caret,
@@ -298,8 +454,11 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
   /// brightness; [maxLength] adds a formatter that keeps that many
   /// characters.
   ///
-  /// A long press or a handle drag raises the loupe [loupeBuilder] builds, or
-  /// none when it is null.
+  /// On iOS a press on the text of a field that takes input grabs the caret
+  /// or places it under the finger and moves it as UIKit's does
+  /// ([caretPress]); it and a handle drag raise the loupe [loupeBuilder]
+  /// builds, or none when it is null. Elsewhere, and on read-only text,
+  /// Flutter's long press does.
   Widget editableText({
     required TextStyle style,
     required GlassTextScale textScale,
@@ -342,6 +501,8 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     GlassTextLoupeBuilder? loupeBuilder,
   }) {
     _loupeBuilder = loupeBuilder;
+    _pressesCaret =
+        editable && !readOnly && defaultTargetPlatform == TargetPlatform.iOS;
     final touch = switch (defaultTargetPlatform) {
       TargetPlatform.iOS ||
       TargetPlatform.android ||
@@ -366,7 +527,9 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
       style: style,
       textScaler: textScale.scaler,
       cursorColor: cursorColor,
-      backgroundCursorColor: backgroundCursorColor ?? cursorColor,
+      backgroundCursorColor: _caretHidden
+          ? const Color(0x00000000)
+          : backgroundCursorColor ?? cursorColor,
       cursorWidth: cursorWidth,
       cursorRadius: cursorRadius,
       selectionColor:
@@ -414,14 +577,13 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
                     : null),
       showSelectionHandles: _handles,
       onSelectionChanged: (selection, cause) {
+        if (cause == SelectionChangedCause.forcePress && _caretDrag == null) {
+          _showCaret();
+        }
         final shows = _showsHandles(cause, readOnly: readOnly);
         if (shows != _handles) setState(() => _handles = shows);
       },
-      onSelectionHandleTapped: () {
-        if (controller.selection.isCollapsed) {
-          _editableKey.currentState?.toggleToolbar();
-        }
-      },
+      onSelectionHandleTapped: _onHandleTapped,
       magnifierConfiguration: loupeBuilder == null
           ? TextMagnifierConfiguration.disabled
           : _loupeMagnifier,
@@ -455,6 +617,44 @@ final class _EditableGestures(final GlassEditable<StatefulWidget> _owner)
 
   @override
   void onUserTap() => _owner.onTap?.call();
+
+  // Where the field's caret press takes the text's long press, the text
+  // hears no long press of Flutter's.
+  @override
+  Widget buildGestureDetector({
+    required Widget child,
+    Key? key,
+    HitTestBehavior? behavior,
+  }) {
+    if (!_owner._pressesCaret) {
+      return super.buildGestureDetector(
+        key: key,
+        behavior: behavior,
+        child: child,
+      );
+    }
+    return TextSelectionGestureDetector(
+      key: key,
+      onTapTrackStart: onTapTrackStart,
+      onTapTrackReset: onTapTrackReset,
+      onTapDown: onTapDown,
+      onForcePressStart: delegate.forcePressEnabled ? onForcePressStart : null,
+      onForcePressEnd: delegate.forcePressEnabled ? onForcePressEnd : null,
+      onSecondaryTap: onSecondaryTap,
+      onSecondaryTapDown: onSecondaryTapDown,
+      onSingleTapUp: onSingleTapUp,
+      onSingleTapCancel: onSingleTapCancel,
+      onUserTap: onUserTap,
+      onDoubleTapDown: onDoubleTapDown,
+      onTripleTapDown: onTripleTapDown,
+      onDragSelectionStart: onDragSelectionStart,
+      onDragSelectionUpdate: onDragSelectionUpdate,
+      onDragSelectionEnd: onDragSelectionEnd,
+      onUserTapAlwaysCalled: onUserTapAlwaysCalled,
+      behavior: behavior,
+      child: child,
+    );
+  }
 
   @override
   void onSingleLongTapStart(LongPressStartDetails details) {
@@ -497,5 +697,166 @@ final class _TapReport(final GlassEditable<StatefulWidget> _owner)
         _tap.handle(input);
     }
     return InteractionUpdate.none;
+  }
+}
+
+/// iOS's press on the text of a field that takes input: it grabs the caret
+/// or places it under the finger, moves it by UIKit's line rule
+/// ([CaretDrag]) under a floating cursor, and raises the loupe.
+///
+/// Its delay is chosen at touch-down: [nearDelay] on a focused field for a
+/// finger within [near] of the caret's center that is not the second tap of
+/// a double tap, [delay] otherwise. A finger that travels more than 8 points
+/// first fails it, and so does a release. Recognized, it holds the touch:
+/// within [near] of the caret's rect on a focused field it grabs the caret,
+/// which keeps the finger's offset from then on; farther, it plays a
+/// selection haptic and the caret follows the finger itself.
+/// Either way the caret first hops under the touch. The real caret hides
+/// while the floating cursor moves, and comes back once the floating cursor
+/// has glided onto it after the release; the edit menu shows [menuDelay]
+/// after the release. A touch on a ranged selection is not its.
+///
+/// Measured on the iOS 27.2 simulator (text field and text loupe passports).
+/// NEAR: iOS plays its haptic twice, 7 to 31 ms apart, which the throttle of
+/// [MotionHaptic.selection] keeps to one here; iOS fades the real caret out
+/// over 0.15 seconds, here it hides at once; Flutter's floating cursor
+/// stands a point taller than the caret and glides onto it in 0.125 seconds
+/// where iOS takes about 0.23; iOS shows the menu on one branch of its
+/// release whose condition is not measured, here always. Not ported: the
+/// floating cursor's ease behind a grabbed caret, the tip projection and the
+/// scroll of the text under a finger at its edge.
+final class _CaretPress(final GlassEditable<StatefulWidget> _owner)
+    extends Interaction {
+  /// The delay of a press by the caret: 0.07 seconds.
+  static const double nearDelay = 0.07;
+
+  /// The delay of any other press: 0.5 seconds.
+  static const double delay = 0.5;
+
+  /// How near the caret a press grabs it, and holds for [nearDelay].
+  static const double near = 40;
+
+  /// How long after the release the edit menu shows: 0.2 seconds.
+  static const double menuDelay = 0.2;
+
+  static const _travel = TravelLimit.distance(8);
+
+  static final double _doubleTap = kDoubleTapTimeout.inMicroseconds / 1e6;
+
+  /// How far [point] lies from [rect]; 0 inside it.
+  static double distanceTo(Rect rect, Offset point) => Offset(
+    math.max(0, math.max(rect.left - point.dx, point.dx - rect.right)),
+    math.max(0, math.max(rect.top - point.dy, point.dy - rect.bottom)),
+  ).distance;
+
+  PointerDownInput? _down;
+  double? _due;
+  double? _menuDue;
+  // While a tap's double tap window is open, the time it closes.
+  double? _tapWindow;
+  bool _recognized = false;
+
+  @override
+  bool accepts(PointerDownInput down) =>
+      super.accepts(down) &&
+      switch (down.kind) {
+        PointerDeviceKind.touch ||
+        PointerDeviceKind.stylus ||
+        PointerDeviceKind.invertedStylus => true,
+        _ => false,
+      } &&
+      _owner._pressesCaret &&
+      _owner._onText(down.globalPosition) &&
+      !_owner._onSelection(down.globalPosition);
+
+  @override
+  double? get nextDue => [_due, _menuDue, _tapWindow].nonNulls.fold<double?>(
+    null,
+    (earliest, at) => earliest == null ? at : math.min(earliest, at),
+  );
+
+  bool _byCaret(PointerDownInput down) {
+    final render = _owner._renderEditable;
+    final caret = render == null ? null : _owner._caret(render);
+    if (render == null || caret == null) return false;
+    final local = render.globalToLocal(down.globalPosition);
+    final window = _tapWindow;
+    return (local - caret.center).distance < near &&
+        (window == null || down.contactTime >= window);
+  }
+
+  @override
+  InteractionUpdate handle(InteractionInput input) {
+    final down = _down;
+    switch (input) {
+      case PointerDownInput():
+        if (down != null || !accepts(input)) return InteractionUpdate.none;
+        _down = input;
+        _recognized = false;
+        _menuDue = null;
+        _due = input.contactTime + (_byCaret(input) ? nearDelay : delay);
+        return advance(input.time);
+      case PointerMoveInput()
+          when down != null && input.pointer == down.pointer:
+        if (_recognized) {
+          _owner._pressMoved(input.globalPosition);
+          return InteractionUpdate.none;
+        }
+        if (!_travel.strays(
+          down,
+          origin: down.position,
+          position: input.position,
+          regionBox: input.regionBox,
+        )) {
+          return InteractionUpdate.none;
+        }
+        return _fail();
+      case PointerUpInput() when input.pointer == down?.pointer:
+        if (!_recognized) {
+          _tapWindow = input.time + _doubleTap;
+          return _fail();
+        }
+        _reset();
+        _owner._pressEnded(input.globalPosition);
+        _menuDue = input.time + menuDelay;
+        return InteractionUpdate.none;
+      case PointerCancelInput() when input.pointer == down?.pointer:
+        if (!_recognized) return _fail();
+        _reset();
+        _owner._endPress();
+        return const InteractionUpdate(fails: true);
+      default:
+        return InteractionUpdate.none;
+    }
+  }
+
+  @override
+  InteractionUpdate advance(double time) {
+    if (_tapWindow case final window? when time >= window) _tapWindow = null;
+    final menuDue = _menuDue;
+    if (menuDue != null && time >= menuDue) {
+      _menuDue = null;
+      _owner._pressMenu();
+    }
+    final due = _due;
+    final down = _down;
+    if (due == null || down == null || time < due) {
+      return InteractionUpdate.none;
+    }
+    _due = null;
+    _recognized = true;
+    _owner._pressBegan(down.globalPosition);
+    return const InteractionUpdate(verdict: .recognized);
+  }
+
+  InteractionUpdate _fail() {
+    _reset();
+    return const InteractionUpdate(fails: true);
+  }
+
+  void _reset() {
+    _down = null;
+    _due = null;
+    _recognized = false;
   }
 }

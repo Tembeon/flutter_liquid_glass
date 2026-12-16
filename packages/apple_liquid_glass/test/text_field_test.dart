@@ -747,7 +747,10 @@ void main() {
 
       focus.unfocus();
       await tester.pump(const Duration(milliseconds: 500));
-      await tester.longPressAt(inWorld);
+      final press = await tester.startGesture(inWorld);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      await press.up();
       await tester.pump(const Duration(milliseconds: 500));
       expect(focus.hasFocus, isTrue);
       expect(

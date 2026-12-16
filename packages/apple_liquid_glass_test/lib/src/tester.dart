@@ -1216,6 +1216,10 @@ extension GlassTester on WidgetTester {
   /// of the field's text, which focuses it, then a long press there, held
   /// until the loupe rests over the caret.
   ///
+  /// The press is held frame by frame ([glassPumpStep]) past the longest
+  /// delay before a loupe rises, Flutter's `kLongPressTimeout`, so the motion
+  /// clock the press waits on runs through it.
+  ///
   /// Move the finger to move the caret under the loupe, and lift it
   /// (`TestGesture.up`), then [settleMotion], to take the loupe away.
   ///
@@ -1239,7 +1243,11 @@ extension GlassTester on WidgetTester {
     await tapAt(middle());
     await settleMotion();
     final gesture = await startGesture(middle());
-    await pump(kLongPressTimeout);
+    var held = Duration.zero;
+    while (held <= kLongPressTimeout) {
+      await pump(glassPumpStep);
+      held += glassPumpStep;
+    }
     await settleMotion();
     return gesture;
   }

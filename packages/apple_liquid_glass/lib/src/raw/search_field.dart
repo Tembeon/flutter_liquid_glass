@@ -463,7 +463,11 @@ class _RawGlassSearchFieldState()
   );
   late final _lift = _press.select((p) => p.pressing(const GlassFrame()));
   late final _LiftInput _input = _LiftInput(this);
-  late final List<Interaction> _interactions = [_input, tapReport];
+  late final List<Interaction> _interactions = [
+    _input,
+    caretPress,
+    tapReport,
+  ];
   final _regionFocus = FocusNode(skipTraversal: true);
 
   @override

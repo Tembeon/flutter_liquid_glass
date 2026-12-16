@@ -38,12 +38,18 @@ List<RenderBackdropFilter> _magnifiers(WidgetTester tester) {
   return found;
 }
 
+// A press away from the caret, which iOS raises the loupe for after 0.5
+// seconds, the caret under the finger.
 Future<TestGesture> _press(WidgetTester tester, Offset at) async {
-  await tester.tapAt(at);
+  final text = tester.getRect(find.byType(EditableText));
+  await tester.tapAt(Offset(text.right - 2, at.dy));
   await tester.pumpAndSettle();
-  // Past the double tap's window, so the press is a long press.
   await tester.pump(const Duration(seconds: 1));
-  return tester.startGesture(at);
+  final gesture = await tester.startGesture(at);
+  // The frame the touch wakes the motion clock for, so later pumps count
+  // from the touch.
+  await tester.pump();
+  return gesture;
 }
 
 void main() {

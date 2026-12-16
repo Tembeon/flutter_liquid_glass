@@ -9,12 +9,24 @@ import 'package:flutter/widgets.dart';
 ///
 /// Measured on the iOS 27.2 simulator (text field passport, "Selection").
 @internal
+@immutable
 class LollipopControls(
   /// The color of the stem and its dot.
   final Color color,
 ) extends TextSelectionControls with TextSelectionHandleControls {
   /// Creates handles drawn in [color].
   this;
+
+  // Equal controls keep a field's selection overlay, its handles and loupe
+  // with it, across the field's builds.
+  @override
+  bool operator ==(Object other) =>
+      other is LollipopControls &&
+      other.runtimeType == runtimeType &&
+      other.color == color;
+
+  @override
+  int get hashCode => color.hashCode;
 
   static const double _dot = 16.5;
   static const double _stem = 2;
