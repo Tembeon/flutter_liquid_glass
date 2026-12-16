@@ -1425,8 +1425,8 @@ void main() {
   });
 
   testWidgets('a row that swaps its states controller while the menu shows '
-      'shows its states on the new one and leaves the old one as the app '
-      'wrote it; a swapped focus node takes the focus', (tester) async {
+      'shows its states on the new one and leaves the old one as it was; a '
+      'swapped focus node takes the focus', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final first = WidgetStatesController({WidgetState.selected});
     addTearDown(first.dispose);
@@ -1476,11 +1476,11 @@ void main() {
 
     swap(() => swapped = true);
     await tester.settleMotion();
-    expect(first.value, {WidgetState.selected});
+    expect(first.value, {WidgetState.selected, WidgetState.hovered});
     expect(second.value, {WidgetState.hovered});
     await mouse.moveTo(Offset.zero);
     await tester.pump();
-    expect(first.value, {WidgetState.selected});
+    expect(first.value, {WidgetState.selected, WidgetState.hovered});
     expect(second.value, isEmpty);
 
     FocusManager.instance.highlightStrategy =

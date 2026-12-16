@@ -932,8 +932,53 @@ void main() {
     expect(states.value, {WidgetState.error});
   });
 
+  testWidgets('an action whose app disposes the states controller it swaps '
+      'out, in the same setState, goes on with the new one', (tester) async {
+    var current = WidgetStatesController();
+    addTearDown(() => current.dispose());
+    late StateSetter swap;
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: SizedBox(
+            width: 270,
+            child: StatefulBuilder(
+              builder: (context, setState) {
+                swap = setState;
+                return GlassAlertActions(
+                  onChosen: (_) {},
+                  actions: [
+                    GlassAlertAction(
+                      statesController: current,
+                      child: const Text('Keep'),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(find.text('Keep')));
+    await tester.pump();
+    expect(current.value, {WidgetState.hovered});
+
+    swap(() {
+      current.dispose();
+      current = WidgetStatesController();
+    });
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    expect(current.value, {WidgetState.hovered});
+  });
+
   testWidgets('an action that swaps its states controller shows its states '
-      'on the new one and leaves the old one as the app wrote it; a swapped '
+      'on the new one and leaves the old one as it was; a swapped '
       'focus node takes the focus', (tester) async {
     final first = WidgetStatesController({WidgetState.selected});
     addTearDown(first.dispose);
@@ -980,11 +1025,11 @@ void main() {
 
     swap(() => swapped = true);
     await tester.pump();
-    expect(first.value, {WidgetState.selected});
+    expect(first.value, {WidgetState.selected, WidgetState.hovered});
     expect(second.value, {WidgetState.hovered});
     await mouse.moveTo(Offset.zero);
     await tester.pump();
-    expect(first.value, {WidgetState.selected});
+    expect(first.value, {WidgetState.selected, WidgetState.hovered});
     expect(second.value, isEmpty);
 
     FocusManager.instance.highlightStrategy =

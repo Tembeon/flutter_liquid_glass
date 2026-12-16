@@ -84,12 +84,7 @@ class _ControlGroupState() extends State<ControlGroup> {
       oldWidget.parts.removeListener(_sync);
       widget.parts.addListener(_sync);
     }
-    final previous = oldWidget.statesController;
-    if (previous != widget.statesController && previous != null) {
-      previous.value = {
-        for (final state in previous.value)
-          if (!_written.contains(state)) state,
-      };
+    if (oldWidget.statesController != widget.statesController) {
       _written = const {};
     }
     _sync();

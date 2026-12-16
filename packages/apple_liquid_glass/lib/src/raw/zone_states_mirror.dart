@@ -17,8 +17,10 @@ typedef ZoneStatesFollow<T extends Object> = ({
 /// alone while its control is not enabled.
 ///
 /// It writes a controller only when what it shows there changes, and a state
-/// the app keeps there, such as selected or error, stays. A controller it no
-/// longer follows loses what it showed; none is ever disposed here.
+/// the app keeps there, such as selected or error, stays. A controller whose
+/// zone left loses what it showed; one the app swapped out for another on the
+/// same zone is left as it was, so the app may dispose it at once. None is
+/// ever disposed here.
 @internal
 class ZoneStatesMirror<T extends Object>(final InputZonesController<T> _zones) {
   /// Creates a mirror of the zones of [_zones].
@@ -26,13 +28,15 @@ class ZoneStatesMirror<T extends Object>(final InputZonesController<T> _zones) {
 
   final Map<WidgetStatesController, _ZoneMirror> _followed = Map.identity();
 
-  /// Shows each of [follows] in its controller, and stops showing anything in
-  /// every controller it no longer names. A controller named twice follows
-  /// its first.
+  /// Shows each of [follows] in its controller, and stops following every
+  /// controller it no longer names: one whose zone left loses what it showed.
+  /// A controller named twice follows its first.
   void update(Iterable<ZoneStatesFollow<T>> follows) {
     final named = Set<WidgetStatesController>.identity();
+    final zones = <Object?>{};
     for (final follow in follows) {
       if (!named.add(follow.controller)) continue;
+      zones.add(follow.zone);
       final mirror = _followed[follow.controller] ??= _ZoneMirror(
         follow.controller,
       );
@@ -50,9 +54,9 @@ class ZoneStatesMirror<T extends Object>(final InputZonesController<T> _zones) {
     }
     _followed.removeWhere((controller, mirror) {
       if (named.contains(controller)) return false;
-      mirror
-        ..listenTo(null, null)
-        ..show(const {});
+      final swapped = zones.contains(mirror.zone);
+      mirror.listenTo(null, null);
+      if (!swapped) mirror.show(const {});
       return true;
     });
   }

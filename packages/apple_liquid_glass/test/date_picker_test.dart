@@ -1712,8 +1712,26 @@ void main() {
       expect(states.value, {WidgetState.error, WidgetState.disabled});
     });
 
+    testWidgets('a states controller the app disposes as it swaps it out '
+        'is not written again', (tester) async {
+      final first = WidgetStatesController();
+      final second = WidgetStatesController();
+      addTearDown(second.dispose);
+      await tester.pumpWidget(picker(statesController: first));
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(tester.getCenter(date));
+      await tester.pump();
+      expect(first.value, {WidgetState.hovered});
+      first.dispose();
+      await tester.pumpWidget(picker(statesController: second));
+      expect(tester.takeException(), isNull);
+      expect(second.value, {WidgetState.hovered});
+    });
+
     testWidgets('a swapped states controller shows the states at once and '
-        'the old one keeps only what the app wrote; a swapped focus node '
+        'the old one is left as it was; a swapped focus node '
         'focuses the date', (tester) async {
       final first = WidgetStatesController({WidgetState.selected});
       addTearDown(first.dispose);
@@ -1735,7 +1753,7 @@ void main() {
       await tester.pumpWidget(
         picker(focusNode: secondFocus, statesController: second),
       );
-      expect(first.value, {WidgetState.selected});
+      expect(first.value, {WidgetState.selected, WidgetState.hovered});
       expect(second.value, {WidgetState.hovered});
       traditionalFocus();
       secondFocus.requestFocus();
