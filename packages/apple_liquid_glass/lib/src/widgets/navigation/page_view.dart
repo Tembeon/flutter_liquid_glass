@@ -46,41 +46,73 @@ enum GlassPageIndexDisplay() {
 ///  * [GlassPageScrollPhysics], the physics its pages turn on.
 ///  * [GlassPageControl], the control over its pages.
 ///  * [PageView], Flutter's pages without a control.
-class const GlassPageView({
-  /// The pages.
-  required final List<Widget> children,
+class GlassPageView extends StatefulWidget {
+  /// Creates pages of [children].
+  const GlassPageView({
+    required List<Widget> this.children,
+    this.controller,
+    this.onPageChanged,
+    this.scrollDirection = Axis.horizontal,
+    this.pageSpacing = 0,
+    this.indexDisplay = GlassPageIndexDisplay.automatic,
+    this.backgroundStyle = GlassPageControlBackground.automatic,
+    this.semanticLabel,
+    super.key,
+  }) : assert(pageSpacing >= 0, 'a spacing of zero or more'),
+       _itemCount = null,
+       _itemBuilder = null;
+
+  /// Creates [itemCount] pages that `itemBuilder` builds as each comes near
+  /// the screen, as [PageView.builder] does.
+  const GlassPageView.builder({
+    required int this._itemCount,
+    required IndexedWidgetBuilder this._itemBuilder,
+    this.controller,
+    this.onPageChanged,
+    this.scrollDirection = Axis.horizontal,
+    this.pageSpacing = 0,
+    this.indexDisplay = GlassPageIndexDisplay.automatic,
+    this.backgroundStyle = GlassPageControlBackground.automatic,
+    this.semanticLabel,
+    super.key,
+  }) : assert(pageSpacing >= 0, 'a spacing of zero or more'),
+       children = null;
+
+  /// The pages, or null for pages [GlassPageView.builder] builds.
+  final List<Widget>? children;
+
+  final int? _itemCount;
+  final IndexedWidgetBuilder? _itemBuilder;
 
   /// Which page shows and turns them from code, or null for the view's
   /// own.
-  final PageController? controller,
+  final PageController? controller;
 
   /// Called with the page that shows as a turning page passes halfway.
-  final ValueChanged<int>? onPageChanged,
+  final ValueChanged<int>? onPageChanged;
 
   /// The axis the pages turn along.
   ///
   /// Vertical pages show no page control, as UIKit's vertical page view
   /// controller draws none.
-  final Axis scrollDirection = Axis.horizontal,
+  final Axis scrollDirection;
 
   /// The space between two pages as they turn, each page as large as the
   /// view (UIKit `interPageSpacing`): 20 turns a 402 point page on a pitch
   /// of 422.
-  final double pageSpacing = 0,
+  final double pageSpacing;
 
   /// When the page control shows.
-  final GlassPageIndexDisplay indexDisplay = GlassPageIndexDisplay.automatic,
+  final GlassPageIndexDisplay indexDisplay;
 
   /// When the page control's platter shows.
-  final GlassPageControlBackground backgroundStyle =
-      GlassPageControlBackground.automatic,
+  final GlassPageControlBackground backgroundStyle;
 
   /// What screen readers read for the page control.
-  final String? semanticLabel,
-  super.key,
-}) extends StatefulWidget {
-  /// Creates pages of [children].
-  this : assert(pageSpacing >= 0, 'a spacing of zero or more');
+  final String? semanticLabel;
+
+  /// How many pages there are: the page control's count.
+  int get itemCount => children?.length ?? _itemCount!;
 
   /// The points a finger travels before a drag moves the pages.
   ///
@@ -112,7 +144,7 @@ class _GlassPageViewState() extends State<GlassPageView> {
 
   @override
   Widget build(BuildContext context) {
-    final count = widget.children.length;
+    final count = widget.itemCount;
     final horizontal = widget.scrollDirection == Axis.horizontal;
     final shows =
         horizontal &&
@@ -125,16 +157,23 @@ class _GlassPageViewState() extends State<GlassPageView> {
     final gap = horizontal
         ? EdgeInsets.symmetric(horizontal: spacing / 2)
         : EdgeInsets.symmetric(vertical: spacing / 2);
-    Widget pages = PageView(
+    Widget spaced(Widget page) =>
+        spacing == 0 ? page : Padding(padding: gap, child: page);
+    final builder = widget._itemBuilder;
+    Widget pages = PageView.custom(
       controller: _controller,
       scrollDirection: widget.scrollDirection,
       pageSnapping: false,
       physics: const GlassPageScrollPhysics(),
       onPageChanged: _shown,
-      children: [
-        for (final child in widget.children)
-          if (spacing == 0) child else Padding(padding: gap, child: child),
-      ],
+      childrenDelegate: builder == null
+          ? SliverChildListDelegate([
+              for (final child in widget.children!) spaced(child),
+            ])
+          : SliverChildBuilderDelegate(
+              (context, index) => spaced(builder(context, index)),
+              childCount: count,
+            ),
     );
     if (spacing > 0) {
       final spaced = pages;

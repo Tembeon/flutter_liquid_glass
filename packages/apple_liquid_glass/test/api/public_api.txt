@@ -3104,6 +3104,18 @@ class GlassPageScrollPhysics extends ScrollPhysics
   static const Duration turnFromCodeDuration
   overrides: allowImplicitScrolling, applyBoundaryConditions, applyPhysicsToUserOffset, applyTo, createBallisticSimulation, spring
 class GlassPageView extends StatefulWidget
+  const GlassPageView.builder({
+    required int itemCount,
+    required Widget Function(BuildContext, int) itemBuilder,
+    PageController? controller,
+    void Function(int)? onPageChanged,
+    Axis scrollDirection = ...,
+    double pageSpacing = ...,
+    GlassPageIndexDisplay indexDisplay = ...,
+    GlassPageControlBackground backgroundStyle = ...,
+    String? semanticLabel,
+    Key? key,
+  })
   const GlassPageView({
     required List<Widget> children,
     PageController? controller,
@@ -3116,9 +3128,10 @@ class GlassPageView extends StatefulWidget
     Key? key,
   })
   final GlassPageControlBackground backgroundStyle
-  final List<Widget> children
+  final List<Widget>? children
   final PageController? controller
   final GlassPageIndexDisplay indexDisplay
+  int get itemCount
   final void Function(int)? onPageChanged
   final double pageSpacing
   final Axis scrollDirection

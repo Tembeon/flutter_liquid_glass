@@ -137,4 +137,33 @@ void main() {
     expect(find.text('Two'), findsOneWidget);
     expect(find.text('One'), findsNothing);
   });
+
+  testWidgets('the builder form builds pages as they come near and counts '
+      'them in its control', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    final built = <int>{};
+    Widget view(int count) => _app(
+      GlassPageView.builder(
+        itemCount: count,
+        itemBuilder: (context, index) {
+          built.add(index);
+          return Text('Page $index');
+        },
+      ),
+    );
+    await tester.pumpWidget(view(30));
+    expect(find.text('Page 0'), findsOneWidget);
+    expect(built, isNot(contains(29)));
+    expect(built.length, lessThan(4));
+    final control = find.byType(GlassPageControl);
+    expect(tester.widget<GlassPageControl>(control).count, 30);
+    await tester.tapAt(
+      tester.getRect(control).centerRight - const Offset(8, 0),
+    );
+    await tester.settleMotion();
+    expect(find.text('Page 1'), findsOneWidget);
+    expect(built, isNot(contains(29)));
+    await tester.pumpWidget(view(1));
+    expect(find.byType(GlassPageControl), findsNothing);
+  });
 }
