@@ -258,7 +258,7 @@ final class MotionValue<T>._(
   /// set without one.
   void shift(T from, T to) {
     final a = _components(from);
-    final b = _components(to);
+    final b = _components(to, second: true);
     for (var i = 0; i < _n; i++) {
       final delta = b[i] - a[i];
       _y0[i] += delta;
@@ -378,8 +378,15 @@ final class MotionValue<T>._(
     return _reach(simulation.x(dt) - _target[i], simulation.dx(dt));
   }
 
-  Float64List _components(T value) {
-    final components = Float64List(_n);
+  // What a command writes is read before the next command writes, so two
+  // lists serve every command: a value and its velocity, or a shift's two
+  // values. A command that keeps what it was given copies it.
+  late final Float64List _written = Float64List(_n);
+  late final Float64List _writtenToo = Float64List(_n);
+
+  Float64List _components(T value, {bool second = false}) {
+    final components = second ? _writtenToo : _written;
+    components.fillRange(0, _n, 0);
     converter.write(value, components);
     return components;
   }
@@ -468,7 +475,7 @@ final class MotionValue<T>._(
   }) {
     _state(t);
     _pendingDue = _notBefore(t) + delay;
-    _pendingTarget = target;
+    _pendingTarget = Float64List.fromList(target);
     _pendingAnimation = animation;
     _pendingTracking = tracking;
     _afterCommand();
@@ -831,7 +838,9 @@ final class MotionValue<T>._(
     _place(
       t,
       _components(value),
-      velocity == null ? Float64List(_n) : _components(velocity),
+      velocity == null
+          ? (_writtenToo..fillRange(0, _n, 0))
+          : _components(velocity, second: true),
     );
     _afterCommand();
   }
