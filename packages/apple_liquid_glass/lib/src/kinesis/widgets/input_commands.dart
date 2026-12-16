@@ -76,7 +76,8 @@ class const InputCommands({
 /// node already had, before the scope's ancestors. A key whose action here
 /// is disabled, or that no shortcut here binds, goes on to them, and so
 /// does every key while a text field holds the focus, whose editing keys
-/// are bound above. Give each scope one of them.
+/// are bound above. Of several in one scope, the one laid last answers
+/// first.
 ///
 /// See also:
 ///
@@ -101,49 +102,44 @@ class const ScopeCommands({
 }
 
 class _ScopeCommandsState() extends State<ScopeCommands> {
-  FocusScopeNode? _scope;
-  FocusOnKeyEventCallback? _chained;
-  late final FocusOnKeyEventCallback _keys = _key;
+  _ScopeHook? _hook;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _attach();
+  }
+
+  @override
+  void didUpdateWidget(ScopeCommands oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _attach();
+  }
+
+  @override
+  void dispose() {
+    _hook?.remove(this);
+    _hook = null;
+    super.dispose();
+  }
+
+  void _attach() {
     final node = Focus.maybeOf(
       context,
       scopeOk: true,
       createDependency: false,
     );
     final scope = node is FocusScopeNode ? node : node?.enclosingScope;
-    if (identical(scope, _scope)) return;
-    _release();
-    if (scope == null) return;
-    _scope = scope;
-    _chained = scope.onKeyEvent;
-    scope.onKeyEvent = _keys;
-  }
-
-  @override
-  void dispose() {
-    _release();
-    super.dispose();
-  }
-
-  void _release() {
-    final scope = _scope;
-    if (scope != null && identical(scope.onKeyEvent, _keys)) {
-      scope.onKeyEvent = _chained;
+    final hook = _hook;
+    if (hook != null && identical(hook.scope, scope)) {
+      hook.install();
+      return;
     }
-    _scope = null;
-    _chained = null;
+    hook?.remove(this);
+    _hook = scope == null ? null : (_ScopeHook.of(scope)..add(this));
   }
 
-  KeyEventResult _key(FocusNode node, KeyEvent event) {
-    final chained = _chained?.call(node, event) ?? KeyEventResult.ignored;
-    if (chained != KeyEventResult.ignored) return chained;
-    final focus = FocusManager.instance.primaryFocus?.context;
-    if (focus?.findAncestorStateOfType<EditableTextState>() != null) {
-      return KeyEventResult.ignored;
-    }
+  KeyEventResult _key(KeyEvent event) {
     for (final MapEntry(key: activator, value: intent)
         in widget.shortcuts.entries) {
       if (!activator.accepts(event, HardwareKeyboard.instance)) continue;
@@ -164,4 +160,52 @@ class _ScopeCommandsState() extends State<ScopeCommands> {
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+// The one handler of a focus scope's node that every [ScopeCommands] in the
+// scope answers through, the one laid last first, after the handler the node
+// had. A `FocusScope` with a handler of its own sets it on the node again
+// as it rebuilds, so the commands set theirs back as they rebuild with it.
+class _ScopeHook._(final FocusScopeNode scope) {
+  factory _ScopeHook.of(FocusScopeNode scope) =>
+      _hooks[scope] ??= _ScopeHook._(scope);
+
+  static final _hooks = Expando<_ScopeHook>();
+
+  final _commands = <_ScopeCommandsState>[];
+  FocusOnKeyEventCallback? _chained;
+  late final FocusOnKeyEventCallback _handle = _key;
+
+  void add(_ScopeCommandsState commands) {
+    _commands.add(commands);
+    install();
+  }
+
+  void install() {
+    if (identical(scope.onKeyEvent, _handle)) return;
+    _chained = scope.onKeyEvent;
+    scope.onKeyEvent = _handle;
+  }
+
+  void remove(_ScopeCommandsState commands) {
+    _commands.remove(commands);
+    if (_commands.isNotEmpty) return;
+    if (identical(scope.onKeyEvent, _handle)) scope.onKeyEvent = _chained;
+    _chained = null;
+    _hooks[scope] = null;
+  }
+
+  KeyEventResult _key(FocusNode node, KeyEvent event) {
+    final chained = _chained?.call(node, event) ?? KeyEventResult.ignored;
+    if (chained != KeyEventResult.ignored) return chained;
+    final focus = FocusManager.instance.primaryFocus?.context;
+    if (focus?.findAncestorStateOfType<EditableTextState>() != null) {
+      return KeyEventResult.ignored;
+    }
+    for (final commands in _commands.reversed) {
+      final answer = commands._key(event);
+      if (answer != KeyEventResult.ignored) return answer;
+    }
+    return KeyEventResult.ignored;
+  }
 }

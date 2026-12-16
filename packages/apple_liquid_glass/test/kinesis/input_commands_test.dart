@@ -79,4 +79,82 @@ void main() {
     expect(await _press(tester), isFalse);
     expect(heard, 0);
   });
+
+  testWidgets('scope commands answer while the scope itself holds the focus, '
+      "after the scope's own handler, and go on answering as a focus scope "
+      'with a handler of its own rebuilds', (tester) async {
+    final scope = FocusScopeNode();
+    addTearDown(scope.dispose);
+    var heard = 0;
+    var scopeHeard = 0;
+    Future<void> pump() => tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => FocusScope(
+          node: scope,
+          onKeyEvent: (node, event) {
+            scopeHeard++;
+            return KeyEventResult.ignored;
+          },
+          child: ScopeCommands(
+            shortcuts: _keys,
+            actions: {
+              _Toggle: CallbackAction<_Toggle>(onInvoke: (_) => heard++),
+            },
+            child: const SizedBox(),
+          ),
+        ),
+      ),
+    );
+
+    await pump();
+    scope.requestFocus();
+    await tester.pump();
+    expect(scope.hasPrimaryFocus, isTrue);
+    expect(await _press(tester), isTrue);
+    await pump();
+    expect(await _press(tester), isTrue);
+    expect(heard, 2);
+    expect(scopeHeard, greaterThanOrEqualTo(2));
+  });
+
+  testWidgets('of two scope commands in one scope the one laid last answers '
+      'first, and the other answers once it is gone', (tester) async {
+    final scope = FocusScopeNode();
+    addTearDown(scope.dispose);
+    final heard = <String>[];
+    Widget commands(String name) => ScopeCommands(
+      key: ValueKey(name),
+      shortcuts: _keys,
+      actions: {
+        _Toggle: CallbackAction<_Toggle>(
+          onInvoke: (_) {
+            heard.add(name);
+            return null;
+          },
+        ),
+      },
+      child: const SizedBox(),
+    );
+    Future<void> pump(List<String> names) => tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => FocusScope(
+          node: scope,
+          child: Column(children: [for (final name in names) commands(name)]),
+        ),
+      ),
+    );
+
+    await pump(['first', 'second']);
+    scope.requestFocus();
+    await tester.pump();
+    expect(await _press(tester), isTrue);
+    await pump(['second']);
+    expect(await _press(tester), isTrue);
+    await pump([]);
+    expect(await _press(tester), isFalse);
+    expect(heard, ['second', 'second']);
+    expect(scope.onKeyEvent, isNull);
+  });
 }
