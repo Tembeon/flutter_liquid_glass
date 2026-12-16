@@ -1,7 +1,9 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart'
     show glassBarLayerHandles;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -49,5 +51,36 @@ void main() {
       await tester.pump(const Duration(seconds: 2));
       expect(_handles(tester), 2);
     }
+  });
+
+  // On a Pixel 6a a blurred item's own layer cost four passes, so a toolbar
+  // whose items all changed drew at half the frame rate.
+  testWidgets('items that come or go together fade and blur on one layer', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(_app(['A', 'B', 'C']));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpWidget(_app(['A', 'D', 'E', 'F']));
+    for (var frame = 0; frame < 8; frame++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    final blurred = [
+      for (final layer in tester.layers.whereType<MotionTransitionLayer>())
+        if (layer.blur > 0) layer,
+    ];
+    int items(ContainerLayer layer) {
+      var count = 0;
+      for (
+        var child = layer.firstChild;
+        child != null;
+        child = child.nextSibling
+      ) {
+        count++;
+      }
+      return count;
+    }
+
+    expect([for (final layer in blurred) items(layer)]..sort(), [2, 3]);
   });
 }

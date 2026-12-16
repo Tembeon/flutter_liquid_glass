@@ -360,7 +360,10 @@ Map<String, List<double>> _drawnItems(Finder view) {
       in _painted[items] ?? const <(RenderBox, MotionTransitionLayer)>[]) {
     final name = names[box];
     if (name == null) continue;
-    final (transform, alpha) = _drawnThrough(layer, boundary.debugLayer!);
+    final (transform, alpha, blur) = _drawnThrough(
+      layer,
+      boundary.debugLayer!,
+    );
     if (alpha <= 0) continue;
     final global = toGlobal.clone()..multiply(transform);
     final at = MatrixUtils.transformPoint(
@@ -374,7 +377,7 @@ Map<String, List<double>> _drawnItems(Finder view) {
       box.size.height,
       global.getMaxScaleOnAxis(),
       alpha,
-      layer.blur,
+      blur,
     ];
   }
   return out;
@@ -413,16 +416,26 @@ void _hearPaint(RenderObject object) {
 }
 
 /// The transform from what [layer] draws to the box of the repaint boundary
-/// whose layer is [boundary], and the alpha it is drawn through.
-(Matrix4, double) _drawnThrough(MotionTransitionLayer layer, Layer boundary) {
+/// whose layer is [boundary], and the alpha and blur it is drawn through:
+/// the blur in what [layer] draws, where a layer it shares with other items
+/// blurs it too.
+(Matrix4, double, double) _drawnThrough(
+  MotionTransitionLayer layer,
+  Layer boundary,
+) {
   final transform = layer.total;
   var alpha = (layer.alpha ?? 255) / 255;
+  var blurSquared = layer.blur * layer.blur;
   Layer child = layer;
   for (
     var parent = layer.parent;
     parent != null && !identical(parent, boundary);
     parent = parent.parent
   ) {
+    if (parent case MotionTransitionLayer(:final blur) when blur > 0) {
+      final drawn = blur / transform.getMaxScaleOnAxis();
+      blurSquared += drawn * drawn;
+    }
     final step = Matrix4.identity();
     parent.applyTransform(child, step);
     transform.setFrom(step..multiply(transform));
@@ -433,7 +446,7 @@ void _hearPaint(RenderObject object) {
     };
     child = parent;
   }
-  return (transform, alpha);
+  return (transform, alpha, math.sqrt(blurSquared));
 }
 
 String _nameOf(Element item) {

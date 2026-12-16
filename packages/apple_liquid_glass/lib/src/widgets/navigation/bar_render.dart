@@ -92,6 +92,7 @@ class _RenderBarItems(
   }
 
   final Map<RenderBox, LayerHandle<ContainerLayer>> _layers = {};
+  final Map<RenderBox, LayerHandle<ContainerLayer>> _shared = {};
   final Map<Object, GlassHighlight> _shown = {};
   List<Object> _laidOut = const [];
 
@@ -134,12 +135,13 @@ class _RenderBarItems(
   @override
   void dropChild(covariant RenderBox child) {
     _layers.remove(child)?.layer = null;
+    _shared.remove(child)?.layer = null;
     super.dropChild(child);
   }
 
   @override
   void dispose() {
-    for (final handle in _layers.values) {
+    for (final handle in [..._layers.values, ..._shared.values]) {
       handle.layer = null;
     }
     super.dispose();
@@ -298,6 +300,7 @@ class _RenderBarItems(
 
   @override
   void paint(PaintingContext context, Offset offset) {
+    final drawn = <_DrawnItem>[];
     var child = firstChild;
     while (child != null) {
       final id = _idOf(child);
@@ -343,40 +346,98 @@ class _RenderBarItems(
         width: frame.size.width,
         height: bar.metrics.buttonHeight,
       );
-      final highlight = _shown[id];
-      // One layer whose blur the glass over the bar knows the reach of: an
-      // item that blurs in then lies in the copies of the glass it is under,
-      // not in every copy of the frame.
-      final held = handle.layer;
-      final layer = held is MotionTransitionLayer
-          ? held
-          : MotionTransitionLayer();
-      layer.offset = origin;
-      layer.update(
-        transform: transform,
-        // A title item's content keeps the width its capsule settles at, and
-        // shows only within the capsule while it changes.
-        clip: switch (bar.buttons[id]) {
-          _Button(fills: true, field: false) => RRect.fromRectAndRadius(
-            body,
-            Radius.circular(body.height / 2),
-          ),
-          _ => null,
-        },
-        opacity: frame.presence,
-        blur: GlassFrame.visibleBlur(frame.blur / 2),
-      );
-      handle.layer = layer;
-      context.pushLayer(layer, (context, _) {
-        context.paintChild(box, Offset.zero);
-        highlight?.paint(
-          context.canvas,
-          shape: LiquidRoundedSuperellipse.capsule,
+      drawn.add(
+        _DrawnItem(
+          box,
+          handle,
+          origin: origin,
+          transform: transform,
+          // A title item's content keeps the width its capsule settles at,
+          // and shows only within the capsule while it changes.
+          clip: switch (bar.buttons[id]) {
+            _Button(fills: true, field: false) => RRect.fromRectAndRadius(
+              body,
+              Radius.circular(body.height / 2),
+            ),
+            _ => null,
+          },
+          opacity: frame.presence,
+          blur: GlassFrame.visibleBlur(frame.blur / 2),
           body: body,
-        );
-      }, Offset.zero);
+          highlight: _shown[id],
+        ),
+      );
       child = childAfter(child);
     }
+    final leaders = <RenderBox>{};
+    for (var i = 0; i < drawn.length;) {
+      var end = i + 1;
+      while (end < drawn.length && drawn[i].sharesLook(drawn[end])) {
+        end++;
+      }
+      if (end - i == 1) {
+        _paintItem(context, drawn[i], alone: true);
+      } else {
+        // Items that fade and blur alike, as those of one change do, share
+        // one layer that fades and blurs them together: an item's own would
+        // cost a pass to fade it and three more to blur it.
+        final leader = drawn[i];
+        leaders.add(leader.box);
+        final handle = _shared.putIfAbsent(leader.box, LayerHandle.new);
+        final held = handle.layer;
+        final shared = held is MotionTransitionLayer
+            ? held
+            : MotionTransitionLayer();
+        shared.update(
+          transform: null,
+          clip: null,
+          opacity: leader.opacity,
+          blur: leader.sigma,
+        );
+        handle.layer = shared;
+        final run = drawn.sublist(i, end);
+        context.pushLayer(shared, (context, _) {
+          for (final item in run) {
+            _paintItem(context, item, alone: false);
+          }
+        }, Offset.zero);
+      }
+      i = end;
+    }
+    for (final MapEntry(key: box, value: handle) in _shared.entries) {
+      if (!leaders.contains(box)) handle.layer = null;
+    }
+  }
+
+  // One item on its layer: one whose blur the glass over the bar knows the
+  // reach of, so an item that blurs in then lies in the copies of the glass
+  // it is under, not in every copy of the frame. An item [alone] fades and
+  // blurs on its own layer; one of a shared layer only moves on it.
+  void _paintItem(
+    PaintingContext context,
+    _DrawnItem item, {
+    required bool alone,
+  }) {
+    final held = item.handle.layer;
+    final layer = held is MotionTransitionLayer
+        ? held
+        : MotionTransitionLayer();
+    layer.offset = item.origin;
+    layer.update(
+      transform: item.transform,
+      clip: item.clip,
+      opacity: alone ? item.opacity : 1,
+      blur: alone ? item.blur : 0,
+    );
+    item.handle.layer = layer;
+    context.pushLayer(layer, (context, _) {
+      context.paintChild(item.box, Offset.zero);
+      item.highlight?.paint(
+        context.canvas,
+        shape: LiquidRoundedSuperellipse.capsule,
+        body: item.body,
+      );
+    }, Offset.zero);
   }
 
   @override
@@ -511,4 +572,33 @@ class _RenderFieldBox(super.id, final _Bar _bar) extends _RenderItemBox {
     size = constraints.constrain(_bar.fillSizeOf(id));
     child?.layout(BoxConstraints.tight(size));
   }
+}
+
+// An item of the bar as one frame draws it.
+class const _DrawnItem(
+  final RenderBox box,
+  final LayerHandle<ContainerLayer> handle, {
+  required final Offset origin,
+  required final Matrix4? transform,
+  required final RRect? clip,
+  required final double opacity,
+  required final double blur,
+  required final Rect body,
+  required final GlassHighlight? highlight,
+}) {
+  int get _alpha => Color.getAlphaFromOpacity(opacity);
+
+  // The blur on the bar's coordinates, where the item's scale applies to
+  // it.
+  double get sigma => blur * (transform?.getMaxScaleOnAxis() ?? 1);
+
+  // Whether [other] fades and blurs as this item does, both changing and
+  // neither clipped, so one layer can do it for both: blurring the two
+  // together blurs each, as a blur is linear and items do not overlap.
+  bool sharesLook(_DrawnItem other) =>
+      clip == null &&
+      other.clip == null &&
+      (_alpha < 255 || blur > 0) &&
+      _alpha == other._alpha &&
+      sigma == other.sigma;
 }

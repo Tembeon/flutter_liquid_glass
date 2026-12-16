@@ -2,6 +2,7 @@
 // and under Prefer Cross-Fade Transitions, as it cross-fades: [compose]
 // becomes [archive] | [reply] [compose].
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
@@ -106,9 +107,11 @@ List<GlassFrame> _fused(WidgetTester tester) => _capsules(tester).fused;
 
 List<GlassFrame> _apart(WidgetTester tester) => _capsules(tester).apart;
 
-/// The layers the toolbar's items that show are drawn in, not the ones of
-/// the islands under them.
-List<MotionTransitionLayer> _glyphs(WidgetTester tester) {
+/// How each item of the toolbar that shows is drawn: its own layer, and the
+/// layer it shares with the items that fade and blur alike, not the ones of
+/// the islands under them. The alpha is null where nothing fades the item,
+/// the blur is in the item's own size.
+List<({int? alpha, double blur, double scale})> _glyphs(WidgetTester tester) {
   final islands = {
     for (final box in tester.renderObjectList(
       find.descendant(
@@ -121,10 +124,34 @@ List<MotionTransitionLayer> _glyphs(WidgetTester tester) {
     ))
       box.debugLayer,
   };
-  final out = <MotionTransitionLayer>[];
+  bool drawsItems(Layer layer) =>
+      layer is MotionTransitionLayer && !islands.contains(layer);
+  bool shared(MotionTransitionLayer layer) {
+    if (layer.firstChild == null) return false;
+    for (var c = layer.firstChild; c != null; c = c.nextSibling) {
+      if (!drawsItems(c)) return false;
+    }
+    return true;
+  }
+
+  final out = <({int? alpha, double blur, double scale})>[];
   void visit(Layer layer) {
-    if (layer is MotionTransitionLayer && !islands.contains(layer)) {
-      out.add(layer);
+    if (layer is MotionTransitionLayer && drawsItems(layer) && !shared(layer)) {
+      final scale = layer.total.getMaxScaleOnAxis();
+      final over = layer.parent;
+      if (over is MotionTransitionLayer && drawsItems(over) && shared(over)) {
+        final alpha = layer.alpha == null && over.alpha == null
+            ? null
+            : ((layer.alpha ?? 255) * (over.alpha ?? 255) / 255).round();
+        final blur = over.blur / scale;
+        out.add((
+          alpha: alpha,
+          blur: math.sqrt(layer.blur * layer.blur + blur * blur),
+          scale: scale,
+        ));
+      } else {
+        out.add((alpha: layer.alpha, blur: layer.blur, scale: scale));
+      }
     }
     if (layer is ContainerLayer) {
       for (var c = layer.firstChild; c != null; c = c.nextSibling) {
@@ -149,7 +176,7 @@ void _expectPlain(WidgetTester tester, String reason) {
   }
   for (final glyph in _glyphs(tester)) {
     expect(glyph.blur, 0, reason: reason);
-    expect(glyph.total.getMaxScaleOnAxis(), 1, reason: reason);
+    expect(glyph.scale, 1, reason: reason);
   }
 }
 
