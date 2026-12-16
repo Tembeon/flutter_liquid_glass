@@ -58,7 +58,9 @@ Future<void> _pump(
             controller: controller,
             layout: layout,
             shortcuts: shortcuts,
-            searchController: search,
+            search: search == null
+                ? null
+                : GlassTabBarSearch(controller: search),
             searchBuilder: search == null
                 ? null
                 : (context) => const _Page('Search'),

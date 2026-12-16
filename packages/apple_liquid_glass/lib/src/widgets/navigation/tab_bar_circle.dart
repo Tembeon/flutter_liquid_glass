@@ -10,6 +10,8 @@ class const _SearchCircle({
   required final Color glyph,
   required final bool rtl,
   required final VoidCallback onTap,
+  required final WidgetStatesController? statesController,
+  required final FocusNode? focusNode,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
@@ -20,6 +22,8 @@ class const _SearchCircle({
     excludeSemantics: true,
     child: RawGlassButton(
       onPressed: onTap,
+      statesController: statesController,
+      focusNode: focusNode,
       builder: (context, details) => GlassSurface.live(
         role: GlassRole.bar,
         frame: details.body,

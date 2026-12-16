@@ -22,7 +22,7 @@ Widget _app(GlassSearchController search) => MediaQuery(
     textDirection: TextDirection.ltr,
     child: GlassTestScope(
       child: GlassTabScaffold(
-        searchController: search,
+        search: GlassTabBarSearch(controller: search),
         tabs: [
           GlassTab(
             id: 'home',
@@ -92,7 +92,9 @@ void main() {
         textDirection: TextDirection.ltr,
         child: GlassTestScope(
           child: GlassTabScaffold(
-            searchController: controller,
+            search: controller == null
+                ? null
+                : GlassTabBarSearch(controller: controller),
             tabs: [
               GlassTab(
                 id: 'home',

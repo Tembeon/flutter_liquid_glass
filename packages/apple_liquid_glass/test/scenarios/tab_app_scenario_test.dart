@@ -21,7 +21,7 @@ class const _TabApp({
     builder: (context, child) => GlassTestScope(child: child!),
     home: GlassTabScaffold(
       restorationId: 'tabs',
-      searchController: search,
+      search: GlassTabBarSearch(controller: search),
       searchBuilder: (context) => const Center(child: Text('Results')),
       tabs: [
         for (final name in order)

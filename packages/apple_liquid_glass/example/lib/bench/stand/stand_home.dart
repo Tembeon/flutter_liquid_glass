@@ -45,7 +45,7 @@ class _StandHomeState() extends State<StandHome> {
   @override
   Widget build(BuildContext context) => GlassTabScaffold(
     controller: _tabs,
-    searchController: _search,
+    search: GlassTabBarSearch(controller: _search),
     tabs: [
       GlassTab(
         id: 'liquid',

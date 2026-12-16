@@ -137,6 +137,12 @@ class const RawGlassListRow({
   /// [GlassLocalizations.moreInfoLabel] when null.
   final String? infoSemanticLabel,
 
+  /// Where the info button publishes its states, or null for its own.
+  final WidgetStatesController? infoStatesController,
+
+  /// The info button's focus node, or null for its own.
+  final FocusNode? infoFocusNode,
+
   /// Where the row publishes its states, or null for its own.
   ///
   /// The row is its only writer: what else writes to it is written over.
@@ -177,6 +183,20 @@ class const RawGlassListRow({
         StringProperty(
           'infoSemanticLabel',
           infoSemanticLabel,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<WidgetStatesController>(
+          'infoStatesController',
+          infoStatesController,
+          defaultValue: null,
+        ),
+      )
+      ..add(
+        DiagnosticsProperty<FocusNode>(
+          'infoFocusNode',
+          infoFocusNode,
           defaultValue: null,
         ),
       )
@@ -331,6 +351,8 @@ class _RawGlassListRowState()
                 highlight: _strength,
                 enabled: widget.enabled && widget.onInfoPressed != null,
                 onPressed: widget.onInfoPressed,
+                statesController: widget.infoStatesController,
+                focusNode: widget.infoFocusNode,
                 label:
                     widget.infoSemanticLabel ??
                     GlassLocalizations.of(context).moreInfoLabel,
@@ -350,6 +372,8 @@ class const _InfoButton({
   required final bool enabled,
   required final VoidCallback? onPressed,
   required final String label,
+  required final WidgetStatesController? statesController,
+  required final FocusNode? focusNode,
 }) extends StatefulWidget {
   @override
   State<_InfoButton> createState() => _InfoButtonState();
@@ -363,13 +387,14 @@ class _InfoButtonState()
   ];
 
   @override
-  WidgetStatesController? get statesController => null;
+  WidgetStatesController? get statesController => widget.statesController;
 
   @override
   Widget build(BuildContext context) => InputRegion(
     interactions: _interactions,
     enabled: widget.enabled,
     statesController: widgetStates,
+    focusNode: widget.focusNode,
     semantics: SemanticsProperties(label: widget.label, button: true),
     reach: glassTargetReach,
     child: withStates(

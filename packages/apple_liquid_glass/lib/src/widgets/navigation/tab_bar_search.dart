@@ -52,6 +52,13 @@ final class const GlassTabBarSearch({
   /// search activates and takes it away when the search closes; the field
   /// keeps its own focus node.
   final Widget? field,
+
+  /// Where the search circle writes its states, or null for its own.
+  final WidgetStatesController? statesController,
+
+  /// The focus node of the search circle, or null for its own. The circle
+  /// takes no focus while the search is open.
+  final FocusNode? focusNode,
 }) extends GlassTabBarTrailing {
   /// Creates the search tab of [controller].
   this;
@@ -74,8 +81,7 @@ typedef _BarBuilder = Widget Function(
 /// the bottom accessory and the minimizing of the bar it carries under
 /// [minimize].
 class const _SearchTabBar({
-  required final GlassSearchController controller,
-  required final Widget? field,
+  required final GlassTabBarSearch search,
   required final GlassTabBarMetrics metrics,
   required final _MinimizeFrames minimize,
   required final Widget? accessory,
@@ -155,7 +161,7 @@ final class _SearchCollapse(
 
 class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
   late final _motion = SearchTabMotion(
-    open: widget.controller.isOpen,
+    open: widget.search.controller.isOpen,
     clock: MotionClockScope.of(context),
   );
   late final _activated = _motion.select((m) => m.activated);
@@ -183,7 +189,7 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
   late final _returned = _motion.select((m) => m.focus.progress == 0);
   late final _open = _motion.select((m) => m.isOpen);
   late final _collapse = _SearchCollapse(_motion, widget.minimize, () {
-    widget.controller.closeView();
+    widget.search.controller.closeView();
   });
 
   double get _now => _motion.clock.now;
@@ -197,23 +203,23 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
   @override
   void initState() {
     super.initState();
-    widget.controller.addListener(_changed);
+    widget.search.controller.addListener(_changed);
     _activated.addListener(_activate);
   }
 
   @override
   void didUpdateWidget(_SearchTabBar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.controller, widget.controller)) {
-      oldWidget.controller.removeListener(_changed);
-      widget.controller.addListener(_changed);
+    if (!identical(oldWidget.search.controller, widget.search.controller)) {
+      oldWidget.search.controller.removeListener(_changed);
+      widget.search.controller.addListener(_changed);
       _changed();
     }
   }
 
   @override
   void dispose() {
-    widget.controller.removeListener(_changed);
+    widget.search.controller.removeListener(_changed);
     _activated.removeListener(_activate);
     _field.dispose();
     super.dispose();
@@ -226,7 +232,7 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
   }
 
   void _changed() {
-    final open = widget.controller.isOpen;
+    final open = widget.search.controller.isOpen;
     if (open == _motion.isOpen) return;
     setState(() => _motion.turn(_now, open: open));
     if (!open) {
@@ -234,7 +240,7 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
       // The query clears after the frame that closed the search, as the
       // field turns back.
       _motion.afterFrame(_now, () {
-        if (mounted && !_motion.isOpen) widget.controller.clear();
+        if (mounted && !_motion.isOpen) widget.search.controller.clear();
       });
     }
   }
@@ -260,10 +266,10 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
       ..metrics = widget.metrics;
     final glyph = GlassTheme.colorsOf(context).label;
     assert(
-      widget.field is! GlassSearchField ||
+      widget.search.field is! GlassSearchField ||
           identical(
-            (widget.field! as GlassSearchField).controller,
-            widget.controller,
+            (widget.search.field! as GlassSearchField).controller,
+            widget.search.controller,
           ),
       "A search tab's GlassSearchField takes the tab's controller.",
     );
@@ -277,7 +283,9 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
       child: SearchHost(
         law: this,
         fieldGroup: _field,
-        field: widget.field ?? GlassSearchField(controller: widget.controller),
+        field:
+            widget.search.field ??
+            GlassSearchField(controller: widget.search.controller),
         builder: (context, parts) => LayoutBuilder(
           builder: (context, constraints) => MotionTransition(
             scale: minimize.hint,
@@ -365,7 +373,10 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
                                 placeholder: _placeholder,
                                 glyph: glyph,
                                 rtl: rtl,
-                                onTap: widget.controller.openView,
+                                onTap: widget.search.controller.openView,
+                                statesController:
+                                    widget.search.statesController,
+                                focusNode: widget.search.focusNode,
                               ),
                             ),
                           ),

@@ -108,8 +108,8 @@ part 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold_side.dart';
 /// [GlassTab.onReselected], or without one takes its pages off, down to the
 /// root, as UIKit's tab bar controller does. A scaffold pushed as a
 /// page gives the first page of each tab a back button to the page under
-/// it. While the search of a
-/// [searchController] is open, [searchBuilder]'s page shows instead of the
+/// it. While the search of
+/// [search] is open, [searchBuilder]'s page shows instead of the
 /// selected tab, kept the same way once built. Every page below reads the
 /// search with [GlassSearchController.of], as SwiftUI's `isSearching` and
 /// `dismissSearch`.
@@ -229,24 +229,20 @@ class const GlassTabScaffold({
   /// controller's `selectedTab` and `layoutState`.
   final String? restorationId,
 
-  /// The search of the bar's search tab ([GlassTabBarSearch]), or null for a
-  /// bar without one; a scaffold has a search or an [action], not both.
-  final GlassSearchController? searchController,
-
-  /// The search field of the bar's search tab and of the page's search, such
-  /// as a `GlassSearchField` of [searchController] with the app's prompt,
-  /// focus node or `onSubmitted`, or null for a plain `GlassSearchField` of
-  /// [searchController] ([GlassTabBarSearch.field]).
+  /// The bar's search tab, or null for a bar without one; a scaffold has a
+  /// search or an [action], not both.
   ///
-  /// The scaffold shows it in one place at a time: in the bar's search tab
-  /// where the bar stands at the bottom, else above the search page.
-  final Widget? searchField,
+  /// Its field is the search field of the bar's search tab and of the page's
+  /// search: the scaffold shows it in one place at a time, in the bar's
+  /// search tab where the bar stands at the bottom, else above the search
+  /// page.
+  final GlassTabBarSearch? search,
 
   /// Builds the page of the search tab, shown while the search is open.
   ///
   /// The bar at the bottom holds the search field; under the bar at the top the
-  /// page's [GlassNavigationBar] stacks one on [searchController] when it has
-  /// none of its own.
+  /// page's [GlassNavigationBar] stacks one on [search]'s controller when it
+  /// has none of its own.
   final WidgetBuilder? searchBuilder,
 
   /// The content of the glass accessory above the bar
@@ -333,12 +329,8 @@ class const GlassTabScaffold({
   /// Creates an app of [tabs].
   this
     : assert(
-        searchController == null || action == null,
+        search == null || action == null,
         'A tab scaffold has a search or an action, not both.',
-      ),
-      assert(
-        searchField == null || searchController != null,
-        "A tab scaffold's search field edits its searchController.",
       );
 
   /// The layout the nearest [GlassTabScaffold] chose for its size, as its
@@ -429,8 +421,8 @@ class _GlassTabScaffoldState()
       ..addListener(_changed)
       .._remembersSidebar = widget.layout.remembersSidebar
       .._appOwned = _appOwnedOf(widget.tabs);
-    widget.searchController?.addListener(_searchChanged);
-    _searching = widget.searchController?.isOpen ?? false;
+    widget.search?.controller.addListener(_searchChanged);
+    _searching = widget.search?.controller.isOpen ?? false;
   }
 
   @override
@@ -445,8 +437,8 @@ class _GlassTabScaffoldState()
       _own!.dispose();
       _own = null;
     }
-    final old = oldWidget.searchController;
-    final search = widget.searchController;
+    final old = oldWidget.search?.controller;
+    final search = widget.search?.controller;
     if (!identical(old, search)) {
       old?.removeListener(_searchChanged);
       search?.addListener(_searchChanged);
@@ -489,7 +481,7 @@ class _GlassTabScaffoldState()
     _controller.removeListener(_changed);
     _own?.dispose();
     _restoredTab.dispose();
-    widget.searchController?.removeListener(_searchChanged);
+    widget.search?.controller.removeListener(_searchChanged);
     _searchFocus.dispose();
     for (final node in _focus.values) {
       node.dispose();
@@ -507,7 +499,7 @@ class _GlassTabScaffoldState()
   void _leave() => Navigator.maybeOf(context)?.maybePop();
 
   void _searchChanged() {
-    final open = widget.searchController?.isOpen ?? false;
+    final open = widget.search?.controller.isOpen ?? false;
     if (open != _searching) setState(() => _searching = open);
   }
 
@@ -613,7 +605,7 @@ class _GlassTabScaffoldState()
   // Shows the tab [id], closing the search over it, without the reselect of
   // a tap on the tab selected.
   void _show(String id) {
-    final search = widget.searchController;
+    final search = widget.search?.controller;
     if (search?.isOpen ?? false) search!.closeView();
     _controller.selectedTab = id;
   }
@@ -820,12 +812,12 @@ class _GlassTabScaffoldState()
       context,
     );
     assert(
-      widget.searchField is! GlassSearchField ||
+      widget.search?.field is! GlassSearchField ||
           identical(
-            (widget.searchField! as GlassSearchField).controller,
-            widget.searchController,
+            (widget.search!.field! as GlassSearchField).controller,
+            widget.search!.controller,
           ),
-      "A tab scaffold's GlassSearchField takes its searchController.",
+      "A tab scaffold's GlassSearchField takes its search's controller.",
     );
     final bar = GlassTabBar(
       destinations: widget.tabs,
@@ -838,13 +830,7 @@ class _GlassTabScaffoldState()
       minimizeBehavior: widget.minimizeBehavior,
       bottomAccessory: widget.bottomAccessory,
       accessoryBuilder: widget.accessoryBuilder,
-      trailing: switch (widget.searchController) {
-        final search? => GlassTabBarSearch(
-          controller: search,
-          field: widget.searchField,
-        ),
-        null => widget.action,
-      },
+      trailing: widget.search ?? widget.action,
     );
     final outer = GlassBarSupplement.maybeOf(context);
     final pushed = ModalRoute.of(context)?.impliesAppBarDismissal ?? false;
@@ -901,12 +887,14 @@ class _GlassTabScaffoldState()
                           child: _Beside(
                             inset: inset,
                             child: GlassSearchSupplement(
-                              field: pageSearch
-                                  ? widget.searchField ??
-                                        GlassSearchField(
-                                          controller: widget.searchController,
-                                        )
-                                  : null,
+                              field: switch (widget.search) {
+                                final search? when pageSearch =>
+                                  search.field ??
+                                      GlassSearchField(
+                                        controller: search.controller,
+                                      ),
+                                _ => null,
+                              },
                               child: Builder(builder: searchBuilder),
                             ),
                           ),
@@ -963,7 +951,7 @@ class _GlassTabScaffoldState()
       ),
     );
     return GlassSearchScope(
-      controller: widget.searchController,
+      controller: widget.search?.controller,
       child: scaffold,
     );
   }
@@ -1034,7 +1022,7 @@ class _GlassTabScaffoldState()
           : 0,
       pageSearch: true,
     );
-    final search = widget.searchController;
+    final search = widget.search?.controller;
     final count = widget.tabs.length;
     final quiet =
         !searching &&

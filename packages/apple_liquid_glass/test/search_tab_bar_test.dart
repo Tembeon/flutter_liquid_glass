@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,11 +13,17 @@ class const _Shell(
   final bool minimizes = false,
   final bool accessory = false,
   final Widget? field,
+  final WidgetStatesController? states,
+  final FocusNode? focus,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => GlassTabScaffold(
-    searchController: search,
-    searchField: field,
+    search: GlassTabBarSearch(
+      controller: search,
+      field: field,
+      statesController: states,
+      focusNode: focus,
+    ),
     minimizeBehavior: minimizes
         ? GlassTabBarMinimizeBehavior.onScrollDown
         : GlassTabBarMinimizeBehavior.automatic,
@@ -63,6 +70,8 @@ Widget _app(
   double textScale = 1,
   GlassTestKeyboard? keyboardReader,
   Widget? field,
+  WidgetStatesController? states,
+  FocusNode? focus,
 }) => MediaQuery(
   data: MediaQueryData(
     size: landscape ? const Size(874, 402) : const Size(402, 874),
@@ -83,6 +92,8 @@ Widget _app(
         minimizes: minimizes,
         accessory: accessory,
         field: field,
+        states: states,
+        focus: focus,
       ),
     ),
   ),
@@ -213,6 +224,39 @@ void main() {
       tester.getRect(find.byKey(const Key('accessory'))),
       const Rect.fromLTWH(28 + 16, 742 + 8, 346 - 32, 48 - 16),
     );
+  });
+
+  testWidgets("the search circle takes the search's focus node and writes "
+      'its states controller', (tester) async {
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    final focus = FocusNode(debugLabel: 'Search');
+    addTearDown(focus.dispose);
+    final states = WidgetStatesController();
+    addTearDown(states.dispose);
+    await tester.pumpWidget(_app(search, states: states, focus: focus));
+    expect(states.value, isEmpty);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(find.bySemanticsLabel('Search')));
+    await tester.pump();
+    expect(states.value, {WidgetState.hovered});
+    await mouse.moveTo(Offset.zero);
+    await tester.pump();
+    expect(states.value, isEmpty);
+
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    focus.requestFocus();
+    await tester.pump();
+    expect(focus.hasPrimaryFocus, isTrue);
+    expect(states.value, {WidgetState.focused});
   });
 
   testWidgets('the search circle lifts under a finger as a glass button '

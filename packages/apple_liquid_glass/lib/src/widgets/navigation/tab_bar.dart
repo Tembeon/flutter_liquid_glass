@@ -676,9 +676,9 @@ class const GlassTabBar({
               ),
         );
     final accessory = bottomAccessory;
-    final (search, searchField) = switch (trailing) {
-      GlassTabBarSearch(:final controller, :final field) => (controller, field),
-      _ => (null, null),
+    final search = switch (trailing) {
+      final GlassTabBarSearch search => search,
+      _ => null,
     };
     final alone =
         search == null && !minimizeBehavior.minimizes && accessory == null;
@@ -720,7 +720,6 @@ class const GlassTabBar({
       accessory: accessory,
       accessoryBuilder: accessoryBuilder,
       search: search,
-      searchField: searchField,
       circleBuilder: search == null && (trailing != null || prominent >= 0)
           ? circleFor
           : null,

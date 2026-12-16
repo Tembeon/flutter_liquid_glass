@@ -52,7 +52,7 @@ class _GalleryHomeState() extends State<GalleryHome> {
   @override
   Widget build(BuildContext context) => GlassTabScaffold(
     controller: _tabs,
-    searchController: _search,
+    search: GlassTabBarSearch(controller: _search),
     layout: GallerySettingsScope.of(context).value.tabLayout.policy,
     tabs: [
       GlassTab(

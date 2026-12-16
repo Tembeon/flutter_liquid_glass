@@ -460,6 +460,8 @@ class _GlassListRowState() extends State<GlassListRow> {
       focusNode: widget.focusNode,
       autofocus: widget.autofocus,
       onInfoPressed: button?.onPressed,
+      infoStatesController: button?.statesController,
+      infoFocusNode: button?.focusNode,
       infoSemanticLabel:
           button?.semanticLabel ??
           (outline

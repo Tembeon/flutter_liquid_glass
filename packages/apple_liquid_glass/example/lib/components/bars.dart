@@ -641,12 +641,14 @@ class _GreenhouseState() extends State<_Greenhouse> {
         ? GlassTabBarMinimizeBehavior.onScrollDown
         : GlassTabBarMinimizeBehavior.automatic,
     bottomAccessory: widget.accessory ? const _Reminder() : null,
-    searchController: widget.search ? _search : null,
-    searchField: widget.search
-        ? GlassSearchField(
+    search: widget.search
+        ? GlassTabBarSearch(
             controller: _search,
-            focusNode: _searchFocus,
-            placeholder: 'Find a plant',
+            field: GlassSearchField(
+              controller: _search,
+              focusNode: _searchFocus,
+              placeholder: 'Find a plant',
+            ),
           )
         : null,
     tabs: [

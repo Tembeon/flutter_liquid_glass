@@ -493,7 +493,7 @@ void main() {
         GlassTestApp(
           home: GlassTabScaffold(
             tabs: _tabs(),
-            searchController: search,
+            search: GlassTabBarSearch(controller: search),
             searchBuilder: (context) => _page('Search'),
           ),
         ),
@@ -514,7 +514,7 @@ void main() {
         GlassTestApp(
           home: GlassTabScaffold(
             tabs: _tabs(inbox: 'Components', onReselected: onReselected),
-            searchController: search,
+            search: GlassTabBarSearch(controller: search),
             searchBuilder: (context) => _page('Search'),
           ),
         ),

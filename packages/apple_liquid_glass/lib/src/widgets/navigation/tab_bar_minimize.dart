@@ -83,8 +83,7 @@ Rect _circleIn(Rect group, GlassTabBarMetrics metrics, {required bool rtl}) {
 class const _MinimizingBar({
   required final GlassTabBarMinimizeBehavior behavior,
   required final Widget? accessory,
-  required final GlassSearchController? search,
-  required final Widget? searchField,
+  required final GlassTabBarSearch? search,
   required final GlassTabBarMetrics metrics,
   required final GlassTabBarStyle look,
   required final _BarBuilder bar,
@@ -116,7 +115,7 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
   @override
   void initState() {
     super.initState();
-    widget.search?.addListener(_searched);
+    widget.search?.controller.addListener(_searched);
   }
 
   bool _hearsAccessory = false;
@@ -164,9 +163,9 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
     if (oldWidget.behavior != widget.behavior) {
       _body.motion.setBehavior(_now, widget.behavior);
     }
-    if (!identical(oldWidget.search, widget.search)) {
-      oldWidget.search?.removeListener(_searched);
-      widget.search?.addListener(_searched);
+    if (!identical(oldWidget.search?.controller, widget.search?.controller)) {
+      oldWidget.search?.controller.removeListener(_searched);
+      widget.search?.controller.addListener(_searched);
       _searched();
     }
   }
@@ -175,13 +174,13 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
   void dispose() {
     _taps?.removeListener(_scrolledToTop);
     _body.accessoryGone.removeListener(_accessoryGone);
-    widget.search?.removeListener(_searched);
+    widget.search?.controller.removeListener(_searched);
     _active?.removeListener(_follow);
     _scrolling?.removeRenderListener(_scrolled);
     super.dispose();
   }
 
-  bool get _searching => widget.search?.isOpen ?? false;
+  bool get _searching => widget.search?.controller.isOpen ?? false;
 
   // An open search takes the bar from the scroll through the same collapsed
   // morph: the scroll-away starts over from where the bar stands.
@@ -294,8 +293,7 @@ class _MinimizingBarState() extends State<_MinimizingBar> {
       return MotionScope(
         motion: _body.motion,
         child: _SearchTabBar(
-          controller: search,
-          field: widget.searchField,
+          search: search,
           metrics: metrics,
           minimize: _body,
           accessory: accessory,

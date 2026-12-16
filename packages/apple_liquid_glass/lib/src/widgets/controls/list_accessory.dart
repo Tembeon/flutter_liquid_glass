@@ -62,7 +62,9 @@ class GlassListAccessory {
        onPressed = null,
        semanticLabel = null,
        confirm = null,
-       child = null;
+       child = null,
+       statesController = null,
+       focusNode = null;
 
   /// A checkmark: the row is the chosen one of a list of options.
   const GlassListAccessory.checkmark({
@@ -72,7 +74,9 @@ class GlassListAccessory {
        onPressed = null,
        semanticLabel = null,
        confirm = null,
-       child = null;
+       child = null,
+       statesController = null,
+       focusNode = null;
 
   /// An info button; a tap on it calls [onPressed] instead of the row's
   /// [GlassListRow.onPressed], and a screen reader reads [semanticLabel].
@@ -82,6 +86,8 @@ class GlassListAccessory {
   const GlassListAccessory.detail({
     this.onPressed,
     this.semanticLabel,
+    this.statesController,
+    this.focusNode,
     this.displayed = GlassListAccessoryDisplay.whenNotEditing,
     this.hidden = false,
   }) : _kind = _AccessoryKind.detail,
@@ -101,6 +107,8 @@ class GlassListAccessory {
   const GlassListAccessory.outlineDisclosure({
     this.onPressed,
     this.semanticLabel,
+    this.statesController,
+    this.focusNode,
     this.displayed = GlassListAccessoryDisplay.whenNotEditing,
     this.hidden = false,
   }) : _kind = _AccessoryKind.outlineDisclosure,
@@ -116,7 +124,9 @@ class GlassListAccessory {
   }) : _kind = _AccessoryKind.custom,
        onPressed = null,
        semanticLabel = null,
-       confirm = null;
+       confirm = null,
+       statesController = null,
+       focusNode = null;
 
   /// The red minus of a row the user may delete, shown while its list
   /// edits: a tap on it opens the row's trailing Delete action, which calls
@@ -128,7 +138,9 @@ class GlassListAccessory {
   }) : _kind = _AccessoryKind.delete,
        displayed = GlassListAccessoryDisplay.whenEditing,
        semanticLabel = null,
-       child = null;
+       child = null,
+       statesController = null,
+       focusNode = null;
 
   /// The green plus of a row the user may insert, shown while its list
   /// edits: a tap on it calls [onPressed].
@@ -139,7 +151,9 @@ class GlassListAccessory {
        displayed = GlassListAccessoryDisplay.whenEditing,
        semanticLabel = null,
        confirm = null,
-       child = null;
+       child = null,
+       statesController = null,
+       focusNode = null;
 
   /// The reorder grip, which a row in a list that reorders shows while the
   /// list edits whether or not it lists it; list it [hidden] to keep a row
@@ -151,7 +165,9 @@ class GlassListAccessory {
        onPressed = null,
        semanticLabel = null,
        confirm = null,
-       child = null;
+       child = null,
+       statesController = null,
+       focusNode = null;
 
   /// The selection circle, which a row with a value shows while its list
   /// edits and selects whether or not it lists it; list it [hidden] to keep
@@ -163,7 +179,9 @@ class GlassListAccessory {
        onPressed = null,
        semanticLabel = null,
        confirm = null,
-       child = null;
+       child = null,
+       statesController = null,
+       focusNode = null;
 
   final _AccessoryKind _kind;
 
@@ -189,6 +207,14 @@ class GlassListAccessory {
 
   /// The app's widget of a [GlassListAccessory.custom].
   final Widget? child;
+
+  /// Where the info button or the outline chevron writes its states, or null
+  /// for its own.
+  final WidgetStatesController? statesController;
+
+  /// The focus node of the info button or the outline chevron, or null for
+  /// its own.
+  final FocusNode? focusNode;
 
   bool _showsWhile({required bool edits}) =>
       !hidden &&

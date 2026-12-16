@@ -1310,7 +1310,7 @@ Widget _tabPage(
   GlassTabBarMinimizeBehavior minimize = GlassTabBarMinimizeBehavior.never,
 }) => GlassTabScaffold(
   controller: controller,
-  searchController: search,
+  search: search == null ? null : GlassTabBarSearch(controller: search),
   minimizeBehavior: minimize,
   tabs: [
     for (final name in ['Home', 'Search', 'Library'])

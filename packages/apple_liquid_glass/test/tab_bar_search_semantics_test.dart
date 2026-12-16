@@ -28,7 +28,7 @@ Future<void> _pumpBar(WidgetTester tester, GlassSearchController search) async {
           _tab('drafts', 'Drafts'),
           _tab('sent', 'Sent'),
         ],
-        searchController: search,
+        search: GlassTabBarSearch(controller: search),
         searchBuilder: (context) => _page('Search'),
       ),
     ),

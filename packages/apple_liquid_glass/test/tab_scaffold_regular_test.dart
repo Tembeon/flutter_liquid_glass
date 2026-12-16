@@ -114,8 +114,9 @@ Future<void> _pump(
               GlassTabScaffold(
                 controller: controller,
                 layout: layout,
-                searchController: search,
-                searchField: searchField,
+                search: search == null
+                    ? null
+                    : GlassTabBarSearch(controller: search, field: searchField),
                 searchBuilder: search == null
                     ? null
                     : (context) => const _Page('Search'),

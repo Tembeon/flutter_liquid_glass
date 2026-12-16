@@ -62,7 +62,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         GlassTabScaffold(
-          searchController: search,
+          search: GlassTabBarSearch(controller: search),
           tabs: [
             for (final name in ['Home', 'Library'])
               GlassTab(

@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -73,6 +74,55 @@ void main() {
     await tester.tapAt(info.center);
     await tester.settleMotion();
     expect(log, ['info']);
+  });
+
+  testWidgets("the info button takes the accessory's focus node and writes "
+      'its states controller', (tester) async {
+    final focus = FocusNode(debugLabel: 'Info');
+    addTearDown(focus.dispose);
+    final states = WidgetStatesController();
+    addTearDown(states.dispose);
+    await tester.pumpWidget(
+      listHost(
+        GlassListSection(
+          children: [
+            GlassListRow(
+              title: const Text('Info'),
+              onPressed: () {},
+              accessories: [
+                GlassListAccessory.detail(
+                  onPressed: () {},
+                  statesController: states,
+                  focusNode: focus,
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    expect(states.value, isEmpty);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: const Offset(-100, -100));
+    await mouse.moveTo(tester.getCenter(find.bySemanticsLabel('More info')));
+    await tester.pump();
+    expect(states.value, {WidgetState.hovered});
+    await mouse.moveTo(const Offset(-100, -100));
+    await tester.pump();
+    expect(states.value, isEmpty);
+
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    focus.requestFocus();
+    await tester.pump();
+    expect(focus.hasPrimaryFocus, isTrue);
+    expect(states.value, {WidgetState.focused});
   });
 
   testWidgets("an app's widget before a chevron keeps the places a trailing "

@@ -2001,6 +2001,8 @@ class GlassListAccessory
   const GlassListAccessory.detail({
     void Function()? onPressed,
     String? semanticLabel,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
     GlassListAccessoryDisplay displayed = ...,
     bool hidden = ...,
   })
@@ -2016,6 +2018,8 @@ class GlassListAccessory
   const GlassListAccessory.outlineDisclosure({
     void Function()? onPressed,
     String? semanticLabel,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
     GlassListAccessoryDisplay displayed = ...,
     bool hidden = ...,
   })
@@ -2023,9 +2027,11 @@ class GlassListAccessory
   final Widget? child
   final Future<bool> Function()? confirm
   final GlassListAccessoryDisplay displayed
+  final FocusNode? focusNode
   final bool hidden
   final void Function()? onPressed
   final String? semanticLabel
+  final WidgetStatesController? statesController
 enum GlassListAccessoryDisplay
   always,
   whenEditing,
@@ -5310,9 +5316,13 @@ final class GlassTabBarSearch extends GlassTabBarTrailing
   const GlassTabBarSearch({
     required GlassSearchController controller,
     Widget? field,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
   })
   final GlassSearchController controller
   final Widget? field
+  final FocusNode? focusNode
+  final WidgetStatesController? statesController
 class GlassTabBarStyle extends GlassStyle<GlassTabBarStyle>
   const GlassTabBarStyle({
     WidgetStateProperty<Color?>? backgroundColor,
@@ -5478,8 +5488,7 @@ class GlassTabScaffold extends StatefulWidget
     required List<GlassTab> tabs,
     GlassTabController? controller,
     String? restorationId,
-    GlassSearchController? searchController,
-    Widget? searchField,
+    GlassTabBarSearch? search,
     Widget Function(BuildContext)? searchBuilder,
     Widget? bottomAccessory,
     Widget Function(BuildContext, GlassTabBarAccessoryDetails)? accessoryBuilder,
@@ -5511,9 +5520,8 @@ class GlassTabScaffold extends StatefulWidget
   final GlassTabBarMinimizeBehavior minimizeBehavior
   final bool resizable
   final String? restorationId
+  final GlassTabBarSearch? search
   final Widget Function(BuildContext)? searchBuilder
-  final GlassSearchController? searchController
-  final Widget? searchField
   final String? semanticLabel
   final Map<ShortcutActivator, Intent>? shortcuts
   final Widget? sidebarFooter
@@ -7002,6 +7010,8 @@ class RawGlassListRow extends StatefulWidget
     void Function()? onInfoPressed,
     double infoCenterInset = ...,
     String? infoSemanticLabel,
+    WidgetStatesController? infoStatesController,
+    FocusNode? infoFocusNode,
     WidgetStatesController? statesController,
     FocusNode? focusNode,
     bool autofocus = ...,
@@ -7014,7 +7024,9 @@ class RawGlassListRow extends StatefulWidget
   final bool highlighted
   final Widget Function(BuildContext, GlassListRowDetails)? infoBuilder
   final double infoCenterInset
+  final FocusNode? infoFocusNode
   final String? infoSemanticLabel
+  final WidgetStatesController? infoStatesController
   final void Function()? onInfoPressed
   final void Function()? onLongPress
   final void Function()? onPressed
