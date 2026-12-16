@@ -374,7 +374,7 @@ void main() {
       await tester.pumpWidget(
         pickerApp(_calendar(statesController: second, enabled: false)),
       );
-      expect(first.value, {WidgetState.selected});
+      expect(first.value, {WidgetState.selected, WidgetState.disabled});
       expect(second.value, {WidgetState.error, WidgetState.disabled});
     });
   });
