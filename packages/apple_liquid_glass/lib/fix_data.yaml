@@ -496,6 +496,45 @@ transforms:
       - kind: 'removeParameter'
         name: 'searchController'
 
+  - title: "Move the search to 'search'"
+    date: 2026-12-16
+    element:
+      uris: ['widgets.dart', 'apple_liquid_glass.dart']
+      constructor: ''
+      inClass: 'GlassTabScaffold'
+    oneOf:
+      - if: "controller != '' && field != ''"
+        changes:
+          - kind: 'addParameter'
+            index: 3
+            name: 'search'
+            style: optional_named
+            argumentValue:
+              expression: 'GlassTabBarSearch(controller: {% controller %}, field: {% field %})'
+              requiredIf: "controller != ''"
+          - kind: 'removeParameter'
+            name: 'searchController'
+          - kind: 'removeParameter'
+            name: 'searchField'
+      - if: "controller != '' && field == ''"
+        changes:
+          - kind: 'addParameter'
+            index: 3
+            name: 'search'
+            style: optional_named
+            argumentValue:
+              expression: 'GlassTabBarSearch(controller: {% controller %})'
+              requiredIf: "controller != ''"
+          - kind: 'removeParameter'
+            name: 'searchController'
+    variables:
+      controller:
+        kind: 'fragment'
+        value: 'arguments[searchController]'
+      field:
+        kind: 'fragment'
+        value: 'arguments[searchField]'
+
   - title: "Move the action to 'trailing'"
     date: 2026-12-14
     element:

@@ -26,6 +26,16 @@ Widget searchTabBar(GlassSearchController search) => GlassTabBar(
   searchController: search,
 );
 
+Widget searchScaffold(GlassSearchController search) =>
+    GlassTabScaffold(tabs: const [], searchController: search);
+
+Widget searchFieldScaffold(GlassSearchController search, Widget field) =>
+    GlassTabScaffold(
+      tabs: const [],
+      searchController: search,
+      searchField: field,
+    );
+
 Widget actionTabBar(GlassTabBarAction action) => GlassTabBar(
   destinations: const [],
   selectedIndex: 0,
