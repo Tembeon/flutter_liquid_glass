@@ -364,6 +364,14 @@ final class TabBarMinimizeMotion({
   /// and its blur radius this times p at the morph's progress p, and back the
   /// same way; the selected glyph travels on its own.
   ///
+  /// NEAR: UIKit flies the selected glyph and its badge as two copies, the
+  /// circle's fading in by min(p / 0.65, 1) and the slot's glyph fading out by
+  /// min((1 - p) / 0.65, 1) while the slot's badge stays; here one copy of
+  /// each travels. The copies are the same glyph, so the two differ only in
+  /// the alpha of their overlap. UIKit also fades the circle's own content
+  /// (its lens and the glyph's backdrop) in by p from a blur of 4 (1 - p);
+  /// here the circle draws only the travelling glyph.
+  ///
   /// Measured on the iOS 27.2 simulator (tab-bar-minimize passport, "Spec -
   /// content during the morph").
   static const double contentBlur = 4;

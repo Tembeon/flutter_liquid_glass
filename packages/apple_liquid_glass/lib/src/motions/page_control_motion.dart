@@ -130,7 +130,11 @@ abstract final class PageControlTuning() {
 /// fades out on [PageControlTuning.fadeSpring]. Times are seconds.
 ///
 /// The platter and the old fill rest within [MotionRest.opacity] and the
-/// widths within [MotionRest.length]: invisible, NEAR. A resting finger
+/// widths within [MotionRest.length]: invisible, NEAR. A scrub stops at the
+/// first and the last dot, where UIKit lets its scrub position run up to 20
+/// points past them first, with no visible effect: NEAR. UIKit's flick of
+/// more than 800 points a second is not followed: what it does is not
+/// measured. A resting finger
 /// holds nothing: its moves and lift arrive as stamped commands, and the
 /// steps of a scrub's walk ([walksAt]) are reactions on its timeline. Each
 /// pick goes to [onEvent] as the command or the reaction that makes it runs.
