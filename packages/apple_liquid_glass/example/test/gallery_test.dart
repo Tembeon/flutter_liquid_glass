@@ -735,6 +735,9 @@ void galleryTests({bool onDevice = false}) {
       final pressed = tester.widget<GlassIsland>(island(#pressed));
       expect(pressed.interactive, isFalse);
       final controller = pressed.controller!;
+      final still = GlassTraits.of(
+        tester.element(island(#pressed)),
+      ).reduceMotion;
       final box = tester.getRect(island(#pressed));
       final at = tester.getCenter(pad);
       final scroll = Scrollable.of(tester.element(pad)).position;
@@ -751,14 +754,22 @@ void galleryTests({bool onDevice = false}) {
         widths.add(controller.bodyRect()!.width.toStringAsFixed(1));
       }
       final body = controller.bodyRect()!;
+      final what = still
+          ? 'moved the island under Reduce Motion'
+          : 'did not lift the island';
       final why =
-          'the pad at $at did not lift the island; its scroll view '
+          'the pad at $at $what; its scroll view '
           '${scrolling ? 'still moved' : 'rested'} at ${scroll.pixels} when '
           'the finger came down on $under, and over the '
           '${held.elapsedMilliseconds} ms of 20 frames its body was '
           '${widths.join(', ')} wide';
-      expect(body.width, greaterThan(box.width), reason: why);
-      expect(body.height, greaterThan(box.height), reason: why);
+      if (still) {
+        expect(body.width, moreOrLessEquals(box.width), reason: why);
+        expect(body.height, moreOrLessEquals(box.height), reason: why);
+      } else {
+        expect(body.width, greaterThan(box.width), reason: why);
+        expect(body.height, greaterThan(box.height), reason: why);
+      }
       await finger.up();
       await frames(tester, 90);
       expect(controller.bodyRect()!.width, moreOrLessEquals(box.width));
