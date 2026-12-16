@@ -9,8 +9,9 @@
 // top of the keyboard as the input accessory of Flutter's text input view,
 // and a display link reads where its presentation stands in each frame.
 // Flutter's engine owns that class, so the accessory is added to it at run
-// time; where the class is missing, or defines an accessory of its own,
-// nothing is installed and Dart keeps the view insets.
+// time, once Dart lays its first region a finger may drag the keyboard from;
+// where the class is missing, or defines an accessory of its own, nothing is
+// installed and Dart keeps the view insets.
 //
 // A hidden scroll view's pan lies on the Flutter view beside Flutter's own
 // touches, so UIKit's interactive keyboard dismissal follows a finger that

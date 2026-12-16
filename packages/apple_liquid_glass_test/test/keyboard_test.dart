@@ -25,7 +25,9 @@ void main() {
               child: Builder(
                 builder: (context) {
                   phase = GlassKeyboard.of(context).phase;
-                  return const SizedBox.expand();
+                  return const GlassKeyboardDismissRegion(
+                    child: SizedBox.expand(),
+                  );
                 },
               ),
             ),

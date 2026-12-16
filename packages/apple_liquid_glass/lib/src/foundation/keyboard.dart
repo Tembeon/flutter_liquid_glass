@@ -331,6 +331,11 @@ final class const GlassKeyboardReading({
 /// insets tell the height, until a drag moves the keyboard; from then on it
 /// is the probe's, until the keyboard rests where the insets stand again.
 /// Whether a finger drags it ([interactive]) is the probe's alone too.
+///
+/// The platform starts reading the keyboard ([start]) the first time a
+/// [GlassKeyboardDismissRegion] is laid below the scope, not before: no
+/// drag moves the keyboard but one that landed on a region, and on iOS the
+/// probe is an input accessory view added to Flutter's text input view.
 @internal
 final class GlassKeyboardTracking({
   /// The clock the height publishes on.
@@ -348,6 +353,11 @@ final class GlassKeyboardTracking({
   /// Tells the platform where the touches that may drag the keyboard down
   /// landed, in the view's logical pixels.
   required final void Function(List<Offset> points) arm,
+
+  /// Starts the platform's reading of the keyboard frame by frame; false
+  /// where it cannot, and the view insets alone tell the keyboard's height.
+  /// Called once, when the first [GlassKeyboardDismissRegion] is laid.
+  required final bool Function() start,
 }) {
   /// Tracks the keyboard on [clock].
   this
@@ -363,11 +373,18 @@ final class GlassKeyboardTracking({
 
   final _armed = <int, Offset>{};
   VoidCallback? _cancel;
+  bool? _tracks;
+
+  /// Whether the platform reads the keyboard frame by frame: null until a
+  /// [GlassKeyboardDismissRegion] is laid, then [start]'s answer.
+  bool? get tracks => _tracks;
+
+  bool _start() => _tracks ??= start();
 
   /// Looks at the keyboard in the coming frame, and in each frame after
   /// while a drag moves it: the keyboard or the view insets moved.
   void moved() {
-    if (_cancel != null) return;
+    if (_tracks != true || _cancel != null) return;
     _cancel = clock.schedule(clock.frameTime, _step);
   }
 
@@ -458,8 +475,24 @@ class const GlassKeyboardScope({
       child: child,
     );
     if (tracking == null) return inner;
-    return _GlassKeyboardTrackingInherited(tracking: tracking, child: inner);
+    return _GlassKeyboardTrackingInherited(
+      tracking: tracking,
+      dismisses: tracking.tracks ?? true,
+      child: inner,
+    );
   }
+
+  /// Whether a [GlassKeyboardDismissRegion] laid below [context] lets a
+  /// finger drag the keyboard down: under a `GlassPlatformScope` that reads
+  /// a keyboard, until the platform answers that it cannot track it (on iOS,
+  /// when Flutter's text input view has an accessory of its own). False
+  /// elsewhere, where a region does nothing. [context] rebuilds when it
+  /// changes.
+  static bool dismissesOf(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<_GlassKeyboardTrackingInherited>()
+          ?.dismisses ??
+      false;
 }
 
 class const _GlassKeyboardInherited({
@@ -474,11 +507,13 @@ class const _GlassKeyboardInherited({
 
 class const _GlassKeyboardTrackingInherited({
   required final GlassKeyboardTracking tracking,
+  required final bool dismisses,
   required super.child,
 }) extends InheritedWidget {
   @override
   bool updateShouldNotify(_GlassKeyboardTrackingInherited oldWidget) =>
-      !identical(tracking, oldWidget.tracking);
+      !identical(tracking, oldWidget.tracking) ||
+      dismisses != oldWidget.dismisses;
 }
 
 /// Lets a finger that starts a drag on [child] pull the software keyboard
@@ -495,6 +530,15 @@ class const _GlassKeyboardTrackingInherited({
 /// here; the widgets under the finger keep receiving it as before, so a
 /// scroll view keeps scrolling. [GlassKeyboard.heightOf] follows the
 /// keyboard as it moves. Elsewhere it does nothing.
+///
+/// The first region laid on iOS installs what the drag needs, once for the
+/// app's life: that pan, and a probe of no height that rides on the
+/// keyboard's top as the input accessory view of Flutter's text input view
+/// (`FlutterTextInputView`), through a method added to that class at run
+/// time. An app that lays no region installs nothing. Where that view has an accessory
+/// of its own, nothing is installed and the region does nothing. It
+/// installs when laid rather than when touched: UIKit picks the gesture
+/// recognizers of a touch as it lands, so a pan laid then would miss it.
 ///
 /// See also:
 ///
@@ -532,6 +576,13 @@ class _RenderKeyboardDismissRegion(var GlassKeyboardTracking? _tracking)
     if (identical(value, _tracking)) return;
     _releaseAll();
     _tracking = value;
+    if (attached) value?._start();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _tracking?._start();
   }
 
   @override
@@ -539,7 +590,8 @@ class _RenderKeyboardDismissRegion(var GlassKeyboardTracking? _tracking)
     final tracking = _tracking;
     if (tracking == null) return;
     switch (event) {
-      case PointerDownEvent(kind: PointerDeviceKind.touch):
+      case PointerDownEvent(kind: PointerDeviceKind.touch)
+          when tracking.tracks ?? false:
         _down.add(event.pointer);
         tracking._arm(event.pointer, event.position);
       case PointerUpEvent() || PointerCancelEvent():

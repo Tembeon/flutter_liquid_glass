@@ -205,18 +205,29 @@ class _GlassPlatformScopeState()
     _view = view;
     if (view != null) _metricsRead(view);
     if (keyboard == null || view == null) return;
-    final tracking = GlassKeyboardTracking(
-      clock: MotionClockScope.of(context),
-      read: keyboard.readFrame,
-      rest: () => _keyboard,
-      inset: () => view.viewInsets.bottom / view.devicePixelRatio,
-      arm: keyboard.setDismissPoints,
-    );
-    if (keyboard.track(_keyboardMoved)) {
-      _keyboardTracking = tracking
-        ..height.addListener(_keyboardDragged)
-        ..interactive.addListener(_keyboardDragged);
+    _keyboardTracking =
+        GlassKeyboardTracking(
+            clock: MotionClockScope.of(context),
+            read: keyboard.readFrame,
+            rest: () => _keyboard,
+            inset: () => view.viewInsets.bottom / view.devicePixelRatio,
+            arm: keyboard.setDismissPoints,
+            start: () => _startKeyboardTracking(keyboard),
+          )
+          ..height.addListener(_keyboardDragged)
+          ..interactive.addListener(_keyboardDragged);
+  }
+
+  bool _startKeyboardTracking(GlassKeyboardReader keyboard) {
+    final tracks = keyboard.track(_keyboardMoved);
+    if (!tracks) {
+      // After the frame: a region asks while it is laid, inside a build, and
+      // the answer changes how a later drag goes, not what this frame shows.
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted) setState(() {});
+      });
     }
+    return tracks;
   }
 
   void _keyboardDragged() => setState(() {});
@@ -405,7 +416,7 @@ class _GlassPlatformScopeState()
     properties.add(
       FlagProperty(
         'keyboard tracked',
-        value: (_reading ?? this)._keyboardTracking != null,
+        value: (_reading ?? this)._keyboardTracking?.tracks ?? false,
         ifTrue: 'keyboard tracked',
         ifFalse: 'keyboard follows the view insets',
       ),
@@ -790,6 +801,11 @@ abstract interface class GlassKeyboardReader() implements Listenable {
   /// [moved] whenever it starts to move or a finger starts or stops dragging
   /// it; false where the platform cannot, and the view insets tell the
   /// keyboard's height.
+  ///
+  /// The scope calls it once, when the first [GlassKeyboardDismissRegion]
+  /// is laid below it, not when it starts: a finger drags the keyboard only
+  /// from a region, and on iOS it adds an input accessory view to Flutter's
+  /// text input view. [read] starts with the scope.
   bool track(VoidCallback moved);
 
   /// The keyboard's latest frame, once [track] answered true.

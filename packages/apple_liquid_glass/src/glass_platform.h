@@ -150,7 +150,9 @@ typedef NS_ENUM(int64_t, GlassNativeKeyboardTrack) {
 // main thread, in place of the block given before, when the height starts to
 // change or a drag starts or stops moving the keyboard. Also lays a pan on
 // view that drags the keyboard down, for a touch that landed at one of the
-// points glass_keyboard_dismiss_from gives.
+// points glass_keyboard_dismiss_from gives. Dart calls it when it lays its
+// first GlassKeyboardDismissRegion, so an app that lays none patches no
+// class; the accessory stays on the class for the process's life.
 GLASS_EXPORT GlassNativeKeyboardTrack glass_keyboard_track(void *view, void (^moved)(void));
 GLASS_EXPORT const GlassKeyboardFrame *glass_keyboard_frame(void);
 

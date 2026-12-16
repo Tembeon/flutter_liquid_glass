@@ -10,8 +10,9 @@ import 'package:flutter_test/flutter_test.dart';
 /// ([GlassScope.keyboardReader]) reads as it reads iOS's.
 ///
 /// Its notifications report what [announce] and [move] say. Where [tracks],
-/// the scope follows it frame by frame, as UIKit lets it: each display frame
-/// reads the next of the frames [move] gave, and the last one stays. The
+/// the scope follows it frame by frame once a `GlassKeyboardDismissRegion`
+/// is laid below it, as UIKit lets it: each display frame reads the next of
+/// the frames [move] gave, and the last one stays. The
 /// view insets are the test's to set, as Flutter's engine sets them on a
 /// device; the [GlassKeyboardTester] actions set both.
 ///
@@ -167,6 +168,12 @@ extension GlassKeyboardTester on WidgetTester {
   ) async {
     assert(heights.isNotEmpty, 'a drag moves the keyboard somewhere');
     assert(keyboard.tracks, 'only a keyboard the scope follows is dragged');
+    assert(
+      keyboard._moved != null,
+      'the scope follows the keyboard once a GlassKeyboardDismissRegion is '
+      'laid below it, as a drag starts only on one: lay one, or a '
+      'GlassContentScroll with GlassKeyboardDismissBehavior.interactive',
+    );
     keyboard.move([
       for (final height in heights)
         GlassKeyboardReading(height: height, moving: true, interactive: true),
