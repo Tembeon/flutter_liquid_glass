@@ -52,9 +52,13 @@ final class _CountingKeyboard()
     implements GlassKeyboardReader {
   int tracks = 0;
   int frames = 0;
+  int reads = 0;
 
   @override
-  GlassKeyboard? read() => _open;
+  GlassKeyboard? read() {
+    reads++;
+    return _open;
+  }
 
   @override
   bool track(VoidCallback moved) {
@@ -345,7 +349,7 @@ void main() {
       'reads', (tester) async {
     final reader = GlassTestKeyboard(keyboard: _open);
     final seen = _Seen();
-    await _pump(tester, seen.widget(), inset: 0, keyboard: reader);
+    await _pump(tester, _region(seen.widget()), inset: 0, keyboard: reader);
     reader.move([
       const GlassKeyboardReading(height: 40, velocity: 2400, moving: true),
       const GlassKeyboardReading(height: 120, velocity: 4800, moving: true),
@@ -357,6 +361,7 @@ void main() {
     await tester.pump(glassPumpStep);
     expect(seen.height, 250);
     expect(seen.keyboard.phase, GlassKeyboardPhase.shown);
+    expect(reader.reads, isNotEmpty, reason: 'the probe was read');
   });
 
   testWidgets('a drag is the probe frame by frame, a frame ahead, while the '
@@ -561,11 +566,13 @@ void main() {
     final seen = _Seen();
     await _pump(
       tester,
-      Builder(
-        builder: (context) => MediaQuery.removeViewInsets(
-          context: context,
-          removeBottom: true,
-          child: seen.widget(),
+      _region(
+        Builder(
+          builder: (context) => MediaQuery.removeViewInsets(
+            context: context,
+            removeBottom: true,
+            child: seen.widget(),
+          ),
         ),
       ),
       keyboard: reader,
@@ -582,6 +589,7 @@ void main() {
     await tester.pump();
     await tester.pump(glassPumpStep);
     expect(seen.height, 0);
+    expect(reader.reads, isNotEmpty, reason: 'the probe was read');
   });
 
   testWidgets('without tracking the height is the bottom view inset', (
@@ -630,7 +638,7 @@ void main() {
       await tester.pump();
       expect(reader.tracks, 0);
       expect(reader.frames, 0);
-      expect(reader.read(), _open, reason: 'the notifications start at once');
+      expect(reader.reads, isPositive, reason: 'the notifications start');
     });
 
     testWidgets('once for two regions, and once for the app', (tester) async {

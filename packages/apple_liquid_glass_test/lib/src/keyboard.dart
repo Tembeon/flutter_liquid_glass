@@ -191,8 +191,9 @@ extension GlassKeyboardTester on WidgetTester {
   ///
   /// It is the only sign of the keyboard where nothing reads iOS's
   /// notifications, as on Android, or where a scope's [GlassTestKeyboard]
-  /// does not track: while a tracking keyboard moves, the scope follows its
-  /// frames and the inset alone moves nothing. It announces nothing and
+  /// does not track: while a tracking keyboard moves, once a
+  /// `GlassKeyboardDismissRegion` is laid, the scope follows its frames and
+  /// the inset alone moves nothing. It announces nothing and
   /// pumps nothing: pump to see it. It works under any window, as it reads
   /// the view's view padding. The view's insets and padding reset at the
   /// test's end.
