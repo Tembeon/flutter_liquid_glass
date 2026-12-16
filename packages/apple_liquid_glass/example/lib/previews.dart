@@ -213,6 +213,7 @@ Widget textFieldsPreview() => const _Centered(
 /// list that scrolls under the bar.
 @GlassPreview('Navigation bar')
 Widget navigationBarPreview() => GlassPageScaffold(
+  backgroundColor: GlassColors.systemGroupedBackground,
   navigationBar: GlassNavigationBar(
     largeTitle: const Text('Plants'),
     trailing: [
@@ -223,20 +224,21 @@ Widget navigationBarPreview() => GlassPageScaffold(
       ),
     ],
   ),
-  child: ListView(
-    padding: const EdgeInsets.only(top: 140, bottom: 40),
-    children: [
-      GlassListSection(
-        children: [
-          for (final plant in const ['Fern', 'Monstera', 'Pothos', 'Cactus'])
-            GlassListRow(
-              title: Text(plant),
-              accessories: const [GlassListAccessory.disclosureIndicator()],
-              onPressed: () {},
-            ),
-        ],
-      ),
-    ],
+  child: GlassContentScroll(
+    child: ListView(
+      children: [
+        GlassListSection(
+          children: [
+            for (final plant in const ['Fern', 'Monstera', 'Pothos', 'Cactus'])
+              GlassListRow(
+                title: Text(plant),
+                accessories: const [GlassListAccessory.disclosureIndicator()],
+                onPressed: () {},
+              ),
+          ],
+        ),
+      ],
+    ),
   ),
 );
 
@@ -280,6 +282,7 @@ class _SheetContentState() extends State<_SheetContent> {
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
+    backgroundColor: GlassColors.systemGroupedBackground,
     navigationBar: GlassNavigationBar(
       title: const Text('New plant'),
       leading: [GlassBarItem(label: const Text('Cancel'), onPressed: () {})],
@@ -287,47 +290,48 @@ class _SheetContentState() extends State<_SheetContent> {
         GlassBarItem.prominent(label: const Text('Done'), onPressed: () {}),
       ],
     ),
-    child: ListView(
-      padding: const EdgeInsets.only(top: 100, bottom: 40),
-      children: [
-        const GlassListSection(
-          header: Text('Name'),
-          children: [
-            Padding(
-              padding: EdgeInsets.all(12),
-              child: GlassTextField(placeholder: 'Fern'),
-            ),
-          ],
-        ),
-        GlassListSection(
-          header: const Text('Light'),
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: GlassSegmentedControl<int>(
-                segments: const [
-                  GlassSegment(value: 0, label: Text('Shade')),
-                  GlassSegment(value: 1, label: Text('Indirect')),
-                  GlassSegment(value: 2, label: Text('Sun')),
-                ],
-                groupValue: _light,
-                onChanged: (light) => setState(() => _light = light),
+    child: GlassContentScroll(
+      child: ListView(
+        children: [
+          const GlassListSection(
+            header: Text('Name'),
+            children: [
+              Padding(
+                padding: EdgeInsets.all(12),
+                child: GlassTextField(placeholder: 'Fern'),
               ),
-            ),
-            GlassListRow(
-              title: const Text('Remind me to water'),
-              accessories: [
-                GlassListAccessory.custom(
-                  GlassSwitch(
-                    value: _remind,
-                    onChanged: (on) => setState(() => _remind = on),
-                  ),
+            ],
+          ),
+          GlassListSection(
+            header: const Text('Light'),
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: GlassSegmentedControl<int>(
+                  segments: const [
+                    GlassSegment(value: 0, label: Text('Shade')),
+                    GlassSegment(value: 1, label: Text('Indirect')),
+                    GlassSegment(value: 2, label: Text('Sun')),
+                  ],
+                  groupValue: _light,
+                  onChanged: (light) => setState(() => _light = light),
                 ),
-              ],
-            ),
-          ],
-        ),
-      ],
+              ),
+              GlassListRow(
+                title: const Text('Remind me to water'),
+                accessories: [
+                  GlassListAccessory.custom(
+                    GlassSwitch(
+                      value: _remind,
+                      onChanged: (on) => setState(() => _remind = on),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
     ),
   );
 }
