@@ -88,6 +88,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     magnifierBuilder: _raiseLoupe,
   );
   final _loupePortal = OverlayPortalController();
+  final _text = GlobalKey();
   GlassTextLoupeBuilder? _loupeBuilder;
   ValueNotifier<MagnifierInfo>? _loupeInfo;
   CaretDrag? _loupeDrag;
@@ -593,6 +594,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
           : _loupeMagnifier,
     );
     return MotionScope(
+      key: _text,
       motion: _loupe,
       child: OverlayPortal(
         controller: _loupePortal,

@@ -55,6 +55,10 @@ final class const GlassTextFieldDetails._(
   /// A long press or a handle drag raises the loupe [loupeBuilder] builds over
   /// the caret, or none when it is null.
   ///
+  /// Place it once per build. A look may move it from build to build, as a
+  /// clear button or an error under the field comes and goes: it keeps its
+  /// state, its selection and a raised loupe where it goes.
+  ///
   /// `GlassSearchFieldDetails.text` takes the same values.
   Widget text({
     required TextStyle style,

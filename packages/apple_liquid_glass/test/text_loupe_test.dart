@@ -99,6 +99,65 @@ void main() {
   );
 
   testWidgets(
+    'the loupe rises in a field whose look moves its text, as the clear '
+    'button comes with the focus and an error under the field comes',
+    (tester) async {
+      final controller = TextEditingController(text: 'Hello wide world');
+      final error = ValueNotifier<String?>(null);
+      addTearDown(controller.dispose);
+      addTearDown(error.dispose);
+      await tester.pumpWidget(
+        _app(
+          ListenableBuilder(
+            listenable: error,
+            builder: (context, _) => GlassTextField(
+              controller: controller,
+              clearButtonMode: GlassClearButtonMode.whileEditing,
+              errorText: error.value,
+            ),
+          ),
+        ),
+      );
+      Future<void> raise() async {
+        final text = tester.getRect(find.byType(EditableText));
+        final gesture = await _press(
+          tester,
+          text.centerLeft + const Offset(30, 0),
+        );
+        await tester.pump(const Duration(milliseconds: 600));
+        await tester.pump(const Duration(seconds: 1));
+        expect(_lens, findsOneWidget);
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(_lens, findsNothing);
+      }
+
+      final text = tester.getRect(find.byType(EditableText));
+      final gesture = await tester.startGesture(
+        text.centerLeft + const Offset(30, 0),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(seconds: 1));
+      final raised = _loupe(tester).rect!;
+      expect(find.byType(GlassClearButton), findsOneWidget);
+      await gesture.moveBy(const Offset(40, 0));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(_loupe(tester).rect!.center.dx, greaterThan(raised.center.dx));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(_lens, findsNothing);
+
+      await raise();
+      error.value = 'Not a name';
+      await tester.pumpAndSettle();
+      await raise();
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets(
     'a finger that drags 33.15 below where it pressed drops the loupe, and '
     'the loupe stays down for the rest of the press',
     (tester) async {
