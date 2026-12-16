@@ -320,6 +320,50 @@ void main() {
     expect(neighbour, _boxOf(tester, 'ab'));
   });
 
+  testWidgets('an island removed from a MotionLayout shrinks its live '
+      "content into its neighbour with its presence: about its body's "
+      'center toward a fifth of its size, blurring toward 10', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const IslandRow(ids: ['ab', 'cdef'], slides: true),
+    );
+    await tester.pump();
+    final box = _boxOf(tester, 'cdef');
+    final content = find.byKey(const ValueKey('content-cdef'));
+    withSpring(Spring.smooth, () => _row(tester).change(['ab']));
+    await tester.pump();
+    var shrinking = 0;
+    for (var i = 0; i < 60 && content.evaluate().isNotEmpty; i++) {
+      final presence = _frameOf(tester, 'cdef').opacity;
+      if (presence > 0 && presence < 1) {
+        shrinking++;
+        final drawn = tester.getRect(content);
+        final scale = 0.2 + 0.8 * presence;
+        expect(
+          drawn.width,
+          moreOrLessEquals(box.width * scale, epsilon: 1e-6),
+          reason: 'frame $i, presence $presence',
+        );
+        expect(
+          drawn.center - _drawnOf(tester, 'cdef').center,
+          within(distance: 1e-6, from: Offset.zero),
+          reason: 'frame $i',
+        );
+        expect(
+          contentBlurOf(tester, content),
+          moreOrLessEquals(
+            GlassFrame.visibleBlur(10 * (1 - presence)),
+            epsilon: 1e-3,
+          ),
+          reason: 'frame $i',
+        );
+      }
+      await tester.pump(glassPumpStep);
+    }
+    expect(shrinking, greaterThan(3));
+  });
+
   testWidgets('an island with no presence owner keeps its leave in its '
       'container, from an image of its content', (tester) async {
     final count = ValueNotifier(0);

@@ -1,6 +1,8 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
 
 import '../scenarios/scenario_support.dart';
 
@@ -77,4 +79,30 @@ class IslandRowState() extends State<IslandRow> {
       prefersCrossFade: false,
     );
   }
+}
+
+/// The sigma of the blur over an island's [content] alone, from the layers
+/// right above its own: 0 where none is pushed.
+double contentBlurOf(WidgetTester tester, Finder content) {
+  RenderObject? box = tester.renderObject(content);
+  while (box != null && !box.isRepaintBoundary) {
+    box = box.parent;
+  }
+  for (
+    var layer = box?.debugLayer?.parent;
+    layer != null;
+    layer = layer.parent
+  ) {
+    switch (layer) {
+      case ImageFilterLayer(:final imageFilter?):
+        return double.parse(
+          RegExp(r'blur\(([0-9.]+),').firstMatch('$imageFilter')!.group(1)!,
+        );
+      case OpacityLayer() || TransformLayer():
+        continue;
+      default:
+        return 0;
+    }
+  }
+  return 0;
 }

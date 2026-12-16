@@ -18,6 +18,7 @@ import 'package:liquid_glass_renderer/src/rendering/liquid_glass_blend_group.dar
 
 import 'motion/support/onset.dart' show pumpedSeconds;
 import 'scenarios/scenario_support.dart';
+import 'support/islands.dart' show contentBlurOf;
 
 // Before Flutter 3.48 a proxy box whose child has no baseline asserts as it
 // works out its dry baseline (flutter/flutter#189723), Flutter's own
@@ -131,36 +132,14 @@ Rect _contentOf(WidgetTester tester, String id) => tester.getRect(
   ),
 );
 
-/// The sigma of the blur over the content of the island [id] alone, from the
-/// layers right above its own: 0 where none is pushed.
-double _contentBlurOf(WidgetTester tester, String id) {
-  RenderObject? box = tester.renderObject(
-    find.descendant(
-      of: find.byKey(ValueKey(id)),
-      matching: find.byType(SizedBox),
-    ),
-  );
-  while (box != null && !box.isRepaintBoundary) {
-    box = box.parent;
-  }
-  for (
-    var layer = box?.debugLayer?.parent;
-    layer != null;
-    layer = layer.parent
-  ) {
-    switch (layer) {
-      case ImageFilterLayer(:final imageFilter?):
-        return double.parse(
-          RegExp(r'blur\(([0-9.]+),').firstMatch('$imageFilter')!.group(1)!,
-        );
-      case OpacityLayer() || TransformLayer():
-        continue;
-      default:
-        return 0;
-    }
-  }
-  return 0;
-}
+/// The sigma of the blur over the content of the island [id] alone.
+double _contentBlurOf(WidgetTester tester, String id) => contentBlurOf(
+  tester,
+  find.descendant(
+    of: find.byKey(ValueKey(id)),
+    matching: find.byType(SizedBox),
+  ),
+);
 
 /// The scale and blur the image of the one island leaving is painted with.
 (double, double) _leavingContentOf(WidgetTester tester) {
