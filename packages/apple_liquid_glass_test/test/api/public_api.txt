@@ -156,6 +156,7 @@ extension GlassTester on WidgetTester
   Future<void> dragGlassSheetAway(Finder inSheet)
   Future<void> dragGlassZoomClosed(Finder inPage)
   Future<void> enterGlassText(Finder field, String text)
+  Future<void> expectGlassGolden(Finder finder, Object key)
   Future<void> flingGlassSheet(Finder inSheet, double velocity)
   Future<void> holdAndSlideGlassMenu(
     Finder anchor,

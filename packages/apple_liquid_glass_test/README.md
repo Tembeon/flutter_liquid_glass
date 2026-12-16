@@ -24,6 +24,9 @@ What it gives a test, by group (the API docs list every member):
   for one and every motion value on the binding's clock has rested for a quiet stretch, so a
   spring rests by its own rule rather than after a count of frames. `pumpAndSettle` steps by
   100 ms, which a spring crosses in large jumps.
+- `expectGlassGolden(finder, key)`, a golden in one call: it waits for the glass's shaders,
+  for what glass loads off the frame and for the motion to rest, then compares the view's scene,
+  cut to the widget, with `matchesGoldenFile(key)`.
 - `GlassFinders` and `GlassSemanticsFinders`: `find.glassBarItem`, `find.glassTab`,
   `find.glassListRow` and `find.semantics.glassMenuItem`, which find what the widgets draw apart
   from the same text elsewhere.

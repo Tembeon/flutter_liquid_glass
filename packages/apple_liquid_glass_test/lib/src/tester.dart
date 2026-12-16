@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
@@ -106,6 +108,56 @@ extension GlassTester on WidgetTester {
     assert(count >= 0, 'pumps a count of frames, $count is none');
     for (var i = 0; i < count; i++) {
       await pump(step);
+    }
+  }
+
+  /// Compares what the view shows of the widget [finder] finds with the
+  /// golden file [key], as `matchesGoldenFile(key)` does, once the glass on
+  /// screen is ready.
+  ///
+  /// It waits in three steps. First for the glass's shaders
+  /// (`precacheGlass`): liquid glass draws as fake glass until they load,
+  /// which takes real time, not test time. Then for 200 ms of real time,
+  /// for what glass loads off the frame once it is first painted. Then for
+  /// the motion to rest ([settleMotion]): a spring still moving would put a
+  /// control between two states.
+  ///
+  /// It captures the scene of the whole view, then cuts out the rectangle
+  /// of [finder]'s widget, rounded out to whole device pixels. A capture of
+  /// the widget alone, which `matchesGoldenFile` makes from the nearest
+  /// repaint boundary, shows glass over nothing: glass draws what lies
+  /// under it, outside the widget's own layers.
+  ///
+  /// The capture does not depend on the machine's settings: under
+  /// `flutter test` a `GlassScope` reads none of the platform's, so its
+  /// traits are those its `traits` give, with the defaults of a fresh
+  /// phone. Shadows draw as flutter_test draws them, sharp unless the test
+  /// turns `debugDisableShadows` off before it pumps the screen.
+  ///
+  /// The load is the process's, and a load started in a test's fake time
+  /// completes only in that test: where a test before this one pumped liquid
+  /// glass and this call came after it, this fails after 10 s. Such a file
+  /// awaits `precacheGlass()` in `setUpAll`, outside any test.
+  ///
+  /// ```dart
+  /// testWidgets('the alarms page', (tester) async {
+  ///   GlassTestWindows.iPhone.apply(tester);
+  ///   await tester.pumpWidget(const GlassTestApp(home: AlarmPage()));
+  ///   await tester.expectGlassGolden(
+  ///     find.byType(AlarmPage),
+  ///     'goldens/alarms.png',
+  ///   );
+  /// });
+  /// ```
+  Future<void> expectGlassGolden(Finder finder, Object key) async {
+    await _loadGlass(this);
+    await runAsync(() => Future<void>.delayed(_glassLoadWait));
+    await settleMotion();
+    final image = await _captureView(this, finder);
+    try {
+      await expectLater(image, matchesGoldenFile(key));
+    } finally {
+      image.dispose();
     }
   }
 
@@ -1578,6 +1630,67 @@ TestFailure _onManualClock(String where) => TestFailure(
   'takes, but $where and its motion has not rested: run that clock with '
   'runMotionClock.',
 );
+
+const _glassLoadWait = Duration(milliseconds: 200);
+const _glassLoadLimit = Duration(seconds: 10);
+
+var _glassLoaded = false;
+
+Future<void> _loadGlass(WidgetTester tester) async {
+  if (_glassLoaded) return;
+  unawaited(precacheGlass().whenComplete(() => _glassLoaded = true));
+  final waited = Stopwatch()..start();
+  while (!_glassLoaded) {
+    if (waited.elapsed > _glassLoadLimit) {
+      throw FlutterError(
+        'The glass did not load within $_glassLoadLimit. A test before this '
+        'one pumped liquid glass, and a load started in a test completes '
+        'only in that test: await precacheGlass() in setUpAll, outside any '
+        'test.',
+      );
+    }
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 10)),
+    );
+    await tester.pump();
+  }
+}
+
+Future<ui.Image> _captureView(WidgetTester tester, Finder finder) async {
+  final rect = tester.getRect(finder);
+  var root = tester.renderObject(finder);
+  for (var up = root.parent; up != null; up = up.parent) {
+    root = up;
+  }
+  final view = (root as RenderView).flutterView;
+  final layer = root.debugLayer! as OffsetLayer;
+  final whole = Offset.zero & view.physicalSize;
+  final scene = (await tester.runAsync(() => layer.toImage(whole)))!;
+  final ratio = view.devicePixelRatio;
+  final cut = Rect.fromLTRB(
+    (rect.left * ratio).floorToDouble(),
+    (rect.top * ratio).floorToDouble(),
+    (rect.right * ratio).ceilToDouble(),
+    (rect.bottom * ratio).ceilToDouble(),
+  ).intersect(whole);
+  if (cut == whole) return scene;
+  final recorder = ui.PictureRecorder();
+  Canvas(recorder).drawImageRect(
+    scene,
+    cut,
+    Offset.zero & cut.size,
+    Paint()
+      ..blendMode = BlendMode.src
+      ..filterQuality = FilterQuality.none,
+  );
+  final picture = recorder.endRecording();
+  try {
+    return picture.toImageSync(cut.width.toInt(), cut.height.toInt());
+  } finally {
+    picture.dispose();
+    scene.dispose();
+  }
+}
 
 extension on WidgetTester {
   Finder _inside<T extends Widget>(Finder outer) => find

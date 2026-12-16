@@ -6,7 +6,9 @@
 ///   ending in `GlassTester.settleMotion`, the wait for the motion of the
 ///   binding's clock to rest, which pumps by `glassPumpStep`;
 ///   `GlassTester.pumpMotionFrames` pumps a count of frames, for motion
-///   read mid-flight.
+///   read mid-flight; `GlassTester.expectGlassGolden` compares what the
+///   view shows of a widget with a golden file once the glass has loaded
+///   and the motion rested.
 /// - `GlassFinders` and `GlassSemanticsFinders`: finders for what the
 ///   widgets draw and read to assistive technology.
 /// - `MotionClockTester`: frames of a `ManualMotionClock` a tree moves on,
