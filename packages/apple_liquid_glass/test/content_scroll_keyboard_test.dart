@@ -92,6 +92,20 @@ void main() {
     expect(focus.hasFocus, isFalse);
   });
 
+  testWidgets('interactive under a platform that cannot track the keyboard '
+      'lets it go on a drag once the platform says so', (tester) async {
+    final keyboard = GlassTestKeyboard(tracks: false);
+    await focused(
+      tester,
+      page(GlassKeyboardDismissBehavior.interactive, keyboard: keyboard),
+    );
+    await tester.pump();
+    expect(read, ScrollViewKeyboardDismissBehavior.onDrag);
+    await tester.drag(find.text('Row 10'), const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(focus.hasFocus, isFalse);
+  });
+
   testWidgets('interactive with tracking leaves the keyboard to the finger', (
     tester,
   ) async {

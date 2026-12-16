@@ -4,7 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/foundation/keyboard.dart'
-    show keyboardTracksDrag;
+    show GlassKeyboardScope;
 import 'package:apple_liquid_glass/src/widgets/controls/scroll_indicator.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
@@ -371,7 +371,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
           GlassKeyboardDismissBehavior.onDrag =>
             ScrollViewKeyboardDismissBehavior.onDrag,
           GlassKeyboardDismissBehavior.interactive =>
-            keyboardTracksDrag(context)
+            GlassKeyboardScope.dismissesOf(context)
                 ? null
                 : ScrollViewKeyboardDismissBehavior.onDrag,
         },

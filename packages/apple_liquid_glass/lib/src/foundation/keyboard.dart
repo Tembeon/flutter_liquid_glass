@@ -250,16 +250,6 @@ bool followsKeyboardHeight(BuildContext context) {
       keyboard.phase == GlassKeyboardPhase.interactive;
 }
 
-/// Whether the platform tracks the keyboard at [context], so that a
-/// [GlassKeyboardDismissRegion] there lets a finger pull it down: on iOS under
-/// a `GlassPlatformScope` whose reader tracks it.
-@internal
-bool keyboardTracksDrag(BuildContext context) {
-  final tracking = context
-      .dependOnInheritedWidgetOfExactType<_GlassKeyboardTrackingInherited>();
-  return tracking != null;
-}
-
 /// How a scroll view lets the software keyboard go as a finger drags it.
 ///
 /// UIKit: `UIScrollView.KeyboardDismissMode`. Flutter:
@@ -545,10 +535,11 @@ class const _GlassKeyboardTrackingInherited({
 /// app's life: that pan, and a probe of no height that rides on the
 /// keyboard's top as the input accessory view of Flutter's text input view
 /// (`FlutterTextInputView`), through a method added to that class at run
-/// time. An app that lays no region installs nothing. Where that view has an accessory
-/// of its own, nothing is installed and the region does nothing. It
-/// installs when laid rather than when touched: UIKit picks the gesture
-/// recognizers of a touch as it lands, so a pan laid then would miss it.
+/// time. An app that lays no region installs nothing. Where that view has
+/// an accessory of its own, nothing is installed and the region does
+/// nothing. It installs when laid rather than when touched: UIKit picks the
+/// gesture recognizers of a touch as it lands, so a pan laid then would miss
+/// it.
 ///
 /// See also:
 ///
