@@ -8,6 +8,16 @@ mixin _Matrix on OpenNode {
     if (_own case final own?) out.transform(own);
   }
 
+  // Flutter pushes a transform with the bounds of its children's context.
+  @override
+  bool get paintsInPlace => false;
+
+  @override
+  Offset? get moves => switch (_own) {
+    final own? => MatrixUtils.getAsTranslation(own),
+    null => Offset.zero,
+  };
+
   Matrix4? _ownedBase;
   double _ownedDx = 0;
   double _ownedDy = 0;
@@ -135,6 +145,15 @@ final class AlphaNode extends OpenNode {
   int? _chainAlpha;
   Offset _placed = Offset.zero;
 
+  // An opacity that is a repaint boundary paints a context of its own; one of
+  // [PaintingContext.pushOpacity] paints in its parent's, which its pictures
+  // tell where they show it.
+  @override
+  bool get paintsInPlace => false;
+
+  @override
+  Offset? get moves => (layer as OpacityLayer).offset;
+
   @override
   bool get shows => (layer as OpacityLayer).alpha != 0;
 
@@ -194,6 +213,12 @@ final class FilterNode extends OpenNode {
   ui.ImageFilter? _read;
   Offset _placed = Offset.zero;
   bool _filterAlone = false;
+
+  @override
+  bool get paintsInPlace => false;
+
+  @override
+  Offset? get moves => (layer as ImageFilterLayer).offset;
 
   // A filter that changed in place, as a blur whose sigma animates, changes
   // what is drawn inside it and nothing under it: the copy glass inside it
@@ -467,6 +492,17 @@ final class ClipNode extends OpenNode {
 
   ClipShape? _shapeOf(Object? clip) =>
       clip == _clipOfLayer ? _shape : shapeOfLayerClip(clip);
+
+  // Flutter's clips push their children's context with the clip's bounds,
+  // and a rect clip holds that very rect.
+  @override
+  bool get paintsInPlace => false;
+
+  @override
+  Rect? get ownCanvas => switch (layer) {
+    ClipRectLayer(:final clipRect) => clipRect,
+    _ => null,
+  };
 
   @override
   int passes({required bool flat}) =>

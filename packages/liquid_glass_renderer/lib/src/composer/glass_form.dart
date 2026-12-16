@@ -416,6 +416,26 @@ final class FormWorld {
   /// Bumped when anything above changed.
   int stamp = 1;
 
+  /// The shift from the canvas bounds of a picture painted here to where it
+  /// draws. Flutter records a picture's bounds in its painting context, and a
+  /// layer pushed in its parent's context, a leader or the opacity of
+  /// [PaintingContext.pushOpacity], moves what it holds but not those bounds.
+  Offset canvasShift = Offset.zero;
+
+  /// The canvas bounds the pictures of this painting context share, once a
+  /// picture showed them. A layer pushed in its parent's context shares the
+  /// instance; a context of its own records a new one.
+  Rect? canvas;
+
+  /// Writes [canvas] and [canvasShift]; true when the shift differs.
+  bool placeCanvas(Rect? canvas, Offset shift) {
+    this.canvas = canvas;
+    if (shift == canvasShift) return false;
+    canvasShift = shift;
+    stamp++;
+    return true;
+  }
+
   /// Where [local] lands on the screen.
   Rect reaching(Rect local) {
     if (filtered) return _everywhere;

@@ -281,6 +281,57 @@ void main() {
       );
       expect(leaves[unknown]!.screen, Rect.largest);
     });
+
+    ui.Picture drawn() {
+      final recorder = ui.PictureRecorder();
+      Canvas(recorder).drawPaint(Paint());
+      return recorder.endRecording();
+    }
+
+    // A text field's text, as a CompositedTransformTarget paints it: the
+    // leader moves it, its bounds stay the clip's around it.
+    test('a picture under a leader lies where its leader moves it', () {
+      final section = const Offset(21, 525) & const Size(262.5, 105);
+      final text = PictureLayer(section)..picture = drawn();
+      final root = ContainerLayer()
+        ..append(
+          ClipRectLayer(clipRect: section)..append(
+            LeaderLayer(link: LayerLink(), offset: section.topLeft)
+              ..append(text),
+          ),
+        );
+      final form = GlassForm()..lower(root, _dpr, GeneratedLayers.screen);
+      const onScreen = Rect.fromLTWH(8, 200, 100, 40);
+      expect(_leaves(form)[text]!.screen, onScreen);
+      text.picture = drawn();
+      form.lower(root, _dpr, GeneratedLayers.screen);
+      expect(form.lastChangedUnder(form.length, onScreen), form.frame);
+    });
+
+    test('an opacity pushed in its parent context lies where it moves what '
+        'it holds; one of a repaint boundary keeps its own bounds', () {
+      final context = Offset.zero & const Size(1050, 2100);
+      final inPlace = PictureLayer(context)..picture = drawn();
+      final boundary = PictureLayer(Offset.zero & const Size(105, 42))
+        ..picture = drawn();
+      final root = ContainerLayer()
+        ..append(
+          OffsetLayer(offset: const Offset(0, 262.5))
+            ..append(PictureLayer(context)..picture = drawn())
+            ..append(
+              OpacityLayer(alpha: 128, offset: const Offset(21, 525))
+                ..append(inPlace),
+            )
+            ..append(
+              OpacityLayer(alpha: 128, offset: const Offset(21, 525))
+                ..append(boundary),
+            ),
+        );
+      final form = GlassForm()..lower(root, _dpr, GeneratedLayers.screen);
+      final leaves = _leaves(form);
+      expect(leaves[inPlace]!.screen, const Rect.fromLTWH(0, 100, 400, 800));
+      expect(leaves[boundary]!.screen, const Rect.fromLTWH(8, 300, 40, 16));
+    });
   });
 
   group('limits', () {

@@ -78,10 +78,45 @@ abstract class OpenNode extends FormNode {
   @protected
   int get changedFrom => order;
 
+  /// Whether Flutter pushes a layer of this kind in its parent's painting
+  /// context, for a layer that holds no picture to tell.
+  bool get paintsInPlace => true;
+
+  /// How far the layer moves what it holds, or null where it does more than
+  /// move it.
+  Offset? get moves => Offset.zero;
+
+  /// The bounds of the painting context Flutter pushes a layer of this kind
+  /// with, where the layer itself holds them.
+  Rect? get ownCanvas => null;
+
+  bool _placeCanvas(FormWorld outside) {
+    Rect? own;
+    for (
+      var child = (layer as ContainerLayer).firstChild;
+      child != null;
+      child = child.nextSibling
+    ) {
+      if (child is PictureLayer) {
+        own = child.canvasBounds;
+        break;
+      }
+    }
+    final above = outside.canvas;
+    final inPlace = own != null && above != null
+        ? identical(own, above)
+        : paintsInPlace;
+    final step = moves;
+    if (inPlace && step != null) {
+      return world.placeCanvas(above ?? own, outside.canvasShift - step);
+    }
+    return world.placeCanvas(own ?? ownCanvas, Offset.zero);
+  }
+
   @override
   bool refreshIn(GlassForm form, FormWorld outside) {
     form._enter(this);
-    final moved = updateWorld(outside);
+    final moved = updateWorld(outside) | _placeCanvas(outside);
     if (moved) {
       changedAt = form.frame;
       form._log(changedFrom, bounds);
@@ -313,6 +348,14 @@ class ShiftNode extends OpenNode {
     _ => Offset.zero,
   };
 
+  // A repaint boundary paints a context of its own; Flutter's leader and the
+  // glass's own offset paint in their parent's.
+  @override
+  bool get paintsInPlace => layer is LeaderLayer || layer is ThinOffsetLayer;
+
+  @override
+  Offset? get moves => _offset;
+
   @override
   void enter(SceneOut out, Rect footprint) => out.at += _offset;
 
@@ -452,6 +495,9 @@ final class SiteNode extends ShiftNode implements SiteWalk {
   /// Creates the node.
   SiteNode(super.layer, this.site, this.frameSite)
     : facts = WritableSiteFacts(layer);
+
+  @override
+  bool get paintsInPlace => true;
 
   /// What the plan reads of it, and the form writes.
   final WritableSiteFacts facts;
