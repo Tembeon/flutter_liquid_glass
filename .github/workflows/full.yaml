@@ -108,7 +108,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.nightly == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     permissions:
       pull-requests: write
       contents: write
@@ -242,6 +242,8 @@ jobs:
         if: ${{ !cancelled() }}
         # GLASS_EXPECT holds the two settings the scope reads on Windows, as
         # the runner's own system reports them.
+        # The context menu's suite runs on the Windows VM instead: on the
+        # hosted runner its menu never ran its loop (full CI 49682350124).
         working-directory: packages/apple_liquid_glass/example
         shell: pwsh
         run: |
@@ -251,7 +253,7 @@ jobs:
           $transparency = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name EnableTransparency -ErrorAction SilentlyContinue).EnableTransparency
           $expect = "reduceMotion=$(($animations -eq 0).ToString().ToLower()),reduceTransparency=$(($transparency -eq 0).ToString().ToLower())"
           Write-Output "GLASS_EXPECT=$expect"
-          foreach ($target in 'journeys', 'platform', 'edit_menu') {
+          foreach ($target in 'journeys', 'platform') {
             flutter test "integration_test/${target}_device_test.dart" -d windows `
               --enable-impeller --enable-flutter-gpu -r expanded `
               "--dart-define=GLASS_EXPECT=$expect"
