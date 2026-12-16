@@ -685,6 +685,42 @@ void main() {
     }
   });
 
+  // A tooltip over a list, a glass hint a mouse brings up: the worst frame
+  // of its appearing and at rest.
+  testWidgets('a tooltip costs what test/cost.txt says', (tester) async {
+    final worst = _Worst()..listen();
+    final navigator = GlobalKey<NavigatorState>();
+    try {
+      await tester.pumpWidget(
+        _sceneApp(
+          navigator,
+          Stack(
+            children: [
+              _list(),
+              const Center(
+                child: GlassTooltip(
+                  message: 'Share',
+                  child: SizedBox.square(dimension: 44),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpMotionFrames(entryFrames);
+      worst.take();
+      await tester.showGlassTooltip(find.byType(GlassTooltip));
+      _table['scene.tooltip appearing'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.tooltip shown'] = worst.take();
+      expect(find.text('Share'), findsOneWidget);
+    } finally {
+      worst.stop();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpMotionFrames(30);
+    }
+  });
+
   // A popover over an iPad page, where it floats beside its anchor rather
   // than adapting to a sheet: the worst frame of its opening and at rest.
   testWidgets('a popover at regular width costs what test/cost.txt says', (
