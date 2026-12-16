@@ -2402,20 +2402,24 @@ class GlassMagnifier extends StatelessWidget
   const GlassMagnifier({
     required MotionSelection<GlassFrame> frame,
     required MotionSelection<Matrix4> lens,
+    Offset origin = ...,
     Key? key,
   })
   final MotionSelection<GlassFrame> frame
   final MotionSelection<Matrix4> lens
+  final Offset origin
   overrides: build
 final class GlassMagnifierDetails
   const GlassMagnifierDetails({
     required MotionSelection<GlassFrame> frame,
     required MotionSelection<Matrix4> lens,
+    Offset origin = ...,
   })
   CustomClipper<Path> get clipper
   ImageFilter get filter
   final MotionSelection<GlassFrame> frame
   final MotionSelection<Matrix4> lens
+  final Offset origin
   double get reach
 final class GlassMaterialContext
   final ValueListenable<double> glass
@@ -5908,6 +5912,7 @@ typedef GlassTextLoupeBuilder = Widget Function(BuildContext, GlassTextLoupeDeta
 final class GlassTextLoupeDetails
   final MotionSelection<GlassFrame> frame
   final MotionSelection<Matrix4> lens
+  final Offset origin
 final class GlassTextMeasure with Diagnosticable
   const GlassTextMeasure({required Size size, required int lines})
   final int lines

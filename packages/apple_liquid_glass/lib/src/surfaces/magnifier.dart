@@ -28,6 +28,10 @@ final class const GlassMagnifierDetails({
   /// The magnification, in the coordinates of the view: a point of the
   /// screen goes where it shows in the magnifier.
   required final MotionSelection<Matrix4> lens,
+
+  /// Where the box [frame]'s frames are laid out in lies in the view, which
+  /// [lens] counts.
+  final Offset origin = Offset.zero,
 }) {
   /// Describes a magnifier over the body of [frame] that shows what [lens]
   /// maps there.
@@ -52,25 +56,31 @@ final class const GlassMagnifierDetails({
     ]),
   );
 
-  /// How far past the body, in logical pixels, [filter] reads what lies
-  /// under it now: the distance from the body to where its pixels come
-  /// from, measured in the body's box, plus the body's longer side for the
-  /// box's own offset in the view, which [lens] counts and the box does not.
+  /// How far past the body as drawn, in logical pixels, [filter] reads
+  /// what lies under it now: the distance from the body to where [lens]
+  /// takes its pixels from, both in the view, and the [_sampled] pixels
+  /// around each of them it samples.
   double get reach {
-    final body = frame.value.bodyRect;
-    if (body == null) return 0;
+    final frame = this.frame.value;
+    if (frame.bodyRect == null) return 0;
+    final body = GlassBody.of(frame, Size.zero).drawnRect.shift(origin);
     final inverse = Matrix4.tryInvert(lens.value);
     if (inverse == null) return body.longestSide;
     final source = MatrixUtils.transformRect(inverse, body);
-    final apart = [
-      body.left - source.left,
-      source.right - body.right,
-      body.top - source.top,
-      source.bottom - body.bottom,
-      0.0,
-    ].reduce((a, b) => a > b ? a : b);
-    return apart + body.longestSide;
+    return [
+          body.left - source.left,
+          source.right - body.right,
+          body.top - source.top,
+          source.bottom - body.bottom,
+          0.0,
+        ].reduce((a, b) => a > b ? a : b) +
+        _sampled;
   }
+
+  /// How far past a point [filter]'s high quality sampling reads, in
+  /// logical pixels: a cubic's two pixels on each side, at a device pixel a
+  /// logical one or finer.
+  static const _sampled = 2.0;
 
   /// Clips to the body of [frame], following it.
   CustomClipper<Path> get clipper => GlassFrameClipper(frame);
@@ -90,15 +100,23 @@ class const GlassMagnifier({
 
   /// The magnification, in the coordinates of the view.
   required final MotionSelection<Matrix4> lens,
+
+  /// Where the box [frame]'s frames are laid out in lies in the view, which
+  /// [lens] counts.
+  final Offset origin = Offset.zero,
   super.key,
 }) extends StatelessWidget {
   /// A magnifier over the body of [frame].
   this;
 
   @override
-  Widget build(BuildContext context) => GlassRendererScope.of(
-    context,
-  ).buildMagnifier(context, GlassMagnifierDetails(frame: frame, lens: lens));
+  Widget build(BuildContext context) =>
+      GlassRendererScope.of(
+        context,
+      ).buildMagnifier(
+        context,
+        GlassMagnifierDetails(frame: frame, lens: lens, origin: origin),
+      );
 }
 
 /// The flat renderer's magnifier: a backdrop filter of its own, which

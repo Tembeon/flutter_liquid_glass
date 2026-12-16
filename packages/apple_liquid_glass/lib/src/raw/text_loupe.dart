@@ -32,17 +32,22 @@ final class const GlassTextLoupeDetails._({
   /// coordinates, for a `GlassMagnifier` laid under the loupe's glass: it
   /// magnifies what is drawn before it, so the glass goes after it.
   required final MotionSelection<Matrix4> lens,
+
+  /// Where the overlay the loupe stands in lies in the view, which [lens]
+  /// counts and [frame] does not.
+  required final Offset origin,
 }) {}
 
 /// Package-internal members of [GlassTextLoupeDetails].
 @internal
 extension GlassTextLoupeDetailsInternal on GlassTextLoupeDetails {
   /// Describes a loupe whose body moves by [frame] and magnifies its line
-  /// by [lens].
+  /// by [lens], in an overlay at [origin] in the view.
   static GlassTextLoupeDetails create({
     required MotionSelection<GlassFrame> frame,
     required MotionSelection<Matrix4> lens,
-  }) => GlassTextLoupeDetails._(frame: frame, lens: lens);
+    required Offset origin,
+  }) => GlassTextLoupeDetails._(frame: frame, lens: lens, origin: origin);
 }
 
 /// Stands for a text field's loupe where Flutter places its magnifier,

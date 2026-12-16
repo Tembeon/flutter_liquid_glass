@@ -280,6 +280,7 @@ void main() {
             details: GlassTextLoupeDetailsInternal.create(
               frame: frame,
               lens: lens,
+              origin: const Offset(12, 30),
             ),
           ),
         ),
@@ -293,6 +294,10 @@ void main() {
     final glass = find.descendant(of: loupe, matching: _lens);
     expect(tester.widget<GlassMagnifier>(magnifier).frame, same(frame));
     expect(tester.widget<GlassMagnifier>(magnifier).lens, same(lens));
+    expect(
+      tester.widget<GlassMagnifier>(magnifier).origin,
+      const Offset(12, 30),
+    );
     expect(tester.widget<GlassSurface>(glass).frame, same(frame));
     expect(tester.widget<GlassSurface>(glass).glass, const Glass.clear());
     expect(tester.getSize(magnifier), const Size(300, 200));
@@ -341,4 +346,48 @@ void main() {
     },
     variant: TargetPlatformVariant.only(TargetPlatform.iOS),
   );
+
+  for (final origin in const [Offset.zero, Offset(80, 120)]) {
+    for (final scale in const [1.0, 1.2, 0.8]) {
+      test(
+        "a magnifier's reach is the distance from its body as drawn to where "
+        'its lens takes the body from, both in the view, and a little for '
+        'the sampling, in an overlay at $origin, its body scaled by $scale',
+        () {
+          const rect = Rect.fromLTWH(100, 60, 115, 85);
+          final shown = rect.center + origin;
+          final focus = shown + const Offset(0, 75);
+          final details = GlassMagnifierDetails(
+            frame: MotionSelection(
+              () =>
+                  GlassFrame(rect: rect, scaleX: scale, scaleY: scale, lift: 1),
+            ),
+            lens: MotionSelection(
+              () => Matrix4.translationValues(shown.dx, shown.dy, 0)
+                ..scaleByDouble(1.25, 1.25, 1, 1)
+                ..translateByDouble(-focus.dx, -focus.dy, 0, 1),
+            ),
+            origin: origin,
+          );
+          final body = Rect.fromCenter(
+            center: shown,
+            width: rect.width * scale,
+            height: rect.height * scale,
+          );
+          final source = Rect.fromCenter(
+            center: focus,
+            width: body.width / 1.25,
+            height: body.height / 1.25,
+          );
+          final needed = [
+            body.left - source.left,
+            source.right - body.right,
+            body.top - source.top,
+            source.bottom - body.bottom,
+          ].reduce((a, b) => a > b ? a : b);
+          expect(details.reach, inInclusiveRange(needed + 1, needed + 2.5));
+        },
+      );
+    }
+  }
 }

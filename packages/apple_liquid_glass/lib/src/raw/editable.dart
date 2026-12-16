@@ -204,7 +204,9 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     final info = _loupeInfo;
     final place = info == null ? null : _loupePlace(info.value);
     if (place == null) return;
-    _loupeOrigin = place.origin;
+    if (place.origin != _loupeOrigin) {
+      setState(() => _loupeOrigin = place.origin);
+    }
     _loupe.move(_loupe.clock.now, caret: place.caret, point: place.point);
   }
 
@@ -251,6 +253,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
           GlassTextLoupeDetailsInternal.create(
             frame: _loupeFrame,
             lens: _loupeLens,
+            origin: _loupeOrigin,
           ),
         ),
       ),

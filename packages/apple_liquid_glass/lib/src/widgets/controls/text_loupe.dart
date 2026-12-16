@@ -54,7 +54,11 @@ class const GlassTextLoupe({
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
-      GlassMagnifier(frame: details.frame, lens: details.lens),
+      GlassMagnifier(
+        frame: details.frame,
+        lens: details.lens,
+        origin: details.origin,
+      ),
       GlassSurface.live(
         role: GlassRole.lens,
         glass: const Glass.clear(),

@@ -54,51 +54,71 @@ Widget _scene(
   TextEditingController text,
   Offset inset, {
   bool boundary = false,
+  Offset root = Offset.zero,
+  GlassRenderer? renderer,
 }) => View(
   view: view,
   child: Directionality(
     textDirection: TextDirection.ltr,
     child: MediaQuery(
       data: const MediaQueryData(size: _size, devicePixelRatio: _dpr),
-      child: GlassTestScope(
-        child: Overlay.wrap(
-          child: Stack(
-            children: [
-              Positioned.fill(child: CustomPaint(painter: _Coded())),
-              Positioned.fill(
-                left: inset.dx,
-                top: inset.dy,
-                child: _bounded(
-                  boundary,
-                  Overlay.wrap(
-                    child: Center(
-                      child: SizedBox(
-                        width: 240,
-                        child: RawGlassTextField(
-                          controller: text,
-                          builder: (context, details) => details.text(
-                            style: const TextStyle(fontSize: 17, color: _clear),
-                            cursorColor: _clear,
-                            selectionColor: _clear,
-                            scale: GlassTextScale.of(context),
-                            loupeBuilder: (context, loupe) => GlassMagnifier(
-                              frame: loupe.frame,
-                              lens: loupe.lens,
+      child: _scoped(
+        renderer,
+        Stack(
+          children: [
+            Positioned.fill(child: CustomPaint(painter: _Coded())),
+            Positioned.fill(
+              left: root.dx,
+              top: root.dy,
+              child: Overlay.wrap(
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      left: inset.dx,
+                      top: inset.dy,
+                      child: _bounded(
+                        boundary,
+                        Overlay.wrap(
+                          child: Center(
+                            child: SizedBox(
+                              width: 240,
+                              child: RawGlassTextField(
+                                controller: text,
+                                builder: (context, details) => details.text(
+                                  style: const TextStyle(
+                                    fontSize: 17,
+                                    color: _clear,
+                                  ),
+                                  cursorColor: _clear,
+                                  selectionColor: _clear,
+                                  scale: GlassTextScale.of(context),
+                                  loupeBuilder: (context, loupe) =>
+                                      GlassMagnifier(
+                                        frame: loupe.frame,
+                                        lens: loupe.lens,
+                                        origin: loupe.origin,
+                                      ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
                       ),
                     ),
-                  ),
+                  ],
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     ),
   ),
 );
+
+Widget _scoped(GlassRenderer? renderer, Widget child) => renderer == null
+    ? GlassTestScope(child: child)
+    : GlassScope(renderer: renderer, child: child);
 
 /// Red grows with x across the view and green with y from 150 to 350, so
 /// the line and the loupe 75 above it draw far apart colours.
@@ -265,6 +285,80 @@ void main() {
         }
         final outside = center + const Offset(0, -60);
         expect(drawnFrom(outside).dy, closeTo(outside.dy, 4));
+        await gesture.up();
+        await pacedFrame(tester, const Duration(seconds: 1));
+        await pacedFrame(tester);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+    );
+  }
+
+  for (final copies in [false, true]) {
+    testWidgets(
+      'the loupe shows what it magnifies out to its edges, in a root overlay '
+      'off the corner of the view, on the liquid renderer'
+      '${copies ? ' reading copies' : ''}',
+      (tester) async {
+        debugLiquidGlassReadsCopies = copies;
+        addTearDown(() => debugLiquidGlassReadsCopies = false);
+        const root = Offset(80, 120);
+        final view = _view(tester);
+        final text = TextEditingController(text: '                        ');
+        addTearDown(text.dispose);
+        await tester.pumpWidget(
+          _scene(
+            view,
+            text,
+            Offset.zero,
+            root: root,
+            renderer: const LiquidGlassRenderer(),
+          ),
+          wrapWithView: false,
+        );
+        await pacedFrame(tester);
+        final at = tester.getRect(find.byType(EditableText)).center;
+        await tester.tapAt(at);
+        await pacedFrame(tester, const Duration(seconds: 1));
+        final gesture = await tester.startGesture(at);
+        await pacedFrame(tester, const Duration(milliseconds: 600));
+        await pacedFrame(tester, const Duration(seconds: 3));
+        await pacedFrame(tester);
+        final frame = tester
+            .widget<GlassMagnifier>(find.byType(GlassMagnifier))
+            .frame
+            .value;
+        final body = GlassBody.of(frame, _size).drawnRect.shift(root);
+        final focus = body.center + const Offset(0, 75);
+        final pixels = await view.pixels();
+        Offset drawnFrom(Offset q) {
+          final x = (q.dx * _dpr).round();
+          final y = (q.dy * _dpr).round();
+          var red = 0;
+          var green = 0;
+          for (var dy = -2; dy <= 2; dy++) {
+            for (var dx = -2; dx <= 2; dx++) {
+              final (:r, :g, b: _, a: _) = pixels.rgbaAt(x + dx, y + dy);
+              red += r;
+              green += g;
+            }
+          }
+          return Offset(
+            red / 25 / 255 * _size.width,
+            green / 25 / 255 * _size.height,
+          );
+        }
+
+        for (final q in [
+          body.centerLeft + const Offset(3, 0),
+          body.centerRight - const Offset(3, 0),
+          body.topCenter + const Offset(0, 3),
+          body.bottomCenter - const Offset(0, 3),
+        ]) {
+          final shown = drawnFrom(q);
+          final source = focus + (q - body.center) / 1.25;
+          expect(shown.dx, closeTo(source.dx, 2), reason: 'x at $q');
+          expect(shown.dy, closeTo(source.dy, 2.5), reason: 'y at $q');
+        }
         await gesture.up();
         await pacedFrame(tester, const Duration(seconds: 1));
         await pacedFrame(tester);
