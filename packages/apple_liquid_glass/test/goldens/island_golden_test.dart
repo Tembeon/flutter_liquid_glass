@@ -87,12 +87,13 @@ GoldenCell _cell(
       final clock? => (tester) => _holdComing(tester, clock, moment),
       null => null,
     },
-    verify: moment == _Moment.rest ? () => _verifyRest(tester) : null,
+    verify: moment == _Moment.rest
+        ? () => _verifyRest(tester)
+        : () => _verifyHeld(tester, moment),
   );
 }
 
-/// Makes the change and runs [clock] to [moment], checking that the coming
-/// island stands where [moment] has it.
+/// Makes the change and runs [clock] to [moment].
 Future<AsyncCallback?> _holdComing(
   WidgetTester tester,
   ManualMotionClock clock,
@@ -119,6 +120,11 @@ Future<AsyncCallback?> _holdComing(
   for (var i = (moment.at * clock.frameRate).round(); i > 0; i--) {
     await frame();
   }
+  return null;
+}
+
+/// Checks that the coming island stands where [moment] has it.
+void _verifyHeld(WidgetTester tester, _Moment moment) {
   final probe = tester.probeGlassContainer();
   final coming = probe.island(_third)!;
   expect(coming.opacity, inExclusiveRange(0.05, 0.95), reason: '$coming');
@@ -143,7 +149,6 @@ Future<AsyncCallback?> _holdComing(
     case _Moment.rest:
       break;
   }
-  return null;
 }
 
 void _verifyRest(WidgetTester tester) {

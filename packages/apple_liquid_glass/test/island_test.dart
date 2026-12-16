@@ -162,11 +162,10 @@ double _contentBlurOf(WidgetTester tester, String id) {
   return 0;
 }
 
-/// The scale and blur the image of the one island leaving is painted with,
-/// alike wherever the container draws it.
+/// The scale and blur the image of the one island leaving is painted with.
 (double, double) _leavingContentOf(WidgetTester tester) {
   final painted = <TestRecordingCanvas>[];
-  for (final object in tester.allRenderObjects.where(
+  for (final object in tester.allRenderObjects.toSet().where(
     (object) => object.runtimeType.toString() == '_RenderLeavingContent',
   )) {
     final canvas = TestRecordingCanvas();
@@ -195,10 +194,7 @@ double _contentBlurOf(WidgetTester tester, String id) {
     return (scale, blur);
   }
 
-  expect(painted, isNotEmpty);
-  final all = painted.map(drawn).toSet();
-  expect(all, hasLength(1));
-  return all.single;
+  return drawn(painted.single);
 }
 
 // The bodies the container draws leaving now.
