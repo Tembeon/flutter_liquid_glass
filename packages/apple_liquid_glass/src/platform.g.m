@@ -103,6 +103,52 @@ _ListenerTrampoline _16wup0f_wrapBlockingBlock_1pl9qdv(int64_t port, DOBJC_Conte
 }
 
 __attribute__((visibility("default")))
+@interface _16wup0f_BlockArgs_17gvxvj : NSObject
+@property (copy) id block;
+@property int64_t arg0;
+@end
+@implementation _16wup0f_BlockArgs_17gvxvj
+@end
+
+typedef void  (^_ListenerTrampoline_1)(int64_t arg0);
+__attribute__((visibility("default"))) __attribute__((used))
+_ListenerTrampoline_1 _16wup0f_wrapListenerBlock_17gvxvj(
+    int64_t port, DOBJC_Context* ctx) NS_RETURNS_RETAINED {
+  __block __weak _ListenerTrampoline_1 weakSelfBlock = nil;
+  _ListenerTrampoline_1 strongSelfBlock = [^void(int64_t arg0) {
+    @autoreleasepool {
+      _16wup0f_BlockArgs_17gvxvj* args = [[_16wup0f_BlockArgs_17gvxvj alloc] init];
+      args.block = weakSelfBlock;
+      args.arg0 = arg0;
+      ctx->invokeListenerPortBlock(port, (__bridge_retained void*)args);
+    }
+  } copy];
+  weakSelfBlock = strongSelfBlock;
+  return strongSelfBlock;
+}
+
+typedef void  (^_BlockingTrampoline_1)(void * waiter, int64_t arg0);
+__attribute__((visibility("default"))) __attribute__((used))
+_ListenerTrampoline_1 _16wup0f_wrapBlockingBlock_17gvxvj(int64_t port, DOBJC_Context* ctx,
+    void (*directInvoke)(void*)) NS_RETURNS_RETAINED {
+  BLOCKING_BLOCK_IMPL(ctx, _ListenerTrampoline_1, ^void(int64_t arg0), {
+    @autoreleasepool {
+      _16wup0f_BlockArgs_17gvxvj* args = [[_16wup0f_BlockArgs_17gvxvj alloc] init];
+      args.block = weakSelfBlock;
+      args.arg0 = arg0;
+      directInvoke((__bridge_retained void*)args);
+    }
+  }, {
+    @autoreleasepool {
+      _16wup0f_BlockArgs_17gvxvj* args = [[_16wup0f_BlockArgs_17gvxvj alloc] init];
+      args.block = weakSelfBlock;
+      args.arg0 = arg0;
+      ctx->invokeBlockingPortBlock(port, (__bridge_retained void*)args, waiter);
+    }
+  });
+}
+
+__attribute__((visibility("default")))
 @interface _16wup0f_BlockArgs_1tb4jqq : NSObject
 @property (copy) id block;
 @property double arg0;
@@ -112,12 +158,12 @@ __attribute__((visibility("default")))
 @implementation _16wup0f_BlockArgs_1tb4jqq
 @end
 
-typedef void  (^_ListenerTrampoline_1)(double arg0, double arg1, GlassNativeKeyboardPhase arg2);
+typedef void  (^_ListenerTrampoline_2)(double arg0, double arg1, GlassNativeKeyboardPhase arg2);
 __attribute__((visibility("default"))) __attribute__((used))
-_ListenerTrampoline_1 _16wup0f_wrapListenerBlock_1tb4jqq(
+_ListenerTrampoline_2 _16wup0f_wrapListenerBlock_1tb4jqq(
     int64_t port, DOBJC_Context* ctx) NS_RETURNS_RETAINED {
-  __block __weak _ListenerTrampoline_1 weakSelfBlock = nil;
-  _ListenerTrampoline_1 strongSelfBlock = [^void(double arg0, double arg1, GlassNativeKeyboardPhase arg2) {
+  __block __weak _ListenerTrampoline_2 weakSelfBlock = nil;
+  _ListenerTrampoline_2 strongSelfBlock = [^void(double arg0, double arg1, GlassNativeKeyboardPhase arg2) {
     @autoreleasepool {
       _16wup0f_BlockArgs_1tb4jqq* args = [[_16wup0f_BlockArgs_1tb4jqq alloc] init];
       args.block = weakSelfBlock;
@@ -131,11 +177,11 @@ _ListenerTrampoline_1 _16wup0f_wrapListenerBlock_1tb4jqq(
   return strongSelfBlock;
 }
 
-typedef void  (^_BlockingTrampoline_1)(void * waiter, double arg0, double arg1, GlassNativeKeyboardPhase arg2);
+typedef void  (^_BlockingTrampoline_2)(void * waiter, double arg0, double arg1, GlassNativeKeyboardPhase arg2);
 __attribute__((visibility("default"))) __attribute__((used))
-_ListenerTrampoline_1 _16wup0f_wrapBlockingBlock_1tb4jqq(int64_t port, DOBJC_Context* ctx,
+_ListenerTrampoline_2 _16wup0f_wrapBlockingBlock_1tb4jqq(int64_t port, DOBJC_Context* ctx,
     void (*directInvoke)(void*)) NS_RETURNS_RETAINED {
-  BLOCKING_BLOCK_IMPL(ctx, _ListenerTrampoline_1, ^void(double arg0, double arg1, GlassNativeKeyboardPhase arg2), {
+  BLOCKING_BLOCK_IMPL(ctx, _ListenerTrampoline_2, ^void(double arg0, double arg1, GlassNativeKeyboardPhase arg2), {
     @autoreleasepool {
       _16wup0f_BlockArgs_1tb4jqq* args = [[_16wup0f_BlockArgs_1tb4jqq alloc] init];
       args.block = weakSelfBlock;

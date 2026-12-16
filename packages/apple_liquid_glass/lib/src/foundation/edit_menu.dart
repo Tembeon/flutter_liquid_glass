@@ -21,8 +21,9 @@ final class const SystemEditMenuItem({
   this;
 }
 
-/// The platform's own edit menu where Flutter shows none: Android's floating
-/// text toolbar, and the context menu of macOS, Windows and Linux.
+/// The platform's own edit menu where Flutter shows none: UIKit's over a
+/// read-only field, Android's floating text toolbar, and the context menu of
+/// macOS, Windows and Linux.
 abstract interface class SystemEditMenu() {
   /// The menu of the platform the app runs on, or [debugInstance] when a
   /// test set one.
@@ -41,8 +42,8 @@ abstract interface class SystemEditMenu() {
   /// live on, where Flutter runs Dart unless the app turned that off.
   bool get canShow;
 
-  /// Shows [items], in order: Android's toolbar over [rect], a desktop's
-  /// menu at [anchor], both in the logical pixels of a view
+  /// Shows [items], in order: UIKit's menu and Android's toolbar over
+  /// [rect], a desktop's menu at [anchor], both in the logical pixels of a view
   /// [devicePixelRatio] device pixels to the logical one; [onClosed] runs
   /// when the platform closes the menu on its own, after the item chosen
   /// ran. A menu shown before is closed as [SystemEditMenuSession.close]
@@ -88,9 +89,10 @@ final class const _NoSystemEditMenu() implements SystemEditMenu {
 }
 
 /// The edit menu of a text input drawn by the platform itself: UIKit's,
-/// which Flutter shows on iOS (`SystemContextMenu`), Android's floating text
-/// toolbar and the desktops' context menus ([SystemEditMenu]). Where none
-/// can show it shows nothing.
+/// which Flutter shows on iOS for an input that takes text
+/// (`SystemContextMenu`), and [SystemEditMenu]'s for the rest: UIKit's over
+/// a read-only one, Android's floating text toolbar and the desktops' context
+/// menus. Where none can show it shows nothing.
 class const PlatformEditMenu.editableText({
   /// The input whose selection the menu points at.
   required final EditableTextState editableTextState,
@@ -108,8 +110,7 @@ class const PlatformEditMenu.editableText({
   static bool isSupported(BuildContext context) =>
       SystemContextMenu.isSupported(context) || SystemEditMenu.instance.canShow;
 
-  /// Whether the platform's edit menu can show for [editableTextState]: UIKit's
-  /// for an input that takes text, the others for any.
+  /// Whether the platform's edit menu can show for [editableTextState].
   static bool isShownFor(EditableTextState editableTextState) =>
       SystemContextMenu.isSupportedByField(editableTextState) ||
       SystemEditMenu.instance.canShow;

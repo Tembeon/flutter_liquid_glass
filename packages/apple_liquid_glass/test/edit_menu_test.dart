@@ -122,6 +122,7 @@ Widget _app(
   TextEditingController controller, {
   List<String>? defined,
   double top = 0,
+  bool readOnly = false,
 }) => WidgetsApp(
   color: const Color(0xFF000000),
   pageRouteBuilder: <T>(settings, builder) =>
@@ -139,6 +140,7 @@ Widget _app(
         width: 300,
         child: GlassTextField(
           controller: controller,
+          readOnly: readOnly,
           contextMenuBuilder: defined == null
               ? null
               : (context, editable) => GlassEditMenu.editableText(
@@ -202,6 +204,49 @@ void main() {
     final titles = [for (final item in items) (item! as Map)['title']];
     expect(titles, contains('Define'));
     expect(titles, isNot(contains('Off')));
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets("on iOS a read-only field's edit menu is UIKit's from the "
+      "package's responder, its Copy the system's, and that Copy copies the "
+      'selection', (tester) async {
+    final menu = _fakeAndroidMenu();
+    final copied = <Object?>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') copied.add(call.arguments);
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    final controller = TextEditingController(text: 'Hello world');
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(_app(controller, readOnly: true));
+    await _doubleTap(tester);
+    expect(controller.selection.textInside('Hello world'), 'Hello');
+    expect(find.byType(SystemContextMenu), findsNothing);
+    final session = menu.shown.where((shown) => !shown.closed).single;
+    final types = [for (final item in session.items) item.type];
+    expect(types, [
+      ContextMenuButtonType.copy,
+      ContextMenuButtonType.lookUp,
+      ContextMenuButtonType.searchWeb,
+      ContextMenuButtonType.share,
+    ]);
+    expect(types, isNot(contains(ContextMenuButtonType.cut)));
+    expect(types, isNot(contains(ContextMenuButtonType.paste)));
+    session.items
+        .singleWhere((item) => item.type == ContextMenuButtonType.copy)
+        .onPressed();
+    await tester.pump();
+    expect(copied, [
+      {'text': 'Hello'},
+    ]);
   }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
 
   testWidgets('where the platform has no menu of its own the package draws '

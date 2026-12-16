@@ -45,6 +45,44 @@ GLASS_EXPORT int64_t glass_edit_menu_open(double x, double y,
 // macOS only. Ends the menu glass_edit_menu_open shows, from inside its loop.
 GLASS_EXPORT void glass_edit_menu_cancel(void);
 
+// The system's own commands of an edit menu, named as Flutter's
+// ContextMenuButtonType names them; none for an item of the app's.
+typedef NS_ENUM(int64_t, GlassNativeEditCommand) {
+  GlassNativeEditCommandNone,
+  GlassNativeEditCommandCut,
+  GlassNativeEditCommandCopy,
+  GlassNativeEditCommandPaste,
+  GlassNativeEditCommandDelete,
+  GlassNativeEditCommandSelectAll,
+};
+
+// iOS only. 1 where UIKit has the edit menu glass_edit_menu_present shows
+// (iOS 16 on), else 0.
+GLASS_EXPORT int glass_edit_menu_available(void);
+
+// iOS only. Shows UIKit's edit menu over view, a Flutter view, pointing at
+// the rectangle left, top, width, height in its points: count items in
+// order, each the system's own for its command in commands, or for none one
+// of the app's titled by its title. Calls event on the main thread with the
+// index of the item chosen, and with -1 once UIKit closed the menu on its
+// own, after the item chosen. Takes down the menu it showed before without
+// its event, and returns the menu's number for glass_edit_menu_move and
+// glass_edit_menu_dismiss, or 0 where it cannot show.
+GLASS_EXPORT int64_t glass_edit_menu_present(void *view, double left, double top, double width,
+                                             double height, const char *const *titles,
+                                             const int64_t *commands, int64_t count,
+                                             void (^event)(int64_t index));
+
+// iOS only. Points the menu numbered menu at a new rectangle and gives it
+// new items, as glass_edit_menu_present takes them; nothing once it closed.
+GLASS_EXPORT void glass_edit_menu_move(int64_t menu, double left, double top, double width,
+                                       double height, const char *const *titles,
+                                       const int64_t *commands, int64_t count);
+
+// iOS only. Takes the menu numbered menu down without its event; nothing
+// once it closed.
+GLASS_EXPORT void glass_edit_menu_dismiss(int64_t menu);
+
 // The haptics, named as kinesis's MotionHaptic names them.
 typedef NS_ENUM(int64_t, GlassNativeHaptic) {
   GlassNativeHapticSelection,

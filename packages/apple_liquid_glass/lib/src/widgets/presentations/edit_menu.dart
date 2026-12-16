@@ -3,11 +3,12 @@ import 'package:flutter/widgets.dart';
 
 /// The edit menu of a text input, drawn by the platform: UIKit's own, which
 /// Flutter shows on iOS (`SystemContextMenu`), so Paste asks nothing and the
-/// system's actions come with it; on Android the floating text toolbar a
-/// `TextView` shows, which names Cut, Copy, Paste and Select All in the
-/// system's words; on macOS, Windows and Linux the context menu a secondary
-/// click opens where it clicked, GTK's naming its entry's actions in its own
-/// words.
+/// system's actions come with it, and which the package shows over a
+/// read-only input from a responder of its own; on Android the floating text
+/// toolbar a `TextView` shows, which names Cut, Copy, Paste and Select All in
+/// the system's words; on macOS, Windows and Linux the context menu a
+/// secondary click opens where it clicked, GTK's naming its entry's actions in
+/// its own words.
 ///
 /// UIKit: `UIEditMenuInteraction`, the menu a text input shows. Android:
 /// `ActionMode.TYPE_FLOATING`. AppKit: `NSMenu`. Win32: `TrackPopupMenuEx`.
@@ -28,8 +29,8 @@ import 'package:flutter/widgets.dart';
 /// ```
 ///
 /// The package draws no edit menu of its own: where the system's cannot
-/// show (on iOS before 16 or on a read-only input, and on the web, which
-/// keeps the browser's own) nothing does. AppKit's and Win32's menus run a
+/// show (on iOS before 16, and on the web, which keeps the browser's own)
+/// nothing does. AppKit's and Win32's menus run a
 /// loop of their own inside the call that opens them, and Dart's frames go
 /// on in it; on macOS its timers and platform messages wait for the menu to
 /// close.
@@ -43,10 +44,11 @@ class const GlassEditMenu.editableText({
   required final EditableTextState editableTextState,
 
   /// The actions, in order: on iOS Cut, Copy, Paste, Select All, Look Up,
-  /// Search Web, Share and Live Text as the system's own, on Android the first
-  /// four in the system's words and the others by their labels, and any other
-  /// with a label as an item of the app's; one without an action is left out,
-  /// as the system menus show no disabled item.
+  /// Search Web, Share and Live Text as the system's own (over a read-only
+  /// input Cut, Copy, Paste and Select All, the others by their labels), on
+  /// Android the first four in the system's words and the others by their
+  /// labels, and any other with a label as an item of the app's; one without
+  /// an action is left out, as the system menus show no disabled item.
   ///
   /// Null shows the input's own items.
   final List<ContextMenuButtonItem>? buttonItems,

@@ -21,6 +21,26 @@ const _$objcVersionCheck = objc.ObjCVersionCheck(9, 6);
     >,
   )
 >(isLeaf: true)
+external ffi.Pointer<objc.ObjCBlockImpl> _16wup0f_wrapBlockingBlock_17gvxvj(
+  int port,
+  ffi.Pointer<objc.DOBJC_Context> context,
+  ffi.Pointer<
+    ffi.NativeFunction<ffi.Void Function(ffi.Pointer<objc.ObjCObjectImpl> args)>
+  >
+  directInvoke,
+);
+
+@ffi.Native<
+  ffi.Pointer<objc.ObjCBlockImpl> Function(
+    ffi.Int64,
+    ffi.Pointer<objc.DOBJC_Context>,
+    ffi.Pointer<
+      ffi.NativeFunction<
+        ffi.Void Function(ffi.Pointer<objc.ObjCObjectImpl> args)
+      >
+    >,
+  )
+>(isLeaf: true)
 external ffi.Pointer<objc.ObjCBlockImpl> _16wup0f_wrapBlockingBlock_1pl9qdv(
   int port,
   ffi.Pointer<objc.DOBJC_Context> context,
@@ -56,6 +76,17 @@ external ffi.Pointer<objc.ObjCBlockImpl> _16wup0f_wrapBlockingBlock_1tb4jqq(
     ffi.Pointer<objc.DOBJC_Context>,
   )
 >(isLeaf: true)
+external ffi.Pointer<objc.ObjCBlockImpl> _16wup0f_wrapListenerBlock_17gvxvj(
+  int port,
+  ffi.Pointer<objc.DOBJC_Context> context,
+);
+
+@ffi.Native<
+  ffi.Pointer<objc.ObjCBlockImpl> Function(
+    ffi.Int64,
+    ffi.Pointer<objc.DOBJC_Context>,
+  )
+>(isLeaf: true)
 external ffi.Pointer<objc.ObjCBlockImpl> _16wup0f_wrapListenerBlock_1pl9qdv(
   int port,
   ffi.Pointer<objc.DOBJC_Context> context,
@@ -80,8 +111,39 @@ external ffi.Pointer<ffi.Void> glass_controller_of_engine(
 @ffi.Native<ffi.Pointer<ffi.Void> Function()>()
 external ffi.Pointer<ffi.Void> glass_controller_of_scenes();
 
+@ffi.Native<ffi.Int Function()>()
+external int glass_edit_menu_available();
+
 @ffi.Native<ffi.Void Function()>()
 external void glass_edit_menu_cancel();
+
+@ffi.Native<ffi.Void Function(ffi.Int64)>()
+external void glass_edit_menu_dismiss(
+  int menu,
+);
+
+@ffi.Native<
+  ffi.Void Function(
+    ffi.Int64,
+    ffi.Double,
+    ffi.Double,
+    ffi.Double,
+    ffi.Double,
+    ffi.Pointer<ffi.Pointer<ffi.Char>>,
+    ffi.Pointer<ffi.Int64>,
+    ffi.Int64,
+  )
+>()
+external void glass_edit_menu_move(
+  int menu,
+  double left,
+  double top,
+  double width,
+  double height,
+  ffi.Pointer<ffi.Pointer<ffi.Char>> titles,
+  ffi.Pointer<ffi.Int64> commands,
+  int count,
+);
 
 @ffi.Native<
   ffi.Int64 Function(
@@ -97,6 +159,56 @@ external int glass_edit_menu_open(
   ffi.Pointer<ffi.Pointer<ffi.Char>> titles,
   int count,
 );
+
+@ffi.Native<
+  ffi.Int64 Function(
+    ffi.Pointer<ffi.Void>,
+    ffi.Double,
+    ffi.Double,
+    ffi.Double,
+    ffi.Double,
+    ffi.Pointer<ffi.Pointer<ffi.Char>>,
+    ffi.Pointer<ffi.Int64>,
+    ffi.Int64,
+    ffi.Pointer<objc.ObjCBlockImpl>,
+  )
+>(symbol: 'glass_edit_menu_present')
+external int _glass_edit_menu_present(
+  ffi.Pointer<ffi.Void> view,
+  double left,
+  double top,
+  double width,
+  double height,
+  ffi.Pointer<ffi.Pointer<ffi.Char>> titles,
+  ffi.Pointer<ffi.Int64> commands,
+  int count,
+  ffi.Pointer<objc.ObjCBlockImpl> event,
+);
+
+int glass_edit_menu_present(
+  ffi.Pointer<ffi.Void> view,
+  double left,
+  double top,
+  double width,
+  double height,
+  ffi.Pointer<ffi.Pointer<ffi.Char>> titles,
+  ffi.Pointer<ffi.Int64> commands,
+  int count,
+  objc.ObjCBlock<ffi.Void Function(ffi.Int64)> event,
+) {
+  final _$$ref = event.ref;
+  return _glass_edit_menu_present(
+    view,
+    left,
+    top,
+    width,
+    height,
+    titles,
+    commands,
+    count,
+    _$$ref.pointer,
+  );
+}
 
 @ffi.Native<ffi.Void Function(ffi.Int64, ffi.Double)>(
   symbol: 'glass_haptic_play',
@@ -288,6 +400,30 @@ enum GlassNativeBarColumnBehavior {
     1 => GlassNativeBarColumnBehaviorDisabled,
     _ => throw ArgumentError(
       'Unknown value for GlassNativeBarColumnBehavior: $value',
+    ),
+  };
+}
+
+enum GlassNativeEditCommand {
+  GlassNativeEditCommandNone(0),
+  GlassNativeEditCommandCut(1),
+  GlassNativeEditCommandCopy(2),
+  GlassNativeEditCommandPaste(3),
+  GlassNativeEditCommandDelete(4),
+  GlassNativeEditCommandSelectAll(5);
+
+  final int value;
+  const GlassNativeEditCommand(this.value);
+
+  static GlassNativeEditCommand fromValue(int value) => switch (value) {
+    0 => GlassNativeEditCommandNone,
+    1 => GlassNativeEditCommandCut,
+    2 => GlassNativeEditCommandCopy,
+    3 => GlassNativeEditCommandPaste,
+    4 => GlassNativeEditCommandDelete,
+    5 => GlassNativeEditCommandSelectAll,
+    _ => throw ArgumentError(
+      'Unknown value for GlassNativeEditCommand: $value',
     ),
   };
 }
@@ -487,6 +623,153 @@ extension ObjCBlock_ffiVoid$CallExtension
   }
 }
 
+/// Construction methods for `objc.ObjCBlock<ffi.Void Function(ffi.Int64)>`.
+abstract final class ObjCBlock_ffiVoid_Int64 {
+  /// Returns a block that wraps the given raw block pointer.
+  static objc.ObjCBlock<ffi.Void Function(ffi.Int64)> fromPointer(
+    ffi.Pointer<objc.ObjCBlockImpl> pointer, {
+    bool retain = false,
+    bool release = false,
+  }) => objc.ObjCBlock<ffi.Void Function(ffi.Int64)>(
+    pointer,
+    retain: retain,
+    release: release,
+  );
+
+  /// Creates a block from a C function pointer.
+  ///
+  /// This block must be invoked by native code running on the same thread as
+  /// the isolate that registered it. Invoking the block on the wrong thread
+  /// will result in a crash.
+  static objc.ObjCBlock<ffi.Void Function(ffi.Int64)> fromFunctionPointer(
+    ffi.Pointer<ffi.NativeFunction<ffi.Void Function(ffi.Int64 arg0)>> ptr,
+  ) => objc.ObjCBlock<ffi.Void Function(ffi.Int64)>(
+    objc.newPointerBlock(_fnPtrCallable, ptr.cast()),
+    retain: false,
+    release: true,
+  );
+
+  /// Creates a block from a Dart function.
+  ///
+  /// This block must be invoked by native code running on the same thread as
+  /// the isolate that registered it. Invoking the block on the wrong thread
+  /// will result in a crash.
+  ///
+  /// If `keepIsolateAlive` is true, this block will keep this isolate alive
+  /// until it is garbage collected by both Dart and ObjC.
+  static objc.ObjCBlock<ffi.Void Function(ffi.Int64)> fromFunction(
+    void Function(int) fn, {
+    bool keepIsolateAlive = true,
+  }) => objc.ObjCBlock<ffi.Void Function(ffi.Int64)>(
+    objc.newClosureBlock(_closureCallable, (int arg0) {
+      return fn(arg0);
+    }, keepIsolateAlive),
+    retain: false,
+    release: true,
+  );
+
+  /// Creates a listener block from a Dart function.
+  ///
+  /// This block can be invoked from any thread, but only supports void
+  /// functions, and is not run synchronously. Async functions (ie returning
+  /// Future<void>) are not supported.
+  ///
+  /// If `keepIsolateAlive` is true, this block will keep this isolate alive
+  /// until it is garbage collected by both Dart and ObjC.
+  static objc.ObjCBlock<ffi.Void Function(ffi.Int64)> listener(
+    void Function(int) fn, {
+    bool keepIsolateAlive = true,
+  }) {
+    return objc.ObjCBlock<ffi.Void Function(ffi.Int64)>(
+      objc.newBlockPort(_16wup0f_wrapListenerBlock_17gvxvj, (
+        ffi.Pointer<objc.ObjCObjectImpl> rawArgs,
+      ) {
+        final args = _BlockArgs_1eoj6t1.fromPointer(
+          rawArgs,
+          retain: false,
+          release: false,
+        );
+
+        fn(args.arg0);
+      }, keepIsolateAlive),
+      retain: false,
+      release: true,
+    );
+  }
+
+  /// Creates a blocking block from a Dart function.
+  ///
+  /// This callback can be invoked from any native thread, and will block the
+  /// caller until the callback is handled by the Dart isolate that created
+  /// the block. Async functions (ie returning Future<void>) are not supported.
+  ///
+  /// If `keepIsolateAlive` is true, this block will keep this isolate alive
+  /// until it is garbage collected by both Dart and ObjC. If the owner isolate
+  /// has shut down, and the block is invoked by native code, it may block
+  /// indefinitely, or have other undefined behavior.
+  static objc.ObjCBlock<ffi.Void Function(ffi.Int64)> blocking(
+    void Function(int) fn, {
+    bool keepIsolateAlive = true,
+  }) {
+    return objc.ObjCBlock<ffi.Void Function(ffi.Int64)>(
+      objc.newBlockingBlockPort(_16wup0f_wrapBlockingBlock_17gvxvj, (
+        ffi.Pointer<objc.ObjCObjectImpl> rawArgs,
+      ) {
+        final args = _BlockArgs_1eoj6t1.fromPointer(
+          rawArgs,
+          retain: false,
+          release: false,
+        );
+
+        fn(args.arg0);
+      }, keepIsolateAlive),
+      retain: false,
+      release: true,
+    );
+  }
+
+  static void _fnPtrTrampoline(
+    ffi.Pointer<objc.ObjCBlockImpl> block,
+    int arg0,
+  ) => block.ref.target
+      .cast<ffi.NativeFunction<ffi.Void Function(ffi.Int64 arg0)>>()
+      .asFunction<void Function(int)>()(arg0);
+  static ffi.Pointer<ffi.Void> _fnPtrCallable =
+      ffi.Pointer.fromFunction<
+            ffi.Void Function(ffi.Pointer<objc.ObjCBlockImpl>, ffi.Int64)
+          >(_fnPtrTrampoline)
+          .cast();
+  static void _closureTrampoline(
+    ffi.Pointer<objc.ObjCBlockImpl> block,
+    int arg0,
+  ) => (objc.getBlockClosure(block) as void Function(int))(arg0);
+  static ffi.Pointer<ffi.Void> _closureCallable =
+      ffi.Pointer.fromFunction<
+            ffi.Void Function(ffi.Pointer<objc.ObjCBlockImpl>, ffi.Int64)
+          >(_closureTrampoline)
+          .cast();
+}
+
+/// Call operator for `objc.ObjCBlock<ffi.Void Function(ffi.Int64)>`.
+extension ObjCBlock_ffiVoid_Int64$CallExtension
+    on objc.ObjCBlock<ffi.Void Function(ffi.Int64)> {
+  void call(int arg0) {
+    return ref.pointer.ref.invoke
+        .cast<
+          ffi.NativeFunction<
+            ffi.Void Function(
+              ffi.Pointer<objc.ObjCBlockImpl> block,
+              ffi.Int64 arg0,
+            )
+          >
+        >()
+        .asFunction<void Function(ffi.Pointer<objc.ObjCBlockImpl>, int)>()(
+      ref.pointer,
+      arg0,
+    );
+  }
+}
+
 /// Construction methods for `objc.ObjCBlock<ffi.Void Function(ffi.Double, ffi.Double, ffi.Int64)>`.
 abstract final class ObjCBlock_ffiVoid_ffiDouble_ffiDouble_GlassNativeKeyboardPhase {
   /// Returns a block that wraps the given raw block pointer.
@@ -671,6 +954,39 @@ extension ObjCBlock_ffiVoid_ffiDouble_ffiDouble_GlassNativeKeyboardPhase$CallExt
   }
 }
 
+extension type _BlockArgs_1eoj6t1._(objc.ObjCObject object$)
+    implements objc.ObjCObject {
+  /// Constructs a [_BlockArgs_1eoj6t1] that points to the same underlying object as [other].
+  _BlockArgs_1eoj6t1.as(objc.ObjCObject other) : object$ = other {
+    assert(isA(object$));
+  }
+
+  /// Constructs a [_BlockArgs_1eoj6t1] that wraps the given raw object pointer.
+  _BlockArgs_1eoj6t1.fromPointer(
+    ffi.Pointer<objc.ObjCObjectImpl> other, {
+    bool retain = false,
+    bool release = false,
+  }) : object$ = objc.ObjCObject(other, retain: retain, release: release) {
+    assert(isA(object$));
+  }
+
+  /// Returns whether [obj] is an instance of [_BlockArgs_1eoj6t1].
+  static bool isA(objc.ObjCObject? obj) => obj == null
+      ? false
+      : _objc_msgSend_19nvye5(
+          obj.ref.pointer,
+          _sel_isKindOfClass_,
+          _class__BlockArgs_1eoj6t1,
+        );
+}
+
+extension _BlockArgs_1eoj6t1$Methods on _BlockArgs_1eoj6t1 {
+  int get arg0 {
+    final _$$ref = object$.ref;
+    return _objc_msgSend_pysgoz(_$$ref.pointer, _sel_arg0);
+  }
+}
+
 extension type _BlockArgs_ii17hk._(objc.ObjCObject object$)
     implements objc.ObjCObject {
   /// Constructs a [_BlockArgs_ii17hk] that points to the same underlying object as [other].
@@ -748,6 +1064,16 @@ extension _BlockArgs_zywk1v$Methods on _BlockArgs_zywk1v {
 }
 
 @ffi.Native<ffi.Pointer<objc.ObjCObjectImpl>>(
+  symbol: 'OBJC_CLASS_\$__16wup0f_BlockArgs_17gvxvj',
+)
+external ffi.Pointer<objc.ObjCObjectImpl> _class__BlockArgs_1eoj6t1_raw;
+final _class__BlockArgs_1eoj6t1 = objc.getClass(
+  "_16wup0f_BlockArgs_17gvxvj",
+  () => ffi.Native.addressOf<ffi.Pointer<objc.ObjCObjectImpl>>(
+    _class__BlockArgs_1eoj6t1_raw,
+  ).cast(),
+);
+@ffi.Native<ffi.Pointer<objc.ObjCObjectImpl>>(
   symbol: 'OBJC_CLASS_\$__16wup0f_BlockArgs_1pl9qdv',
 )
 external ffi.Pointer<objc.ObjCObjectImpl> _class__BlockArgs_ii17hk_raw;
@@ -810,6 +1136,21 @@ final _objc_msgSend_1ukqyt8Fpret = objc.msgSendFpretPointer
     >()
     .asFunction<
       double Function(
+        ffi.Pointer<objc.ObjCObjectImpl>,
+        ffi.Pointer<objc.ObjCSelector>,
+      )
+    >();
+final _objc_msgSend_pysgoz = objc.msgSendPointer
+    .cast<
+      ffi.NativeFunction<
+        ffi.Int64 Function(
+          ffi.Pointer<objc.ObjCObjectImpl>,
+          ffi.Pointer<objc.ObjCSelector>,
+        )
+      >
+    >()
+    .asFunction<
+      int Function(
         ffi.Pointer<objc.ObjCObjectImpl>,
         ffi.Pointer<objc.ObjCSelector>,
       )

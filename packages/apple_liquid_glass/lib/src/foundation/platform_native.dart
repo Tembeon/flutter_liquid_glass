@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/edit_menu.dart';
 import 'package:apple_liquid_glass/src/foundation/edit_menu_android.dart';
+import 'package:apple_liquid_glass/src/foundation/edit_menu_ios.dart';
 import 'package:apple_liquid_glass/src/foundation/edit_menu_linux.dart';
 import 'package:apple_liquid_glass/src/foundation/edit_menu_macos.dart';
 import 'package:apple_liquid_glass/src/foundation/edit_menu_windows.dart';
@@ -107,12 +108,13 @@ GlassPlatformReader createGlassPlatformReader() {
 }
 
 /// The edit menu of the platform the app runs on where Flutter shows none of
-/// the platform's own: Android's floating text toolbar, and the context menu
-/// of macOS, Windows and Linux.
+/// the platform's own: UIKit's over a read-only field, Android's floating
+/// text toolbar, and the context menu of macOS, Windows and Linux.
 SystemEditMenu createSystemEditMenu() {
   if (Platform.environment.containsKey('FLUTTER_TEST')) {
     return SystemEditMenu.none;
   }
+  if (Platform.isIOS) return IOSEditMenu(_flutterViewOnMainThread);
   if (Platform.isAndroid) return AndroidEditMenu();
   if (Platform.isMacOS) return MacEditMenu();
   if (Platform.isWindows) return WindowsEditMenu();
@@ -164,6 +166,9 @@ UIViewController? _controllerOnMainThread() {
   if (!_onMainThread) return null;
   return _controller ??= _findController();
 }
+
+Pointer<Void> _flutterViewOnMainThread() =>
+    _controllerOnMainThread()?.view.ref.pointer.cast() ?? nullptr;
 
 UIViewController? _findController() {
   final engine = PlatformDispatcher.instance.engineId;

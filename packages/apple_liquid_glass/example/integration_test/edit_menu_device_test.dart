@@ -11,7 +11,10 @@
 // GLASS_MENU=look holds the menu up five seconds for it; GLASS_MENU=tap waits
 // for the script to tap the menu's Copy, and the copied word then proves the
 // platform's item ran the field's action. On a phone the word is selected as
-// a person selects it, by a double tap, which shows the toolbar.
+// a person selects it, by a double tap, which shows the toolbar. On the iOS
+// simulator UIKit's menu of an editable field (Flutter's SystemContextMenu)
+// does not come up after the test's taps, though it does after a person's;
+// a read-only field's, the package's own, does.
 //
 // On a desktop the word is double-clicked and the menu asked for by a
 // secondary click. AppKit's and Win32's menus run their own loop inside the
@@ -48,6 +51,7 @@ bool get _desktopMenu =>
 Future<EditableTextState> _selectWord(
   WidgetTester tester, {
   PointerDeviceKind kind = PointerDeviceKind.touch,
+  bool readOnly = false,
 }) async {
   final controller = TextEditingController(text: _text);
   addTearDown(controller.dispose);
@@ -61,7 +65,7 @@ Future<EditableTextState> _selectWord(
         alignment: Alignment.topCenter,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 120, 16, 0),
-          child: GlassTextField(controller: controller),
+          child: GlassTextField(controller: controller, readOnly: readOnly),
         ),
       ),
     ),
@@ -98,6 +102,26 @@ Future<void> _pumpUntil(
   }
 }
 
+Future<void> _scripted(WidgetTester tester, EditableTextState editable) async {
+  if (_script == 'look') {
+    debugPrint('GLASS_MENU_UP');
+    await tester.pump(const Duration(seconds: 5));
+    expect(find.byType(GlassEditMenu), findsOneWidget);
+  }
+  if (_script == 'tap') {
+    await Clipboard.setData(const ClipboardData(text: '-'));
+    debugPrint('GLASS_MENU_UP');
+    await _pumpUntil(
+      tester,
+      () async => (await Clipboard.getData('text/plain'))?.text == _word,
+      within: const Duration(minutes: 2),
+      what: "the menu's Copy",
+    );
+  }
+  editable.hideToolbar();
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -111,26 +135,22 @@ void main() {
         find.byType(SystemContextMenu),
         Platform.isIOS ? findsOneWidget : findsNothing,
       );
-
-      if (_script == 'look') {
-        debugPrint('GLASS_MENU_UP');
-        await tester.pump(const Duration(seconds: 5));
-        expect(find.byType(GlassEditMenu), findsOneWidget);
-      }
-      if (_script == 'tap') {
-        await Clipboard.setData(const ClipboardData(text: '-'));
-        debugPrint('GLASS_MENU_UP');
-        await _pumpUntil(
-          tester,
-          () async => (await Clipboard.getData('text/plain'))?.text == _word,
-          within: const Duration(minutes: 2),
-          what: "the menu's Copy",
-        );
-      }
-      editable.hideToolbar();
-      await tester.pump(const Duration(milliseconds: 300));
+      await _scripted(tester, editable);
     },
     skip: !(_onDevice && _touchMenu),
+  );
+
+  testWidgets(
+    "a read-only field's selection shows UIKit's menu from the package's "
+    'responder',
+    (tester) async {
+      final editable = await _selectWord(tester, readOnly: true);
+      expect(GlassEditMenu.isShownFor(editable), isTrue);
+      expect(find.byType(GlassEditMenu), findsOneWidget);
+      expect(find.byType(SystemContextMenu), findsNothing);
+      await _scripted(tester, editable);
+    },
+    skip: !(_onDevice && Platform.isIOS),
   );
 
   testWidgets(
