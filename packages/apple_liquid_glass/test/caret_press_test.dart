@@ -100,6 +100,78 @@ void main() {
   );
 
   testWidgets(
+    'a still press by the caret, as short as a slow tap, leaves the caret '
+    'where it was, shows the edit menu 0.2 s after the release and is no '
+    'tap of the field',
+    (tester) async {
+      var taps = 0;
+      final controller = TextEditingController(text: 'Hello wide world');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _app(GlassTextField(controller: controller, onTap: () => taps++)),
+      );
+      final text = tester.getRect(find.byType(EditableText));
+      await _caretAt(tester, text.centerLeft + const Offset(40, 0));
+      final caret = controller.selection;
+      taps = 0;
+      final gesture = await _touch(
+        tester,
+        caretRect(tester).center + const Offset(20, 0),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      await gesture.up();
+      await tester.pump();
+      expect(controller.selection.baseOffset, caret.baseOffset);
+      await tester.pump(const Duration(milliseconds: 150));
+      expect(_text(tester).selectionOverlay?.toolbarIsVisible, isFalse);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(_text(tester).selectionOverlay?.toolbarIsVisible, isTrue);
+      await tester.pumpAndSettle();
+      expect(controller.selection.baseOffset, caret.baseOffset);
+      expect(taps, 0);
+    },
+    variant: _ios,
+  );
+
+  testWidgets(
+    'a press within 40 of the caret rect but not of its center waits 0.5 s, '
+    'grabs the caret and plays a selection haptic',
+    (tester) async {
+      final haptics = MotionHapticRecorder();
+      final controller = TextEditingController(
+        text: 'First line\nSecond line\nThird line',
+      );
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        _app(
+          SizedBox(height: 160, child: GlassTextView(controller: controller)),
+          haptics: haptics,
+        ),
+      );
+      final text = tester.getRect(find.byType(EditableText));
+      await _caretAt(tester, text.topLeft + const Offset(40, 55));
+      final caret = caretRect(tester);
+      final start = Offset(caret.center.dx + 30, caret.top - 20);
+      expect((start - caret.center).distance, greaterThan(40));
+      final gesture = await _touch(tester, start);
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(_lens, findsNothing);
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(_lens, findsOneWidget);
+      expect(haptics.played, [MotionHaptic.selection]);
+      await gesture.moveBy(const Offset(10, 0));
+      await tester.pump();
+      expect(
+        controller.selection.baseOffset,
+        _offsetAt(tester, caret.center + const Offset(10, 0)),
+      );
+      await gesture.up();
+      await tester.pumpAndSettle();
+    },
+    variant: _ios,
+  );
+
+  testWidgets(
     'a press away from the caret waits 0.5 s, plays a selection haptic and '
     'takes the caret under the finger',
     (tester) async {

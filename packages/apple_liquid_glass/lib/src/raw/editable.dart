@@ -144,7 +144,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
         .any((box) => box.toRect().contains(local));
   }
 
-  void _pressBegan(Offset start) {
+  void _pressBegan(Offset start, {required bool long}) {
     final state = _editableKey.currentState;
     final render = _renderEditable;
     if (state == null || render == null) return;
@@ -164,7 +164,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
       offset: grab ? local - caret.center : Offset.zero,
       startFromTop: grab ? local.dy - caret.top : 0,
     );
-    if (!grab) MotionHaptic.selection.play(context);
+    if (!grab || long) MotionHaptic.selection.play(context);
     render.selectPositionAt(
       from: start,
       cause: SelectionChangedCause.longPress,
@@ -253,8 +253,10 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     if (mounted && _caretHidden) setState(() => _caretHidden = false);
   }
 
-  void _pressMenu() {
-    if (_caretDrag == null && controller.selection.isValid) {
+  void _pressSettled({required bool menu}) {
+    if (_caretDrag != null) return;
+    _showCaret();
+    if (menu && controller.selection.isValid) {
       _editableKey.currentState?.showToolbar();
     }
   }
@@ -448,7 +450,9 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
   /// [handleColor], each by default as UIKit draws them for [cursorColor]
   /// ([GlassColors.selectionFor], [GlassColors.selectionHandleFor]);
   /// [selectionControls] replaces the handles, which by default a touch
-  /// platform shows and others do not.
+  /// platform shows and others do not; give controls that compare equal at
+  /// every build, as Flutter's own are, since new ones rebuild the selection
+  /// overlay and close the loupe with it.
   ///
   /// The keyboard takes [keyboardAppearance], or else the traits'
   /// brightness; [maxLength] adds a formatter that keeps that many
@@ -709,12 +713,15 @@ final class _TapReport(final GlassEditable<StatefulWidget> _owner)
 /// a double tap, [delay] otherwise. A finger that travels more than 8 points
 /// first fails it, and so does a release. Recognized, it holds the touch:
 /// within [near] of the caret's rect on a focused field it grabs the caret,
-/// which keeps the finger's offset from then on; farther, it plays a
-/// selection haptic and the caret follows the finger itself.
-/// Either way the caret first hops under the touch. The real caret hides
-/// while the floating cursor moves, and comes back once the floating cursor
-/// has glided onto it after the release; the edit menu shows [menuDelay]
-/// after the release. A touch on a ranged selection is not its.
+/// which keeps the finger's offset from then on, so a still press by the
+/// caret, a slow tap among them, leaves it where it was; farther, the caret
+/// follows the finger itself. Either way the caret first hops under the
+/// touch. A press away from the caret or recognized after [delay] plays a
+/// selection haptic. The real caret hides while the floating cursor moves,
+/// and comes back once the floating cursor has glided onto it after the
+/// release; the edit menu shows [menuDelay] after the release. The field's
+/// `onTap` does not hear a press, and a touch on a ranged selection is not
+/// one.
 ///
 /// Measured on the iOS 27.2 simulator (text field and text loupe passports).
 /// NEAR: iOS plays its haptic twice, 7 to 31 ms apart, which the throttle of
@@ -751,7 +758,11 @@ final class _CaretPress(final GlassEditable<StatefulWidget> _owner)
 
   PointerDownInput? _down;
   double? _due;
-  double? _menuDue;
+  bool _long = false;
+  // When the caret is back for sure after a release, and whether the edit
+  // menu shows then.
+  double? _settleDue;
+  bool _menu = false;
   // While a tap's double tap window is open, the time it closes.
   double? _tapWindow;
   bool _recognized = false;
@@ -770,7 +781,7 @@ final class _CaretPress(final GlassEditable<StatefulWidget> _owner)
       !_owner._onSelection(down.globalPosition);
 
   @override
-  double? get nextDue => [_due, _menuDue, _tapWindow].nonNulls.fold<double?>(
+  double? get nextDue => [_due, _settleDue, _tapWindow].nonNulls.fold<double?>(
     null,
     (earliest, at) => earliest == null ? at : math.min(earliest, at),
   );
@@ -793,8 +804,9 @@ final class _CaretPress(final GlassEditable<StatefulWidget> _owner)
         if (down != null || !accepts(input)) return InteractionUpdate.none;
         _down = input;
         _recognized = false;
-        _menuDue = null;
-        _due = input.contactTime + (_byCaret(input) ? nearDelay : delay);
+        _menu = false;
+        _long = !_byCaret(input);
+        _due = input.contactTime + (_long ? delay : nearDelay);
         return advance(input.time);
       case PointerMoveInput()
           when down != null && input.pointer == down.pointer:
@@ -818,12 +830,13 @@ final class _CaretPress(final GlassEditable<StatefulWidget> _owner)
         }
         _reset();
         _owner._pressEnded(input.globalPosition);
-        _menuDue = input.time + menuDelay;
+        _settle(input.time, menu: true);
         return InteractionUpdate.none;
       case PointerCancelInput() when input.pointer == down?.pointer:
         if (!_recognized) return _fail();
         _reset();
         _owner._endPress();
+        _settle(input.time, menu: false);
         return const InteractionUpdate(fails: true);
       default:
         return InteractionUpdate.none;
@@ -833,10 +846,9 @@ final class _CaretPress(final GlassEditable<StatefulWidget> _owner)
   @override
   InteractionUpdate advance(double time) {
     if (_tapWindow case final window? when time >= window) _tapWindow = null;
-    final menuDue = _menuDue;
-    if (menuDue != null && time >= menuDue) {
-      _menuDue = null;
-      _owner._pressMenu();
+    if (_settleDue case final due? when time >= due) {
+      _settleDue = null;
+      _owner._pressSettled(menu: _menu);
     }
     final due = _due;
     final down = _down;
@@ -845,8 +857,13 @@ final class _CaretPress(final GlassEditable<StatefulWidget> _owner)
     }
     _due = null;
     _recognized = true;
-    _owner._pressBegan(down.globalPosition);
+    _owner._pressBegan(down.globalPosition, long: _long);
     return const InteractionUpdate(verdict: .recognized);
+  }
+
+  void _settle(double time, {required bool menu}) {
+    _settleDue = time + menuDelay;
+    _menu = menu;
   }
 
   InteractionUpdate _fail() {
