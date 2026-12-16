@@ -2406,8 +2406,13 @@ class GlassMaterialScope extends StatefulWidget
     required Widget child,
     Key? key,
   })
-  const GlassMaterialScope.opaque({required Widget child, Key? key})
+  const GlassMaterialScope.opaque({
+    required Widget child,
+    Color? color,
+    Key? key,
+  })
   final Widget child
+  final Color? color
   final ValueListenable<double> glass
   overrides: createState
 class GlassMenuAnchor extends StatefulWidget
@@ -4423,15 +4428,6 @@ class GlassSliverRefreshControl extends StatelessWidget
   final GlassRefreshControlStyle? style
   final Widget? title
   overrides: build, debugFillProperties
-class GlassSolidBackdrop extends InheritedWidget
-  const GlassSolidBackdrop({
-    required Color? color,
-    required Widget child,
-    Key? key,
-  })
-  final Color? color
-  static Color? colorOf(BuildContext context)
-  overrides: updateShouldNotify
 class GlassSource extends StatelessWidget
   const GlassSource({
     required GlassSourceDescription description,
@@ -12328,7 +12324,6 @@ class GlassRendererScope (see package:apple_liquid_glass/apple_liquid_glass.dart
 enum GlassRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassScrollEdgeDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassScrollEdgeMask (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassSolidBackdrop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassStackHost (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSurface (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSurfaceDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)

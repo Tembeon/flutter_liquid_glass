@@ -33,7 +33,10 @@ final class GlassMerge {
       spacing == null ? 'GlassMerge.none()' : 'GlassMerge.spacing($spacing)';
 }
 
-/// Surfaces that belong together, such as the buttons of a toolbar.
+/// Surfaces that belong together, for renderers and the parts of controls,
+/// such as a tab bar and its action button: apps group their glass with
+/// `GlassContainer`, which builds on it and also morphs its islands into
+/// each other by id.
 ///
 /// UIKit: `UIGlassContainerEffect`. SwiftUI: `GlassEffectContainer`.
 ///

@@ -363,7 +363,6 @@ GlassSliderThumb
 GlassSliderTrack
 GlassSliverListSection
 GlassSliverRefreshControl
-GlassSolidBackdrop
 GlassSource
 GlassSourceContent
 GlassSourceDescription

@@ -74,6 +74,9 @@ GlassBarItem done(VoidCallback onDone) =>
 
 Widget plantRow(String name) => GlassListRow(title: Text(name), value: name);
 
+Widget ownCard(Widget control) =>
+    GlassSolidBackdrop(color: const Color(0xFF2C2C2E), child: control);
+
 PopoverShape popoverShape(Rect content) => PopoverShape(
   content: content,
   direction: PopoverArrowDirection.up,

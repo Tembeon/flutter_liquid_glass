@@ -18,6 +18,21 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// look, not a measurement. A track is a plain fill on every renderer;
 /// untinted, it takes iOS systemFill, a default no control measured.
 ///
+/// Under Reduce Transparency the body of a control, panel or bar is opaque:
+/// the renderer's own fill at full alpha, with a tint, the glass's or a
+/// frame's, laid over it at its own alpha. That is a rule, not a
+/// measurement: liquid glass under the setting shades a wide blur of what
+/// lies under it, which no flat color stands for, and clear glass keeps a
+/// quarter of a fill there where flat glass has nothing to blur. A track
+/// keeps its fill, and a lens or knob its look, as liquid glass keeps a
+/// lifted lens under the setting.
+///
+/// Increase Contrast leaves the fills, rims and shadows as they are: no
+/// measured border under the setting is recorded. The flat renderer
+/// answers it through the colors that hold contrast values: the text and
+/// symbols on its bodies, an untinted track's systemFill and the focus
+/// ring, which turns opaque.
+///
 /// A shadow is Impeller's analytic blur of the body's shape, clipped to the
 /// outside of the body so a translucent body shows what is under it. NEAR:
 /// at most 6 of 255 levels from a Gaussian blur of its path, 2 on average,
@@ -145,6 +160,11 @@ final class const FlatGlassLook({
   /// fill and shadow then fade as the glass appears
   /// ([GlassFrame.glassnessAt]), and the glass draws the rim.
   final bool underGlass = false,
+
+  /// The opaque color under the body, as under Reduce Transparency, or null
+  /// where the body shows what lies under it: [fill], and the tint a frame
+  /// lerps it to ([GlassFrame.tint]), lie over it at their own alpha.
+  final Color? backing,
 }) {
   /// Creates a look.
   this;
@@ -181,11 +201,19 @@ final class const FlatGlassLook({
         );
       case GlassRole.control || GlassRole.panel || GlassRole.bar:
         final floating = role != GlassRole.bar;
+        final own = GlassDynamicColor.resolveWith(
+          glass.isClear ? _clear : _fill,
+          traits,
+        );
+        final fill = tint == null
+            ? own
+            : GlassDynamicColor.resolveWith(tint, traits);
+        final backing = traits.reduceTransparency
+            ? own.withValues(alpha: 1)
+            : null;
         return FlatGlassLook(
-          fill: GlassDynamicColor.resolveWith(
-            tint ?? (glass.isClear ? _clear : _fill),
-            traits,
-          ),
+          fill: backing == null ? fill : Color.alphaBlend(fill, backing),
+          backing: backing,
           rim: tint != null
               ? _tintedRim
               : GlassDynamicColor.resolveWith(_rim, traits),
@@ -231,11 +259,19 @@ final class const FlatGlassLook({
       other.shadow == shadow &&
       other.restingShadow == restingShadow &&
       other.liftRim == liftRim &&
-      other.underGlass == underGlass;
+      other.underGlass == underGlass &&
+      other.backing == backing;
 
   @override
-  int get hashCode =>
-      Object.hash(fill, rim, shadow, restingShadow, liftRim, underGlass);
+  int get hashCode => Object.hash(
+    fill,
+    rim,
+    shadow,
+    restingShadow,
+    liftRim,
+    underGlass,
+    backing,
+  );
 }
 
 class const _FlatSurface({
@@ -377,9 +413,11 @@ class RenderFlatGlass({
     final frame = _frame.value;
     final body = GlassBody.of(frame, size);
     final tint = frame.tint;
-    final color = tint == null
+    final lerped = tint == null
         ? _look.fill
         : Color.lerp(_look.fill, tint, frame.drawnTintAmount)!;
+    final backing = _look.backing;
+    final color = backing == null ? lerped : Color.alphaBlend(lerped, backing);
     final liftRim = _look.liftRim;
     body.paintIn(context.canvas, offset, (canvas) {
       if (liftRim != null) {

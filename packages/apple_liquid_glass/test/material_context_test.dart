@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/src/surfaces/solid_backdrop.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -159,6 +160,56 @@ void main() {
       ),
     );
     expect(box.color, const Color(0xFFFF0000));
+  });
+
+  testWidgets('an opaque scope tells glass below its color, or to read the '
+      'screen without one; a scope on glass leaves the reads as they are', (
+    tester,
+  ) async {
+    const card = Color(0xFF2C2C2E);
+    final glass = ValueNotifier<double>(1);
+    addTearDown(glass.dispose);
+    late BuildContext inner;
+    var builds = 0;
+    final probe = StatefulBuilder(
+      builder: (context, _) {
+        inner = context;
+        builds++;
+        return const SizedBox();
+      },
+    );
+    Future<void> pump(Widget Function(Widget child) scope) => tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: GlassMaterialScope.opaque(
+          color: card,
+          child: scope(KeyedSubtree(key: _content, child: probe)),
+        ),
+      ),
+    );
+
+    await pump((child) => child);
+    expect(GlassSolidBackdrop.colorOf(inner), card);
+    expect(GlassMaterialContext.of(inner), GlassMaterialContext.opaque);
+
+    await pump((child) => GlassMaterialScope(glass: glass, child: child));
+    expect(GlassSolidBackdrop.colorOf(inner), card);
+    expect(GlassMaterialContext.of(inner).isGlass, isTrue);
+    final state = tester.state(find.byType(StatefulBuilder));
+
+    await pump((child) => GlassMaterialScope.opaque(child: child));
+    expect(GlassSolidBackdrop.colorOf(inner), isNull);
+    expect(GlassMaterialContext.of(inner).isGlass, isFalse);
+
+    await pump(
+      (child) => GlassMaterialScope.opaque(
+        color: const Color(0xFFFFFFFF),
+        child: child,
+      ),
+    );
+    expect(GlassSolidBackdrop.colorOf(inner), const Color(0xFFFFFFFF));
+    expect(tester.state(find.byType(StatefulBuilder)), same(state));
+    expect(builds, greaterThan(1));
   });
 
   testWidgets('content counts as on glass only above half of it, and '

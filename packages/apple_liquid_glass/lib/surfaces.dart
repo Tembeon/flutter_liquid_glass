@@ -1,9 +1,9 @@
 /// A way to say "here is a body of glass": `GlassSurface`, described by
 /// the glass values of `foundation` (material, shape, outline, frame), its
-/// clip (`GlassClip`), fusion group (`GlassGroup`, `GlassMerge`) and the
-/// solid backdrop that stands in for glass (`GlassSolidBackdrop`); what the
-/// content at a place sits on, glass or an opaque fill
-/// (`GlassMaterialContext`, `GlassMaterialScope`), and the fill that
+/// clip (`GlassClip`) and fusion group (`GlassGroup`, `GlassMerge`); what
+/// the content at a place sits on, glass or an opaque fill whose color glass
+/// draws over without reading the screen (`GlassMaterialContext`,
+/// `GlassMaterialScope`), and the fill that
 /// follows it (`GlassVibrantFill`); the boundary a presentation's content
 /// stands in, one level up (`GlassPresentationBoundary`); and the renderer
 /// seam, `GlassRenderer`, with the details it builds every surface, group
@@ -91,6 +91,5 @@ export 'src/surfaces/scroll_edge.dart'
         RenderScrollEdgeMasked,
         ScrollEdgeBand,
         ScrollEdgeMasked;
-export 'src/surfaces/solid_backdrop.dart' show GlassSolidBackdrop;
 export 'src/surfaces/surface.dart'
     show GlassLens, GlassLensContent, GlassRole, GlassSurface;

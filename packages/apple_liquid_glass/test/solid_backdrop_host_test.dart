@@ -4,7 +4,8 @@ library;
 // Run with `flutter test --enable-impeller --enable-flutter-gpu`: without
 // Impeller there is no glass to read.
 //
-// Glass on a section's card reads the card's color, not the screen.
+// Glass on a section's card, or on an app's card that says its color, reads
+// the card's color, not the screen.
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
@@ -25,7 +26,7 @@ Widget _button() => GlassButton(
 Widget _row({required bool reads}) => GlassListRow(
   accessories: [
     GlassListAccessory.custom(
-      reads ? GlassSolidBackdrop(color: null, child: _button()) : _button(),
+      reads ? GlassMaterialScope.opaque(child: _button()) : _button(),
     ),
   ],
   child: const SizedBox(),
@@ -37,6 +38,18 @@ Widget _photo() => SizedBox(
   child: ColoredBox(
     color: _photoColor,
     child: Center(child: _button()),
+  ),
+);
+
+// A card of the app's own color, which says so for what it holds.
+Widget _ownCard() => GlassMaterialScope.opaque(
+  color: _cardColor,
+  child: SizedBox(
+    height: 100,
+    child: ColoredBox(
+      color: _cardColor,
+      child: Center(child: _button()),
+    ),
   ),
 );
 
@@ -92,6 +105,7 @@ Future<(RgbaPixels, LiquidGlassFrameReport)> _draw(
 }
 
 const _photoColor = Color(0xFF20D040);
+const _cardColor = Color(0xFF2C2C2E);
 
 void main() {
   setUp(() => debugLiquidGlassReadsCopies = true);
@@ -141,6 +155,19 @@ void main() {
 
     final pixel = pixels.at(Offset(_viewSize.width / 2, 60 + 50));
     expect(pixel.g, greaterThan(pixel.r + 40));
+  }, skip: skipWithoutCopies);
+
+  testWidgets("glass on an app's card that says its color reads nothing", (
+    tester,
+  ) async {
+    await tester.runAsync(precacheGlass);
+    final view = CapturingView(
+      tester,
+      logicalSize: _viewSize,
+      pixelRatio: _dpr,
+    );
+    final (_, report) = await _draw(tester, view, _ownCard());
+    expect(report.reads, isEmpty);
   }, skip: skipWithoutCopies);
 
   testWidgets('a control on a row that highlights reads', (tester) async {

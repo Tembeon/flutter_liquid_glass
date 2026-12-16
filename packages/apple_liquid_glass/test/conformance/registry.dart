@@ -1886,12 +1886,12 @@ const Map<String, String> nonInteractive = {
   'RawGlassSliverRefreshControl':
       "GlassSliverRefreshControl's core, a sliver its scroll view pulls; "
       'refresh_controller_test holds its controller and builder',
-  'GlassSolidBackdrop': 'tells glass what is behind it',
   'GlassMagnifier': 'draws what lies under it, magnified',
   'GlassBackdropFill':
       'draws what lies under it through a colour matrix; it takes no input',
   'GlassMaterialScope':
-      'tells its subtree whether it sits on glass or an opaque fill',
+      'tells its subtree whether it sits on glass or an opaque fill, and '
+      'glass in it what lies behind it',
   'GlassPresentationBoundary':
       'starts the scopes of a presented subtree afresh; it takes no input',
   'GlassVibrantFill':

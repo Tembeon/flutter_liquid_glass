@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/src/surfaces/backdrop_fill.dart';
+import 'package:apple_liquid_glass/src/surfaces/solid_backdrop.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -93,20 +94,42 @@ final class const GlassMaterialContext._(
 class GlassMaterialScope extends StatefulWidget {
   /// Content on what is [glass] glass, from 0 on an opaque fill to 1 on
   /// glass.
+  ///
+  /// It leaves what glass below reads as the scope around says.
   const GlassMaterialScope({
     required this.glass,
     required this.child,
     super.key,
-  });
+  }) : color = null,
+       _backdrop = false;
 
-  /// Content on an opaque fill: what a box of its own opaque colour holds,
-  /// in a subtree that is otherwise on glass.
-  const GlassMaterialScope.opaque({required this.child, super.key})
-    : glass = const AlwaysStoppedAnimation<double>(0);
+  /// Content on an opaque fill: what a box of its own opaque [color] holds,
+  /// such as a card of the app's colour.
+  ///
+  /// Glass below reads nothing of the screen: it is drawn over [color], with
+  /// no copy, no pass and no blur. Without a [color], or with a translucent
+  /// one, glass below reads the screen, as over a picture or over a fill
+  /// that changes under the glass, such as a pressed row's highlight.
+  ///
+  /// NEAR: what is painted between the color and the glass does not show
+  /// through the glass, such as a separator its rim would bend, and a button
+  /// on a plain card is 0.02 levels of 255 off the read on average and 16 at
+  /// most, at its rim, at 3 device pixels per point. Thumbs and other lifted
+  /// lenses keep reading, because what they magnify is the point.
+  const GlassMaterialScope.opaque({required this.child, this.color, super.key})
+    : glass = const AlwaysStoppedAnimation<double>(0),
+      _backdrop = true;
 
   /// How much of what the content sits on is glass
   /// ([GlassMaterialContext.glass]).
   final ValueListenable<double> glass;
+
+  /// The opaque color glass below is drawn over, given to
+  /// [GlassMaterialScope.opaque]; null there where glass below reads the
+  /// screen, and always null in a scope made with [GlassMaterialScope.new].
+  final Color? color;
+
+  final bool _backdrop;
 
   /// The content.
   final Widget child;
@@ -180,8 +203,15 @@ class _GlassMaterialScopeState() extends State<GlassMaterialScope> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      _MaterialScope(material: _material, child: widget.child);
+  Widget build(BuildContext context) => _MaterialScope(
+    material: _material,
+    child: GlassSolidBackdrop(
+      color: widget._backdrop
+          ? widget.color
+          : GlassSolidBackdrop.colorOf(context),
+      child: widget.child,
+    ),
+  );
 }
 
 class const _MaterialScope({

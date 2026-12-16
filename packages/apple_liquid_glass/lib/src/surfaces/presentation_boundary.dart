@@ -2,7 +2,6 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/foundation/tint_adjustment.dart';
 import 'package:apple_liquid_glass/src/surfaces/material_context.dart';
-import 'package:apple_liquid_glass/src/surfaces/solid_backdrop.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -25,7 +24,7 @@ export 'package:apple_liquid_glass/foundation.dart'
 ///
 /// Started afresh: what the place says about its content. The content sits
 /// on an opaque fill ([GlassMaterialContext.opaque]) and its glass reads the
-/// screen ([GlassSolidBackdrop] with no color), whatever lay around the
+/// screen ([GlassMaterialScope.opaque] with no color), whatever lay around the
 /// control it opened from; its default text is the body role in the label
 /// color, with nothing of the text style around it, and its icons take the
 /// label color. The interface level is [level]. The content stands one
@@ -77,13 +76,10 @@ class const GlassPresentationBoundary({
       context,
       stackHost: stackHost,
       keepsStack: this.level == null,
-      child: GlassSolidBackdrop(
-        color: null,
-        child: GlassMaterialScope.opaque(
-          child: DefaultTextStyle(
-            style: const TextStyle(),
-            child: GlassPlaceStyle(child: child),
-          ),
+      child: GlassMaterialScope.opaque(
+        child: DefaultTextStyle(
+          style: const TextStyle(),
+          child: GlassPlaceStyle(child: child),
         ),
       ),
     );
