@@ -29,7 +29,7 @@ enum GlassIslandTransition() {
   matched,
 
   /// Fades in with its glass and content while it settles from up to 16
-  /// points larger on each side and sharpens from a blur, apart from its
+  /// points larger on each axis and sharpens from a blur, apart from its
   /// neighbours until it is fully there, and fades out growing and
   /// blurring as it leaves.
   materialize,
@@ -44,14 +44,19 @@ enum GlassIslandTransition() {
 final class const GlassIslandAppearance({
   /// The part of the smaller of its size and a neighbour's, on each axis,
   /// that an island grows out of the neighbour from, and shrinks into one
-  /// to; at 1 the island slides at its own size.
+  /// to; at 1 the island slides at its own size. iOS 27's is 0.2 (islands
+  /// passport, per-change resolution, start rect; measured on the iOS 27.2
+  /// simulator).
   final double partnerScale = 0.2,
 
-  /// How much larger a materializing body starts on each side, as a part
-  /// of its extent, at most [reach] points.
+  /// How much larger a materializing body starts on each axis, as a part
+  /// of its extent, at most [reach] points. iOS 27's is 0.2 (islands
+  /// passport, materialize; measured on the iOS 27.2 simulator).
   final double growth = 0.2,
 
-  /// The most a materializing body starts larger on each side, in points.
+  /// The most a materializing body starts larger on each axis, in points.
+  /// iOS 27's is 16 (islands passport, materialize; measured on the iOS
+  /// 27.2 simulator).
   final double reach = 16,
 
   /// Whether glass growing out of a neighbour, or shrinking into one, fades
@@ -74,7 +79,9 @@ final class const GlassIslandAppearance({
 
   /// iOS 27's under Reduce Motion: an island slides at full size and
   /// opaque from its neighbour and materializes by its opacity alone, with
-  /// no scale and no blur.
+  /// no scale and no blur (islands passport, materialize, Reduce Motion;
+  /// measured on the iOS 27.2 simulator). That the sliding island stays
+  /// opaque is not recorded.
   static const reduced = GlassIslandAppearance(
     partnerScale: 1,
     growth: 0,
@@ -167,7 +174,7 @@ final class const GlassIslandAppearance({
 abstract final class GlassContainerTuning() {
   /// The default container's, which app islands take: response 0.5,
   /// damping 0.7; critically damped at the same response under Reduce
-  /// Motion.
+  /// Motion (islands passport, timing; measured on the iOS 27.2 simulator).
   static const standard = Spring.response(
     0.5,
     dampingRatio: 0.7,
@@ -175,7 +182,8 @@ abstract final class GlassContainerTuning() {
   );
 
   /// The toolbar variant's, which glass bars run: response 0.416, damping
-  /// 0.75; critically damped at the same response under Reduce Motion.
+  /// 0.75; critically damped at the same response under Reduce Motion
+  /// (islands passport, timing; measured on the iOS 27.2 simulator).
   static const toolbar = Spring.response(
     0.416,
     dampingRatio: 0.75,
@@ -184,7 +192,7 @@ abstract final class GlassContainerTuning() {
 
   /// The search variant's, which the search field runs: response 0.25,
   /// damping 0.9; critically damped at the same response under Reduce
-  /// Motion.
+  /// Motion (islands passport, timing; measured on the iOS 27.2 simulator).
   static const search = Spring.response(
     0.25,
     dampingRatio: 0.9,
@@ -259,8 +267,9 @@ final class const GlassContainerVariant({
   );
 
   /// The toolbar's, which glass bars and their items run: response 0.416,
-  /// damping 0.75, a hold of 0.083 + min(0.166, 0.33 r), and a quicker
-  /// swell and push of the partner.
+  /// damping 0.75, a hold of 0.083 + min(0.166, 0.33 r) (islands passport,
+  /// timing; measured on the iOS 27.2 simulator), and a quicker swell and
+  /// push of the partner ([GlassPartnerMotionStyle.toolbar]).
   static const toolbar = GlassContainerVariant(
     spring: GlassContainerTuning.toolbar,
     minHold: 0.083,
@@ -270,9 +279,10 @@ final class const GlassContainerVariant({
     debugLabel: 'toolbar',
   );
 
-  /// The search field's: response 0.25, damping 0.9, a swell of at most
-  /// 10 points, and the default's hold, assumed: the readings list no hold
-  /// of the search variant's own (NEAR).
+  /// The search field's: response 0.25, damping 0.9 (islands passport,
+  /// timing; measured on the iOS 27.2 simulator), a swell of at most 10
+  /// points ([GlassPartnerMotionStyle.search]), and the default's hold,
+  /// whose source for the search variant is not recorded (NEAR).
   static const search = GlassContainerVariant(
     spring: GlassContainerTuning.search,
     partner: GlassPartnerMotionStyle.search,
@@ -1557,10 +1567,14 @@ final class const GlassPartnerMotionStyle({
     kickBackDelay: 0.18,
   );
 
-  /// The toolbar variant's: a swell rising on 0.292 s with bounce 0.5, the
-  /// height back on 0.416 s, bounce 0.416 after 0.113 s, the width on 0.416
-  /// s, bounce 0.5 after 0.142 s; a push out on 0.25 s, bounce 0, after 0.05
-  /// s and back on 0.5 s, bounce 0.166, after 0.15 s.
+  /// The toolbar variant's (islands passport, partner pulse and kick;
+  /// measured on the iOS 27.2 simulator): a swell rising on 0.292 s with
+  /// bounce 0.5, the height back on 0.416 s, bounce 0.416 after 0.113 s, the
+  /// width on 0.416 s, bounce 0.5 after 0.142 s; a push out on 0.25 s,
+  /// bounce 0, after 0.05 s and back on 0.5 s, bounce 0.166, after 0.15 s.
+  /// Its largest swell, min(1 + 16 / extent, 1.2), and its push of the mean
+  /// offset / 6 are the default's, whose source for the toolbar variant is
+  /// not recorded.
   static const toolbar = GlassPartnerMotionStyle(
     pulseMaxScale: 1.2,
     pulseMaxPoints: 16,
@@ -1576,9 +1590,12 @@ final class const GlassPartnerMotionStyle({
     kickBackDelay: 0.15,
   );
 
-  /// The search variant's: a swell of at most 10 points rising on 0.1 s
-  /// with bounce 0.25, the height back on 0.176 s, bounce 0.4 after 0.08 s,
-  /// the width on 0.196 s, bounce 0.4 after 0.1 s; the default's push.
+  /// The search variant's (islands passport, partner pulse and kick;
+  /// measured on the iOS 27.2 simulator): a swell of at most 10 points
+  /// rising on 0.1 s with bounce 0.25, the height back on 0.176 s, bounce
+  /// 0.4 after 0.08 s, the width on 0.196 s, bounce 0.4 after 0.1 s. Its
+  /// largest relative swell, 1.2, and its push are the default's, whose
+  /// source for the search variant is not recorded.
   static const search = GlassPartnerMotionStyle(
     pulseMaxScale: 1.2,
     pulseMaxPoints: 10,
