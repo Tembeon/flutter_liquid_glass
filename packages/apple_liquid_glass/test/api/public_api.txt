@@ -11489,7 +11489,7 @@ class RectAnimation (see package:apple_liquid_glass/kinesis.dart)
 class RectVelocity (see package:apple_liquid_glass/kinesis.dart)
 final class RefreshMotion extends Motion
   RefreshMotion({MotionClock? clock})
-  void end(double t)
+  void end(double t, {bool held = ...})
   static const double endDuration
   static double fullPullFor(double height, {double title = ...})
   double get opacity

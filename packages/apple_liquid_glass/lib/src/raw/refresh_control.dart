@@ -132,8 +132,10 @@ class GlassRefreshController() extends ChangeNotifier {
   /// Ends the refresh, as UIKit's `endRefreshing()` does: the spin stops,
   /// the ticks turn on to the next half turn, and the content scrolls back
   /// over the control in 0.33 s, ease in and out, or gives the control's
-  /// height back at once where the content does not rest under it or a
-  /// finger holds it. Does nothing while the control does not refresh.
+  /// height back at once where the content does not rest under it. A finger
+  /// that holds the pull gets the height back at once and the spin goes on
+  /// until the control hides. Does nothing while the control does not
+  /// refresh.
   void endRefreshing() => _control?._end();
 
   void _detach(_RawGlassSliverRefreshControlState control) {
@@ -170,10 +172,10 @@ const double _untitledAround = 67;
 /// lifts. When the future completes, or the [controller] ends the refresh,
 /// the spin stops and the content scrolls back over the control in 0.33 s,
 /// ease in and out; with the finger still down it gives the control's height
-/// back at once. Either way the control hides once 4 points of it or less
-/// still show. Content that springs back past the trigger, or a fling that
-/// carries it there, starts no refresh. A screen reader hears the control
-/// as loading while it refreshes.
+/// back at once and the spinner spins on. Either way the control hides once
+/// 4 points of it or less still show. Content that springs back past the
+/// trigger, or a fling that carries it there, starts no refresh. A screen
+/// reader hears the control as loading while it refreshes.
 ///
 /// ```dart
 /// RawGlassSliverRefreshControl(
@@ -375,13 +377,14 @@ class _RawGlassSliverRefreshControlState()
     final sliver = _sliver;
     if (sliver == null || !sliver.refreshing) return;
     final round = _round;
+    final held = _dragging();
     sliver.end();
-    _motion.end(_motion.clock.now);
+    _motion.end(_motion.clock.now, held: held);
     _changed();
     final position = _position;
     final extent = widget.extent;
     if (position != null &&
-        !_dragging() &&
+        !held &&
         position.pixels < extent - 0.5 &&
         position.pixels >= 0) {
       await position.animateTo(

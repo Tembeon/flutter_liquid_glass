@@ -14,7 +14,8 @@ import 'package:meta/meta.dart';
 /// omega 8.86, to a tail: tick i at `0.08 x i`. The ticks jump 45 degrees
 /// clockwise every 0.125 s, a turn a second, over a wind-up of half a turn on
 /// the same spring. At the end the jumps stop and the ticks turn smoothly on to
-/// the next half turn in 0.3 s.
+/// the next half turn in 0.3 s; an end while the finger still holds the pull
+/// leaves them jumping until the control hides.
 ///
 /// Measured: the trigger distance, the reveal and the wind-up's half turn
 /// (refresh-control passport, "Trigger distance, reveal and wind-up"). Fitted
@@ -116,9 +117,11 @@ final class RefreshMotion({super.clock}) extends Motion {
     _spin.begin(t);
   }
 
-  /// Ends the refresh at [t]: the ticks turn on to the next half turn.
-  void end(double t) {
-    if (!_refreshing) return;
+  /// Ends the refresh at [t]: the ticks turn on to the next half turn, or,
+  /// while the finger still holds the pull ([held]), spin on until [reset]
+  /// hides the control, as UIKit's do.
+  void end(double t, {bool held = false}) {
+    if (!_refreshing || held) return;
     final from = _spin.turns;
     _spin.stop();
     _ended = true;
@@ -131,11 +134,14 @@ final class RefreshMotion({super.clock}) extends Motion {
     );
   }
 
-  /// Puts the control back at rest, hidden.
+  /// Puts the control back at rest, hidden, its ticks turned back to where
+  /// a pull reveals them.
   void reset() {
     _refreshing = false;
     _ended = false;
-    _spin.stop();
+    _spin
+      ..stop()
+      ..turns = 0;
     final t = now;
     _opacity.snap(t, 0);
     _color.snap(t, 1);

@@ -240,6 +240,52 @@ void main() {
     expect(builds, 2);
   });
 
+  testWidgets('an end while the finger still holds the pull leaves the '
+      'spinner spinning until the control hides after the release', (
+    tester,
+  ) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    late GlassRefreshDetails details;
+    await tester.pumpWidget(
+      _app(
+        RawGlassSliverRefreshControl(
+          extent: 60,
+          controller: controller,
+          builder: (context, given) {
+            details = given;
+            return const SizedBox();
+          },
+        ),
+      ),
+    );
+    final gesture = await pullRefresh(tester, 700);
+    expect(controller.isRefreshing, isTrue);
+    void drawn() {}
+    details.spin.addListener(drawn);
+    addTearDown(() => details.spin.removeListener(drawn));
+    controller.endRefreshing();
+    await tester.pumpMotionFrames(30);
+    final turns = details.spin.value.turns;
+    await tester.pumpMotionFrames(30);
+    expect(details.spin.value.spinning, isTrue);
+    expect(details.spin.value.turns, greaterThan(turns + 0.25));
+
+    await gesture.up();
+    await tester.pumpMotionFrames(90);
+    expect(details.spin.value.spinning, isFalse);
+    expect(details.reveal.value, 0);
+    expect(firstRowTop(tester), 62);
+
+    final again = await pullRefresh(tester, 100);
+    expect(
+      details.spin.value.turns,
+      0,
+      reason: "the next pull reveals the ticks from 12 o'clock",
+    );
+    await again.up();
+    await tester.pumpMotionFrames(60);
+  });
+
   testWidgets('a listener that begins a refresh as it hears the end keeps '
       'the control held: the end scroll gives back no height', (tester) async {
     iPhoneWithoutSafeArea.apply(tester);

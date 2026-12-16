@@ -133,4 +133,23 @@ void main() {
       moreOrLessEquals(2.5 + RefreshMotion.windUpTurns, epsilon: 0.01),
     );
   });
+
+  test('an end while the finger still holds the pull leaves the steps '
+      'going until the reset hides the control', () {
+    final clock = ManualMotionClock(frameRate: 60);
+    final motion = RefreshMotion(clock: clock)..trigger(0);
+    clock.advanceTo(2.13);
+    motion.advance(2.13);
+    motion.end(2.13, held: true);
+    clock.advanceTo(2.9);
+    motion.advance(2.9);
+    expect(motion.refreshing, isTrue);
+    expect(
+      motion.rotation,
+      moreOrLessEquals(2.875 + RefreshMotion.windUpTurns, epsilon: 0.01),
+    );
+    motion.reset();
+    expect(motion.refreshing, isFalse);
+    expect(motion.rotation, 0);
+  });
 }
