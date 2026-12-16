@@ -27,6 +27,7 @@ import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 part 'package:apple_liquid_glass/src/widgets/navigation/bar_identity.dart';
@@ -259,6 +260,20 @@ final class GlassPageBarLink._(
   /// Whether a glass page lies below this one in its navigator, so that
   /// its navigation bar gets a back button.
   bool get hasPageBelow => _below != null;
+
+  /// What the page's back button runs: a pop of [route]'s navigator off the
+  /// glass page below, else the back the page's bar declares
+  /// ([GlassBarDeclaration.back]); null where the page has neither, or its
+  /// bar turns the back button off
+  /// ([GlassBarDeclaration.automaticallyImplyLeading]).
+  VoidCallback? get back {
+    final declaration = _declaration;
+    if (declaration != null && !declaration.automaticallyImplyLeading) {
+      return null;
+    }
+    if (_below != null) return () => route?.navigator?.maybePop<Object?>();
+    return declaration?.back;
+  }
 
   /// The link of the page [context] belongs to, without a dependency: a
   /// page never rebuilds because the bar moved.

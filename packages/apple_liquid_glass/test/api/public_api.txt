@@ -9729,6 +9729,17 @@ final class ScaleSymbolEffect extends SymbolEffect
   final SymbolEffectDirection direction
   double get targetScale
   overrides: ==, cycleDuration, hashCode, toString
+class ScopeCommands extends StatefulWidget
+  const ScopeCommands({
+    required Widget child,
+    Map<ShortcutActivator, Intent> shortcuts = ...,
+    Map<Type, Action<Intent>> actions = ...,
+    Key? key,
+  })
+  final Map<Type, Action<Intent>> actions
+  final Widget child
+  final Map<ShortcutActivator, Intent> shortcuts
+  overrides: createState
 final class ScrollDeceleration
   const ScrollDeceleration(double rate)
   static const double edgeSnapDistance
@@ -10215,6 +10226,7 @@ class RectVelocity (see package:apple_liquid_glass/kinesis.dart)
 extension RectVelocityTransform (see package:apple_liquid_glass/kinesis.dart)
 mixin RenderLastPresented (see package:apple_liquid_glass/kinesis.dart)
 mixin RenderMotionFollowMixin (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class ScopeCommands (see package:apple_liquid_glass/kinesis.dart)
 class SliverMotionList (see package:apple_liquid_glass/kinesis.dart)
 class SourceGeometry (see package:apple_liquid_glass/kinesis.dart)
 extension SourceGeometryTransform (see package:apple_liquid_glass/kinesis.dart)

@@ -733,6 +733,7 @@ RenderScrollEdgeMasked
 RotateSymbolEffect
 RubberBand
 ScaleSymbolEffect
+ScopeCommands
 ScrollAway
 ScrollDeceleration
 ScrollEdgeBand
