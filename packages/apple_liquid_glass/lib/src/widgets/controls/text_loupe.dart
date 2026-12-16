@@ -6,8 +6,8 @@ import 'package:flutter/widgets.dart';
 export 'package:apple_liquid_glass/raw.dart' show GlassTextLoupeDetails;
 
 /// The loupe of a text or search field as iOS 27 draws it: the caret's line
-/// magnified under a lifted lens of clear glass, moved by its field through
-/// [details].
+/// magnified under the loupe's own glass ([GlassLens.loupe]), moved by its
+/// field through [details].
 ///
 /// The loupe of `GlassTextField`, `GlassSearchField`, `GlassTextView` and an
 /// alert's text fields. A raw field's look raises it by giving [builder] to
@@ -29,8 +29,10 @@ export 'package:apple_liquid_glass/raw.dart' show GlassTextLoupeDetails;
 /// magnifier shows what is drawn before it.
 ///
 /// Fidelity. The size, the lift, the magnification and the motion are
-/// UIKit's (`TextLoupeMotion`); the glass is this package's clear lens, not
-/// UIKit's own loupe material.
+/// iOS 27's (`TextLoupeMotion`), and so is the glass under
+/// `LiquidGlassRenderer`, with the shadows `GlassLensShadows` draws over a
+/// loupe. NEAR: iOS adds a faint white band inside the rim (alpha 0.08)
+/// and a drop shadow of 0.005, not drawn here.
 ///
 /// See also:
 ///
@@ -62,6 +64,7 @@ class const GlassTextLoupe({
       GlassSurface.live(
         role: GlassRole.lens,
         glass: const Glass.clear(),
+        lens: const GlassLens.loupe(),
         frame: details.frame,
         child: const SizedBox.expand(),
       ),

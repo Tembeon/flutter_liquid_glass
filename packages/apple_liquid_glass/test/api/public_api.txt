@@ -1955,12 +1955,12 @@ final class GlassKeyboardReading
   final double velocity
   overrides: ==, hashCode, toString
 final class GlassLens with Diagnosticable
+  const GlassLens.loupe()
   const GlassLens.selection({BoxShadow? restingShadow})
   const GlassLens.sliderThumb({BoxShadow? restingShadow})
   const GlassLens.switchThumb({BoxShadow? restingShadow})
-  final bool pulls
+  final GlassLensKind kind
   final BoxShadow? restingShadow
-  final bool small
   overrides: ==, debugFillProperties, hashCode
 abstract interface class GlassLensContent
   GlassLensContent()
@@ -1987,16 +1987,26 @@ abstract final class GlassLensContentLaw
   static const double contentBendDepth
   static const double liftBend
   static const double liftBendDepth
+enum GlassLensKind
+  selection,
+  switchThumb,
+  sliderThumb,
+  loupe,
+  bool get pulls
+  bool get small
 abstract final class GlassLensShadowLaw
   GlassLensShadowLaw()
   static const double inner
-  static double innerAt(double depth)
+  static double innerAt(double depth, {double sigma = ...})
   static const double innerDrop
   static const double largeRing
+  static const double loupeInner
+  static const double loupeInnerDrop
+  static const double loupeSigma
   static double ringAt(double depth)
   static const double ringDrop
   static double ringOpacity({
-    required bool small,
+    required GlassLensKind kind,
     required Brightness brightness,
   })
   static const double ringWidth
@@ -8250,6 +8260,7 @@ class GlassKeyboardReader (see package:apple_liquid_glass/apple_liquid_glass.dar
 class GlassKeyboardReading (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLens (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLensContent (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassLensKind (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassListRowAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLocalizations (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10253,6 +10264,7 @@ class FakeGlassRenderer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassBarColumnBehavior (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassKeyboardReader (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLensContentLaw (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassLensKind (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLensShadowLaw (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLensShadows (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassRenderer (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12376,6 +12388,7 @@ class GlassIslandController (see package:apple_liquid_glass/apple_liquid_glass.d
 enum GlassIslandTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLens (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLensContent (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassLensKind (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMagnifier (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMagnifierDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMaterialContext (see package:apple_liquid_glass/apple_liquid_glass.dart)

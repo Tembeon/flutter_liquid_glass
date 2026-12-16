@@ -18,7 +18,7 @@ Future<int Function(double x, double y)> _levels(
   Rect rect = _lens,
   LiquidShape shape = LiquidRoundedSuperellipse.capsule,
   double lift = 1,
-  bool small = false,
+  GlassLens lens = const GlassLens.selection(),
   Brightness brightness = Brightness.light,
 }) async {
   tester.view.physicalSize = const Size(200, 140);
@@ -32,16 +32,14 @@ Future<int Function(double x, double y)> _levels(
         child: ColoredBox(
           color: const Color(0xFFFFFFFF),
           child: GlassLensShadows(
-            key: ValueKey((rect, shape, lift, small, brightness)),
+            key: ValueKey((rect, shape, lift, lens, brightness)),
             details: GlassSurfaceDetails(
               role: GlassRole.lens,
               glass: const Glass.regular(),
               frame: ValueNotifier(
                 GlassFrame(shape: shape, rect: rect, lift: lift),
               ),
-              lens: small
-                  ? const GlassLens.switchThumb()
-                  : const GlassLens.selection(),
+              lens: lens,
               child: const SizedBox(),
             ),
           ),
@@ -85,20 +83,30 @@ void main() {
     test('the ring is 0.1 on a selection and by the appearance on a thumb', () {
       for (final brightness in Brightness.values) {
         expect(
-          GlassLensShadowLaw.ringOpacity(small: false, brightness: brightness),
+          GlassLensShadowLaw.ringOpacity(
+            kind: GlassLensKind.selection,
+            brightness: brightness,
+          ),
           0.1,
+        );
+        expect(
+          GlassLensShadowLaw.ringOpacity(
+            kind: GlassLensKind.loupe,
+            brightness: brightness,
+          ),
+          0,
         );
       }
       expect(
         GlassLensShadowLaw.ringOpacity(
-          small: true,
+          kind: GlassLensKind.switchThumb,
           brightness: Brightness.dark,
         ),
         0.4,
       );
       expect(
         GlassLensShadowLaw.ringOpacity(
-          small: true,
+          kind: GlassLensKind.sliderThumb,
           brightness: Brightness.light,
         ),
         0.15,
@@ -143,6 +151,24 @@ void main() {
   });
 
   group('the picture', () {
+    testWidgets('a loupe has no ring, and its inner shadow is cast from '
+        '3.667 pt above with a 6.667 pt edge, unbent', (tester) async {
+      const loupe = Rect.fromLTWH(40, 30, 115, 85);
+      final level = await _levels(
+        tester,
+        rect: loupe,
+        lens: const GlassLens.loupe(),
+      );
+      final x = loupe.center.dx;
+      // Inner 0.0444 half a point deep, 0.0111 ten points deep.
+      expect(level(x, loupe.top + 0.5), closeTo(244, 2));
+      expect(level(x, loupe.top + 10), closeTo(252, 2));
+      expect(level(x, loupe.center.dy), 255);
+      expect(level(x, loupe.top - 4), 255);
+      expect(level(x, loupe.bottom + 6), 255);
+      expect(level(loupe.left - 3, loupe.center.dy), 255);
+    });
+
     testWidgets('a lifted selection darkens the lens 10 pt under its top and '
         'the page 6 pt under its bottom, and nothing in its middle', (
       tester,
@@ -180,13 +206,17 @@ void main() {
         final dark = await _levels(
           tester,
           rect: thumb,
-          small: true,
+          lens: const GlassLens.switchThumb(),
           brightness: Brightness.dark,
         );
         // Ring 0.198 and inner 0.009.
         expect(dark(thumb.center.dx, thumb.top + 10), closeTo(203, 3));
         expect(dark(thumb.center.dx, thumb.bottom + 6), closeTo(205, 3));
-        final light = await _levels(tester, rect: thumb, small: true);
+        final light = await _levels(
+          tester,
+          rect: thumb,
+          lens: const GlassLens.switchThumb(),
+        );
         expect(light(thumb.center.dx, thumb.top + 10), closeTo(234, 2));
         // Unbent, the inner shadow is 0.059 at the top edge, where the ring
         // adds 0.001.

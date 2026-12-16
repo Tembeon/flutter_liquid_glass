@@ -186,6 +186,7 @@ GlassKeyboardReading
 GlassLens
 GlassLensContent
 GlassLensContentLaw
+GlassLensKind
 GlassLensShadowLaw
 GlassLensShadows
 GlassListAccessory

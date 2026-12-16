@@ -91,6 +91,42 @@ enum GlassRole() {
   track,
 }
 
+/// What a lens body ([GlassRole.lens]) is, which decides how its glass shows
+/// what lies under it.
+///
+/// See also:
+///
+///  * [GlassLens], which carries it.
+enum GlassLensKind() {
+  /// The selection lens UIKit lifts out of a held tab bar or segmented
+  /// control: it rests clear, and lifted it bends what lies under it, pulls
+  /// in its surroundings and parts colors at its rim.
+  selection,
+
+  /// A held switch's thumb: it rests bending and frosting what lies under it
+  /// strongly and lifts clear, pulling in its surroundings as a selection
+  /// does.
+  switchThumb,
+
+  /// A held slider's thumb: a small lens, as [switchThumb] is, that pulls
+  /// nothing in.
+  sliderThumb,
+
+  /// The loupe a text field raises over its caret: glass of its own that
+  /// bends what lies under it straight in at its rim, pulls nothing in,
+  /// parts colors at its rim and has no resting look. Its frame's
+  /// [GlassFrame.opacity] is how far it is open.
+  loupe;
+
+  /// Whether the lens is a small one, a switch's or slider's thumb, whose
+  /// glass bends and frosts what lies under it strongly at rest and lifts
+  /// clear.
+  bool get small => this == switchThumb || this == sliderThumb;
+
+  /// Whether the lifted lens pulls in what lies just outside it.
+  bool get pulls => this == selection || this == switchThumb;
+}
+
 /// What a lens body ([GlassRole.lens]) asks of the glass it lifts into,
 /// beyond its frames: how its glass shows what lies under it, as the
 /// control that owns the lens measured it.
@@ -107,33 +143,26 @@ enum GlassRole() {
 ///  * [GlassFrame.lift], how far a frame lifts the lens.
 @immutable
 final class GlassLens with Diagnosticable {
-  /// The selection lens UIKit lifts out of a held tab bar or segmented control:
-  /// it rests clear, and lifted it bends what lies under it, pulls in its
-  /// surroundings and parts colors at its rim.
+  /// The selection lens UIKit lifts out of a held tab bar or segmented control
+  /// ([GlassLensKind.selection]).
   ///
   /// The default of a lens body.
-  const GlassLens.selection({this.restingShadow}) : small = false, pulls = true;
+  const GlassLens.selection({this.restingShadow})
+    : kind = GlassLensKind.selection;
 
-  /// A held switch's thumb: it rests bending and frosting what lies under it
-  /// strongly and lifts clear, pulling in its surroundings as a selection
-  /// does.
+  /// A held switch's thumb ([GlassLensKind.switchThumb]).
   const GlassLens.switchThumb({this.restingShadow})
-    : small = true,
-      pulls = true;
+    : kind = GlassLensKind.switchThumb;
 
-  /// A held slider's thumb: a small lens, as [GlassLens.switchThumb] is, that
-  /// pulls nothing in.
+  /// A held slider's thumb ([GlassLensKind.sliderThumb]).
   const GlassLens.sliderThumb({this.restingShadow})
-    : small = true,
-      pulls = false;
+    : kind = GlassLensKind.sliderThumb;
 
-  /// Whether the lens is a small one, a switch's or slider's thumb, whose
-  /// glass bends and frosts what lies under it strongly at rest and lifts
-  /// clear; a large lens, a selection, rests clear.
-  final bool small;
+  /// A text field's loupe ([GlassLensKind.loupe]), which never rests.
+  const GlassLens.loupe() : kind = GlassLensKind.loupe, restingShadow = null;
 
-  /// Whether the lifted lens pulls in what lies just outside it.
-  final bool pulls;
+  /// What the lens is.
+  final GlassLensKind kind;
 
   /// The shadow the lens casts at rest, as its control measured it, or
   /// null for none.
@@ -146,19 +175,17 @@ final class GlassLens with Diagnosticable {
   @override
   bool operator ==(Object other) =>
       other is GlassLens &&
-      other.small == small &&
-      other.pulls == pulls &&
+      other.kind == kind &&
       other.restingShadow == restingShadow;
 
   @override
-  int get hashCode => Object.hash(small, pulls, restingShadow);
+  int get hashCode => Object.hash(kind, restingShadow);
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     properties
-      ..add(FlagProperty('small', value: small, ifTrue: 'small'))
-      ..add(FlagProperty('pulls', value: pulls, ifTrue: 'pulls'))
+      ..add(EnumProperty<GlassLensKind>('kind', kind))
       ..add(
         DiagnosticsProperty<BoxShadow>(
           'restingShadow',

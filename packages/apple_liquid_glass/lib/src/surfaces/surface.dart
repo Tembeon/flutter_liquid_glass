@@ -9,7 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart'
-    show GlassLens, GlassLensContent, GlassRole;
+    show GlassLens, GlassLensContent, GlassLensKind, GlassRole;
 
 /// A glass body behind [child], drawn by the ambient `GlassRenderer`.
 ///

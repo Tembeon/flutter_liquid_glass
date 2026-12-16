@@ -73,7 +73,7 @@ export 'src/foundation/environment.dart'
         GlassWindowControls;
 export 'src/foundation/frame.dart' show GlassFrame;
 export 'src/foundation/glass.dart'
-    show Glass, GlassLens, GlassLensContent, GlassRole;
+    show Glass, GlassLens, GlassLensContent, GlassLensKind, GlassRole;
 export 'src/foundation/keyboard.dart'
     show
         GlassKeyboard,

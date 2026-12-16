@@ -36,6 +36,7 @@ Widget themedLiquidGlass(
     GlassTraitsOverrideData(
       glassSliderPosition: traits.glassSliderPosition,
       reduceTransparency: traits.reduceTransparency,
+      reduceMotion: traits.reduceMotion,
       prefersReducedResourceUsage: traits.prefersReducedResourceUsage,
     ),
     child,
@@ -54,6 +55,7 @@ Widget carryTraitsToLiquidGlass(
 }) {
   if (data.glassSliderPosition == null &&
       data.reduceTransparency == null &&
+      data.reduceMotion == null &&
       data.prefersReducedResourceUsage == null &&
       fallback == null) {
     return child;
@@ -61,6 +63,7 @@ Widget carryTraitsToLiquidGlass(
   return LiquidGlassTheme.merge(
     sliderPosition: data.glassSliderPosition,
     reduceTransparency: data.reduceTransparency,
+    reduceMotion: data.reduceMotion,
     prefersReducedResourceUsage: data.prefersReducedResourceUsage,
     fallback: fallback,
     child: child,

@@ -92,4 +92,4 @@ export 'src/surfaces/scroll_edge.dart'
         ScrollEdgeBand,
         ScrollEdgeMasked;
 export 'src/surfaces/surface.dart'
-    show GlassLens, GlassLensContent, GlassRole, GlassSurface;
+    show GlassLens, GlassLensContent, GlassLensKind, GlassRole, GlassSurface;

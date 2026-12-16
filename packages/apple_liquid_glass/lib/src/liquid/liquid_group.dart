@@ -74,13 +74,19 @@ class _LiquidGroupState() extends State<_LiquidGroup> {
           ? const LiquidGlassSettings.ios27Clear()
           : const LiquidGlassSettings.ios27Regular();
     }
-    final lift = lens.frame.value.lift;
-    return switch (lens.lens) {
-      GlassLens(small: false) => LiquidGlassSettings.ios27Lens(lift: lift),
-      GlassLens(pulls: true) => LiquidGlassSettings.ios27SwitchThumb(
+    final frame = lens.frame.value;
+    final lift = frame.lift;
+    return switch (lens.lens.kind) {
+      GlassLensKind.selection => LiquidGlassSettings.ios27Lens(lift: lift),
+      GlassLensKind.switchThumb => LiquidGlassSettings.ios27SwitchThumb(
         lift: lift,
       ),
-      GlassLens() => LiquidGlassSettings.ios27SliderThumb(lift: lift),
+      GlassLensKind.sliderThumb => LiquidGlassSettings.ios27SliderThumb(
+        lift: lift,
+      ),
+      GlassLensKind.loupe => LiquidGlassSettings.ios27Loupe(
+        open: frame.drawnOpacity,
+      ),
     };
   }
 

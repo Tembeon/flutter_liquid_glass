@@ -9,7 +9,8 @@ import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-export 'package:apple_liquid_glass/surfaces.dart' show GlassSurfaceDetails;
+export 'package:apple_liquid_glass/surfaces.dart'
+    show GlassLensKind, GlassSurfaceDetails;
 
 /// The shadows iOS 27 gives a lifted lens: a ring shadow and a weak inner
 /// shadow, and no drop shadow.
@@ -33,6 +34,11 @@ export 'package:apple_liquid_glass/surfaces.dart' show GlassSurfaceDetails;
 /// ([GlassLensContentLaw.contentBend]), which leaves a crescent under the top
 /// that peaks 4 pt deep at 0.028. Its opacity, blur and offset are iOS
 /// 27's; the shape it is cast from is our own.
+///
+/// A text field's loupe ([GlassLensKind.loupe]) has no ring here, since its
+/// glass draws one of its own, and an inner shadow of [loupeInner] cast from
+/// [loupeInnerDrop] above with a Gaussian edge of [loupeSigma], over its
+/// glass and unbent, as on the iOS 27.2 simulator.
 ///
 /// Both follow the lens's glass as it appears.
 ///
@@ -73,15 +79,26 @@ abstract final class GlassLensShadowLaw() {
   /// How far down the inner shadow is cast.
   static const double innerDrop = 7;
 
-  /// The ring shadow's opacity on a lens that is [small] in [brightness].
+  /// The opacity of a loupe's inner shadow.
+  static const double loupeInner = 0.065;
+
+  /// How far down a loupe's inner shadow is cast.
+  static const double loupeInnerDrop = 11 / 3;
+
+  /// The Gaussian sigma of a loupe's inner shadow's edge.
+  static const double loupeSigma = 20 / 3;
+
+  /// The ring shadow's opacity on a lens of [kind] in [brightness]: none on
+  /// a loupe.
   static double ringOpacity({
-    required bool small,
+    required GlassLensKind kind,
     required Brightness brightness,
-  }) => !small
-      ? largeRing
-      : brightness == Brightness.dark
-      ? smallRingDark
-      : smallRingLight;
+  }) => switch (kind) {
+    GlassLensKind.selection => largeRing,
+    GlassLensKind.switchThumb || GlassLensKind.sliderThumb =>
+      brightness == Brightness.dark ? smallRingDark : smallRingLight,
+    GlassLensKind.loupe => 0,
+  };
 
   /// How much of the ring shadow's opacity shows [depth] inside the moved
   /// outline (negative outside it).
@@ -89,8 +106,10 @@ abstract final class GlassLensShadowLaw() {
       _phi(depth / sigma) - _phi((depth - ringWidth) / sigma);
 
   /// How much of the inner shadow's opacity shows where the lens's outline
-  /// moved down by [innerDrop] is [depth] inside (negative outside).
-  static double innerAt(double depth) => _phi(-depth / sigma);
+  /// moved down by [innerDrop] is [depth] inside (negative outside), with an
+  /// edge of [sigma].
+  static double innerAt(double depth, {double sigma = sigma}) =>
+      _phi(-depth / sigma);
 }
 
 // The standard normal distribution function, by Abramowitz and Stegun's
@@ -125,8 +144,8 @@ double _depthIn(Size size, double radius, Offset point) {
 /// `LiquidGlassRenderer` does, so its lenses shade as the package's
 /// ([LiquidLensContent] shows an example).
 class const GlassLensShadows({
-  /// The lens body whose shadows it draws: its frame, and whether it is a
-  /// switch's or slider's thumb ([GlassLens.small]) rather than a selection.
+  /// The lens body whose shadows it draws: its frame, and what lens it is
+  /// ([GlassLens.kind]).
   required final GlassSurfaceDetails details,
   super.key,
 }) extends LeafRenderObjectWidget {
@@ -137,7 +156,7 @@ class const GlassLensShadows({
   RenderObject createRenderObject(BuildContext context) =>
       RenderGlassLensShadows(
         frame: details.frame,
-        small: details.lens.small,
+        kind: details.lens.kind,
         brightness: GlassTraits.of(context).brightness,
       )..following = followsMotion(context);
 
@@ -145,7 +164,7 @@ class const GlassLensShadows({
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
     (renderObject as RenderGlassLensShadows)
       ..frame = details.frame
-      ..small = details.lens.small
+      ..kind = details.lens.kind
       ..brightness = GlassTraits.of(context).brightness
       ..following = followsMotion(context);
   }
@@ -163,7 +182,7 @@ class const GlassLensShadows({
 @internal
 class RenderGlassLensShadows({
   required var ValueListenable<GlassFrame> _frame,
-  required var bool _small,
+  required var GlassLensKind _kind,
   required var Brightness _brightness,
 }) extends RenderBox with RenderMotionFollowMixin {
   /// Creates the render object of [GlassLensShadows].
@@ -180,12 +199,13 @@ class RenderGlassLensShadows({
     markNeedsPaint();
   }
 
-  /// Whether the lens is a switch's or slider's thumb.
-  bool get small => _small;
-  set small(bool value) {
-    if (value == _small) return;
-    _small = value;
-    // The inner shadow's bend is the one input its mesh does not key on.
+  /// What lens it is.
+  GlassLensKind get kind => _kind;
+  set kind(GlassLensKind value) {
+    if (value == _kind) return;
+    _kind = value;
+    // The inner shadow's bend, edge and drop are inputs its mesh does not
+    // key on.
     _inner?.dispose();
     _inner = null;
     markNeedsPaint();
@@ -227,7 +247,7 @@ class RenderGlassLensShadows({
   Rect get paintBounds {
     final bounds = Offset.zero & size;
     final frame = _frame.value;
-    if (_shownOf(frame) <= 0) return bounds;
+    if (_shownOf(frame) <= 0 || _kind == GlassLensKind.loupe) return bounds;
     return bounds.expandToInclude(
       GlassBody.of(frame, size).drawnRect
           .shift(const Offset(0, GlassLensShadowLaw.ringDrop))
@@ -260,8 +280,75 @@ class RenderGlassLensShadows({
     canvas.translate(offset.dx, offset.dy);
 
     final ringOpacity =
-        GlassLensShadowLaw.ringOpacity(small: _small, brightness: _brightness) *
+        GlassLensShadowLaw.ringOpacity(kind: _kind, brightness: _brightness) *
         shown;
+    if (ringOpacity > 0) {
+      _paintRing(canvas, body, box, radius, half, ringOpacity);
+    }
+
+    final loupe = _kind == GlassLensKind.loupe;
+    final innerOpacity =
+        (loupe ? GlassLensShadowLaw.loupeInner : GlassLensShadowLaw.inner) *
+        shown;
+    var inner = _inner;
+    if (inner == null || !inner.fits(box, radius, innerOpacity)) {
+      inner?.dispose();
+      final sigma = loupe
+          ? GlassLensShadowLaw.loupeSigma
+          : GlassLensShadowLaw.sigma;
+      final drop = Offset(
+        0,
+        loupe
+            ? GlassLensShadowLaw.loupeInnerDrop
+            : GlassLensShadowLaw.innerDrop,
+      );
+      final bend = loupe
+          ? null
+          : GlassLensContentLaw.contentBend(
+              box.shortestSide,
+              small: _kind.small,
+            );
+      final deepest = math.min(
+        half,
+        math.max(drop.dy + 3 * sigma, bend?.depth ?? 0),
+      );
+      inner = _inner = _Shade(
+        box,
+        radius,
+        opacity: innerOpacity,
+        depths: [
+          // One ring outside, so the clip and not the mesh draws the edge.
+          -1,
+          // The bend is steep at the rim.
+          for (var d = 0.0; d < 3 && d < deepest; d += 0.5) d,
+          for (var d = 3.0; d < deepest; d++) d,
+          deepest,
+        ],
+        at: (point, depth, normal) {
+          final double inside = math.max(depth, 0);
+          final source = bend == null
+              ? point
+              : point - normal * (bend.shownDepth(inside) - inside);
+          return GlassLensShadowLaw.innerAt(
+            _depthIn(box, radius, source - drop),
+            sigma: sigma,
+          );
+        },
+      );
+    }
+    canvas.clipPath(placed.edgeInBox);
+    inner.paint(canvas, body.topLeft);
+    canvas.restore();
+  }
+
+  void _paintRing(
+    Canvas canvas,
+    Rect body,
+    Size box,
+    double radius,
+    double half,
+    double ringOpacity,
+  ) {
     var ring = _ring;
     if (ring == null || !ring.fits(box, radius, ringOpacity)) {
       ring?.dispose();
@@ -280,47 +367,6 @@ class RenderGlassLensShadows({
       canvas,
       body.topLeft + const Offset(0, GlassLensShadowLaw.ringDrop),
     );
-
-    final innerOpacity = GlassLensShadowLaw.inner * shown;
-    var inner = _inner;
-    if (inner == null || !inner.fits(box, radius, innerOpacity)) {
-      inner?.dispose();
-      final bend = GlassLensContentLaw.contentBend(
-        box.shortestSide,
-        small: _small,
-      );
-      final deepest = math.min(
-        half,
-        math.max(
-          GlassLensShadowLaw.innerDrop + 3 * GlassLensShadowLaw.sigma,
-          bend.depth,
-        ),
-      );
-      const drop = Offset(0, GlassLensShadowLaw.innerDrop);
-      inner = _inner = _Shade(
-        box,
-        radius,
-        opacity: innerOpacity,
-        depths: [
-          // One ring outside, so the clip and not the mesh draws the edge.
-          -1,
-          // The bend is steep at the rim.
-          for (var d = 0.0; d < 3 && d < deepest; d += 0.5) d,
-          for (var d = 3.0; d < deepest; d++) d,
-          deepest,
-        ],
-        at: (point, depth, normal) {
-          final bent = bend.shownDepth(math.max(depth, 0));
-          final source = point - normal * (bent - math.max(depth, 0));
-          return GlassLensShadowLaw.innerAt(
-            _depthIn(box, radius, source - drop),
-          );
-        },
-      );
-    }
-    canvas.clipPath(placed.edgeInBox);
-    inner.paint(canvas, body.topLeft);
-    canvas.restore();
   }
 }
 

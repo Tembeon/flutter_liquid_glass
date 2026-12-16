@@ -101,7 +101,7 @@ void main() {
     );
     expect(
       GlassLensShadowLaw.ringOpacity(
-        small: false,
+        kind: GlassLensKind.selection,
         brightness: Brightness.light,
       ),
       GlassLensShadowLaw.largeRing,

@@ -54,7 +54,11 @@ export 'src/liquid/frame_report.dart'
 export 'src/liquid/lens_content.dart'
     show GlassLensContentLaw, LiquidGlassContentBend, LiquidLensContent;
 export 'src/liquid/lens_shadows.dart'
-    show GlassLensShadowLaw, GlassLensShadows, GlassSurfaceDetails;
+    show
+        GlassLensKind,
+        GlassLensShadowLaw,
+        GlassLensShadows,
+        GlassSurfaceDetails;
 export 'src/liquid/liquid.dart' show FakeGlassRenderer, LiquidGlassRenderer;
 export 'src/liquid/scope.dart'
     show

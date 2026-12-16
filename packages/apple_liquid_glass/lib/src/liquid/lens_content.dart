@@ -205,7 +205,9 @@ class _LiquidLensContentState() extends State<LiquidLensContent> {
     final fullGlass = LiquidGlassTheme.of(
       context,
     ).effectiveFallback.drawsFullGlass(liquidGlassSupport.value);
-    _report?.value = fullGlass && !details.lens.small ? _content : null;
+    _report?.value = fullGlass && details.lens.kind == GlassLensKind.selection
+        ? _content
+        : null;
     return widget.child;
   }
 }
