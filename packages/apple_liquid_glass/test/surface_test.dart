@@ -305,15 +305,20 @@ void main() {
             ]) {
               final look = FlatGlassLook.of(role, glass, reduced);
               final shown = FlatGlassLook.of(role, glass, plain).fill;
+              final own = FlatGlassLook.of(
+                role,
+                glass.withTint(null),
+                plain,
+              ).fill.withValues(alpha: 1);
               final reason = '$brightness $role $glass';
               expect(shown.a, lessThan(1), reason: reason);
+              expect(look.backing, isSameColorAs(own), reason: reason);
               expect(look.fill.a, 1, reason: reason);
               expect(
                 look.fill,
-                isSameColorAs(shown.withValues(alpha: 1)),
+                isSameColorAs(Color.alphaBlend(shown, own)),
                 reason: reason,
               );
-              expect(look.opaque, isTrue, reason: reason);
             }
           }
           expect(
@@ -321,8 +326,14 @@ void main() {
               GlassRole.control,
               const Glass.regular(tint: Color(0x00000000)),
               reduced,
-            ).fill.a,
-            0,
+            ).fill,
+            isSameColorAs(
+              FlatGlassLook.of(
+                GlassRole.control,
+                const Glass.regular(),
+                reduced,
+              ).fill,
+            ),
           );
           for (final role in [GlassRole.track, GlassRole.lens]) {
             expect(
@@ -336,12 +347,16 @@ void main() {
     );
 
     testWidgets('under Reduce Transparency a flat body shows nothing under '
-        "it, with its own fill and with a frame's translucent tint", (
+        "it, with its own fill and under a frame's tint fading out", (
       tester,
     ) async {
       const screen = Key('screen');
       for (final brightness in Brightness.values) {
-        for (final tint in [null, const Color(0x400088FF)]) {
+        for (final tint in [
+          null,
+          const Color(0x400088FF),
+          const Color(0x000088FF),
+        ]) {
           await tester.pumpWidget(
             RepaintBoundary(
               key: screen,
@@ -382,13 +397,12 @@ void main() {
             final at = (center.dy.floor() * width + center.dx.floor()) * 4;
             return data!.buffer.asUint8List().sublist(at, at + 3);
           });
-          final fill =
-              tint ??
-              FlatGlassLook.of(
-                GlassRole.control,
-                const Glass.regular(),
-                GlassTraits(brightness: brightness),
-              ).fill;
+          final own = FlatGlassLook.of(
+            GlassRole.control,
+            const Glass.regular(),
+            GlassTraits(brightness: brightness),
+          ).fill.withValues(alpha: 1);
+          final fill = Color.alphaBlend(tint ?? own, own);
           final expected = [
             for (final channel in [fill.r, fill.g, fill.b])
               (channel * 255).round(),

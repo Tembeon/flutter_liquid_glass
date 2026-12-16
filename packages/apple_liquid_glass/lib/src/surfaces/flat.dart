@@ -19,8 +19,8 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// untinted, it takes iOS systemFill, a default no control measured.
 ///
 /// Under Reduce Transparency the body of a control, panel or bar is opaque:
-/// its fill, the renderer's own or the glass's tint, at full alpha, and a
-/// fill with no alpha at all stays unpainted. That is a rule, not a
+/// the renderer's own fill at full alpha, with a tint, the glass's or a
+/// frame's, laid over it at its own alpha. That is a rule, not a
 /// measurement: liquid glass under the setting shades a wide blur of what
 /// lies under it, which no flat color stands for, and clear glass keeps a
 /// quarter of a fill there where flat glass has nothing to blur. A track
@@ -161,10 +161,10 @@ final class const FlatGlassLook({
   /// ([GlassFrame.glassnessAt]), and the glass draws the rim.
   final bool underGlass = false,
 
-  /// Whether the body paints at full alpha, as a control, panel or bar does
-  /// under Reduce Transparency: [fill], and the tint a frame lerps it to
-  /// ([GlassFrame.tint]), unless it has no alpha at all.
-  final bool opaque = false,
+  /// The opaque color under the body, as under Reduce Transparency, or null
+  /// where the body shows what lies under it: [fill], and the tint a frame
+  /// lerps it to ([GlassFrame.tint]), lie over it at their own alpha.
+  final Color? backing,
 }) {
   /// Creates a look.
   this;
@@ -201,14 +201,19 @@ final class const FlatGlassLook({
         );
       case GlassRole.control || GlassRole.panel || GlassRole.bar:
         final floating = role != GlassRole.bar;
-        final fill = GlassDynamicColor.resolveWith(
-          tint ?? (glass.isClear ? _clear : _fill),
+        final own = GlassDynamicColor.resolveWith(
+          glass.isClear ? _clear : _fill,
           traits,
         );
-        final opaque = traits.reduceTransparency;
+        final fill = tint == null
+            ? own
+            : GlassDynamicColor.resolveWith(tint, traits);
+        final backing = traits.reduceTransparency
+            ? own.withValues(alpha: 1)
+            : null;
         return FlatGlassLook(
-          fill: opaque ? solid(fill) : fill,
-          opaque: opaque,
+          fill: backing == null ? fill : Color.alphaBlend(fill, backing),
+          backing: backing,
           rim: tint != null
               ? _tintedRim
               : GlassDynamicColor.resolveWith(_rim, traits),
@@ -246,11 +251,6 @@ final class const FlatGlassLook({
   /// fifth fully lifted.
   static double liftedOpacity(double lift) => 1 - 0.8 * lift.clamp(0.0, 1.0);
 
-  /// [color] at full alpha, as an [opaque] look paints it, unless it has no
-  /// alpha at all.
-  static Color solid(Color color) =>
-      color.a > 0 ? color.withValues(alpha: 1) : color;
-
   @override
   bool operator ==(Object other) =>
       other is FlatGlassLook &&
@@ -260,7 +260,7 @@ final class const FlatGlassLook({
       other.restingShadow == restingShadow &&
       other.liftRim == liftRim &&
       other.underGlass == underGlass &&
-      other.opaque == opaque;
+      other.backing == backing;
 
   @override
   int get hashCode => Object.hash(
@@ -270,7 +270,7 @@ final class const FlatGlassLook({
     restingShadow,
     liftRim,
     underGlass,
-    opaque,
+    backing,
   );
 }
 
@@ -413,13 +413,11 @@ class RenderFlatGlass({
     final frame = _frame.value;
     final body = GlassBody.of(frame, size);
     final tint = frame.tint;
-    final color = switch (tint) {
-      null => _look.fill,
-      final tint when _look.opaque => FlatGlassLook.solid(
-        Color.lerp(_look.fill, tint, frame.drawnTintAmount)!,
-      ),
-      final tint => Color.lerp(_look.fill, tint, frame.drawnTintAmount)!,
-    };
+    final lerped = tint == null
+        ? _look.fill
+        : Color.lerp(_look.fill, tint, frame.drawnTintAmount)!;
+    final backing = _look.backing;
+    final color = backing == null ? lerped : Color.alphaBlend(lerped, backing);
     final liftRim = _look.liftRim;
     body.paintIn(context.canvas, offset, (canvas) {
       if (liftRim != null) {
