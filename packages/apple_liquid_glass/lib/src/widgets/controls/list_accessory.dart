@@ -135,25 +135,25 @@ class GlassListAccessory {
     required VoidCallback this.onPressed,
     this.confirm,
     this.hidden = false,
+    this.statesController,
+    this.focusNode,
   }) : _kind = _AccessoryKind.delete,
        displayed = GlassListAccessoryDisplay.whenEditing,
        semanticLabel = null,
-       child = null,
-       statesController = null,
-       focusNode = null;
+       child = null;
 
   /// The green plus of a row the user may insert, shown while its list
   /// edits: a tap on it calls [onPressed].
   const GlassListAccessory.insert({
     required VoidCallback this.onPressed,
     this.hidden = false,
+    this.statesController,
+    this.focusNode,
   }) : _kind = _AccessoryKind.insert,
        displayed = GlassListAccessoryDisplay.whenEditing,
        semanticLabel = null,
        confirm = null,
-       child = null,
-       statesController = null,
-       focusNode = null;
+       child = null;
 
   /// The reorder grip, which a row in a list that reorders shows while the
   /// list edits whether or not it lists it; list it [hidden] to keep a row
@@ -208,12 +208,14 @@ class GlassListAccessory {
   /// The app's widget of a [GlassListAccessory.custom].
   final Widget? child;
 
-  /// Where the info button or the outline chevron writes its states, or null
-  /// for its own.
+  /// Where the button this accessory shows writes its states, or null for its
+  /// own: the info button, the outline chevron, or the delete or insert disc
+  /// while the list edits.
   final WidgetStatesController? statesController;
 
-  /// The focus node of the info button or the outline chevron, or null for
-  /// its own.
+  /// The focus node of the button this accessory shows, or null for its own:
+  /// the info button, the outline chevron, or the delete or insert disc while
+  /// the list edits.
   final FocusNode? focusNode;
 
   bool _showsWhile({required bool edits}) =>

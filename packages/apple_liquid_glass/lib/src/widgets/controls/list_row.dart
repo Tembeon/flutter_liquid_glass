@@ -580,6 +580,11 @@ class _GlassListRowState() extends State<GlassListRow> {
     required bool picked,
   }) {
     final states = details.states;
+    final edits = switch (edit) {
+      _EditKind.delete => _listed(_AccessoryKind.delete),
+      _EditKind.insert => _listed(_AccessoryKind.insert),
+      _EditKind.select || null => null,
+    };
     final color = StateColors(context, states);
     final secondary = color(look.secondaryColor);
     final icon = color(look.iconColor);
@@ -804,11 +809,11 @@ class _GlassListRowState() extends State<GlassListRow> {
                   picked: picked,
                   onPressed: switch (edit) {
                     _EditKind.delete => _swipe.open,
-                    _EditKind.insert => _listed(
-                      _AccessoryKind.insert,
-                    )?.onPressed,
+                    _EditKind.insert => edits?.onPressed,
                     _EditKind.select || null => null,
                   },
+                  statesController: edits?.statesController,
+                  focusNode: edits?.focusNode,
                 ),
               ),
             ),

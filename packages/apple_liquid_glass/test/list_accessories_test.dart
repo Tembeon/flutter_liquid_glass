@@ -125,6 +125,71 @@ void main() {
     expect(states.value, {WidgetState.focused});
   });
 
+  for (final insert in [false, true]) {
+    testWidgets('the ${insert ? 'insert' : 'delete'} disc takes the '
+        "accessory's focus node and writes its states controller", (
+      tester,
+    ) async {
+      final focus = FocusNode(debugLabel: 'Edit');
+      addTearDown(focus.dispose);
+      final states = WidgetStatesController();
+      addTearDown(states.dispose);
+      await tester.pumpWidget(
+        listHost(
+          GlassListEditing(
+            editing: true,
+            child: GlassListSection(
+              children: [
+                GlassListRow(
+                  title: const Text('Row'),
+                  accessories: [
+                    if (insert)
+                      GlassListAccessory.insert(
+                        onPressed: () {},
+                        statesController: states,
+                        focusNode: focus,
+                      )
+                    else
+                      GlassListAccessory.delete(
+                        onPressed: () {},
+                        statesController: states,
+                        focusNode: focus,
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      expect(states.value, isEmpty);
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: const Offset(-100, -100));
+      await mouse.moveTo(
+        tester.getCenter(find.bySemanticsLabel(insert ? 'Insert' : 'Delete')),
+      );
+      await tester.pump();
+      expect(states.value, {WidgetState.hovered});
+      await mouse.moveTo(const Offset(-100, -100));
+      await tester.pump();
+      expect(states.value, isEmpty);
+
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(
+        () => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic,
+      );
+      focus.requestFocus();
+      await tester.pump();
+      expect(focus.hasPrimaryFocus, isTrue);
+      expect(states.value, {WidgetState.focused});
+    });
+  }
+
   testWidgets("an app's widget before a chevron keeps the places a trailing "
       'widget had (guard)', (tester) async {
     await tester.pumpWidget(

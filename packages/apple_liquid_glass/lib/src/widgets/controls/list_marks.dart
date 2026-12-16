@@ -191,6 +191,8 @@ class const _EditMark({
   required final _EditKind kind,
   required final bool picked,
   final VoidCallback? onPressed,
+  final WidgetStatesController? statesController,
+  final FocusNode? focusNode,
 }) extends StatefulWidget {
   @override
   State<_EditMark> createState() => _EditMarkState();
@@ -222,6 +224,8 @@ class _EditMarkState() extends State<_EditMark> {
     return InputRegion(
       interactions: _interactions,
       enabled: widget.onPressed != null,
+      statesController: widget.statesController,
+      focusNode: widget.focusNode,
       semantics: SemanticsProperties(
         label: widget.kind == _EditKind.delete
             ? strings.deleteLabel

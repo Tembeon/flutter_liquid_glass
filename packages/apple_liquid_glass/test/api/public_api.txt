@@ -1997,6 +1997,8 @@ class GlassListAccessory
     required void Function() onPressed,
     Future<bool> Function()? confirm,
     bool hidden = ...,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
   })
   const GlassListAccessory.detail({
     void Function()? onPressed,
@@ -2013,6 +2015,8 @@ class GlassListAccessory
   const GlassListAccessory.insert({
     required void Function() onPressed,
     bool hidden = ...,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
   })
   const GlassListAccessory.multiselect({bool hidden = ...})
   const GlassListAccessory.outlineDisclosure({
