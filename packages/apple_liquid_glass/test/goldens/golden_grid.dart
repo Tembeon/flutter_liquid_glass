@@ -68,6 +68,12 @@ final class const GoldenCell({
   /// What brings the cell to its state once its motion has rested.
   final GoldenAction? act,
 
+  /// The clock the cell's [child] moves on, held at a moment: the cell is
+  /// wrapped in its [MotionClockScope], and the grid does not rest the
+  /// motion after [act], which runs the clock to the moment the cell
+  /// shows. Its [child] has rested or holds nothing on it before [act].
+  final ManualMotionClock? clock,
+
   /// Checks, before the capture, that the cell holds the state its column
   /// names, so a cell that missed its state fails rather than passing as
   /// another.
@@ -95,14 +101,15 @@ Future<AsyncCallback?> showKeyboardFocus(WidgetTester tester) async {
 /// Each cell is pumped alone into a view of [cellSize] logical points at
 /// [pixelRatio], under the kit's [GlassTestScope] in [goldenFontFamily]
 /// with the cell's brightness, traits, renderer, reading direction and text
-/// size, waits out what glass loads off
-/// the frame, rests its motion ([GlassTester.settleMotion]), takes its
-/// state, rests again and is captured as the view renders it, so every cell
-/// takes its own keyboard focus and finger, and no cell depends on the
-/// cells before it. Shadows draw with their blur, as an app draws them,
-/// where flutter_test would draw them sharp ([debugDisableShadows]). The
-/// cells are drawn pixel for pixel under their column labels, each row
-/// after its label.
+/// size, waits out what glass loads off the frame, rests its motion
+/// ([GlassTester.settleMotion]), takes its state, rests again and is
+/// captured as the view renders it, so every cell takes its own keyboard
+/// focus and finger, and no cell depends on the cells before it. A cell
+/// held on its own [GoldenCell.clock] is captured at the moment its action
+/// ran the clock to, with no rest after it. Shadows draw with their blur,
+/// as an app draws them, where flutter_test would draw them sharp
+/// ([debugDisableShadows]). The cells are drawn pixel for pixel under their
+/// column labels, each row after its label.
 Future<void> expectGoldenGrid(
   WidgetTester tester,
   String path, {
@@ -134,12 +141,13 @@ Future<void> expectGoldenGrid(
       await loadGlass(tester);
       await tester.settleMotion();
       final end = await cell.act?.call(tester);
-      await tester.settleMotion();
+      final held = cell.clock != null;
+      if (!held) await tester.settleMotion();
       cell.verify?.call();
       await view.rastered();
       images.add(view.last.clone());
       await end?.call();
-      await tester.settleMotion();
+      if (!held) await tester.settleMotion();
     }
     await view.empty();
     final grid = _stitch(
@@ -260,7 +268,15 @@ class const _CellShell(final GoldenCell cell) extends StatelessWidget {
             renderer: cell.renderer,
             child: CustomPaint(
               painter: _Backdrop(cell.brightness),
-              child: Center(child: cell.child),
+              child: Center(
+                child: switch (cell.clock) {
+                  final clock? => MotionClockScope(
+                    clock: clock,
+                    child: cell.child,
+                  ),
+                  null => cell.child,
+                },
+              ),
             ),
           ),
         ),

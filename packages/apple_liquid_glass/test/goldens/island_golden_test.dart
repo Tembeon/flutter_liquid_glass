@@ -1,8 +1,6 @@
 @Tags(['golden'])
 library;
 
-import 'dart:ui' as ui;
-
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart' show AsyncCallback;
@@ -78,8 +76,8 @@ GoldenCell _cell(
   return GoldenCell(
     brightness: brightness,
     renderer: renderer,
+    clock: clock,
     child: _Scene(
-      clock: clock,
       transition: moment == _Moment.materialize
           ? GlassIslandTransition.materialize
           : GlassIslandTransition.matched,
@@ -89,14 +87,13 @@ GoldenCell _cell(
       final clock? => (tester) => _holdComing(tester, clock, moment),
       null => null,
     },
-    verify: moment == _Moment.rest ? () => _verifyRest(tester) : _verifyStill,
+    verify: moment == _Moment.rest
+        ? () => _verifyRest(tester)
+        : () => _verifyHeld(tester, moment),
   );
 }
 
-/// Makes the change, runs [clock] to [moment], checks that the coming
-/// island stands where [moment] has it, and shows the frame the view drew
-/// then in place of the scene, so the motion the grid settles after the
-/// action no longer moves what the cell shows.
+/// Makes the change and runs [clock] to [moment].
 Future<AsyncCallback?> _holdComing(
   WidgetTester tester,
   ManualMotionClock clock,
@@ -123,6 +120,11 @@ Future<AsyncCallback?> _holdComing(
   for (var i = (moment.at * clock.frameRate).round(); i > 0; i--) {
     await frame();
   }
+  return null;
+}
+
+/// Checks that the coming island stands where [moment] has it.
+void _verifyHeld(WidgetTester tester, _Moment moment) {
   final probe = tester.probeGlassContainer();
   final coming = probe.island(_third)!;
   expect(coming.opacity, inExclusiveRange(0.05, 0.95), reason: '$coming');
@@ -134,16 +136,19 @@ Future<AsyncCallback?> _holdComing(
         greaterThan(1),
         reason: 'the union it grew out of swells and settles: $partner',
       );
+      final content = tester.getRect(
+        find.descendant(of: _third, matching: find.byType(SizedBox)).first,
+      );
+      expect(
+        content.width,
+        lessThan(_island * 0.9),
+        reason: "its content grows with its presence: $content",
+      );
     case _Moment.materialize:
       expect(coming.swell, greaterThan(1.01), reason: 'settles: $coming');
     case _Moment.rest:
       break;
   }
-  final still = view.last.clone();
-  addTearDown(still.dispose);
-  scene.hold(still, view.devicePixelRatio);
-  await tester.pump();
-  return null;
 }
 
 void _verifyRest(WidgetTester tester) {
@@ -154,11 +159,6 @@ void _verifyRest(WidgetTester tester) {
   expect(third.swell, 1);
 }
 
-void _verifyStill() {
-  expect(find.byType(RawImage), findsOneWidget);
-  expect(find.byType(GlassContainer), findsNothing);
-}
-
 const _thirdKey = ValueKey('c');
 
 final _third = find.descendant(
@@ -167,12 +167,10 @@ final _third = find.descendant(
 );
 
 /// A union of two islands, A and B, and a third, C, close enough to fuse
-/// with it, in a container on [clock], or on the binding's clock when
-/// null; with [comes], the container is absent until [_SceneState.start]
-/// and C's place empty until [_SceneState.bring] brings it in by
-/// [transition], so only C and the union it grows out of move.
+/// with it, in a container; with [comes], the container is absent until
+/// [_SceneState.start] and C's place empty until [_SceneState.bring] brings
+/// it in by [transition], so only C and the union it grows out of move.
 class const _Scene({
-  required final ManualMotionClock? clock,
   required final GlassIslandTransition transition,
   required final bool comes,
 }) extends StatefulWidget {
@@ -183,26 +181,15 @@ class const _Scene({
 class _SceneState() extends State<_Scene> {
   late bool _started = !widget.comes;
   late bool _third = !widget.comes;
-  (ui.Image, double)? _still;
 
   void start() => setState(() => _started = true);
 
   void bring() => setState(() => _third = true);
 
-  void hold(ui.Image image, double pixelRatio) =>
-      setState(() => _still = (image, pixelRatio));
-
   @override
   Widget build(BuildContext context) {
-    if (_still case (final image, final pixelRatio)) {
-      return RawImage(
-        image: image,
-        scale: pixelRatio,
-        filterQuality: FilterQuality.none,
-      );
-    }
     if (!_started) return const SizedBox.shrink();
-    final container = GlassContainer(
+    return GlassContainer(
       spacing: _spacing,
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -218,10 +205,6 @@ class _SceneState() extends State<_Scene> {
         ],
       ),
     );
-    return switch (widget.clock) {
-      final clock? => MotionClockScope(clock: clock, child: container),
-      null => container,
-    };
   }
 }
 

@@ -123,6 +123,80 @@ Finder _island(String id) => find.descendant(
 Rect _boxOf(WidgetTester tester, String id) =>
     tester.getRect(find.byKey(ValueKey(id)));
 
+/// Where the content of the island [id] is drawn on screen.
+Rect _contentOf(WidgetTester tester, String id) => tester.getRect(
+  find.descendant(
+    of: find.byKey(ValueKey(id)),
+    matching: find.byType(SizedBox),
+  ),
+);
+
+/// The sigma of the blur over the content of the island [id] alone, from the
+/// layers right above its own: 0 where none is pushed.
+double _contentBlurOf(WidgetTester tester, String id) {
+  RenderObject? box = tester.renderObject(
+    find.descendant(
+      of: find.byKey(ValueKey(id)),
+      matching: find.byType(SizedBox),
+    ),
+  );
+  while (box != null && !box.isRepaintBoundary) {
+    box = box.parent;
+  }
+  for (
+    var layer = box?.debugLayer?.parent;
+    layer != null;
+    layer = layer.parent
+  ) {
+    switch (layer) {
+      case ImageFilterLayer(:final imageFilter?):
+        return double.parse(
+          RegExp(r'blur\(([0-9.]+),').firstMatch('$imageFilter')!.group(1)!,
+        );
+      case OpacityLayer() || TransformLayer():
+        continue;
+      default:
+        return 0;
+    }
+  }
+  return 0;
+}
+
+/// The scale and blur the image of the one island leaving is painted with.
+(double, double) _leavingContentOf(WidgetTester tester) {
+  final painted = <TestRecordingCanvas>[];
+  for (final object in tester.allRenderObjects.toSet().where(
+    (object) => object.runtimeType.toString() == '_RenderLeavingContent',
+  )) {
+    final canvas = TestRecordingCanvas();
+    object.paint(TestRecordingPaintingContext(canvas), Offset.zero);
+    if (canvas.invocations.any(
+      (call) => call.invocation.memberName == #drawImageRect,
+    )) {
+      painted.add(canvas);
+    }
+  }
+  (double, double) drawn(TestRecordingCanvas canvas) {
+    var scale = 1.0;
+    var blur = 0.0;
+    for (final call in canvas.invocations) {
+      switch (call.invocation.memberName) {
+        case #transform:
+          scale = (call.invocation.positionalArguments[0] as List<double>)[0];
+        case #saveLayer:
+          final filter =
+              (call.invocation.positionalArguments[1] as Paint).imageFilter;
+          blur = double.parse(
+            RegExp(r'blur\(([0-9.]+),').firstMatch('$filter')!.group(1)!,
+          );
+      }
+    }
+    return (scale, blur);
+  }
+
+  return drawn(painted.single);
+}
+
 // The bodies the container draws leaving now.
 List<GlassFrame> _ghosts(WidgetTester tester) => [
   for (final body in tester.probeGlassContainer().leaving)
@@ -205,6 +279,123 @@ void main() {
     await tester.pumpAndSettle();
     expect(_frameOf(tester, 'cdef').rect, isNull);
     expect(_frameOf(tester, 'cdef').opacity, 1);
+  });
+
+  testWidgets("an island added beside another holds its content's "
+      'appearance with its presence while its body grows from the first '
+      "frame: drawn at a fifth of its size about its body's center and "
+      'blurred 10 until the hold ends, then growing and sharpening with its '
+      'presence; it shrinks and blurs back as it shrinks into its '
+      'neighbour', (tester) async {
+    await tester.pumpWidget(const _Bar(ids: ['ab']));
+    await tester.pump();
+    final bar = tester.state<_BarState>(find.byType(_Bar));
+    bar.change(['ab', 'cdef']);
+    await tester.pump();
+    final box = _boxOf(tester, 'cdef');
+    void expectContentAt(double presence, String reason) {
+      final body = _frameOf(tester, 'cdef');
+      final drawn = (body.rect ?? Offset.zero & box.size).shift(box.topLeft);
+      final content = _contentOf(tester, 'cdef');
+      final scale = 0.2 + 0.8 * presence.clamp(0.0, 1.0);
+      expect(
+        content.center.dx,
+        moreOrLessEquals(drawn.center.dx),
+        reason: reason,
+      );
+      expect(
+        content.center.dy,
+        moreOrLessEquals(drawn.center.dy),
+        reason: reason,
+      );
+      expect(
+        content.width,
+        moreOrLessEquals(box.width * scale, epsilon: 1e-6),
+        reason: reason,
+      );
+      expect(
+        content.height,
+        moreOrLessEquals(box.height * scale, epsilon: 1e-6),
+        reason: reason,
+      );
+      if (body.opacity <= 0) return;
+      expect(
+        _contentBlurOf(tester, 'cdef'),
+        moreOrLessEquals(
+          GlassFrame.visibleBlur(10 * (1 - presence.clamp(0.0, 1.0))),
+          epsilon: 1e-3,
+        ),
+        reason: reason,
+      );
+    }
+
+    expect(_frameOf(tester, 'cdef').opacity, 0);
+    expectContentAt(0, 'first frame');
+    var held = 0;
+    var growing = 0;
+    for (var i = 0; i < 60; i++) {
+      await tester.pump(glassPumpStep);
+      final presence = _frameOf(tester, 'cdef').opacity;
+      if (presence <= 0) held++;
+      if (presence > 0.2 && presence < 0.8) growing++;
+      expectContentAt(presence, 'frame $i, presence $presence');
+    }
+    expect(held, greaterThan(3), reason: 'the appearance is held');
+    expect(growing, greaterThan(1), reason: 'it was seen growing');
+    await tester.pumpAndSettle();
+    expect(_contentOf(tester, 'cdef'), rectMoreOrLessEquals(box));
+    expect(_contentBlurOf(tester, 'cdef'), 0);
+
+    bar.change(['ab']);
+    await tester.pump();
+    var shrinking = 0;
+    for (var i = 0; i < 40 && _ghosts(tester).isNotEmpty; i++) {
+      await tester.pump(glassPumpStep);
+      final ghosts = _ghosts(tester);
+      if (ghosts.isEmpty) break;
+      final presence = ghosts.single.opacity.clamp(0.0, 1.0);
+      if (presence <= 0 || presence >= 1) continue;
+      shrinking++;
+      final (scale, blur) = _leavingContentOf(tester);
+      expect(
+        scale,
+        moreOrLessEquals(0.2 + 0.8 * presence, epsilon: 1e-6),
+        reason: 'frame $i',
+      );
+      expect(
+        blur,
+        moreOrLessEquals(
+          GlassFrame.visibleBlur(10 * (1 - presence)),
+          epsilon: 1e-3,
+        ),
+      );
+    }
+    expect(shrinking, greaterThan(3));
+  });
+
+  testWidgets('under Reduce Motion an island added beside another slides '
+      'its content at its size, sharp, with its body', (tester) async {
+    await tester.pumpWidget(
+      const _Bar(ids: ['ab'], reduceMotion: true, prefersCrossFade: false),
+    );
+    await tester.pump();
+    tester.state<_BarState>(find.byType(_Bar)).change(['ab', 'cdef']);
+    await tester.pump();
+    final box = _boxOf(tester, 'cdef');
+    var slid = 0;
+    for (var i = 0; i < 30; i++) {
+      final body = _frameOf(tester, 'cdef');
+      final drawn = (body.rect ?? Offset.zero & box.size).shift(box.topLeft);
+      if (body.rect != null && body.rect!.topLeft != Offset.zero) slid++;
+      expect(
+        _contentOf(tester, 'cdef'),
+        rectMoreOrLessEquals(drawn),
+        reason: 'frame $i',
+      );
+      expect(_contentBlurOf(tester, 'cdef'), 0, reason: 'frame $i');
+      await tester.pump(glassPumpStep);
+    }
+    expect(slid, greaterThan(3), reason: 'the body slides');
   });
 
   testWidgets('an island added beside another grows out of it as it stood '

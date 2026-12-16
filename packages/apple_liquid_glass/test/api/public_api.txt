@@ -10554,6 +10554,7 @@ abstract final class GlassIslandLaw
 final class GlassIslandLeaveMotion extends Motion
   GlassIslandLeaveMotion({MotionClock? clock})
   void carry(Offset offset)
+  GlassFrame contentIn(Size box)
   GlassFrame get frame
   void hideAtRest(double t)
   bool get isActive
@@ -10595,6 +10596,7 @@ final class GlassIslandMotion extends Motion
     double presence, {
     required bool materializing,
   })
+  GlassFrame get bodyContent
   bool comeBack(
     double t, {
     required GlassIslandAppearance appearance,
@@ -10603,11 +10605,17 @@ final class GlassIslandMotion extends Motion
     double delay = ...,
   })
   GlassFrame get contentFrame
-  void fadeIn(double t, MotionAnimation animation, {double delay = ...})
+  void fadeIn(
+    double t,
+    MotionAnimation animation, {
+    GlassIslandAppearance appearance = ...,
+    double delay = ...,
+  })
   void fadeInFrom(
     double t,
     MotionAnimation animation,
     GlassIslandMomentum momentum, {
+    GlassIslandAppearance appearance = ...,
     double delay = ...,
   })
   bool get flies

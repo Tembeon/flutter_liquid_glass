@@ -150,6 +150,27 @@ final class const GlassIslandAppearance({
   double materializeBlur(double presence) =>
       blur * (1 - presence.clamp(0.0, 1.0));
 
+  // The content of a body laid out at [box] that grows out of a neighbour,
+  // or shrinks into one, at [presence]: from [partnerScale] of its size
+  // about the body's center, which carries it from the neighbour, blurred
+  // by [blur], in place once the body is fully there.
+  static GlassFrame _matchedContent(
+    GlassIslandAppearance appearance,
+    Size box,
+    double presence, {
+    required LiquidShape shape,
+  }) {
+    if (presence >= 1) return GlassFrame(shape: shape);
+    final rest = Offset.zero & box;
+    return GlassMemberContentMotion.contentFrame(
+      rest,
+      appearance.grownFrom(rest, rest),
+      presence,
+      shape: shape,
+      blur: appearance.blur,
+    );
+  }
+
   @override
   bool operator ==(Object other) =>
       other is GlassIslandAppearance &&
@@ -726,6 +747,10 @@ final class GlassIslandMotion({
   // How a materializing body grows, or null for a body that only fades.
   GlassIslandAppearance? _materializing;
 
+  // How the content on a body growing out of a neighbour grows with its
+  // presence, or null for content that only fades with the body.
+  GlassIslandAppearance? _matching;
+
   // Whether a materializing body draws apart, until it first comes fully
   // in: a spring that overshoots dips under full presence once more, and
   // the body stays fused through it.
@@ -809,6 +834,24 @@ final class GlassIslandMotion({
       fades: fades,
       blur: blur,
       delay: delay,
+    );
+  }
+
+  /// Where an island with a body of its own draws its content on that body
+  /// ([frame]), in its laid out box: as a body growing out of a neighbour
+  /// or shrinking into one ([fadeIn], [leave]) has it, scaled about the
+  /// body's center from the appearance's partner scale of its size and
+  /// blurred by the appearance's blur, both by the body's presence, and in
+  /// place otherwise. Its opacity is the body's own.
+  GlassFrame get bodyContent {
+    if (_left) return _leaving.contentIn(size);
+    final appearance = _matching;
+    if (appearance == null) return GlassFrame(shape: _shape);
+    return GlassIslandAppearance._matchedContent(
+      appearance,
+      size,
+      _presence.valueAt(now),
+      shape: _shape,
     );
   }
 
@@ -1046,7 +1089,13 @@ final class GlassIslandMotion({
     _grown.snap(t, rect);
     _grown.setVelocity(t, momentum.velocity);
     _grown.retarget(t, Offset.zero & size, animation: animation, delay: delay);
-    fadeInFrom(t, animation.center, momentum, delay: delay);
+    fadeInFrom(
+      t,
+      animation.center,
+      momentum,
+      appearance: appearance,
+      delay: delay,
+    );
     return true;
   }
 
@@ -1061,14 +1110,27 @@ final class GlassIslandMotion({
     double delay = 0,
   }) {
     _materializing = appearance;
+    _matching = null;
     _apart = true;
     _appear(t, animation, delay: delay);
   }
 
   /// Fades the body in at [t] on [animation], at its size, after [delay]
   /// seconds: while its flight grows it out of a neighbour, fused with it.
-  void fadeIn(double t, MotionAnimation animation, {double delay = 0}) {
+  /// Its content ([bodyContent]) grows with it from [appearance]'s partner
+  /// scale of its size and sharpens from its blur (iOS 27's appearance
+  /// unless given), held with its presence
+  /// (islands passport, timing: what a match holds is its appearance,
+  /// opacity, blur 10 to 0 and content scale 0.2 to 1, while its shape
+  /// grows from the first frame).
+  void fadeIn(
+    double t,
+    MotionAnimation animation, {
+    GlassIslandAppearance appearance = GlassIslandAppearance.standard,
+    double delay = 0,
+  }) {
     _materializing = null;
+    _matching = appearance;
     _apart = false;
     _appear(t, animation, delay: delay);
   }
@@ -1106,14 +1168,16 @@ final class GlassIslandMotion({
   /// Fades the body in at [t] on [animation] from where [momentum] has it,
   /// with no hold but [delay] seconds: an island back while its body still
   /// shrank into a neighbour grows again from there (islands passport,
-  /// interruption).
+  /// interruption), its content with it as [appearance] has it ([fadeIn]).
   void fadeInFrom(
     double t,
     MotionAnimation animation,
     GlassIslandMomentum momentum, {
+    GlassIslandAppearance appearance = GlassIslandAppearance.standard,
     double delay = 0,
   }) {
     _materializing = null;
+    _matching = appearance;
     _holdUntil = t;
     _presence.setPresentation(
       t,
@@ -1140,6 +1204,9 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
   LiquidShape _shape = LiquidRoundedSuperellipse.capsule;
   Color? _tint;
   GlassIslandAppearance? _materializing;
+  // How the content on a body shrinking into a neighbour shrinks with its
+  // presence.
+  GlassIslandAppearance? _matching;
   bool _active = false;
   bool _faded = false;
   // The size the body rested at as it turned to leave.
@@ -1181,6 +1248,22 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
     );
   }
 
+  /// The content on the body as it draws now, in a box of [box] laid out at
+  /// the body's size: as the content of an island coming in grows
+  /// ([GlassIslandMotion.bodyContent]), backwards, while it shrinks into a
+  /// neighbour (islands passport: removal reverses into the survivor), and
+  /// in place otherwise.
+  GlassFrame contentIn(Size box) {
+    final appearance = _matching;
+    if (!_active || appearance == null) return GlassFrame(shape: _shape);
+    return GlassIslandAppearance._matchedContent(
+      appearance,
+      box,
+      _presence.valueAt(now),
+      shape: _shape,
+    );
+  }
+
   /// Starts a body of [shape] and [tint], resolved, leaving at [t] from
   /// [from] as [plan] says, on [animation], looking as [appearance] has it,
   /// standing at [from] for [delay] seconds first. A body that shrinks into
@@ -1210,9 +1293,11 @@ final class GlassIslandLeaveMotion({super.clock}) extends Motion {
         return;
       case GlassIslandMaterializes():
         _materializing = appearance;
+        _matching = null;
         _presence.animate(t, 0, animation: animation.center, delay: delay);
       case GlassIslandMatches(:final partnerEnd):
         _materializing = null;
+        _matching = appearance;
         _rect.retarget(t, partnerEnd, animation: animation, delay: delay);
         if (momentum != null) {
           _rect.setVelocity(t, momentum.velocity);
@@ -1370,7 +1455,31 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
     if (from == null) return GlassFrame(shape: shape, rect: box);
     final p = _presence.valueAt(now);
     final q = p.clamp(0.0, 1.0);
-    final drawn = Rect.lerp(from.shift(box.topLeft), box, q)!;
+    return contentFrame(
+      box,
+      from.shift(box.topLeft),
+      q,
+      shape: shape,
+      blur: _blur,
+      opacity: _fades ? p : (_leaving && q <= 0 ? 0 : 1),
+    );
+  }
+
+  /// Content laid out at [box] as it draws [progress] of the way from
+  /// [from] into the box, as an island of [shape] draws it: moved and
+  /// scaled from [from] to the box, blurred by [blur] times what is left of
+  /// the way, at [opacity]. An island's content comes in and leaves by it,
+  /// on a union's body and on its own.
+  static GlassFrame contentFrame(
+    Rect box,
+    Rect from,
+    double progress, {
+    required LiquidShape shape,
+    double blur = 0,
+    double opacity = 1,
+  }) {
+    final q = progress.clamp(0.0, 1.0);
+    final drawn = Rect.lerp(from, box, q)!;
     return GlassFrame(
       shape: shape,
       rect: Rect.fromCenter(
@@ -1380,8 +1489,8 @@ final class GlassMemberContentMotion({super.clock}) extends Motion {
       ),
       scaleX: box.width > 0 ? drawn.width / box.width : 1,
       scaleY: box.height > 0 ? drawn.height / box.height : 1,
-      opacity: _fades ? p : (_leaving && q <= 0 ? 0 : 1),
-      contentBlur: _blur * (1 - q),
+      opacity: opacity,
+      contentBlur: blur * (1 - q),
     );
   }
 
