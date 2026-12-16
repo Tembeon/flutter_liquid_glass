@@ -148,6 +148,8 @@ class GlassAlertAction
     bool isDefaultAction = ...,
     bool enabled = ...,
     ValueListenable<bool>? enabledListenable,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
   })
   const GlassAlertAction.destructive({
     required Widget child,
@@ -155,6 +157,8 @@ class GlassAlertAction
     bool isDefaultAction = ...,
     bool enabled = ...,
     ValueListenable<bool>? enabledListenable,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
   })
   const GlassAlertAction({
     required Widget child,
@@ -162,15 +166,19 @@ class GlassAlertAction
     bool isDefaultAction = ...,
     bool enabled = ...,
     ValueListenable<bool>? enabledListenable,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
   })
   final Widget child
   final bool enabled
   final ValueListenable<bool>? enabledListenable
+  final FocusNode? focusNode
   bool get isCancel
   final bool isDefaultAction
   bool get isDestructive
   bool get isEnabled
   final void Function()? onPressed
+  final WidgetStatesController? statesController
 class GlassAlertActions extends StatefulWidget
   const GlassAlertActions({
     required List<GlassAlertAction> actions,

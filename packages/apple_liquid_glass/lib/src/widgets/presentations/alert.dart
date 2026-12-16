@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
+import 'package:apple_liquid_glass/src/raw/zone_states_mirror.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_field.dart'
     show GlassTextFieldBorderStyle;
 import 'package:apple_liquid_glass/src/widgets/controls/text_loupe.dart';
@@ -178,6 +179,8 @@ class GlassAlertAction {
     this.isDefaultAction = false,
     this.enabled = true,
     this.enabledListenable,
+    this.statesController,
+    this.focusNode,
   }) : assert(
          enabledListenable == null || enabled,
          'enabledListenable decides; leave enabled true.',
@@ -193,6 +196,8 @@ class GlassAlertAction {
     this.isDefaultAction = false,
     this.enabled = true,
     this.enabledListenable,
+    this.statesController,
+    this.focusNode,
   }) : assert(
          enabledListenable == null || enabled,
          'enabledListenable decides; leave enabled true.',
@@ -206,6 +211,8 @@ class GlassAlertAction {
     this.isDefaultAction = false,
     this.enabled = true,
     this.enabledListenable,
+    this.statesController,
+    this.focusNode,
   }) : assert(
          enabledListenable == null || enabled,
          'enabledListenable decides; leave enabled true.',
@@ -246,6 +253,18 @@ class GlassAlertAction {
   /// The listenable alone decides, so an action that passes one leaves
   /// [enabled] true.
   final ValueListenable<bool>? enabledListenable;
+
+  /// The button's states as it shows, for the app to follow: pressed while a
+  /// finger holds it, hovered, focused while focus shows, and disabled while
+  /// it takes no taps.
+  ///
+  /// The alert writes it only when they change, and never disposes it.
+  final WidgetStatesController? statesController;
+
+  /// The node the button takes focus with; null for one of the alert's own.
+  ///
+  /// The alert never disposes it.
+  final FocusNode? focusNode;
 
   /// Whether the button takes taps now.
   bool get isEnabled => enabledListenable?.value ?? enabled;

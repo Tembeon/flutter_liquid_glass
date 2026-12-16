@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -859,5 +860,143 @@ void main() {
           .first,
       paints..rrect(color: const Color(0xFF0000AA)),
     );
+  });
+
+  testWidgets("an action's focus node and states controller are the app's: "
+      'the node takes the focus, the states show pressed, hovered, focused '
+      'and disabled', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(alertApp(navigator));
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
+    final states = WidgetStatesController({WidgetState.error});
+    addTearDown(states.dispose);
+    final off = WidgetStatesController();
+    addTearDown(off.dispose);
+    unawaited(
+      showGlassAlert(
+        context: _context(navigator),
+        title: const Text('Title'),
+        actions: [
+          GlassAlertAction(
+            focusNode: focus,
+            statesController: states,
+            child: const Text('Keep'),
+          ),
+          GlassAlertAction(
+            enabled: false,
+            statesController: off,
+            child: const Text('Off'),
+          ),
+          const GlassAlertAction.cancel(child: Text('Cancel')),
+        ],
+      ),
+    );
+    await tester.settleMotion();
+    expect(states.value, {WidgetState.error});
+    expect(off.value, {WidgetState.disabled});
+
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('Keep')),
+    );
+    await tester.pump();
+    expect(states.value, {WidgetState.error, WidgetState.pressed});
+    await finger.cancel();
+    await tester.pump();
+    expect(states.value, {WidgetState.error});
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(find.text('Keep')));
+    await tester.pump();
+    expect(states.value, contains(WidgetState.hovered));
+    await mouse.moveTo(Offset.zero);
+    await tester.pump();
+    expect(states.value, isNot(contains(WidgetState.hovered)));
+
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    focus.requestFocus();
+    await tester.pump();
+    expect(focus.hasPrimaryFocus, isTrue);
+    expect(states.value, {WidgetState.error, WidgetState.focused});
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    expect(focus.hasFocus, isFalse);
+    expect(states.value, {WidgetState.error});
+  });
+
+  testWidgets('an action that swaps its states controller shows its states '
+      'on the new one and leaves the old one as the app wrote it; a swapped '
+      'focus node takes the focus', (tester) async {
+    final first = WidgetStatesController({WidgetState.selected});
+    addTearDown(first.dispose);
+    final second = WidgetStatesController();
+    addTearDown(second.dispose);
+    final firstFocus = FocusNode();
+    addTearDown(firstFocus.dispose);
+    final secondFocus = FocusNode();
+    addTearDown(secondFocus.dispose);
+    late StateSetter swap;
+    var swapped = false;
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Center(
+          child: SizedBox(
+            width: 270,
+            child: StatefulBuilder(
+              builder: (context, setState) {
+                swap = setState;
+                return GlassAlertActions(
+                  onChosen: (_) {},
+                  actions: [
+                    GlassAlertAction(
+                      statesController: swapped ? second : first,
+                      focusNode: swapped ? secondFocus : firstFocus,
+                      child: const Text('Keep'),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    addTearDown(mouse.removePointer);
+    await mouse.addPointer(location: Offset.zero);
+    await mouse.moveTo(tester.getCenter(find.text('Keep')));
+    await tester.pump();
+    expect(first.value, {WidgetState.selected, WidgetState.hovered});
+    expect(second.value, isEmpty);
+
+    swap(() => swapped = true);
+    await tester.pump();
+    expect(first.value, {WidgetState.selected});
+    expect(second.value, {WidgetState.hovered});
+    await mouse.moveTo(Offset.zero);
+    await tester.pump();
+    expect(first.value, {WidgetState.selected});
+    expect(second.value, isEmpty);
+
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    addTearDown(
+      () => FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.automatic,
+    );
+    secondFocus.requestFocus();
+    await tester.pump();
+    expect(secondFocus.hasPrimaryFocus, isTrue);
+    expect(second.value, {WidgetState.focused});
+    expect(firstFocus.hasFocus, isFalse);
   });
 }

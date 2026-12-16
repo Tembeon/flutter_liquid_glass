@@ -160,6 +160,7 @@ mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
 
   late final _clock = MotionClockScope.of(context);
   final _zones = InputZonesController<int>();
+  late final _mirror = ZoneStatesMirror<int>(_zones);
   final _block = GlobalKey(debugLabel: 'alert actions');
   final List<List<Interaction>> _presses = [];
   final List<GlassHighlight> _highlights = [];
@@ -204,6 +205,7 @@ mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
   @override
   void dispose() {
     _enablings?.removeListener(_enablingChanged);
+    _mirror.dispose();
     _zones.dispose();
     super.dispose();
   }
@@ -409,30 +411,38 @@ mixin _AlertActionsHost<T extends StatefulWidget> on State<T> {
     Widget child, {
     required InputZoneFrame? Function(int index) frameOf,
     required Listenable frames,
-  }) => InputZones<int>(
-    zones: [
+  }) {
+    _mirror.update([
       for (final (i, action) in _shown.indexed)
-        InputZone<int>(
-          id: i,
-          interactions: _pressOf(i),
-          enabled: action.isEnabled,
-          reach: glassTargetReach,
-          autofocus: _autofocus && action.isDefaultAction && action.isEnabled,
-          semantics: SemanticsProperties(
-            label: glassLabelTextOf(action.child),
-            button: true,
+        if (action.statesController case final controller?)
+          (zone: i, controller: controller, enabled: action.isEnabled),
+    ]);
+    return InputZones<int>(
+      zones: [
+        for (final (i, action) in _shown.indexed)
+          InputZone<int>(
+            id: i,
+            interactions: _pressOf(i),
+            enabled: action.isEnabled,
+            reach: glassTargetReach,
+            autofocus: _autofocus && action.isDefaultAction && action.isEnabled,
+            focusNode: action.focusNode,
+            semantics: SemanticsProperties(
+              label: glassLabelTextOf(action.child),
+              button: true,
+            ),
           ),
-        ),
-    ],
-    frameOf: frameOf,
-    frames: frames,
-    controller: _zones,
-    arrows: _row ? InputZoneArrows.horizontal : InputZoneArrows.vertical,
-    slides: true,
-    feedback: _feedback,
-    excludeChildSemantics: false,
-    child: child,
-  );
+      ],
+      frameOf: frameOf,
+      frames: frames,
+      controller: _zones,
+      arrows: _row ? InputZoneArrows.horizontal : InputZoneArrows.vertical,
+      slides: true,
+      feedback: _feedback,
+      excludeChildSemantics: false,
+      child: child,
+    );
+  }
 }
 
 class _GlassAlertState()
