@@ -42,6 +42,7 @@ class GlassClearButton extends StatefulWidget {
   /// fifth, or a gray under Increase Contrast or Reduce Transparency.
   const GlassClearButton.textField({
     required this.onPressed,
+    this.focusNode,
     this.statesController,
     this.focusColor,
     this.hoverColor,
@@ -57,6 +58,7 @@ class GlassClearButton extends StatefulWidget {
     required this.onPressed,
     required Color this._fill,
     required Color this._cross,
+    this.focusNode,
     this.statesController,
     this.focusColor,
     this.hoverColor,
@@ -66,6 +68,9 @@ class GlassClearButton extends StatefulWidget {
 
   /// Called when the button is tapped, or null to disable it.
   final VoidCallback? onPressed;
+
+  /// The button's focus node, or null for its own.
+  final FocusNode? focusNode;
 
   /// Where the button publishes its states, or null for its own.
   ///
@@ -131,6 +136,7 @@ class _GlassClearButtonState()
     return InputRegion(
       interactions: _interactions,
       enabled: widget.onPressed != null,
+      focusNode: widget.focusNode,
       statesController: widgetStates,
       reach: glassTargetReach,
       semantics: SemanticsProperties(

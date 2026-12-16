@@ -109,6 +109,20 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets("a clear button takes the app's focus node and leaves it "
+      'undisposed', (tester) async {
+    final node = FocusNode();
+    addTearDown(node.dispose);
+    await tester.pumpWidget(
+      _app(GlassClearButton.textField(onPressed: () {}, focusNode: node)),
+    );
+    node.requestFocus();
+    await tester.pump();
+    expect(node.hasFocus, isTrue);
+    await tester.pumpWidget(_app(const SizedBox()));
+    expect(node.hasFocus, isFalse);
+  });
+
   testWidgets('a raw page control keeps the stock dots through the '
       'indicators part', (tester) async {
     GlassPageControlDetails? seen;

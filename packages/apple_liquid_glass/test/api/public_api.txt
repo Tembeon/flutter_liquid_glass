@@ -953,6 +953,7 @@ class GlassClearButton extends StatefulWidget
     required void Function()? onPressed,
     required Color fill,
     required Color cross,
+    FocusNode? focusNode,
     WidgetStatesController? statesController,
     Color? focusColor,
     Color? hoverColor,
@@ -961,6 +962,7 @@ class GlassClearButton extends StatefulWidget
   })
   const GlassClearButton.textField({
     required void Function()? onPressed,
+    FocusNode? focusNode,
     WidgetStatesController? statesController,
     Color? focusColor,
     Color? hoverColor,
@@ -969,6 +971,7 @@ class GlassClearButton extends StatefulWidget
     Key? key,
   })
   final Color? focusColor
+  final FocusNode? focusNode
   final Color? hoverColor
   final void Function()? onPressed
   final String? semanticLabel
