@@ -7,7 +7,7 @@ import 'package:flutter/widgets.dart';
 ///
 /// [focusNode] has focus while any part does, and hands focus given to it on
 /// to [entry]. [statesController] shows disabled without [enabled], and
-/// focused, hovered and dragged while the parts' [states] hold them, written
+/// each of [shown] while the parts' [states] hold it, written
 /// as soon as [parts] notifies; a state the app keeps there, such as selected
 /// or error, stays. Tab order and each part's own focus are the parts'.
 @internal
@@ -29,8 +29,7 @@ class const ControlGroup({
   /// Notifies when the parts' states change.
   required final Listenable parts,
 
-  /// The parts' states now, of which the group shows focused, hovered and
-  /// dragged.
+  /// The parts' states now, of which the group shows [shown].
   required final Set<WidgetState> Function() states,
 
   /// The parts.
@@ -39,6 +38,14 @@ class const ControlGroup({
   /// Whether [focusNode] takes focus, and so hands it to [entry], when the
   /// group is first built.
   final bool autofocus = false,
+
+  /// The states of the parts the group shows: focused, hovered and dragged
+  /// by default, and pressed too for parts that are buttons.
+  final Set<WidgetState> shown = const {
+    WidgetState.focused,
+    WidgetState.hovered,
+    WidgetState.dragged,
+  },
   super.key,
 }) extends StatefulWidget {
   /// Creates a group that shows the parts in [child] as one control.
@@ -49,17 +56,6 @@ class const ControlGroup({
 }
 
 class _ControlGroupState() extends State<ControlGroup> {
-  static const Set<WidgetState> _shownHere = {
-    WidgetState.disabled,
-    ..._ofParts,
-  };
-
-  static const Set<WidgetState> _ofParts = {
-    WidgetState.focused,
-    WidgetState.hovered,
-    WidgetState.dragged,
-  };
-
   Set<WidgetState> _written = const {};
   FocusNode? _ownFocus;
 
@@ -116,11 +112,14 @@ class _ControlGroupState() extends State<ControlGroup> {
     if (controller == null) return;
     final shown = {
       if (!widget.enabled) WidgetState.disabled,
-      ...widget.states().intersection(_ofParts),
+      ...widget.states().intersection(widget.shown),
     };
     final next = {
       for (final state in controller.value)
-        if (!_shownHere.contains(state) && !_written.contains(state)) state,
+        if (state != WidgetState.disabled &&
+            !widget.shown.contains(state) &&
+            !_written.contains(state))
+          state,
       ...shown,
     };
     _written = shown;

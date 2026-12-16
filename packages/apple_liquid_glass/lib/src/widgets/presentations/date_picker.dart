@@ -10,6 +10,7 @@ import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
+import 'package:apple_liquid_glass/src/raw/control_group.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/date_picker.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/date_picker_style.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/wheel_look.dart';
@@ -161,6 +162,20 @@ class const GlassCompactDatePicker({
 
   /// The label screen readers announce before the value.
   final String? semanticLabel,
+
+  /// The picker's focus node, which has focus while either label does;
+  /// focusing it focuses the first label, the date's in date-and-time mode.
+  /// Null makes one.
+  final FocusNode? focusNode,
+
+  /// Whether the first label takes focus when the picker is first built.
+  final bool autofocus = false,
+
+  /// The picker's states: disabled without [onChanged], pressed while a
+  /// finger holds a label, focused while a label has focus, and hovered
+  /// while a pointer is over one. A state the app writes there, such as
+  /// selected or error, stays.
+  final WidgetStatesController? statesController,
   super.key,
 }) extends StatefulWidget {
   /// Creates a picker.
@@ -190,6 +205,14 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
     _Part.date: GlobalKey(debugLabel: 'date'),
     _Part.time: GlobalKey(debugLabel: 'time'),
   };
+  final Map<_Part, FocusNode> _focus = {
+    for (final part in _Part.values)
+      part: FocusNode(debugLabel: 'GlassCompactDatePicker ${part.name}'),
+  };
+  final Map<_Part, WidgetStatesController> _states = {
+    for (final part in _Part.values) part: WidgetStatesController(),
+  };
+  late final Listenable _partStates = Listenable.merge([..._states.values]);
 
   GlassAnchor? _anchorOf(_Part part) => switch (_labels[part]!.currentContext) {
     final label? => GlassAnchor.context(label),
@@ -264,6 +287,12 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
   void dispose() {
     _config.value = null;
     _config.dispose();
+    for (final node in _focus.values) {
+      node.dispose();
+    }
+    for (final states in _states.values) {
+      states.dispose();
+    }
     super.dispose();
   }
 
@@ -298,28 +327,45 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
           : _DatePickerLook.timeLabelHeight,
       open: _open == parts[i].$1,
       enabled: _enabled,
+      focusNode: _focus[parts[i].$1]!,
+      statesController: _states[parts[i].$1]!,
       look: look,
       semanticLabel: widget.semanticLabel,
       onOpen: (BuildContext anchor) => _show(parts[i].$1, anchor),
     );
-    if (stacked) {
-      return Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          label(0),
-          const SizedBox(height: _DatePickerLook.labelGap),
-          label(1),
-        ],
-      );
-    }
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      widthFactor: 1,
-      heightFactor: 1,
-      child: parts.length > 1
-          ? _LabelRow(children: [label(0), label(1)])
-          : label(0),
+    return ControlGroup(
+      focusNode: widget.focusNode,
+      entry: _focus[parts.first.$1]!,
+      autofocus: widget.autofocus && _enabled,
+      enabled: _enabled,
+      statesController: widget.statesController,
+      parts: _partStates,
+      states: () => {
+        for (final (part, _) in parts) ..._states[part]!.value,
+      },
+      shown: const {
+        WidgetState.pressed,
+        WidgetState.focused,
+        WidgetState.hovered,
+      },
+      child: stacked
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                label(0),
+                const SizedBox(height: _DatePickerLook.labelGap),
+                label(1),
+              ],
+            )
+          : Align(
+              alignment: AlignmentDirectional.centerStart,
+              widthFactor: 1,
+              heightFactor: 1,
+              child: parts.length > 1
+                  ? _LabelRow(children: [label(0), label(1)])
+                  : label(0),
+            ),
     );
   }
 }

@@ -1127,9 +1127,14 @@ class GlassCompactDatePicker extends StatefulWidget
     int? firstDayOfWeek,
     DateTime? today,
     String? semanticLabel,
+    FocusNode? focusNode,
+    bool autofocus = ...,
+    WidgetStatesController? statesController,
     Key? key,
   })
+  final bool autofocus
   final int? firstDayOfWeek
+  final FocusNode? focusNode
   final DateTime? maximumDate
   final DateTime? minimumDate
   final int minuteInterval
@@ -1137,6 +1142,7 @@ class GlassCompactDatePicker extends StatefulWidget
   final void Function(DateTime)? onChanged
   final bool roundsToMinuteInterval
   final String? semanticLabel
+  final WidgetStatesController? statesController
   final GlassDatePickerStyle? style
   final DateTime? today
   final bool? use24HourFormat

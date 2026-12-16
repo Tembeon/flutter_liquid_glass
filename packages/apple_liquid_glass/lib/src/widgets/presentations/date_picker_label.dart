@@ -5,6 +5,8 @@ class const _CompactLabel({
   required final double minHeight,
   required final bool open,
   required final bool enabled,
+  required final FocusNode focusNode,
+  required final WidgetStatesController statesController,
   required final GlassDatePickerStyle look,
   required final String? semanticLabel,
   required final void Function(BuildContext anchor) onOpen,
@@ -21,7 +23,6 @@ class _CompactLabelState() extends State<_CompactLabel> {
   late final _motion = DatePickerLabelMotion(
     clock: MotionClockScope.of(context),
   );
-  final _states = WidgetStatesController();
   late final List<Interaction> _press = [
     PressInteraction(
       onHighlightChanged: (double t, {required bool highlighted}) =>
@@ -29,12 +30,6 @@ class _CompactLabelState() extends State<_CompactLabel> {
       onTap: (_) => widget.onOpen(context),
     ),
   ];
-
-  @override
-  void dispose() {
-    _states.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -69,7 +64,8 @@ class _CompactLabelState() extends State<_CompactLabel> {
       child: InputRegion(
         interactions: _press,
         enabled: widget.enabled,
-        statesController: _states,
+        focusNode: widget.focusNode,
+        statesController: widget.statesController,
         semantics: SemanticsProperties(
           label: label == null
               ? widget.text
@@ -81,7 +77,7 @@ class _CompactLabelState() extends State<_CompactLabel> {
         child: ExcludeSemantics(
           child: glassPickerHighlight(
             look.highlightsAt(context),
-            states: _states,
+            states: widget.statesController,
             child: Container(
               constraints: BoxConstraints(minHeight: widget.minHeight),
               padding: const EdgeInsets.symmetric(

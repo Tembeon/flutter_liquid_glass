@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -1607,6 +1608,143 @@ void main() {
     expect(find.text('12:00'), findsOneWidget);
     await show(rounds: false);
     expect(find.text('12:07'), findsOneWidget);
+  });
+
+  group('GlassCompactDatePicker controllers', () {
+    Widget picker({
+      FocusNode? focusNode,
+      WidgetStatesController? statesController,
+      bool autofocus = false,
+      bool enabled = true,
+    }) => _App(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+      home: Center(
+        child: GlassCompactDatePicker(
+          value: DateTime(2026, 10, 3, 9, 41),
+          mode: GlassDatePickerMode.dateAndTime,
+          focusNode: focusNode,
+          autofocus: autofocus,
+          statesController: statesController,
+          onChanged: enabled ? (_) {} : null,
+        ),
+      ),
+    );
+    final time = find.text('09:41');
+    final date = find.textContaining('2026').first;
+
+    void traditionalFocus() {
+      FocusManager.instance.highlightStrategy =
+          FocusHighlightStrategy.alwaysTraditional;
+      addTearDown(
+        () => FocusManager.instance.highlightStrategy =
+            FocusHighlightStrategy.automatic,
+      );
+    }
+
+    testWidgets("its focus node is the labels' group: focusing it focuses "
+        'the date, and it has focus while Tab walks to the time; its states '
+        'show focused meanwhile', (tester) async {
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      final states = WidgetStatesController({WidgetState.error});
+      addTearDown(states.dispose);
+      await tester.pumpWidget(
+        picker(focusNode: focus, statesController: states),
+      );
+      expect(states.value, {WidgetState.error});
+      traditionalFocus();
+      focus.requestFocus();
+      await tester.pump();
+      final first = FocusManager.instance.primaryFocus;
+      expect(first, isNot(focus));
+      expect(focus.hasFocus, isTrue);
+      expect(states.value, {WidgetState.error, WidgetState.focused});
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(FocusManager.instance.primaryFocus, isNot(first));
+      expect(focus.hasFocus, isTrue);
+      expect(states.value, {WidgetState.error, WidgetState.focused});
+      focus.unfocus();
+      await tester.pump();
+      expect(focus.hasFocus, isFalse);
+      expect(states.value, {WidgetState.error});
+    });
+
+    testWidgets('autofocus focuses the date', (tester) async {
+      final focus = FocusNode();
+      addTearDown(focus.dispose);
+      await tester.pumpWidget(picker(focusNode: focus, autofocus: true));
+      await tester.pump();
+      expect(focus.hasFocus, isTrue);
+      expect(focus.hasPrimaryFocus, isFalse);
+    });
+
+    testWidgets('its states show pressed while a finger holds either label, '
+        'hovered under a mouse, and disabled without onChanged', (
+      tester,
+    ) async {
+      final states = WidgetStatesController({WidgetState.error});
+      addTearDown(states.dispose);
+      await tester.pumpWidget(picker(statesController: states));
+      for (final label in [date, time]) {
+        final finger = await tester.startGesture(tester.getCenter(label));
+        await tester.pump();
+        expect(states.value, {WidgetState.error, WidgetState.pressed});
+        await finger.cancel();
+        await tester.pump();
+        expect(states.value, {WidgetState.error});
+      }
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(tester.getCenter(time));
+      await tester.pump();
+      expect(states.value, {WidgetState.error, WidgetState.hovered});
+      await mouse.moveTo(Offset.zero);
+      await tester.pump();
+      expect(states.value, {WidgetState.error});
+      await tester.pumpWidget(
+        picker(statesController: states, enabled: false),
+      );
+      expect(states.value, {WidgetState.error, WidgetState.disabled});
+    });
+
+    testWidgets('a swapped states controller shows the states at once and '
+        'the old one keeps only what the app wrote; a swapped focus node '
+        'focuses the date', (tester) async {
+      final first = WidgetStatesController({WidgetState.selected});
+      addTearDown(first.dispose);
+      final second = WidgetStatesController();
+      addTearDown(second.dispose);
+      final firstFocus = FocusNode();
+      addTearDown(firstFocus.dispose);
+      final secondFocus = FocusNode();
+      addTearDown(secondFocus.dispose);
+      await tester.pumpWidget(
+        picker(focusNode: firstFocus, statesController: first),
+      );
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      addTearDown(mouse.removePointer);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(tester.getCenter(date));
+      await tester.pump();
+      expect(first.value, {WidgetState.selected, WidgetState.hovered});
+      await tester.pumpWidget(
+        picker(focusNode: secondFocus, statesController: second),
+      );
+      expect(first.value, {WidgetState.selected});
+      expect(second.value, {WidgetState.hovered});
+      traditionalFocus();
+      secondFocus.requestFocus();
+      await tester.pump();
+      expect(secondFocus.hasFocus, isTrue);
+      expect(secondFocus.hasPrimaryFocus, isFalse);
+      expect(firstFocus.hasFocus, isFalse);
+      expect(second.value, {WidgetState.hovered, WidgetState.focused});
+    });
   });
 }
 
