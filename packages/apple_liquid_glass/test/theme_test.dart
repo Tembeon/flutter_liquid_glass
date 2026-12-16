@@ -519,6 +519,7 @@ void main() {
           highContrast: true,
           sliderPosition: 0.4,
           reduceTransparency: true,
+          reduceMotion: false,
           prefersReducedResourceUsage: true,
         ),
       );
