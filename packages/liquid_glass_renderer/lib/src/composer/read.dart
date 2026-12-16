@@ -433,19 +433,30 @@ final class _ImageCopies {
     // alone; drawn straight into the image, Impeller blurs the whole image.
     for (final tile in isolated) {
       final imageRead = tile.imageRead;
+      final clip =
+          imageRead.clip?.intersect(tile.place.rect) ?? tile.place.rect;
+      // Impeller takes a backdrop filter's matrix about where its clip starts
+      // once the canvas is moved, as the copy's place moves it. Starting the
+      // canvas at the clip and carrying the filter there and back keeps the
+      // matrix in the screen's coordinates.
+      final there = Matrix4.translationValues(clip.left, clip.top, 0);
+      final back = Matrix4.translationValues(-clip.left, -clip.top, 0);
       final filter = switch (imageRead) {
-        FilteredImage(:final filter) => filter,
+        FilteredImage(:final filter) => ui.ImageFilter.compose(
+          outer: ui.ImageFilter.matrix(back.storage),
+          inner: ui.ImageFilter.compose(
+            outer: filter,
+            inner: ui.ImageFilter.matrix(there.storage),
+          ),
+        ),
         BlurredImage(:final x, :final y) => _blur(x, y),
         PlainImage() => throw StateError('A plain image is not filtered.'),
       };
       b.pushClipRect(tile.bounds, clipBehavior: Clip.antiAliasWithSaveLayer);
       add(tile, tile.bounds);
       b
-        ..pushTransform(tile.place.screenToImage.storage)
-        ..pushClipRect(
-          imageRead.clip?.intersect(tile.place.rect) ?? tile.place.rect,
-          clipBehavior: Clip.hardEdge,
-        )
+        ..pushTransform(tile.place.screenToImage.multiplied(there).storage)
+        ..pushClipRect(Offset.zero & clip.size, clipBehavior: Clip.hardEdge)
         ..pushBackdropFilter(filter, blendMode: imageRead.blendMode)
         ..pop()
         ..pop()
