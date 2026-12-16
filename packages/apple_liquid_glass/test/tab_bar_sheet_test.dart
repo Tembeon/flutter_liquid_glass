@@ -29,7 +29,10 @@ Widget _tabs(BuildContext context) => GlassTabScaffold(
   ],
 );
 
-Future<void> _present(WidgetTester tester) async {
+Future<void> _present(
+  WidgetTester tester, {
+  List<GlassSheetDetent> detents = const [GlassSheetDetent.large],
+}) async {
   await tester.pumpWidget(
     GlassTestApp(
       home: Builder(
@@ -39,6 +42,7 @@ Future<void> _present(WidgetTester tester) async {
               context: context,
               builder: _tabs,
               sizing: GlassSheetSizing.form,
+              detents: detents,
             ),
           ),
           child: const Text('present'),
@@ -82,5 +86,20 @@ void main() {
     final insets = _insets(tester);
     expect(insets.bottom, moreOrLessEquals(21));
     expect(insets.side, 21);
+  });
+
+  testWidgets('in a medium iPhone sheet the whole bar is drawn at the '
+      "sheet's 386 / 402, its insets and height with it", (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await _present(tester, detents: const [GlassSheetDetent.medium]);
+    const scale = 386 / 402;
+    final insets = _insets(tester);
+    final bar = find.byType(RawGlassSelector);
+    final metrics = GlassTabBar.metricsOf(tester.element(bar));
+    expect(insets.bottom, moreOrLessEquals(21 * scale, epsilon: 0.01));
+    expect(
+      tester.getRect(bar).height,
+      moreOrLessEquals(metrics.height * scale, epsilon: 0.01),
+    );
   });
 }
