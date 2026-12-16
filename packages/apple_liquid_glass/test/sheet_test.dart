@@ -2531,6 +2531,24 @@ void main() {
     expect(sheetRect(tester).bottom, lessThan(874 - 34));
   });
 
+  for (final direction in TextDirection.values)
+    testWidgets('fitted content spans the sheet as other content does '
+        '(${direction.name})', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await presentSheet(
+        tester,
+        (context) => showGlassSheet<void>(
+          context: context,
+          detents: const [GlassSheetDetent.fitted],
+          builder: (context) =>
+              const SizedBox(key: sheetContentKey, height: 200),
+        ),
+        textDirection: direction,
+      );
+      expect(sheetRect(tester).left, moreOrLessEquals(8));
+      expect(sheetRect(tester).width, moreOrLessEquals(386));
+    });
+
   testWidgets('a fitted sheet follows content that changes its height', (
     tester,
   ) async {

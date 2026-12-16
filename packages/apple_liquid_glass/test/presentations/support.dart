@@ -127,12 +127,14 @@ Future<void> presentSheet(
   GlassKeyboardReader? keyboardReader,
   VoidCallback? onPageTap,
   bool settle = true,
+  TextDirection textDirection = TextDirection.ltr,
 }) async {
   await tester.pumpWidget(
     GlassTestApp(
       traits: traits,
       theme: theme,
       keyboardReader: keyboardReader,
+      textDirection: textDirection,
       home: sheetOpener(show, onPageTap: onPageTap),
     ),
   );

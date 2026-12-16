@@ -923,8 +923,11 @@ class _SheetViewState()
       );
       content = _content = detents.any((d) => d.isFitted)
           ? Align(
-              alignment: Alignment.topLeft,
-              child: MotionMeasure(onSize: _fittedHeight, child: app),
+              alignment: Alignment.topCenter,
+              child: SizedBox(
+                width: double.infinity,
+                child: MotionMeasure(onSize: _fittedHeight, child: app),
+              ),
             )
           : app;
     }
