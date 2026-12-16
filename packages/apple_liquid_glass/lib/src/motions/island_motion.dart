@@ -211,8 +211,8 @@ abstract final class GlassContainerTuning() {
 /// A variant sets the spring the islands move on, how long an island growing
 /// out of a partner holds its appearance ([stagger]), how the partner swells
 /// and is pushed ([partner]), and how islands grow, materialize and fade
-/// ([appearance]) (islands passport, one API and timing; measured in SwiftUI
-/// 27.2 and on an iOS 27.0.1 device alike).
+/// ([appearance]) (islands passport, one API and timing; measured on the iOS
+/// 27.2 simulator).
 ///
 /// ```dart
 /// GlassContainer(
