@@ -27,6 +27,24 @@ void main() {
     expect(spin.image, 11);
   });
 
+  test('between two images it rests and wakes at the next; a stop ends it '
+      'there', () {
+    final spin = ActivityMotion(clock: ManualMotionClock(frameRate: 60));
+    spin.start(0);
+    spin.advance(0.01);
+    expect(spin.isSettled, isFalse);
+    expect(spin.wakeTime, moreOrLessEquals(0.05));
+    spin.advance(0.06);
+    expect(spin.image, 1);
+    expect(spin.wakeTime, moreOrLessEquals(0.1));
+    spin.stop();
+    expect(spin.isSettled, isFalse, reason: 'the next image ends the turn');
+    spin.advance(0.11);
+    expect(spin.isSettled, isTrue);
+    expect(spin.wakeTime, isNull);
+    expect(spin.image, 1);
+  });
+
   test('the head draws brightest, its four-spoke tail fades to the rest, '
       'and between two spokes each takes its share', () {
     double at(int spoke, int image) => ActivityMotion.brightness(spoke, image);

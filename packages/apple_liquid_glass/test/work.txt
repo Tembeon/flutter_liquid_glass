@@ -2,7 +2,7 @@
 # frame of each phase: builds layouts paints layers fusions frames
 # (fusions: menu silhouettes fused on the UI thread, no worker).
 # Rewrite with UPDATE_COST=1 when a change in cost is meant.
-GlassActivityIndicator spinning 0 0 4 15 0 60
+GlassActivityIndicator spinning 0 0 4 15 0 28
 GlassListEditing editing on change 783 654 429 102 0 1
 GlassListEditing editing on moving 0 330 285 102 0 25
 GlassMenuAnchor open change 207 86 127 39 0 1
