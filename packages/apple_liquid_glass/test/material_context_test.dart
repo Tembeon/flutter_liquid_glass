@@ -212,6 +212,42 @@ void main() {
     expect(builds, greaterThan(1));
   });
 
+  testWidgets('an opaque card of a dynamic color gives glass below the '
+      'value of the brightness it sits in', (tester) async {
+    const card = GlassDynamicColor.withBrightness(
+      color: Color(0xFFFFFFFF),
+      darkColor: Color(0xFF1C1C1E),
+    );
+    late BuildContext inner;
+    for (final (brightness, expected) in [
+      (Brightness.light, const Color(0xFFFFFFFF)),
+      (Brightness.dark, const Color(0xFF1C1C1E)),
+    ]) {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData(platformBrightness: brightness),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: GlassMaterialScope.opaque(
+              color: card,
+              child: Builder(
+                builder: (context) {
+                  inner = context;
+                  return const SizedBox();
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(
+        GlassSolidBackdrop.colorOf(inner)?.toARGB32(),
+        expected.toARGB32(),
+        reason: '$brightness',
+      );
+    }
+  });
+
   testWidgets('content counts as on glass only above half of it, and '
       'rebuilds only as that changes', (tester) async {
     final glass = ValueNotifier<double>(1);

@@ -207,7 +207,7 @@ class _GlassMaterialScopeState() extends State<GlassMaterialScope> {
     material: _material,
     child: GlassSolidBackdrop(
       color: widget._backdrop
-          ? widget.color
+          ? GlassDynamicColor.maybeResolve(widget.color, context)
           : GlassSolidBackdrop.colorOf(context),
       child: widget.child,
     ),
