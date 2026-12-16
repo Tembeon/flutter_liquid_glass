@@ -90,11 +90,22 @@ final class WorkMeter({
     FlutterTimeline.debugCollectionEnabled = false;
   }
 
-  Future<void> pump(WidgetTester tester) async {
+  Future<void> pump(WidgetTester tester) => _pump(tester, frame);
+
+  /// Lets a [frame] of time pass and pumps a frame only if something asked
+  /// for one by then, as a device draws: a motion that dozes between its
+  /// changes draws no frame while it sleeps, and the frames it counts are
+  /// the frames drawn.
+  Future<void> pumpIfAsked(WidgetTester tester) async {
+    await tester.binding.delayed(frame);
+    if (tester.binding.hasScheduledFrame) await _pump(tester, null);
+  }
+
+  Future<void> _pump(WidgetTester tester, Duration? step) async {
     _take();
     _builds = 0;
     final before = [for (final count in counters) count()];
-    await tester.pump(frame);
+    await tester.pump(step);
     final (laid, painted) = _take();
     final counts = [
       _builds,
