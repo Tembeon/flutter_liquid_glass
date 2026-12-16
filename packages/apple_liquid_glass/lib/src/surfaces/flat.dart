@@ -18,6 +18,21 @@ import 'package:liquid_glass_renderer/painting.dart';
 /// look, not a measurement. A track is a plain fill on every renderer;
 /// untinted, it takes iOS systemFill, a default no control measured.
 ///
+/// Under Reduce Transparency the body of a control, panel or bar is opaque:
+/// its fill, the renderer's own or the glass's tint, at full alpha, and a
+/// fill with no alpha at all stays unpainted. That is a rule, not a
+/// measurement: liquid glass under the setting shades a wide blur of what
+/// lies under it, which no flat color stands for, and clear glass keeps a
+/// quarter of a fill there where flat glass has nothing to blur. A track
+/// keeps its fill, and a lens or knob its look, as liquid glass keeps a
+/// lifted lens under the setting.
+///
+/// Increase Contrast leaves the fills, rims and shadows as they are: no
+/// measured border under the setting is recorded. The flat renderer
+/// answers it through the colors that hold contrast values: the text and
+/// symbols on its bodies, an untinted track's systemFill and the focus
+/// ring, which turns opaque.
+///
 /// A shadow is Impeller's analytic blur of the body's shape, clipped to the
 /// outside of the body so a translucent body shows what is under it. NEAR:
 /// at most 6 of 255 levels from a Gaussian blur of its path, 2 on average,
@@ -145,6 +160,11 @@ final class const FlatGlassLook({
   /// fill and shadow then fade as the glass appears
   /// ([GlassFrame.glassnessAt]), and the glass draws the rim.
   final bool underGlass = false,
+
+  /// Whether the body paints at full alpha, as a control, panel or bar does
+  /// under Reduce Transparency: [fill], and the tint a frame lerps it to
+  /// ([GlassFrame.tint]), unless it has no alpha at all.
+  final bool opaque = false,
 }) {
   /// Creates a look.
   this;
@@ -181,11 +201,14 @@ final class const FlatGlassLook({
         );
       case GlassRole.control || GlassRole.panel || GlassRole.bar:
         final floating = role != GlassRole.bar;
+        final fill = GlassDynamicColor.resolveWith(
+          tint ?? (glass.isClear ? _clear : _fill),
+          traits,
+        );
+        final opaque = traits.reduceTransparency;
         return FlatGlassLook(
-          fill: GlassDynamicColor.resolveWith(
-            tint ?? (glass.isClear ? _clear : _fill),
-            traits,
-          ),
+          fill: opaque ? solid(fill) : fill,
+          opaque: opaque,
           rim: tint != null
               ? _tintedRim
               : GlassDynamicColor.resolveWith(_rim, traits),
@@ -223,6 +246,11 @@ final class const FlatGlassLook({
   /// fifth fully lifted.
   static double liftedOpacity(double lift) => 1 - 0.8 * lift.clamp(0.0, 1.0);
 
+  /// [color] at full alpha, as an [opaque] look paints it, unless it has no
+  /// alpha at all.
+  static Color solid(Color color) =>
+      color.a > 0 ? color.withValues(alpha: 1) : color;
+
   @override
   bool operator ==(Object other) =>
       other is FlatGlassLook &&
@@ -231,11 +259,19 @@ final class const FlatGlassLook({
       other.shadow == shadow &&
       other.restingShadow == restingShadow &&
       other.liftRim == liftRim &&
-      other.underGlass == underGlass;
+      other.underGlass == underGlass &&
+      other.opaque == opaque;
 
   @override
-  int get hashCode =>
-      Object.hash(fill, rim, shadow, restingShadow, liftRim, underGlass);
+  int get hashCode => Object.hash(
+    fill,
+    rim,
+    shadow,
+    restingShadow,
+    liftRim,
+    underGlass,
+    opaque,
+  );
 }
 
 class const _FlatSurface({
@@ -377,9 +413,13 @@ class RenderFlatGlass({
     final frame = _frame.value;
     final body = GlassBody.of(frame, size);
     final tint = frame.tint;
-    final color = tint == null
-        ? _look.fill
-        : Color.lerp(_look.fill, tint, frame.drawnTintAmount)!;
+    final color = switch (tint) {
+      null => _look.fill,
+      final tint when _look.opaque => FlatGlassLook.solid(
+        Color.lerp(_look.fill, tint, frame.drawnTintAmount)!,
+      ),
+      final tint => Color.lerp(_look.fill, tint, frame.drawnTintAmount)!,
+    };
     final liftRim = _look.liftRim;
     body.paintIn(context.canvas, offset, (canvas) {
       if (liftRim != null) {

@@ -283,6 +283,127 @@ void main() {
       expect(bar.shadow, isNull);
     });
 
+    test(
+      'under Reduce Transparency a control, panel or bar fills opaque in '
+      'its own colors, light and dark; a track and a lens keep their look',
+      () {
+        for (final brightness in Brightness.values) {
+          final plain = GlassTraits(brightness: brightness);
+          final reduced = GlassTraits(
+            brightness: brightness,
+            reduceTransparency: true,
+          );
+          for (final role in [
+            GlassRole.control,
+            GlassRole.panel,
+            GlassRole.bar,
+          ]) {
+            for (final glass in [
+              const Glass.regular(),
+              const Glass.clear(),
+              const Glass.regular(tint: Color(0x800088FF)),
+            ]) {
+              final look = FlatGlassLook.of(role, glass, reduced);
+              final shown = FlatGlassLook.of(role, glass, plain).fill;
+              final reason = '$brightness $role $glass';
+              expect(shown.a, lessThan(1), reason: reason);
+              expect(look.fill.a, 1, reason: reason);
+              expect(
+                look.fill,
+                isSameColorAs(shown.withValues(alpha: 1)),
+                reason: reason,
+              );
+              expect(look.opaque, isTrue, reason: reason);
+            }
+          }
+          expect(
+            FlatGlassLook.of(
+              GlassRole.control,
+              const Glass.regular(tint: Color(0x00000000)),
+              reduced,
+            ).fill.a,
+            0,
+          );
+          for (final role in [GlassRole.track, GlassRole.lens]) {
+            expect(
+              FlatGlassLook.of(role, const Glass.regular(), reduced),
+              FlatGlassLook.of(role, const Glass.regular(), plain),
+              reason: '$brightness $role',
+            );
+          }
+        }
+      },
+    );
+
+    testWidgets('under Reduce Transparency a flat body shows nothing under '
+        "it, with its own fill and with a frame's translucent tint", (
+      tester,
+    ) async {
+      const screen = Key('screen');
+      for (final brightness in Brightness.values) {
+        for (final tint in [null, const Color(0x400088FF)]) {
+          await tester.pumpWidget(
+            RepaintBoundary(
+              key: screen,
+              child: ColoredBox(
+                color: const Color(0xFFFF0000),
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: GlassScope(
+                    renderer: const FlatGlassRenderer(),
+                    traits: GlassTraitsOverrideData(
+                      brightness: brightness,
+                      reduceTransparency: true,
+                    ),
+                    child: Center(
+                      child: SizedBox(
+                        width: 120,
+                        height: 40,
+                        child: GlassSurface.live(
+                          frame: MotionSelection(() => GlassFrame(tint: tint)),
+                          child: const SizedBox.expand(),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          final center = tester.getCenter(find.byType(GlassSurface));
+          final pixel = await tester.runAsync(() async {
+            final boundary = tester.renderObject<RenderRepaintBoundary>(
+              find.byKey(screen),
+            );
+            final image = await boundary.toImage();
+            final data = await image.toByteData();
+            final width = image.width;
+            image.dispose();
+            final at = (center.dy.floor() * width + center.dx.floor()) * 4;
+            return data!.buffer.asUint8List().sublist(at, at + 3);
+          });
+          final fill =
+              tint ??
+              FlatGlassLook.of(
+                GlassRole.control,
+                const Glass.regular(),
+                GlassTraits(brightness: brightness),
+              ).fill;
+          final expected = [
+            for (final channel in [fill.r, fill.g, fill.b])
+              (channel * 255).round(),
+          ];
+          for (var i = 0; i < 3; i++) {
+            expect(
+              pixel![i],
+              closeTo(expected[i], 1),
+              reason: '$brightness $tint channel $i',
+            );
+          }
+        }
+      }
+    });
+
     testWidgets('a body faded out takes no touch and shows its content to no '
         'screen reader, and its content is found where the body moved it', (
       tester,
