@@ -29,6 +29,7 @@ LiquidGlassImageFilterEffect
 LiquidGlassIos27ColorModel
 LiquidGlassIos27LensColorModel
 LiquidGlassIos27LensSettings
+LiquidGlassIos27LoupeSettings
 LiquidGlassIos27Settings
 LiquidGlassLayer
 LiquidGlassLayerFrame

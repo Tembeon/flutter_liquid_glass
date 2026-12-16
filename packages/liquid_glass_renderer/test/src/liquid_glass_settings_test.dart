@@ -289,9 +289,102 @@ void main() {
     }
   });
 
+  group('the loupe', () {
+    // The text loupe on the iOS 27.2 simulator, dumped at its open size.
+    test('wears the glass of its open size at every size: a straight bend '
+        'of 25.5 over 8.075, colours parted by 1.02 over 11.475, no blur', () {
+      final glass = resolveGlass(
+        const LiquidGlassSettings.ios27Loupe(open: 1),
+        _light,
+      );
+      for (final side in [null, 2.0, 60.0, 85.0, 120.0]) {
+        final optics = glass.lens!.opticsAt(side);
+        expect(
+          optics.refractionHeight,
+          moreOrLessEquals(8.075),
+          reason: '$side',
+        );
+        expect(
+          optics.refractionAmount,
+          moreOrLessEquals(25.5),
+          reason: '$side',
+        );
+        expect(optics.refractionFitsShape, isFalse);
+        expect(optics.blur, 0);
+        expect(optics.lens.pull, 0);
+        expect(optics.lens.shrink, 0);
+        expect(optics.lens.dispersion, 0);
+        expect(optics.lens.aberration, moreOrLessEquals(1.02));
+        expect(optics.lens.aberrationDepth, moreOrLessEquals(11.475));
+      }
+      expect(glass.optics, glass.lens!.opticsAt(null));
+      expect(
+        glass.appearance.colorModel,
+        const Ios27LoupeLook(brightness: Brightness.light),
+      );
+      expect(glass.shadows, isEmpty);
+    });
+
+    test('bends and parts colours as far as it is open', () {
+      final optics = resolveGlass(
+        const LiquidGlassSettings.ios27Loupe(open: 0.5),
+        _light,
+      ).lens!.opticsAt(85);
+      expect(optics.refractionAmount, moreOrLessEquals(12.75));
+      expect(optics.refractionHeight, moreOrLessEquals(8.075));
+      expect(optics.lens.aberration, moreOrLessEquals(0.51));
+      final closed = resolveGlass(
+        const LiquidGlassSettings.ios27Loupe(open: -0.2),
+        _light,
+      ).lens!.opticsAt(85);
+      expect(closed.refractionAmount, 0);
+      expect(closed.lens.aberration, 0);
+    });
+
+    test('Reduce Transparency takes away its bend and keeps its parted '
+        'colours; Reduce Motion takes away both', () {
+      final transparency = resolveGlass(
+        const LiquidGlassSettings.ios27Loupe(open: 1),
+        _light.copyWith(reduceTransparency: true),
+      ).lens!.opticsAt(85);
+      expect(transparency.reduceTransparency, isTrue);
+      expect(transparency.lens.aberration, moreOrLessEquals(1.02));
+      final motion = resolveGlass(
+        const LiquidGlassSettings.ios27Loupe(open: 1),
+        _light.copyWith(reduceMotion: true),
+      ).lens!.opticsAt(85);
+      expect(motion.refractionAmount, 0);
+      expect(motion.lens.aberration, 0);
+      expect(motion.reduceTransparency, isFalse);
+    });
+
+    test('wears its own look in the dark appearance, under Increase Contrast '
+        'too', () {
+      expect(
+        resolveGlass(
+          const LiquidGlassSettings.ios27Loupe(open: 1),
+          _darkContrast,
+        ).appearance.colorModel,
+        const Ios27LoupeLook(brightness: Brightness.dark),
+      );
+    });
+
+    test("the parting of content over it is its glass's", () {
+      final lens = liquidGlassLensOf(
+        const LiquidGlassSettings.ios27Loupe(open: 1),
+        shortSide: 30,
+      );
+      expect(lens.aberration, moreOrLessEquals(1.02));
+      expect(lens.aberrationDepth, moreOrLessEquals(11.475));
+      expect(lens.pull, 0);
+      expect(lens.dispersion, 0);
+    });
+  });
+
   group('the theme', () {
     testWidgets('lays its values over the theme above, and takes the '
-        'appearance and contrast from MediaQuery where none gives them', (
+        'appearance, contrast and Reduce Motion from MediaQuery where none '
+        'gives them', (
       tester,
     ) async {
       late LiquidGlassThemeData inner;
@@ -300,6 +393,7 @@ void main() {
           data: const MediaQueryData(
             platformBrightness: Brightness.dark,
             highContrast: true,
+            disableAnimations: true,
           ),
           child: LiquidGlassTheme.merge(
             sliderPosition: 0.7,
@@ -323,6 +417,7 @@ void main() {
           highContrast: true,
           sliderPosition: 0.7,
           reduceTransparency: true,
+          reduceMotion: true,
           fallback: LiquidGlassFallback.always,
         ),
       );
@@ -362,7 +457,7 @@ void main() {
         given,
         const LiquidGlassThemeData(brightness: Brightness.dark),
       );
-      expect(carried, given.copyWith(highContrast: false));
+      expect(carried, given.copyWith(highContrast: false, reduceMotion: false));
       await tester.pumpWidget(
         Builder(
           builder: (context) {
@@ -383,6 +478,7 @@ void main() {
         brightness: Brightness.dark,
         sliderPosition: 0.75,
         reduceTransparency: true,
+        reduceMotion: true,
         fallback: LiquidGlassFallback.always,
       );
       expect(
@@ -401,6 +497,7 @@ void main() {
         allOf(
           contains('brightness: dark'),
           contains('reduce transparency'),
+          contains('reduceMotion: true'),
           contains('fallback: always'),
         ),
       );

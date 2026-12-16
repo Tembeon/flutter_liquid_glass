@@ -47,6 +47,11 @@ void main() {
       LiquidGlassSettings.ios27SwitchThumb(lift: n(0.25)),
       LiquidGlassSettings.ios27Lens(lift: n(0.5)),
       LiquidGlassSettings.ios27SliderThumb(lift: n(0.5)),
+      LiquidGlassSettings.ios27Loupe(open: n(0.5)),
+    ]);
+    expectValue(() => LiquidGlassSettings.ios27Loupe(open: n(1)), [
+      LiquidGlassSettings.ios27Loupe(open: n(0.75)),
+      LiquidGlassSettings.ios27Lens(lift: n(1)),
     ]);
     expectValue(
       () => LiquidGlassSettings.ios27Regular(castsShadow: bool.parse('true')),

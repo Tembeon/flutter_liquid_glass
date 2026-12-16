@@ -76,9 +76,9 @@ final class LiquidGlassLens {
 
   /// How far the bend at the edge separates the colours: red bends
   /// `1 + dispersion / 2` and blue `1 - dispersion / 2` times the edge's
-  /// bend. Negative values bend blue more, as real glass does; iOS 27's
-  /// loupe measures about -0.06 and other iOS 27 glass 0. Glass that
-  /// disperses costs more to draw.
+  /// bend. Negative values bend blue more, as real glass does; iOS 27 glass
+  /// disperses none, its loupe included, whose colours part by [aberration].
+  /// Glass that disperses costs more to draw.
   final double dispersion;
 
   /// A copy with the given values replaced.

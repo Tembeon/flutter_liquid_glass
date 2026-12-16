@@ -30,6 +30,11 @@ enum GlassLift {
   /// The lens of a switch's or a slider's thumb: its face lifts black
   /// to a tenth of white and leaves white where it is.
   smallLens,
+
+  /// The text loupe: its face lifts white by 3 % in the light appearance
+  /// and black to 6 % in the dark one, and it draws a ring shadow of its
+  /// own.
+  loupe,
 }
 
 /// iOS 27 glass of [variant] in [brightness] whose shorter side is
@@ -67,7 +72,10 @@ enum GlassLift {
 /// and drop shadows are the widget's to draw. Its values are the same from
 /// 37 to 70 points. Reduce Transparency leaves its recipe as it is (27.2
 /// simulator): it takes away only the lens's bend, which its settings'
-/// refraction draws.
+/// refraction draws. The text loupe ([GlassLift.loupe]) neither blurs nor
+/// fills, draws its own face and a ring shadow, its rim highlight 80
+/// degrees wide and more saturated, under Increase Contrast and Reduce
+/// Transparency alike (27.2 simulator).
 @internal
 GlassRecipe ios27Recipe({
   required GlassVariant variant,
@@ -166,6 +174,18 @@ final class _Law {
   bool get lifted => lift != GlassLift.resting;
 
   BlurRecipe blur() {
+    if (lift == GlassLift.loupe) {
+      return const BlurRecipe(
+        radius: 0,
+        unit: ios27BlurUnit,
+        stops: [
+          (depth: 0, strength: 0),
+          (depth: 0, strength: 0),
+          (depth: 0, strength: 0),
+          (depth: 0, strength: 0),
+        ],
+      );
+    }
     final depths = [shortSide / 2, 1.0, 0.0, 0.0];
     BlurRecipe ramp(
       double radius,
@@ -224,6 +244,15 @@ final class _Law {
   }
 
   BlurFillRecipe blurFill() {
+    if (lift == GlassLift.loupe) {
+      return const BlurFillRecipe(
+        radius: 0,
+        unit: ios27BlurUnit,
+        lighten: 0,
+        darken: 0,
+        cover: 0,
+      );
+    }
     if (clear) {
       return BlurFillRecipe(
         radius: slider > sliderMiddleTick ? 8 : 0,
@@ -260,6 +289,14 @@ final class _Law {
           saturation: 0.9,
           fill: Color(0x00000000),
           maxLuma: 0,
+        );
+      case GlassLift.loupe:
+        return FaceRecipe(
+          black: dark ? 0.06 : 0,
+          white: dark ? 1 : 1.03,
+          saturation: 1,
+          fill: const Color(0x00FFFFFF),
+          maxLuma: 1,
         );
       case GlassLift.resting:
         final resting = _restingFace();
@@ -408,6 +445,14 @@ final class _Law {
   }
 
   RingShadowRecipe ringShadow() {
+    if (lift == GlassLift.loupe) {
+      return const RingShadowRecipe(
+        opacity: 0.07,
+        offset: 12,
+        strokeWidth: 4,
+        blurRadius: 4,
+      );
+    }
     if (clear || lifted || reduceTransparency) return RingShadowRecipe.none;
     return const RingShadowRecipe(
       opacity: 0.06,
@@ -438,6 +483,20 @@ final class _Law {
   }
 
   RimHighlightRecipe rimHighlight() {
+    if (lift == GlassLift.loupe) {
+      return RimHighlightRecipe(
+        width: 1,
+        diffuseWidth: 8,
+        diffuseAmount: 0.15,
+        diffuseSpread: 0.65,
+        spread: _degrees(80),
+        curvature: 0.75,
+        opacity: 1,
+        black: 0.1471,
+        white: 1.0589,
+        saturation: 1.29,
+      );
+    }
     final spread = _degrees(
       80 + 10 * ios27RampProgress(ios27RimSpreadRamp, shortSide),
     );

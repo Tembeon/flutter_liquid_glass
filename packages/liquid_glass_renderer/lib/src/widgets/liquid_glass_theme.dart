@@ -4,13 +4,14 @@ import 'package:liquid_glass_renderer/src/painting/liquid_glass_theme_data.dart'
 
 /// The system state glass below draws under, and where it draws fake glass:
 /// the appearance, Increase Contrast, the Liquid Glass slider, Reduce
-/// Transparency, the system's wish for less resource use and the fallback
-/// policy ([LiquidGlassThemeData]).
+/// Transparency, Reduce Motion, the system's wish for less resource use and
+/// the fallback policy ([LiquidGlassThemeData]).
 ///
 /// [data] replaces the theme above; [LiquidGlassTheme.merge] lays only the
 /// values it is given over it. Where no theme gives
-/// [LiquidGlassThemeData.brightness] or [LiquidGlassThemeData.highContrast],
-/// glass follows the platform's (`MediaQuery`). Flutter reports neither the
+/// [LiquidGlassThemeData.brightness], [LiquidGlassThemeData.highContrast] or
+/// [LiquidGlassThemeData.reduceMotion], glass follows the platform's
+/// (`MediaQuery`). Flutter reports neither the
 /// slider nor Reduce Transparency, so an app passes them once, above its
 /// glass:
 ///
@@ -53,6 +54,7 @@ class LiquidGlassTheme extends InheritedTheme {
     bool? highContrast,
     double? sliderPosition,
     bool? reduceTransparency,
+    bool? reduceMotion,
     bool? prefersReducedResourceUsage,
     LiquidGlassFallback? fallback,
     Key? key,
@@ -62,6 +64,7 @@ class LiquidGlassTheme extends InheritedTheme {
       highContrast: highContrast,
       sliderPosition: sliderPosition,
       reduceTransparency: reduceTransparency,
+      reduceMotion: reduceMotion,
       prefersReducedResourceUsage: prefersReducedResourceUsage,
       fallback: fallback,
     ),
@@ -81,8 +84,9 @@ class LiquidGlassTheme extends InheritedTheme {
   /// The system state for glass below.
   final LiquidGlassThemeData data;
 
-  /// The theme at [context], with its brightness and contrast taken from
-  /// `MediaQuery` where no theme gives them, so neither is null.
+  /// The theme at [context], with its brightness, contrast and Reduce
+  /// Motion taken from `MediaQuery` where no theme gives them, so none is
+  /// null.
   static LiquidGlassThemeData of(BuildContext context) {
     final data = maybeOf(context) ?? const LiquidGlassThemeData();
     return data.copyWith(
@@ -92,6 +96,10 @@ class LiquidGlassTheme extends InheritedTheme {
           Brightness.light,
       highContrast:
           data.highContrast ?? MediaQuery.maybeHighContrastOf(context) ?? false,
+      reduceMotion:
+          data.reduceMotion ??
+          MediaQuery.maybeDisableAnimationsOf(context) ??
+          false,
     );
   }
 

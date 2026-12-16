@@ -305,3 +305,53 @@ final class Ios27LensLook extends _Ios27Look {
   String toString() =>
       'Ios27LensLook${small ? '.small' : ''}(brightness: $brightness)';
 }
+
+/// The text loupe iOS 27 raises over a caret, in [brightness]
+/// (`LiquidGlassSettings.ios27Loupe`).
+///
+/// Its face lifts white by 3 % in the light appearance and black to 6 % in
+/// the dark one and changes no other colour. It draws a ring shadow, the
+/// lifted lenses' dark specular and a rim highlight 80 degrees wide and more
+/// saturated than resting glass's. It neither blurs nor fills what it shows
+/// and casts no shadow. Increase Contrast and Reduce Transparency leave it
+/// as it is. It is the look of the loupe on iOS 27.2, which always wears its
+/// open size.
+final class Ios27LoupeLook extends _Ios27Look {
+  /// The loupe in [brightness].
+  const Ios27LoupeLook({required this.brightness});
+
+  /// The colour scheme of the glass.
+  final Brightness brightness;
+
+  @override
+  GlassVariant get _variant => GlassVariant.clear;
+
+  @override
+  Brightness get _brightness => brightness;
+
+  @override
+  bool get _highContrast => false;
+
+  @override
+  GlassLift get _lift => GlassLift.loupe;
+
+  @override
+  double blurSigmaAt(
+    double? side,
+    GlassSystem system,
+    double devicePixelRatio,
+  ) => 0;
+
+  @override
+  bool blursUnder(GlassSystem system) => false;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Ios27LoupeLook && other.brightness == brightness;
+
+  @override
+  int get hashCode => Object.hash(Ios27LoupeLook, brightness);
+
+  @override
+  String toString() => 'Ios27LoupeLook(brightness: $brightness)';
+}

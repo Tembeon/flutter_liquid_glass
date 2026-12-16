@@ -69,6 +69,14 @@ ResolvedGlass resolveGlass(
         ),
         brightness,
       ),
+    LiquidGlassIos27LoupeSettings(:final open) => _loupe(
+      GlassLoupeLaw(
+        open: open,
+        reduceTransparency: transparency,
+        reduceMotion: theme.reduceMotion ?? false,
+      ),
+      brightness,
+    ),
     LiquidGlassCustomSettings() => (
       optics: GlassOptics(
         refractionHeight: settings.refractionHeight,
@@ -99,6 +107,15 @@ ResolvedGlass _lens(GlassLensLaw law, Brightness brightness) => (
     colorModel: law.small
         ? Ios27LensLook.small(brightness: brightness)
         : Ios27LensLook(brightness: brightness),
+  ),
+  shadows: const [],
+);
+
+ResolvedGlass _loupe(GlassLoupeLaw law, Brightness brightness) => (
+  optics: law.opticsAt(null),
+  lens: law,
+  appearance: GlassAppearance(
+    colorModel: Ios27LoupeLook(brightness: brightness),
   ),
   shadows: const [],
 );

@@ -347,6 +347,9 @@ final class LiquidGlassIos27LensSettings extends LiquidGlassSettings
   final bool pulls
   final bool small
   overrides: ==, hashCode, toString
+final class LiquidGlassIos27LoupeSettings extends LiquidGlassSettings
+  final double open
+  overrides: ==, hashCode, toString
 final class LiquidGlassIos27Settings extends LiquidGlassSettings
   final bool castsShadow
   final bool clear
@@ -431,6 +434,7 @@ sealed class LiquidGlassSettings
   })
   const factory LiquidGlassSettings.ios27Clear()
   const factory LiquidGlassSettings.ios27Lens({required double lift})
+  const factory LiquidGlassSettings.ios27Loupe({required double open})
   const factory LiquidGlassSettings.ios27Regular({bool castsShadow})
   const factory LiquidGlassSettings.ios27SliderThumb({required double lift})
   const factory LiquidGlassSettings.ios27SwitchThumb({required double lift})
@@ -513,6 +517,7 @@ class LiquidGlassTheme extends InheritedTheme
     bool? highContrast,
     double? sliderPosition,
     bool? reduceTransparency,
+    bool? reduceMotion,
     bool? prefersReducedResourceUsage,
     LiquidGlassFallback? fallback,
     Key? key,
@@ -525,6 +530,7 @@ final class LiquidGlassThemeData with Diagnosticable
     bool? highContrast,
     double sliderPosition = ...,
     bool reduceTransparency = ...,
+    bool? reduceMotion,
     bool prefersReducedResourceUsage = ...,
     LiquidGlassFallback fallback = ...,
   })
@@ -534,6 +540,7 @@ final class LiquidGlassThemeData with Diagnosticable
     bool? highContrast,
     double? sliderPosition,
     bool? reduceTransparency,
+    bool? reduceMotion,
     bool? prefersReducedResourceUsage,
     LiquidGlassFallback? fallback,
   })
@@ -546,6 +553,7 @@ final class LiquidGlassThemeData with Diagnosticable
     double t,
   )
   final bool prefersReducedResourceUsage
+  final bool? reduceMotion
   final bool reduceTransparency
   final double sliderPosition
   overrides: ==, debugFillProperties, hashCode
@@ -621,6 +629,7 @@ class LiquidGlassImageFilterEffect (see package:liquid_glass_renderer/liquid_gla
 class LiquidGlassIos27ColorModel (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassIos27LensColorModel (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassIos27LensSettings (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
+class LiquidGlassIos27LoupeSettings (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassIos27Settings (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassLayerFrame (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassLens (see package:liquid_glass_renderer/liquid_glass_renderer.dart)

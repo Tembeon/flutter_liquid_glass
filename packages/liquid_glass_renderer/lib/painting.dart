@@ -58,6 +58,7 @@ export 'src/painting/liquid_glass_settings.dart'
     show
         LiquidGlassCustomSettings,
         LiquidGlassIos27LensSettings,
+        LiquidGlassIos27LoupeSettings,
         LiquidGlassIos27Settings,
         LiquidGlassSettings;
 export 'src/painting/liquid_glass_shadow.dart'

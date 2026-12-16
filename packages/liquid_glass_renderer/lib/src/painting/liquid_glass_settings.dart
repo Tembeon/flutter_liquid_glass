@@ -67,6 +67,29 @@ sealed class LiquidGlassSettings {
   const factory LiquidGlassSettings.ios27SliderThumb({required double lift}) =
       LiquidGlassIos27LensSettings._sliderThumb;
 
+  /// The loupe iOS raises over a text field's caret, [open] of the way from
+  /// closed (0) to open (1).
+  ///
+  /// It wears the glass of its open size, 85 points on its short side, at
+  /// every size it grows through and every flex: its edge bends what lies
+  /// under it straight in by 25.5 points over a bevel of 8.075, it parts
+  /// colours at its rim by 1.02 points, fading over 11.475, and it blurs
+  /// nothing. Its face lifts white by 3 % in the light appearance and black
+  /// to 6 % in the dark one; it draws a ring shadow and casts no shadow of
+  /// its own. Increase Contrast and Reduce Transparency leave it as it is
+  /// but for the bevel, which Reduce Transparency takes away; Reduce Motion
+  /// takes away the bevel and the parted colours
+  /// (`LiquidGlassThemeData.reduceMotion`). The bend and the parting grow
+  /// with [open], so a loupe that opens out of a caret's rect reads nothing
+  /// from far beside it.
+  ///
+  /// Measured on the iOS 27.2 simulator.
+  ///
+  /// The renderer animates nothing: a widget writes [open] every frame
+  /// through `LiquidGlassLayer.live`.
+  const factory LiquidGlassSettings.ios27Loupe({required double open}) =
+      LiquidGlassIos27LoupeSettings._;
+
   /// Glass of your own: [colorModel]'s face under these optics, which iOS 27
   /// does not draw unless the numbers happen to be its own.
   ///
@@ -171,6 +194,26 @@ final class LiquidGlassIos27LensSettings extends LiquidGlassSettings {
         : 'ios27SliderThumb';
     return 'LiquidGlassSettings.$name(lift: $lift)';
   }
+}
+
+/// The loupe iOS raises over a text field's caret
+/// ([LiquidGlassSettings.ios27Loupe]).
+final class LiquidGlassIos27LoupeSettings extends LiquidGlassSettings {
+  const LiquidGlassIos27LoupeSettings._({required this.open}) : super._();
+
+  /// How far the loupe is open, from 0 closed to 1, drawn past either end
+  /// as that end.
+  final double open;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LiquidGlassIos27LoupeSettings && other.open == open;
+
+  @override
+  int get hashCode => Object.hash(LiquidGlassIos27LoupeSettings, open);
+
+  @override
+  String toString() => 'LiquidGlassSettings.ios27Loupe(open: $open)';
 }
 
 /// Glass of your own ([LiquidGlassSettings.custom]).

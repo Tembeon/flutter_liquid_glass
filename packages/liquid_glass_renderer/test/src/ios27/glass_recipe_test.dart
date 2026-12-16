@@ -398,6 +398,97 @@ void main() {
     );
   });
 
+  group('the loupe', () {
+    GlassRecipe loupe({
+      Brightness brightness = Brightness.light,
+      double shortSide = 85,
+      bool highContrast = false,
+      bool reduceTransparency = false,
+    }) => ios27Recipe(
+      variant: GlassVariant.clear,
+      brightness: brightness,
+      shortSide: shortSide,
+      highContrast: highContrast,
+      reduceTransparency: reduceTransparency,
+      lift: GlassLift.loupe,
+    );
+
+    // The text loupe on the iOS 27.2 simulator, dumped at its open size.
+    test('lifts white by 3 % in light, black to 6 % in dark, and changes '
+        'no other colour', () {
+      expect(
+        loupe().face,
+        const FaceRecipe(
+          black: 0,
+          white: 1.03,
+          saturation: 1,
+          fill: Color(0x00FFFFFF),
+          maxLuma: 1,
+        ),
+      );
+      expect(
+        loupe(brightness: Brightness.dark).face,
+        const FaceRecipe(
+          black: 0.06,
+          white: 1,
+          saturation: 1,
+          fill: Color(0x00FFFFFF),
+          maxLuma: 1,
+        ),
+      );
+    });
+
+    test('neither blurs nor fills nor bleeds, and draws its own ring shadow, '
+        "the lifted lenses' dark specular and a saturated rim", () {
+      final r = loupe();
+      expect(r.blur.radius, 0);
+      expect([for (final stop in r.blur.stops) stop.strength], [0, 0, 0, 0]);
+      expect(r.blurFill.radius, 0);
+      expect(r.blurFill.lighten, 0);
+      expect(r.blurFill.darken, 0);
+      expect(r.blurFill.cover, 0);
+      expect(r.bleed, BleedRecipe.none);
+      expect(
+        r.ringShadow,
+        const RingShadowRecipe(
+          opacity: 0.07,
+          offset: 12,
+          strokeWidth: 4,
+          blurRadius: 4,
+        ),
+      );
+      expect(
+        r.darkSpecular,
+        DarkSpecularRecipe(
+          amount: 0.5,
+          width: 1,
+          outset: 2 / 3,
+          colorBias: -0.3,
+          spread: _deg(120),
+        ),
+      );
+      expect(r.rimHighlight.spread, _near(_deg(80)));
+      expect(r.rimHighlight.curvature, 0.75);
+      expect(r.rimHighlight.black, 0.1471);
+      expect(r.rimHighlight.white, 1.0589);
+      expect(r.rimHighlight.saturation, 1.29);
+      expect(r.rimHighlight.diffuseWidth, 8);
+      expect(r.rimHighlight.diffuseAmount, 0.15);
+      expect(r.rimHighlight.diffuseSpread, 0.65);
+    });
+
+    test('is the same at every size and under Increase Contrast and Reduce '
+        'Transparency', () {
+      for (final brightness in Brightness.values) {
+        final base = loupe(brightness: brightness);
+        expect(loupe(brightness: brightness, shortSide: 30), base);
+        expect(loupe(brightness: brightness, shortSide: 200), base);
+        expect(loupe(brightness: brightness, highContrast: true), base);
+        expect(loupe(brightness: brightness, reduceTransparency: true), base);
+      }
+    });
+  });
+
   group('a lifted lens', () {
     GlassRecipe lens(
       GlassLift lift, {

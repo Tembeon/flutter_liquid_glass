@@ -279,6 +279,16 @@ void main() {
       ],
       prints: false,
     );
+    expectEqualValues(
+      Ios27LoupeLook(brightness: _dark()),
+      const Ios27LoupeLook(brightness: Brightness.dark),
+      [
+        const Ios27LoupeLook(brightness: Brightness.light),
+        const Ios27LensLook(brightness: Brightness.dark),
+        const Ios27ClearLook(brightness: Brightness.dark),
+      ],
+      prints: false,
+    );
   });
 
   test('a color model is the direct one or a look, each kind with its own '
@@ -288,6 +298,7 @@ void main() {
       Ios27RegularLook(:final brightness) => 'regular ${brightness.name}',
       Ios27ClearLook() => 'clear',
       Ios27LensLook(:final small) => small ? 'small lens' : 'lens',
+      Ios27LoupeLook() => 'loupe',
       GlassLook() => throw StateError('$model is no look of iOS 27'),
     };
     expect(
@@ -314,6 +325,10 @@ void main() {
     expect(
       kind(const Ios27LensLook(brightness: Brightness.light)),
       'lens',
+    );
+    expect(
+      kind(const Ios27LoupeLook(brightness: Brightness.light)),
+      'loupe',
     );
     expect(
       kind(

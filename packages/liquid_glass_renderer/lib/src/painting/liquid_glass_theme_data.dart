@@ -38,28 +38,29 @@ enum LiquidGlassFallback {
 
 /// What the system asks of glass, and where it draws fake glass: the one
 /// owner of the appearance, Increase Contrast, the Liquid Glass slider,
-/// Reduce Transparency, the system's wish for less resource use and the
-/// fallback policy. Glass values carry none of
+/// Reduce Transparency, Reduce Motion, the system's wish for less resource
+/// use and the fallback policy. Glass values carry none of
 /// these, so every shape of a layer draws under one system state.
 ///
 /// `LiquidGlassTheme` puts it in the tree; `LiquidGlassTheme.of` resolves it.
 @immutable
 final class LiquidGlassThemeData with Diagnosticable {
-  /// System state for glass. A null [brightness] or [highContrast] follows
-  /// `MediaQuery` where the theme is read.
+  /// System state for glass. A null [brightness], [highContrast] or
+  /// [reduceMotion] follows `MediaQuery` where the theme is read.
   const LiquidGlassThemeData({
     this.brightness,
     this.highContrast,
     this.sliderPosition = 0,
     this.reduceTransparency = false,
+    this.reduceMotion,
     this.prefersReducedResourceUsage = false,
     this.fallback = LiquidGlassFallback.whereWeak,
   });
 
   /// The state [t] of the way from [a] to [b]: the slider position moves
-  /// linearly; the brightness, contrast, Reduce Transparency, the wish for
-  /// less resource use and fallback switch halfway, as the system switches
-  /// them.
+  /// linearly; the brightness, contrast, Reduce Transparency, Reduce Motion,
+  /// the wish for less resource use and fallback switch halfway, as the
+  /// system switches them.
   static LiquidGlassThemeData lerp(
     LiquidGlassThemeData a,
     LiquidGlassThemeData b,
@@ -99,6 +100,13 @@ final class LiquidGlassThemeData with Diagnosticable {
   /// Flutter does not report it, so apps pass it.
   final bool reduceTransparency;
 
+  /// Whether glass draws as iOS 27 draws it under Reduce Motion: the text
+  /// loupe (`LiquidGlassSettings.ios27Loupe`) bends nothing and parts no
+  /// colours; other glass draws as it does without it. Null follows the
+  /// platform's (`MediaQuery.disableAnimationsOf`, which iOS sets from
+  /// Reduce Motion).
+  final bool? reduceMotion;
+
   /// Whether the system prefers that the app scale back resource-intensive
   /// work, such as live effects: glass draws fake glass everywhere while it
   /// is on, whatever [fallback] says ([effectiveFallback]).
@@ -121,6 +129,7 @@ final class LiquidGlassThemeData with Diagnosticable {
     bool? highContrast,
     double? sliderPosition,
     bool? reduceTransparency,
+    bool? reduceMotion,
     bool? prefersReducedResourceUsage,
     LiquidGlassFallback? fallback,
   }) => LiquidGlassThemeData(
@@ -128,6 +137,7 @@ final class LiquidGlassThemeData with Diagnosticable {
     highContrast: highContrast ?? this.highContrast,
     sliderPosition: sliderPosition ?? this.sliderPosition,
     reduceTransparency: reduceTransparency ?? this.reduceTransparency,
+    reduceMotion: reduceMotion ?? this.reduceMotion,
     prefersReducedResourceUsage:
         prefersReducedResourceUsage ?? this.prefersReducedResourceUsage,
     fallback: fallback ?? this.fallback,
@@ -140,6 +150,7 @@ final class LiquidGlassThemeData with Diagnosticable {
       other.highContrast == highContrast &&
       other.sliderPosition == sliderPosition &&
       other.reduceTransparency == reduceTransparency &&
+      other.reduceMotion == reduceMotion &&
       other.prefersReducedResourceUsage == prefersReducedResourceUsage &&
       other.fallback == fallback;
 
@@ -149,6 +160,7 @@ final class LiquidGlassThemeData with Diagnosticable {
     highContrast,
     sliderPosition,
     reduceTransparency,
+    reduceMotion,
     prefersReducedResourceUsage,
     fallback,
   );
@@ -168,6 +180,9 @@ final class LiquidGlassThemeData with Diagnosticable {
           value: reduceTransparency,
           ifTrue: 'reduce transparency',
         ),
+      )
+      ..add(
+        DiagnosticsProperty('reduceMotion', reduceMotion, defaultValue: null),
       )
       ..add(
         FlagProperty(
