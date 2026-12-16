@@ -93,6 +93,39 @@ void main() {
   );
 
   testWidgets(
+    'a finger that drags 33.15 below where it pressed drops the loupe, and '
+    'the loupe stays down for the rest of the press',
+    (tester) async {
+      final controller = TextEditingController(text: 'Hello wide world');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(GlassTextField(controller: controller)));
+      final text = tester.getRect(find.byType(EditableText));
+      final gesture = await _press(
+        tester,
+        text.centerLeft + const Offset(30, 0),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pump(const Duration(seconds: 1));
+      await gesture.moveBy(const Offset(0, 33));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(_loupe(tester).opacity, closeTo(1, 0.01));
+      await gesture.moveBy(const Offset(0, 0.5));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(_lens, findsNothing);
+      await gesture.moveBy(const Offset(0, -30));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(_lens, findsNothing);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(_lens, findsNothing);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets(
     'dragging a selection handle raises the loupe, and letting go takes it '
     'away',
     (tester) async {

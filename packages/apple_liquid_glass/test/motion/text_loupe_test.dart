@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/kinesis/testing.dart';
@@ -47,7 +48,7 @@ void main() {
     expect(loupe.radiusAt(2), closeTo(42.5, 0.01));
     expect(loupe.opacityAt(2), closeTo(1, 0.002));
     expect(loupe.zoomAt(2), closeTo(1.25, 0.01));
-    expect(loupe.focus, const Offset(90, 221));
+    expect(loupe.zoomCenter, const Offset(90, 221));
   });
 
   test('the rise settles in about 0.35 s and, its glass flexing as it '
@@ -94,28 +95,10 @@ void main() {
     expect(loupe.bodyAt(t + 1).center.dx, closeTo(x, 0.1));
   });
 
-  test('a finger within 10 of the caret opens the loupe on the caret, '
-      "farther on itself; then it reads the finger along the caret's "
-      "line, not the caret's steps from character to character", () {
-    final near = _loupe()
-      ..open(
-        0,
-        caret: _caretAt(90),
-        point: const Offset(96, 230),
-        bounds: _window,
-      );
-    expect(near.focus, const Offset(90, 221));
-    expect(near.bodyAt(0).center.dx, 90);
-    near.move(0.1, caret: _caretAt(151), point: const Offset(154, 240));
-    expect(near.focus, const Offset(154, 221));
-    near
-      ..move(0.2, caret: _caretAt(151, top: 235), point: const Offset(160, 262))
-      ..advance(2);
-    expect(near.focus, const Offset(160, 249));
-    expect(
-      near.bodyAt(2).center,
-      offsetMoreOrLessEquals(const Offset(160, 249 - 75), epsilon: 0.01),
-    );
+  test('a model point within 10 of the caret opens the loupe on the caret, '
+      "farther on itself; then it reads the model point's x on the caret's "
+      "line, not the caret's steps from character to character; open, it "
+      'magnifies about its goal, closing, about the model point', () {
     final far = _loupe()
       ..open(
         0,
@@ -123,12 +106,45 @@ void main() {
         point: const Offset(105, 230),
         bounds: _window,
       );
-    expect(far.focus, const Offset(105, 221));
+    expect(far.zoomCenter, const Offset(105, 221));
+    final loupe = _loupe()
+      ..open(
+        0,
+        caret: _caretAt(90),
+        point: const Offset(96, 230),
+        bounds: _window,
+      );
+    expect(loupe.zoomCenter, const Offset(90, 221));
+    expect(loupe.bodyAt(0).center.dx, 90);
+    loupe
+      ..advance(1)
+      ..move(1, caret: _caretAt(151), point: const Offset(154, 240));
+    expect(
+      loupe.zoomCenter,
+      offsetMoreOrLessEquals(const Offset(90, 221), epsilon: 1e-6),
+    );
+    loupe.advance(1 + 1 / 60);
+    expect(loupe.zoomCenter.dx, closeTo(90 + 0.3 * (154 - 90), 1e-6));
+    loupe
+      ..move(1.1, caret: _caretAt(151, top: 235), point: const Offset(160, 262))
+      ..advance(3);
+    expect(
+      loupe.zoomCenter,
+      offsetMoreOrLessEquals(const Offset(160, 249), epsilon: 1e-6),
+    );
+    expect(
+      loupe.bodyAt(3).center,
+      offsetMoreOrLessEquals(const Offset(160, 249 - 75), epsilon: 0.01),
+    );
+    loupe
+      ..move(3, caret: _caretAt(201, top: 235), point: const Offset(203, 262))
+      ..close(3);
+    expect(loupe.zoomCenter, const Offset(203, 249));
   });
 
   test('the loupe stays 8 inside the left of its bounds and 16 inside the '
-      'right; the point it reads shows where the finger is, off the '
-      "body's center at an edge", () {
+      'right, and there magnifies about the held point, as the simulator at '
+      '65.5 and 328.5 of a 402 point window', () {
     final left = _loupe()
       ..open(
         0,
@@ -138,10 +154,10 @@ void main() {
       );
     left.advance(2);
     expect(left.bodyAt(2).left, closeTo(8, 0.01));
-    expect(left.focus, const Offset(20, 221));
+    expect(left.zoomCenter, const Offset(65.5, 221));
     expect(
-      left.focusShownAt(2),
-      offsetMoreOrLessEquals(const Offset(20, 146), epsilon: 0.01),
+      left.zoomCenterShownAt(2),
+      offsetMoreOrLessEquals(const Offset(65.5, 146), epsilon: 0.01),
     );
     final right = _loupe()
       ..open(
@@ -152,10 +168,12 @@ void main() {
       );
     right.advance(2);
     expect(right.bodyAt(2).right, closeTo(402 - 16, 0.01));
+    expect(right.zoomCenter, const Offset(328.5, 221));
   });
 
-  test('the magnified text stands where the finger puts it while the body '
-      'trails over it', () {
+  test('the magnified text trails the finger as the goal does, 0.7 of the '
+      "way left each sixtieth of a second, as the simulator's zoom point "
+      '(6.8, 4.8, 3.3, 2.3, 1.6 short of the finger)', () {
     final loupe = _loupe()
       ..open(
         0,
@@ -165,13 +183,42 @@ void main() {
       );
     loupe
       ..advance(2)
+      ..move(2, caret: _caretAt(200), point: const Offset(200, 221));
+    for (var k = 1; k <= 5; k++) {
+      final t = 2 + k / 60;
+      loupe.advance(t);
+      expect(
+        loupe.zoomCenterShownAt(t),
+        offsetMoreOrLessEquals(
+          Offset(200 - 100 * math.pow(0.7, k).toDouble(), 146),
+          epsilon: 0.01,
+        ),
+        reason: 'step $k',
+      );
+    }
+    expect(loupe.bodyAt(2 + 5 / 60).center.dx, lessThan(180));
+  });
+
+  test('on a 120 Hz display the goal still steps sixty times a second, and '
+      'the body springs after it at every frame', () {
+    final loupe = TextLoupeMotion(clock: ManualMotionClock(frameRate: 120))
+      ..open(
+        0,
+        caret: _caretAt(100),
+        point: const Offset(100, 221),
+        bounds: _window,
+      );
+    loupe
+      ..advance(2)
       ..move(2, caret: _caretAt(200), point: const Offset(200, 221))
-      ..advance(2 + 1 / 60);
-    expect(
-      loupe.focusShownAt(2 + 1 / 60),
-      offsetMoreOrLessEquals(const Offset(200, 146), epsilon: 0.01),
-    );
-    expect(loupe.bodyAt(2 + 1 / 60).center.dx, lessThan(150));
+      ..advance(2 + 1 / 120);
+    expect(loupe.zoomCenter.dx, closeTo(100, 1e-9));
+    loupe.advance(2 + 2 / 120);
+    expect(loupe.zoomCenter.dx, closeTo(130, 1e-9));
+    final stepped = loupe.bodyAt(2 + 2 / 120).center.dx;
+    loupe.advance(2 + 3 / 120);
+    expect(loupe.zoomCenter.dx, closeTo(130, 1e-9));
+    expect(loupe.bodyAt(2 + 3 / 120).center.dx, greaterThan(stepped));
   });
 
   test("a fast slide flexes the body by UIKit's loupe law: on a jump from "
@@ -262,8 +309,8 @@ void main() {
     expect(loupe.isShownAt(3), isFalse);
   });
 
-  test('a finger that drags 33.15 below where it opened the loupe closes '
-      'it, as UIKit at 0.85 of 39, and the loupe follows it no more', () {
+  test('a closing loupe follows the finger no more: it shrinks into the '
+      'caret it closed on', () {
     final loupe = _loupe()
       ..open(
         0,
@@ -273,15 +320,11 @@ void main() {
       );
     loupe
       ..advance(1)
-      ..move(1, caret: _caretAt(90), point: const Offset(90, 254.1));
-    expect(loupe.isOpen, isTrue);
-    loupe.move(1, caret: _caretAt(90), point: const Offset(90, 254.2));
-    expect(loupe.isOpen, isFalse);
-    loupe
+      ..close(1)
       ..move(1, caret: _caretAt(150), point: const Offset(150, 221))
       ..advance(3);
     expect(loupe.isOpen, isFalse);
-    expect(loupe.focus.dx, closeTo(90, 1e-6));
+    expect(loupe.zoomCenter.dx, closeTo(90, 1e-6));
     expect(loupe.bodyAt(3), rectMoreOrLessEquals(_caretAt(90), epsilon: 0.01));
   });
 

@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/kinesis/motion.dart';
 import 'package:apple_liquid_glass/kinesis/widgets.dart';
 import 'package:apple_liquid_glass/motions.dart';
 import 'package:apple_liquid_glass/src/foundation/edit_menu.dart';
+import 'package:apple_liquid_glass/src/raw/caret_drag.dart';
 import 'package:apple_liquid_glass/src/raw/selection_handles.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
 import 'package:flutter/foundation.dart';
@@ -67,8 +68,8 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     ),
   );
   late final MotionSelection<Matrix4> _loupeLens = _loupe.select((m) {
-    final shown = m.focusShownAt(m.now) + _loupeOrigin;
-    final focus = m.focus + _loupeOrigin;
+    final shown = m.zoomCenterShownAt(m.now) + _loupeOrigin;
+    final focus = m.zoomCenter + _loupeOrigin;
     final zoom = m.zoomAt(m.now);
     return Matrix4.translationValues(
       shown.dx - zoom * focus.dx,
@@ -85,6 +86,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
   final _loupePortal = OverlayPortalController();
   GlassTextLoupeBuilder? _loupeBuilder;
   ValueNotifier<MagnifierInfo>? _loupeInfo;
+  CaretDrag? _loupeDrag;
   Offset _loupeOrigin = Offset.zero;
   int _loupeSession = 0;
   bool _hearsLoupe = false;
@@ -189,6 +191,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
       _loupeShown.addListener(_loupeShownChanged);
     }
     _loupeOrigin = place.origin;
+    _loupeDrag = CaretDrag(start: place.point);
     _loupe.open(
       _loupe.clock.now,
       caret: place.caret,
@@ -207,6 +210,13 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     if (place.origin != _loupeOrigin) {
       setState(() => _loupeOrigin = place.origin);
     }
+    if (_loupeDrag case final drag?) {
+      drag.align(place.point);
+      if (drag.dropped) {
+        _loupe.close(_loupe.clock.now);
+        return;
+      }
+    }
     _loupe.move(_loupe.clock.now, caret: place.caret, point: place.point);
   }
 
@@ -214,6 +224,7 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     if (session != _loupeSession) return;
     _loupeInfo?.removeListener(_moveLoupe);
     _loupeInfo = null;
+    _loupeDrag = null;
     if (mounted) _loupe.close(_loupe.clock.now);
   }
 

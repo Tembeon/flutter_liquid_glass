@@ -12040,10 +12040,6 @@ final class TextLoupeMotion extends Motion
   Rect bodyAt(double t)
   static const double caretReach
   void close(double t)
-  static const double dismissDistance
-  static const double dismissThreshold
-  Offset get focus
-  Offset focusShownAt(double t)
   bool get isOpen
   bool isShownAt(double t)
   static const double leftMargin
@@ -12064,6 +12060,8 @@ final class TextLoupeMotion extends Motion
   static const Size size
   static const double zoom
   double zoomAt(double t)
+  Offset get zoomCenter
+  Offset zoomCenterShownAt(double t)
   static const double zoomOut
 abstract final class ToastMotion
   ToastMotion()
