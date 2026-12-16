@@ -843,13 +843,18 @@ void main() {
   });
 
   group('GlassDatePicker 12-hour wheels', () {
-    Future<List<DateTime>> open(WidgetTester tester) async {
+    Future<List<DateTime>> open(
+      WidgetTester tester, {
+      TextDirection direction = TextDirection.ltr,
+    }) async {
       await tester.binding.setSurfaceSize(const Size(402, 874));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final changes = <DateTime>[];
       var value = DateTime(2026, 10, 3, 7, 41);
       await tester.pumpWidget(
         _App(
+          builder: (context, child) =>
+              Directionality(textDirection: direction, child: child!),
           home: StatefulBuilder(
             builder: (BuildContext context, StateSetter setState) => Align(
               alignment: const Alignment(0, -0.3135),
@@ -894,6 +899,32 @@ void main() {
       expect(
         am.center.dy,
         closeTo(tester.getRect(find.text('41').last).center.dy, 1),
+      );
+    });
+
+    testWidgets('right to left the AM/PM wheel leads and hours stay left of '
+        'minutes, as UIKit lays them out', (tester) async {
+      await open(tester, direction: TextDirection.rtl);
+      // UIKit's labels right to left on the iOS 27.2 simulator
+      // (en_US@hours=h12), the platter mirrored to 154: AM and PM within
+      // 1.3 points of their mirror, hours and minutes both 70 points toward
+      // the trailing edge.
+      const platter = 402.0 - 16 - 232;
+      expect(
+        tester.getRect(find.text('PM')).right,
+        closeTo(platter + 232 - 158, 0.5),
+      );
+      expect(
+        tester.getRect(find.text('8').last).right,
+        closeTo(platter + 51.33 + 70, 0.5),
+      );
+      expect(
+        tester.getRect(find.text('42').last).center.dx,
+        closeTo(platter + 110.67 + 70, 0.5),
+      );
+      expect(
+        tester.getRect(find.text('AM')).right,
+        lessThan(tester.getRect(find.text('7').last).left),
       );
     });
 

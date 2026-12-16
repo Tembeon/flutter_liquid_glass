@@ -89,13 +89,14 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
     setState(() => _hour = _hour % 12 + (pm ? 12 : 0));
   }
 
-  Widget _column(_WheelColumn column, Widget wheel) => Positioned(
-    left: column.left - _WheelMetrics.inset,
-    width: column.width,
-    top: 0,
-    bottom: 0,
-    child: wheel,
-  );
+  Widget _column(_WheelColumn column, Widget wheel, {double shift = 0}) =>
+      Positioned(
+        left: column.left + shift - _WheelMetrics.inset,
+        width: column.width,
+        top: 0,
+        bottom: 0,
+        child: wheel,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -104,6 +105,9 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
     final twelve = !_twentyFour;
     final hour = twelve ? _WheelMetrics.hour12 : _WheelMetrics.hour24;
     final minute = twelve ? _WheelMetrics.minute12 : _WheelMetrics.minute24;
+    final rtl = twelve && Directionality.of(context) == TextDirection.rtl;
+    final shift = rtl ? _WheelMetrics.meridiemWheel : 0.0;
+    const meridiem = _WheelMetrics.meridiem;
     const geometry = _WheelMetrics.geometry;
     final wheelLook = GlassPickerStyleInternal.resolve(context, look.wheels);
     final wheels = _WheelGroup(
@@ -143,6 +147,7 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
                   rowsKey: _twentyFour,
                   context: context,
                 ),
+                shift: shift,
               ),
               _column(
                 minute,
@@ -159,10 +164,19 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
                   rowsKey: _step,
                   context: context,
                 ),
+                shift: shift,
               ),
               if (twelve)
                 _column(
-                  _WheelMetrics.meridiem,
+                  rtl
+                      ? (
+                          left:
+                              DatePickerMotion.timeSize.width -
+                              meridiem.left -
+                              meridiem.width,
+                          width: meridiem.width,
+                        )
+                      : meridiem,
                   _wheel(
                     geometry: geometry,
                     look: wheelLook,
@@ -174,9 +188,9 @@ class _TimeWheelsState() extends State<GlassTimePicker> {
                         : loc.postMeridiemAbbreviation,
                     value: _pm ? 1 : 0,
                     label: loc.dayPeriodLabel,
-                    alignment: Alignment.centerLeft,
-                    padding: const EdgeInsets.only(
-                      left: _WheelMetrics.meridiemStart,
+                    alignment: AlignmentDirectional.centerStart,
+                    padding: const EdgeInsetsDirectional.only(
+                      start: _WheelMetrics.meridiemStart,
                     ),
                     onChanged: _enabled ? _rested : null,
                     onRowChanged: _meridiemArrived,

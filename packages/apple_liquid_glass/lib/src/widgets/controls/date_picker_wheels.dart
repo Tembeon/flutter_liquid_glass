@@ -138,7 +138,7 @@ class _WheelGroupState() extends State<_WheelGroup> {
   );
 }
 
-/// A wheel's box across the platter, from its leading edge.
+/// A wheel's box across the platter, from its left edge.
 typedef _WheelColumn = ({double left, double width});
 
 /// The cylinder and the edge darkening of one of UIKit's picker wheels.
@@ -189,6 +189,14 @@ abstract final class _WheelMetrics() {
 
   /// The space before the AM/PM labels in [meridiem].
   static const double meridiemStart = 158 - 150;
+
+  /// The width of UIKit's AM/PM wheel. Right to left that wheel takes the
+  /// leading edge, mirrored, and the hour and minute wheels move this far
+  /// toward the trailing edge, hours still left of minutes. Measured on the
+  /// iOS 27.2 simulator (en_US@hours=h12): both moved 70.0 points and the
+  /// AM/PM labels lay within 1.3 points of their mirror; 24-hour wheels
+  /// keep their places.
+  static const double meridiemWheel = 70;
 
   /// The cylinder of a 172 point wheel with rows 32 apart: 16 rows a
   /// turn on a radius of 82.55, its neighbours 31.4, 56.9 and 72.2 points
