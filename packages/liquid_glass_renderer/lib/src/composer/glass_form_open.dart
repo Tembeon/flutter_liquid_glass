@@ -90,6 +90,10 @@ abstract class OpenNode extends FormNode {
   /// with, where the layer itself holds them.
   Rect? get ownCanvas => null;
 
+  /// The shift of the pictures of a painting context of its own, whose bounds
+  /// Flutter may work out from its parent's.
+  Offset freshShift(FormWorld outside) => Offset.zero;
+
   bool _placeCanvas(FormWorld outside) {
     Rect? own;
     for (
@@ -110,7 +114,7 @@ abstract class OpenNode extends FormNode {
     if (inPlace && step != null) {
       return world.placeCanvas(above ?? own, outside.canvasShift - step);
     }
-    return world.placeCanvas(own ?? ownCanvas, Offset.zero);
+    return world.placeCanvas(own ?? ownCanvas, freshShift(outside));
   }
 
   @override
@@ -353,8 +357,10 @@ class ShiftNode extends OpenNode {
   @override
   bool get paintsInPlace => layer is LeaderLayer || layer is ThinOffsetLayer;
 
+  // Flutter hands a leader's painter its offset to cancel the leader's; the
+  // glass hands its painter the parent's and moves what that drew.
   @override
-  Offset? get moves => _offset;
+  Offset? get moves => layer is ThinOffsetLayer ? Offset.zero : _offset;
 
   @override
   void enter(SceneOut out, Rect footprint) => out.at += _offset;

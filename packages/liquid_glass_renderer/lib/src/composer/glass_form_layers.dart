@@ -87,6 +87,19 @@ final class TransformNode extends OpenNode with _Matrix {
   /// Creates the node.
   TransformNode(TransformLayer super.layer);
 
+  // Flutter bounds a transform's context by its parent's bounds taken back
+  // through the transform, so a shift those carry is taken back with them.
+  @override
+  Offset freshShift(FormWorld outside) {
+    final shift = outside.canvasShift;
+    final own = _own;
+    if (shift == Offset.zero || own == null) return Offset.zero;
+    final back = Matrix4.tryInvert(own);
+    if (back == null) return Offset.zero;
+    return MatrixUtils.transformPoint(back, shift) -
+        MatrixUtils.transformPoint(back, Offset.zero);
+  }
+
   // Most transforms sit at a zero offset and keep their matrix, so the walk
   // compares it without building the effective one.
   @override
