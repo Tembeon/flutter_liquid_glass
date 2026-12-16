@@ -93,6 +93,7 @@ class _RenderBarItems(
 
   final Map<RenderBox, LayerHandle<ContainerLayer>> _layers = {};
   final Map<RenderBox, LayerHandle<ContainerLayer>> _shared = {};
+  final Map<RenderBox, LayerHandle<ContainerLayer>> _faded = {};
   final Map<Object, GlassHighlight> _shown = {};
   List<Object> _laidOut = const [];
 
@@ -136,12 +137,17 @@ class _RenderBarItems(
   void dropChild(covariant RenderBox child) {
     _layers.remove(child)?.layer = null;
     _shared.remove(child)?.layer = null;
+    _faded.remove(child)?.layer = null;
     super.dropChild(child);
   }
 
   @override
   void dispose() {
-    for (final handle in [..._layers.values, ..._shared.values]) {
+    for (final handle in [
+      ..._layers.values,
+      ..._shared.values,
+      ..._faded.values,
+    ]) {
       handle.layer = null;
     }
     super.dispose();
@@ -372,51 +378,109 @@ class _RenderBarItems(
     final leaders = <RenderBox>{};
     for (var i = 0; i < drawn.length;) {
       var end = i + 1;
-      while (end < drawn.length && drawn[i].sharesLook(drawn[end])) {
+      while (end < drawn.length && drawn[i].sharesLayer(drawn[end])) {
         end++;
       }
-      if (end - i == 1) {
-        _paintItem(context, drawn[i], alone: true);
-      } else {
-        // Items that fade and blur alike, as those of one change do, share
-        // one layer that fades and blurs them together: an item's own would
-        // cost a pass to fade it and three more to blur it.
-        final leader = drawn[i];
-        leaders.add(leader.box);
-        final handle = _shared.putIfAbsent(leader.box, LayerHandle.new);
-        final held = handle.layer;
-        final shared = held is MotionTransitionLayer
-            ? held
-            : MotionTransitionLayer();
-        shared.update(
-          transform: null,
-          clip: null,
-          opacity: leader.opacity,
-          blur: leader.sigma,
+      final run = drawn.sublist(i, end);
+      if (run.length == 1) {
+        _paintItem(
+          context,
+          run.single,
+          opacity: run.single.opacity,
+          blur: run.single.blur,
         );
-        handle.layer = shared;
-        final run = drawn.sublist(i, end);
-        context.pushLayer(shared, (context, _) {
-          for (final item in run) {
-            _paintItem(context, item, alone: false);
-          }
-        }, Offset.zero);
+      } else {
+        // Items that blur alike, as those of one change do, share one layer
+        // that blurs them together and fades them as the most shown of them:
+        // an item's own layer would cost a pass to fade it and three more to
+        // blur it. Those that fade further, as the items of a capsule that
+        // leaves, fade the rest on a layer of their own inside it, a pass.
+        final opacity = run.map((d) => d.opacity).reduce(math.max);
+        _pushRun(
+          context,
+          _shared,
+          leaders,
+          run.first.box,
+          opacity: opacity,
+          blur: run.first.sigma,
+          (context) {
+            for (var j = 0; j < run.length;) {
+              var k = j + 1;
+              while (k < run.length && run[k].fadesAs(run[j])) {
+                k++;
+              }
+              final faded = run.sublist(j, k);
+              if (faded.first.fadesAsOpacity(opacity)) {
+                for (final item in faded) {
+                  _paintItem(context, item);
+                }
+              } else if (faded.length == 1) {
+                _paintItem(
+                  context,
+                  faded.single,
+                  opacity: faded.single.opacity / opacity,
+                );
+              } else {
+                _pushRun(
+                  context,
+                  _faded,
+                  leaders,
+                  faded.first.box,
+                  opacity: faded.first.opacity / opacity,
+                  blur: 0,
+                  (context) {
+                    for (final item in faded) {
+                      _paintItem(context, item);
+                    }
+                  },
+                );
+              }
+              j = k;
+            }
+          },
+        );
       }
       i = end;
     }
-    for (final MapEntry(key: box, value: handle) in _shared.entries) {
-      if (!leaders.contains(box)) handle.layer = null;
+    for (final handles in [_shared, _faded]) {
+      for (final MapEntry(key: box, value: handle) in handles.entries) {
+        if (!leaders.contains(box)) handle.layer = null;
+      }
     }
+  }
+
+  // Pushes the layer [handles] keeps for [leader] and paints into it, faded
+  // by [opacity] and blurred by [blur] in the bar's coordinates.
+  void _pushRun(
+    PaintingContext context,
+    Map<RenderBox, LayerHandle<ContainerLayer>> handles,
+    Set<RenderBox> leaders,
+    RenderBox leader,
+    void Function(PaintingContext context) paint, {
+    required double opacity,
+    required double blur,
+  }) {
+    final handle = handles.putIfAbsent(leader, LayerHandle.new);
+    final held = handle.layer;
+    final layer = held is MotionTransitionLayer
+        ? held
+        : MotionTransitionLayer();
+    layer.update(transform: null, clip: null, opacity: opacity, blur: blur);
+    handle.layer = layer;
+    leaders.add(leader);
+    context.pushLayer(layer, (context, _) => paint(context), Offset.zero);
   }
 
   // One item on its layer: one whose blur the glass over the bar knows the
   // reach of, so an item that blurs in then lies in the copies of the glass
-  // it is under, not in every copy of the frame. An item [alone] fades and
-  // blurs on its own layer; one of a shared layer only moves on it.
+  // it is under, not in every copy of the frame. An item alone fades and
+  // blurs on its own layer; one of a shared layer fades there only by what
+  // the shared layer leaves to it.
   void _paintItem(
     PaintingContext context,
     _DrawnItem item, {
-    required bool alone,
+    double opacity = 1,
+    double blur = 0,
   }) {
     final held = item.handle.layer;
     final layer = held is MotionTransitionLayer
@@ -426,8 +490,8 @@ class _RenderBarItems(
     layer.update(
       transform: item.transform,
       clip: item.clip,
-      opacity: alone ? item.opacity : 1,
-      blur: alone ? item.blur : 0,
+      opacity: opacity,
+      blur: blur,
     );
     item.handle.layer = layer;
     context.pushLayer(layer, (context, _) {
@@ -592,13 +656,20 @@ class const _DrawnItem(
   // it.
   double get sigma => blur * (transform?.getMaxScaleOnAxis() ?? 1);
 
-  // Whether [other] fades and blurs as this item does, both changing and
-  // neither clipped, so one layer can do it for both: blurring the two
-  // together blurs each, as a blur is linear and items do not overlap.
-  bool sharesLook(_DrawnItem other) =>
+  // Whether one layer can blur [other] with this item, or fade it where
+  // neither blurs: neither clipped, and blurred alike, or faded alike and
+  // unblurred. Blurring the two together blurs each, as a blur is linear and
+  // items do not overlap.
+  bool sharesLayer(_DrawnItem other) =>
       clip == null &&
       other.clip == null &&
-      (_alpha < 255 || blur > 0) &&
-      _alpha == other._alpha &&
-      sigma == other.sigma;
+      switch (blur > 0) {
+        true => sigma == other.sigma,
+        false => other.blur == 0 && _alpha < 255 && fadesAs(other),
+      };
+
+  bool fadesAs(_DrawnItem other) => _alpha == other._alpha;
+
+  bool fadesAsOpacity(double opacity) =>
+      _alpha == Color.getAlphaFromOpacity(opacity);
 }
