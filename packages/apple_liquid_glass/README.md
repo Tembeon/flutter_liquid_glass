@@ -784,6 +784,9 @@ false)` from `package:liquid_glass_renderer/composer.dart` before `runApp`.
   Android edit menu's) against the JDK CMake finds. An x64 JDK there fails
   the link (`LNK4272`, then `JNI_CreateJavaVM` unresolved); set `JAVA_HOME`
   to an ARM64 JDK before `flutter build windows`.
+- In a Linux virtual machine under Parallels Desktop, whose OpenGL is virgl,
+  some glass draws only in a few rectangles: see the renderer's
+  limitations. `LIBGL_ALWAYS_SOFTWARE=1` draws it right there, on llvmpipe.
 - On Android, what rides the keyboard, as a toolbar's search field does,
   trails it by a frame or two while it rises: Flutter draws the keyboard's
   inset after the system has moved the keyboard, so for the first tenth of a

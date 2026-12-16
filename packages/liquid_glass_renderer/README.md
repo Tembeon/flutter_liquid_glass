@@ -892,6 +892,13 @@ looks iOS never draws.
   it.
 - Without the composer, glass under a fade that paints more than that glass
   reads an empty pass (see [Visibility](#visibility)).
+- In a Linux virtual machine under Parallels Desktop, whose OpenGL is virgl
+  (the Mac's GPU, passed through), some glass draws only in a few
+  rectangles and shows nothing elsewhere: after a pass into a texture of
+  another height, that GL tells a shader its pixel's row as if the texture
+  still had the old height. Mesa's llvmpipe and zink and Windows' ANGLE draw
+  it right. Start the app with `LIBGL_ALWAYS_SOFTWARE=1` to draw with
+  llvmpipe there.
 
 [lintervention_link]: https://github.com/whynotmake-it/lintervention
 [lintervention_badge]: https://img.shields.io/badge/lints_by-lintervention-3A5A40
