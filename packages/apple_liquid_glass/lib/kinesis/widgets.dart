@@ -68,7 +68,8 @@ export '../src/kinesis/widgets/inherited_theme_chain.dart'
     show InheritedThemeChain;
 export '../src/kinesis/widgets/input_capture.dart'
     show InputCapture, Interaction, InteractionEvent;
-export '../src/kinesis/widgets/input_commands.dart' show InputCommands;
+export '../src/kinesis/widgets/input_commands.dart'
+    show InputCommands, ScopeCommands;
 export '../src/kinesis/widgets/input_intents.dart'
     show AdjustRange, AdjustValueIntent, ContextMenuIntent, ValueCommand;
 export '../src/kinesis/widgets/input_region.dart'

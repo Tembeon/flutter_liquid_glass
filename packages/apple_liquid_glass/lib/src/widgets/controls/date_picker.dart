@@ -228,36 +228,44 @@ class const GlassDatePicker({
             statesController: statesController,
             restorationId: restorationId,
             defersDays: defersDays,
-            dayBuilder: _DayLookScope.day,
-            titleBuilder: (context, details) => glassPickerHighlight(
-              highlights,
-              states: details.statesListenable,
-              child: heading.apply(
-                GlassDatePickerTitleLabel(
-                  details: details,
-                  color: look.labelColor!,
-                  accentColor: accent,
-                  style: title,
+            dayBuilder: look.dayBuilder ?? _DayLookScope.day,
+            titleBuilder:
+                look.titleBuilder ??
+                (context, details) => glassPickerHighlight(
+                  highlights,
+                  states: details.statesListenable,
+                  child: heading.apply(
+                    GlassDatePickerTitleLabel(
+                      details: details,
+                      color: look.labelColor!,
+                      accentColor: accent,
+                      style: title,
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            arrowBuilder: (context, details) => glassPickerHighlight(
-              highlights,
-              states: details.statesListenable,
-              shape: const LiquidOval(),
-              child: GlassDatePickerArrowChevron(
-                details: details,
-                color: look.labelColor!,
-              ),
-            ),
-            weekdayBuilder: (context, details) => Text(
-              details.label,
-              textAlign: TextAlign.center,
-              textScaler: weekdays.scaler,
-              style: weekday,
-            ),
-            monthYearBuilder: (context, details) =>
-                _MonthYearWheels(details: details, look: look),
+            arrowBuilder:
+                look.arrowBuilder ??
+                (context, details) => glassPickerHighlight(
+                  highlights,
+                  states: details.statesListenable,
+                  shape: const LiquidOval(),
+                  child: GlassDatePickerArrowChevron(
+                    details: details,
+                    color: look.labelColor!,
+                  ),
+                ),
+            weekdayBuilder:
+                look.weekdayBuilder ??
+                (context, details) => Text(
+                  details.label,
+                  textAlign: TextAlign.center,
+                  textScaler: weekdays.scaler,
+                  style: weekday,
+                ),
+            monthYearBuilder:
+                look.monthYearBuilder ??
+                (context, details) =>
+                    _MonthYearWheels(details: details, look: look),
           ),
         ),
       ),

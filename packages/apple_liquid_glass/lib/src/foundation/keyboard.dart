@@ -250,6 +250,16 @@ bool followsKeyboardHeight(BuildContext context) {
       keyboard.phase == GlassKeyboardPhase.interactive;
 }
 
+/// Whether the platform tracks the keyboard at [context], so that a
+/// [GlassKeyboardDismissRegion] there lets a finger pull it down: on iOS under
+/// a `GlassPlatformScope` whose reader tracks it.
+@internal
+bool keyboardTracksDrag(BuildContext context) {
+  final tracking = context
+      .dependOnInheritedWidgetOfExactType<_GlassKeyboardTrackingInherited>();
+  return tracking != null;
+}
+
 /// How a scroll view lets the software keyboard go as a finger drags it.
 ///
 /// UIKit: `UIScrollView.KeyboardDismissMode`. Flutter:

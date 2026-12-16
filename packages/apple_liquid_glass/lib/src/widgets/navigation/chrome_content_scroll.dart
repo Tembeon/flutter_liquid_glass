@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/src/foundation/keyboard.dart'
+    show keyboardTracksDrag;
 import 'package:apple_liquid_glass/src/widgets/controls/scroll_indicator.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
@@ -81,9 +83,18 @@ class const GlassContentScroll({
   /// How a drag on the scroll view lets the software keyboard go, as
   /// `UIScrollView.keyboardDismissMode` does; manual by default.
   ///
+  /// [GlassKeyboardDismissBehavior.onDrag] puts Flutter's
+  /// [ScrollViewKeyboardDismissBehavior.onDrag] into the scroll behavior of
+  /// the scroll views inside, each of which lets the keyboard go as a drag
+  /// first scrolls it; a scroll from code leaves it.
+  /// [GlassKeyboardDismissBehavior.manual] leaves the scroll behavior's own.
+  ///
   /// [GlassKeyboardDismissBehavior.interactive] wraps the scroll view in a
   /// [GlassKeyboardDismissRegion]: the keyboard follows a finger that drags
-  /// down into it, and [GlassKeyboard.heightOf] with it.
+  /// down into it, and [GlassKeyboard.heightOf] with it. Where the platform
+  /// does not track the keyboard, anywhere but on iOS under a
+  /// `GlassPlatformScope`, the region does nothing, and a drag lets the
+  /// keyboard go as [GlassKeyboardDismissBehavior.onDrag] does.
   final GlassKeyboardDismissBehavior keyboardDismissBehavior =
       GlassKeyboardDismissBehavior.manual,
 
@@ -314,14 +325,6 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     _ => (hard: false, past: 0),
   };
 
-  bool _dismissKeyboardOnDrag(ScrollStartNotification notification) {
-    if (notification.dragDetails != null &&
-        widget.notificationPredicate(notification)) {
-      FocusManager.instance.primaryFocus?.unfocus();
-    }
-    return false;
-  }
-
   @override
   Widget build(BuildContext context) {
     final renderer = GlassRendererScope.of(context);
@@ -363,20 +366,23 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
         shows: widget.showsIndicators,
         collapse: after,
         flashTrigger: _flashes,
+        keyboardDismissBehavior: switch (widget.keyboardDismissBehavior) {
+          GlassKeyboardDismissBehavior.manual => null,
+          GlassKeyboardDismissBehavior.onDrag =>
+            ScrollViewKeyboardDismissBehavior.onDrag,
+          GlassKeyboardDismissBehavior.interactive =>
+            keyboardTracksDrag(context)
+                ? null
+                : ScrollViewKeyboardDismissBehavior.onDrag,
+        },
       ),
       child: widget.child,
     );
-    final content = switch (widget.keyboardDismissBehavior) {
-      GlassKeyboardDismissBehavior.manual => scrollView,
-      GlassKeyboardDismissBehavior.onDrag =>
-        NotificationListener<ScrollStartNotification>(
-          onNotification: _dismissKeyboardOnDrag,
-          child: scrollView,
-        ),
-      GlassKeyboardDismissBehavior.interactive => GlassKeyboardDismissRegion(
-        child: scrollView,
-      ),
-    };
+    final content =
+        widget.keyboardDismissBehavior ==
+            GlassKeyboardDismissBehavior.interactive
+        ? GlassKeyboardDismissRegion(child: scrollView)
+        : scrollView;
     return MotionScope(
       motion: _top,
       child: MotionScope(
@@ -439,7 +445,8 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
 
 /// The scroll behavior of the scroll views a [GlassContentScroll] holds: its
 /// [parent]'s, with iOS 27's indicator over each vertical one in place of the
-/// platform's scrollbar, unless it [shows] none.
+/// platform's scrollbar, unless it [shows] none, and its
+/// [keyboardDismissBehavior] where it has one.
 ///
 /// The first vertical scroll view takes the page's insets at its place, less
 /// the large title's [collapse], since UIKit lays the track out under the
@@ -450,6 +457,7 @@ final class const _IndicatorBehavior(
   required final bool shows,
   required final double collapse,
   required final ValueListenable<Object?> flashTrigger,
+  final ScrollViewKeyboardDismissBehavior? keyboardDismissBehavior,
 }) extends ScrollBehavior {
   this;
 
@@ -494,6 +502,7 @@ final class const _IndicatorBehavior(
       shows != oldDelegate.shows ||
       collapse != oldDelegate.collapse ||
       !identical(flashTrigger, oldDelegate.flashTrigger) ||
+      keyboardDismissBehavior != oldDelegate.keyboardDismissBehavior ||
       parent.runtimeType != oldDelegate.parent.runtimeType ||
       parent.shouldNotify(oldDelegate.parent);
 
@@ -530,7 +539,7 @@ final class const _IndicatorBehavior(
   @override
   ScrollViewKeyboardDismissBehavior getKeyboardDismissBehavior(
     BuildContext context,
-  ) => parent.getKeyboardDismissBehavior(context);
+  ) => keyboardDismissBehavior ?? parent.getKeyboardDismissBehavior(context);
 }
 
 /// Marks the scroll views inside one that shows an indicator over the page.

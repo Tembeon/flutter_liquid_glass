@@ -146,6 +146,37 @@ void main() {
     );
   });
 
+  testWidgets("a style's builders draw the days, the title, the arrows and "
+      'the weekdays', (tester) async {
+    await tester.pumpWidget(
+      _App(
+        home: Center(
+          child: GlassDatePicker(
+            value: DateTime(2026, 10, 20),
+            onChanged: (_) {},
+            style: GlassDatePickerStyle(
+              dayBuilder: (context, details) => SizedBox.fromSize(
+                size: details.size,
+                child: Text('#${details.date.day}'),
+              ),
+              titleBuilder: (context, details) => const Text('title'),
+              arrowBuilder: (context, details) => const Text('<'),
+              weekdayBuilder: (context, details) =>
+                  Text(details.label.toLowerCase()),
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(find.text('#20'), findsOneWidget);
+    expect(find.text('#31'), findsOneWidget);
+    expect(find.byType(GlassDatePickerDayCell), findsNothing);
+    expect(find.text('title'), findsOneWidget);
+    expect(find.byType(GlassDatePickerTitleLabel), findsNothing);
+    expect(find.text('<'), findsNWidgets(2));
+    expect(find.text('mon'), findsOneWidget);
+  });
+
   for (final dark in [false, true]) {
     testWidgets("today's disc is the accent at 12 percent and a day the "
         'picker does not offer draws in quaternaryLabel with no disc, '

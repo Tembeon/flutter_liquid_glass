@@ -17,6 +17,34 @@ final class const _BarIslandsPlanner() extends LayoutPlanner {
   };
 }
 
+class const _BackIntent() extends Intent;
+
+// Runs the page's back while it has one: a page's own key, whether or not
+// its bar draws the back button.
+class _GoBack(final _GlassBarSlotState _slot) extends Action<_BackIntent> {
+  @override
+  bool isEnabled(_BackIntent intent) => _slot.widget.link.back != null;
+
+  @override
+  void invoke(_BackIntent intent) => _slot.widget.link.back?.call();
+}
+
+// The key that goes back from a glass page on [platform], as its back
+// button does: command-[ on iOS and macOS, alt-left elsewhere, as browsers
+// bind back on each.
+SingleActivator _backKeyFor(TargetPlatform platform) => switch (platform) {
+  TargetPlatform.iOS || TargetPlatform.macOS => const SingleActivator(
+    LogicalKeyboardKey.bracketLeft,
+    meta: true,
+    includeRepeats: false,
+  ),
+  _ => const SingleActivator(
+    LogicalKeyboardKey.arrowLeft,
+    alt: true,
+    includeRepeats: false,
+  ),
+};
+
 class const _LinkScope({
   required final GlassPageBarLink? link,
   required super.child,
@@ -75,6 +103,7 @@ class _GlassBarSlotState() extends State<GlassBarSlot> {
   final _portal = OverlayPortalController();
   final _toolbarPortal = OverlayPortalController();
   ValueListenable<GlassPageBarLink?>? _painter;
+  late final _back = _GoBack(this);
 
   @override
   void initState() {
@@ -122,19 +151,23 @@ class _GlassBarSlotState() extends State<GlassBarSlot> {
     // screen: the page's node starts at the bar's row, under the status bar,
     // so the navigation bar comes before it, and ends a point short of the
     // bottom, so the toolbar comes after it.
-    return _LinkScope(
-      link: link,
-      child: OverlayPortal(
-        controller: _portal,
-        overlayChildBuilder: (context) =>
-            bar(GlassBarKind.navigation, host.viewKey),
-        child: _PageSemantics(
-          top: math.max(1, BarRoom.rowTopOf(context)),
-          child: OverlayPortal(
-            controller: _toolbarPortal,
-            overlayChildBuilder: (context) =>
-                bar(GlassBarKind.toolbar, host.toolbarViewKey),
-            child: _PageSemantics(bottom: 1, child: widget.child),
+    return ScopeCommands(
+      shortcuts: {_backKeyFor(defaultTargetPlatform): const _BackIntent()},
+      actions: {_BackIntent: _back},
+      child: _LinkScope(
+        link: link,
+        child: OverlayPortal(
+          controller: _portal,
+          overlayChildBuilder: (context) =>
+              bar(GlassBarKind.navigation, host.viewKey),
+          child: _PageSemantics(
+            top: math.max(1, BarRoom.rowTopOf(context)),
+            child: OverlayPortal(
+              controller: _toolbarPortal,
+              overlayChildBuilder: (context) =>
+                  bar(GlassBarKind.toolbar, host.toolbarViewKey),
+              child: _PageSemantics(bottom: 1, child: widget.child),
+            ),
           ),
         ),
       ),

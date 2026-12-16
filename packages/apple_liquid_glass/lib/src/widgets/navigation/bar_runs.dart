@@ -149,13 +149,9 @@ extension _BarRuns on _Bar {
     GlassPageBarLink page,
     GlassBarDeclaration declaration,
   ) {
+    final back = page.back;
+    if (back == null) return const [];
     final below = page._below;
-    final back = declaration.back;
-    if ((below == null && back == null) ||
-        !declaration.automaticallyImplyLeading) {
-      return const [];
-    }
-    final route = page.route;
     return [
       [
         (
@@ -165,9 +161,7 @@ extension _BarRuns on _Bar {
               title: declaration.previousPageTitle,
               below: below?._declaration?.title ?? below?._title,
               mode: declaration.backButtonDisplayMode,
-              onPressed: below == null
-                  ? back!
-                  : () => route?.navigator?.maybePop<Object?>(),
+              onPressed: back,
             ),
           ),
         ),

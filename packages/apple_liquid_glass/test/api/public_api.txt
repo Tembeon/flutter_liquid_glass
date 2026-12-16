@@ -1441,8 +1441,14 @@ class GlassDatePickerStyle extends GlassStyle<GlassDatePickerStyle>
     TextStyle? selectedDayTextStyle,
     TextStyle? labelTextStyle,
     GlassPickerStyle? wheels,
+    Widget Function(BuildContext, GlassDatePickerDayDetails)? dayBuilder,
+    Widget Function(BuildContext, GlassDatePickerTitleDetails)? titleBuilder,
+    Widget Function(BuildContext, GlassDatePickerArrowDetails)? arrowBuilder,
+    Widget Function(BuildContext, GlassDatePickerWeekdayDetails)? weekdayBuilder,
+    Widget Function(BuildContext, GlassDatePickerMonthYearDetails)? monthYearBuilder,
   })
   final Color? accentColor
+  final Widget Function(BuildContext, GlassDatePickerArrowDetails)? arrowBuilder
   GlassDatePickerStyle copyWith({
     Color? accentColor,
     Color? labelColor,
@@ -1459,18 +1465,27 @@ class GlassDatePickerStyle extends GlassStyle<GlassDatePickerStyle>
     TextStyle? selectedDayTextStyle,
     TextStyle? labelTextStyle,
     GlassPickerStyle? wheels,
+    Widget Function(BuildContext, GlassDatePickerDayDetails)? dayBuilder,
+    Widget Function(BuildContext, GlassDatePickerTitleDetails)? titleBuilder,
+    Widget Function(BuildContext, GlassDatePickerArrowDetails)? arrowBuilder,
+    Widget Function(BuildContext, GlassDatePickerWeekdayDetails)? weekdayBuilder,
+    Widget Function(BuildContext, GlassDatePickerMonthYearDetails)? monthYearBuilder,
   })
+  final Widget Function(BuildContext, GlassDatePickerDayDetails)? dayBuilder
   final TextStyle? dayTextStyle
   final Color? focusColor
   final Color? hoverColor
   final Color? labelColor
   final Color? labelFillColor
   final TextStyle? labelTextStyle
+  final Widget Function(BuildContext, GlassDatePickerMonthYearDetails)? monthYearBuilder
   final Color? selectedDayTextColor
   final TextStyle? selectedDayTextStyle
+  final Widget Function(BuildContext, GlassDatePickerTitleDetails)? titleBuilder
   final TextStyle? titleTextStyle
   final Color? todayFillColor
   final Color? unavailableDayTextColor
+  final Widget Function(BuildContext, GlassDatePickerWeekdayDetails)? weekdayBuilder
   final Color? weekdayColor
   final TextStyle? weekdayTextStyle
   final GlassPickerStyle? wheels
@@ -3109,6 +3124,18 @@ class GlassPageScrollPhysics extends ScrollPhysics
   static const Duration turnFromCodeDuration
   overrides: allowImplicitScrolling, applyBoundaryConditions, applyPhysicsToUserOffset, applyTo, createBallisticSimulation, spring
 class GlassPageView extends StatefulWidget
+  const GlassPageView.builder({
+    required int itemCount,
+    required Widget Function(BuildContext, int) itemBuilder,
+    PageController? controller,
+    void Function(int)? onPageChanged,
+    Axis scrollDirection = ...,
+    double pageSpacing = ...,
+    GlassPageIndexDisplay indexDisplay = ...,
+    GlassPageControlBackground backgroundStyle = ...,
+    String? semanticLabel,
+    Key? key,
+  })
   const GlassPageView({
     required List<Widget> children,
     PageController? controller,
@@ -3121,9 +3148,10 @@ class GlassPageView extends StatefulWidget
     Key? key,
   })
   final GlassPageControlBackground backgroundStyle
-  final List<Widget> children
+  final List<Widget>? children
   final PageController? controller
   final GlassPageIndexDisplay indexDisplay
+  int get itemCount
   final void Function(int)? onPageChanged
   final double pageSpacing
   final Axis scrollDirection
@@ -9697,6 +9725,17 @@ final class ScaleSymbolEffect extends SymbolEffect
   final SymbolEffectDirection direction
   double get targetScale
   overrides: ==, cycleDuration, hashCode, toString
+class ScopeCommands extends StatefulWidget
+  const ScopeCommands({
+    required Widget child,
+    Map<ShortcutActivator, Intent> shortcuts = ...,
+    Map<Type, Action<Intent>> actions = ...,
+    Key? key,
+  })
+  final Map<Type, Action<Intent>> actions
+  final Widget child
+  final Map<ShortcutActivator, Intent> shortcuts
+  overrides: createState
 final class ScrollDeceleration
   const ScrollDeceleration(double rate)
   static const double edgeSnapDistance
@@ -10183,6 +10222,7 @@ class RectVelocity (see package:apple_liquid_glass/kinesis.dart)
 extension RectVelocityTransform (see package:apple_liquid_glass/kinesis.dart)
 mixin RenderLastPresented (see package:apple_liquid_glass/kinesis.dart)
 mixin RenderMotionFollowMixin (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class ScopeCommands (see package:apple_liquid_glass/kinesis.dart)
 class SliverMotionList (see package:apple_liquid_glass/kinesis.dart)
 class SourceGeometry (see package:apple_liquid_glass/kinesis.dart)
 extension SourceGeometryTransform (see package:apple_liquid_glass/kinesis.dart)
@@ -12416,9 +12456,11 @@ class GlassDatePickerArrowDetails (see package:apple_liquid_glass/apple_liquid_g
 class GlassDatePickerDayCell (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePickerDayDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassDatePickerMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassDatePickerMonthYearDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePickerStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePickerTitleDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDatePickerTitleLabel (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassDatePickerWeekdayDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassDynamicColor (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassEditMenu (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassEnvironment (see package:apple_liquid_glass/apple_liquid_glass.dart)
