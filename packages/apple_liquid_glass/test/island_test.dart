@@ -510,6 +510,49 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a union member not there yet takes no touch and shows its '
+      'content to no screen reader', (tester) async {
+    final semantics = tester.ensureSemantics();
+    var taps = 0;
+    Widget bar(List<String> ids) => scenarioApp(
+      GlassContainer(
+        spacing: 12,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final id in ids)
+              GlassIsland(
+                key: ValueKey(id),
+                id: id,
+                union: 'u',
+                transition: GlassIslandTransition.materialize,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => taps++,
+                  child: Semantics(
+                    label: id,
+                    child: const SizedBox(width: 60, height: 44),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpWidget(bar(['ab']));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(bar(['ab', 'cd']));
+    await tester.pump();
+    await tester.tapAt(_boxOf(tester, 'cd').center);
+    expect(taps, 0);
+    expect(find.bySemanticsLabel('cd'), findsNothing);
+    await tester.pumpAndSettle();
+    await tester.tapAt(_boxOf(tester, 'cd').center);
+    expect(taps, 1);
+    expect(find.bySemanticsLabel('cd'), findsOneWidget);
+    semantics.dispose();
+  });
+
   testWidgets('an island materializing out draws apart from its first '
       "frame to its last: a blend group of its own gathers its body on the "
       "group's layer, and its content blurs", (tester) async {
