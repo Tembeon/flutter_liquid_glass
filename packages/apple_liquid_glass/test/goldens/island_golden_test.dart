@@ -130,6 +130,14 @@ Future<AsyncCallback?> _holdComing(
         greaterThan(1),
         reason: 'the union it grew out of swells and settles: $partner',
       );
+      final content = tester.getRect(
+        find.descendant(of: _third, matching: find.byType(SizedBox)).first,
+      );
+      expect(
+        content.width,
+        lessThan(_island * 0.9),
+        reason: "its content grows with its presence: $content",
+      );
     case _Moment.materialize:
       expect(coming.swell, greaterThan(1.01), reason: 'settles: $coming');
     case _Moment.rest:

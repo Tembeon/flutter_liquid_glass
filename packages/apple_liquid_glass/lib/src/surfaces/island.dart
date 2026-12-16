@@ -494,6 +494,11 @@ final class _LeaveSlot(GlassContainerMotion owner, var Glass glass) {
   // The island's content as it last drew, where it drew it, while it
   // leaves.
   final content = ValueNotifier<_LeavingContent?>(null);
+  // Where that content draws in the rect it drew in, as the body shrinks
+  // into a neighbour.
+  late final MotionSelection<GlassFrame> contentFrame = motion.select(
+    (motion) => motion.contentIn(content.value?.rect.size ?? Size.zero),
+  );
 
   void showContent(_LeavingContent? next) {
     content.value?.image.dispose();
@@ -1698,7 +1703,12 @@ class _GlassContainerState() extends State<GlassContainer> {
               host.size,
             )
           : 0.0;
-      island._motion.fadeIn(now, animation.center, delay: change.wait + hold);
+      island._motion.fadeIn(
+        now,
+        animation.center,
+        appearance: appearance,
+        delay: change.wait + hold,
+      );
     }
   }
 
@@ -1997,7 +2007,7 @@ class _GlassContainerState() extends State<GlassContainer> {
           key: ObjectKey(slot),
           frame: slot.frame,
           glass: slot.glass,
-          child: _LeavingContentImage(slot.content),
+          child: _LeavingContentImage(slot.content, slot.contentFrame),
         ),
     ],
   );
@@ -2717,25 +2727,31 @@ class _RenderMemberLeaves(
   }
 }
 
-/// Paints a leaving island's content where it drew.
+/// Paints a leaving island's content where it drew, placed in that rect by
+/// [frame].
 class const _LeavingContentImage(
   final ValueListenable<_LeavingContent?> content,
+  final ValueListenable<GlassFrame> frame,
 ) extends LeafRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderLeavingContent(content);
+      _RenderLeavingContent(content, frame);
 
   @override
   void updateRenderObject(
     BuildContext context,
     _RenderLeavingContent renderObject,
   ) {
-    renderObject.content = content;
+    renderObject
+      ..content = content
+      ..frame = frame;
   }
 }
 
-class _RenderLeavingContent(var ValueListenable<_LeavingContent?> _content)
-    extends RenderBox {
+class _RenderLeavingContent(
+  var ValueListenable<_LeavingContent?> _content,
+  var ValueListenable<GlassFrame> _frame,
+) extends RenderBox {
   ValueListenable<_LeavingContent?> get content => _content;
   set content(ValueListenable<_LeavingContent?> value) {
     if (identical(value, _content)) return;
@@ -2747,15 +2763,28 @@ class _RenderLeavingContent(var ValueListenable<_LeavingContent?> _content)
     markNeedsPaint();
   }
 
+  ValueListenable<GlassFrame> get frame => _frame;
+  set frame(ValueListenable<GlassFrame> value) {
+    if (identical(value, _frame)) return;
+    if (attached) {
+      _frame.removeListener(markNeedsPaint);
+      value.addListener(markNeedsPaint);
+    }
+    _frame = value;
+    markNeedsPaint();
+  }
+
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
     _content.addListener(markNeedsPaint);
+    _frame.addListener(markNeedsPaint);
   }
 
   @override
   void detach() {
     _content.removeListener(markNeedsPaint);
+    _frame.removeListener(markNeedsPaint);
     super.detach();
   }
 
@@ -2769,13 +2798,38 @@ class _RenderLeavingContent(var ValueListenable<_LeavingContent?> _content)
   void paint(PaintingContext context, Offset offset) {
     final content = _content.value;
     if (content == null) return;
-    final image = content.image;
+    final box = content.rect.shift(offset);
+    final frame = _frame.value;
+    final toBox = GlassBody.of(frame, box.size).childToBox;
+    final blur = GlassFrame.visibleBlur(frame.contentBlur);
+    final canvas = context.canvas;
+    if (toBox == null && blur <= 0) {
+      paintImage(
+        canvas: canvas,
+        rect: box,
+        image: content.image,
+        fit: BoxFit.fill,
+      );
+      return;
+    }
+    canvas
+      ..save()
+      ..translate(box.left, box.top);
+    if (toBox != null) canvas.transform(toBox.storage);
+    if (blur > 0) {
+      canvas.saveLayer(
+        null,
+        Paint()..imageFilter = GlassContentLayers.blurOf(blur),
+      );
+    }
     paintImage(
-      canvas: context.canvas,
-      rect: content.rect.shift(offset),
-      image: image,
+      canvas: canvas,
+      rect: Offset.zero & box.size,
+      image: content.image,
       fit: BoxFit.fill,
     );
+    if (blur > 0) canvas.restore();
+    canvas.restore();
   }
 }
 
@@ -2899,6 +2953,10 @@ class _GlassIslandState() extends State<GlassIsland> {
   // body by a press on it.
   late final MotionSelection<GlassFrame> _contentFrame = _motion.select(
     (motion) => motion.contentFrame,
+  );
+  // Where the island draws its content on its own body.
+  late final MotionSelection<GlassFrame> _bodyContent = _motion.select(
+    (motion) => motion.bodyContent,
   );
   late final _lift = MotionSignal<_Lift?>(null, clock: _clock);
   // The lift as the controller publishes it: the map of the island's box.
@@ -3220,7 +3278,13 @@ class _GlassIslandState() extends State<GlassIsland> {
         }
         final toGlobal = host?.getTransformTo(null);
         if (back != null && ghostRect != null && toGlobal != null) {
-          _motion.fadeInFrom(now, animation.center, back, delay: change.wait);
+          _motion.fadeInFrom(
+            now,
+            animation.center,
+            back,
+            appearance: appearance,
+            delay: change.wait,
+          );
           return SourceGeometry(
             rect: MatrixUtils.transformRect(toGlobal, ghostRect),
             borderRadius: rest.borderRadius,
@@ -3228,7 +3292,12 @@ class _GlassIslandState() extends State<GlassIsland> {
           );
         }
         if (appearance.fadesMatches) {
-          _motion.fadeIn(now, animation.center, delay: change.wait + delay);
+          _motion.fadeIn(
+            now,
+            animation.center,
+            appearance: appearance,
+            delay: change.wait + delay,
+          );
         }
         return SourceGeometry(
           rect: partnerEnd,
@@ -3330,8 +3399,12 @@ class _GlassIslandState() extends State<GlassIsland> {
     // A member of a union draws its content alone, over the body its
     // container draws for the union.
     final surface = _unionSlot != null
-        ? _MemberContent(frame: _memberFrame, child: content)
-        : GlassSurface.live(frame: _drawn, glass: widget.glass, child: content);
+        ? _PlacedContent(frame: _memberFrame, child: content)
+        : GlassSurface.live(
+            frame: _drawn,
+            glass: widget.glass,
+            child: _PlacedContent(frame: _bodyContent, child: content),
+          );
     return _PaintMark(
       container: container,
       child: Matched(
@@ -3645,20 +3718,21 @@ final class _BodyPress(
   }
 }
 
-/// A union member's content, which has no body of its own: drawn where the
-/// member's [frame] places it, as an island's content rides its body.
-class const _MemberContent({
+/// An island's content drawn where [frame] places it in the island's box:
+/// a union member's, which has no body of its own, or one on its own body
+/// as it grows out of a neighbour or shrinks into one.
+class const _PlacedContent({
   required final ValueListenable<GlassFrame> frame,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderMemberContent(frame)..following = followsMotion(context);
+      _RenderPlacedContent(frame)..following = followsMotion(context);
 
   @override
   void updateRenderObject(
     BuildContext context,
-    _RenderMemberContent renderObject,
+    _RenderPlacedContent renderObject,
   ) {
     renderObject
       ..frame = frame
@@ -3666,7 +3740,7 @@ class const _MemberContent({
   }
 }
 
-class _RenderMemberContent(var ValueListenable<GlassFrame> _frame)
+class _RenderPlacedContent(var ValueListenable<GlassFrame> _frame)
     extends RenderProxyBox
     with RenderMotionFollowMixin, RenderGlassBodyContent {
   this {
