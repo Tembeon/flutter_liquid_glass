@@ -325,7 +325,9 @@ class _RenderLabelRow(var TextDirection _textDirection)
 /// that takes its style from [live] as a touch dims it, without a rebuild:
 /// one line, cut short at its end.
 ///
-/// [Text.style] is the style at rest.
+/// [Text.style] is the style at rest. It reads in the direction of its own
+/// first letter, as UIKit's label does: right to left, an English "7:41 AM"
+/// still reads left to right (iOS 27.2 simulator).
 class const _LabelText(
   super.data, {
   required TextStyle super.style,
@@ -341,5 +343,21 @@ class const _LabelText(
     maxLines: maxLines,
     overflow: overflow,
     textScaler: scale.scaler,
+    textDirection: _firstStrong(data!),
   );
 }
+
+final _strong = RegExp(r'[\p{L}\u200E\u200F\u061C]', unicode: true);
+
+final _rightToLeft = RegExp(
+  r'[\p{Script=Hebrew}\p{Script=Arabic}\p{Script=Syriac}\p{Script=Thaana}'
+  r'\p{Script=Nko}\p{Script=Samaritan}\p{Script=Mandaic}\p{Script=Adlam}'
+  r'\p{Script=Hanifi_Rohingya}\u200F\u061C]',
+  unicode: true,
+);
+
+TextDirection? _firstStrong(String text) => switch (_strong.firstMatch(text)) {
+  null => null,
+  final strong when _rightToLeft.hasMatch(strong[0]!) => TextDirection.rtl,
+  _ => TextDirection.ltr,
+};

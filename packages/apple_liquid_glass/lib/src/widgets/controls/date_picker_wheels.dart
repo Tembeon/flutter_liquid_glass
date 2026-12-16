@@ -190,12 +190,12 @@ abstract final class _WheelMetrics() {
   /// The space before the AM/PM labels in [meridiem].
   static const double meridiemStart = 158 - 150;
 
-  /// The width of UIKit's AM/PM wheel. Right to left that wheel takes the
-  /// leading edge, mirrored, and the hour and minute wheels move this far
-  /// toward the trailing edge, hours still left of minutes. Measured on the
-  /// iOS 27.2 simulator (en_US@hours=h12): both moved 70.0 points and the
-  /// AM/PM labels lay within 1.3 points of their mirror; 24-hour wheels
-  /// keep their places.
+  /// The width of UIKit's AM/PM wheel. Right to left that wheel swaps
+  /// sides, mirrored onto the left, and the hour and minute wheels move this
+  /// far right, hours still left of minutes. Measured on the iOS 27.2
+  /// simulator (en_US@hours=h12): both moved 70.0 points and the AM/PM
+  /// labels lay within 1.3 points of their mirror; 24-hour wheels keep their
+  /// places.
   static const double meridiemWheel = 70;
 
   /// The cylinder of a 172 point wheel with rows 32 apart: 16 rows a

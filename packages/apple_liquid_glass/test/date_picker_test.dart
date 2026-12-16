@@ -500,6 +500,40 @@ void main() {
       expect(title.right, greaterThan(label.center.dx));
     });
 
+    testWidgets('right to left English labels still read left to right, as '
+        "UIKit's label sets its direction by its first letter", (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        mode: GlassDatePickerMode.dateAndTime,
+        use24: false,
+        direction: TextDirection.rtl,
+      );
+      for (final (text, first, last) in [
+        ('9:41 AM', '9', 'AM'),
+        ('Oct 3, 2026', 'Oct', '2026'),
+      ]) {
+        final paragraph = tester.renderObject<RenderParagraph>(
+          find.text(text),
+        );
+        double left(String part) {
+          final start = text.indexOf(part);
+          return paragraph
+              .getBoxesForSelection(
+                TextSelection(
+                  baseOffset: start,
+                  extentOffset: start + part.length,
+                ),
+              )
+              .first
+              .left;
+        }
+
+        expect(left(first), lessThan(left(last)), reason: text);
+      }
+    });
+
     testWidgets('the chevrons turn the month', (tester) async {
       await pump(tester, onChanged: (_) {});
       await tester.tap(find.byType(GlassCompactDatePicker));
@@ -902,13 +936,13 @@ void main() {
       );
     });
 
-    testWidgets('right to left the AM/PM wheel leads and hours stay left of '
-        'minutes, as UIKit lays them out', (tester) async {
+    testWidgets('right to left the AM/PM wheel swaps sides and hours stay '
+        'left of minutes, as UIKit lays them out', (tester) async {
       await open(tester, direction: TextDirection.rtl);
       // UIKit's labels right to left on the iOS 27.2 simulator
       // (en_US@hours=h12), the platter mirrored to 154: AM and PM within
-      // 1.3 points of their mirror, hours and minutes both 70 points toward
-      // the trailing edge.
+      // 1.3 points of their mirror on the left, hours and minutes both 70
+      // points right.
       const platter = 402.0 - 16 - 232;
       expect(
         tester.getRect(find.text('PM')).right,
