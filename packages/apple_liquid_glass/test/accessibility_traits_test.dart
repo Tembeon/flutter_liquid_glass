@@ -171,4 +171,35 @@ void main() {
     );
     expect(base.merge(null), same(base));
   });
+
+  testWidgets('a traits reader builds once while the keyboard moves the '
+      "view's insets from 0 to 300", (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    addTearDown(tester.view.resetViewInsets);
+    var builds = 0;
+    final reader = Builder(
+      builder: (context) {
+        GlassTraits.of(context);
+        builds++;
+        return const SizedBox();
+      },
+    );
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => GlassScope(child: reader),
+      ),
+    );
+    final ratio = tester.view.devicePixelRatio;
+    for (var inset = 30.0; inset <= 300; inset += 30) {
+      tester.view.viewInsets = FakeViewPadding(bottom: inset * ratio);
+      await tester.pump();
+    }
+    final media = find.ancestor(
+      of: find.byWidget(reader),
+      matching: find.byType(MediaQuery),
+    );
+    expect(tester.widget<MediaQuery>(media.first).data.viewInsets.bottom, 300);
+    expect(builds, 1);
+  });
 }
