@@ -44,8 +44,10 @@ enum _AccessoryKind() {
 ///
 /// The checkmark and the info button are drawn in the row's icon color, with
 /// the ink and strokes of UIKit's `checkmark` and `info.circle` symbols.
-/// NEAR: the info button draws a table's detail button glyph, 21.67 points of
-/// ink; a collection view list's `detail` accessory draws a 17 point one.
+/// NEAR: the info button and the edit controls draw a table's glyphs, the
+/// detail button's 21.67 points of ink and the edit control's 22 point
+/// circle; a collection view list's `detail`, delete, insert and multiselect
+/// accessories draw 17 points of ink.
 ///
 /// UIKit: `UICellAccessory`. SwiftUI: a `NavigationLink`'s chevron and the
 /// edit mode's controls. Flutter: `CupertinoListTile.trailing` with
