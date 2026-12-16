@@ -18,40 +18,73 @@ static GlassNativeHaptic glass_haptic_generator_key(GlassNativeHaptic haptic) {
   }
 }
 
-// One generator per haptic, kept for the app's life so a prepared one stays
-// ready between plays; the notifications share one.
-static UIFeedbackGenerator *glass_haptic_generator(GlassNativeHaptic haptic) {
-  static NSMutableDictionary<NSNumber *, UIFeedbackGenerator *> *generators;
-  if (generators == nil) generators = [NSMutableDictionary dictionary];
-  NSNumber *key = @(glass_haptic_generator_key(haptic));
-  UIFeedbackGenerator *generator = generators[key];
-  if (generator != nil) return generator;
+static NSMutableDictionary<NSNumber *, UIFeedbackGenerator *> *glassHapticGenerators;
+static __weak UIView *glassHapticView;
+
+// The generator of a haptic made for view, the form UIKit asks for from iOS
+// 17.5 on, or nil where view is nil or UIKit has no such form.
+static UIFeedbackGenerator *glass_haptic_generator_for(GlassNativeHaptic haptic, UIView *view) {
+  if (view == nil) return nil;
+  if (@available(iOS 17.5, *)) {
+    switch (haptic) {
+      case GlassNativeHapticSelection:
+        return [UISelectionFeedbackGenerator feedbackGeneratorForView:view];
+      case GlassNativeHapticLightImpact:
+        return [UIImpactFeedbackGenerator feedbackGeneratorWithStyle:UIImpactFeedbackStyleLight
+                                                             forView:view];
+      case GlassNativeHapticMediumImpact:
+        return [UIImpactFeedbackGenerator feedbackGeneratorWithStyle:UIImpactFeedbackStyleMedium
+                                                             forView:view];
+      case GlassNativeHapticHeavyImpact:
+        return [UIImpactFeedbackGenerator feedbackGeneratorWithStyle:UIImpactFeedbackStyleHeavy
+                                                             forView:view];
+      case GlassNativeHapticSoftImpact:
+        return [UIImpactFeedbackGenerator feedbackGeneratorWithStyle:UIImpactFeedbackStyleSoft
+                                                             forView:view];
+      case GlassNativeHapticRigidImpact:
+        return [UIImpactFeedbackGenerator feedbackGeneratorWithStyle:UIImpactFeedbackStyleRigid
+                                                             forView:view];
+      case GlassNativeHapticSuccess:
+      case GlassNativeHapticWarning:
+      case GlassNativeHapticError:
+        return [UINotificationFeedbackGenerator feedbackGeneratorForView:view];
+    }
+  }
+  return nil;
+}
+
+// The generator of a haptic made for no view, the only form before iOS 17.5.
+static UIFeedbackGenerator *glass_haptic_generator_unattached(GlassNativeHaptic haptic) {
   switch (haptic) {
     case GlassNativeHapticSelection:
-      generator = [[UISelectionFeedbackGenerator alloc] init];
-      break;
+      return [[UISelectionFeedbackGenerator alloc] init];
     case GlassNativeHapticLightImpact:
-      generator = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
-      break;
+      return [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
     case GlassNativeHapticMediumImpact:
-      generator = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium];
-      break;
+      return [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium];
     case GlassNativeHapticHeavyImpact:
-      generator = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleHeavy];
-      break;
+      return [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleHeavy];
     case GlassNativeHapticSoftImpact:
-      generator = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleSoft];
-      break;
+      return [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleSoft];
     case GlassNativeHapticRigidImpact:
-      generator = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleRigid];
-      break;
+      return [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleRigid];
     case GlassNativeHapticSuccess:
     case GlassNativeHapticWarning:
     case GlassNativeHapticError:
-      generator = [[UINotificationFeedbackGenerator alloc] init];
-      break;
+      return [[UINotificationFeedbackGenerator alloc] init];
   }
-  generators[key] = generator;
+}
+
+// One generator per haptic, kept while the view they are made for stays, so
+// a prepared one stays ready between plays; the notifications share one.
+static UIFeedbackGenerator *glass_haptic_generator(GlassNativeHaptic haptic) {
+  if (glassHapticGenerators == nil) glassHapticGenerators = [NSMutableDictionary dictionary];
+  NSNumber *key = @(glass_haptic_generator_key(haptic));
+  UIFeedbackGenerator *generator = glassHapticGenerators[key];
+  if (generator != nil) return generator;
+  generator = glass_haptic_generator_for(haptic, glassHapticView)
+                  ?: glass_haptic_generator_unattached(haptic);
+  glassHapticGenerators[key] = generator;
   return generator;
 }
 
@@ -61,6 +94,15 @@ static void glass_on_main(void (^block)(void)) {
   } else {
     dispatch_async(dispatch_get_main_queue(), block);
   }
+}
+
+void glass_haptic_attach(void *view) {
+  UIView *flutterView = (__bridge UIView *)view;
+  glass_on_main(^{
+    if (flutterView == glassHapticView) return;
+    glassHapticView = flutterView;
+    [glassHapticGenerators removeAllObjects];
+  });
 }
 
 void glass_haptic_touch_began(void) {

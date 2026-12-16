@@ -102,6 +102,11 @@ GLASS_EXPORT void glass_haptic_touch_began(void);
 GLASS_EXPORT void glass_haptic_prepare(GlassNativeHaptic haptic);
 GLASS_EXPORT void glass_haptic_play(GlassNativeHaptic haptic, double intensity);
 
+// iOS only. Makes the generators for view, a Flutter view, from iOS 17.5 on,
+// the form UIKit asks for there: each one attached to the view. Before 17.5,
+// and until this is called, they are made for no view.
+GLASS_EXPORT void glass_haptic_attach(void *view);
+
 // The keyboard's phases UIKit's notifications tell, named as
 // GlassKeyboardPhase names them.
 typedef NS_ENUM(int64_t, GlassNativeKeyboardPhase) {

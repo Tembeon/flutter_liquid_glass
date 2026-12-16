@@ -210,6 +210,11 @@ int glass_edit_menu_present(
   );
 }
 
+@ffi.Native<ffi.Void Function(ffi.Pointer<ffi.Void>)>()
+external void glass_haptic_attach(
+  ffi.Pointer<ffi.Void> view,
+);
+
 @ffi.Native<ffi.Void Function(ffi.Int64, ffi.Double)>(
   symbol: 'glass_haptic_play',
 )
