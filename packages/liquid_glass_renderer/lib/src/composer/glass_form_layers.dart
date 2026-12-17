@@ -557,7 +557,12 @@ final class ClipNode extends OpenNode {
         !identical(_chainParent, outside.state)) {
       _seen = outside.stamp;
       _clip = outside.reaching(shape.bounds);
-      _chain = StateChain(StateChain(outside.state, shape), behavior);
+      final clips = behavior != Clip.antiAliasWithSaveLayer;
+      _chain = StateChain(
+        StateChain(outside.state, shape, clips: clips),
+        behavior,
+        clips: clips,
+      );
       _chainParent = outside.state;
     }
     return world.set(

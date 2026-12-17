@@ -306,8 +306,9 @@ enum ReadLimit {
 /// Links are shared while a layer's value holds, so siblings compare by
 /// identity first.
 final class StateChain {
-  /// Adds [token] under [parent], an opacity short of whole where [fades].
-  StateChain(this.parent, this.token, {bool fades = false})
+  /// Adds [token] under [parent], an opacity short of whole where [fades],
+  /// a clip Impeller draws into its parent's target where it only [clips].
+  StateChain(this.parent, this.token, {bool fades = false, this.clips = false})
     : fades = fades || (parent?.fades ?? false);
 
   /// The state outside every layer.
@@ -322,11 +323,34 @@ final class StateChain {
   /// Whether an opacity short of whole lies among these links.
   final bool fades;
 
+  /// Whether this link only clips what is drawn into its parent's target.
+  final bool clips;
+
   /// Whether both chains hold equal values in the same order.
   bool same(StateChain other) {
     StateChain? a = this;
     StateChain? b = other;
     while (true) {
+      if (identical(a, b)) return true;
+      if (a == null || b == null) return false;
+      if (a.token != b.token) return false;
+      a = a.parent;
+      b = b.parent;
+    }
+  }
+
+  /// Whether both chains draw into one target: [same] but for the links that
+  /// only clip, so one backdrop Impeller takes serves both.
+  bool sharesTarget(StateChain other) {
+    StateChain? a = this;
+    StateChain? b = other;
+    while (true) {
+      while (a != null && a.clips) {
+        a = a.parent;
+      }
+      while (b != null && b.clips) {
+        b = b.parent;
+      }
       if (identical(a, b)) return true;
       if (a == null || b == null) return false;
       if (a.token != b.token) return false;

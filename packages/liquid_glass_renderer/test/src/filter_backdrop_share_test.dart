@@ -35,7 +35,9 @@ Widget _scene(
   bool overlap = false,
   double scale = 1,
   BackdropKey? group,
+  Widget Function(Widget filter)? around,
 }) {
+  Widget each() => around?.call(filter()) ?? filter();
   final page = Stack(
     fit: StackFit.expand,
     children: [
@@ -55,8 +57,8 @@ Widget _scene(
                   height: 40,
                   child: ColoredBox(color: Color(0xFFEECC22)),
                 ),
-                Positioned(left: 10, top: 20, child: filter()),
-                Positioned(left: overlap ? 40 : 120, top: 20, child: filter()),
+                Positioned(left: 10, top: 20, child: each()),
+                Positioned(left: overlap ? 40 : 120, top: 20, child: each()),
               ],
             ),
           ),
@@ -142,6 +144,52 @@ void main() {
         ]);
         expect(ids, [isNotNull, isNotNull]);
         expect(ids.first, ids.last);
+      }, tags: 'composer');
+
+      testWidgets('that read the backdrop side by side share it in clips of '
+          'their own, as Impeller clips within one target (copies=$copies)', (
+        tester,
+      ) async {
+        debugLiquidGlassReadsCopies = copies;
+        final ids = await idsOf(
+          tester,
+          _scene(
+            _filter,
+            scale: 0.96,
+            around: (filter) => ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: filter,
+            ),
+          ),
+        );
+        expect(sources(), [
+          isA<BackdropRead>().having((read) => read.group, 'group', isNotNull),
+          isA<BackdropRead>().having((read) => read.group, 'group', isNotNull),
+        ]);
+        expect(ids, [isNotNull, isNotNull]);
+        expect(ids.first, ids.last);
+      }, tags: 'composer');
+
+      testWidgets('read a backdrop of their own in layers of their own '
+          '(copies=$copies)', (tester) async {
+        debugLiquidGlassReadsCopies = copies;
+        final ids = await idsOf(
+          tester,
+          _scene(
+            _filter,
+            scale: 0.96,
+            around: (filter) => ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              clipBehavior: Clip.antiAliasWithSaveLayer,
+              child: filter,
+            ),
+          ),
+        );
+        expect(sources(), [
+          isA<BackdropRead>().having((read) => read.group, 'group', isNull),
+          isA<BackdropRead>().having((read) => read.group, 'group', isNull),
+        ]);
+        expect(ids, [null, null]);
       }, tags: 'composer');
 
       testWidgets('read a backdrop of their own where one reads what the '
