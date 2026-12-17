@@ -98,7 +98,10 @@ final class GlassComposer implements GlassPlanner {
         walk: walk,
         compiled: compiled,
         done: clock.elapsed,
-        sites: [for (final node in form.siteNodes) node.site],
+        sites: form.siteNodes,
+        view:
+            Offset.zero &
+            flutterView.physicalSize / flutterView.devicePixelRatio,
         viewPixels:
             flutterView.physicalSize.width.ceil() *
             flutterView.physicalSize.height.ceil(),

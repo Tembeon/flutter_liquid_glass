@@ -2,10 +2,11 @@ import 'dart:ui' show Rect;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:liquid_glass_renderer/src/composer/site.dart';
+import 'package:liquid_glass_renderer/src/composer/glass_form.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
+import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 
 /// Where a read's backdrop came from in a [LiquidGlassFrameReport].
 enum LiquidGlassReadSource {
@@ -243,18 +244,37 @@ final _pendingReports = <LiquidGlassFrameReport Function()>[];
 
 // What the frame drew once, what [sites] draw every frame, and the passes
 // Impeller starts again where reads of [plan] take the backdrop of a view of
-// [viewPixels].
+// [viewPixels]. A site that reads the backdrop draws over its whole layer,
+// and counts the part its clips and the [view] leave; any other counts the
+// part of the copy or image it shows, which the view leaves but a clip of
+// its own may cut further.
 Map<LiquidGlassPassKind, LiquidGlassPassWork> _workOf(
   GlassPlan plan,
-  List<PlanSite> sites,
+  List<SiteNode> sites,
+  Rect view,
   int viewPixels,
 ) {
   final work = {...GlassWork.passes};
   void add(LiquidGlassPassKind kind, LiquidGlassPassWork more) =>
       work[kind] = (work[kind] ?? const LiquidGlassPassWork()) + more;
-  for (final site in sites) {
-    for (final MapEntry(:key, :value) in site.standingWork.entries) {
-      add(key, value);
+  final overBackdrop = {
+    for (final read in plan.reads)
+      if (read.source is BackdropRead)
+        for (final member in read.members) member.id,
+  };
+  for (final node in sites) {
+    final share = overBackdrop.contains(node.facts.id)
+        ? _shownShare(node.facts, view)
+        : 1.0;
+    for (final MapEntry(:key, :value) in node.site.standingWork.entries) {
+      add(
+        key,
+        LiquidGlassPassWork(
+          passes: value.passes,
+          pixels: (value.pixels * share).round(),
+          reads: (value.reads * share).round(),
+        ),
+      );
     }
   }
   final backdrops = {
@@ -270,12 +290,22 @@ Map<LiquidGlassPassKind, LiquidGlassPassWork> _workOf(
   return work;
 }
 
+// The part of what [site] draws that its clips and the [view] leave.
+double _shownShare(SiteFacts site, Rect view) {
+  final drawn = site.ask.drawn;
+  if (drawn.isEmpty) return 1;
+  var shown = drawn.intersect(view);
+  if (site.clip case final clip?) shown = shown.intersect(clip);
+  if (shown.isEmpty) return 0;
+  return shown.width * shown.height / (drawn.width * drawn.height);
+}
+
 /// Hands the report of frame [frame], which drew [plan], to the listeners
 /// once the frame is over, when [GlassWork] holds what its scene did as
 /// well. The frame [planned] or stood on the last plan, took [walk] to
 /// compare the layer tree, had its plan [compiled] that long after its start
 /// and was [done] at the end, and may issue [passBudget] passes. Its [sites]
-/// say what they draw every frame, once the scene is built, on a view of
+/// say what they draw every frame, once the scene is built, on a [view] of
 /// [viewPixels] device pixels.
 @internal
 void reportGlassFrame({
@@ -287,7 +317,8 @@ void reportGlassFrame({
   required Duration walk,
   required Duration compiled,
   required Duration done,
-  required List<PlanSite> sites,
+  required List<SiteNode> sites,
+  required Rect view,
   required int viewPixels,
 }) {
   final reads = List<LiquidGlassReadReport>.unmodifiable([
@@ -311,7 +342,7 @@ void reportGlassFrame({
       layersReplayed: GlassWork.replayed,
       repaintsAsked: GlassWork.marks,
       lateRepaints: GlassWork.lateMarks,
-      work: Map.unmodifiable(_workOf(plan, sites, viewPixels)),
+      work: Map.unmodifiable(_workOf(plan, sites, view, viewPixels)),
       notes: notes,
     ),
   );

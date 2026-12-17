@@ -138,6 +138,37 @@ void main() {
       for (final read in plan!.reads) read.source,
     ];
 
+    testWidgets('that read the backdrop count the work of what the clips '
+        'around them leave', (tester) async {
+      await tester.pumpWidget(
+        Center(
+          child: ClipRect(
+            child: SizedBox.square(
+              dimension: 100,
+              child: OverflowBox(
+                maxHeight: 4000,
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  width: 100,
+                  height: 4000,
+                  child: LiquidGlassBackdropFilter(
+                    effect: _effect,
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+      final dpr = tester.view.devicePixelRatio;
+      expect(
+        report?.work[LiquidGlassPassKind.glass]?.pixels,
+        closeTo(100 * 100 * dpr * dpr, 100 * dpr * 2),
+      );
+    }, tags: 'composer');
+
     for (final copies in [false, true]) {
       testWidgets('that read the backdrop side by side share the one the '
           'plan gives them, any key of their own aside (copies=$copies)', (
