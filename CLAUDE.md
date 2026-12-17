@@ -192,7 +192,7 @@ One frame of glass:
 - Limit number of blended shapes (each adds computational load)
 - Moving a shape of a LiquidGlassBlendGroup against the others redraws the group's atlas; the group moving as one only moves its mapping
 - `LiquidGlassFrameReport` (`LiquidGlassFrameReports.addListener`, `debugPrintLiquidGlassFrameReports`, both from `composer.dart`) shows what a frame's glass took, by kind of pass the pixels written and texels read included (`work`)
-- `apple_liquid_glass/example/test/bench/glass_work_host_test.dart` runs every step of the app bench on the Pixel 6a stand and holds that work in `glass_work.txt`: a change that costs the phone more shows there as a diff first (on the Pixel about 1 ms a million level reads); rewrite it with `--dart-define=UPDATE_GLASS_WORK=true` after reading the diff
+- `apple_liquid_glass/example/test/bench/glass_work_host_test.dart` runs every step of the app bench on the Pixel 6a stand and holds that work in `glass_work.txt`: a change that costs the phone more shows there as a diff first (a million level reads cost the Pixel about 0.6 to 0.8 ms on average, though one step's rate runs from 0.2 to 2 ms; the steps' content and Flutter's own offscreen passes are not counted); rewrite it with `--dart-define=UPDATE_GLASS_WORK=true` after reading the diff
 
 ## Code Generation
 
