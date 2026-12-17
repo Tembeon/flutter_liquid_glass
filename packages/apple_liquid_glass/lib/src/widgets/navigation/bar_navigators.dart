@@ -68,7 +68,11 @@ class const GlassNestedPop({
 /// moves keeps its old parent until its new one reads it again, and a page
 /// covered by the page above is not read: the next layout under it then
 /// sends the framework's geometry pass into the tree it left, which
-/// asserts. Cleared, the subtree waits as any blocked branch does.
+/// asserts. Cleared, the subtree waits as any blocked branch does, and it
+/// asks to be read again: where an ancestor moved it, as a change of
+/// appearance rebuilding the presentation around it does, the parents in
+/// between keep their semantics and the read of the new place stops above
+/// them.
 @internal
 class const GlassMovableSubtree({
   required GlobalKey super.key,
@@ -88,7 +92,10 @@ class _RenderMovableSubtree() extends RenderProxyBox {
   @override
   void attach(PipelineOwner owner) {
     super.attach(owner);
-    if (_placed && owner.semanticsOwner != null) clearSemantics();
+    if (_placed && owner.semanticsOwner != null) {
+      clearSemantics();
+      markNeedsSemanticsUpdate();
+    }
     _placed = true;
   }
 }

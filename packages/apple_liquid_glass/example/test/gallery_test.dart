@@ -949,6 +949,23 @@ void galleryTests({bool onDevice = false}) {
     // The engine of a device reports frames of its own beside these.
   }, skip: onDevice);
 
+  // A change of appearance rebuilds the presentation around the tabs, so
+  // the subtrees a split view and a tab move are attached afresh under
+  // parents whose semantics stay as they were.
+  testWidgets('the app turns dark and light again at run time with its '
+      'semantics whole', (tester) async {
+    final settings = await launchGallery(
+      tester,
+      renderer: GalleryRenderer.liquid,
+    );
+    for (final brightness in [Brightness.dark, Brightness.light]) {
+      settings.value = settings.value.copyWith(brightness: () => brightness);
+      await frames(tester, 10);
+      expect(tester.takeException(), isNull);
+    }
+    expect(find.bySemanticsLabel('Components'), findsWidgets);
+  });
+
   testWidgets('search finds a component by its class and a toy by its name, '
       'and opens them', (tester) async {
     await launchGallery(tester);
