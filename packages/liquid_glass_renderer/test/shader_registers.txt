@@ -3,10 +3,10 @@ backdrop_frost.frag 32 g52=32 spill=0
 backdrop_frost_axis.frag 32 g52=32 spill=0
 backdrop_frost_square.frag 32 g52=32 spill=0
 bent_content.frag 32 g52=32 spill=0
-copy_levels.frag 30 g52=29 spill=0
-copy_levels_cover.frag 31 g52=29 spill=0
-copy_levels_fill_rows.frag 28 g52=29 spill=0
-copy_levels_fill_rows_cover.frag 32 g52=31 spill=0
+copy_levels.frag 30 g52=28 spill=0
+copy_levels_cover.frag 32 g52=29 spill=0
+copy_levels_fill_rows.frag 32 g52=28 spill=0
+copy_levels_fill_rows_cover.frag 32 g52=29 spill=0
 copy_levels_rows.frag 26 g52=26 spill=0
 fake_glass_field_surface.frag 19 g52=21 spill=0
 fake_glass_surface.frag 24 g52=28 spill=0

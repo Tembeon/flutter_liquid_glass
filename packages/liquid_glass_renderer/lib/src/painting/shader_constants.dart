@@ -335,6 +335,15 @@ const int levelRing = 1;
 @internal
 const int levelReach = 2;
 
+/// How many of its strides the tent of a blur level reaches where no glass
+/// reads it, as level 2 of a strip that holds it only for its fill levels to
+/// average: one. The fill level's tent, reaching [levelReach] of its own
+/// strides, removes what the level aliases; its two strides took a tab bar
+/// drag's first level pass from 0.52 to 0.91 million reads a frame and the
+/// Pixel 6a's frame by about 1.1 ms, for nothing the glass shows.
+@internal
+const int unreadLevelReach = 1;
+
 /// A level's variance past the copy pixel's box and its source's tent, in
 /// units of this many to a copy pixel squared: a stride squared holds this
 /// many of them, its tent reaching [levelReach] strides and a bilinear read
@@ -350,6 +359,15 @@ const double levelSourceTent =
     (1 << 2 * coarseSourceLevel) *
     levelReach *
     levelReach *
+    bilinearTapVariance;
+
+/// [levelSourceTent] for a level 2 no glass reads, whose tent reaches
+/// [unreadLevelReach] of its strides.
+@internal
+const double unreadSourceTent =
+    (1 << 2 * coarseSourceLevel) *
+    unreadLevelReach *
+    unreadLevelReach *
     bilinearTapVariance;
 
 /// [levelSourceTent] in [levelSpanScale]'s units.

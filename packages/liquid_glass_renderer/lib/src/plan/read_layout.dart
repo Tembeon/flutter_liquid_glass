@@ -519,8 +519,17 @@ final class LevelStrip {
       pixels: pixels,
       share: share,
     );
-    final fillStride = _fillStride(levels.fill * pixels, share: share);
-    final bandFillStride = _fillStride(levels.bandFill * pixels, share: share);
+    final source = blurs ? levelSourceTent : unreadSourceTent;
+    final fillStride = _fillStride(
+      levels.fill * pixels,
+      share: share,
+      source: source,
+    );
+    final bandFillStride = _fillStride(
+      levels.bandFill * pixels,
+      share: share,
+      source: source,
+    );
     final cell = 1 << last;
     final width = (copy.width / cell).ceil() * cell;
     int cells(int stride) => stride > 0 ? (width / stride).ceil() + 1 : 0;
@@ -606,13 +615,16 @@ final class LevelStrip {
 
   // The stride, in copy pixels, of a fill level that blurs a copy at
   // [share] by [sigma] copy pixels, 0 for none: whole cells of
-  // [coarseSourceLevel], which it averages.
-  static int _fillStride(double sigma, {required int share}) {
+  // [coarseSourceLevel], which it averages, its tent of variance [source].
+  static int _fillStride(
+    double sigma, {
+    required int share,
+    required double source,
+  }) {
     if (sigma <= 0) return 0;
     final across = sqrt(
       max(
-        levelSpanScale *
-            (sigma * sigma - copyPixelBox(share) - levelSourceTent),
+        levelSpanScale * (sigma * sigma - copyPixelBox(share) - source),
         0,
       ),
     );
@@ -632,6 +644,11 @@ final class LevelStrip {
   /// Whether the glass reads the blur levels, where level 2 may lie in the
   /// strip only for the fill level to average.
   final bool blurs;
+
+  /// How many of their strides the tents of the blur levels reach:
+  /// [levelReach] where the glass reads them, [unreadLevelReach] where
+  /// level 2 lies in the strip only for the fill levels.
+  int get reach => blurs ? levelReach : unreadLevelReach;
 
   /// The fill level's stride in copy pixels, 0 for none: whole cells of
   /// [coarseSourceLevel], which it averages.

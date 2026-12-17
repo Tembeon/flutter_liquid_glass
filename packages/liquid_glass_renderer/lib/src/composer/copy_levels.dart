@@ -275,7 +275,12 @@ final class CopyLevelPasses extends PinnedPasses {
         strip.last.toDouble(),
       ]);
       putUniform(shader, 'uGrid', [grid.dx, grid.dy]);
-      putUniform(shader, 'uPass', [from, to, if (fill) 1 else 0]);
+      putUniform(shader, 'uPass', [
+        from,
+        to,
+        if (fill) 1 else 0,
+        strip.reach.toDouble(),
+      ]);
       if (program
           case ShaderProgram.copyLevelsFillRows ||
               ShaderProgram.copyLevelsFillRowsCover) {

@@ -6,8 +6,9 @@
 // that holds the copy and the row of cells under it. A cell of blur level k
 // averages 2^k x 2^k of the copy's pixels, a cell of a fill level a cell of
 // its own stride, each by a tent reaching kLevelReach of its strides either
-// side, so reads between its cells move smoothly with what it averages; all
-// on a grid anchored at the screen. The first pass averages the copy into
+// side, so reads between its cells move smoothly with what it averages (a
+// blur level no glass reads, one stride: uPass.w); all on a grid anchored at
+// the screen. The first pass averages the copy into
 // the levels up to kCoarseSourceLevel, the second that level into the
 // coarser levels and the fill levels; every other pixel passes through.
 //
@@ -84,9 +85,9 @@ uniform highp vec4 uLevels;
 // The copy's top left on the screen's grid of its pixels.
 uniform highp vec2 uGrid;
 #if !LEVEL_ROWS
-// The levels this pass writes, from x to y, and z: 1 where it writes the
-// fill levels.
-uniform highp vec3 uPass;
+// The levels this pass writes, from x to y, z: 1 where it writes the fill
+// levels, and w: how many of their strides the blur levels' tents reach.
+uniform highp vec4 uPass;
 #endif
 #if LEVEL_FILL_ROWS
 // The layer's column of the rows of the fill level, then of the scroll
@@ -249,7 +250,7 @@ void main() {
     highp vec2 middle =
         ((floor(uGrid / stride) + cell + 0.5) * stride - uSource.xy) /
         uSource.z;
-    highp float spread = kLevelReach * stride / uSource.z;
+    highp float spread = (fill ? kLevelReach : uPass.w) * stride / uSource.z;
     highp vec2 first = floor(middle - spread - 0.5) + 1.0;
 #if LEVEL_COVER
     // What the levels average among the source's pixels.
