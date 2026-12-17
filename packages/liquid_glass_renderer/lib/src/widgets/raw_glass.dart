@@ -164,6 +164,21 @@ class _LiquidGlassState extends State<RawGlass> {
     }
   }
 
+  // Taken out of the tree, the glass hears no frame: its render objects are
+  // leaving, or are built again with the frame's value where it goes back in.
+  @override
+  void deactivate() {
+    widget.frame?.removeListener(_onFrame);
+    super.deactivate();
+  }
+
+  @override
+  void activate() {
+    super.activate();
+    _last = null;
+    widget.frame?.addListener(_onFrame);
+  }
+
   @override
   void dispose() {
     widget.frame?.removeListener(_onFrame);
