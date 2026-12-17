@@ -31,6 +31,27 @@ class _Stepped({var int frames = 1 << 30}) implements MotionStepped {
   bool get hasWidgetFollowers => false;
 }
 
+class _Failing({final bool whenWaking = false}) implements MotionStepped {
+  int steps = 0;
+
+  @override
+  bool stepTo(double time) {
+    steps++;
+    if (!whenWaking && steps == 1) throw StateError('a broken law');
+    return true;
+  }
+
+  @override
+  double? get wakeTime =>
+      whenWaking && steps == 1 ? throw StateError('a broken wake') : null;
+
+  @override
+  void publish({required bool widgets}) {}
+
+  @override
+  bool get hasWidgetFollowers => false;
+}
+
 Future<void> _dilated(double dilation, Future<void> Function() body) async {
   final original = timeDilation;
   timeDilation = dilation;
@@ -128,6 +149,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(second.value, 100);
   });
+
+  for (final whenWaking in [false, true]) {
+    testWidgets(
+      'a value that throws ${whenWaking ? 'for its wake' : 'as it steps'} '
+      'stops no other motion',
+      (tester) async {
+        await tester.pumpWidget(const SizedBox());
+        const frame = Duration(microseconds: 16667);
+        final clock = MotionClock.instance;
+        final failing = _Failing(whenWaking: whenWaking);
+        final driver = _Stepped();
+        clock.startStepping(failing);
+        clock.startStepping(driver);
+        await tester.pump(frame);
+        expect(tester.takeException(), isStateError);
+        for (var i = 0; i < 3; i++) {
+          await tester.pump(frame);
+        }
+        expect(driver.steps, hasLength(4));
+        clock.stopStepping(driver);
+        clock.stopStepping(failing);
+        await tester.pump(frame);
+      },
+    );
+  }
 
   testWidgets('a value that waits dozes on a timer, and the doze counts', (
     tester,

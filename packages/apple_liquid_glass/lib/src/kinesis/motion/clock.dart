@@ -48,6 +48,14 @@ void guardMotion(VoidCallback body, String context) {
   try {
     body();
   } on Object catch (exception, stack) {
+    reportMotionError(exception, stack, context);
+  }
+}
+
+/// Reports [exception], thrown at [stack], as the error of [context] in
+/// kinesis.
+@internal
+void reportMotionError(Object exception, StackTrace stack, String context) =>
     FlutterError.reportError(
       FlutterErrorDetails(
         exception: exception,
@@ -56,8 +64,6 @@ void guardMotion(VoidCallback body, String context) {
         context: ErrorDescription(context),
       ),
     );
-  }
-}
 
 /// Owns motion time and the frame: the one ordered step in which every
 /// value of the app advances.
@@ -333,7 +339,11 @@ sealed class MotionClock() {
     while (_dirty.isNotEmpty) {
       final derived = _dirty.first;
       _dirty.remove(derived);
-      derived.recompute(widgets: widgets);
+      try {
+        derived.recompute(widgets: widgets);
+      } on Object catch (exception, stack) {
+        reportMotionError(exception, stack, 'while recomputing a value');
+      }
       if (!widgets && derived.hasWidgetFollowers) _owedDerived.add(derived);
     }
   }
@@ -398,7 +408,7 @@ sealed class MotionClock() {
     try {
       for (var i = 0; i < _pass.length; i++) {
         final value = _pass[i];
-        if (!value.stepTo(time)) _stepped.remove(value);
+        if (!_steps(value, time)) _stepped.remove(value);
       }
     } finally {
       _stepping = false;
@@ -407,6 +417,17 @@ sealed class MotionClock() {
       commanded.remove(value);
       value.publish(widgets: widgets);
       if (!widgets && value.hasWidgetFollowers) _owed.add(value);
+    }
+  }
+
+  // A value that throws as it steps stops stepping until it is commanded
+  // again, as a ticker whose callback throws stops, and the others step on.
+  static bool _steps(MotionStepped value, double time) {
+    try {
+      return value.stepTo(time);
+    } on Object catch (exception, stack) {
+      reportMotionError(exception, stack, 'while stepping a motion value');
+      return false;
     }
   }
 
@@ -827,8 +848,21 @@ final class _BindingClock() extends MotionClock {
     _phasesQueued = false;
     if (!_running) return;
     _phasesRan = false;
-    _runFrame(_frames.time);
-    _phasesRan = true;
+    try {
+      _runFrame(_frames.time);
+      _phasesRan = true;
+      _next();
+    } on Object catch (exception, stack) {
+      // A clock that stopped here would stay awake with no frame asked
+      // for, and nothing on it would move again.
+      reportMotionError(exception, stack, 'while running a frame');
+      _phasesRan = true;
+      _request();
+    }
+  }
+
+  // Sleeps, dozes until the next change or asks for the next frame.
+  void _next() {
     if (isIdle) {
       _sleep();
       return;
