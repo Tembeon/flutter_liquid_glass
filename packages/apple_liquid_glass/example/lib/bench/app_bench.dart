@@ -9,6 +9,11 @@
 // GPU for: layers by type and the renderer's offscreen images. Only the
 // census listens to the composer's frame reports and wraps the app in a
 // probe whose layer it walks: timed frames carry neither.
+//
+// With BENCH_WORK the bench listens to the frame reports too and prints, for
+// each step, what its glass drew (`GLASS_WORK`, a row of the host's
+// test/bench/glass_work.txt), so the phone's work is read beside its GPU
+// time.
 
 import 'dart:async';
 import 'dart:convert';
@@ -41,6 +46,7 @@ const _measured = Duration(
 );
 const _settle = Duration(milliseconds: 2500);
 const _only = String.fromEnvironment('BENCH_STEPS');
+const _work = bool.fromEnvironment('BENCH_WORK');
 
 // Every glass reads its backdrop live, for the whole run.
 const _live = bool.fromEnvironment('BENCH_LIVE');
@@ -134,6 +140,45 @@ class _Window(final String step, final double start) {
   int walked = 0;
   final layers = <String, int>{};
   final misses = <String, int>{};
+  final work = BenchWork();
+}
+
+/// What the glass of one step drew, summed over its frames' reports.
+@visibleForTesting
+class BenchWork() {
+  final _passes = <int>[];
+  final _work = <LiquidGlassPassKind, LiquidGlassPassWork>{};
+
+  /// Whether no frame was added.
+  bool get isEmpty => _passes.isEmpty;
+
+  /// Adds the frame [report] tells of.
+  void add(LiquidGlassFrameReport report) {
+    _passes.add(report.passes);
+    for (final MapEntry(:key, :value) in report.work.entries) {
+      _work[key] = (_work[key] ?? const LiquidGlassPassWork()) + value;
+    }
+  }
+
+  /// [step]'s row of test/bench/glass_work.txt: its frames, its median passes
+  /// and, by kind of pass, the thousands of pixels written and texels read a
+  /// frame.
+  String row(String step) {
+    final passes = [..._passes]..sort();
+    final line = StringBuffer(
+      '${step.padRight(25)} frames ${passes.length.toString().padLeft(3)}'
+      '  passes ${passes[passes.length ~/ 2].toString().padLeft(2)}',
+    );
+    String thousands(int sum) =>
+        (sum / passes.length / 1000).round().toString();
+    for (final kind in LiquidGlassPassKind.values) {
+      final work = _work[kind];
+      if (work == null || work.pixels == 0) continue;
+      line.write('  ${kind.name} ${thousands(work.pixels)}k');
+      if (work.reads > 0) line.write('/${thousands(work.reads)}k');
+    }
+    return '$line';
+  }
 }
 
 /// The height of a navigation bar's row below the status bar.
@@ -589,6 +634,7 @@ class _Journey() {
       LiquidGlassFrameReports.addListener(_reported);
       SchedulerBinding.instance.addPersistentFrameCallback(_frame);
     }
+    if (_work) LiquidGlassFrameReports.addListener(_worked);
     await wait(4000);
     _attach();
     _root.overlay!.insert(OverlayEntry(builder: (_) => const _Crowd()));
@@ -652,6 +698,8 @@ class _Journey() {
       ifAbsent: () => report.reads.length,
     );
   }
+
+  void _worked(LiquidGlassFrameReport report) => _open?.work.add(report);
 
   void _timings(List<FrameTiming> timings) {
     final open = _open;
@@ -731,6 +779,9 @@ class _Journey() {
       };
       lines.add(line);
       debugPrint('GLASS_BENCH_WINDOW ${jsonEncode(line)}', wrapWidth: 1 << 20);
+      if (!w.work.isEmpty) {
+        debugPrint('GLASS_WORK ${w.work.row(w.step)}', wrapWidth: 1 << 20);
+      }
       if (_census && w.walked > 0) {
         final per = {
           for (final MapEntry(:key, :value) in w.layers.entries)

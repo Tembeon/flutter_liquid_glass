@@ -14,12 +14,11 @@ import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/bench/app_bench.dart'
-    show debugAppBenchSteps, debugRunAppBenchStep;
+    show BenchWork, debugAppBenchSteps, debugRunAppBenchStep;
 import 'package:apple_liquid_glass_example/bench/stand/stand_home.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
-import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
 const _frame = Duration(milliseconds: 16);
 const _update = bool.fromEnvironment('UPDATE_GLASS_WORK');
@@ -27,28 +26,6 @@ const _table = 'test/bench/glass_work.txt';
 
 // The frames a step that only stands still is read over.
 const _still = 30;
-
-String _row(String step, List<LiquidGlassFrameReport> frames) {
-  final passes = [for (final frame in frames) frame.passes]..sort();
-  final line = StringBuffer(
-    '${step.padRight(25)} frames ${frames.length.toString().padLeft(3)}'
-    '  passes ${passes[passes.length ~/ 2].toString().padLeft(2)}',
-  );
-  for (final kind in LiquidGlassPassKind.values) {
-    var pixels = 0;
-    var reads = 0;
-    for (final frame in frames) {
-      pixels += frame.work[kind]?.pixels ?? 0;
-      reads += frame.work[kind]?.reads ?? 0;
-    }
-    if (pixels == 0) continue;
-    String thousands(int sum) =>
-        (sum / frames.length / 1000).round().toString();
-    line.write('  ${kind.name} ${thousands(pixels)}k');
-    if (reads > 0) line.write('/${thousands(reads)}k');
-  }
-  return '$line';
-}
 
 void main() {
   testWidgets('the bench steps draw the work that was reviewed', (
@@ -65,9 +42,9 @@ void main() {
       await tester.pump(_frame);
     }
     var recording = false;
-    final frames = <LiquidGlassFrameReport>[];
+    var work = BenchWork();
     void listen(LiquidGlassFrameReport report) {
-      if (recording) frames.add(report);
+      if (recording) work.add(report);
     }
 
     LiquidGlassFrameReports.addListener(listen);
@@ -75,7 +52,7 @@ void main() {
     final start = tester.binding.clock.now();
     final rows = <String>[];
     for (final step in debugAppBenchSteps) {
-      frames.clear();
+      work = BenchWork();
       var rounds = 0;
       var done = false;
       Object? failure;
@@ -102,7 +79,7 @@ void main() {
       }
       if (failure case final error?) Error.throwWithStackTrace(error, trace!);
       expect(done, isTrue, reason: '$step ends');
-      if (frames.isEmpty) {
+      if (work.isEmpty) {
         recording = true;
         for (var i = 0; i < _still; i++) {
           await tester.pump(_frame);
@@ -110,7 +87,7 @@ void main() {
       }
       recording = false;
       rows.add(
-        frames.isEmpty ? '${step.padRight(25)} no glass' : _row(step, frames),
+        work.isEmpty ? '${step.padRight(25)} no glass' : work.row(step),
       );
     }
     final measured = '${rows.join('\n')}\n';
