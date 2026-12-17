@@ -119,6 +119,42 @@ Future<RgbaImage> pumpViewImage(WidgetTester tester, Widget scene) async {
 }
 
 /// The bytes of [boundaryImage].
+/// A view of [physicalSize] device pixels at [devicePixelRatio] that keeps
+/// the image of every scene it is given.
+final class CapturingView extends TestFlutterView {
+  /// Creates the view over the tester's.
+  CapturingView(
+    WidgetTester tester, {
+    required Size physicalSize,
+    required double devicePixelRatio,
+  }) : super(
+         view: tester.view,
+         platformDispatcher: tester.platformDispatcher,
+         display: tester.view.display,
+       ) {
+    this.physicalSize = physicalSize;
+    this.devicePixelRatio = devicePixelRatio;
+  }
+
+  /// The image of the last scene.
+  ui.Image? last;
+
+  @override
+  void render(ui.Scene scene, {Size? size}) {
+    last?.dispose();
+    last = scene.toImageSync(
+      physicalSize.width.toInt(),
+      physicalSize.height.toInt(),
+    );
+  }
+
+  /// The RGBA bytes of [last].
+  Future<Uint8List> bytes(WidgetTester tester) async {
+    final data = (await tester.runAsync(last!.toByteData))!;
+    return data.buffer.asUint8List();
+  }
+}
+
 Future<Uint8List> boundaryPixels(
   WidgetTester tester,
   Finder boundary, {

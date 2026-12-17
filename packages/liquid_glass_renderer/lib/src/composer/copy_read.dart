@@ -330,13 +330,15 @@ final class CornerRead extends PlacedCopy {
   /// coordinates [deviceToLocal] takes the screen's device pixels to. The
   /// copy passes through [inPlace] first, then through its [levels], and it
   /// keeps in [retained] what holds between scenes ([ReplayedCopy.addTo]).
-  /// Returns the outermost engine layer.
+  /// Returns the outermost engine layer. Where the layer is finer than the
+  /// copy holding it, it is drawn at its own pixels and halved into that
+  /// copy's ([CornerPlace.layerHalvings]).
   ///
   /// The filter is cut to [clip], in the screen's device pixels, a hair
   /// above and left of where it lies with the read's layers
   /// ([ImpellerLayers.nestedOriginBias]), or to [screenClip], in the
   /// screen's device pixels, exactly where it lies.
-  ui.TransformEngineLayer addToScene(
+  ui.EngineLayer addToScene(
     ui.SceneBuilder builder,
     ui.ImageFilter filter,
     Matrix4 deviceToLocal,
@@ -348,8 +350,22 @@ final class CornerRead extends PlacedCopy {
     final levels = this.levels;
     final device = place.device;
     final copySize = place.copySize;
+    final halvings = place.layerHalvings;
+    ui.EngineLayer? outer;
+    var toLocal = deviceToLocal;
+    if (halvings > 0) {
+      final corner = MatrixUtils.transformPoint(deviceToLocal, device.topLeft);
+      outer = builder.pushOffset(corner.dx, corner.dy);
+      for (var i = 0; i < halvings; i++) {
+        builder.pushImageFilter(halvingFilter);
+      }
+      final scale = (1 << halvings).toDouble();
+      toLocal = Matrix4.diagonal3Values(scale, scale, 1)
+        ..translateByDouble(-corner.dx, -corner.dy, 0, 1)
+        ..multiply(deviceToLocal);
+    }
     final engine = builder.pushTransform(
-      (deviceToLocal.clone()..translateByDouble(
+      (toLocal.clone()..translateByDouble(
             -ImpellerLayers.nestedOriginBias,
             -ImpellerLayers.nestedOriginBias,
             0,
@@ -385,9 +401,21 @@ final class CornerRead extends PlacedCopy {
     if (clip != null) builder.pop();
     if (screenClip != null) builder.pop();
     builder.pop();
-    return engine;
+    for (var i = 0; i < halvings; i++) {
+      builder.pop();
+    }
+    if (halvings > 0) builder.pop();
+    return outer ?? engine;
   }
 }
+
+/// Halves what it filters: a bilinear read at half the size lies between
+/// the four pixels a pixel covers, so it takes their average.
+@internal
+final halvingFilter = ui.ImageFilter.matrix(
+  Matrix4.diagonal3Values(0.5, 0.5, 1).storage,
+  filterQuality: FilterQuality.low,
+);
 
 /// Adds what [draw] adds to [builder] through a placed copy's passes, from
 /// [origin]: under its [levels], held to [levelSize], then Impeller's [blur]

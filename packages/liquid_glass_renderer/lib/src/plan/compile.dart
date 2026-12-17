@@ -709,8 +709,8 @@ Rect _drawnInClip(SiteFacts site) => switch (site.clip) {
 /// off under a blur of 12 and 20 logical pixels, 40 to 51 under 6; drawn at
 /// the screen's pixels and as a picture, 4 to 35. It saves 12 % of the
 /// fragment work of a scroll with glass under the tab bar on the Pixel 6a.
-/// Glass that blurs its own copy keeps it at the coarser of the two grids
-/// (`CornerPlace.nestedIn`).
+/// Glass that blurs its own copy is drawn at its own grid and halved into
+/// the coarser one (`CornerPlace.nestedIn`).
 bool _nestsAtOwnGrid(GlassRead read) => read.nested.every(
   (inner) =>
       inner.nested.isEmpty &&

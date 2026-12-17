@@ -79,7 +79,7 @@ final class ReplayedCopy {
     final halvings = place.layout.halvings;
     if (halvings > 0) builder.pushOffset(origin.dx, origin.dy);
     for (var i = 0; i < halvings; i++) {
-      builder.pushImageFilter(_halved);
+      builder.pushImageFilter(halvingFilter);
     }
     final out = SceneOut(
       builder,
@@ -97,13 +97,6 @@ final class ReplayedCopy {
     if (halvings > 0) builder.pop();
   }
 }
-
-// A bilinear read at half the size lies between the four pixels a pixel
-// covers, so it takes their average.
-final _halved = ui.ImageFilter.matrix(
-  Matrix4.diagonal3Values(0.5, 0.5, 1).storage,
-  filterQuality: FilterQuality.low,
-);
 
 // Adds what lies before a read's lead in a rect of the screen. Stops at the
 // lead: past it, nothing of the frame lies under the glass.
@@ -266,6 +259,29 @@ final class _Tile {
 
   bool get filtered => imageRead is! PlainImage;
 
+  // How far into the image, in its pixels, glass the copy holds at finer
+  // pixels than the copy's own reaches before it is halved into the copy:
+  // Impeller draws a layer no further than the image it draws into, and cut
+  // there, glass the width of the copy read half of what it held and drew
+  // it at half its size (nested_level_bound_test).
+  Offset get finerReach {
+    final share = layout.share.toDouble();
+    var reach = Offset.zero;
+    for (final inner in copy.read.nested) {
+      if (inner.source is! SceneRead) continue;
+      final corner = CornerPlace.nestedIn(inner.layout, layout);
+      if (corner == null || corner.layerHalvings == 0) continue;
+      final finer = (1 << corner.layerHalvings).toDouble();
+      final end =
+          (corner.device.topLeft +
+              corner.layerSize.bottomRight(Offset.zero) * finer -
+              place.zero) /
+          share;
+      reach = Offset(max(reach.dx, end.dx), max(reach.dy, end.dy));
+    }
+    return reach;
+  }
+
   bool get layered => layout.imageFilterBlurs;
 
   late final InPlaceFrost inPlace = frostInPlace(place);
@@ -355,7 +371,12 @@ final class _ImageCopies {
         if (tile.height > row) row = tile.height;
       }
       start += tiles.length;
-      _draw(tiles, width, y + row);
+      var reach = Offset(width.toDouble(), (y + row).toDouble());
+      for (final tile in tiles) {
+        final finer = tile.finerReach;
+        reach = Offset(max(reach.dx, finer.dx), max(reach.dy, finer.dy));
+      }
+      _draw(tiles, reach.dx.ceil(), reach.dy.ceil());
     }
   }
 

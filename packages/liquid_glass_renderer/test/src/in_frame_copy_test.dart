@@ -352,13 +352,12 @@ void main() {
   }, skip: skipProperGlassTests);
 
   // The upper glass blurs its own copy from its levels, and that copy is
-  // held in the lower glass's coarser one. Drawn at both shares at once, its
-  // pixels would hold 16 device pixels each. A coarser copy averages the
-  // page into the levels from its own pixels: up to 12 levels over the
-  // test's hard bars. Held at a share of 4 under a frost of 3, the copy
-  // fills its layer to the bottom of the lower glass's copy, which leaves no
-  // room for its levels: Impeller blurs it by one sigma, 24 levels off.
-  testWidgets('glass held in a coarse copy is drawn at the coarser grid', (
+  // held in the lower glass's coarser one, drawn at its own pixels and
+  // halved into the coarser ones. A coarser copy averages the page into the
+  // levels from its own pixels: up to 12 levels over the test's hard bars,
+  // at a share of 2 and of 4 alike; 24 at 4 where the held copy was drawn
+  // at the lower copy's pixels.
+  testWidgets('glass held in a coarser copy blurs at its own pixels', (
     tester,
   ) async {
     useView(tester, const Size(260, 360) * 2, pixelRatio: 2);
@@ -366,7 +365,7 @@ void main() {
     GlassComposer.debugOnPlan = (_, next) => plan = next;
     addTearDown(() => GlassComposer.debugOnPlan = null);
     for (final (frost, nears) in [
-      (3.0, [(2, 12), (4, 24)]),
+      (3.0, [(2, 12), (4, 12)]),
       (6.0, [(2, 8), (4, 6)]),
     ]) {
       Future<Uint8List> drawn(int share) {

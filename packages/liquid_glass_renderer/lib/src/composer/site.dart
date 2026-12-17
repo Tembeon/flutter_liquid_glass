@@ -135,7 +135,7 @@ final class PainterRole extends GlassSiteRole {
 /// stays out of the scene's rebuild: the engine layer it made holds.
 @internal
 final class ReadLayer extends ContainerLayer {
-  ui.TransformEngineLayer? Function(ui.SceneBuilder builder)? _add;
+  ui.EngineLayer? Function(ui.SceneBuilder builder)? _add;
 
   /// What the read keeps of the frame between the scenes it is added to.
   final retained = RetainedLayers();
@@ -143,7 +143,7 @@ final class ReadLayer extends ContainerLayer {
   /// Shows what [add] adds, which returns the engine layer around it. Unless
   /// [changed], the engine layer of the last frame stands for it.
   void show(
-    ui.TransformEngineLayer? Function(ui.SceneBuilder builder) add, {
+    ui.EngineLayer? Function(ui.SceneBuilder builder) add, {
     required bool changed,
   }) {
     _add = add;

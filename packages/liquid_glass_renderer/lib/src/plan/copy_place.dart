@@ -251,8 +251,9 @@ final class CornerPlace extends CopyPlace {
     this.cut,
     this.targetShare,
     this.under,
-    this.device,
-  ) : super._();
+    this.device, {
+    this.layerHalvings = 0,
+  }) : super._();
 
   /// The copy laid out over its whole layer in the frame's scene.
   factory CornerPlace.inFrame(ReadLayout layout) {
@@ -275,22 +276,29 @@ final class CornerPlace extends CopyPlace {
   /// The copy of [layout] where it lies inside the copy of [outer], which
   /// holds its glass, or null where none of it does.
   ///
-  /// It is drawn at the coarser of the two copies' pixels. Drawn finer, its
-  /// pixels would hold the product of both shares: glass blurring itself by
-  /// 6 logical pixels, nested at a share of 4 under a blur of 20, lies 16
-  /// levels off the scene copied at the screen's pixels that way, and 8 at
-  /// most this way (host test, dpr 2).
+  /// It is drawn at the outer copy's pixels. Glass that blurs its own copy
+  /// from its levels and is finer than the outer copy is drawn at its own
+  /// pixels instead, its layer halved into the outer copy's
+  /// ([layerHalvings]), as an image of its copy shows it there: at the outer
+  /// copy's pixels its blur spans fewer of them than its levels need
+  /// (`CopyNeed.levelled`). Under a sheet's blur of 20 points, glass
+  /// blurring by 2 lay 16 to 21 levels off its image that way, and the sheet
+  /// stepped by as much whenever the glass switched between its image and
+  /// the scene (nested_share_switch_test).
   static CornerPlace? nestedIn(ReadLayout layout, ReadLayout outer) {
     final cut = layout.nestedIn(outer).intersect(layout.layerRect);
     if (cut.isEmpty) return null;
     final footprint = outer.copyBounds;
-    final targetShare = outer.share;
+    final targetShare = layout.levels == null
+        ? outer.share
+        : min(layout.share, outer.share);
     return CornerPlace._(
       layout,
       cut,
       targetShare,
       layout.clip?.intersect(footprint) ?? footprint,
-      layout.view.cover(cut, share: max(layout.share, targetShare)),
+      layout.view.cover(cut, share: max(layout.share, outer.share)),
+      layerHalvings: (outer.share ~/ targetShare).bitLength - 1,
     );
   }
 
@@ -300,6 +308,10 @@ final class CornerPlace extends CopyPlace {
   /// How many device pixels one pixel of the target the layer is drawn into
   /// stands for.
   final int targetShare;
+
+  /// How many times the layer is halved into the copy that holds its glass,
+  /// coarser than the layer's own pixels: a pass each.
+  final int layerHalvings;
 
   /// The clip the layer is drawn under, in the screen's logical pixels, or
   /// null for none.
@@ -440,7 +452,8 @@ final class CornerPlace extends CopyPlace {
   int _passesWith(int? levelPasses) =>
       layout.frostLayersIn(targetShare) +
       (levelPasses ?? (blursInPlace ? ImpellerBlur.passes : 0)) +
-      layout.halvings;
+      layout.halvings +
+      layerHalvings;
 
   @override
   Offset get levelAt => copyRect.topLeft / targetShare.toDouble();

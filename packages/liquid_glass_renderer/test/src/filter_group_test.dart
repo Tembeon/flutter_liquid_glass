@@ -4,7 +4,6 @@
 library;
 
 import 'dart:typed_data';
-import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,36 +24,6 @@ import 'shared.dart';
 
 const _viewSize = Size(300, 300);
 
-// Keeps the image of every scene the view is given: a boundary's image is
-// taken outside a frame, which the composer does not plan.
-class _CapturingView extends TestFlutterView {
-  _CapturingView(WidgetTester tester)
-    : super(
-        view: tester.view,
-        platformDispatcher: tester.platformDispatcher,
-        display: tester.view.display,
-      ) {
-    physicalSize = _viewSize * 2;
-    devicePixelRatio = 2;
-  }
-
-  ui.Image? last;
-
-  @override
-  void render(ui.Scene scene, {Size? size}) {
-    last?.dispose();
-    last = scene.toImageSync(
-      _viewSize.width.toInt() * 2,
-      _viewSize.height.toInt() * 2,
-    );
-  }
-
-  Future<Uint8List> bytes(WidgetTester tester) async {
-    final data = (await tester.runAsync(last!.toByteData))!;
-    return data.buffer.asUint8List();
-  }
-}
-
 // Hard edges under every button, where any shift of a read shows.
 Widget _stripes() => Column(
   children: [
@@ -66,7 +35,7 @@ Widget _stripes() => Column(
   ],
 );
 
-Widget _scene(_CapturingView view, List<Widget> children) => View(
+Widget _scene(CapturingView view, List<Widget> children) => View(
   view: view,
   child: Directionality(
     textDirection: TextDirection.ltr,
@@ -78,7 +47,7 @@ Widget _scene(_CapturingView view, List<Widget> children) => View(
 
 Future<(Uint8List, int)> _draw(
   WidgetTester tester,
-  _CapturingView view,
+  CapturingView view,
   List<Widget> children, {
   required bool groups,
 }) async {
@@ -99,7 +68,7 @@ Future<(Uint8List, int)> _draw(
   return (bytes, _layersOf(tester, view));
 }
 
-int _layersOf(WidgetTester tester, _CapturingView view) {
+int _layersOf(WidgetTester tester, CapturingView view) {
   final root = tester.binding.renderViews
       .firstWhere((candidate) => identical(candidate.flutterView, view))
       .debugLayer!;
@@ -142,7 +111,13 @@ void main() {
     required int layersOn,
     required int layersOff,
   }) async {
-    final view = _CapturingView(tester);
+    // A boundary's image is taken outside a frame, which the composer does
+    // not plan: the view keeps the frame's own.
+    final view = CapturingView(
+      tester,
+      physicalSize: _viewSize * 2,
+      devicePixelRatio: 2,
+    );
     final (off, countOff) = await _draw(
       tester,
       view,
@@ -241,7 +216,11 @@ void main() {
       layersOn: 1,
       layersOff: 2,
     );
-    final view = _CapturingView(tester);
+    final view = CapturingView(
+      tester,
+      physicalSize: _viewSize * 2,
+      devicePixelRatio: 2,
+    );
     await _draw(tester, view, [pair(20, 20), pair(140, 20)], groups: true);
     final renders = FlutterGpuGeometryRenderer.debugTotalRenderCount;
     final groupRenders = GroupAtlas.debugRenders;
@@ -365,7 +344,11 @@ void main() {
   }, skip: skipProperGlassTests);
 
   testWidgets('glass moving together renders its atlas once', (tester) async {
-    final view = _CapturingView(tester);
+    final view = CapturingView(
+      tester,
+      physicalSize: _viewSize * 2,
+      devicePixelRatio: 2,
+    );
     final offset = ValueNotifier<double>(0);
     addTearDown(offset.dispose);
     await tester.pumpWidget(
