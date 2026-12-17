@@ -661,7 +661,7 @@ void _groupBackdropReads(List<GlassRead> reads) {
       );
       final joins =
           first.lead.order >= lead.floor &&
-          lead.state.sharesTarget(first.lead.state) &&
+          lead.state.same(first.lead.state) &&
           !seesGrouped;
       if (!joins) close();
     }

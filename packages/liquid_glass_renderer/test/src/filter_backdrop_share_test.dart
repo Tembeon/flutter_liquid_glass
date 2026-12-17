@@ -156,31 +156,6 @@ void main() {
         expect(ids.first, ids.last);
       }, tags: 'composer');
 
-      testWidgets('that read the backdrop side by side share it in clips of '
-          'their own, as Impeller clips within one target (copies=$copies)', (
-        tester,
-      ) async {
-        debugLiquidGlassReadsCopies = copies;
-        final ids = await idsOf(
-          tester,
-          _scene(
-            _filter,
-            scale: 0.96,
-            around: (filter) => ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: filter,
-            ),
-          ),
-        );
-        expect(sources(), [
-          isA<BackdropRead>().having((read) => read.group, 'group', isNotNull),
-          isA<BackdropRead>().having((read) => read.group, 'group', isNotNull),
-        ]);
-        expect(ids, [isNotNull, isNotNull]);
-        expect(ids.first, ids.last);
-        expect(backdropsCounted(), 1);
-      }, tags: 'composer');
-
       testWidgets('read a backdrop of their own in layers of their own '
           '(copies=$copies)', (tester) async {
         debugLiquidGlassReadsCopies = copies;
