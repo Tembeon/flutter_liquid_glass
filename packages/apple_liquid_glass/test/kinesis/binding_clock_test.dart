@@ -153,7 +153,7 @@ void main() {
   for (final whenWaking in [false, true]) {
     testWidgets(
       'a value that throws ${whenWaking ? 'for its wake' : 'as it steps'} '
-      'stops no other motion',
+      'stops no other motion, and steps again in the next frame',
       (tester) async {
         await tester.pumpWidget(const SizedBox());
         const frame = Duration(microseconds: 16667);
@@ -168,6 +168,7 @@ void main() {
           await tester.pump(frame);
         }
         expect(driver.steps, hasLength(4));
+        expect(failing.steps, 4);
         clock.stopStepping(driver);
         clock.stopStepping(failing);
         await tester.pump(frame);

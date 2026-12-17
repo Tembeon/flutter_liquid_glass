@@ -420,14 +420,15 @@ sealed class MotionClock() {
     }
   }
 
-  // A value that throws as it steps stops stepping until it is commanded
-  // again, as a ticker whose callback throws stops, and the others step on.
+  // A value that throws as it steps steps again in the next frame, as an
+  // AnimationController ticks on when a listener throws, so a presentation
+  // whose leave threw once still leaves; the others step on.
   static bool _steps(MotionStepped value, double time) {
     try {
       return value.stepTo(time);
     } on Object catch (exception, stack) {
       reportMotionError(exception, stack, 'while stepping a motion value');
-      return false;
+      return true;
     }
   }
 

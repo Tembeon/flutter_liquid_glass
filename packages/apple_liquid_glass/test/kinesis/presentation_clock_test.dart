@@ -8,9 +8,19 @@ final class _Card({super.clock}) extends Motion with Presented {
   double? opened;
   bool? reducedAtOpen;
   double? left;
+  bool breaksOnce = false;
 
   @override
   PresenceStatus get presence => _show.status;
+
+  @override
+  void advance(double t) {
+    if (breaksOnce && presence == PresenceStatus.leaving) {
+      breaksOnce = false;
+      throw StateError('a broken law');
+    }
+    super.advance(t);
+  }
 
   @override
   void open(double t) {
@@ -86,6 +96,29 @@ void main() {
     clock.advanceTo(6);
     controller.dismiss(DismissTrigger.programmatic);
     expect(cards.single.left, 6);
+    clock.advanceTo(8);
+    await tester.pump();
+    expect(controller.isPresented, isFalse);
+  });
+
+  testWidgets('a leave that throws once still ends the presentation', (
+    tester,
+  ) async {
+    final clock = ManualMotionClock(start: 5);
+    late _Card card;
+    final controller = await _pumpPortal(
+      tester,
+      clock: clock,
+      motion: (environment) => card = _Card(clock: environment.clock),
+    );
+    controller.present();
+    await tester.pump();
+    clock.advanceTo(6);
+    await tester.pump();
+    card.breaksOnce = true;
+    controller.dismiss(DismissTrigger.programmatic);
+    clock.advanceTo(6.1);
+    expect(tester.takeException(), isStateError);
     clock.advanceTo(8);
     await tester.pump();
     expect(controller.isPresented, isFalse);
