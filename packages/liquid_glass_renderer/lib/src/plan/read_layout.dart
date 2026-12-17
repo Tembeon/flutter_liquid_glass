@@ -1131,6 +1131,15 @@ final class ReadLayout {
   /// [layer] in logical pixels.
   Rect get layerRect => view.logical(layer);
 
+  /// What [layer] holds in the frame, in logical pixels: cut to [clip] where
+  /// Impeller cuts it there.
+  Rect get layerInFrame {
+    final clip = this.clip;
+    return clip == null || ImpellerLayers.keepsWholeOn(layer, clip, view)
+        ? layerRect
+        : layerRect.intersect(clip);
+  }
+
   /// [imageBox] in logical pixels.
   Rect? get imageRect => switch (imageBox) {
     final box? => view.logical(box),
@@ -1225,10 +1234,15 @@ final class ReadLayout {
   /// which the cut would leave outside, and on Metal the glass over it then
   /// reads black (iPhone 16 Pro, a sheet moving over glass; Vulkan does not
   /// show it). NEAR: glass reads what lies past the cut mirrored at it, under
-  /// the frost of the read holding it.
+  /// the frost of the read holding it. A copy at the screen's pixels holds
+  /// what its layer holds in the frame: a clip that cuts that layer cuts the
+  /// layers drawn in it too, and glass reaching past the clip started at the
+  /// clip instead of its own pixels (clipped_image_read_test).
   Rect nestedIn(ReadLayout outer) {
     final clip = this.clip;
-    final copyBox = outer.copyBounds;
+    final copyBox = outer.share == 1
+        ? outer.copyBounds.intersect(outer.layerInFrame)
+        : outer.copyBounds;
     final held = clip == null ? copyBox : copyBox.intersect(clip);
     return share == 1 && ImpellerLayers.keepsWholeOn(layer, held, view)
         ? layerRect

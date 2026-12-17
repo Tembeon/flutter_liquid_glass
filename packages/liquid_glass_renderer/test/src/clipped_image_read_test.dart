@@ -155,6 +155,72 @@ Widget _edgeScene(Rect glass, double blur) => Directionality(
   ),
 );
 
+// A pink page with a grey block, glass over the page with a pill [inner],
+// and glass of [outer] under a clip of [clip] over both.
+Widget _nestedScene({
+  required Rect outer,
+  required Rect clip,
+  required Rect inner,
+}) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: Stack(
+    children: [
+      const Positioned.fill(
+        child: RepaintBoundary(child: ColoredBox(color: Color(0xFFE060F0))),
+      ),
+      const Positioned(
+        left: 210,
+        top: 150,
+        width: 200,
+        height: 120,
+        child: RepaintBoundary(child: ColoredBox(color: Color(0xFF707070))),
+      ),
+      Positioned.fill(
+        child: RepaintBoundary(
+          child: RawGlassLayer(
+            settings: const GlassOptics.ios27Regular(),
+            child: Stack(
+              children: [
+                Positioned.fromRect(
+                  rect: inner,
+                  child: const RawGlass(
+                    shape: LiquidRoundedSuperellipse(radius: 14),
+                    child: SizedBox.expand(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      Positioned.fromRect(
+        rect: clip,
+        child: RepaintBoundary(
+          child: ClipRect(
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned.fromRect(
+                  rect: outer.shift(-clip.topLeft),
+                  child: RawGlassLayer(
+                    settings: const GlassOptics.ios27Regular().copyWith(
+                      blur: 0,
+                    ),
+                    child: const RawGlass(
+                      shape: LiquidRoundedSuperellipse(radius: 24),
+                      child: SizedBox.expand(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ],
+  ),
+);
+
 void main() => runClippedImageReadTests(SubmittedSceneBinding());
 
 /// Shared host/device workload.
@@ -295,6 +361,44 @@ void runClippedImageReadTests(SubmittedSceneCapture binding) {
       expect(largestDifference(image, inFrame), lessThanOrEqualTo(4));
     }, skip: skipProperGlassTests);
   }
+
+  // The clip cuts the layer of the outer glass's copy, and the glass that
+  // copy holds reaches past the clip, so its own layer was cut too: it
+  // started at the clip instead of its own pixels, and the pill bulged
+  // through the outer glass's rim (59 levels).
+  testWidgets('glass under a clip draws the glass it holds past the clip as '
+      'over its backdrop', (tester) async {
+    binding.captureView(tester, _physicalSize, devicePixelRatio: 2);
+    GlassPlan? plan;
+    GlassComposer.debugOnPlan = (_, next) => plan = next;
+
+    Future<Uint8List> drawn(ReadForce? force) async {
+      debugLiquidGlassReadsCopies = force != null;
+      debugGlassPolicy = PlanPolicy(
+        maxCopyShare: 1,
+        forceSource: force == null ? null : (_, _) => force,
+      );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _nestedScene(
+          outer: const Rect.fromLTRB(87, 215.1, 353, 330.7),
+          clip: const Rect.fromLTRB(82.6, 210.7, 357.4, 335),
+          inner: const Rect.fromLTRB(230.2, 208.5, 312.7, 238.6),
+        ),
+      );
+      return binding.bytesOf(tester, () async {
+        binding.scheduleFrame();
+        await tester.pump();
+      });
+    }
+
+    final image = await drawn(ReadForce.image);
+    final inFrame = await drawn(ReadForce.scene);
+    expect(plan!.reads.where((read) => read.nested.isNotEmpty), hasLength(1));
+    final backdrop = await drawn(null);
+    expect(largestDifference(inFrame, backdrop), lessThanOrEqualTo(4));
+    expect(largestDifference(image, inFrame), lessThanOrEqualTo(4));
+  }, skip: skipProperGlassTests);
 }
 
 // The largest channel difference between two frames of [_physicalSize] in

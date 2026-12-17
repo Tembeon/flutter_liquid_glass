@@ -201,7 +201,7 @@ scene.split stacked rest 3 1 1 2 18
 scene.tab hidesTabBar push 6 2 1 3 56
 scene.tab minimized 12 3 8 3 44
 scene.tab search open 6 4 9 6 70
-scene.tab sidebar open 9 3 8 3 40
+scene.tab sidebar open 9 3 6 3 40
 scene.tab sidebar rail 13 3 12 2 53
 scene.toolbar hide 3 1 3 2 26
 scene.toolbar search focused 3 1 3 3 13
