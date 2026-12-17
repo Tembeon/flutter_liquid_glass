@@ -1,3 +1,4 @@
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
 import 'package:meta/meta.dart';
 
 /// What a frame did beyond its plan, counted where it happens.
@@ -32,8 +33,17 @@ abstract final class GlassWork {
   /// where they were for one frame.
   static int lateMarks = 0;
 
+  /// What the frame's glass passes drew, by kind, counted where each is
+  /// added to a scene or an image.
+  static final Map<LiquidGlassPassKind, LiquidGlassPassWork> passes = {};
+
+  /// Adds [work] of [kind] to [passes].
+  static void addPass(LiquidGlassPassKind kind, LiquidGlassPassWork work) =>
+      passes[kind] = (passes[kind] ?? const LiquidGlassPassWork()) + work;
+
   /// Starts every count again from zero.
   static void clear() {
+    passes.clear();
     filters = 0;
     pictures = 0;
     images = 0;

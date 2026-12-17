@@ -18,6 +18,7 @@ final class LiquidGlassFrameReport
   final int repaintsAsked
   final int viewId
   final Duration walkDuration
+  final Map<LiquidGlassPassKind, LiquidGlassPassWork> work
   overrides: toString
 typedef LiquidGlassFrameReportCallback = void Function(LiquidGlassFrameReport)
 abstract final class LiquidGlassFrameReports
@@ -411,6 +412,24 @@ final class LiquidGlassLens
   final double pullDepth
   final double shrink
   overrides: ==, hashCode, toString
+enum LiquidGlassPassKind
+  copy,
+  levels,
+  frost,
+  blur,
+  halving,
+  glass,
+final class LiquidGlassPassWork
+  const LiquidGlassPassWork({
+    int passes = ...,
+    int pixels = ...,
+    int reads = ...,
+  })
+  LiquidGlassPassWork +(LiquidGlassPassWork other)
+  final int passes
+  final int pixels
+  final int reads
+  overrides: ==, hashCode, toString
 final class LiquidGlassPathSilhouette extends LiquidGlassSilhouette
   final Path path
   overrides: ==, bounds, hashCode, toString
@@ -633,6 +652,8 @@ class LiquidGlassIos27LoupeSettings (see package:liquid_glass_renderer/liquid_gl
 class LiquidGlassIos27Settings (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassLayerFrame (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassLens (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
+enum LiquidGlassPassKind (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
+class LiquidGlassPassWork (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassPathSilhouette (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassPendingSupport (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassReadBackdrop (see package:liquid_glass_renderer/liquid_glass_renderer.dart)

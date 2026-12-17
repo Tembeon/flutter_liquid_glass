@@ -54,6 +54,8 @@ export 'src/painting/liquid_glass_field.dart' show LiquidGlassField;
 export 'src/painting/liquid_glass_glow.dart' show LiquidGlassGlow;
 export 'src/painting/liquid_glass_layer_frame.dart' show LiquidGlassLayerFrame;
 export 'src/painting/liquid_glass_lens.dart' show LiquidGlassLens;
+export 'src/painting/liquid_glass_pass_work.dart'
+    show LiquidGlassPassKind, LiquidGlassPassWork;
 export 'src/painting/liquid_glass_settings.dart'
     show
         LiquidGlassCustomSettings,

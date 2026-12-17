@@ -3,8 +3,10 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:liquid_glass_renderer/src/composer/pinned_layer.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
+import 'package:liquid_glass_renderer/src/plan/work.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_filter.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_uniforms.dart';
@@ -154,10 +156,24 @@ List<double> bandFillLanes(LevelStrip? strip, {Offset at = Offset.zero}) {
 /// (`CornerPlace.levels`).
 @internal
 final class CopyLevelPasses extends PinnedPasses {
-  const CopyLevelPasses._(super.filters, this.programs);
+  const CopyLevelPasses._(
+    super.filters,
+    this.programs,
+    this._strip,
+    this._fills,
+    this._readsRows,
+  );
 
   /// The program of each of [filters], outermost first.
   final List<ShaderProgram> programs;
+
+  final LevelStrip _strip;
+  final FillDraws _fills;
+  final bool _readsRows;
+
+  /// What the passes draw over a layer of [size].
+  LiquidGlassPassWork workOver(Size size) =>
+      levelPassesWork(_strip, size, fills: _fills, rows: _readsRows);
 
   /// The programs the levels draw.
   static const List<ShaderProgram> levelPrograms = [
@@ -324,6 +340,9 @@ final class CopyLevelPasses extends PinnedPasses {
       return _cached[key] = CopyLevelPasses._(
         [fine],
         const [ShaderProgram.copyLevels],
+        strip,
+        fills,
+        readsRows,
       );
     }
     const source = coarseSourceLevel;
@@ -347,6 +366,9 @@ final class CopyLevelPasses extends PinnedPasses {
       return _cached[key] = CopyLevelPasses._(
         [coarse, fine],
         [outer, ShaderProgram.copyLevels],
+        strip,
+        fills,
+        readsRows,
       );
     }
     final rowing = shaders[ShaderProgram.copyLevelsRows]!;
@@ -385,6 +407,9 @@ final class CopyLevelPasses extends PinnedPasses {
     return _cached[key] = CopyLevelPasses._(
       [coarse, rows, fine],
       [outer, ShaderProgram.copyLevelsRows, ShaderProgram.copyLevels],
+      strip,
+      fills,
+      readsRows,
     );
   }
 }

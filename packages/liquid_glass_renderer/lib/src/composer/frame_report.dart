@@ -3,6 +3,7 @@ import 'dart:ui' show Rect;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 
 /// Where a read's backdrop came from in a [LiquidGlassFrameReport].
@@ -95,6 +96,7 @@ final class LiquidGlassFrameReport {
     required this.layersReplayed,
     required this.repaintsAsked,
     required this.lateRepaints,
+    required this.work,
     required this.notes,
   });
 
@@ -144,6 +146,12 @@ final class LiquidGlassFrameReport {
   /// Those of [repaintsAsked] that land in the next frame.
   final int lateRepaints;
 
+  /// What the passes of the frame's glass drew, by kind, across every view
+  /// it draws as [filtersBuilt] is: the passes, the pixels they wrote and
+  /// the texels they read, what a frame's GPU time follows. The passes of
+  /// glass that reads an image or the backdrop itself are not counted yet.
+  final Map<LiquidGlassPassKind, LiquidGlassPassWork> work;
+
   /// Why glass stays apart or reads the backdrop, a line of text for each
   /// decision, for a reader: the wording follows the plan and is no API.
   final List<String> notes;
@@ -178,6 +186,8 @@ final class LiquidGlassFrameReport {
     final lines = <String>[
       head,
       made,
+      for (final MapEntry(:key, :value) in work.entries)
+        'work ${key.name}: $value',
       for (var i = 0; i < reads.length; i++) 'R$i ${reads[i]}',
       if (notes.isNotEmpty) 'why apart:',
       for (final note in notes) '  $note',
@@ -264,6 +274,7 @@ void reportGlassFrame({
       layersReplayed: GlassWork.replayed,
       repaintsAsked: GlassWork.marks,
       lateRepaints: GlassWork.lateMarks,
+      work: Map.unmodifiable(GlassWork.passes),
       notes: notes,
     ),
   );

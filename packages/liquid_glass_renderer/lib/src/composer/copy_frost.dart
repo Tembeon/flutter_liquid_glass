@@ -9,11 +9,13 @@ import 'package:liquid_glass_renderer/src/composer/pinned_layer.dart';
 import 'package:liquid_glass_renderer/src/painting/frost_dissolve.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
+import 'package:liquid_glass_renderer/src/plan/work.dart';
 import 'package:liquid_glass_renderer/src/rendering/full_glass.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_filter.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
@@ -412,7 +414,7 @@ ui.ImageFilter frostFilter(
 /// each axis of it.
 @internal
 final class CopyFrost extends PinnedPasses {
-  const CopyFrost._(super.filters, this.program);
+  const CopyFrost._(super.filters, this.program, {required this.reads});
 
   /// What frosts a layer as [sampling] says, or null before its program is
   /// loaded: one pass of nine reads, a pass an axis over every pixel of the
@@ -429,9 +431,11 @@ final class CopyFrost extends PinnedPasses {
     if (lattice != null) return _inPlaceFilters[sampling] = lattice;
     _setFrost(shader, sampling, null);
     // The one shader holds other uniforms by the time a scene takes this.
-    final sparse = CopyFrost._([
-      inputShaderFilterNow(shader),
-    ], ShaderProgram.backdropFrost.key);
+    final sparse = CopyFrost._(
+      [inputShaderFilterNow(shader)],
+      ShaderProgram.backdropFrost.key,
+      reads: _sparseTaps,
+    );
     // Sparse taps that stand in until the lattice's program loads are not
     // kept.
     final standsIn = frostLatticeOf(sampling.frost) != null;
@@ -440,6 +444,18 @@ final class CopyFrost extends PinnedPasses {
 
   /// The asset key of the program that draws the frost.
   final String program;
+
+  /// The texels each pass reads for a pixel.
+  final int reads;
+
+  /// What the passes draw over a copy of [size].
+  LiquidGlassPassWork workOver(Size size) {
+    var work = const LiquidGlassPassWork();
+    for (var i = 0; i < filters.length; i++) {
+      work += passOver(size, reads: reads);
+    }
+    return work;
+  }
 }
 
 /// What a copy holds of a frost drawn into it at its own pixels: the layers
@@ -605,8 +621,16 @@ CopyFrost? _latticeOf(FrostSampling sampling) {
     passes.length == lattice.passes,
     'FrostLattice.passes counts the passes a ${lattice.name} frost builds',
   );
-  return CopyFrost._(passes, key);
+  return CopyFrost._(
+    passes,
+    key,
+    reads: square ? latticeSquarePairs * latticeSquarePairs : latticeMostPairs,
+  );
 }
+
+// The most taps backdrop_frost.frag reads a pixel of a sparse frost
+// (frost.glsl's frostSixteen).
+const _sparseTaps = 16;
 
 // Chrome over a scroll keeps a copy's place, so its filter too.
 final _inPlaceFilters = <FrostSampling, CopyFrost>{};

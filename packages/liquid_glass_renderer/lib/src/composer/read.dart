@@ -11,12 +11,14 @@ import 'package:liquid_glass_renderer/src/composer/glass_form.dart';
 import 'package:liquid_glass_renderer/src/composer/scene_out.dart';
 import 'package:liquid_glass_renderer/src/composer/site.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
 import 'package:liquid_glass_renderer/src/plan/impeller.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
+import 'package:liquid_glass_renderer/src/plan/work.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 
@@ -78,6 +80,14 @@ final class ReplayedCopy {
     RetainedLayers retained,
   ) {
     final halvings = place.layout.halvings;
+    if (!kReleaseMode) {
+      for (var i = 1; i <= halvings; i++) {
+        GlassWork.addPass(
+          LiquidGlassPassKind.halving,
+          passOver(place.replayed.size / (1 << i).toDouble()),
+        );
+      }
+    }
     if (halvings > 0) builder.pushOffset(origin.dx, origin.dy);
     for (var i = 0; i < halvings; i++) {
       builder.pushImageFilter(halvingFilter);
@@ -455,6 +465,12 @@ final class _ImageCopies {
       for (final tile in group.skip(1)) {
         bounds = bounds.expandToInclude(tile.bounds);
       }
+      if (!kReleaseMode) {
+        GlassWork.addPass(
+          LiquidGlassPassKind.blur,
+          impellerBlurOver(bounds.size),
+        );
+      }
       b
         ..pushClipRect(bounds, clipBehavior: Clip.hardEdge)
         // Impeller takes an image filter's sigmas in the pixels it draws
@@ -497,6 +513,12 @@ final class _ImageCopies {
         BlurredImage(:final x, :final y) => _blur(x, y),
         PlainImage() => throw StateError('A plain image is not filtered.'),
       };
+      if (!kReleaseMode) {
+        GlassWork.addPass(
+          LiquidGlassPassKind.blur,
+          impellerBlurOver(clip.size),
+        );
+      }
       b.pushClipRect(tile.bounds, clipBehavior: Clip.antiAliasWithSaveLayer);
       add(tile, tile.bounds);
       b
@@ -509,6 +531,12 @@ final class _ImageCopies {
         ..pop();
     }
     final scene = b.build();
+    if (!kReleaseMode) {
+      GlassWork.addPass(
+        LiquidGlassPassKind.copy,
+        LiquidGlassPassWork(passes: 1, pixels: width * height),
+      );
+    }
     final image = scene.toImageSync(width, height);
     scene.dispose();
     for (final tile in tiles) {

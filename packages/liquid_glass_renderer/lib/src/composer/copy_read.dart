@@ -8,11 +8,14 @@ import 'package:liquid_glass_renderer/src/composer/pinned_layer.dart';
 import 'package:liquid_glass_renderer/src/composer/read.dart';
 import 'package:liquid_glass_renderer/src/composer/scene_out.dart';
 import 'package:liquid_glass_renderer/src/painting/frost_dissolve.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
 import 'package:liquid_glass_renderer/src/plan/impeller.dart';
 import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
+import 'package:liquid_glass_renderer/src/plan/work.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/shading.dart';
 
@@ -372,6 +375,15 @@ final class CornerRead extends PlacedCopy {
       );
     }
     PinnedLayers.push(builder, filter, device.topLeft, place.layerSize);
+    if (!kReleaseMode) {
+      GlassWork.addPass(LiquidGlassPassKind.glass, passOver(place.layerSize));
+      for (var i = 1; i <= halvings; i++) {
+        GlassWork.addPass(
+          LiquidGlassPassKind.halving,
+          passOver(device.size / (1 << i).toDouble()),
+        );
+      }
+    }
     drawThroughCopyPasses(
       builder,
       origin: device.topLeft,
@@ -445,6 +457,21 @@ void drawThroughCopyPasses(
   required Size copySize,
   required VoidCallback draw,
 }) {
+  if (!kReleaseMode) {
+    if (levels != null) {
+      GlassWork.addPass(LiquidGlassPassKind.levels, levels.workOver(levelSize));
+    }
+    if (blur != null) {
+      GlassWork.addPass(LiquidGlassPassKind.blur, impellerBlurOver(copySize));
+    }
+    if (frost != null) {
+      GlassWork.addPass(LiquidGlassPassKind.frost, frost.workOver(copySize));
+    }
+    GlassWork.addPass(
+      LiquidGlassPassKind.copy,
+      LiquidGlassPassWork(pixels: passOver(copySize).pixels),
+    );
+  }
   levels?.push(builder, origin, levelSize);
   if (blur != null) PinnedLayers.push(builder, blur, origin, copySize);
   frost?.push(builder, origin, copySize);
