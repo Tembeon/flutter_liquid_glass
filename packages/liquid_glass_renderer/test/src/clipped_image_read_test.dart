@@ -156,11 +156,12 @@ Widget _edgeScene(Rect glass, double blur) => Directionality(
 );
 
 // A pink page with a grey block, glass over the page with a pill [inner],
-// and glass of [outer] under a clip of [clip] over both.
+// and glass of [outer] blurring by [blur] under a clip of [clip] over both.
 Widget _nestedScene({
   required Rect outer,
   required Rect clip,
   required Rect inner,
+  required double blur,
 }) => Directionality(
   textDirection: TextDirection.ltr,
   child: Stack(
@@ -204,7 +205,7 @@ Widget _nestedScene({
                   rect: outer.shift(-clip.topLeft),
                   child: RawGlassLayer(
                     settings: const GlassOptics.ios27Regular().copyWith(
-                      blur: 0,
+                      blur: blur,
                     ),
                     child: const RawGlass(
                       shape: LiquidRoundedSuperellipse(radius: 24),
@@ -394,43 +395,64 @@ void runClippedImageReadTests(SubmittedSceneCapture binding) {
     }, skip: skipProperGlassTests);
   }
 
-  // The clip cuts the layer of the outer glass's copy, and the glass that
-  // copy holds reaches past the clip, so its own layer was cut too: it
-  // started at the clip instead of its own pixels, and the pill bulged
-  // through the outer glass's rim (59 levels).
-  testWidgets('glass under a clip draws the glass it holds past the clip as '
-      'over its backdrop', (tester) async {
-    binding.captureView(tester, _physicalSize, devicePixelRatio: 2);
-    GlassPlan? plan;
-    GlassComposer.debugOnPlan = (_, next) => plan = next;
+  // The clip cuts the layer of the outer glass's copy, or the copy holds
+  // less of the screen than its box in the frame, and the glass that copy
+  // holds reaches past what it holds, so its own layer was cut too: it
+  // started at the cut instead of its own pixels, and the pill bulged
+  // through the outer glass's rim (59 levels), or under a copy of 2 x 2
+  // pixels lay 31 levels off its backdrop.
+  final nestedCases = [
+    (
+      "at the screen's pixels",
+      0.0,
+      1,
+      const Rect.fromLTRB(87, 215.1, 353, 330.7),
+      const Rect.fromLTRB(82.6, 210.7, 357.4, 335),
+      const Rect.fromLTRB(230.2, 208.5, 312.7, 238.6),
+    ),
+    (
+      'at 2 x 2 pixels',
+      4.0,
+      2,
+      const Rect.fromLTRB(43.8, 37.1, 364.9, 124.8),
+      const Rect.fromLTRB(51.1, 44.4, 357.6, 117.5),
+      const Rect.fromLTRB(265.1, 37.9, 318.3, 68.2),
+    ),
+  ];
+  for (final (name, blur, share, outer, clip, inner) in nestedCases) {
+    testWidgets('glass under a clip draws the glass its copy $name holds '
+        'past the clip as over its backdrop', (tester) async {
+      binding.captureView(tester, _physicalSize, devicePixelRatio: 2);
+      GlassPlan? plan;
+      GlassComposer.debugOnPlan = (_, next) => plan = next;
 
-    Future<Uint8List> drawn(ReadForce? force) async {
-      debugLiquidGlassReadsCopies = force != null;
-      debugGlassPolicy = PlanPolicy(
-        maxCopyShare: 1,
-        forceSource: force == null ? null : (_, _) => force,
-      );
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(
-        _nestedScene(
-          outer: const Rect.fromLTRB(87, 215.1, 353, 330.7),
-          clip: const Rect.fromLTRB(82.6, 210.7, 357.4, 335),
-          inner: const Rect.fromLTRB(230.2, 208.5, 312.7, 238.6),
-        ),
-      );
-      return binding.bytesOf(tester, () async {
-        binding.scheduleFrame();
-        await tester.pump();
-      });
-    }
+      Future<Uint8List> drawn(ReadForce? force) async {
+        debugLiquidGlassReadsCopies = force != null;
+        debugGlassPolicy = PlanPolicy(
+          maxCopyShare: share,
+          forceSource: force == null ? null : (_, _) => force,
+        );
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(
+          _nestedScene(outer: outer, clip: clip, inner: inner, blur: blur),
+        );
+        return binding.bytesOf(tester, () async {
+          binding.scheduleFrame();
+          await tester.pump();
+        });
+      }
 
-    final image = await drawn(ReadForce.image);
-    final inFrame = await drawn(ReadForce.scene);
-    expect(plan!.reads.where((read) => read.nested.isNotEmpty), hasLength(1));
-    final backdrop = await drawn(null);
-    expect(largestDifference(inFrame, backdrop), lessThanOrEqualTo(4));
-    expect(largestDifference(image, inFrame), lessThanOrEqualTo(4));
-  }, skip: skipProperGlassTests);
+      final image = await drawn(ReadForce.image);
+      final inFrame = await drawn(ReadForce.scene);
+      final holding = plan!.reads.singleWhere(
+        (read) => read.nested.isNotEmpty,
+      );
+      expect(holding.layout.share, share);
+      final backdrop = await drawn(null);
+      expect(largestDifference(image, inFrame), lessThanOrEqualTo(4));
+      expect(largestDifference(inFrame, backdrop), lessThanOrEqualTo(4));
+    }, skip: skipProperGlassTests);
+  }
 }
 
 // The largest channel difference between two frames of [_physicalSize] in

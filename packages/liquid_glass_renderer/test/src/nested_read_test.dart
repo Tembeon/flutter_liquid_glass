@@ -13,6 +13,7 @@ import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
+import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
 import 'package:liquid_glass_renderer/src/plan/impeller.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
@@ -95,7 +96,10 @@ void main() {
       ImpellerLayers.keepsWhole(copy.layerRect, image.copyBounds),
       isTrue,
     );
-    expect(copy.nestedIn(image).top, image.copyBounds.top);
+    expect(
+      copy.nestedIn(CornerPlace.inFrame(image).heldInFrame).top,
+      image.copyBounds.top,
+    );
   }, skip: skipProperGlassTests);
 
   testWidgets('glass held by a copy over it keeps its filters while it holds '

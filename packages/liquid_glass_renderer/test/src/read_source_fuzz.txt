@@ -6,7 +6,7 @@ seed 0 49 52 45
 seed 1 1 1 0
 seed 2 14 14 1
 seed 3 30 30 2
-seed 4 85 85 78
+seed 4 85 85 43
 seed 5 22 22 1
 seed 6 26 26 8
 seed 7 78 78 57
@@ -19,14 +19,14 @@ seed 13 58 58 43
 seed 14 28 40 15
 seed 15 5 18 18
 seed 16 36 35 2
-seed 17 47 47 41
+seed 17 47 47 3
 seed 18 17 17 2
 seed 19 29 29 13
 seed 20 131 131 25
 seed 21 50 50 22
-seed 22 63 96 118
+seed 22 63 64 6
 seed 23 55 55 1
-seed 24 78 200 208
+seed 24 78 77 47
 seed 25 98 98 38
 seed 26 18 26 11
 seed 27 65 64 5

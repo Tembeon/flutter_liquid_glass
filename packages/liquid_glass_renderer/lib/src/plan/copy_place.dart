@@ -332,7 +332,9 @@ final class CornerPlace extends CopyPlace {
   /// stepped by as much whenever the glass switched between its image and
   /// the scene (nested_share_switch_test).
   static CornerPlace? nestedIn(ReadLayout layout, ReadLayout outer) {
-    final cut = layout.nestedIn(outer).intersect(layout.layerRect);
+    final cut = layout
+        .nestedIn(CornerPlace.inFrame(outer).heldInFrame)
+        .intersect(layout.layerRect);
     if (cut.isEmpty) return null;
     final footprint = outer.copyBounds;
     final targetShare = layout.levels == null
@@ -439,6 +441,27 @@ final class CornerPlace extends CopyPlace {
       zero.dx + rect.right * texel,
       zero.dy + rect.bottom * texel,
     );
+  }
+
+  /// What the copy holds of the screen in the frame, in logical pixels:
+  /// [held], cut to the clip where Impeller cuts the layer to it.
+  ///
+  /// The layers drawn in the copy are cut there too. Placed against the
+  /// copy's whole box instead, glass reaching past it had its layer cut
+  /// where the plan kept it whole, and started at the cut instead of its own
+  /// pixels: a pill under glass under a clip bulged through the glass's rim,
+  /// 59 levels off its backdrop, 31 under a copy of 2 x 2 pixels
+  /// (clipped_image_read_test).
+  Rect get heldInFrame {
+    final layout = this.layout;
+    final view = layout.view;
+    final inCopy = held
+        .scaled(1 / view.devicePixelRatio)
+        .intersect(layout.copyBounds);
+    final clip = layout.clip;
+    return clip == null || ImpellerLayers.keepsWholeOn(layout.layer, clip, view)
+        ? inCopy
+        : inCopy.intersect(clip);
   }
 
   /// The rect the copy fills in the layer, in the layer's own pixels.

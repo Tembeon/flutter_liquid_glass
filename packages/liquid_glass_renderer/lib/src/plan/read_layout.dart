@@ -1131,15 +1131,6 @@ final class ReadLayout {
   /// [layer] in logical pixels.
   Rect get layerRect => view.logical(layer);
 
-  /// What [layer] holds in the frame, in logical pixels: cut to [clip] where
-  /// Impeller cuts it there.
-  Rect get layerInFrame {
-    final clip = this.clip;
-    return clip == null || ImpellerLayers.keepsWholeOn(layer, clip, view)
-        ? layerRect
-        : layerRect.intersect(clip);
-  }
-
   /// [imageBox] in logical pixels.
   Rect? get imageRect => switch (imageBox) {
     final box? => view.logical(box),
@@ -1226,27 +1217,22 @@ final class ReadLayout {
       ? blurAdding(sigma, frostLeftOut / ImpellerBlur.deliveredFraction)
       : sigma;
 
-  /// The part of [layer] to draw inside the copy of [outer], which holds
-  /// this read's glass, in logical pixels.
+  /// The part of [layer] to draw inside a copy that holds this read's glass
+  /// and [held] of the screen (`CornerPlace.heldInFrame`), in logical
+  /// pixels.
   ///
-  /// A smaller copy starts inside the copy box of the read nesting it, cut by
+  /// A smaller copy starts inside what the copy nesting it holds, cut by
   /// [clip], as [layer] does inside a clip: it lies in its layer's corner,
   /// which the cut would leave outside, and on Metal the glass over it then
   /// reads black (iPhone 16 Pro, a sheet moving over glass; Vulkan does not
   /// show it). NEAR: glass reads what lies past the cut mirrored at it, under
-  /// the frost of the read holding it. A copy at the screen's pixels holds
-  /// what its layer holds in the frame: a clip that cuts that layer cuts the
-  /// layers drawn in it too, and glass reaching past the clip started at the
-  /// clip instead of its own pixels (clipped_image_read_test).
-  Rect nestedIn(ReadLayout outer) {
+  /// the frost of the read holding it.
+  Rect nestedIn(Rect held) {
     final clip = this.clip;
-    final copyBox = outer.share == 1
-        ? outer.copyBounds.intersect(outer.layerInFrame)
-        : outer.copyBounds;
-    final held = clip == null ? copyBox : copyBox.intersect(clip);
-    return share == 1 && ImpellerLayers.keepsWholeOn(layer, held, view)
+    final inside = clip == null ? held : held.intersect(clip);
+    return share == 1 && ImpellerLayers.keepsWholeOn(layer, inside, view)
         ? layerRect
-        : held;
+        : inside;
   }
 
   /// Whether a copy at this layout draws what one at [other] draws over
