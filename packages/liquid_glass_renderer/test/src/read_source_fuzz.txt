@@ -2,14 +2,14 @@
 # from images of the copies against the backdrop, of the frame drawn
 # from the copies in it against the backdrop, and of the two.
 # Rewrite with UPDATE_READ_SOURCE_FUZZ=1 when a change is meant.
-seed 0 49 52 45
+seed 0 35 37 14
 seed 1 1 1 0
 seed 2 14 14 1
 seed 3 30 30 2
-seed 4 85 85 43
+seed 4 85 85 19
 seed 5 22 22 1
 seed 6 26 26 8
-seed 7 78 78 57
+seed 7 78 78 27
 seed 8 43 43 14
 seed 9 20 20 1
 seed 10 27 27 1
@@ -22,12 +22,12 @@ seed 16 36 35 2
 seed 17 47 47 3
 seed 18 17 17 2
 seed 19 30 29 13
-seed 20 131 131 25
+seed 20 131 131 4
 seed 21 50 50 22
 seed 22 63 64 6
 seed 23 55 55 1
-seed 24 78 77 47
-seed 25 98 98 38
+seed 24 78 77 14
+seed 25 98 98 17
 seed 26 18 26 11
 seed 27 65 64 5
 seed 28 0 14 14
@@ -35,7 +35,7 @@ seed 29 4 40 40
 seed 30 44 37 18
 seed 31 19 20 1
 seed 32 20 20 2
-seed 33 79 79 34
+seed 33 79 79 12
 seed 34 64 64 11
 seed 35 25 25 2
 seed 36 35 35 1
@@ -47,6 +47,6 @@ seed 41 38 36 27
 seed 42 14 21 23
 seed 43 5 32 31
 seed 44 19 19 1
-seed 45 69 69 48
+seed 45 73 73 4
 seed 46 11 11 1
 seed 47 32 32 0

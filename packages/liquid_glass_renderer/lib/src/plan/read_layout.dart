@@ -363,10 +363,13 @@ final class FrostNeed extends CopyNeed {
 /// fragment in place of its taps, or 0 where the shader frosts it.
 ///
 /// Only a copy that every reader frosts by at least [shaderFrost] holds it, at
-/// fewer pixels than the screen's: at the screen's pixels, or holding glass,
-/// which lies at them, the frost costs more than the taps it saves. Glass
-/// blurs from the levels beside its copy, which stays unfrosted, as does the
-/// copy of a band that glass draws.
+/// fewer pixels than the screen's: at the screen's pixels the frost costs
+/// more than the taps it saves. A coarser copy holds it whether or not it
+/// holds glass: left to the shader's sparse taps, a frost of 8 over glass in
+/// a copy of 8 x 8 pixels drew the copy's pixels as blocks, and an image of
+/// the copy and the copy in the frame stood 57 levels apart, now 27
+/// (read_source_fuzz.txt, seed 7). Glass blurs from the levels beside its
+/// copy, which stays unfrosted, as does the copy of a band that glass draws.
 ///
 /// Where the frost's program is not loaded yet the copy is drawn unfrosted
 /// and the shader frosts it.
@@ -374,11 +377,8 @@ final class FrostNeed extends CopyNeed {
 /// NEAR: the frost drawn into the copy weighs every pixel of the copy it
 /// reaches (_latticeTaps in copy_frost.dart), where the shader's own taps
 /// are sparse.
-double _bakedFrost({
-  required int share,
-  required bool nestsGlass,
-  required double shaderFrost,
-}) => share < 2 || nestsGlass ? 0 : shaderFrost;
+double _bakedFrost({required int share, required double shaderFrost}) =>
+    share < 2 ? 0 : shaderFrost;
 
 // The pairs along an axis a frost over every pixel of a copy reads, fewest
 // first.
@@ -969,11 +969,7 @@ final class ReadLayout {
           ? layer
           : _withLevelRows(layer, copyBox, cut, drawn, view),
       clip: cut,
-      bakedFrost: _bakedFrost(
-        share: share,
-        nestsGlass: nestsGlass,
-        shaderFrost: shaderFrost,
-      ),
+      bakedFrost: _bakedFrost(share: share, shaderFrost: shaderFrost),
       frostLeftOut: frostLeftOut,
       filter: filter,
       levels: drawn,
