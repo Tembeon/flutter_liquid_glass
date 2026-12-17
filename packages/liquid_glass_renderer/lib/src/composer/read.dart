@@ -295,6 +295,8 @@ final class _Tile {
     final strip? => CopyLevelPasses.of(strip, Offset.zero),
     null => null,
   };
+
+  late final ui.ImageFilter? blur = blurInPlace(place);
 }
 
 // Every image drawn on its own costs the raster thread a render pass, a
@@ -408,10 +410,11 @@ final class _ImageCopies {
       if (!tile.filtered) {
         final filter = tile.inPlace.filter;
         final levels = tile.levels;
+        final blur = tile.blur;
         final biased =
             tile.place.quartersText && tile.copy.read.inFrame != null;
         if (biased) b.pushOffset(-_bias.dx, -_bias.dy);
-        if (filter == null && levels == null) {
+        if (filter == null && levels == null && blur == null) {
           add(tile, tile.bounds);
         } else {
           final size = tile.bounds.size;
@@ -421,7 +424,7 @@ final class _ImageCopies {
             origin: Offset.zero,
             levels: levels,
             levelSize: tile.reserved,
-            blur: null,
+            blur: blur,
             frost: filter,
             copySize: size,
             draw: () {

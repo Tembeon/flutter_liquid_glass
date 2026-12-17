@@ -898,6 +898,7 @@ final class ReadLayout {
     required this.halvings,
     this.room,
     this.imageBox,
+    this.imageBlursInPlace = false,
   });
 
   /// The layout of a read asking [reads] of a copy of [askedShare] device
@@ -953,7 +954,8 @@ final class ReadLayout {
       // the clip leaves outside it, and Impeller draws none of the copy there
       // (host test): the layer starts inside the clip. NEAR: glass reads what
       // lies past the clip mirrored at it, as where a clip leaves no room to
-      // grow.
+      // grow, but where Impeller blurs the copy in place, which holds some of
+      // it in the room it leaves in its layer (`CornerPlace.lead`).
       _ when share > 1 => view.cover(
         view.logical(copyBox).intersect(cut),
         share: share,
@@ -1118,6 +1120,11 @@ final class ReadLayout {
   /// copy and cut at the screen's edge.
   final DeviceBox? imageBox;
 
+  /// Whether an image of the read blurs the copy where it lies, as Impeller
+  /// blurs the copy in the frame where its layer has no room for its levels
+  /// (`CornerPlace.blursInPlace`), instead of drawing its levels.
+  final bool imageBlursInPlace;
+
   /// The copy's pixels per logical pixel.
   double get pixels => view.devicePixelRatio / share;
 
@@ -1134,27 +1141,33 @@ final class ReadLayout {
   };
 
   /// This layout for an image of [room], on [screen], which holds no more of
-  /// the screen than [held] (device pixels, `CornerPlace.heldByImage`), or
-  /// all of [room] for null.
-  ReadLayout withRoom(Rect room, Rect screen, {required Rect? held}) =>
-      ReadLayout._(
-        view: view,
-        share: share,
-        reads: reads,
-        copyBox: copyBox,
-        layer: layer,
-        clip: clip,
-        bakedFrost: bakedFrost,
-        frostLeftOut: frostLeftOut,
-        filter: filter,
-        levels: levels,
-        band: band,
-        imageGrid: imageGrid,
-        imageFilterBlurs: imageFilterBlurs,
-        halvings: halvings,
-        room: room,
-        imageBox: _imageOf(room, screen, held),
-      );
+  /// the screen than [held] (device pixels, `CornerPlace.held`), or
+  /// all of [room] for null, and blurs the copy where it lies where
+  /// [blursInPlace] ([imageBlursInPlace]).
+  ReadLayout withRoom(
+    Rect room,
+    Rect screen, {
+    required Rect? held,
+    required bool blursInPlace,
+  }) => ReadLayout._(
+    view: view,
+    share: share,
+    reads: reads,
+    copyBox: copyBox,
+    layer: layer,
+    clip: clip,
+    bakedFrost: bakedFrost,
+    frostLeftOut: frostLeftOut,
+    filter: filter,
+    levels: levels,
+    band: band,
+    imageGrid: imageGrid,
+    imageFilterBlurs: imageFilterBlurs,
+    halvings: halvings,
+    room: room,
+    imageBox: _imageOf(room, screen, held),
+    imageBlursInPlace: blursInPlace,
+  );
 
   // An image holds what a copy in the frame holds: where the copy's layer
   // cuts it ([held]), the image is cut too. A clip that starts the layer
@@ -1242,14 +1255,20 @@ final class ReadLayout {
       halvings == other.halvings;
 
   /// Whether an image drawn at this layout serves a read at [next], whose
-  /// copy in the frame holds [held] of the screen: it draws alike on the
-  /// same pixels, its room holds all [next] reads, and it holds what an
-  /// image bought at [next] would.
-  bool servesAsImage(ReadLayout next, Rect screen, {required Rect? held}) {
+  /// copy in the frame holds [held] of the screen and blurs where it lies
+  /// where [blursInPlace]: it draws alike on the same pixels, its room holds
+  /// all [next] reads, and it holds what an image bought at [next] would.
+  bool servesAsImage(
+    ReadLayout next,
+    Rect screen, {
+    required Rect? held,
+    required bool blursInPlace,
+  }) {
     final room = this.room;
     return room != null &&
         share == next.share &&
         view == next.view &&
+        imageBlursInPlace == blursInPlace &&
         drawsLike(next) &&
         encloses(room, next.reads) &&
         imageBox == next._imageOf(room, screen, held);

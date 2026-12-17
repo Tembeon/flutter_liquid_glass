@@ -127,6 +127,10 @@ sealed class CopyPlace {
   /// pixels: where its strip of levels starts from.
   Offset get levelAt;
 
+  /// Whether Impeller blurs the copy where it lies, by the most its glass
+  /// blurs it, in place of its levels.
+  bool get blursInPlace;
+
   /// Whether the glass shows the copy blurred or filled from its levels, or
   /// blurred where it lies for want of room for them.
   bool get blursOrFills => switch (levels) {
@@ -276,21 +280,66 @@ final class CornerPlace extends CopyPlace {
     this.device, {
     this.layerHalvings = 0,
     this.inset = Offset.zero,
+    this.lead = Offset.zero,
   }) : super._();
 
   /// The copy laid out over its whole layer in the frame's scene.
+  ///
+  /// A copy Impeller blurs where it lies holds what lies before the layer's
+  /// cut too ([lead]), in the room a coarser copy leaves in its layer, and
+  /// the blur reads it there instead of the copy mirrored at the cut. Under
+  /// glass blurring by 20 from a copy of 2 x 2 pixels cut by a clip, the
+  /// frame stood 14 levels off the backdrop along the clip's top and left
+  /// edges, now 3 (read_source_fuzz.txt, seed 42).
   factory CornerPlace.inFrame(ReadLayout layout) {
     assert(
       !layout.layer.isEmpty,
       'A read that draws holds some of the screen.',
     );
-    return _inFrame[layout] ??= CornerPlace._(
-      layout,
-      layout.layerRect,
-      1,
-      layout.clip,
-      layout.layer,
-      inset: _insetUnder(layout),
+    return _inFrame[layout] ??= () {
+      final place = CornerPlace._(
+        layout,
+        layout.layerRect,
+        1,
+        layout.clip,
+        layout.layer,
+        inset: _insetUnder(layout),
+      );
+      if (!place.blursInPlace) return place;
+      final lead = place._leadPastCut;
+      return lead == Offset.zero
+          ? place
+          : CornerPlace._(
+              layout,
+              layout.layerRect,
+              1,
+              layout.clip,
+              layout.layer,
+              inset: place.inset,
+              lead: lead,
+            );
+    }();
+  }
+
+  // The copy's pixels before the layer's cut it holds: the room it leaves in
+  // its layer past the clip's width, split between what lies before the cut
+  // and what lies past the clip's far edge, up to what the copy holds on
+  // either side.
+  Offset get _leadPastCut {
+    final at = this.at;
+    final footprint = _copyBoxPixels;
+    final texel = fragmentsPerTexel.toDouble();
+    double along(double at, double inset, double footprint, double layer) {
+      final shown = layer / texel;
+      final extra = layer - inset - shown;
+      final before = max(inset - at, 0);
+      final after = max(at + footprint - inset - shown, 0);
+      return min(before, max(extra / 2, extra - after)).floorToDouble();
+    }
+
+    return Offset(
+      max(along(at.dx, inset.dx, footprint.width, device.width), 0),
+      max(along(at.dy, inset.dy, footprint.height, device.height), 0),
     );
   }
 
@@ -365,6 +414,10 @@ final class CornerPlace extends CopyPlace {
   /// before it starts: what they hold of the screen lies outside the layer.
   final Offset inset;
 
+  /// How many of the copy's pixels it holds before the layer's top left,
+  /// from [inset] on: Impeller cut the layer there, at the clip.
+  final Offset lead;
+
   /// The clip the layer is drawn under, in the screen's logical pixels, or
   /// null for none.
   final Rect? under;
@@ -378,7 +431,8 @@ final class CornerPlace extends CopyPlace {
   int get share => max(layout.share, targetShare);
 
   @override
-  Offset get zero => device.topLeft - inset * fragmentsPerTexel.toDouble();
+  Offset get zero =>
+      device.topLeft - (inset + lead) * fragmentsPerTexel.toDouble();
 
   /// Where the fragments a shader over the layer counts from [zero] start,
   /// in the fragments the engine counts from the layer's top left.
@@ -442,15 +496,6 @@ final class CornerPlace extends CopyPlace {
       zero.dy + rect.bottom * texel,
     );
   }
-
-  /// The part of the screen an image of the copy holds no more of, in
-  /// device pixels, to draw as the copy does in the frame: [held], or null
-  /// where Impeller blurs the copy in place ([blursInPlace]). In the frame
-  /// that blur drew a red line lying on a clip's edge as the backdrop does,
-  /// wherever it lay, while an image cut at [held] mirrored it at the cut:
-  /// under glass of 2 x 2 pixels it glowed 56 levels off the backdrop, now
-  /// 14 (read_source_fuzz.txt, seed 42).
-  Rect? get heldByImage => blursInPlace ? null : held;
 
   /// What the copy holds of the screen in the frame, in logical pixels:
   /// [held], cut to the clip where Impeller cuts the layer to it.
@@ -529,11 +574,12 @@ final class CornerPlace extends CopyPlace {
   ///
   /// Where the clip the layer is drawn under would cut the levels' rows off
   /// ([ImpellerLayers.keepsWhole]), as a coarser copy's footprint cuts glass
-  /// it holds near its bottom, the copy carries none.
+  /// it holds near its bottom, the copy carries none, nor where it holds
+  /// pixels before the cut ([lead]), which it does only then.
   @override
   late final LevelStrip? levels = () {
     final levels = layout.levels;
-    if (levels == null) return null;
+    if (levels == null || lead != Offset.zero) return null;
     final copy = copyRect.size / targetShare.toDouble();
     final strip = _stripOf(
       levels,
@@ -542,8 +588,8 @@ final class CornerPlace extends CopyPlace {
     return _keepsWhole(_levelSize(strip)) ? strip : null;
   }();
 
-  /// Whether Impeller blurs the copy where it lies in place of levels the
-  /// layer has no room for.
+  /// Where the layer has no room for the copy's levels.
+  @override
   bool get blursInPlace => levels == null && (layout.levels?.blurs ?? false);
 
   /// The layers the copy passes through where it lies, each a pass of the
@@ -637,7 +683,7 @@ final class ImagePlace extends CopyPlace {
   static (int, int) reservedOf(ReadLayout layout) {
     final (width, height) = sizeOf(layout);
     final levels = layout.levels;
-    if (levels == null) return (width, height);
+    if (levels == null || layout.imageBlursInPlace) return (width, height);
     final size = LevelStrip(
       levels,
       devicePixelRatio: layout.view.devicePixelRatio,
@@ -732,9 +778,14 @@ final class ImagePlace extends CopyPlace {
 
   @override
   LevelStrip? get levels => switch (layout.levels) {
-    final levels? => _stripOf(levels, size),
-    null => null,
+    final levels? when !layout.imageBlursInPlace => _stripOf(levels, size),
+    _ => null,
   };
+
+  /// Where the copy in the frame does ([ReadLayout.imageBlursInPlace]).
+  @override
+  bool get blursInPlace =>
+      layout.imageBlursInPlace && (layout.levels?.blurs ?? false);
 
   @override
   Offset get levelAt => at;

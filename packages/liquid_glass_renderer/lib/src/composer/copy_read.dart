@@ -314,28 +314,7 @@ final class CornerRead extends PlacedCopy {
     null => null,
   };
 
-  /// What blurs the copy where it lies in the layer, by the most its glass
-  /// blurs it, where the layer has no room for the copy's levels: the
-  /// shader then reads it as it is.
-  ///
-  /// NEAR: the glass blurs by one sigma over all of its face, and mixes in
-  /// no fill.
-  late final ui.ImageFilter? _blurInPlace = switch (place.layout.levels) {
-    final wanted? when place.blursInPlace => ui.ImageFilter.blur(
-      sigmaX: _impellerSigma(wanted.most),
-      sigmaY: _impellerSigma(wanted.most),
-      tileMode: glassBlurTileMode,
-    ),
-    _ => null,
-  };
-
-  // The sigma, in the copy's pixels, to ask of Impeller's blur for a blur by
-  // [sigma] logical pixels: the copy lies in the layer at its own pixels.
-  double _impellerSigma(double sigma) =>
-      sigma *
-      place.devicePixelRatio /
-      place.share /
-      ImpellerBlur.deliveredFraction;
+  late final ui.ImageFilter? _blurInPlace = blurInPlace(place);
 
   /// Adds the layer to [builder] with [filter] as its image filter, in
   /// coordinates [deviceToLocal] takes the screen's device pixels to. The
@@ -418,6 +397,29 @@ final class CornerRead extends PlacedCopy {
     if (halvings > 0) builder.pop();
     return outer ?? engine;
   }
+}
+
+/// What blurs a copy where it lies, by the most its glass blurs it, where it
+/// carries no levels ([CopyPlace.blursInPlace]), or null: the shader then
+/// reads it as it is.
+///
+/// NEAR: the glass blurs by one sigma over all of its face, and mixes in no
+/// fill.
+@internal
+ui.ImageFilter? blurInPlace(CopyPlace place) {
+  final wanted = place.layout.levels;
+  if (wanted == null || !place.blursInPlace) return null;
+  // The copy lies in its layer or image at its own pixels.
+  final sigma =
+      wanted.most *
+      place.devicePixelRatio /
+      place.share /
+      ImpellerBlur.deliveredFraction;
+  return ui.ImageFilter.blur(
+    sigmaX: sigma,
+    sigmaY: sigma,
+    tileMode: glassBlurTileMode,
+  );
 }
 
 /// Halves what it filters: a bilinear read at half the size lies between

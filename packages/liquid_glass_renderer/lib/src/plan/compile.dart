@@ -521,7 +521,8 @@ int _chooseSources(
             !last!.servesAsImage(
               layout,
               screen,
-              held: read.inFrame?.heldByImage,
+              held: read.inFrame?.held,
+              blursInPlace: read.inFrame?.blursInPlace ?? false,
             ) ||
             !_sameIds(memo!.nested, nested))) {
       // A hold that ended before it paid makes the next wait longer, unless
@@ -557,7 +558,8 @@ int _chooseSources(
       read.layout = layout.withRoom(
         room,
         screen,
-        held: read.inFrame?.heldByImage,
+        held: read.inFrame?.held,
+        blursInPlace: read.inFrame?.blursInPlace ?? false,
       );
     }
     next
@@ -604,7 +606,8 @@ int _keepBudget(
       ..layout = read.layout.withRoom(
         _withRoom(read, ledger.reads[id], rent, screen),
         screen,
-        held: read.inFrame?.heldByImage,
+        held: read.inFrame?.held,
+        blursInPlace: read.inFrame?.blursInPlace ?? false,
       );
     edits.writes[id]!
       ..layout = read.layout
