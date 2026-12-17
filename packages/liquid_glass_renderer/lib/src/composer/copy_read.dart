@@ -19,7 +19,9 @@ import 'package:liquid_glass_renderer/src/rendering/shading.dart';
 /// glass's mapping needs of it: where the shader's fragment coordinate zero
 /// lies on the screen, in device pixels (`zero`), and the screen rect in
 /// logical pixels past which the read holds nothing and the shader mirrors
-/// at it, or null where the glass's own bounds say (`covers`).
+/// at it, or null for a copy held in an image, which mirrors where the read's
+/// copy in the frame does (`GlassRead.inFrame`), or at the glass's own bounds
+/// for a read that only ever reads an image.
 @internal
 typedef PlacedReading = ({CopyReading reading, Offset zero, Rect? covers});
 

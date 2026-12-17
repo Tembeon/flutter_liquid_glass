@@ -3,7 +3,18 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
+
+/// What a test makes a read draw from in a frame, over what the plan would
+/// pick ([PlanPolicy.forceSource]).
+enum ReadForce {
+  /// The scene: the read lets go of its image and buys none.
+  scene,
+
+  /// An image: the read buys one where it holds none.
+  image,
+}
 
 /// Decisions a person made once, from the measured trades of how copies are
 /// drawn to the bounds of a frame's plan. Only tests replace them, through
@@ -21,6 +32,7 @@ final class PlanPolicy {
     this.deadWeight = 3 / 7,
     this.imagePasses = 7.438,
     this.clipDeadRatio = 1.3,
+    this.forceSource,
   });
 
   /// Shapes one shared atlas can hold.
@@ -122,6 +134,12 @@ final class PlanPolicy {
   /// time over twelve buttons on the Pixel 6a.
   final double clipDeadRatio;
 
+  /// What [ReadForce] a read keeps to in a frame, where it returns one; the
+  /// plan decides the rest as it would. A read let go of or bought by force
+  /// waits no longer for its next image, and a read forced to the scene is
+  /// left to it when the frame is over [maxPasses].
+  final ReadForce? Function(GlassRead read, int frame)? forceSource;
+
   /// The device pixels a quad cut to its glass keeps around each glass
   /// ([clipDeadRatio]), for its antialiased edge.
   static const double clipApron = 2;
@@ -148,6 +166,7 @@ final class PlanPolicy {
     double? deadWeight,
     double? imagePasses,
     double? clipDeadRatio,
+    ReadForce? Function(GlassRead read, int frame)? forceSource,
   }) => PlanPolicy(
     maxPasses: maxPasses ?? this.maxPasses,
     maxShapes: maxShapes ?? this.maxShapes,
@@ -158,6 +177,7 @@ final class PlanPolicy {
     deadWeight: deadWeight ?? this.deadWeight,
     imagePasses: imagePasses ?? this.imagePasses,
     clipDeadRatio: clipDeadRatio ?? this.clipDeadRatio,
+    forceSource: forceSource ?? this.forceSource,
   );
 
   @override
@@ -171,7 +191,8 @@ final class PlanPolicy {
       other.passPixels == passPixels &&
       other.deadWeight == deadWeight &&
       other.imagePasses == imagePasses &&
-      other.clipDeadRatio == clipDeadRatio;
+      other.clipDeadRatio == clipDeadRatio &&
+      other.forceSource == forceSource;
 
   @override
   int get hashCode => Object.hash(
@@ -184,6 +205,7 @@ final class PlanPolicy {
     deadWeight,
     imagePasses,
     clipDeadRatio,
+    forceSource,
   );
 
   /// The device pixels a copy of [footprint] at [share] takes on a screen

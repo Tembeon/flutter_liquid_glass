@@ -565,9 +565,10 @@ final class GlassPainter implements ReadPainter {
       ),
     };
     final (screenToGlass, backdropBounds) = _readMapping(read, frame);
-    final within = covers == null
+    final mirror = covers ?? read.inFrame?.covers;
+    final within = mirror == null
         ? null
-        : MatrixUtils.transformRect(screenToGlass, covers);
+        : MatrixUtils.transformRect(screenToGlass, mirror);
     final draw = glass.drawOver(
       binding,
       mapping: MatteMapping.of(

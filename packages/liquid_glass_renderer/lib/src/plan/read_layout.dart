@@ -1135,25 +1135,51 @@ final class ReadLayout {
     null => null,
   };
 
-  /// This layout for an image of [room], on [screen].
-  ReadLayout withRoom(Rect room, Rect screen) => ReadLayout._(
-    view: view,
-    share: share,
-    reads: reads,
-    copyBox: copyBox,
-    layer: layer,
-    clip: clip,
-    bakedFrost: bakedFrost,
-    frostLeftOut: frostLeftOut,
-    filter: filter,
-    levels: levels,
-    band: band,
-    imageGrid: imageGrid,
-    imageFilterBlurs: imageFilterBlurs,
-    halvings: halvings,
-    room: room,
-    imageBox: view.cover(room, share: imageGrid).intersect(view.cover(screen)),
-  );
+  /// This layout for an image of [room], on [screen], where a copy of the
+  /// read in the frame holds [held] of the screen (device pixels), or none
+  /// for a read that only ever reads an image.
+  ReadLayout withRoom(Rect room, Rect screen, {required Rect? held}) =>
+      ReadLayout._(
+        view: view,
+        share: share,
+        reads: reads,
+        copyBox: copyBox,
+        layer: layer,
+        clip: clip,
+        bakedFrost: bakedFrost,
+        frostLeftOut: frostLeftOut,
+        filter: filter,
+        levels: levels,
+        band: band,
+        imageGrid: imageGrid,
+        imageFilterBlurs: imageFilterBlurs,
+        halvings: halvings,
+        room: room,
+        imageBox: _imageOf(room, screen, held),
+      );
+
+  // An image holds what a copy in the frame holds: where the copy's layer
+  // cuts it ([held]), the image is cut too. A clip that starts the layer
+  // inside the copy left glass in the frame reading the copy mirrored at the
+  // clip, while the levels of an image held what lay past it: 22 levels off
+  // over a saturated band above a sheet (clipped_image_read_test).
+  DeviceBox _imageOf(Rect room, Rect screen, Rect? held) {
+    final grid = view.cover(screen);
+    if (held == null) return view.cover(room, share: imageGrid).intersect(grid);
+    final copy = copyBox;
+    final pixels = view.devicePixelRatio;
+    final cut = Rect.fromLTRB(
+      held.left > copy.left ? max(room.left, held.left / pixels) : room.left,
+      held.top > copy.top ? max(room.top, held.top / pixels) : room.top,
+      held.right < copy.right
+          ? min(room.right, held.right / pixels)
+          : room.right,
+      held.bottom < copy.bottom
+          ? min(room.bottom, held.bottom / pixels)
+          : room.bottom,
+    );
+    return view.cover(cut, share: imageGrid).intersect(grid);
+  }
 
   /// The sigma, in device pixels, the shaders' taps frost a copy whose
   /// pixels hold [share] device pixels by for Impeller's blur by [sigma]
@@ -1217,14 +1243,17 @@ final class ReadLayout {
       levels == other.levels &&
       halvings == other.halvings;
 
-  /// Whether an image drawn at this layout serves a read at [next]: it
-  /// draws alike on the same pixels, and its room holds all [next] reads.
-  bool servesAsImage(ReadLayout next) {
+  /// Whether an image drawn at this layout serves a read at [next], whose
+  /// copy in the frame holds [held] of the screen: it draws alike on the
+  /// same pixels, its room holds all [next] reads, and it holds what an
+  /// image bought at [next] would.
+  bool servesAsImage(ReadLayout next, Rect screen, {required Rect? held}) {
     final room = this.room;
     return room != null &&
         share == next.share &&
         view == next.view &&
         drawsLike(next) &&
-        encloses(room, next.reads);
+        encloses(room, next.reads) &&
+        imageBox == next._imageOf(room, screen, held);
   }
 }

@@ -164,6 +164,11 @@ final class GlassRead {
   /// image, else [scenePasses].
   int get passes => source is ImageRead ? 0 : scenePasses;
 
+  /// Its copy as the frame lays it out, which an image of it holds alike, or
+  /// null for a read that only ever reads an image.
+  CornerPlace? get inFrame =>
+      lead.ask.look.imageOnly ? null : CornerPlace.inFrame(layout);
+
   /// The passes it issues drawn in the scene: its filter's layer, the layers
   /// its copy passes through where it lies ([CornerPlace.passes]), what its
   /// copy draws apart of the screen, and all of that again for each read it

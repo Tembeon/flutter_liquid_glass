@@ -567,6 +567,102 @@ void main() {
       expect((read.source as ImageRead).held, isTrue);
     });
 
+    test('a read a test lets go of reads the scene, buys no image, and '
+        'waits no longer for it', () {
+      final scene = _Scene(_row(1));
+      final ledger = PlanLedger();
+      final basis = _basis(
+        policy: PlanPolicy(forceSource: (_, _) => ReadForce.scene),
+      );
+      for (var frame = 1; frame <= 60; frame++) {
+        final read = _plan(
+          scene,
+          ledger: ledger,
+          basis: basis,
+          frame: frame,
+        ).reads.single;
+        expect(
+          read.source,
+          isA<SceneRead>().having((source) => source.wait, 'wait', isNull),
+        );
+      }
+      expect(ledger.reads.values.single.misses, 0);
+    });
+
+    test('a read a test forces to an image buys it in the frame its '
+        'backdrop changed', () {
+      final scene = _Scene(_row(1))..changedAt = 100;
+      final basis = _basis(
+        policy: PlanPolicy(forceSource: (_, _) => ReadForce.image),
+      );
+      expect(
+        _plan(scene, basis: basis).reads.single.source,
+        const ImageRead(held: false),
+      );
+    });
+
+    test('an image of glass under a clip that cuts its copy in the frame is '
+        'cut there too, and kept', () {
+      final site = _site(0, const Rect.fromLTWH(20, 200, 200, 90))
+        .._place(clip: const Rect.fromLTWH(0, 200, 400, 300));
+      final scene = _Scene([site]);
+      final ledger = PlanLedger();
+      var images = 0;
+      for (var frame = 1; frame <= 60; frame++) {
+        images += _newImages(_plan(scene, ledger: ledger, frame: frame));
+      }
+      expect(images, 1);
+      final read = _plan(scene, ledger: ledger, frame: 61).reads.single;
+      expect(read.source, const ImageRead(held: true));
+      final layout = read.layout;
+      expect(layout.copyBounds.top, lessThan(200));
+      expect(layout.imageRect!.top, layout.layerRect.top);
+      expect(
+        layout.imageRect!.bottom,
+        greaterThanOrEqualTo(read.footprint.bottom),
+      );
+    });
+
+    for (final (clipMoves, name) in const [
+      (false, 'a clip that holds still'),
+      (true, 'a clip moving with it'),
+    ]) {
+      test('glass moving under $name shows an image only where it holds what '
+          'the copy in the frame would', () {
+        final site = _site(0, const Rect.fromLTWH(20, 200, 200, 90));
+        final scene = _Scene([site]);
+        final ledger = PlanLedger();
+        var imageFrames = 0;
+        for (var frame = 1; frame <= 120; frame++) {
+          final drawn = Rect.fromLTWH(20, 300.0 - frame, 200, 90);
+          site
+            ..takeAsk(
+              SiteAsk(drawn: drawn, reads: drawn.inflate(8), look: _look(0)),
+            )
+            .._place(
+              clip: clipMoves
+                  ? Rect.fromLTWH(0, drawn.top, 400, 300)
+                  : const Rect.fromLTWH(0, 220, 400, 400),
+            );
+          final read = _plan(scene, ledger: ledger, frame: frame).reads.single;
+          if (read.source is! ImageRead) continue;
+          imageFrames++;
+          final layout = read.layout;
+          expect(
+            layout.imageRect!.top,
+            layout.layerRect.top > layout.copyBounds.top
+                ? layout.layerRect.top
+                : lessThanOrEqualTo(layout.copyBounds.top),
+            reason: 'frame $frame',
+          );
+        }
+        // Where the clip holds still, the image is kept as the glass moves
+        // through its room. Where it moves with the glass, each image cut at
+        // it stands for one frame.
+        expect(imageFrames, clipMoves ? lessThan(10) : greaterThan(100));
+      });
+    }
+
     FilterLook look(double blur, {ImageReadFilter? imageRead}) => FilterLook(
       key: 'glass',
       need: blur > 0

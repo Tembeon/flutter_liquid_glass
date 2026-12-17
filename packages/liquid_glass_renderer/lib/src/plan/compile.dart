@@ -490,6 +490,7 @@ int _chooseSources(
     next.nested = nested;
     final layout = read.layout;
     final last = memo?.layout;
+    final force = basis.policy.forceSource?.call(read, frame);
     var room = last?.room;
     final changed =
         _changedUnder(scene, read, memo, (inner) => inner.changed) ||
@@ -515,15 +516,16 @@ int _chooseSources(
     );
     var boughtAt = memo?.boughtAt;
     if (room != null &&
-        (changed ||
-            !last!.servesAsImage(layout) ||
+        (force == ReadForce.scene ||
+            changed ||
+            !last!.servesAsImage(layout, screen, held: read.inFrame?.held) ||
             !_sameIds(memo!.nested, nested))) {
       // A hold that ended before it paid makes the next wait longer, unless
-      // the budget bought the image.
+      // the budget bought the image or a test let go of it.
       final held = frame - boughtAt!;
       if (held >= rent) {
         next.misses = 0;
-      } else if (!next.forBudget) {
+      } else if (!next.forBudget && force == null) {
         next.misses = math.min(next.misses + 1, _maxWaitDoublings);
       }
       next.forBudget = false;
@@ -536,16 +538,19 @@ int _chooseSources(
       read.source = const ImageRead(held: true);
     } else if (allowed &&
         (read.lead.readsNoScene ||
-            (!changed && frame - next.changedAt >= need))) {
+            force == ReadForce.image ||
+            (force == null && !changed && frame - next.changedAt >= need))) {
       read.source = const ImageRead(held: false);
       room = _withRoom(read, memo, rent, screen);
       boughtAt = frame;
+    } else if (allowed && force == ReadForce.scene) {
+      read.source = const SceneRead();
     } else if (allowed) {
       read.source = SceneRead(wait: need);
       dueAt = math.min(dueAt, next.changedAt + need);
     }
     if (room != null) {
-      read.layout = layout.withRoom(room, screen);
+      read.layout = layout.withRoom(room, screen, held: read.inFrame?.held);
     }
     next
       ..layout = read.layout
@@ -574,7 +579,11 @@ int _keepBudget(
   final order = [...nesting, ...reads.reversed];
   for (final read in order) {
     if (issued <= policy.maxPasses) break;
-    if (read.source is! SceneRead || read.limit != ReadLimit.none) continue;
+    if (read.source is! SceneRead ||
+        read.limit != ReadLimit.none ||
+        policy.forceSource?.call(read, frame) == ReadForce.scene) {
+      continue;
+    }
     final id = read.lead.id;
     final rent = policy.imageRent(
       read.footprint,
@@ -587,6 +596,7 @@ int _keepBudget(
       ..layout = read.layout.withRoom(
         _withRoom(read, ledger.reads[id], rent, screen),
         screen,
+        held: read.inFrame?.held,
       );
     edits.writes[id]!
       ..layout = read.layout

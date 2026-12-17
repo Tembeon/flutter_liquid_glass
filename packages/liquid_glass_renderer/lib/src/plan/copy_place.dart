@@ -368,6 +368,18 @@ final class CornerPlace extends CopyPlace {
     );
   }
 
+  /// The part of the screen [copyRect] holds, in device pixels.
+  Rect get held {
+    final rect = copyRect;
+    final texel = layout.share.toDouble();
+    return Rect.fromLTRB(
+      device.left + rect.left * texel,
+      device.top + rect.top * texel,
+      device.left + rect.right * texel,
+      device.top + rect.bottom * texel,
+    );
+  }
+
   /// The rect the copy fills in the layer, in the layer's own pixels.
   Rect get copyRect {
     final at = this.at;
