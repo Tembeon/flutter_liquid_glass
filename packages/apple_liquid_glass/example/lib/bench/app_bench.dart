@@ -951,6 +951,8 @@ class _Journey() {
 
   Duration get _now => _elapsed();
 
+  static const _sample = 8;
+
   Future<void> tap(Offset at) async {
     final pointer = _pointer++;
     _send(PointerDownEvent(pointer: pointer, position: at, timeStamp: _now));
@@ -998,6 +1000,9 @@ class _Journey() {
     }
   }
 
+  // A sample of the finger every [_sample] ms of the glide, whatever the
+  // frames: a fling coasts as far as its samples say, so a step scrolls as
+  // far on a phone that drops frames as on one that does not.
   Future<void> _glide(
     int pointer,
     Offset from,
@@ -1005,22 +1010,30 @@ class _Journey() {
     int ms,
     Curve curve,
   ) async {
-    final start = _seconds();
+    final start = _now;
+    final samples = (ms / _sample).ceil();
     var last = from;
-    while (true) {
+    var sent = 0;
+    while (sent < samples) {
       await SchedulerBinding.instance.endOfFrame;
-      final t = math.min<double>(1, (_seconds() - start) * 1000 / ms);
-      final at = Offset.lerp(from, to, curve.transform(t))!;
-      _send(
-        PointerMoveEvent(
-          pointer: pointer,
-          position: at,
-          delta: at - last,
-          timeStamp: _now,
-        ),
+      final due = math.min(
+        samples,
+        (_now - start).inMicroseconds ~/ (_sample * 1000),
       );
-      last = at;
-      if (t >= 1) break;
+      while (sent < due) {
+        sent++;
+        final t = math.min<double>(1, sent * _sample / ms);
+        final at = Offset.lerp(from, to, curve.transform(t))!;
+        _send(
+          PointerMoveEvent(
+            pointer: pointer,
+            position: at,
+            delta: at - last,
+            timeStamp: start + Duration(microseconds: (t * ms * 1000).round()),
+          ),
+        );
+        last = at;
+      }
     }
   }
 
@@ -1111,8 +1124,12 @@ class _Journey() {
   }
 
   /// Moves the page's own scroll position, not a finger: getting to a
-  /// control is not what a step measures.
+  /// control is not what a step measures. It looks from the top of the
+  /// page down, wherever the step before left it.
   Future<void> _scrollUntil(bool Function(Widget) test, String what) async {
+    final from = _page().position;
+    from.jumpTo(from.minScrollExtent);
+    await wait(300);
     for (var i = 0; i < 30; i++) {
       final found = _elements().where((e) => test(e.widget)).where((e) {
         final box = e.findRenderObject();
