@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/src/kinesis/motion/tracker.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/kinesis/widgets/scope.dart';
 import 'package:flutter/foundation.dart';
@@ -18,9 +19,12 @@ import 'package:flutter/widgets.dart';
 /// before paint, so a frame costs what the changed properties cost (a
 /// paint or a layout), never a build. A layout property that the frame's
 /// resolve phase changes, such as one read from a `MotionLayout` child's
-/// place or from a `MotionMeasure`, is laid out again in that frame. The
-/// chain keeps its shape: the same widget types at the same depths. Under
-/// a muted `TickerMode` it stops following.
+/// place or from a `MotionMeasure`, is laid out again in that frame. As its
+/// motion values move, the chain keeps its shape: the same widget types at
+/// the same depths. A MotionDriven rebuilt with a template of another
+/// shape, as a renderer's fill is when the renderer changes, makes its
+/// chain and its [child] anew. Under a muted `TickerMode` it stops
+/// following.
 ///
 /// See also:
 ///
@@ -34,10 +38,50 @@ class const MotionDriven({
   /// The widget inside the chain.
   final Widget? child,
   super.key,
-}) extends RenderObjectWidget {
+}) extends StatelessWidget {
   /// Creates a driven chain around [child].
   this;
 
+  @override
+  Widget build(BuildContext context) => _MotionChain(
+    key: _ChainShape([
+      for (final level in _MotionDrivenElement._widgets(
+        ReadTracker.untracked(template),
+      ))
+        level.runtimeType,
+    ]),
+    template: template,
+    child: child,
+  );
+
+  @override
+  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
+    super.debugFillProperties(properties);
+    properties.add(
+      ObjectFlagProperty<SingleChildRenderObjectWidget Function()>.has(
+        'template',
+        template,
+      ),
+    );
+  }
+}
+
+// The widget types of a chain, top first: a chain of another shape is
+// another element, whose render objects are made for it.
+final class const _ChainShape(final List<Type> _types) extends LocalKey {
+  @override
+  bool operator ==(Object other) =>
+      other is _ChainShape && listEquals(other._types, _types);
+
+  @override
+  int get hashCode => Object.hashAll(_types);
+}
+
+class const _MotionChain({
+  required final SingleChildRenderObjectWidget Function() template,
+  final Widget? child,
+  super.key,
+}) extends RenderObjectWidget {
   @override
   RenderObjectElement createElement() => _MotionDrivenElement(this);
 
@@ -59,23 +103,12 @@ class const MotionDriven({
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) =>
       (context as _MotionDrivenElement)._apply();
-
-  @override
-  void debugFillProperties(DiagnosticPropertiesBuilder properties) {
-    super.debugFillProperties(properties);
-    properties.add(
-      ObjectFlagProperty<SingleChildRenderObjectWidget Function()>.has(
-        'template',
-        template,
-      ),
-    );
-  }
 }
 
-class _MotionDrivenElement(MotionDriven super.widget)
+class _MotionDrivenElement(_MotionChain super.widget)
     extends RenderObjectElement {
   late MotionSelection<SingleChildRenderObjectWidget> _chain = MotionSelection(
-    (widget as MotionDriven).template,
+    (widget as _MotionChain).template,
     clock: MotionClockScope.of(this),
   );
   final List<RenderObjectWithChildMixin<RenderObject>> _levels = [];
@@ -86,7 +119,7 @@ class _MotionDrivenElement(MotionDriven super.widget)
   RenderObject _create() {
     final levels = _widgets(_chain.value);
     for (final level in levels) {
-      final renderObject = MotionDriven._make(level, this);
+      final renderObject = _MotionChain._make(level, this);
       if (renderObject is! RenderObjectWithChildMixin<RenderObject>) {
         throw FlutterError(
           '${level.runtimeType} makes a ${renderObject.runtimeType}, which '
@@ -113,13 +146,13 @@ class _MotionDrivenElement(MotionDriven super.widget)
         'A MotionDriven template changed its shape from '
         '${_shape.join(' > ')} to '
         '${levels.map((level) => level.runtimeType).join(' > ')}.\n'
-        'A MotionDriven makes its render objects once, so its template '
-        'returns the same widget types at the same depths every time. Give '
-        'the MotionDriven a new key to build a chain of another shape.',
+        'A MotionDriven makes its render objects as it builds, so as its '
+        'motion values move its template returns the same widget types at '
+        'the same depths. Rebuild it to change the shape of its chain.',
       );
     }
     for (var i = 0; i < levels.length; i++) {
-      MotionDriven._update(levels[i], this, _levels[i] as RenderObject);
+      _MotionChain._update(levels[i], this, _levels[i] as RenderObject);
     }
   }
 
@@ -149,11 +182,11 @@ class _MotionDrivenElement(MotionDriven super.widget)
       ..hear([(_chain, _apply)])
       ..following = followsMotion(this)
       ..attach();
-    _child = updateChild(_child, (widget as MotionDriven).child, null);
+    _child = updateChild(_child, (widget as _MotionChain).child, null);
   }
 
   @override
-  void update(MotionDriven newWidget) {
+  void update(_MotionChain newWidget) {
     _chain = MotionSelection(
       newWidget.template,
       clock: MotionClockScope.of(this),

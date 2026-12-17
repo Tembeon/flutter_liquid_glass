@@ -1,7 +1,9 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_renderer/rendering.dart';
 
 const _matrix = <double>[
   1, 0, 0, 0, -15.3, //
@@ -11,23 +13,28 @@ const _matrix = <double>[
 ];
 const _fallback = Color(0xFFFFFFFF);
 
-Widget _fill(GlassRenderer renderer, {bool reduceTransparency = false}) =>
-    Directionality(
-      textDirection: TextDirection.ltr,
-      child: GlassScope(
-        renderer: renderer,
-        child: GlassTraitsOverride(
-          data: GlassTraitsOverrideData(
-            reduceTransparency: reduceTransparency,
-          ),
-          child: const SizedBox(
-            width: 100,
-            height: 40,
-            child: GlassBackdropFill(matrix: _matrix, fallback: _fallback),
-          ),
+Widget _fill(
+  GlassRenderer renderer, {
+  bool reduceTransparency = false,
+  ValueListenable<double>? strength,
+}) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: GlassScope(
+    renderer: renderer,
+    child: GlassTraitsOverride(
+      data: GlassTraitsOverrideData(reduceTransparency: reduceTransparency),
+      child: SizedBox(
+        width: 100,
+        height: 40,
+        child: GlassBackdropFill(
+          matrix: _matrix,
+          fallback: _fallback,
+          strength: strength,
         ),
       ),
-    );
+    ),
+  ),
+);
 
 void main() {
   testWidgets('the liquid renderer reads what lies under the fill through '
@@ -58,6 +65,34 @@ void main() {
       expect(
         tester.widget<ColoredBox>(find.byType(ColoredBox).last).color,
         _fallback,
+      );
+    }
+  });
+
+  testWidgets('a fill at a strength follows the renderer and Reduce '
+      'Transparency as they change', (tester) async {
+    final strength = ValueNotifier<double>(1);
+    addTearDown(strength.dispose);
+    for (final (renderer, reduceTransparency) in [
+      (const LiquidGlassRenderer(), false),
+      (const LiquidGlassRenderer(), true),
+      (const LiquidGlassRenderer(), false),
+      (const FlatGlassRenderer(), false),
+      (const LiquidGlassRenderer(), false),
+    ]) {
+      await tester.pumpWidget(
+        _fill(
+          renderer,
+          reduceTransparency: reduceTransparency,
+          strength: strength,
+        ),
+      );
+      final reads = renderer is LiquidGlassRenderer && !reduceTransparency;
+      expect(
+        tester.renderObject(find.byType(GlassBackdropFill)),
+        reads
+            ? isA<RenderLiquidGlassBackdropFilter>()
+            : isNot(isA<RenderLiquidGlassBackdropFilter>()),
       );
     }
   });

@@ -77,6 +77,36 @@ void main() {
     expect(tester.getTopLeft(find.byKey(const ValueKey('child'))).dx, 6);
   });
 
+  testWidgets('a MotionDriven rebuilt with a template of another shape makes '
+      'its chain anew', (tester) async {
+    final inset = MotionValue<double>(4);
+    Widget driven({required bool faded}) => _app(
+      MotionDriven(
+        template: () => faded
+            ? Opacity(
+                opacity: 0.5,
+                child: Padding(padding: EdgeInsets.all(inset.value)),
+              )
+            : Padding(padding: EdgeInsets.all(inset.value)),
+        child: const SizedBox(key: ValueKey('child'), width: 20, height: 20),
+      ),
+    );
+    await tester.pumpWidget(driven(faded: false));
+    await tester.pumpWidget(driven(faded: true));
+    expect(
+      tester.renderObject<RenderOpacity>(find.byType(MotionDriven)).opacity,
+      0.5,
+    );
+    inset.snap(inset.clock.now, 6);
+    await tester.pump(frame);
+    expect(tester.getTopLeft(find.byKey(const ValueKey('child'))).dx, 6);
+    await tester.pumpWidget(driven(faded: false));
+    expect(
+      tester.renderObject(find.byType(MotionDriven)),
+      isA<RenderPadding>(),
+    );
+  });
+
   testWidgets('a template that changes its depth throws a FlutterError', (
     tester,
   ) async {

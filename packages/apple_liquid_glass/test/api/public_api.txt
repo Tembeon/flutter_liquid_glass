@@ -9051,7 +9051,7 @@ abstract class MotionConverter<T>
   static const MotionConverter<double> single
   static const MotionConverter<Size> size
   abstract void write(T value, List<double> out)
-class MotionDriven extends RenderObjectWidget
+class MotionDriven extends StatelessWidget
   const MotionDriven({
     required SingleChildRenderObjectWidget Function() template,
     Widget? child,
@@ -9059,7 +9059,7 @@ class MotionDriven extends RenderObjectWidget
   })
   final Widget? child
   final SingleChildRenderObjectWidget Function() template
-  overrides: createElement, createRenderObject, debugFillProperties, updateRenderObject
+  overrides: build, debugFillProperties
 final class MotionFollow
   MotionFollow.render({
     required bool following,
