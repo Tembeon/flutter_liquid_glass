@@ -204,6 +204,15 @@ sealed class CopyPlace {
     );
   }
 
+  // The texture's pixels one device pixel of the screen spans as the copy is
+  // drawn, before the halvings take it back.
+  double get _perFragment => (1 << layout.halvings) / fragmentsPerTexel;
+
+  /// Whether text drawn into the copy lies on the quarter of the texture's
+  /// pixel it falls on ([deviceToCopy]): the copy is coarser than the
+  /// screen.
+  bool get quartersText => _perFragment < 1;
+
   /// From the coordinates of a form's root, the screen's device pixels, to
   /// the copy drawn with its top left at [origin] of the texture: one scale,
   /// and the layers' own transforms after it. Under a coarser copy the scale
@@ -221,8 +230,8 @@ sealed class CopyPlace {
   /// frosted glass steps back three quarters of a copy's pixel each pixel of
   /// the copy it travels.
   Matrix4 deviceToCopy(Offset origin) {
-    final perFragment = (1 << layout.halvings) / fragmentsPerTexel;
-    final skew = perFragment < 1 ? ImpellerLayers.glyphSkew : 0.0;
+    final perFragment = _perFragment;
+    final skew = quartersText ? ImpellerLayers.glyphSkew : 0.0;
     final left = replayed.left;
     final top = replayed.top;
     final matrix = Matrix4.zero();

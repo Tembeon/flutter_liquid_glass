@@ -13,6 +13,7 @@ import 'package:liquid_glass_renderer/src/composer/site.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
+import 'package:liquid_glass_renderer/src/plan/impeller.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
@@ -300,6 +301,14 @@ final class _ImageCopies {
   static const int _rowWidth = 2048;
   static const int _maxHeight = 4096;
 
+  // A copy that lies text on quarters of its pixels is drawn with its passes
+  // into an image as far above and left of their pixels as the frame adds
+  // the read's layers, where the read has a copy in the frame.
+  static const _bias = Offset(
+    ImpellerLayers.nestedOriginBias,
+    ImpellerLayers.nestedOriginBias,
+  );
+
   // The copies' blurs, held across frames: dart:ui converts each new filter
   // to a native one again.
   static final _blurs = <(double, double), ui.ImageFilter>{};
@@ -395,6 +404,9 @@ final class _ImageCopies {
       if (!tile.filtered) {
         final filter = tile.inPlace.filter;
         final levels = tile.levels;
+        final biased =
+            tile.place.quartersText && tile.copy.read.inFrame != null;
+        if (biased) b.pushOffset(-_bias.dx, -_bias.dy);
         if (filter == null && levels == null) {
           add(tile, tile.bounds);
         } else {
@@ -416,6 +428,7 @@ final class _ImageCopies {
           );
           b.pop();
         }
+        if (biased) b.pop();
       } else if (tile.layered) {
         layered
             .putIfAbsent((tile.imageRead.key, tile.layout.share), () => [])

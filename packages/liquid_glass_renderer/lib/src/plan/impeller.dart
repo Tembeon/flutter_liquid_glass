@@ -28,6 +28,14 @@ abstract final class ImpellerLayers {
   /// little below whole pixels the floor always falls the same way. The
   /// read's own layers are placed by rounding, so nothing on the screen
   /// moves. Measured on the device only: no host test sees it.
+  ///
+  /// An image of a copy coarser than the screen is drawn as far above and
+  /// left, with its passes: there text lies on the quarter of the copy's
+  /// pixel it falls on (`CopyPlace.quartersText`), and text set on whole
+  /// points falls on the edges of the quarters, a quarter aside in the frame
+  /// for 1/32 of a pixel. Glass frosted by 2 points stepped over it by up to
+  /// 23 levels on Metal as it went between an image and the frame
+  /// (text_image_read_test).
   static const double nestedOriginBias = 1 / 32;
 
   /// The skew under which text drawn into a smaller copy lies where it is
