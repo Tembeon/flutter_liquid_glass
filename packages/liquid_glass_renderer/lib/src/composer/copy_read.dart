@@ -329,12 +329,12 @@ final class CornerRead extends PlacedCopy {
     _ => null,
   };
 
-  // The sigma, in the target's pixels, to ask of Impeller's blur for a blur
-  // by [sigma] logical pixels.
+  // The sigma, in the copy's pixels, to ask of Impeller's blur for a blur by
+  // [sigma] logical pixels: the copy lies in the layer at its own pixels.
   double _impellerSigma(double sigma) =>
       sigma *
       place.devicePixelRatio /
-      place.targetShare /
+      place.share /
       ImpellerBlur.deliveredFraction;
 
   /// Adds the layer to [builder] with [filter] as its image filter, in
