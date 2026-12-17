@@ -424,8 +424,38 @@ class _EdgeLines(
       oldDelegate.bottom != bottom;
 }
 
-// The card of a section, or a piece of it: its fill, its corners where the
-// layout rounds them and a grouped card's edge lines.
+// The fill of a card in [look], or of a [lifted] piece of it, and whether
+// the card is glass for its rows. A card of its own colour, or one held up,
+// is no glass for its rows.
+(Widget, bool) _cardFill(
+  BuildContext context,
+  GlassListStyle look, {
+  bool lifted = false,
+}) {
+  final fill = StateColors(context, const {})(look.backgroundColor);
+  final stock =
+      fill ==
+      GlassDynamicColor.resolve(
+        GlassColors.secondarySystemGroupedBackground,
+        context,
+      );
+  if (stock && !lifted && GlassMaterialContext.maybeOf(context) != null) {
+    return (
+      GlassVibrantFill(color: fill, vibrancy: _Metrics.cardVibrancy),
+      true,
+    );
+  }
+  final plain = lifted
+      ? fill.withValues(alpha: fill.a * _Metrics.liftedFill)
+      : fill;
+  return (ColoredBox(color: plain), false);
+}
+
+// The card of a section, or a piece of it: its fill where it [fills] its
+// piece, its corners where the layout rounds them and a grouped card's edge
+// lines. A section of rows that never come or go fills its card once under
+// all of them ([_SliverCardFill]); a row that can come, go or be held up
+// fills its own piece, which goes with it.
 Widget _card(
   BuildContext context, {
   required GlassListLayout layout,
@@ -434,46 +464,30 @@ Widget _card(
   required BorderRadius radius,
   required bool top,
   required bool bottom,
+  required bool fills,
   required Widget child,
   bool lifted = false,
 }) {
-  final color = StateColors(context, const {});
-  final fill = color(look.backgroundColor);
-  final stock =
-      fill ==
-      GlassDynamicColor.resolve(
-        GlassColors.secondarySystemGroupedBackground,
-        context,
-      );
-  final plain = lifted
-      ? fill.withValues(alpha: fill.a * _Metrics.liftedFill)
-      : fill;
+  final (fill, vibrant) = _cardFill(context, look, lifted: lifted);
   final material = GlassMaterialContext.maybeOf(context);
-  // A card of its own colour, or one held up, is no glass for its rows. A
-  // lift changes only what lies under the row, which keeps its place in
-  // the tree and with it the finger that holds it.
-  final vibrant = stock && !lifted;
-  Widget card = material == null
-      ? ColoredBox(color: plain, child: child)
-      : Stack(
-          fit: StackFit.passthrough,
-          children: [
-            Positioned.fill(
-              child: vibrant
-                  ? GlassVibrantFill(
-                      color: fill,
-                      vibrancy: _Metrics.cardVibrancy,
-                    )
-                  : ColoredBox(color: plain),
-            ),
-            GlassMaterialScope(
-              glass: vibrant
-                  ? material.glass
-                  : GlassMaterialContext.opaque.glass,
-              child: child,
-            ),
-          ],
+  var card = material == null
+      ? child
+      : GlassMaterialScope(
+          glass: vibrant ? material.glass : GlassMaterialContext.opaque.glass,
+          child: child,
         );
+  // A lift changes only what lies under the row, which keeps its place in
+  // the tree and with it the finger that holds it.
+  if (fills) {
+    card = Stack(
+      fit: StackFit.passthrough,
+      children: [
+        Positioned.fill(child: fill),
+        card,
+      ],
+    );
+  }
+  final color = StateColors(context, const {});
   if (layout == GlassListLayout.grouped && separators && (top || bottom)) {
     card = CustomPaint(
       foregroundPainter: _EdgeLines(
@@ -870,6 +884,7 @@ Widget _section(
     look: look,
     separators: showsSeparators,
     endSeparator: _endSeparator(layout, footer),
+    fills: ids != null,
     row: itemBuilder(context, i),
   );
 
@@ -907,10 +922,16 @@ Widget _section(
         itemBuilder: (context, id) => piece(context, indexOf[id]!),
       )
     else
-      SliverList.builder(
-        itemCount: itemCount,
-        itemBuilder: piece,
-        addRepaintBoundaries: !box,
+      _SliverCardFill(
+        fill: _cardFill(context, look).$1,
+        corners: layout == GlassListLayout.insetGrouped
+            ? const BorderRadius.all(Radius.circular(_Metrics.cornerRadius))
+            : BorderRadius.zero,
+        rows: SliverList.builder(
+          itemCount: itemCount,
+          itemBuilder: piece,
+          addRepaintBoundaries: !box,
+        ),
       ),
     SliverToBoxAdapter(
       child: _SectionLabel.footer(
@@ -965,6 +986,7 @@ class const _SliverRow({
   required final GlassListStyle look,
   required final bool separators,
   required final bool endSeparator,
+  required final bool fills,
   required final Widget row,
 }) extends StatelessWidget {
   @override
@@ -990,6 +1012,7 @@ class const _SliverRow({
         radius: corners,
         top: at == 0,
         bottom: last,
+        fills: fills,
         lifted: lift != null,
         child: _RowCorners(
           corners: layout == GlassListLayout.insetGrouped

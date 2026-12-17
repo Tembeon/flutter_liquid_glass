@@ -330,7 +330,10 @@ void main() {
     expect(find.byType(GlassListRow).last, paints..rect(color: separator));
     expect(
       find
-          .ancestor(of: find.text('Three'), matching: find.byType(ColoredBox))
+          .descendant(
+            of: find.byType(GlassListSection),
+            matching: find.byType(ColoredBox),
+          )
           .evaluate()
           .map((e) => (e.widget as ColoredBox).color.toARGB32()),
       contains(0xFFFFFFFF),

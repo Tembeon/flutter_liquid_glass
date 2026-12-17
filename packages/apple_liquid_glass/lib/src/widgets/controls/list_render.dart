@@ -1049,3 +1049,155 @@ class _RenderSliverBox(var TextDirection _textDirection)
     );
   }
 }
+
+enum _CardSlot() {
+  fill,
+  rows,
+}
+
+/// The [rows] of a section over one [fill] of their card, in the card's
+/// [corners]: the fill lies under every row the sliver shows, so the card
+/// reads what lies under it once and not once a row.
+class const _SliverCardFill({
+  required final Widget fill,
+  required final BorderRadius corners,
+  required final Widget rows,
+}) extends SlottedMultiChildRenderObjectWidget<_CardSlot, RenderObject> {
+  @override
+  Iterable<_CardSlot> get slots => _CardSlot.values;
+
+  @override
+  Widget childForSlot(_CardSlot slot) => switch (slot) {
+    _CardSlot.fill => fill,
+    _CardSlot.rows => rows,
+  };
+
+  @override
+  _RenderSliverCardFill createRenderObject(BuildContext context) =>
+      _RenderSliverCardFill(corners);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderSliverCardFill renderObject,
+  ) {
+    renderObject.corners = corners;
+  }
+}
+
+class _RenderSliverCardFill(var BorderRadius _corners)
+    extends RenderSliver
+    with SlottedContainerRenderObjectMixin<_CardSlot, RenderObject> {
+  BorderRadius get corners => _corners;
+  set corners(BorderRadius value) {
+    if (value == _corners) return;
+    _corners = value;
+    markNeedsPaint();
+  }
+
+  RenderBox? get _fill => childForSlot(_CardSlot.fill) as RenderBox?;
+  RenderSliver? get _rows => childForSlot(_CardSlot.rows) as RenderSliver?;
+
+  final _clip = LayerHandle<ClipRSuperellipseLayer>();
+
+  @override
+  void performLayout() {
+    final rows = _rows;
+    if (rows == null) {
+      geometry = SliverGeometry.zero;
+      return;
+    }
+    rows.layout(constraints, parentUsesSize: true);
+    final laid = rows.geometry!;
+    geometry = laid;
+    if (laid.scrollOffsetCorrection != null) return;
+    final cross = constraints.crossAxisExtent;
+    _fill?.layout(
+      BoxConstraints.tight(switch (constraints.axis) {
+        Axis.vertical => Size(cross, laid.paintExtent),
+        Axis.horizontal => Size(laid.paintExtent, cross),
+      }),
+    );
+  }
+
+  // The whole card where the sliver paints, the part scrolled away included.
+  Rect get _card {
+    final shown = geometry!.paintExtent;
+    final length = _rows!.geometry!.scrollExtent;
+    final scrolled = constraints.scrollOffset;
+    final direction = applyGrowthDirectionToAxisDirection(
+      constraints.axisDirection,
+      constraints.growthDirection,
+    );
+    final start = axisDirectionIsReversed(direction)
+        ? shown + scrolled - length
+        : -scrolled;
+    final cross = constraints.crossAxisExtent;
+    return switch (constraints.axis) {
+      Axis.vertical => Rect.fromLTWH(0, start, cross, length),
+      Axis.horizontal => Rect.fromLTWH(start, 0, length, cross),
+    };
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final rows = _rows;
+    if (rows == null || !geometry!.visible) return;
+    if (_fill case final fill?) {
+      if (_corners == BorderRadius.zero) {
+        _clip.layer = null;
+        context.paintChild(fill, offset);
+      } else {
+        final card = _card;
+        _clip.layer = context.pushClipRSuperellipse(
+          fill.needsCompositing,
+          offset,
+          card,
+          RSuperellipse.fromRectAndCorners(
+            card,
+            topLeft: _corners.topLeft,
+            topRight: _corners.topRight,
+            bottomLeft: _corners.bottomLeft,
+            bottomRight: _corners.bottomRight,
+          ),
+          (context, offset) => context.paintChild(fill, offset),
+          oldLayer: _clip.layer,
+        );
+      }
+    }
+    context.paintChild(rows, offset);
+  }
+
+  @override
+  bool hitTestChildren(
+    SliverHitTestResult result, {
+    required double mainAxisPosition,
+    required double crossAxisPosition,
+  }) =>
+      _rows?.hitTest(
+        result,
+        mainAxisPosition: mainAxisPosition,
+        crossAxisPosition: crossAxisPosition,
+      ) ??
+      false;
+
+  @override
+  double childMainAxisPosition(RenderObject child) => 0;
+
+  @override
+  double childScrollOffset(RenderObject child) => 0;
+
+  @override
+  void applyPaintTransform(RenderObject child, Matrix4 transform) {}
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) {
+    if (_rows case final rows?) visitor(rows);
+  }
+
+  @override
+  void dispose() {
+    _clip.layer = null;
+    super.dispose();
+  }
+}
