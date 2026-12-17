@@ -518,7 +518,11 @@ int _chooseSources(
     if (room != null &&
         (force == ReadForce.scene ||
             changed ||
-            !last!.servesAsImage(layout, screen, held: read.inFrame?.held) ||
+            !last!.servesAsImage(
+              layout,
+              screen,
+              held: read.inFrame?.heldByImage,
+            ) ||
             !_sameIds(memo!.nested, nested))) {
       // A hold that ended before it paid makes the next wait longer, unless
       // the budget bought the image or a test let go of it.
@@ -550,7 +554,11 @@ int _chooseSources(
       dueAt = math.min(dueAt, next.changedAt + need);
     }
     if (room != null) {
-      read.layout = layout.withRoom(room, screen, held: read.inFrame?.held);
+      read.layout = layout.withRoom(
+        room,
+        screen,
+        held: read.inFrame?.heldByImage,
+      );
     }
     next
       ..layout = read.layout
@@ -596,7 +604,7 @@ int _keepBudget(
       ..layout = read.layout.withRoom(
         _withRoom(read, ledger.reads[id], rent, screen),
         screen,
-        held: read.inFrame?.held,
+        held: read.inFrame?.heldByImage,
       );
     edits.writes[id]!
       ..layout = read.layout

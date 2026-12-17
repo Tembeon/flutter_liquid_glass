@@ -443,6 +443,15 @@ final class CornerPlace extends CopyPlace {
     );
   }
 
+  /// The part of the screen an image of the copy holds no more of, in
+  /// device pixels, to draw as the copy does in the frame: [held], or null
+  /// where Impeller blurs the copy in place ([blursInPlace]). In the frame
+  /// that blur drew a red line lying on a clip's edge as the backdrop does,
+  /// wherever it lay, while an image cut at [held] mirrored it at the cut:
+  /// under glass of 2 x 2 pixels it glowed 56 levels off the backdrop, now
+  /// 14 (read_source_fuzz.txt, seed 42).
+  Rect? get heldByImage => blursInPlace ? null : held;
+
   /// What the copy holds of the screen in the frame, in logical pixels:
   /// [held], cut to the clip where Impeller cuts the layer to it.
   ///

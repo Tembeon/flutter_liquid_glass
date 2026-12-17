@@ -1137,9 +1137,9 @@ final class ReadLayout {
     null => null,
   };
 
-  /// This layout for an image of [room], on [screen], where a copy of the
-  /// read in the frame holds [held] of the screen (device pixels), or none
-  /// for a read that only ever reads an image.
+  /// This layout for an image of [room], on [screen], which holds no more of
+  /// the screen than [held] (device pixels, `CornerPlace.heldByImage`), or
+  /// all of [room] for null.
   ReadLayout withRoom(Rect room, Rect screen, {required Rect? held}) =>
       ReadLayout._(
         view: view,
