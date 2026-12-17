@@ -4,6 +4,8 @@ import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_read.dart';
 import 'package:liquid_glass_renderer/src/composer/read.dart';
 import 'package:liquid_glass_renderer/src/composer/scene_out.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
@@ -43,6 +45,11 @@ abstract interface class PlanSite {
   /// Whether a replay meets the site's output where it meets the site, rather
   /// than at a [GlassSlotLayer] further on.
   bool get outputsInPlace;
+
+  /// What the layers the site shows draw every frame the scene holds them, by
+  /// kind, in debug and profile builds: a frame's report adds it up over the
+  /// frame's sites.
+  Map<LiquidGlassPassKind, LiquidGlassPassWork> get standingWork;
 }
 
 /// Where the pixels of a read its lead draws lie this frame: one kind for
@@ -140,6 +147,9 @@ final class ReadLayer extends ContainerLayer {
   /// What the read keeps of the frame between the scenes it is added to.
   final retained = RetainedLayers();
 
+  /// What the read draws every frame the scene holds it.
+  final standingWork = <LiquidGlassPassKind, LiquidGlassPassWork>{};
+
   /// Shows what [add] adds, which returns the engine layer around it. Unless
   /// [changed], the engine layer of the last frame stands for it.
   void show(
@@ -152,7 +162,7 @@ final class ReadLayer extends ContainerLayer {
 
   @override
   void addToScene(ui.SceneBuilder builder) {
-    engineLayer = _add?.call(builder);
+    engineLayer = GlassWork.countInto(standingWork, () => _add?.call(builder));
     retained.built();
   }
 

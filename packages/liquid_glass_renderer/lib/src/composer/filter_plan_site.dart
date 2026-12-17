@@ -8,7 +8,9 @@ import 'package:liquid_glass_renderer/src/composer/copy_read.dart';
 import 'package:liquid_glass_renderer/src/composer/read.dart';
 import 'package:liquid_glass_renderer/src/composer/scene_out.dart';
 import 'package:liquid_glass_renderer/src/composer/site.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/rect_scaling.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
@@ -18,6 +20,7 @@ import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
+import 'package:liquid_glass_renderer/src/plan/work.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_filters.dart';
@@ -90,6 +93,16 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
   static const int _heldScenes = 4;
 
   ImageCopy? _debugImageCopy;
+
+  // What the copy or image the site serves draws every frame, counted where
+  // the layer adds it; what its own read of the backdrop draws.
+  final _servedWork = <LiquidGlassPassKind, LiquidGlassPassWork>{};
+  LiquidGlassPassWork _imageWork = const LiquidGlassPassWork();
+  Map<LiquidGlassPassKind, LiquidGlassPassWork> _backdropWork = const {};
+
+  @override
+  Map<LiquidGlassPassKind, LiquidGlassPassWork> get standingWork =>
+      _serves ? _servedWork : _backdropWork;
 
   bool get _drawsGroup => _painterOf(_fate) != null;
 
@@ -169,6 +182,7 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
   }
 
   void _showNothing() {
+    _backdropWork = const {};
     if (!kReleaseMode) _debugImageCopy = null;
     if (_scene != null || _imagePicture != null) _layer.markStandInChanged();
     _scene = null;
@@ -266,6 +280,13 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
         _showImage(read, copy);
       case BackdropPixels():
         _showNothing();
+        _backdropWork = switch (_layer.resolved) {
+          final filter? => backdropFilterWork(
+            _layer.clip.size * _layer.devicePixelRatio,
+            blurs: blursBackdrop(filter),
+          ),
+          null => const {},
+        };
     }
   }
 
@@ -330,6 +351,10 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
     };
     _scene = null;
     _sceneKey = null;
+    _imageWork = passOver(
+      (effect is LiquidGlassShaderFilterEffect ? _shown : region).size *
+          _layer.devicePixelRatio,
+    );
     if (key == _imageKey && _imagePicture != null) return;
     _imagePicture?.dispose();
     _imageKey = key;
@@ -397,7 +422,7 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
   bool get outputsInPlace => true;
 
   @override
-  bool addTo(ui.SceneBuilder builder) {
+  bool addTo(ui.SceneBuilder builder) => GlassWork.countInto(_servedWork, () {
     if (_scene case final scene?) {
       scene.corner.addToScene(
         builder,
@@ -410,11 +435,14 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
       return true;
     }
     if (_imagePicture case final picture?) {
+      if (!kReleaseMode) {
+        GlassWork.addPass(LiquidGlassPassKind.glass, _imageWork);
+      }
       builder.addPicture(Offset.zero, picture);
       return true;
     }
     return false;
-  }
+  });
 
   @override
   bool get drawsChildren => !_drawsGroup;

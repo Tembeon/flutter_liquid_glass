@@ -151,7 +151,7 @@ void main() {
     final filter = ui.ImageFilter.blur(sigmaX: 1, sigmaY: 1);
     final planned = BackdropKey();
     rig.bindFilter(filter);
-    RigFill(rig).showBackdrop(planned);
+    RigFill(rig).showBackdrop(planned, work: const {});
     rig.bindFilter(filter);
     expect(rig.filterLayer!.backdropKey, same(planned));
 

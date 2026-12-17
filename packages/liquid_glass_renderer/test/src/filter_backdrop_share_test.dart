@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/composer/composer_install.dart';
 import 'package:liquid_glass_renderer/src/composer/glass_composer.dart';
@@ -77,11 +78,20 @@ Widget _scene(
 void main() {
   final binding = SubmittedSceneBinding();
 
+  LiquidGlassFrameReport? report;
+  void hear(LiquidGlassFrameReport next) => report = next;
+  setUp(() {
+    LiquidGlassFrameReports.addListener(hear);
+    addTearDown(() => LiquidGlassFrameReports.removeListener(hear));
+  });
+
   Future<List<int?>> idsOf(WidgetTester tester, Widget scene) async {
     await tester.pumpWidget(scene);
     await tester.pump();
     return [...binding.backdropIds];
   }
+
+  int? backdropsCounted() => report?.work[LiquidGlassPassKind.backdrop]?.passes;
 
   group('filters with no composer', () {
     setUp(() {
@@ -168,6 +178,7 @@ void main() {
         ]);
         expect(ids, [isNotNull, isNotNull]);
         expect(ids.first, ids.last);
+        expect(backdropsCounted(), 1);
       }, tags: 'composer');
 
       testWidgets('read a backdrop of their own in layers of their own '
@@ -190,6 +201,7 @@ void main() {
           isA<BackdropRead>().having((read) => read.group, 'group', isNull),
         ]);
         expect(ids, [null, null]);
+        expect(backdropsCounted(), 2);
       }, tags: 'composer');
 
       testWidgets('read a backdrop of their own where one reads what the '

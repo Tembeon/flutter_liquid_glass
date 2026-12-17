@@ -3,6 +3,7 @@ import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
@@ -15,6 +16,23 @@ LiquidGlassPassWork passOver(Size size, {int reads = 0}) {
 }
 
 int _pixels(Size size) => size.width.ceil() * size.height.ceil();
+
+/// What a backdrop filter over [size] draws every frame: Impeller's blur of
+/// what it reads where it [blurs], and the filter's own pass.
+@internal
+Map<LiquidGlassPassKind, LiquidGlassPassWork> backdropFilterWork(
+  Size size, {
+  required bool blurs,
+}) => {
+  if (blurs) LiquidGlassPassKind.blur: impellerBlurOver(size),
+  LiquidGlassPassKind.glass: passOver(size),
+};
+
+/// Whether Impeller blurs what [filter] reads: a frost, or an image filter
+/// that reaches past its clip and changes no colour, as a blur does.
+@internal
+bool blursBackdrop(ResolvedBackdropFilter filter) =>
+    filter.frost != null || (filter.color == null && filter.reach > 0);
 
 /// Impeller's blur of [size]: its passes, each counted over all of it.
 @internal

@@ -1,5 +1,5 @@
+import 'package:flutter/foundation.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
-import 'package:meta/meta.dart';
 
 /// What a frame did beyond its plan, counted where it happens.
 ///
@@ -33,13 +33,35 @@ abstract final class GlassWork {
   /// where they were for one frame.
   static int lateMarks = 0;
 
-  /// What the frame's glass passes drew, by kind, counted where each is
-  /// added to a scene or an image.
+  /// What the frame's glass passes drew once, by kind: the images its reads
+  /// drew. What a layer of the scene draws every frame the scene holds it is
+  /// counted into that layer's own work ([countInto]).
   static final Map<LiquidGlassPassKind, LiquidGlassPassWork> passes = {};
 
-  /// Adds [work] of [kind] to [passes].
+  static Map<LiquidGlassPassKind, LiquidGlassPassWork> _counting = passes;
+
+  /// Adds [work] of [kind] to [passes], or to the work [countInto] counts.
   static void addPass(LiquidGlassPassKind kind, LiquidGlassPassWork work) =>
-      passes[kind] = (passes[kind] ?? const LiquidGlassPassWork()) + work;
+      _counting[kind] = (_counting[kind] ?? const LiquidGlassPassWork()) + work;
+
+  /// Runs [body], which adds a layer to a scene, counting what it adds into
+  /// [into], emptied first: what the layer draws every frame the scene holds
+  /// it, which a frame that keeps the layer draws again though it adds
+  /// nothing.
+  static T countInto<T>(
+    Map<LiquidGlassPassKind, LiquidGlassPassWork> into,
+    T Function() body,
+  ) {
+    if (kReleaseMode) return body();
+    final outer = _counting;
+    into.clear();
+    _counting = into;
+    try {
+      return body();
+    } finally {
+      _counting = outer;
+    }
+  }
 
   /// Starts every count again from zero.
   static void clear() {

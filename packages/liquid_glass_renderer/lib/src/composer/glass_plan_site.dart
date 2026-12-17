@@ -17,6 +17,7 @@ import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/rect_scaling.dart';
 import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
@@ -27,6 +28,7 @@ import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
+import 'package:liquid_glass_renderer/src/plan/work.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:liquid_glass_renderer/src/rendering/drawn_values.dart';
 import 'package:liquid_glass_renderer/src/rendering/filter_pass_transform.dart';
@@ -381,8 +383,18 @@ final class GlassPlanSite extends TrackedPlanSite {
   void _showBackdrop(BackdropKey? group) {
     glass.placeShadows(under: false);
     if (glass.bindsBackdropFilter) glass.bindFilter();
-    _rigFill.showBackdrop(group);
+    _rigFill.showBackdrop(
+      group,
+      work: backdropFilterWork(
+        (glass.filterClip?.size ?? Size.zero) * glass.devicePixelRatio,
+        blurs: glass.blurSigma > 0,
+      ),
+    );
   }
+
+  @override
+  Map<LiquidGlassPassKind, LiquidGlassPassWork> get standingWork =>
+      _rigFill.standingWork;
 
   @override
   void addAttachedOutput(SceneOut out, ReplayedCopy outer) {
@@ -800,23 +812,28 @@ final class GlassPainter implements ReadPainter {
     );
     final rig = owner._rigFill;
     rig.show(
-      rig.imagePicture(key, bounds, () {
-        final body = recordImage(read, copy, toCanvas);
-        if (under.isEmpty) return body;
-        if (!kReleaseMode) GlassWork.pictures++;
-        final recorder = ui.PictureRecorder();
-        final canvas = Canvas(recorder);
-        for (final (shadow, offset) in under) {
-          canvas
-            ..save()
-            ..translate(offset.dx, offset.dy)
-            ..drawPicture(shadow)
-            ..restore();
-        }
-        canvas.drawPicture(body);
-        body.dispose();
-        return recorder.endRecording();
-      }),
+      rig.imagePicture(
+        key,
+        bounds,
+        work: {LiquidGlassPassKind.glass: passOver(drawn.$2.size)},
+        () {
+          final body = recordImage(read, copy, toCanvas);
+          if (under.isEmpty) return body;
+          if (!kReleaseMode) GlassWork.pictures++;
+          final recorder = ui.PictureRecorder();
+          final canvas = Canvas(recorder);
+          for (final (shadow, offset) in under) {
+            canvas
+              ..save()
+              ..translate(offset.dx, offset.dy)
+              ..drawPicture(shadow)
+              ..restore();
+          }
+          canvas.drawPicture(body);
+          body.dispose();
+          return recorder.endRecording();
+        },
+      ),
       under: owner._shadowsUnder,
     );
   }

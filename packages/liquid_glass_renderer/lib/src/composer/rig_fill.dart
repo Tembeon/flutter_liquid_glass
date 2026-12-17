@@ -5,9 +5,11 @@ import 'package:liquid_glass_renderer/src/composer/backdrop_filter_ask.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_frost.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_read.dart';
 import 'package:liquid_glass_renderer/src/composer/site.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
+import 'package:liquid_glass_renderer/src/plan/work.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_rig.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_site.dart';
 import 'package:meta/meta.dart';
@@ -25,16 +27,25 @@ class RigFill {
   final _read = LayerHandle<ReadLayer>();
   final _imageLayer = LayerHandle<PictureLayer>();
   Object? _imageKey;
+  Map<LiquidGlassPassKind, LiquidGlassPassWork> _imageWork = const {};
+  Map<LiquidGlassPassKind, LiquidGlassPassWork> _backdropWork = const {};
+  Map<LiquidGlassPassKind, LiquidGlassPassWork> _standing = const {};
+
+  /// What the layers the slot shows draw every frame the scene holds them.
+  Map<LiquidGlassPassKind, LiquidGlassPassWork> get standingWork => _standing;
 
   /// The layer a read of the scene shows in.
   ReadLayer get readLayer => _read.layer ??= ReadLayer();
 
-  /// The picture [record] draws, kept while [key] stays equal.
+  /// The picture [record] draws, kept while [key] stays equal, which does
+  /// [work] every frame it is shown.
   PictureLayer imagePicture(
     Object key,
     Rect bounds,
-    ui.Picture Function() record,
-  ) {
+    ui.Picture Function() record, {
+    required Map<LiquidGlassPassKind, LiquidGlassPassWork> work,
+  }) {
+    _imageWork = work;
     final previous = _imageLayer.layer;
     if (previous != null && _imageKey == key) return previous;
     final picture = PictureLayer(bounds)..picture = record();
@@ -53,8 +64,12 @@ class RigFill {
   ui.Picture? get imageShown => _imageLayer.layer?.picture;
 
   /// Shows the backdrop read, taken from the backdrop of [group] where the
-  /// frame's plan shares one between reads.
-  void showBackdrop(BackdropKey? group) {
+  /// frame's plan shares one between reads, which does [work] every frame.
+  void showBackdrop(
+    BackdropKey? group, {
+    required Map<LiquidGlassPassKind, LiquidGlassPassWork> work,
+  }) {
+    _backdropWork = work;
     rig.shareBackdrop(group);
     show(null);
   }
@@ -65,8 +80,14 @@ class RigFill {
     assert(under == null || served != null, 'Only a copy covers [under].');
     if (!identical(served, _imageLayer.layer)) _dropImage();
     final slot = rig.slot;
-    if (slot == null) return;
     final child = served ?? rig.clip;
+    _standing = switch (served) {
+      _ when slot == null || child == null => const {},
+      null => _backdropWork,
+      final ReadLayer read => read.standingWork,
+      _ => _imageWork,
+    };
+    if (slot == null) return;
     if (child == null) {
       slot.removeAllChildren();
       return;
@@ -88,6 +109,7 @@ class RigFill {
 
   /// Leaves the slot empty: another layer draws this glass.
   void hide() {
+    _standing = const {};
     _dropImage();
     final slot = rig.slot;
     if (slot?.firstChild != null) slot!.removeAllChildren();
@@ -113,6 +135,18 @@ final class FakeRigFill extends RigFill {
   final _images = ImageFilterRecorder();
   Offset? _origin;
   bool _frosts = false;
+  double _devicePixelRatio = 1;
+
+  /// What the filter the rig last painted draws every frame it reads the
+  /// backdrop.
+  Map<LiquidGlassPassKind, LiquidGlassPassWork> get backdropWork {
+    final painted = _fake.painted;
+    if (painted == null) return const {};
+    return backdropFilterWork(
+      painted.clip.size * _devicePixelRatio,
+      blurs: blursBackdrop(painted.filter),
+    );
+  }
 
   /// What the frame's plan reads of the filter the rig last painted: the
   /// backdrop filter reads the whole backdrop, not the backdrop cut at the
@@ -124,7 +158,7 @@ final class FakeRigFill extends RigFill {
     if (anchor == null || painted == null || _fake.clipPathLayer == null) {
       return SiteAsk.none;
     }
-    final dpr = view.devicePixelRatio;
+    final dpr = _devicePixelRatio = view.devicePixelRatio;
     final screen = siteToScreen(anchor, dpr);
     final place = ScreenPlace.of(screen);
     _origin = place is Shifted ? place.offset : null;
@@ -159,6 +193,9 @@ final class FakeRigFill extends RigFill {
           frost: frost,
           outline: outline,
         ),
+        work: {
+          LiquidGlassPassKind.glass: passOver(shown.size * _devicePixelRatio),
+        },
       ),
     );
   }

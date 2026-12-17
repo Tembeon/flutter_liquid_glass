@@ -6,6 +6,7 @@ library;
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_test/liquid_glass_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,6 +30,46 @@ void main() {
       expect(text, contains('reads ${report.reads.length}'));
       expect(text, contains('R0 '));
       expect(report.walkDuration, isNot(Duration.zero));
+    }, skip: skipProperGlassTests);
+
+    testWidgets('counts what glass draws in a frame that keeps its layers', (
+      tester,
+    ) async {
+      useView(tester, const Size(400, 800));
+      final reports = <LiquidGlassFrameReport>[];
+      LiquidGlassFrameReports.addListener(reports.add);
+      addTearDown(() => LiquidGlassFrameReports.removeListener(reports.add));
+      final shade = ValueNotifier(0);
+      addTearDown(shade.dispose);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        Stack(
+          textDirection: TextDirection.ltr,
+          children: [
+            scrollUnderChrome(controller, buttons: 1),
+            Positioned(
+              left: 0,
+              top: 0,
+              width: 20,
+              height: 20,
+              child: ValueListenableBuilder(
+                valueListenable: shade,
+                builder: (_, value, _) =>
+                    ColoredBox(color: Color(0xFF000000 | value * 0x4F4F4F)),
+              ),
+            ),
+          ],
+        ),
+      );
+      controller.jumpTo(30);
+      await tester.pump();
+      final scrolled = reports.last.work;
+      expect(scrolled[LiquidGlassPassKind.glass]?.passes, 1);
+
+      shade.value = 1;
+      await tester.pump();
+      expect(reports.last.work, scrolled);
     }, skip: skipProperGlassTests);
 
     testWidgets('names a layer type nobody registered', (tester) async {

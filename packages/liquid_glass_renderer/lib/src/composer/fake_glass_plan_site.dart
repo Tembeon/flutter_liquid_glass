@@ -4,6 +4,7 @@ import 'package:liquid_glass_renderer/src/composer/rig_fill.dart';
 import 'package:liquid_glass_renderer/src/composer/scene_out.dart';
 import 'package:liquid_glass_renderer/src/composer/site.dart';
 import 'package:liquid_glass_renderer/src/composer/tracked_plan_site.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
@@ -43,7 +44,9 @@ final class FakeGlassPlanSite extends TrackedPlanSite {
       case ImagePixels(:final copy):
         _rig.showImage(copy);
       case BackdropPixels(:final group):
-        if (glass.sharedRig.hasSlot) _rig.showBackdrop(group);
+        if (glass.sharedRig.hasSlot) {
+          _rig.showBackdrop(group, work: _rig.backdropWork);
+        }
       case ScenePixels():
         assert(false, 'Fake glass reads an image, never a copy in the scene.');
     }
@@ -55,6 +58,10 @@ final class FakeGlassPlanSite extends TrackedPlanSite {
       if (_rig.imageShown case final picture?) out.picture(picture);
     }
   }
+
+  @override
+  Map<LiquidGlassPassKind, LiquidGlassPassWork> get standingWork =>
+      _rig.standingWork;
 
   @override
   void dispose() => _rig.dispose();

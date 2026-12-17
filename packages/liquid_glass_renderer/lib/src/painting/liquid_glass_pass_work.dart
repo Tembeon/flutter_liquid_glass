@@ -21,8 +21,14 @@ enum LiquidGlassPassKind {
   /// A layer that halves a copy into a coarser one.
   halving,
 
-  /// The glass shader over the layer that holds its copy.
+  /// The glass shader, or a filter's own pass, drawing what a read holds:
+  /// a copy, an image or the backdrop.
   glass,
+
+  /// A read of the backdrop: Impeller ends the pass the glass draws into and
+  /// starts it again over what it drew, once for each backdrop the reads of
+  /// a frame share. Counted over the view.
+  backdrop,
 }
 
 /// What passes of one kind drew in a frame.

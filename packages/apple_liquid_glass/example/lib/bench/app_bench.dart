@@ -306,7 +306,7 @@ final _steps = <_Step>[
     act: (j, open) => j.scrolling(open),
   ),
   _Step(
-    'liquid_still',
+    'liquid_drift',
     enter: (j) async {
       await j.back();
       await j.wait(800);
