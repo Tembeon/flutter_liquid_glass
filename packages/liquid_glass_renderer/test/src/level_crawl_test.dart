@@ -16,7 +16,6 @@ import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 
 import 'shared.dart';
 
-const _glass = Rect.fromLTWH(10, 10, 180, 180);
 const _pixelRatio = 3.0;
 
 // Rows of short white strokes, the marks of text, moved down by [shift]
@@ -59,7 +58,7 @@ class _Text extends CustomPainter {
 
 const _key = ValueKey('screen');
 
-Widget _scene(int shift) => Directionality(
+Widget _scene(int shift, Rect glass, GlassOptics optics) => Directionality(
   textDirection: TextDirection.ltr,
   child: RepaintBoundary(
     key: _key,
@@ -71,11 +70,11 @@ Widget _scene(int shift) => Directionality(
         Positioned.fill(
           child: RepaintBoundary(
             child: RawGlassLayer(
-              settings: const GlassOptics.ios27Regular(),
+              settings: optics,
               child: Stack(
                 children: [
                   Positioned.fromRect(
-                    rect: _glass,
+                    rect: glass,
                     child: const RawGlass(
                       shape: LiquidRoundedSuperellipse(radius: 34),
                       appearance: GlassAppearance(
@@ -96,10 +95,53 @@ Widget _scene(int shift) => Directionality(
   ),
 );
 
-Future<RgbaImage> _shot(WidgetTester tester, int shift) async {
-  await tester.pumpWidget(_scene(shift));
+Future<RgbaImage> _shot(
+  WidgetTester tester,
+  int shift,
+  Rect glass,
+  GlassOptics optics,
+) async {
+  await tester.pumpWidget(_scene(shift, glass, optics));
   await tester.pump();
   return boundaryImage(tester, find.byKey(_key), pixelRatio: _pixelRatio);
+}
+
+// How far, in channel levels, the face of [glass] lies after each of 24
+// steps of a device pixel the text moves under it from the first face moved
+// as far, every pixel of every step, sorted; [share] is the copy's.
+Future<List<int>> _crawl(
+  WidgetTester tester,
+  Rect glass,
+  GlassOptics optics, {
+  required int share,
+}) async {
+  useView(
+    tester,
+    glass.inflate(10).size * _pixelRatio,
+    pixelRatio: _pixelRatio,
+  );
+  debugLiquidGlassReadsCopies = true;
+  copyIntoImages();
+  final still = await _shot(tester, 0, glass, optics);
+  final place = glassLayerOf(tester).debugImageCopy!.place;
+  expect(place.share, share);
+  expect(place.levels, isNotNull);
+  const steps = 24;
+  final inside = glass.deflate(min(24, glass.shortestSide / 2 - 6));
+  final left = (inside.left * _pixelRatio).round();
+  final right = (inside.right * _pixelRatio).round();
+  final top = (inside.top * _pixelRatio).round() + steps;
+  final bottom = (inside.bottom * _pixelRatio).round();
+  final apart = <int>[];
+  for (var shift = 1; shift <= steps; shift++) {
+    final moved = await _shot(tester, shift, glass, optics);
+    for (var y = top; y < bottom; y++) {
+      for (var x = left; x < right; x++) {
+        apart.add((moved.rgbaAt(x, y).r - still.rgbaAt(x, y - shift).r).abs());
+      }
+    }
+  }
+  return apart..sort();
 }
 
 void main() {
@@ -115,37 +157,37 @@ void main() {
     'text moving under a panel of glass by parts of a level cell moves '
     'its blur along',
     (tester) async {
-      useView(
+      final apart = await _crawl(
         tester,
-        _glass.inflate(10).size * _pixelRatio,
-        pixelRatio: _pixelRatio,
+        const Rect.fromLTWH(10, 10, 180, 180),
+        const GlassOptics.ios27Regular(),
+        share: 4,
       );
-      debugLiquidGlassReadsCopies = true;
-      copyIntoImages();
-      final still = await _shot(tester, 0);
-      final place = glassLayerOf(tester).debugImageCopy!.place;
-      expect(place.share, 4);
-      expect(place.levels, isNotNull);
-      const steps = 24;
-      final inside = _glass.deflate(24);
-      final left = (inside.left * _pixelRatio).round();
-      final right = (inside.right * _pixelRatio).round();
-      final top = (inside.top * _pixelRatio).round() + steps;
-      final bottom = (inside.bottom * _pixelRatio).round();
-      final apart = <int>[];
-      for (var shift = 1; shift <= steps; shift++) {
-        final moved = await _shot(tester, shift);
-        for (var y = top; y < bottom; y++) {
-          for (var x = left; x < right; x++) {
-            apart.add(
-              (moved.rgbaAt(x, y).r - still.rgbaAt(x, y - shift).r).abs(),
-            );
-          }
-        }
-      }
-      apart.sort();
       expect(apart[(apart.length * 0.99).floor()], lessThanOrEqualTo(4));
       expect(apart.last, lessThanOrEqualTo(8));
+    },
+    skip: skipProperGlassTests,
+  );
+
+  // NEAR: a small blur shows the cells as much as a large one, so the levels
+  // glass reads keep their tents of two strides however little it blurs. A
+  // bar of glass blurring by 3 logical pixels, as a scroll edge's band does,
+  // reads levels 2 and 3 of a copy at half its pixels; over the same moving
+  // strokes its face lies 1.7 channel levels off on average, 6 at the 99th
+  // percentile and at most 9. With tents of one stride it lay 5.4, 23 and 32
+  // off, with tents of one and a half 3.3, 12 and 16.
+  testWidgets(
+    'text moving under a bar of glass that blurs a little moves its blur '
+    'along',
+    (tester) async {
+      final apart = await _crawl(
+        tester,
+        const Rect.fromLTWH(10, 10, 300, 60),
+        const GlassOptics.ios27Regular(blur: 3),
+        share: 2,
+      );
+      expect(apart[(apart.length * 0.99).floor()], lessThanOrEqualTo(6));
+      expect(apart.last, lessThanOrEqualTo(9));
     },
     skip: skipProperGlassTests,
   );
