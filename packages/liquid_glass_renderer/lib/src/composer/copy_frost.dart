@@ -10,6 +10,7 @@ import 'package:liquid_glass_renderer/src/painting/frost_dissolve.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
+import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
@@ -98,7 +99,8 @@ final class ImageFilterRecorder {
   /// coordinates that [origin] shifts to the screen's: frosted by [frost]
   /// where given, cut to [outline], in the drawn coordinates, where there is
   /// one, and dissolving into what lies under it between the screen's
-  /// logical rows of [dissolve].
+  /// logical rows of [dissolve]. The frost reads the copy no further than
+  /// [cut] (`ImagePlace.frostSampling`).
   ui.Picture record(
     ImageCopy copy,
     Rect shown,
@@ -106,6 +108,7 @@ final class ImageFilterRecorder {
     LiquidGlassFrostFilterEffect? frost,
     Path? outline,
     FrostDissolve dissolve = FrostDissolve.none,
+    DeviceBox? cut,
   }) => switch (frost) {
     final frost? => _recordFrostedCopy(
       copy,
@@ -115,6 +118,7 @@ final class ImageFilterRecorder {
       shader: _shader ??= newFrostShader(),
       outline: outline,
       dissolve: dissolve,
+      cut: cut,
     ),
     null => _recordFilteredCopy(
       copy,
@@ -128,17 +132,23 @@ final class ImageFilterRecorder {
   /// The part [shown] of [copy], in screen coordinates, drawn into
   /// coordinates that [origin] shifts to the screen's as `backdrop_band.frag`
   /// draws [frost] from the copy and the levels beside it, its mask's rows
-  /// [dissolve] in the screen's logical rows.
+  /// [dissolve] in the screen's logical rows, reading the copy no further
+  /// than [cut] (`ImagePlace.frostSampling`).
   ui.Picture recordBand(
     ImageCopy copy,
     Rect shown,
     Offset origin, {
     required BandFrost frost,
     FrostDissolve dissolve = FrostDissolve.none,
+    DeviceBox? cut,
   }) {
     final shader = _bandShader ??= newBandShader();
     final read = copy.readOf(shown);
-    _setBand(shader, read.bandSampling(dissolve: dissolve), frost);
+    _setBand(
+      shader,
+      read.bandSampling(dissolve: dissolve, cut: cut),
+      frost,
+    );
     shader.setImageSampler(0, copy.image, filterQuality: FilterQuality.low);
     if (!kReleaseMode) GlassWork.pictures++;
     final recorder = ui.PictureRecorder();
@@ -356,11 +366,12 @@ ui.Picture _recordFrostedCopy(
   required ui.FragmentShader shader,
   Path? outline,
   FrostDissolve dissolve = FrostDissolve.none,
+  DeviceBox? cut,
 }) {
   final read = copy.readOf(shown);
   _setFrost(
     shader,
-    read.frostSampling(frost.sigma, dissolve: dissolve),
+    read.frostSampling(frost.sigma, dissolve: dissolve, cut: cut),
     frost.colorMatrix,
   );
   shader.setImageSampler(0, copy.image, filterQuality: FilterQuality.low);
@@ -611,7 +622,8 @@ final class _FrostLayout {
       shown = uniformAt(shader, 'uShown'),
       matrix = uniformAt(shader, 'uMatrix'),
       offset = uniformAt(shader, 'uOffset'),
-      dissolve = uniformAt(shader, 'uDissolve');
+      dissolve = uniformAt(shader, 'uDissolve'),
+      origin = uniformAt(shader, 'uOrigin');
 
   final int size;
   final int bounds;
@@ -621,6 +633,7 @@ final class _FrostLayout {
   final int matrix;
   final int offset;
   final int dissolve;
+  final int origin;
 }
 
 _FrostLayout? _frostLayout;
@@ -638,6 +651,7 @@ void _setFrost(
     :texelsPerFragment,
     :shown,
     :dissolve,
+    :origin,
   ) = sampling;
   final m = colorMatrix ?? identityColorMatrix;
   final layout = _frostLayout ??= _FrostLayout(shader);
@@ -668,6 +682,7 @@ void _setFrost(
     dissolve.gone,
     dissolve.floor,
   ]);
+  putFloats(shader, layout.origin, [origin.dx, origin.dy]);
 }
 
 // Where backdrop_band.frag takes each uniform block, read from the program
@@ -676,11 +691,13 @@ final class _BandLayout {
   _BandLayout(ui.FragmentShader shader)
     : size = uniformAt(shader, 'uSize'),
       band = uniformAt(shader, 'uBandFrost'),
-      copy = uniformAt(shader, 'uCopy');
+      copy = uniformAt(shader, 'uCopy'),
+      origin = uniformAt(shader, 'uOrigin');
 
   final int size;
   final int band;
   final int copy;
+  final int origin;
 }
 
 _BandLayout? _bandLayout;
@@ -697,6 +714,7 @@ void _setBand(
     :texelsPerFragment,
     :shown,
     :dissolve,
+    :origin,
   ) = sampling;
   final m = frost.colorMatrix ?? identityColorMatrix;
   List<double> column(int at) => [
@@ -728,4 +746,5 @@ void _setBand(
     BandFrostLane.fillAt: frost.fillAt,
   });
   putFloats(shader, layout.copy, frost.levels);
+  putFloats(shader, layout.origin, [origin.dx, origin.dy]);
 }

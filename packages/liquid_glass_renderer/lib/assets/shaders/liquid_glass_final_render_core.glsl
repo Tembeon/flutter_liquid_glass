@@ -138,7 +138,7 @@ vec4 bandColor(highp vec2 fragment) {
     highp vec2 copyUV = fragment * invSize * copyScale;
     vec4 color = texture(
         uBackgroundTexture,
-        clamp(copyUV, halfTexel * copyScale, (vec2(1.0) - halfTexel) * copyScale)
+        clamp(copyUV, halfTexel * copyScale, vec2(1.0) - halfTexel)
     );
     // The mask and the fade fall on one ease, with no slope at either end,
     // each down to its floor; the mask narrows the blur by the band's taper
@@ -266,12 +266,17 @@ vec2 contourCoverage(float signedEdgeDistance) {
     );
 }
 
+// From the draw's uv to the uv of the texture it samples. A copy in a
+// layer's corner fills only part of that texture; mirrorIntoBackdrop keeps
+// every read on the copy.
 highp vec2 mirrorBackgroundUV(highp vec2 uv, highp vec2 inverseTextureSize) {
     // Image-filter sampler edge behavior differs between Impeller backends.
     // Preserve every coordinate inside the input texture exactly, and mirror
     // only displaced samples that genuinely leave it. This avoids GLES decal
     // black without clamping Metal samples into stretched edge pixels.
-    highp vec2 mirrored = vec2(1.0) - abs(mod(uv, vec2(2.0)) - vec2(1.0));
+    highp vec2 inTexture = uv / fragmentsPerTexel();
+    highp vec2 mirrored =
+        vec2(1.0) - abs(mod(inTexture, vec2(2.0)) - vec2(1.0));
     highp vec2 halfTexel = inverseTextureSize * 0.5;
     return clamp(mirrored, halfTexel, vec2(1.0) - halfTexel);
 }
@@ -584,8 +589,11 @@ GLASS_MAIN {
             highp vec2 halfTexel = 0.5 / uSize;
             backdrop = texture(
                 uBackgroundTexture,
-                clamp(screenUV, halfTexel, vec2(1.0) - halfTexel) /
-                    fragmentsPerTexel()
+                clamp(
+                    screenUV,
+                    halfTexel,
+                    vec2(fragmentsPerTexel()) - halfTexel
+                ) / fragmentsPerTexel()
             ).rgb;
         }
         if (uFillInverseStride > 0.0) {
@@ -680,8 +688,6 @@ GLASS_MAIN {
     }
 
     highp vec2 invUSize = 1.0 / uSize;
-    // From the copy's uv to its texture's.
-    highp float copyScale = 1.0 / fragmentsPerTexel();
     highp vec2 backdropScaleOffset = vec2(0.0);
     if (materialAlpha > 0.0 && abs(uBackdropScale - 1.0) > 0.0001) {
         // backdropShrink is one lens over the whole face, uniform up to the
@@ -753,10 +759,10 @@ GLASS_MAIN {
                 mirrorIntoBackdrop(sourceOffset, matteCoord) * invUSize;
             refractColor = texture(
                 uBackgroundTexture,
-                mirrorBackgroundUV(refractedUV, invUSize) * copyScale
+                mirrorBackgroundUV(refractedUV, invUSize)
             );
         }
-        copyUV = mirrorBackgroundUV(refractedUV, invUSize) * copyScale;
+        copyUV = mirrorBackgroundUV(refractedUV, invUSize);
         #if BLUR
         highp float sigma = blurSigma(
             signedEdgeDistance,
@@ -798,12 +804,12 @@ GLASS_MAIN {
             invUSize
         );
         
-        float red = texture(uBackgroundTexture, redUV * copyScale).r;
-        vec4 greenSample = texture(uBackgroundTexture, greenUV * copyScale);
-        float blue = texture(uBackgroundTexture, blueUV * copyScale).b;
+        float red = texture(uBackgroundTexture, redUV).r;
+        vec4 greenSample = texture(uBackgroundTexture, greenUV);
+        float blue = texture(uBackgroundTexture, blueUV).b;
         
         refractColor = vec4(red, greenSample.g, blue, greenSample.a);
-        copyUV = greenUV * copyScale;
+        copyUV = greenUV;
     }
     #if BAND_UNDER
     if (uSolidBackdrop.a <= 0.5) {
@@ -869,7 +875,7 @@ GLASS_MAIN {
                             matteCoord
                         ) * invUSize,
                         invUSize
-                    ) * copyScale
+                    )
                 ).rgb;
             }
             refractColor.rgb = mix(

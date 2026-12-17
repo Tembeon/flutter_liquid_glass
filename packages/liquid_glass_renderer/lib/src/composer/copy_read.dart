@@ -9,6 +9,7 @@ import 'package:liquid_glass_renderer/src/composer/read.dart';
 import 'package:liquid_glass_renderer/src/composer/scene_out.dart';
 import 'package:liquid_glass_renderer/src/painting/frost_dissolve.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
+import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
 import 'package:liquid_glass_renderer/src/plan/impeller.dart';
 import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
@@ -54,27 +55,35 @@ final class ImagePart {
   /// it for Impeller's blur by [frost] logical pixels, less what the copy's
   /// pixels and the frost it holds already blur by.
   ///
-  /// [dissolve] is in the screen's logical rows.
+  /// [dissolve] is in the screen's logical rows; [cut] is where the read's
+  /// copy in the frame ends (`ImagePlace.frostSampling`).
   FrostSampling frostSampling(
     double frost, {
     FrostDissolve dissolve = FrostDissolve.none,
+    DeviceBox? cut,
   }) {
     final image = _copy.image;
     return _copy.place.frostSampling(
       Size(image.width.toDouble(), image.height.toDouble()),
       _copy._frostLeft(frost),
       dissolve: dissolve,
+      cut: cut,
     );
   }
 
   /// How `backdrop_band.frag` reads [source] drawn under [toImage] to draw a
-  /// band's frost, its mask's rows [dissolve] in the screen's logical rows.
-  FrostSampling bandSampling({FrostDissolve dissolve = FrostDissolve.none}) {
+  /// band's frost, its mask's rows [dissolve] in the screen's logical rows,
+  /// no further than [cut] (`ImagePlace.frostSampling`).
+  FrostSampling bandSampling({
+    FrostDissolve dissolve = FrostDissolve.none,
+    DeviceBox? cut,
+  }) {
     final image = _copy.image;
     return _copy.place.frostSampling(
       Size(image.width.toDouble(), image.height.toDouble()),
       0,
       dissolve: dissolve,
+      cut: cut,
     );
   }
 }
@@ -237,7 +246,7 @@ final class CornerRead extends PlacedCopy {
     final perTexel = place.fragmentsPerTexel;
     return (
       reading: CopyReading(
-        origin: Offset.zero,
+        origin: place.fragmentOrigin,
         targetShare: place.targetShare,
         texels: perTexel > 1 ? CornerTexels(perTexel) : const OwnTexels(),
         copy: _lanesUnder(blur, bandFill),

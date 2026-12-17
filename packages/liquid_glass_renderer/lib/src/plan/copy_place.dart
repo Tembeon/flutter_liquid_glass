@@ -22,6 +22,7 @@ final class FrostSampling {
     required this.texelsPerFragment,
     required this.shown,
     this.dissolve = FrostDissolve.none,
+    this.origin = Offset.zero,
   });
 
   /// uSize: the size of the texture the shader reads, in its pixels.
@@ -43,6 +44,10 @@ final class FrostSampling {
   /// uDissolve: the fragment rows between which the frost dissolves.
   final FrostDissolve dissolve;
 
+  /// uOrigin: where the shader's first fragment lies in the fragments the
+  /// engine counts: the fragments [shown] and [dissolve] count start there.
+  final Offset origin;
+
   @override
   bool operator ==(Object other) =>
       other is FrostSampling &&
@@ -51,11 +56,19 @@ final class FrostSampling {
       other.frost == frost &&
       other.texelsPerFragment == texelsPerFragment &&
       other.shown == shown &&
-      other.dissolve == dissolve;
+      other.dissolve == dissolve &&
+      other.origin == origin;
 
   @override
-  int get hashCode =>
-      Object.hash(size, bounds, frost, texelsPerFragment, shown, dissolve);
+  int get hashCode => Object.hash(
+    size,
+    bounds,
+    frost,
+    texelsPerFragment,
+    shown,
+    dissolve,
+    origin,
+  );
 }
 
 /// One read's copy laid out in one texture: where the copy lies in it, which
@@ -262,6 +275,7 @@ final class CornerPlace extends CopyPlace {
     this.under,
     this.device, {
     this.layerHalvings = 0,
+    this.inset = Offset.zero,
   }) : super._();
 
   /// The copy laid out over its whole layer in the frame's scene.
@@ -276,8 +290,31 @@ final class CornerPlace extends CopyPlace {
       1,
       layout.clip,
       layout.layer,
+      inset: _insetUnder(layout),
     );
   }
+
+  // The layer's whole pixels before the clip it is drawn under, which starts
+  // inside the layer's first copy pixel (ReadLayout.layer). The engine culls
+  // a picture of the copy that lies wholly in them, against the clip, though
+  // at the copy's scale it holds the screen inside the clip: the copy starts
+  // past them.
+  static Offset _insetUnder(ReadLayout layout) {
+    final clip = layout.clip;
+    if (clip == null || layout.share == 1) return Offset.zero;
+    final under = clip.scaled(layout.view.devicePixelRatio);
+    final device = layout.layer;
+    double past(double edge, double start) =>
+        max(edge - start - _pixelSlack, 0).ceilToDouble();
+    return Offset(
+      past(under.left, device.left),
+      past(under.top, device.top),
+    );
+  }
+
+  // How far, in device pixels, a clip may lie past a pixel's edge where it
+  // only rounds off it.
+  static const _pixelSlack = 1e-6;
 
   // A plan kept over a scroll keeps its layouts, and so their places.
   static final _inFrame = Expando<CornerPlace>();
@@ -322,6 +359,10 @@ final class CornerPlace extends CopyPlace {
   /// coarser than the layer's own pixels: a pass each.
   final int layerHalvings;
 
+  /// The pixels of the layer, from its top left, the copy leaves empty
+  /// before it starts: what they hold of the screen lies outside the layer.
+  final Offset inset;
+
   /// The clip the layer is drawn under, in the screen's logical pixels, or
   /// null for none.
   final Rect? under;
@@ -335,7 +376,11 @@ final class CornerPlace extends CopyPlace {
   int get share => max(layout.share, targetShare);
 
   @override
-  Offset get zero => device.topLeft;
+  Offset get zero => device.topLeft - inset * fragmentsPerTexel.toDouble();
+
+  /// Where the fragments a shader over the layer counts from [zero] start,
+  /// in the fragments the engine counts from the layer's top left.
+  Offset get fragmentOrigin => zero - device.topLeft;
 
   @override
   int get fragmentsPerTexel => share ~/ targetShare;
@@ -345,8 +390,8 @@ final class CornerPlace extends CopyPlace {
 
   @override
   Offset get at => Offset(
-    (layout.copyBox.left - device.left) / fragmentsPerTexel,
-    (layout.copyBox.top - device.top) / fragmentsPerTexel,
+    (layout.copyBox.left - zero.dx) / fragmentsPerTexel,
+    (layout.copyBox.top - zero.dy) / fragmentsPerTexel,
   );
 
   Size get _copyBoxPixels => layout.copyBox.size / fragmentsPerTexel.toDouble();
@@ -364,7 +409,7 @@ final class CornerPlace extends CopyPlace {
   /// [shown] (screen logical pixels) in the fragments of a draw over the
   /// layer, whole: past the part of it the layer holds too.
   Rect fragmentsAcross(Rect shown) =>
-      shown.scaled(devicePixelRatio).shift(-device.topLeft);
+      shown.scaled(devicePixelRatio).shift(-zero);
 
   /// The part of the layer the copy's own pixels fill, in the layer's own
   /// pixels.
@@ -372,8 +417,14 @@ final class CornerPlace extends CopyPlace {
     final at = this.at;
     final footprint = _copyBoxPixels;
     return Size(
-      min((max(at.dx, 0) + footprint.width).ceilToDouble(), device.width),
-      min((max(at.dy, 0) + footprint.height).ceilToDouble(), device.height),
+      min(
+        (max(at.dx, inset.dx) + footprint.width).ceilToDouble(),
+        device.width,
+      ),
+      min(
+        (max(at.dy, inset.dy) + footprint.height).ceilToDouble(),
+        device.height,
+      ),
     );
   }
 
@@ -381,11 +432,12 @@ final class CornerPlace extends CopyPlace {
   Rect get held {
     final rect = copyRect;
     final texel = layout.share.toDouble();
+    final zero = this.zero;
     return Rect.fromLTRB(
-      device.left + rect.left * texel,
-      device.top + rect.top * texel,
-      device.left + rect.right * texel,
-      device.top + rect.bottom * texel,
+      zero.dx + rect.left * texel,
+      zero.dy + rect.top * texel,
+      zero.dx + rect.right * texel,
+      zero.dy + rect.bottom * texel,
     );
   }
 
@@ -395,8 +447,8 @@ final class CornerPlace extends CopyPlace {
     final size = copySize;
     final footprint = _copyBoxPixels;
     return Rect.fromLTRB(
-      max(at.dx, 0),
-      max(at.dy, 0),
+      max(at.dx, inset.dx),
+      max(at.dy, inset.dy),
       min(at.dx + footprint.width, size.width),
       min(at.dy + footprint.height, size.height),
     );
@@ -423,18 +475,20 @@ final class CornerPlace extends CopyPlace {
     if (fragments == null) return null;
     final at = this.at;
     final footprint = _copyBoxPixels;
+    final end = (device.rect.bottomRight - zero) / fragmentsPerTexel.toDouble();
     return FrostSampling(
       size: size,
       bounds: Rect.fromLTRB(
-        max(at.dx, 0) + 0.5,
-        max(at.dy, 0) + 0.5,
-        min(at.dx + footprint.width, device.width / fragmentsPerTexel) - 0.5,
-        min(at.dy + footprint.height, device.height / fragmentsPerTexel) - 0.5,
+        max(at.dx, inset.dx) + 0.5,
+        max(at.dy, inset.dy) + 0.5,
+        min(at.dx + footprint.width, end.dx) - 0.5,
+        min(at.dy + footprint.height, end.dy) - 0.5,
       ),
       frost: tap / fragmentsPerTexel,
       texelsPerFragment: 1 / fragmentsPerTexel,
       shown: fragments,
-      dissolve: dissolve.mapped(0, devicePixelRatio).mapped(-device.top, 1),
+      dissolve: dissolve.mapped(0, devicePixelRatio).mapped(-zero.dy, 1),
+      origin: fragmentOrigin,
     );
   }
 
@@ -525,9 +579,10 @@ final class CornerPlace extends CopyPlace {
   Rect copyIn(Rect within) {
     final copy = copyOrigin & _copyBoxPixels;
     final pixel = targetShare.toDouble();
+    final start = device.topLeft + inset;
     return Rect.fromLTRB(
-      (copy.left / pixel).floorToDouble() * pixel,
-      (copy.top / pixel).floorToDouble() * pixel,
+      max((copy.left / pixel).floorToDouble() * pixel, start.dx),
+      max((copy.top / pixel).floorToDouble() * pixel, start.dy),
       (copy.right / pixel).ceilToDouble() * pixel,
       (copy.bottom / pixel).ceilToDouble() * pixel,
     ).intersect(within);
@@ -599,22 +654,27 @@ final class ImagePlace extends CopyPlace {
   /// the copy by [tap] device pixels, drawn under a canvas that takes the
   /// screen to the image.
   ///
-  /// [dissolve] is in the screen's logical rows.
+  /// [dissolve] is in the screen's logical rows. Where the read's copy in
+  /// the frame ends at [cut] (the screen's device pixels), the frost reads
+  /// the image no further, as it reads that copy.
   FrostSampling frostSampling(
     Size image,
     double tap, {
     FrostDissolve dissolve = FrostDissolve.none,
+    DeviceBox? cut,
   }) {
     final rect = this.rect;
-    final part = replayed.size / fragmentsPerTexel.toDouble();
+    final held = switch (cut) {
+      final cut? => replayed.rect.intersect(cut.rect),
+      null => replayed.rect,
+    };
+    final texel = fragmentsPerTexel.toDouble();
     return FrostSampling(
       size: image,
-      bounds: Rect.fromLTRB(
-        at.dx + 0.5,
-        at.dy + 0.5,
-        at.dx + part.width - 0.5,
-        at.dy + part.height - 0.5,
-      ),
+      bounds: Rect.fromPoints(
+        (held.topLeft - zero) / texel,
+        (held.bottomRight - zero) / texel,
+      ).deflate(0.5),
       frost: tap / fragmentsPerTexel,
       texelsPerFragment: 1,
       // The rect drawn bounds the frost.

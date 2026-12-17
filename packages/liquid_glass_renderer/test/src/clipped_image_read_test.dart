@@ -4,6 +4,8 @@
 @Tags(['composer'])
 library;
 
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -24,8 +26,9 @@ const _physicalSize = Size(780, 1082);
 const _sheet = Rect.fromLTRB(8, 150, 252, 352);
 
 // A white page with a blue band just above the sheet and rows of text, the
-// sheet's glass blurring by 20 under a clip of its own bounds.
-Widget _scene() => Directionality(
+// sheet's glass blurring by 20, or a frost of [frost] where given, under a
+// clip of its own bounds.
+Widget _scene({double? frost}) => Directionality(
   textDirection: TextDirection.ltr,
   child: Stack(
     children: [
@@ -52,19 +55,72 @@ Widget _scene() => Directionality(
         rect: _sheet,
         child: RepaintBoundary(
           child: ClipRect(
-            child: RawGlassLayer(
-              settings: const GlassOptics.ios27Regular().copyWith(blur: 20),
-              child: const RawGlass(
-                shape: LiquidRoundedSuperellipse(radius: 24),
-                child: SizedBox.expand(),
-              ),
-            ),
+            child: frost != null
+                ? LiquidGlassBackdropFilter(
+                    effect: LiquidGlassFilterEffect.frost(sigma: frost),
+                    child: const SizedBox.expand(),
+                  )
+                : RawGlassLayer(
+                    settings: const GlassOptics.ios27Regular().copyWith(
+                      blur: 20,
+                    ),
+                    child: const RawGlass(
+                      shape: LiquidRoundedSuperellipse(radius: 24),
+                      child: SizedBox.expand(),
+                    ),
+                  ),
           ),
         ),
       ),
     ],
   ),
 );
+
+// A grey page with a red line of its own in the first 5 device pixels under
+// the clip, which starts two device pixels into the layer the read's copy
+// lies in, and glass, or a frost of [frost] where given, under the clip.
+Widget _lineScene({required double? frost, required bool line}) =>
+    Directionality(
+      textDirection: TextDirection.ltr,
+      child: Stack(
+        children: [
+          const Positioned.fill(
+            child: RepaintBoundary(child: ColoredBox(color: Color(0xFFE0E0E0))),
+          ),
+          if (line)
+            Positioned(
+              left: _sheet.left,
+              top: _sheet.top,
+              width: _sheet.width - 10,
+              height: 1.5,
+              child: const RepaintBoundary(
+                child: ColoredBox(color: Color(0xFFFF2000)),
+              ),
+            ),
+          Positioned.fromRect(
+            rect: _sheet,
+            child: RepaintBoundary(
+              child: ClipRect(
+                child: frost != null
+                    ? LiquidGlassBackdropFilter(
+                        effect: LiquidGlassFilterEffect.frost(sigma: frost),
+                        child: const SizedBox.expand(),
+                      )
+                    : RawGlassLayer(
+                        settings: const GlassOptics.ios27Regular().copyWith(
+                          blur: 20,
+                        ),
+                        child: const RawGlass(
+                          shape: LiquidRoundedSuperellipse(radius: 24),
+                          child: SizedBox.expand(),
+                        ),
+                      ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
 
 void main() => runClippedImageReadTests(SubmittedSceneBinding());
 
@@ -77,36 +133,94 @@ void runClippedImageReadTests(SubmittedSceneCapture binding) {
   });
 
   // The sheet's copy at 4 x 4 device pixels a pixel starts inside the clip in
-  // the frame, and its glass reads what lies past the clip mirrored at it.
-  // An image of the copy held the blue band past the clip, and the sheet
-  // showed it at its top from the image alone.
-  testWidgets('glass under a clip tighter than what it reads draws the same '
-      'from an image of its copy as in the frame', (tester) async {
-    binding.captureView(tester, _physicalSize, devicePixelRatio: 3);
-    GlassPlan? plan;
-    GlassComposer.debugOnPlan = (_, next) => plan = next;
+  // the frame, and its glass reads what lies past the clip mirrored at it,
+  // its frost what lies at the clip. An image of the copy held the blue band
+  // past the clip, and the sheet showed it at its top from the image alone.
+  for (final frost in [null, 4.0]) {
+    testWidgets('${frost == null ? 'glass' : 'a frost'} under a clip tighter '
+        'than what it reads draws the same from an image of its copy as in '
+        'the frame', (tester) async {
+      binding.captureView(tester, _physicalSize, devicePixelRatio: 3);
+      GlassPlan? plan;
+      GlassComposer.debugOnPlan = (_, next) => plan = next;
 
-    Future<Uint8List> drawn(ReadForce force) async {
-      debugGlassPolicy = PlanPolicy(forceSource: (_, _) => force);
-      await tester.pumpWidget(const SizedBox());
-      await tester.pumpWidget(_scene());
-      final bytes = await binding.bytesOf(tester, () async {
-        binding.scheduleFrame();
-        await tester.pump();
-      });
-      final read = plan!.reads.single;
-      expect(read.layout.share, 4);
-      expect(read.footprint.top, lessThan(_sheet.top - 20));
-      expect(read.layout.layerRect.top, greaterThan(_sheet.top - 1));
-      expect(
-        read.source,
-        force == ReadForce.image ? isA<ImageRead>() : isA<SceneRead>(),
-      );
-      return bytes;
+      Future<Uint8List> drawn(ReadForce force) async {
+        debugGlassPolicy = PlanPolicy(forceSource: (_, _) => force);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(_scene(frost: frost));
+        final bytes = await binding.bytesOf(tester, () async {
+          binding.scheduleFrame();
+          await tester.pump();
+        });
+        final read = plan!.reads.single;
+        expect(read.layout.share, 4);
+        expect(read.footprint.top, lessThan(_sheet.top - 5));
+        expect(read.layout.layerRect.top, greaterThan(_sheet.top - 1));
+        expect(
+          read.source,
+          force == ReadForce.image ? isA<ImageRead>() : isA<SceneRead>(),
+        );
+        return bytes;
+      }
+
+      final image = await drawn(ReadForce.image);
+      final inFrame = await drawn(ReadForce.scene);
+      expect(largestDifference(image, inFrame), lessThanOrEqualTo(2));
+    }, skip: skipProperGlassTests);
+  }
+
+  // The engine leaves out a picture of the page whose bounds miss the clip
+  // where the copy lies in its layer: there the copy is a quarter of the
+  // screen's size, and the clip cut the copy's first pixels short of the
+  // line under it. The frame's glass lost the line, an image of the copy
+  // held it, and the glass stepped as it went from one to the other.
+  for (final (frost, share) in [(null, 4), (4.0, 4), (8.0, 8)]) {
+    testWidgets('${frost == null ? 'glass' : 'a frost of $frost'} under a '
+        "clip that starts inside its copy's first pixel shows a line of the "
+        'page there in the frame as in an image', (tester) async {
+      binding.captureView(tester, _physicalSize, devicePixelRatio: 3);
+      GlassPlan? plan;
+      GlassComposer.debugOnPlan = (_, next) => plan = next;
+
+      Future<Uint8List> drawn(ReadForce force, {bool line = true}) async {
+        debugGlassPolicy = PlanPolicy(forceSource: (_, _) => force);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(_lineScene(frost: frost, line: line));
+        final bytes = await binding.bytesOf(tester, () async {
+          binding.scheduleFrame();
+          await tester.pump();
+        });
+        final read = plan!.reads.single;
+        expect(read.layout.share, share);
+        expect(read.layout.layerRect.top, lessThan(_sheet.top));
+        return bytes;
+      }
+
+      final image = await drawn(ReadForce.image);
+      final inFrame = await drawn(ReadForce.scene);
+      final without = await drawn(ReadForce.scene, line: false);
+      expect(_largestDifferenceBelow(inFrame, without), greaterThan(8));
+      expect(largestDifference(image, inFrame), lessThanOrEqualTo(2));
+    }, skip: skipProperGlassTests);
+  }
+}
+
+// The largest channel difference between two frames of [_physicalSize] in
+// the first rows under the sheet's top, clear of its corners.
+int _largestDifferenceBelow(Uint8List a, Uint8List b) {
+  final width = _physicalSize.width.toInt();
+  var largest = 0;
+  for (var y = _sheet.top.toInt() * 3; y < (_sheet.top.toInt() + 12) * 3; y++) {
+    for (
+      var x = (_sheet.left.toInt() + 30) * 3;
+      x < (_sheet.right.toInt() - 30) * 3;
+      x++
+    ) {
+      final at = (y * width + x) * 4;
+      for (var c = 0; c < 3; c++) {
+        largest = max(largest, (a[at + c] - b[at + c]).abs());
+      }
     }
-
-    final image = await drawn(ReadForce.image);
-    final inFrame = await drawn(ReadForce.scene);
-    expect(largestDifference(image, inFrame), lessThanOrEqualTo(2));
-  }, skip: skipProperGlassTests);
+  }
+  return largest;
 }

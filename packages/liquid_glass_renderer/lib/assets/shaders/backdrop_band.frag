@@ -5,8 +5,8 @@
 // taper, the band's fill is mixed in, then the color matrix on
 // unpremultiplied color. Drawn in the copy
 // image's pixels, or as the image filter of a layer whose top-left corner
-// holds the copy, so the fragment coordinate times uScale is where the copy
-// holds the fragment.
+// holds the copy, so the fragment coordinate from uOrigin times uScale is
+// where the copy holds the fragment.
 
 #include <flutter/runtime_effect.glsl>
 #include "shader_constants.glsl"
@@ -20,12 +20,16 @@ uniform highp vec2 uSize;
 #include "copy_levels.glsl"
 #include "band.glsl"
 
+// Where the fragments uShown and uRows count start, in the fragments the
+// engine counts.
+uniform highp vec2 uOrigin;
+
 uniform sampler2D uCopyTexture;
 
 out vec4 fragColor;
 
 void main() {
-    highp vec2 fragment = FlutterFragCoord().xy;
+    highp vec2 fragment = FlutterFragCoord().xy - uOrigin;
     vec2 inside = clamp(
         min(fragment + 0.5, uShown.zw) - max(fragment - 0.5, uShown.xy),
         0.0,

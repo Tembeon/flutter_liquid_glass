@@ -357,6 +357,7 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
           devicePixelRatio: _layer.devicePixelRatio,
         ),
         dissolve: layerDissolve.mapped(origin.dy, 1),
+        cut: read.inFrame?.device,
       ),
       _ => _images.record(
         copy,
@@ -364,6 +365,7 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
         origin,
         frost: read.lead.ask.look.need.frostedByShader ? frost! : null,
         dissolve: layerDissolve.mapped(origin.dy, 1),
+        cut: read.inFrame?.device,
       ),
     };
     _layer.markStandInChanged();
