@@ -480,8 +480,24 @@ final class CornerPlace extends CopyPlace {
   /// Where the copy's top left lies in the layer's coordinates.
   Offset get copyOrigin => device.topLeft + at;
 
-  /// The rect the copy fills at [copyOrigin], inside [within].
-  Rect copyIn(Rect within) => (copyOrigin & _copyBoxPixels).intersect(within);
+  /// The rect the copy fills at [copyOrigin], out to whole pixels of the
+  /// target as an image of it is, inside [within].
+  ///
+  /// A copy cut at the screen's edge ends off them, and Impeller, weighing
+  /// whether to draw a layer under the clip whole, rounds the layer out past
+  /// it: glass held in the copy near that edge kept its levels in an image
+  /// of the copy and lost them where the copy was drawn in the frame, 117
+  /// levels apart (nested_level_bound_test).
+  Rect copyIn(Rect within) {
+    final copy = copyOrigin & _copyBoxPixels;
+    final pixel = targetShare.toDouble();
+    return Rect.fromLTRB(
+      (copy.left / pixel).floorToDouble() * pixel,
+      (copy.top / pixel).floorToDouble() * pixel,
+      (copy.right / pixel).ceilToDouble() * pixel,
+      (copy.bottom / pixel).ceilToDouble() * pixel,
+    ).intersect(within);
+  }
 }
 
 /// A copy at an offset in an image of the copy's own pixels, which glass
