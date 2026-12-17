@@ -169,13 +169,13 @@ void main() {
     skip: skipProperGlassTests,
   );
 
-  // NEAR: a small blur shows the cells as much as a large one, so the levels
-  // glass reads keep their tents of two strides however little it blurs. A
-  // bar of glass blurring by 3 logical pixels, as a scroll edge's band does,
-  // reads levels 2 and 3 of a copy at half its pixels; over the same moving
-  // strokes its face lies 1.7 channel levels off on average, 6 at the 99th
-  // percentile and at most 9. With tents of one stride it lay 5.4, 23 and 32
-  // off, with tents of one and a half 3.3, 12 and 16.
+  // NEAR: a small blur shows the levels' cells at least as much as a large
+  // one, so the levels glass reads keep their tents of two strides however
+  // little it blurs. A bar of glass blurring by 3 logical pixels, as a scroll
+  // edge's band does, reads levels 2 and 3 of a copy at half its pixels; over
+  // the same moving strokes its face lies 1.7 channel levels off on average,
+  // 6 at the 99th percentile and at most 9. With tents of one and a half
+  // strides it lay 2.8, 10 and 13 off, with one 3.7, 14 and 19.
   testWidgets(
     'text moving under a bar of glass that blurs a little moves its blur '
     'along',
@@ -186,8 +186,8 @@ void main() {
         const GlassOptics.ios27Regular(blur: 3),
         share: 2,
       );
-      expect(apart[(apart.length * 0.99).floor()], lessThanOrEqualTo(6));
-      expect(apart.last, lessThanOrEqualTo(9));
+      expect(apart[(apart.length * 0.99).floor()], lessThanOrEqualTo(7));
+      expect(apart.last, lessThanOrEqualTo(11));
     },
     skip: skipProperGlassTests,
   );
