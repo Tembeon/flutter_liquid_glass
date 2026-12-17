@@ -11,9 +11,11 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/composer/glass_composer.dart';
+import 'package:liquid_glass_renderer/src/composer/glass_plan_site.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
+import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 
@@ -453,6 +455,51 @@ void runClippedImageReadTests(SubmittedSceneCapture binding) {
       expect(largestDifference(inFrame, backdrop), lessThanOrEqualTo(4));
     }, skip: skipProperGlassTests);
   }
+  // Each glass under a clip that cuts the level rows of its copy of 2 x 2
+  // pixels, so Impeller blurs the copy where it lies, and an image of the
+  // copy blurs it so too. The blur grows past the copy it blurs: in one
+  // image of both copies, the second one's blur painted over the first's
+  // edge, and the first glass showed the second's band (152 levels).
+  testWidgets('glass whose images of copies Impeller blurs share one image '
+      'draws as their copies in the frame do', (tester) async {
+    binding.captureView(tester, _physicalSize, devicePixelRatio: 2.625);
+    GlassPlan? plan;
+    GlassComposer.debugOnPlan = (_, next) => plan = next;
+    const first = Rect.fromLTRB(136, 81.5, 289.3, 163.2);
+    final second = first.shift(const Offset(0, 120));
+
+    Future<Uint8List> drawn(ReadForce force) async {
+      debugGlassPolicy = PlanPolicy(
+        maxCopyShare: 2,
+        forceSource: (_, _) => force,
+      );
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(_blurredPairScene(first, second));
+      return binding.bytesOf(tester, () async {
+        binding.scheduleFrame();
+        await tester.pump();
+      });
+    }
+
+    final image = await drawn(ReadForce.image);
+    final reads = plan!.reads;
+    expect(reads, hasLength(2));
+    for (final read in reads) {
+      expect(read.layout.share, 2);
+      expect(read.inFrame!.blursInPlace, isTrue);
+      expect(read.source, isA<ImageRead>());
+    }
+    final [a, b] = [
+      for (final glass
+          in tester.allRenderObjects
+              .whereType<RenderLiquidGlassLayer>()
+              .toSet())
+        glass.debugImageCopy!.image,
+    ];
+    expect(a.isCloneOf(b), isTrue);
+    final inFrame = await drawn(ReadForce.scene);
+    expect(largestDifference(image, inFrame), lessThanOrEqualTo(4));
+  }, skip: skipProperGlassTests);
 }
 
 // The largest channel difference between two frames of [_physicalSize] in
@@ -474,3 +521,49 @@ int _largestDifferenceBelow(Uint8List a, Uint8List b) {
   }
   return largest;
 }
+
+// A white page with a red band under [first] and a blue band under
+// [second], each under glass blurring by 20 a little past a clip of its own.
+Widget _blurredPairScene(Rect first, Rect second) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: Stack(
+    children: [
+      const Positioned.fill(
+        child: RepaintBoundary(child: ColoredBox(color: Color(0xFFFFFFFF))),
+      ),
+      for (final (clip, color) in [
+        (first, const Color(0xFFFF2000)),
+        (second, const Color(0xFF0050FF)),
+      ]) ...[
+        Positioned.fromRect(
+          rect: Rect.fromLTRB(0, clip.top + 20, 400, clip.bottom - 20),
+          child: RepaintBoundary(child: ColoredBox(color: color)),
+        ),
+        Positioned.fromRect(
+          rect: clip,
+          child: RepaintBoundary(
+            child: ClipRect(
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Positioned.fromRect(
+                    rect: clip.inflate(5.6).shift(-clip.topLeft),
+                    child: RawGlassLayer(
+                      settings: const GlassOptics.ios27Regular().copyWith(
+                        blur: 20,
+                      ),
+                      child: const RawGlass(
+                        shape: LiquidRoundedSuperellipse(radius: 24),
+                        child: SizedBox.expand(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    ],
+  ),
+);

@@ -419,6 +419,9 @@ final class _ImageCopies {
         } else {
           final size = tile.bounds.size;
           b.pushOffset(tile.offset.dx, tile.offset.dy);
+          if (blur != null) {
+            b.pushClipRect(Offset.zero & size, clipBehavior: Clip.hardEdge);
+          }
           drawThroughCopyPasses(
             b,
             origin: Offset.zero,
@@ -433,6 +436,7 @@ final class _ImageCopies {
               b.pop();
             },
           );
+          if (blur != null) b.pop();
           b.pop();
         }
         if (biased) b.pop();
