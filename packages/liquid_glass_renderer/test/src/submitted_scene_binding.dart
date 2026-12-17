@@ -70,6 +70,38 @@ mixin SubmittedSceneCapture on RendererBinding {
   Future<Uint8List> nextFrameBytes(WidgetTester tester) async =>
       (await nextFramePixels(tester)).bytes;
 
+  /// Lays the view out at [physicalSize] and [devicePixelRatio] and
+  /// captures scenes of that size, both as they were again after the test.
+  void captureView(
+    WidgetTester tester,
+    Size physicalSize, {
+    required double devicePixelRatio,
+  }) {
+    final size = (captureWidth, captureHeight);
+    captureWidth = physicalSize.width.round();
+    captureHeight = physicalSize.height.round();
+    tester.view
+      ..physicalSize = physicalSize
+      ..devicePixelRatio = devicePixelRatio;
+    addTearDown(() {
+      tester.view.reset();
+      captureNextScene = false;
+      captured = null;
+      captureWidth = size.$1;
+      captureHeight = size.$2;
+    });
+  }
+
+  /// The bytes of the scene [pump] builds.
+  Future<Uint8List> bytesOf(
+    WidgetTester tester,
+    Future<void> Function() pump,
+  ) async {
+    armCapture();
+    await pump();
+    return (await capturedPixels(tester)).bytes;
+  }
+
   @override
   ui.SceneBuilder createSceneBuilder() {
     backdropIds.clear();

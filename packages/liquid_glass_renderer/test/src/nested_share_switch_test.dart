@@ -16,6 +16,7 @@ import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass_layer.dart';
 
 import 'shared.dart';
+import 'submitted_scene_binding.dart';
 
 // 1082 device rows, as in nested_level_bound_test.
 const _physicalSize = Size(780, 1082);
@@ -59,48 +60,48 @@ Widget _glass(Rect rect, double frost) => Positioned.fill(
 );
 
 Widget _scene(
-  CapturingView view,
   double top, {
   required Listenable underSheet,
   required Listenable underBar,
-}) => View(
-  view: view,
-  child: Directionality(
-    textDirection: TextDirection.ltr,
-    child: Stack(
-      children: [
-        const Positioned.fill(
-          child: RepaintBoundary(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [Color(0xFF1E3A8A), Color(0xFFF59E0B)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+}) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: Stack(
+    children: [
+      const Positioned.fill(
+        child: RepaintBoundary(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF1E3A8A), Color(0xFFF59E0B)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
             ),
           ),
         ),
-        for (var row = 0; row < 13; row++)
-          Positioned(
-            left: 12,
-            top: 10.0 + row * 28,
-            child: const Text(
-              'WWWW iiii MMMM',
-              style: TextStyle(fontSize: 18, color: Color(0xFFFFFFFF)),
-            ),
+      ),
+      for (var row = 0; row < 13; row++)
+        Positioned(
+          left: 12,
+          top: 10.0 + row * 28,
+          child: const Text(
+            'WWWW iiii MMMM',
+            style: TextStyle(fontSize: 18, color: Color(0xFFFFFFFF)),
           ),
-        _repainted(const Rect.fromLTRB(200, 160, 230, 190), underSheet),
-        _repainted(Rect.fromLTRB(200, top + 20, 230, top + 40), underBar),
-        _glass(Rect.fromLTRB(0, top, 260, top + 70), 2),
-        _glass(const Rect.fromLTRB(8, 150, 252, 352), 20),
-      ],
-    ),
+        ),
+      _repainted(const Rect.fromLTRB(200, 160, 230, 190), underSheet),
+      _repainted(Rect.fromLTRB(200, top + 20, 230, top + 40), underBar),
+      _glass(Rect.fromLTRB(0, top, 260, top + 70), 2),
+      _glass(const Rect.fromLTRB(8, 150, 252, 352), 20),
+    ],
   ),
 );
 
-void main() {
+void main() => runNestedShareSwitchTests(SubmittedSceneBinding());
+
+/// Shared host/device workload: the bar is drawn at its own pixels and
+/// halved into the sheet's copy, which Metal draws as well as Vulkan.
+void runNestedShareSwitchTests(SubmittedSceneCapture binding) {
   setUp(() => debugLiquidGlassReadsCopies = true);
   tearDown(() {
     GlassComposer.debugOnPlan = null;
@@ -118,11 +119,7 @@ void main() {
   // pixels and halved, 3 levels apart at most.
   testWidgets('glass nested in a coarser copy looks the same in it whether '
       'it reads an image or the scene', (tester) async {
-    final view = CapturingView(
-      tester,
-      physicalSize: _physicalSize,
-      devicePixelRatio: 3,
-    );
+    binding.captureView(tester, _physicalSize, devicePixelRatio: 3);
     GlassPlan? plan;
     GlassComposer.debugOnPlan = (_, next) => plan = next;
     final underSheet = ValueNotifier(0);
@@ -140,25 +137,24 @@ void main() {
     ) async {
       for (var frame = 0; frame < 600; frame++) {
         underSheet.value++;
-        await tester.pumpWidget(
-          _scene(view, top, underSheet: underSheet, underBar: underBar),
-          wrapWithView: false,
+        final bytes = await binding.bytesOf(
+          tester,
+          () => tester.pumpWidget(
+            _scene(top, underSheet: underSheet, underBar: underBar),
+          ),
         );
         final sheet = plan!.reads.singleWhere(
           (read) => read.nested.isNotEmpty,
         );
         expect(sheet.source, isA<SceneRead>());
-        if (done(barOf(plan!))) return view.bytes(tester);
+        if (done(barOf(plan!))) return bytes;
       }
       fail('the bar never $what');
     }
 
     final aligned = <int>{};
     for (final top in <double>[280, 280 + 1 / 3, 280 + 2 / 3, 281]) {
-      await tester.pumpWidget(
-        View(view: view, child: const SizedBox()),
-        wrapWithView: false,
-      );
+      await tester.pumpWidget(const SizedBox());
       final still = await until(
         top,
         (bar) => bar.source is ImageRead,
