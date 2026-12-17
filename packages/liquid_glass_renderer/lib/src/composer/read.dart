@@ -260,14 +260,18 @@ final class _Tile {
 
   bool get filtered => imageRead is! PlainImage;
 
-  // How far into the image, in its pixels, glass the copy holds at finer
-  // pixels than the copy's own reaches before it is halved into the copy:
-  // Impeller draws a layer no further than the image it draws into, and cut
-  // there, glass the width of the copy read half of what it held and drew
-  // it at half its size (nested_level_bound_test).
-  Offset get finerReach {
+  // How far into the image, in its pixels, the copy reaches before it is
+  // halved to its own pixels ([ReadLayout.halvings]), and glass it holds at
+  // finer pixels than its own before that is halved into it: Impeller draws
+  // a layer no further than the image it draws into. Cut there, a frost at a
+  // copy of 8 x 8 or 16 x 16 pixels kept a part of what it held and left the
+  // rest of its glass sharp, 182 to 190 levels off the frame
+  // (clipped_image_read_test), and glass the width of the copy read half of
+  // what it held and drew it at half its size (nested_level_bound_test).
+  Offset get reach {
     final share = layout.share.toDouble();
-    var reach = Offset.zero;
+    final drawn = (1 << layout.halvings).toDouble();
+    var reach = offset + bounds.size.bottomRight(Offset.zero) * drawn;
     for (final inner in copy.read.nested) {
       if (inner.source is! SceneRead) continue;
       final corner = CornerPlace.nestedIn(inner.layout, layout);
@@ -382,8 +386,8 @@ final class _ImageCopies {
       start += tiles.length;
       var reach = Offset(width.toDouble(), (y + row).toDouble());
       for (final tile in tiles) {
-        final finer = tile.finerReach;
-        reach = Offset(max(reach.dx, finer.dx), max(reach.dy, finer.dy));
+        final own = tile.reach;
+        reach = Offset(max(reach.dx, own.dx), max(reach.dy, own.dy));
       }
       _draw(tiles, reach.dx.ceil(), reach.dy.ceil());
     }

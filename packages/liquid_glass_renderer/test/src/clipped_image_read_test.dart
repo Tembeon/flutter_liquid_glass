@@ -362,6 +362,38 @@ void runClippedImageReadTests(SubmittedSceneCapture binding) {
     }, skip: skipProperGlassTests);
   }
 
+  // A copy coarser than Impeller draws is drawn finer and halved to its
+  // pixels, and an image of it was only as big as the copy: Impeller cut what
+  // the copy held before its halvings at the image's edge, and the frost kept
+  // a part of what it held and left the rest of the sheet sharp (190 and 177
+  // levels). The screen leaves room past the sheet: its edge, off the copy's
+  // pixels, is another matter.
+  const awayFromEdges = Size(1080, 1382);
+  for (final (frost, share) in [(8.0, 8), (12.0, 16)]) {
+    testWidgets('a frost of $frost draws the same from an image of its copy '
+        'of $share x $share pixels as in the frame', (tester) async {
+      binding.captureView(tester, awayFromEdges, devicePixelRatio: 3);
+      GlassPlan? plan;
+      GlassComposer.debugOnPlan = (_, next) => plan = next;
+
+      Future<Uint8List> drawn(ReadForce force) async {
+        debugGlassPolicy = PlanPolicy(forceSource: (_, _) => force);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(_scene(frost: frost));
+        return binding.bytesOf(tester, () async {
+          binding.scheduleFrame();
+          await tester.pump();
+        });
+      }
+
+      final image = await drawn(ReadForce.image);
+      expect(plan!.reads.single.layout.share, share);
+      final inFrame = await drawn(ReadForce.scene);
+
+      expect(largestDifference(image, inFrame), lessThanOrEqualTo(4));
+    }, skip: skipProperGlassTests);
+  }
+
   // The clip cuts the layer of the outer glass's copy, and the glass that
   // copy holds reaches past the clip, so its own layer was cut too: it
   // started at the clip instead of its own pixels, and the pill bulged
