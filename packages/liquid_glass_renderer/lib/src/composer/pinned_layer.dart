@@ -16,7 +16,7 @@ import 'package:meta/meta.dart';
 /// draws of a picture that meet the clip alone, so a pin of a pixel at two
 /// corners would lose the one past the clip and shrink to what it holds.
 ///
-/// A clip still cuts a pinned layer as [ImpellerLayers.keepsWhole] tells.
+/// A clip still cuts a pinned layer as [ImpellerLayers.keepsPinnedWhole] tells.
 /// What the layer holds is clipped to its pin, so that what Impeller weighs
 /// against that clip is the pin alone: a blur inside grows what the layer
 /// holds past it, the clip cut a layer it would have kept whole, and the
@@ -43,17 +43,10 @@ abstract final class PinnedLayers {
     ..pop()
     ..pop();
 
-  /// How far past its size a layer is pinned, in its pixels.
-  ///
-  /// Impeller sizes a filtered layer by what its pin covers with the
-  /// fraction cut off, and a pin of whole pixels drawn through a read's
-  /// transform covers a hair less than them: glass under a clip at a
-  /// fraction of a pixel lost its last row, 34 levels apart from its
-  /// backdrop. Pinned half a pixel past, the layer keeps its own pixels.
-  static const double _past = 0.5;
-
-  static Size _pinned(Size size) =>
-      Size(size.width + _past, size.height + _past);
+  static Size _pinned(Size size) => Size(
+    size.width + ImpellerLayers.pinPast,
+    size.height + ImpellerLayers.pinPast,
+  );
 
   static final _pins = <Size, ui.Picture>{};
   static final _made = Expando<bool>();

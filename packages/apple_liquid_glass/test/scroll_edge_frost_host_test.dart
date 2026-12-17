@@ -142,7 +142,7 @@ void main() {
   for (final (dpr, hard, near) in [
     (2.625, true, 7),
     (2.625, false, 8),
-    (3.0, true, 7),
+    (3.0, true, 8),
     (3.0, false, 5),
   ]) {
     testWidgets('the ${hard ? 'hard' : 'soft'} band at $dpr frosts a copy '

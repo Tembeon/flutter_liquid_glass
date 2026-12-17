@@ -85,7 +85,7 @@ void main() {
       grid: Offset.zero,
     );
     final glass = strip(15.5, 0);
-    expect((glass.fillStride, glass.fillRows, glass.passes), (24, false, 2));
+    expect((glass.fillStride, glass.fillRows, glass.passes), (20, false, 2));
     final band = strip(15.5, 30.2);
     expect(
       (band.bandFillStride, band.bandFillRows, band.passes),

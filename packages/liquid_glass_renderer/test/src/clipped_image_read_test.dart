@@ -312,9 +312,11 @@ void runClippedImageReadTests(SubmittedSceneCapture binding) {
   // a copy of 2 x 2 pixels, where its blur grew what the layer held past it
   // (251); and started a column aside where the rows of its blur's levels,
   // which the clip cut off, grew the layer past what Impeller keeps whole
-  // (243).
+  // (243). NEAR: Impeller keeps the last layer whole only as it rounds the
+  // clip, which it does not for a clip that anti-aliases, so the glass blurs
+  // where it lies: by one sigma and with no fill, 6 levels off.
   final cases = [
-    ('that ends a fraction into a row', 0.0, 1, 121.8, 13.0, 155.8, 215.6),
+    ('that ends a fraction into a row', 0.0, 1, 121.8, 13.0, 155.8, 215.6, 4),
     (
       'that blurs at a copy of 2 x 2 pixels',
       20.0,
@@ -323,6 +325,7 @@ void runClippedImageReadTests(SubmittedSceneCapture binding) {
       13.0,
       155.8,
       215.6,
+      4,
     ),
     (
       'whose blur has no room for its levels',
@@ -332,9 +335,10 @@ void runClippedImageReadTests(SubmittedSceneCapture binding) {
       12.963304611508716,
       155.78698017493093,
       215.63381729091185,
+      6,
     ),
   ];
-  for (final (name, blur, share, top, left, right, bottom) in cases) {
+  for (final (name, blur, share, top, left, right, bottom, most) in cases) {
     testWidgets('glass $name under a clip draws in the frame as over its '
         'backdrop', (tester) async {
       binding.captureView(tester, _physicalSize, devicePixelRatio: 3);
@@ -360,7 +364,7 @@ void runClippedImageReadTests(SubmittedSceneCapture binding) {
       final inFrame = await drawn(ReadForce.scene);
       expect(plan!.reads.single.layout.share, share);
       final backdrop = await drawn(null);
-      expect(largestDifference(inFrame, backdrop), lessThanOrEqualTo(4));
+      expect(largestDifference(inFrame, backdrop), lessThanOrEqualTo(most));
       expect(largestDifference(image, inFrame), lessThanOrEqualTo(4));
     }, skip: skipProperGlassTests);
   }
@@ -455,11 +459,12 @@ void runClippedImageReadTests(SubmittedSceneCapture binding) {
       expect(largestDifference(inFrame, backdrop), lessThanOrEqualTo(4));
     }, skip: skipProperGlassTests);
   }
-  // Each glass under a clip that cuts the level rows of its copy of 2 x 2
-  // pixels, so Impeller blurs the copy where it lies, and an image of the
-  // copy blurs it so too. The blur grows past the copy it blurs: in one
-  // image of both copies, the second one's blur painted over the first's
-  // edge, and the first glass showed the second's band (152 levels).
+  // Each glass blurs by 28 points under a clip that cuts the level rows of
+  // its copy of 2 x 2 pixels (at 20 they fit), so Impeller blurs the copy
+  // where it lies, and an image of the copy blurs it so too. The blur grows
+  // past the copy it blurs: in one image of both copies, the second one's
+  // blur painted over the first's edge, and the first glass showed the
+  // second's band (152 levels).
   testWidgets('glass whose images of copies Impeller blurs share one image '
       'draws as their copies in the frame do', (tester) async {
     binding.captureView(tester, _physicalSize, devicePixelRatio: 2.625);
@@ -550,7 +555,7 @@ Widget _blurredPairScene(Rect first, Rect second) => Directionality(
                     rect: clip.inflate(5.6).shift(-clip.topLeft),
                     child: RawGlassLayer(
                       settings: const GlassOptics.ios27Regular().copyWith(
-                        blur: 20,
+                        blur: 28,
                       ),
                       child: const RawGlass(
                         shape: LiquidRoundedSuperellipse(radius: 24),

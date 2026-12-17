@@ -290,14 +290,13 @@ const double fakeFieldOutside = 8;
 const double rimLightAmount = 0.5;
 
 /// The pairs of pixels along each side of a cell that copy_levels.frag has
-/// room to average: a fill level's tent reaches [fillLevelReach] of its
-/// strides either side of the cell, so its stride may be as wide as a
-/// blur level's tent of half as many pairs reaches.
+/// room to average: a level's tent reaches [levelReach] of its strides
+/// either side of the cell.
 @internal
 const int levelMostPairs = 64;
 
 /// The coarsest blur level a copy carries: its cells average level 2 by
-/// 16 pairs along each side.
+/// 32 pairs along each side.
 @internal
 const int levelMostDeep = 6;
 
@@ -322,34 +321,36 @@ const int coarseSourceLevel = 2;
 @internal
 const int levelRing = 1;
 
-/// A level's variance past the copy pixel's box, in units of this many to a
-/// copy pixel squared: blur level k up to [coarseSourceLevel] holds 4^k of
-/// them, a tent over two of its cells and a bilinear read of them.
+/// How many of its strides the tent a level averages each cell by reaches
+/// either side of the cell's middle, for the blur levels and the fill
+/// levels alike. A read between cells is a tent of one stride, so a level's
+/// kernel moves with what it averages only as far as the cell tent smooths
+/// it. With a tent of one stride the blur under a sheet over text rows
+/// moving by half points moved off its content by 8 channel levels at the
+/// 99th percentile, in a grid of the level's cells; with two, by 3, and the
+/// glass reads a level one finer for the same blur.
+/// A fill under a scroll edge, 30 pt from a copy at half size, lies up to 6
+/// levels of 128 off where a step crosses a cell with a tent of one stride,
+/// against 1.5 with two.
 @internal
-const double levelSpanScale = 1 / (2 * bilinearTapVariance);
+const int levelReach = 2;
+
+/// A level's variance past the copy pixel's box and its source's tent, in
+/// units of this many to a copy pixel squared: a stride squared holds this
+/// many of them, its tent reaching [levelReach] strides and a bilinear read
+/// between cells. Blur level k up to [coarseSourceLevel] holds 4^k of them.
+@internal
+const double levelSpanScale =
+    1 / ((levelReach * levelReach + 1) * bilinearTapVariance);
 
 /// The variance of [coarseSourceLevel]'s own tent, in a copy's pixels
 /// squared, which every level averaging it carries too.
 @internal
 const double levelSourceTent =
-    (1 << 2 * coarseSourceLevel) * bilinearTapVariance;
-
-/// How many of its strides the tent a fill level averages each cell by
-/// reaches either side of the cell's middle. A read between cells is a
-/// tent of one stride, so the fill's kernel moves with what it averages
-/// only as far as the cell tent smooths it: a step under a scroll edge's
-/// 30 pt fill read from a copy at half size lies up to 6 levels of 128 off
-/// where it crosses a cell with a tent of one stride, against 1.5 with two
-/// (in a model of the two tents).
-@internal
-const int fillLevelReach = 2;
-
-/// A fill level's variance past its source's, in units of this many to a
-/// copy pixel squared: a stride squared holds this many of them, its tent
-/// reaching [fillLevelReach] strides and a bilinear read between cells.
-@internal
-const double fillSpanScale =
-    1 / ((fillLevelReach * fillLevelReach + 1) * bilinearTapVariance);
+    (1 << 2 * coarseSourceLevel) *
+    levelReach *
+    levelReach *
+    bilinearTapVariance;
 
 /// [levelSourceTent] in [levelSpanScale]'s units.
 @internal
@@ -1200,7 +1201,7 @@ const float kCopyPixelBoxVariance = ${_float(copyPixelBoxVariance)};
 const float kCoarseSourceLevel = ${_float(coarseSourceLevel.toDouble())};
 const float kLevelRing = ${_float(levelRing.toDouble())};
 const float kLevelSpanScale = ${_float(levelSpanScale)};
-const float kFillLevelReach = ${_float(fillLevelReach.toDouble())};
+const float kLevelReach = ${_float(levelReach.toDouble())};
 const float kLevelSourceTent = ${_float(levelSourceTent)};
 const float kLevelSourceSpan = ${_float(levelSourceSpan)};
 const float kLevelSpanKnee = ${_float(levelSpanKnee)};

@@ -44,10 +44,12 @@ void main() {
     highp float sigma = uSigma * frostTaper(mask, uTaper);
     highp vec2 invSize = 1.0 / uSize;
     highp vec2 uv = fragment * uScale * invSize;
-    vec4 color = texture(
-        uCopyTexture,
-        clamp(uv, uBounds.xy * invSize, uBounds.zw * invSize)
-    );
+    // Half a pixel in from the band as well as from the copy: the copy may
+    // hold a row past the band, which a read on its last row would weigh.
+    highp vec2 low = max(uBounds.xy, uShown.xy * uScale + 0.5);
+    highp vec2 high = min(uBounds.zw, uShown.zw * uScale - 0.5);
+    vec4 color =
+        texture(uCopyTexture, clamp(uv, low * invSize, high * invSize));
     if (uLevelCoarsest > 0.0) {
         color = levelBlur(uCopyTexture, color, uv, sigma);
     }

@@ -203,10 +203,10 @@ const _iosHardFine = {30: 0.009, 110: 0.123};
 
 // NEAR: the renderer reads the coarser of the two levels it mixes
 // bilinearly, where UIKit reads it as a B-spline, and fine texture keeps a
-// little more of its contrast: 12 pt stripes keep 0.046 under the hard band
-// where UIKit's keep 0.036, 0.071 under the soft band for 0.063, and 8 pt
-// stripes 0.019 under the hard band for 0.009.
-const _nearMore = 0.02;
+// little more of its contrast: 12 pt stripes keep 0.054 under the hard band
+// where UIKit's keep 0.036, 0.074 under the soft band for 0.063, and 8 pt
+// stripes 0.023 under the hard band for 0.009.
+const _nearMore = 0.025;
 
 // NEAR: where the soft band's mask falls from 115 pt on, UIKit's blur
 // damps fine texture more as it narrows: 12 pt stripes keep 0.748 at 125 pt

@@ -116,7 +116,10 @@ void runNestedShareSwitchTests(SubmittedSceneCapture binding) {
   // bar reads the scene until it holds still again: nothing on the screen
   // changes. NEAR: the sheet shows the bar from its image shaded once a
   // pixel of the sheet's copy, and from the scene shaded at the bar's own
-  // pixels and halved, 3 levels apart at most.
+  // pixels and halved. The sheet's copy ends at the screen's bottom, and
+  // its levels repeat its last rows, where the two part at the bar's rim:
+  // 6 levels apart at most, in blue at the sheet's bottom edge, and 2 on a
+  // screen that reaches past the sheet's blur.
   testWidgets('glass nested in a coarser copy looks the same in it whether '
       'it reads an image or the scene', (tester) async {
     binding.captureView(tester, _physicalSize, devicePixelRatio: 3);
@@ -173,7 +176,7 @@ void runNestedShareSwitchTests(SubmittedSceneCapture binding) {
       );
       expect(
         largestDifference(still, moved),
-        lessThanOrEqualTo(3),
+        lessThanOrEqualTo(6),
         reason: 'image to scene, bar at $top',
       );
       final settled = await until(
@@ -183,7 +186,7 @@ void runNestedShareSwitchTests(SubmittedSceneCapture binding) {
       );
       expect(
         largestDifference(moved, settled),
-        lessThanOrEqualTo(3),
+        lessThanOrEqualTo(6),
         reason: 'scene to image, bar at $top',
       );
     }

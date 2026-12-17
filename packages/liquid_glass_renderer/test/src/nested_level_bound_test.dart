@@ -110,11 +110,11 @@ void runNestedLevelBoundTests(SubmittedSceneCapture binding) {
     );
   }, skip: skipProperGlassTests);
 
-  // The bar blurs by 2 points from a copy of 2 x 2 device pixels a pixel,
+  // The bar blurs by 3 points from a copy of 2 x 2 device pixels a pixel,
   // finer than the sheet's, and is drawn at those pixels and halved into
   // the sheet's copy. As wide as that copy, it reaches twice as far before
   // it is halved: an image of the copy no larger than the copy cut it
-  // there, and the bar read half of what it held, 78 levels off. From 317
+  // there, and the bar read half of what it held, 78 levels off. From 315
   // down the bar's levels hang past the copy by Impeller's bound or more on
   // some rows and not others, and its copy blurs in place there.
   testWidgets('glass held at finer pixels than a coarse copy draws the same '
@@ -122,7 +122,7 @@ void runNestedLevelBoundTests(SubmittedSceneCapture binding) {
     final keptLevels = await _expectImageAsFrame(
       tester,
       binding,
-      barFrost: 2,
+      barFrost: 3,
       barShare: 2,
       tops: [252, for (var top = 314.0; top <= 332; top++) top],
     );

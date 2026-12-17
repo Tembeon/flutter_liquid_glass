@@ -40,15 +40,15 @@ void main() {
   );
 
   // NEAR: glass blurs a copy from levels, not by Impeller's blur. Over the
-  // scene's white bars, the hardest edges a blur meets, it lies 0.3 to 0.9
-  // channel levels from what reading the backdrop draws on average, 8 to 12
-  // at the 99th percentile and up to 30 at the bars' corners. The levels
+  // scene's white bars, the hardest edges a blur meets, it lies 0.2 to 0.7
+  // channel levels from what reading the backdrop draws on average, 4 to 11
+  // at the 99th percentile and up to 24 at the bars' corners. The levels
   // average the copy on cells of the screen, so a coarse copy blurs alike.
   for (final (frost, share, near) in [
-    (3.0, 1, 20),
-    (8.0, 2, 27),
-    (12.0, 4, 30),
-    (20.0, 4, 24),
+    (3.0, 1, 18),
+    (8.0, 2, 15),
+    (12.0, 4, 26),
+    (20.0, 4, 13),
   ]) {
     testWidgets(
       'glass frosted by $frost over an unblurred copy draws near '

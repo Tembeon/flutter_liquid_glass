@@ -438,10 +438,10 @@ double copyPixelBox(int share) => share > 1 ? copyPixelBoxVariance : 0;
 
 /// The variance, in a copy's pixels squared, a bilinear read of blur level
 /// [k] of a copy at [share] holds: the box a copy pixel averages
-/// ([copyPixelBox]), the tent the level averages its cells by and the tent
-/// of the read, each as wide as two of its cells, 4^k / 3 together; level 0
-/// is the copy itself. A level past [coarseSourceLevel] averages that level,
-/// so it carries [levelSourceTent] too.
+/// ([copyPixelBox]), the tent the level averages its cells by, reaching
+/// [levelReach] of them, and the tent of the read, 4^k / [levelSpanScale]
+/// together; level 0 is the copy itself. A level past [coarseSourceLevel]
+/// averages that level, so it carries [levelSourceTent] too.
 double levelVariance(int k, {required int share}) {
   final box = copyPixelBox(share);
   if (k == 0) return box + bilinearTapVariance;
@@ -484,16 +484,16 @@ const FillDraws allFillCells = (fill: null, bandFill: null);
 /// texture, which copy_levels.frag writes and the final shader reads
 /// (copy_levels.glsl).
 ///
-/// Blur level k averages 2^k x 2^k of the copy's pixels by a tent twice that
-/// wide, and the fill level a cell of its own stride the same way, each on a
-/// grid anchored at the screen: a copy that moves with its glass averages
-/// the same pixels into a cell, and its blur stays put. Cells counted from
-/// the copy's corner part the page another way at each step of the copy,
-/// and the glass flickers in patches as it moves. The levels up to
-/// [coarseSourceLevel] average the copy, the coarser ones and the fill
-/// levels average that one, so the levels take two passes at most. A level's
-/// cells over the copy number one more along each side than the copy spans,
-/// as the screen's grid falls anywhere.
+/// Blur level k averages 2^k x 2^k of the copy's pixels, and the fill level
+/// a cell of its own stride, each by a tent reaching [levelReach] of its
+/// strides either side, on a grid anchored at the screen: a copy that moves
+/// with its glass averages the same pixels into a cell, and its blur stays
+/// put. Cells counted from the copy's corner part the page another way at
+/// each step of the copy, and the glass flickers in patches as it moves.
+/// The levels up to [coarseSourceLevel] average the copy, the coarser ones
+/// and the fill levels average that one, so the levels take two passes at
+/// most. A level's cells over the copy number one more along each side than
+/// the copy spans, as the screen's grid falls anywhere.
 ///
 /// The row holds the fill level first, then a scroll edge's fill level, then
 /// the blur levels from the finest ([first]) to the coarsest ([last]), each
@@ -611,14 +611,15 @@ final class LevelStrip {
     if (sigma <= 0) return 0;
     final across = sqrt(
       max(
-        fillSpanScale * (sigma * sigma - copyPixelBox(share) - levelSourceTent),
+        levelSpanScale *
+            (sigma * sigma - copyPixelBox(share) - levelSourceTent),
         0,
       ),
     );
     return _sourceCell *
         (across / _sourceCell).round().clamp(
           1,
-          (levelMostPairs - 1) ~/ fillLevelReach,
+          (levelMostPairs - 1) ~/ levelReach,
         );
   }
 
@@ -706,7 +707,7 @@ final class LevelStrip {
   /// pass reads them: its middles fall on the level's pixels or between
   /// them, so a side holds as many pairs as the tent reaches pixels.
   static int pairsOf(int stride) {
-    final side = fillLevelReach * stride ~/ _sourceCell;
+    final side = levelReach * stride ~/ _sourceCell;
     return side * side;
   }
 

@@ -4,13 +4,12 @@
 // A pass of the levels a copy carries beside it (LevelStrip in
 // read_layout.dart, read by copy_levels.glsl): the image filter of a layer
 // that holds the copy and the row of cells under it. A cell of blur level k
-// averages 2^k x 2^k of the copy's pixels by a tent twice that wide, a cell
-// of a fill level a cell of its own stride by a tent kFillLevelReach times
-// as wide as that, so reads between its cells move smoothly with what it
-// averages; all on a grid anchored at the screen. The first pass averages
-// the copy into the levels up to kCoarseSourceLevel, the second that level
-// into the coarser levels and the fill levels; every other pixel passes
-// through.
+// averages 2^k x 2^k of the copy's pixels, a cell of a fill level a cell of
+// its own stride, each by a tent reaching kLevelReach of its strides either
+// side, so reads between its cells move smoothly with what it averages; all
+// on a grid anchored at the screen. The first pass averages the copy into
+// the levels up to kCoarseSourceLevel, the second that level into the
+// coarser levels and the fill levels; every other pixel passes through.
 //
 // Each cell is the tent read in bilinear pairs: two neighbours weighed w0
 // and w1 are one read between them, w1 / (w0 + w1) of the way.
@@ -150,14 +149,17 @@ void main() {
     // The cell's column, and the rows of level 2 the cells drawn read down
     // their column, a row more along each side for a read between rows.
     highp float cell = local.x - start - kLevelRing;
-    highp float spread = kFillLevelReach * stride / uSource.z;
+    highp float spread = kLevelReach * stride / uSource.z;
     highp vec2 reach =
         ((floor(uGrid.y / stride) + drawn.yw + 0.5) * stride - uSource.y) /
             uSource.z +
         vec2(-spread - 1.0, spread + 1.0);
+    // The row's middle, as the source's rows and the bounds count them: a
+    // fragment's own coordinate may land a hair short of it.
+    highp float row = floor(at.y) + 0.5;
     bool writes = local.x >= 0.0 && local.x < uRows.z + uBandRows.x &&
         cell >= drawn.x && cell <= drawn.z &&
-        at.y >= max(uBounds.y, reach.x) && at.y <= min(uBounds.w, reach.y);
+        row >= max(uBounds.y, reach.x) && row <= min(uBounds.w, reach.y);
     if (!writes) {
         fragColor = texture(uCopy, at * invSize);
         return;
@@ -247,7 +249,7 @@ void main() {
     highp vec2 middle =
         ((floor(uGrid / stride) + cell + 0.5) * stride - uSource.xy) /
         uSource.z;
-    highp float spread = (fill ? kFillLevelReach : 1.0) * stride / uSource.z;
+    highp float spread = kLevelReach * stride / uSource.z;
     highp vec2 first = floor(middle - spread - 0.5) + 1.0;
 #if LEVEL_COVER
     // What the levels average among the source's pixels.

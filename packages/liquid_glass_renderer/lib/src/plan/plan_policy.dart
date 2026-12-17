@@ -60,8 +60,8 @@ final class PlanPolicy {
   /// test at a device pixel ratio of 1, glass blurred all over by the sigma
   /// Impeller's blur delivers, with no fill (a fixed blur), by 3 to 20
   /// px over copies of 1 to 4 device px a pixel, differs from the backdrop
-  /// filter by 0.3 to 0.9 channel levels on average, 8 to 12 at the 99th
-  /// percentile and at most 20 to 31. The backdrop draws no fill and one
+  /// filter by 0.2 to 0.7 channel levels on average, 4 to 11 at the 99th
+  /// percentile and at most 11 to 24. The backdrop draws no fill and one
   /// sigma for the whole face, so the paths differ by the recipe's ramp and
   /// fill besides. In return the copy takes at most two passes for its
   /// levels, whatever the blur and the fill.

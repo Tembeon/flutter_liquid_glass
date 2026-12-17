@@ -366,7 +366,7 @@ void main() {
     addTearDown(() => GlassComposer.debugOnPlan = null);
     for (final (frost, nears) in [
       (3.0, [(2, 12), (4, 12)]),
-      (6.0, [(2, 8), (4, 6)]),
+      (6.0, [(2, 8), (4, 7)]),
     ]) {
       Future<Uint8List> drawn(int share) {
         debugGlassPolicy = PlanPolicy(maxCopyShare: share);
@@ -397,9 +397,8 @@ void main() {
   // The upper glass asks a refraction of 60, more than its 90 points hold:
   // its shape caps how far the bevel shifts (half its short side). Held in
   // the lower glass's copy at a share of 2, it shifts as far as at the
-  // screen's pixels, as far off as glass the cap leaves alone (10 levels at
-  // a refraction of 40); 45 off where the cap was in matte pixels and the
-  // amount in fragments.
+  // screen's pixels, 11 levels off at most; 45 off where the cap was in
+  // matte pixels and the amount in fragments.
   testWidgets('glass held in a coarser copy shifts as far as the shape lets '
       'it', (tester) async {
     useView(tester, const Size(260, 360) * 2, pixelRatio: 2);
@@ -415,7 +414,7 @@ void main() {
     final held = await drawn(2);
     final holding = plan!.reads.singleWhere((read) => read.nested.isNotEmpty);
     expect(holding.layout.share, 2);
-    expect(largestDifference(atScreen, held), lessThanOrEqualTo(10));
+    expect(largestDifference(atScreen, held), lessThanOrEqualTo(11));
   }, skip: skipProperGlassTests);
 
   // Impeller weighs the cut on the layer's device pixels. Glass at 203.8

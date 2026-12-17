@@ -573,9 +573,9 @@ final class CornerPlace extends CopyPlace {
   /// pixels, or null where it carries none.
   ///
   /// Where the clip the layer is drawn under would cut the levels' rows off
-  /// ([ImpellerLayers.keepsWhole]), as a coarser copy's footprint cuts glass
-  /// it holds near its bottom, the copy carries none, nor where it holds
-  /// pixels before the cut ([lead]), which it does only then.
+  /// ([ImpellerLayers.keepsPinnedWhole]), as a coarser copy's footprint cuts
+  /// glass it holds near its bottom, the copy carries none, nor where it
+  /// holds pixels before the cut ([lead]), which it does only then.
   @override
   late final LevelStrip? levels = () {
     final levels = layout.levels;
@@ -631,7 +631,7 @@ final class CornerPlace extends CopyPlace {
   }
 
   bool _keepsWhole(Size size) => switch (under) {
-    final under? => ImpellerLayers.keepsWhole(
+    final under? => ImpellerLayers.keepsPinnedWhole(
       device.topLeft & _sizeWith(size),
       under.scaled(devicePixelRatio),
     ),

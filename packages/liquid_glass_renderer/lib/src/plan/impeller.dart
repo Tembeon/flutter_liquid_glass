@@ -79,6 +79,37 @@ abstract final class ImpellerLayers {
         (layer.height - cut.height) / cut.height < _mostCut;
   }
 
+  /// How far past its size a pinned layer's pin reaches, in its pixels.
+  ///
+  /// Impeller sizes a filtered layer by what its pin covers with the
+  /// fraction cut off, and a pin of whole pixels drawn through a read's
+  /// transform covers a hair less than them: glass under a clip at a
+  /// fraction of a pixel lost its last row, 34 levels apart from its
+  /// backdrop. Pinned half a pixel past, the layer keeps its own pixels.
+  static const double pinPast = 0.5;
+
+  /// Whether Impeller draws a pinned layer of [layer] whole inside a clip of
+  /// [clip], both in the screen's device pixels.
+  ///
+  /// It weighs the layer's pin, [pinPast] past it, against the clip, which
+  /// it rounds to whole pixels where the clip has hard edges and weighs as
+  /// it lies where it anti-aliases (EntityPassClipStack::RecordClip); a
+  /// layer is kept whole here only where it is either way. A copy's level
+  /// rows a hard-edged clip at a fraction of a pixel cut by 29.6 % of the
+  /// rest, 30.1 % so weighed, were cut off, and the glass read rows of
+  /// nothing, 131 levels off its backdrop (read_source_fuzz_test).
+  static bool keepsPinnedWhole(Rect layer, Rect clip) {
+    final pinned =
+        layer.topLeft & Size(layer.width + pinPast, layer.height + pinPast);
+    final rounded = Rect.fromLTRB(
+      clip.left.roundToDouble(),
+      clip.top.roundToDouble(),
+      clip.right.roundToDouble(),
+      clip.bottom.roundToDouble(),
+    );
+    return keepsWhole(pinned, clip) && keepsWhole(pinned, rounded);
+  }
+
   /// Whether Impeller draws a layer of [layer] whole inside [clip] (logical
   /// pixels). It measures the layer as drawn: the whole pixels it grows to
   /// can tip a layer just under the bound over it.
