@@ -1,0 +1,29 @@
+photos_still              no glass
+photos_scroll             frames 192  passes  7  copy 142k  levels 494k/1217k  glass 551k
+photos_drag               frames 377  passes  7  copy 143k  levels 500k/1235k  glass 556k
+photo_zoom                frames 179  passes 18  copy 358k  levels 899k/1210k  glass 785k
+controls_still            no glass
+controls_scroll           frames 204  passes 10  copy 382k  levels 845k/1715k  glass 988k
+controls_slider           frames 229  passes  0  copy 3k  levels 9k/23k  glass 7k
+controls_switch_under_bar frames  95  passes 10  copy 124k  levels 382k/1124k  blur 54k  halving 1k  glass 395k
+controls_switch           frames  95  passes  2  copy 27k  levels 37k/128k  blur 13k  glass 57k
+tabbar_drag               frames 403  passes 13  copy 316k  levels 467k/729k  glass 646k
+present_still             no glass
+present_menu              frames 202  passes  3  copy 67k  levels 199k/742k  glass 898k
+present_sheet             frames 148  passes  7  copy 65k  levels 159k/598k  blur 1k  glass 717k
+music_scroll              frames 242  passes  7  copy 160k  levels 519k/1168k  glass 597k
+liquid_still              frames  30  passes  0
+liquid_drag               frames 276  passes  0  copy 26k  levels 4k/6k  glass 14k
+motion_still              no glass
+motion_scroll             frames 204  passes  9  copy 460k  levels 763k/2184k  blur 152k  glass 1085k
+island_capsule_rest       frames  30  passes  3  copy 75k  levels 192k/304k  glass 300k
+island_capsule_flight     frames 116  passes  3  copy 113k  levels 286k/446k  glass 452k
+sheet_float_drag          frames 171  passes 11  copy 111k  levels 294k/1136k  glass 1465k
+sheet_scroll_band         frames 228  passes 10  copy 27k  levels 59k/159k  halving 2k  glass 154k
+sheet_scroll_plain        frames 228  passes  9  copy 27k  levels 59k/162k  halving 2k  glass 154k
+page_card_swipe           frames 171  passes 21  copy 559k  levels 1767k/3073k  glass 1280k
+bar_push_pop              frames 230  passes  6  copy 97k  levels 239k/378k  glass 362k
+bar_hide                  frames 210  passes  3  copy 103k  levels 244k/385k  glass 360k
+toolbar_search_focus      frames 307  passes  0  copy 25k  levels 54k/86k  glass 74k
+bars_scroll_under         frames 220  passes 15  copy 412k  levels 1528k/2802k  glass 1024k
+sheet_liquid_zoom         frames 214  passes  7  copy 55k  levels 161k/612k  glass 747k

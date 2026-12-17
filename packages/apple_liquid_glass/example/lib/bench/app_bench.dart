@@ -90,6 +90,10 @@ class const _Crowd() extends StatelessWidget {
 
 final _clock = Stopwatch();
 
+// The time the journey glides, stamps and windows by: the stopwatch's on
+// the phone, a test's own clock on the host.
+Duration Function() _elapsed = () => _clock.elapsed;
+
 final _probe = GlobalKey();
 
 /// The census's root: a repaint boundary whose layer holds every layer the
@@ -107,7 +111,7 @@ class _RenderProbe() extends RenderProxyBox {
   ContainerLayer? get root => layer;
 }
 
-double _seconds() => _clock.elapsedMicroseconds / 1e6;
+double _seconds() => _elapsed().inMicroseconds / 1e6;
 
 void main() {
   _clock.start();
@@ -435,14 +439,22 @@ final _steps = <_Step>[
   ),
 ];
 
+/// The names of the bench's steps, in the order the journey runs them.
+@visibleForTesting
+Iterable<String> get debugAppBenchSteps => _steps.map((step) => step.name);
+
 /// Runs the step named [name] on the app on screen as the journey runs it,
-/// its act for as long as [open] says, with no window measured.
+/// its act for as long as [open] says, with no window measured; its fingers
+/// glide by [elapsed] where given, a test's clock, so a run on the host
+/// draws the same frames every time.
 @visibleForTesting
 Future<void> debugRunAppBenchStep(
   String name, {
   required bool Function() open,
+  Duration Function()? elapsed,
 }) async {
   _clock.start();
+  _elapsed = elapsed ?? () => _clock.elapsed;
   final journey = _Journey().._attach();
   final step = _steps.firstWhere(
     (step) => step.name == name,
@@ -886,7 +898,7 @@ class _Journey() {
   void _send(PointerEvent event) =>
       GestureBinding.instance.handlePointerEvent(event);
 
-  Duration get _now => Duration(microseconds: _clock.elapsedMicroseconds);
+  Duration get _now => _elapsed();
 
   Future<void> tap(Offset at) async {
     final pointer = _pointer++;
