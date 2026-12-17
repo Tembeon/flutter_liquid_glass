@@ -47,8 +47,12 @@ jobs:
     if: needs.changes.outputs.pixels != '[]'
     runs-on: xcode-27
     timeout-minutes: 45
+    # The xcode-27 image gave two runners at a time, and a job it found none
+    # for within 15 minutes failed as not acquired (2026-12-17, three of five
+    # jobs twice): this workflow asks for two at most.
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
         package: ${{ fromJSON(needs.changes.outputs.pixels) }}
     steps:
@@ -71,9 +75,12 @@ jobs:
 
   without_composer:
     name: Renderer without the composer, macOS
-    # The renderer's default path with its goldens and macOS pixel tests.
-    needs: changes
-    if: contains(fromJSON(needs.changes.outputs.tests), 'liquid_glass_renderer')
+    # The renderer's default path with its goldens and macOS pixel tests,
+    # after the goldens, which hold both runners.
+    needs: [changes, goldens]
+    if: >-
+      !cancelled() &&
+      contains(fromJSON(needs.changes.outputs.tests), 'liquid_glass_renderer')
     runs-on: xcode-27
     timeout-minutes: 30
     steps:
