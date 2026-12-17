@@ -199,6 +199,6 @@ final class _CopyReadLayer extends Layer {
       copySize: _bounds.size,
       draw: () => builder.addPicture(origin, _copy),
     );
-    builder.pop();
+    PinnedLayers.pop(builder);
   }
 }

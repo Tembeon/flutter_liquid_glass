@@ -408,7 +408,7 @@ final class CornerRead extends PlacedCopy {
         retained,
       ),
     );
-    builder.pop();
+    PinnedLayers.pop(builder);
     if (clip != null) builder.pop();
     if (screenClip != null) builder.pop();
     builder.pop();
@@ -448,6 +448,6 @@ void drawThroughCopyPasses(
   frost?.push(builder, origin, copySize);
   draw();
   frost?.pop(builder);
-  if (blur != null) builder.pop();
+  if (blur != null) PinnedLayers.pop(builder);
   levels?.pop(builder);
 }

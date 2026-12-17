@@ -85,14 +85,6 @@ abstract final class ImpellerLayers {
   static bool keepsWholeOn(DeviceBox layer, Rect clip, ViewPixels view) =>
       keepsWhole(layer.rect, clip.scaled(view.devicePixelRatio));
 
-  /// Whether Impeller starts the fragments of a layer of [layer] inside a
-  /// clip of [clip], both in the same space, at the layer's top left: where
-  /// the clip cuts neither its top nor its left, or where it draws the layer
-  /// whole.
-  static bool keepsCorner(Rect layer, Rect clip) =>
-      (layer.left >= clip.left && layer.top >= clip.top) ||
-      keepsWhole(layer, clip);
-
   /// The layer, at the screen's pixels, that holds [footprint] inside [clip]
   /// (logical pixels).
   ///

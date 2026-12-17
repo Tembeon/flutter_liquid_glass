@@ -122,6 +122,39 @@ Widget _lineScene({required double? frost, required bool line}) =>
       ),
     );
 
+// A pale page with a red line just inside the right edge of [glass], and
+// glass blurring by [blur] under a clip of its own bounds.
+Widget _edgeScene(Rect glass, double blur) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: Stack(
+    children: [
+      const Positioned.fill(
+        child: RepaintBoundary(child: ColoredBox(color: Color(0xFFB9DAEA))),
+      ),
+      Positioned.fromRect(
+        rect: Rect.fromLTWH(glass.right - 2.6, glass.top + 4, 1.7, 99),
+        child: const RepaintBoundary(
+          child: ColoredBox(color: Color(0xFFFF2000)),
+        ),
+      ),
+      Positioned.fromRect(
+        rect: glass,
+        child: RepaintBoundary(
+          child: ClipRect(
+            child: RawGlassLayer(
+              settings: const GlassOptics.ios27Regular().copyWith(blur: blur),
+              child: const RawGlass(
+                shape: LiquidRoundedSuperellipse(radius: 24),
+                child: SizedBox.expand(),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ],
+  ),
+);
+
 void main() => runClippedImageReadTests(SubmittedSceneBinding());
 
 /// Shared host/device workload.
@@ -201,6 +234,65 @@ void runClippedImageReadTests(SubmittedSceneCapture binding) {
       final without = await drawn(ReadForce.scene, line: false);
       expect(_largestDifferenceBelow(inFrame, without), greaterThan(8));
       expect(largestDifference(image, inFrame), lessThanOrEqualTo(2));
+    }, skip: skipProperGlassTests);
+  }
+
+  // Each under a clip that lies a fraction into the screen's pixels. The
+  // frame's glass lost its last row (34 levels), where its layer was a hair
+  // short of its pixels; was cut by the clip and started a column aside, at
+  // a copy of 2 x 2 pixels, where its blur grew what the layer held past it
+  // (251); and started a column aside where the rows of its blur's levels,
+  // which the clip cut off, grew the layer past what Impeller keeps whole
+  // (243).
+  final cases = [
+    ('that ends a fraction into a row', 0.0, 1, 121.8, 13.0, 155.8, 215.6),
+    (
+      'that blurs at a copy of 2 x 2 pixels',
+      20.0,
+      2,
+      122.0,
+      13.0,
+      155.8,
+      215.6,
+    ),
+    (
+      'whose blur has no room for its levels',
+      20.0,
+      1,
+      121.7554593975598,
+      12.963304611508716,
+      155.78698017493093,
+      215.63381729091185,
+    ),
+  ];
+  for (final (name, blur, share, top, left, right, bottom) in cases) {
+    testWidgets('glass $name under a clip draws in the frame as over its '
+        'backdrop', (tester) async {
+      binding.captureView(tester, _physicalSize, devicePixelRatio: 3);
+      final glass = Rect.fromLTRB(left, top, right, bottom);
+      GlassPlan? plan;
+      GlassComposer.debugOnPlan = (_, next) => plan = next;
+
+      Future<Uint8List> drawn(ReadForce? force) async {
+        debugLiquidGlassReadsCopies = force != null;
+        debugGlassPolicy = PlanPolicy(
+          maxCopyShare: share,
+          forceSource: force == null ? null : (_, _) => force,
+        );
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(_edgeScene(glass, blur));
+        return binding.bytesOf(tester, () async {
+          binding.scheduleFrame();
+          await tester.pump();
+        });
+      }
+
+      final image = await drawn(ReadForce.image);
+      final inFrame = await drawn(ReadForce.scene);
+      expect(plan!.reads.single.layout.share, share);
+      final backdrop = await drawn(null);
+      expect(largestDifference(inFrame, backdrop), lessThanOrEqualTo(4));
+      expect(largestDifference(image, inFrame), lessThanOrEqualTo(4));
     }, skip: skipProperGlassTests);
   }
 }

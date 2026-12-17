@@ -17,10 +17,15 @@ import 'package:meta/meta.dart';
 /// corners would lose the one past the clip and shrink to what it holds.
 ///
 /// A clip still cuts a pinned layer as [ImpellerLayers.keepsWhole] tells.
+/// What the layer holds is clipped to its pin, so that what Impeller weighs
+/// against that clip is the pin alone: a blur inside grows what the layer
+/// holds past it, the clip cut a layer it would have kept whole, and the
+/// layer started at the clip's pixel instead of its own, a column aside
+/// (read_source_fuzz_test).
 abstract final class PinnedLayers {
   /// Pushes a layer filtered by [filter] onto [builder] that starts at
   /// [origin] and is [size] large, in the coordinates [builder] draws in.
-  /// Pop it as any layer.
+  /// End it with [pop].
   static void push(
     ui.SceneBuilder builder,
     ui.ImageFilter filter,
@@ -29,8 +34,26 @@ abstract final class PinnedLayers {
   ) {
     builder
       ..pushImageFilter(filter)
-      ..addPicture(origin, pinOf(size));
+      ..addPicture(origin, pinOf(size))
+      ..pushClipRect(origin & _pinned(size), clipBehavior: Clip.hardEdge);
   }
+
+  /// Ends what [push] began.
+  static void pop(ui.SceneBuilder builder) => builder
+    ..pop()
+    ..pop();
+
+  /// How far past its size a layer is pinned, in its pixels.
+  ///
+  /// Impeller sizes a filtered layer by what its pin covers with the
+  /// fraction cut off, and a pin of whole pixels drawn through a read's
+  /// transform covers a hair less than them: glass under a clip at a
+  /// fraction of a pixel lost its last row, 34 levels apart from its
+  /// backdrop. Pinned half a pixel past, the layer keeps its own pixels.
+  static const double _past = 0.5;
+
+  static Size _pinned(Size size) =>
+      Size(size.width + _past, size.height + _past);
 
   static final _pins = <Size, ui.Picture>{};
   static final _made = Expando<bool>();
@@ -48,7 +71,7 @@ abstract final class PinnedLayers {
     }
     final recorder = ui.PictureRecorder();
     Canvas(recorder).drawRect(
-      Offset.zero & size,
+      Offset.zero & _pinned(size),
       Paint()..blendMode = BlendMode.clear,
     );
     final pin = recorder.endRecording();
@@ -86,7 +109,7 @@ base class PinnedPasses {
   /// Ends what [push] began.
   void pop(ui.SceneBuilder builder) {
     for (var i = 0; i < filters.length; i++) {
-      builder.pop();
+      PinnedLayers.pop(builder);
     }
   }
 }

@@ -241,12 +241,19 @@ void main() {
       read(share: 1, clip: const Rect.fromLTRB(0, 110, 300, 400)).layer,
       withRows(whole.copyBox.rect),
     );
-    // With the rows past the clip's bottom too, the layer would be cut to
-    // the clip: it starts at the clip, and keeps the rows of what is left.
+    // One that cuts its bottom too, where the rows would leave too little of
+    // the layer inside it, starts the layer at the clip, and the rows of what
+    // is left fit under it.
     expect(
-      read(share: 1, clip: const Rect.fromLTRB(0, 113, 300, 160)).layer,
-      withRows(const Rect.fromLTRB(50, 113, 250, 160)),
+      read(share: 1, clip: const Rect.fromLTRB(0, 112, 300, 170)).layer,
+      withRows(const Rect.fromLTRB(50, 112, 250, 160)),
     );
+    // With the rows past the clip's bottom too, Impeller would cut the layer
+    // to the clip, rows and all: the layer holds none, and the copy carries
+    // no levels.
+    final cut = read(share: 1, clip: const Rect.fromLTRB(0, 113, 300, 160));
+    expect(cut.layer, whole.copyBox);
+    expect(CornerPlace.inFrame(cut).levels, isNull);
   });
 
   group('drawn into a copy', () {

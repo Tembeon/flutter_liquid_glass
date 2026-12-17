@@ -2,7 +2,6 @@ import 'dart:math';
 import 'dart:ui';
 
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
-import 'package:liquid_glass_renderer/src/painting/rect_scaling.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
@@ -997,11 +996,14 @@ final class ReadLayout {
   }
 
   // A copy at the screen's pixels fills its layer, which grows down by the
-  // rows its levels lie in ([LevelStrip]), past the screen or the clip where
-  // it must: they are a small part of the layer. Where the layer with them
-  // would not keep its corner ([ImpellerLayers.keepsCorner]), it is cut to
-  // the clip first. NEAR: as where a clip leaves no room to grow, its glass
-  // reads the copy mirrored at the clip.
+  // rows its levels lie in ([LevelStrip]), past the screen or the clip, cut
+  // to the clip first where it must, while Impeller still draws it whole.
+  // Where it would not, it holds no rows: Impeller would cut them off with
+  // the clip, so the copy carries no levels ([CornerPlace.levels]), and it
+  // would start the layer's fragments at the clip's pixel instead of the
+  // layer's own, a column aside (read_source_fuzz_test). NEAR: as where a
+  // clip leaves no room to grow, its glass reads the copy mirrored at the
+  // clip.
   static DeviceBox _withLevelRows(
     DeviceBox layer,
     DeviceBox copyBox,
@@ -1024,15 +1026,15 @@ final class ReadLayout {
       return from.downTo(copyBox.bottom + rows);
     }
 
-    final whole = grown(layer);
-    if (cut == null ||
-        ImpellerLayers.keepsCorner(
-          whole.rect,
-          cut.scaled(view.devicePixelRatio),
-        )) {
-      return whole;
+    if (cut == null) return grown(layer);
+    for (final from in [
+      layer,
+      view.cover(view.logical(copyBox).intersect(cut)),
+    ]) {
+      final withRows = grown(from);
+      if (ImpellerLayers.keepsWholeOn(withRows, cut, view)) return withRows;
     }
-    return grown(view.cover(view.logical(copyBox).intersect(cut)));
+    return layer;
   }
 
   /// The screen's pixels the copy is laid out on.
