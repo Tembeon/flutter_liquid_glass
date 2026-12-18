@@ -1201,6 +1201,14 @@ final class MenuMotion._({
   void didAdvance(double t) {
     _frameMemo = null;
     _stack.dropGone(t);
+    // A menu opened again on its way out carries its cards until they are
+    // back in their rows; then it is a menu of its root list again.
+    if (_phase == _Phase.opening &&
+        _cardContainerActive &&
+        _stack.isEmpty &&
+        _cardContainer.restsAt(t)) {
+      _cardContainerActive = false;
+    }
     final returned = _phase == _Phase.closing && _sourceReturned(t);
     if (returned) {
       _returned = true;
@@ -1340,6 +1348,9 @@ final class MenuMotion._({
     } else {
       _sourceScale = sourceScale ?? _sourceScaleAt(t);
       _radiusFrom = _closingRadius(_progress.valueAt(t));
+      // A menu opened again on its way out opens on its root list: its
+      // submenu cards go back into their rows.
+      while (_stack.back(t) != null) {}
       _setHighlight(null, 0);
     }
     _phase = _Phase.opening;

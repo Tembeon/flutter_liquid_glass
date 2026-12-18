@@ -476,7 +476,9 @@ void main() {
   });
   group('submenu close and hand-back (device frames + film)', () {
     test(
-      'a closing card reverses continuously, including its pending start',
+      'a menu opened again on its way out opens on its root list: its card '
+      'goes back into its row from where it stood, as the native menu leaves '
+      'with its card and a new one opens on its root',
       () {
         for (final delay in [0.001, 0.08, 0.15, 0.24]) {
           final motion = _motion(_sub);
@@ -487,7 +489,6 @@ void main() {
           );
           motion.select(1, more);
           motion.advance(2);
-          final settled = _windowCard(motion, 1);
           motion.close(2);
           motion.advance(2 + delay);
           final before = _windowCard(motion, 1);
@@ -497,12 +498,32 @@ void main() {
           expect(after.top, closeTo(before.top, 1e-8));
           expect(after.width, closeTo(before.width, 1e-8));
           expect(after.height, closeTo(before.height, 1e-8));
+          expect(motion.topCard, 0);
           motion.advance(4);
-          final restored = _windowCard(motion, 1);
-          expect(restored.left, closeTo(settled.left, 0.05));
-          expect(restored.top, closeTo(settled.top, 0.05));
-          expect(restored.width, closeTo(settled.width, 0.05));
-          expect(restored.height, closeTo(settled.height, 0.05));
+          expect(motion.isOpen, isTrue);
+          expect(motion.cards, hasLength(1));
+          expect(motion.rootBlob.rect.width, closeTo(motion.menuWidth, 0.05));
+          final fresh = _motion(_sub);
+          fresh.open(0, sourceScale: 1);
+          fresh.advance(4);
+          motion.close(4);
+          fresh.close(4);
+          var maxScale = 0.0;
+          var maxRect = 0.0;
+          for (var t = 4.0; t < 5; t += 0.016) {
+            motion.advance(t);
+            fresh.advance(t);
+            maxScale = math.max(
+              maxScale,
+              (motion.contentScale - fresh.contentScale).abs(),
+            );
+            maxRect = math.max(
+              maxRect,
+              (motion.contentRect.width - fresh.contentRect.width).abs(),
+            );
+          }
+          expect(maxScale, lessThan(1e-3), reason: 'closes as a fresh menu');
+          expect(maxRect, lessThan(0.05));
         }
       },
     );

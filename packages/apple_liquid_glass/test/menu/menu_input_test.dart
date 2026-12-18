@@ -510,6 +510,41 @@ void main() {
     expect(find.text('Copy'), findsOneWidget);
   });
 
+  testWidgets('a menu closed by a tap beside it with a submenu open and '
+      'opened again on its way out opens on its root list', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      _app(
+        GlassMenuAnchor(
+          menuChildren: _entries(<String>[]),
+          builder: (context, ctrl, _) => GlassButton(
+            key: const Key('source'),
+            onPressed: ctrl.open,
+            child: const Text('More'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byKey(const Key('source')));
+    await tester.settleMotion();
+    await tester.tap(find.text('Sort By'));
+    await tester.settleMotion();
+    expect(find.text('Date'), findsOneWidget);
+    await tester.tapAt(const Offset(200, 830));
+    await tester.pumpMotionFrames(6);
+    await tester.tap(find.byKey(const Key('source')), warnIfMissed: false);
+    await tester.settleMotion();
+    final motion = tester
+        .widgetList<MotionScope>(find.byType(MotionScope))
+        .map((scope) => scope.motion)
+        .whereType<MenuMotion>()
+        .single;
+    expect(motion.isOpen, isTrue);
+    expect(motion.cards, hasLength(1));
+    expect(find.text('Copy'), findsOneWidget);
+    expect(find.text('Date'), findsNothing);
+  });
+
   testWidgets('a row hears the highlight leave once the menu closes under '
       'it, after a release that chooses it or a key that closes the menu', (
     tester,
