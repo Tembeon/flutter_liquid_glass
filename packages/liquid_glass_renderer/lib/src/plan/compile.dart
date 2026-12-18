@@ -193,6 +193,7 @@ String _note(
   _resolveLayouts(basis, reads);
   final dueAt = _chooseSources(scene, ledger, basis, frame, reads, edits);
   final issued = _keepBudget(ledger, basis, frame, reads, edits, told);
+  _settleNested(ledger, frame, reads, edits);
   _groupBackdropReads(reads);
   for (final read in reads) {
     read.clipsToGlass = _clipsToGlass(read, basis.policy);
@@ -490,8 +491,6 @@ int _chooseSources(
     final next = ReadMemo()
       ..seenAt = frame
       ..lastFootprint = read.footprint;
-    final nested = [for (final inner in read.nested) inner.lead.id];
-    next.nested = nested;
     final layout = read.layout;
     final last = memo?.layout;
     final force = basis.policy.forceSource?.call(read, frame);
@@ -527,8 +526,7 @@ int _chooseSources(
               screen,
               held: read.inFrame?.held,
               blursInPlace: read.inFrame?.blursInPlace ?? false,
-            ) ||
-            !_sameIds(memo!.nested, nested))) {
+            ))) {
       // A hold that ended before it paid makes the next wait longer, unless
       // the budget bought the image or a test let go of it.
       final held = frame - boughtAt!;
@@ -758,10 +756,42 @@ bool _nestsAtOwnGrid(GlassRead read) => read.nested.every(
       inner.members.every((m) => m.ask.look.glass != null),
 );
 
-bool _sameIds(List<Object> a, List<Object> b) {
+// An image draws each read it holds as that read shows in the frame it is
+// drawn ([ReadMemo.nested]): one held over a read that reads otherwise now,
+// the budget's choice included, or that draws its image again, is drawn
+// again where it lies. Reads hold only reads before them.
+void _settleNested(
+  PlanLedger ledger,
+  int frame,
+  List<GlassRead> reads,
+  PlanLedgerEdits edits,
+) {
+  for (final read in reads) {
+    final nested = [
+      for (final inner in read.nested)
+        (inner.lead.id, inner.source is ImageRead),
+    ];
+    final next = edits.writes[read.lead.id];
+    if (next == null) continue;
+    if (read.source case ImageRead(held: true)
+        when !_sameNested(ledger.reads[read.lead.id]!.nested, nested) ||
+            read.nested.any(
+              (inner) => switch (inner.source) {
+                ImageRead(held: false) => true,
+                _ => false,
+              },
+            )) {
+      read.source = const ImageRead(held: false);
+      next.boughtAt = frame;
+    }
+    next.nested = nested;
+  }
+}
+
+bool _sameNested(List<(Object, bool)> a, List<(Object, bool)> b) {
   if (a.length != b.length) return false;
   for (var i = 0; i < a.length; i++) {
-    if (!identical(a[i], b[i])) return false;
+    if (!identical(a[i].$1, b[i].$1) || a[i].$2 != b[i].$2) return false;
   }
   return true;
 }

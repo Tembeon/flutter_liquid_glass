@@ -31,8 +31,10 @@ final class ReadMemo {
   /// The frame this memo was last used, to forget leads that left.
   int seenAt = 0;
 
-  /// The leads of the reads it holds.
-  List<Object> nested = const [];
+  /// The leads of the reads it holds, each with whether it read an image: a
+  /// copy draws a read that reads the scene from a cut of that read's copy
+  /// (`ReadLayout.nestedIn`), unlike the read's own image.
+  List<(Object, bool)> nested = const [];
 
   /// Where its footprint was a frame ago, to see how fast it moves.
   Rect? lastFootprint;
