@@ -37,36 +37,41 @@ void main() {
     final printed = <String>[];
     final print = debugPrint;
     debugPrint = (message, {wrapWidth}) => printed.add(message ?? '');
-    addTearDown(() => debugPrint = print);
     final shade = ValueNotifier(0);
     addTearDown(shade.dispose);
-    await tester.pumpWidget(
-      Directionality(
-        textDirection: TextDirection.ltr,
-        child: Stack(
-          children: [
-            ValueListenableBuilder(
-              valueListenable: shade,
-              builder: (_, value, _) => ColoredBox(
-                color: Color(0xFF000000 | (value % 200) * 0x010101),
-                child: const SizedBox.expand(),
-              ),
-            ),
-            Positioned(
-              left: 40,
-              top: 300,
-              child: ValueListenableBuilder(
+    // Back before the test ends: Flutter 3.47 checks debugPrint before it
+    // runs the tear-downs.
+    try {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Stack(
+            children: [
+              ValueListenableBuilder(
                 valueListenable: shade,
-                builder: (_, frame, _) => over ?? overAt!(frame),
+                builder: (_, value, _) => ColoredBox(
+                  color: Color(0xFF000000 | (value % 200) * 0x010101),
+                  child: const SizedBox.expand(),
+                ),
               ),
-            ),
-          ],
+              Positioned(
+                left: 40,
+                top: 300,
+                child: ValueListenableBuilder(
+                  valueListenable: shade,
+                  builder: (_, frame, _) => over ?? overAt!(frame),
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
-    );
-    for (var i = 1; i < frames; i++) {
-      shade.value++;
-      await tester.pump();
+      );
+      for (var i = 1; i < frames; i++) {
+        shade.value++;
+        await tester.pump();
+      }
+    } finally {
+      debugPrint = print;
     }
     return [
       for (final line in printed)
