@@ -130,6 +130,56 @@ Widget _list(
   ),
 );
 
+// A card that scrolls, its corners cut by a clip that moves with it and
+// filled by a color filter before its rows, over blocks that hold still: the
+// card of a list section drawn as one sliver.
+Widget _card(ScrollController controller) => Directionality(
+  textDirection: TextDirection.ltr,
+  child: Stack(
+    fit: StackFit.expand,
+    children: [
+      Positioned(
+        left: 0,
+        top: 0,
+        right: 0,
+        height: _rows * _rowHeight,
+        child: _blocks(_rows),
+      ),
+      CustomScrollView(
+        controller: controller,
+        slivers: [
+          const SliverToBoxAdapter(child: SizedBox(height: 30)),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: ClipRRect(
+                borderRadius: const BorderRadius.all(Radius.circular(10)),
+                child: SizedBox(
+                  height: 400,
+                  child: Stack(
+                    children: [
+                      Positioned.fill(child: _filter(enabled: true)),
+                      for (var row = 0; row < 20; row++)
+                        Positioned(
+                          left: 40,
+                          top: row * 20.0 + 4,
+                          width: 30,
+                          height: 10,
+                          child: const ColoredBox(color: Color(0xFF202020)),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SliverToBoxAdapter(child: SizedBox(height: 600)),
+        ],
+      ),
+    ],
+  ),
+);
+
 List<LiquidGlassBackdropFilterLayer> _layers(WidgetTester tester) =>
     tester.layers.whereType<LiquidGlassBackdropFilterLayer>().toList();
 
@@ -292,4 +342,25 @@ void main() {
       );
     }
   }
+
+  // The clip is laid again every frame where the card now lies, which
+  // changes what is drawn inside it and nothing under the filter.
+  testWidgets(
+    'a color filter that fills a card whose clip scrolls with it, over what '
+    'holds still, comes to draw from an image it holds',
+    (tester) async {
+      useView(tester, _view * 3, pixelRatio: 3);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_card(controller));
+      var fromImage = 0;
+      for (var frame = 1; frame <= 30; frame++) {
+        controller.jumpTo(frame * 2.0);
+        await tester.pump();
+        if (_layers(tester).single.debugImageCopy != null) fromImage++;
+      }
+      expect(fromImage, greaterThan(20));
+    },
+    skip: skipProperGlassTests,
+  );
 }

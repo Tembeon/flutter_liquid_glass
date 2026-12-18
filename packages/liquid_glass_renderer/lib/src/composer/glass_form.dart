@@ -133,6 +133,7 @@ final class GlassForm implements PlanScenery {
     _next = 0;
     _count = 0;
     _volatileCount = 0;
+    _goneAt.clear();
     _foreignSeen = false;
     _withPasses.clear();
     _seedMasks.clear();
@@ -253,7 +254,14 @@ final class GlassForm implements PlanScenery {
 
   // A node that left has no order this frame. Its place is where the walk
   // stands: what comes next, the first that painted over it, gets [_next].
-  void _logGone(Rect rect) => _log(_next - 1, rect);
+  void _logGone(Rect rect) {
+    _goneAt.add(_next - 1);
+    _log(_next - 1, rect);
+  }
+
+  // Where the walk stood as each node that left this frame went, logged or
+  // not, in paint order.
+  final List<int> _goneAt = [];
 
   /// The root's node, once a [lower] found one.
   FormNode? get top => _top;

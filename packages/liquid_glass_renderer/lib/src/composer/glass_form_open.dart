@@ -70,13 +70,20 @@ abstract class OpenNode extends FormNode {
     form._logGone(bounds);
   }
 
-  /// The paint order from which a change of what it gives its children
-  /// shows: its own, as a container that moves, clips or fades them changes
-  /// how they lie over what is under it, or the first thing inside it where
-  /// the change alters only what it draws inside ([FilterNode]), which
-  /// glass inside it, reading what lies under it, does not see.
-  @protected
-  int get changedFrom => order;
+  // The paint order of the first thing inside it that draws, if any: where a
+  // change of what it gives its children shows. A container that moves,
+  // clips, fades or filters what it holds draws nothing itself, and glass
+  // inside it before anything drawn there reads what lies under it where
+  // the plan now places the glass.
+  int? get _firstDrawn {
+    for (var node = first; node != null; node = node.next) {
+      if (node is SiteNode || node is ForeignNode || node is! OpenNode) {
+        return node.order;
+      }
+      if (node._firstDrawn case final order?) return order;
+    }
+    return null;
+  }
 
   /// Whether Flutter pushes a layer of this kind in its parent's painting
   /// context, for a layer that holds no picture to tell.
@@ -121,9 +128,10 @@ abstract class OpenNode extends FormNode {
   bool refreshIn(GlassForm form, FormWorld outside) {
     form._enter(this);
     final moved = updateWorld(outside) | _placeCanvas(outside);
+    final before = bounds;
+    final gone = form._goneAt.length;
     if (moved) {
       changedAt = form.frame;
-      form._log(changedFrom, bounds);
       form._suppress++;
     }
     var changed = moved;
@@ -146,7 +154,15 @@ abstract class OpenNode extends FormNode {
     if (changed) {
       _recomputeBounds();
       changedAt = form.frame;
-      if (moved) form._log(changedFrom, bounds);
+      if (moved) {
+        final from = min(
+          _firstDrawn ?? order,
+          gone < form._goneAt.length ? form._goneAt[gone] : end,
+        );
+        form
+          .._log(from, before)
+          .._log(from, bounds);
+      }
     }
     if (edited) {
       edited = false;
