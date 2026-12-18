@@ -61,9 +61,13 @@ by its own rule.
 
 ## Examples
 
-A flow through a screen:
+A flow through a screen. Every sample here imports these three:
 
 ```dart
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter_test/flutter_test.dart';
+
 void main() {
   setUp(MotionClock.debugReset);
 

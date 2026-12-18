@@ -86,9 +86,13 @@ library on top, such as `apple_liquid_glass`.
 
 ## Examples
 
-A glass pill over content:
+A glass pill over content. Every sample here imports Flutter's widgets and
+the main library:
 
 ```dart
+import 'package:flutter/widgets.dart';
+import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+
 class GlassPill extends StatelessWidget {
   const GlassPill({required this.content, super.key});
 

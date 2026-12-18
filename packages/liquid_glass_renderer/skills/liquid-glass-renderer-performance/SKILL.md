@@ -76,6 +76,8 @@ Future<void> main() async {
 Log the reads that took the backdrop, and why:
 
 ```dart
+import 'package:liquid_glass_renderer/composer.dart';
+
 void logBackdropReads() {
   LiquidGlassFrameReports.addListener((report) {
     for (final read in report.reads) {

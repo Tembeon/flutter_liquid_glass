@@ -110,9 +110,15 @@ renderers: liquid glass, fake glass or flat.
 
 ## Examples
 
-An app of two tabs:
+An app of two tabs. Every sample here imports the main library, Flutter's
+widgets and, for icons, `CupertinoIcons` from the `cupertino_ui` package
+(with `cupertino_icons` for its font):
 
 ```dart
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:flutter/widgets.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await precacheGlass();

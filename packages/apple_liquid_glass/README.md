@@ -80,12 +80,13 @@ Run it again after an upgrade to update them.
 
 Put a `GlassScope` at the root, then build pages from the scaffolds. This
 app has two tabs, a navigation bar with a button that shows an alert, a
-switch, a slider and a pushed page. The icons come from
-[`cupertino_icons`](https://pub.dev/packages/cupertino_icons).
+switch, a slider and a pushed page. The icons are `CupertinoIcons` from
+[`cupertino_ui`](https://pub.dev/packages/cupertino_ui), drawn with the font
+of [`cupertino_icons`](https://pub.dev/packages/cupertino_icons).
 
 ```dart
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:flutter/cupertino.dart' show CupertinoIcons;
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
 Future<void> main() async {
@@ -811,9 +812,8 @@ false)` from `package:liquid_glass_renderer/composer.dart` before `runApp`.
 - Islands of a `GlassContainer` closer than its spacing fuse into one body
   only on liquid glass. Fake glass and the flat renderer draw each island on
   its own.
-- The iPhone Duo's own layouts are not built yet: bars standing vertically,
-  the inner screen's column and a sheet docked at the fold. On the Duo the
-  widgets lay out as on any window of its size.
+- On the iPhone Duo, `GlassTabScaffold` keeps its tab bar at the bottom,
+  where UIKit stands its bars along the trailing edge.
 - `GlassNavigationBar.preferredSize` gives the row of an iPhone and an iPad,
   54 points high. On the iPhone Duo the row is 58: read `extentOf(context)`
   there, as `GlassPageScaffold` does.

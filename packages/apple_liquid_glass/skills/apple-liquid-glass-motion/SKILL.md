@@ -37,10 +37,12 @@ import exports its app tier; `kinesis/motion.dart`, `kinesis/input.dart`,
   `Spring.mass(stiffness:, damping:)` physically, and the presets
   `Spring.smooth`, `Spring.snappy`, `Spring.bouncy`, `Spring.interactive`.
   `TimingCurve` for UIKit's curves.
-- Reduce Motion: give a motion its alternative (`Spring(reduced: ...)`), and
-  `withAnimation` and `withSpring` take it under Reduce Motion. Read the
-  setting with `MotionTraitsOverride.of(context).reduceMotion`, not
-  `MediaQuery`; `MotionTraitsOverride` sets it for a subtree.
+- Reduce Motion: give a motion its alternative (`Spring(reduced: ...)`); a
+  value moves on it while Reduce Motion is on. A `MotionValue` of its own
+  reads the platform's setting (Reduce Motion or disabled animations). A
+  `Motion` in a `MotionScope` reads the nearest `MotionTraitsOverride`
+  instead, which is how a subtree or a test turns it on. In a build, read it
+  with `MotionTraitsOverride.of(context).reduceMotion`.
 - Gestures are interactions in an `InputRegion`: `PressInteraction`,
   `TapInteraction`, `LongPressInteraction`, `DragInteraction`,
   `FollowInteraction`, side by side, or combined with `exclusively` and
@@ -64,9 +66,12 @@ import exports its app tier; `kinesis/motion.dart`, `kinesis/input.dart`,
 
 ## Examples
 
-A value that springs and turns around mid-flight:
+A value that springs and turns around mid-flight, on the main import:
 
 ```dart
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:flutter/widgets.dart';
+
 class Grow extends StatefulWidget {
   const Grow({super.key});
 
@@ -96,9 +101,12 @@ class _GrowState extends State<Grow> {
 }
 ```
 
-A puck that follows the finger and springs home with its velocity:
+A puck that follows the finger and springs home with its velocity.
+`InputRegion` and the interactions come from `kinesis.dart`:
 
 ```dart
+import 'package:apple_liquid_glass/kinesis.dart';
+
 class Puck extends StatefulWidget {
   const Puck({super.key});
 
@@ -152,6 +160,8 @@ void moveTo(MotionValue<double> x, double to) =>
 A custom presentation:
 
 ```dart
+import 'package:apple_liquid_glass/kinesis.dart';
+
 final class CardMotion extends Motion with Presented {
   CardMotion({super.clock});
 

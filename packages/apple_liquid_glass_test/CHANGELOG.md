@@ -1,4 +1,4 @@
-## 1.0.0-dev.1
+## 1.0.0-beta.1
 
 - `GlassTester` on `WidgetTester`: `settleMotion`, `toggleGlassSwitch`, `stepGlassStepper`,
   `setGlassSlider`, `selectGlassSegment`, `selectGlassSelectorItem`, `selectGlassPage`, `selectGlassWheelRow`,

@@ -23,11 +23,10 @@ Windows and Linux, with fake glass on the web.
   renderer; `AdaptiveGlassRenderer` draws liquid glass where the device
   draws it well and fake glass elsewhere, `FlatGlassRenderer` no glass.
   `GlassScope` reads the accessibility settings Flutter does not report
-  (Reduce Transparency, the Liquid Glass slider, Button Shapes, Prefer
-  Cross-Fade Transitions and more) and plays the system's haptics, through
-  FFI.
+  (Reduce Transparency, Show Borders, Prefer Cross-Fade Transitions, the
+  Liquid Glass slider) and plays the system's haptics, through FFI.
 - **Controls:** buttons, switches, sliders, steppers, segmented controls,
-  page controls, text fields and views with the system's edit menu and
+  page controls, text fields and views with the system's edit menu and a
   loupe, search fields, inset grouped lists with swipe actions, date and
   time pickers, wheels, progress and activity indicators, refresh control.
 - **Bars and navigation:** `GlassTabScaffold` (a tab bar, a sidebar on an
