@@ -72,6 +72,60 @@ void main() {
       expect(reports.last.work, scrolled);
     }, skip: skipProperGlassTests);
 
+    testWidgets('counts nothing for glass that has stopped drawing', (
+      tester,
+    ) async {
+      useView(tester, const Size(400, 800));
+      final reports = <LiquidGlassFrameReport>[];
+      LiquidGlassFrameReports.addListener(reports.add);
+      addTearDown(() => LiquidGlassFrameReports.removeListener(reports.add));
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      Widget page({required bool shape}) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: Stack(
+          children: [
+            ListView(
+              controller: controller,
+              children: [
+                for (var i = 0; i < 60; i++)
+                  ColoredBox(
+                    color: i.isEven
+                        ? const Color(0xFF1E88E5)
+                        : const Color(0xFFFDD835),
+                    child: const SizedBox(height: 40),
+                  ),
+              ],
+            ),
+            Positioned(
+              left: 20,
+              top: 20,
+              width: 120,
+              height: 50,
+              child: LiquidGlassLayer(
+                child: shape
+                    ? const LiquidGlass(
+                        shape: LiquidRoundedSuperellipse(radius: 25),
+                        child: SizedBox.expand(),
+                      )
+                    : const SizedBox.expand(),
+              ),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpWidget(page(shape: true));
+      await tester.pump();
+      controller.jumpTo(30);
+      await tester.pump();
+      expect(reports.last.work[LiquidGlassPassKind.glass]?.passes, 1);
+
+      await tester.pumpWidget(page(shape: false));
+      controller.jumpTo(60);
+      await tester.pump();
+      expect(reports.last.work[LiquidGlassPassKind.glass], isNull);
+    }, skip: skipProperGlassTests);
+
     testWidgets('names a layer type nobody registered', (tester) async {
       useView(tester, const Size(400, 800));
       await tester.pumpWidget(

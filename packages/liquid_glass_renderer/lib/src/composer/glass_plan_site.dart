@@ -326,6 +326,7 @@ final class GlassPlanSite extends TrackedPlanSite {
     if (drawsOwnGeometry) glass.placeAtlas();
     final rig = glass.rig;
     if (!rig.hasSlot) {
+      _rigFill.hide();
       glass.placeShadows(under: false);
       return;
     }
