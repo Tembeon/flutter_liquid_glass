@@ -688,6 +688,58 @@ void main() {
     }
   });
 
+  // An app's own rows on a sheet, each filling through a GlassVibrantFill of
+  // its own: while the sheet moves each row reads a copy, where a
+  // GlassListSection's card reads one for all its rows.
+  testWidgets('rows that each fill through a vibrant fill on a sheet cost '
+      'what test/cost.txt says coming up, scrolled and going', (tester) async {
+    final worst = _Worst()..listen();
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final navigator = GlobalKey<NavigatorState>();
+    try {
+      phone.apply(tester);
+      await tester.pumpWidget(_sceneApp(navigator, _list()));
+      await tester.pumpMotionFrames(entryFrames);
+      worst.take();
+      showGlassSheet<void>(
+        context: navigator.currentContext!,
+        detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+        builder: (context) => ListView.builder(
+          controller: scroll,
+          itemCount: 40,
+          itemBuilder: (context, i) => Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 1),
+            child: GlassVibrantFill(
+              color: GlassDynamicColor.resolve(
+                GlassColors.secondarySystemGroupedBackground,
+                context,
+              ),
+              vibrancy: const GlassVibrancy(light: -15.3, dark: 15.3),
+              child: SizedBox(height: 44, child: Text('Row $i')),
+            ),
+          ),
+        ),
+      ).ignore();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.sheet own rows present'] = worst.take();
+      await tester.pumpMotionFrames(30);
+      worst.take();
+      for (var i = 0; i < 30; i++) {
+        scroll.jumpTo(scroll.offset + 8);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      _table['scene.sheet own rows scrolled'] = worst.take();
+      navigator.currentState!.pop();
+      await tester.pumpMotionFrames(entryFrames);
+      _table['scene.sheet own rows dismiss'] = worst.take();
+    } finally {
+      worst.stop();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpMotionFrames(30);
+    }
+  });
+
   // A tooltip over a list, a glass hint a mouse brings up: the worst frame
   // of its appearing and at rest.
   testWidgets('a tooltip costs what test/cost.txt says', (tester) async {

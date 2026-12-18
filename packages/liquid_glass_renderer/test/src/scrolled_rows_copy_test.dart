@@ -16,6 +16,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/composer/glass_composer.dart';
+import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 
 import 'shared.dart';
@@ -224,36 +225,47 @@ void main() {
       expect(held, greaterThan(underList * 3 ~/ 4));
     }, skip: skipProperGlassTests);
 
-    testWidgets('rows over glass that reads an image show it through their '
-        'tint as rows that read past their pixels do$withGlass', (
+    testWidgets('glass under rows that each tint through a color filter reads '
+        'an image from the first frame, so the rows show it as rows that read '
+        'past their pixels show glass reading an image$withGlass', (
       tester,
     ) async {
       bool everyThird(int at) => at % 3 == 0;
+      bool readsImage(GlassPlan plan) => plan.reads.first.source is ImageRead;
       final glassImages = <bool>[];
       final rows = await scrolled(
         tester,
         glassRows: glassRows,
         capture: everyThird,
         frame: (at, plan) {
-          if (everyThird(at)) {
-            glassImages.add(plan.reads.first.source is ImageRead);
-          }
+          if (everyThird(at)) glassImages.add(readsImage(plan));
         },
       );
+      bool overLabel(GlassRead read) =>
+          read.lead.ask.look.glass != null &&
+          read.footprint.contains(_label.center);
+      debugGlassPolicy = debugGlassPolicy.copyWith(
+        forceSource: (read, _) => overLabel(read) ? ReadForce.image : null,
+      );
+      final aroundImages = <bool>[];
       final around = await scrolled(
         tester,
         glassRows: glassRows,
         filter: _tintAround,
         capture: everyThird,
+        frame: (at, plan) {
+          if (everyThird(at)) aroundImages.add(readsImage(plan));
+        },
       );
-      expect(glassImages.skip(1), everyElement(isTrue));
-      for (var i = 1; i < rows.length; i++) {
+      expect(aroundImages, everyElement(isTrue));
+      for (var i = 0; i < rows.length; i++) {
         expect(
           largestDifference(rows[i], around[i]),
           lessThanOrEqualTo(6),
           reason: 'frame ${i * 3}',
         );
       }
+      expect(glassImages, everyElement(isTrue));
     }, skip: skipProperGlassTests);
   }
 

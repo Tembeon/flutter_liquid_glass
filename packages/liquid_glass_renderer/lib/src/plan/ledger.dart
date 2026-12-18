@@ -21,9 +21,10 @@ final class ReadMemo {
   /// The frame its image was drawn, if it has one.
   int? boughtAt;
 
-  /// Whether the pass budget bought its image, before the read held still
-  /// long enough to pay for it: losing that image is no miss.
-  bool forBudget = false;
+  /// Whether its image was bought before the read held still long enough to
+  /// pay for it, by the pass budget or for a tinted copy holding its glass:
+  /// losing that image is no miss.
+  bool boughtEarly = false;
 
   /// Where its copy's pixels lay: its image's, if it has one.
   ReadLayout? layout;
@@ -45,7 +46,7 @@ final class ReadMemo {
     ..changedAt = changedAt
     ..misses = misses
     ..boughtAt = boughtAt
-    ..forBudget = forBudget
+    ..boughtEarly = boughtEarly
     ..layout = layout
     ..seenAt = frame
     ..nested = nested

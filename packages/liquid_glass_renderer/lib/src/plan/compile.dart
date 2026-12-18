@@ -481,6 +481,16 @@ int _chooseSources(
   PlanLedgerEdits edits,
 ) {
   final screen = basis.screen;
+  // A copy draws glass it holds from that glass's image, or else runs the
+  // glass again over a cut of the glass's own copy, mirrored past the cut. A
+  // copy tinted pixel by pixel hides none of that: 30 pt rows over clear
+  // glass over 13 pt stripes stood up to 148 levels off (69 under 44 pt
+  // rows) while the glass read the scene. Glass such a copy holds reads an
+  // image, bought every frame it changes.
+  final underTint = Set<GlassRead>.identity();
+  for (final read in reads) {
+    if (read.lead.ask.pointwise) underTint.addAll(read.nested);
+  }
   var dueAt = _never;
   for (final read in reads) {
     if (read.source is BackdropRead) {
@@ -505,7 +515,7 @@ int _chooseSources(
           ? frame
           : memo?.changedAt ?? scene.lastChangedUnder(read.stop, read.footprint)
       ..misses = memo?.misses ?? 0
-      ..forBudget = memo?.forBudget ?? false;
+      ..boughtEarly = memo?.boughtEarly ?? false;
     read.passesUnder = scene.passesUnder(
       read.stop,
       read.footprint,
@@ -528,28 +538,32 @@ int _chooseSources(
               blursInPlace: read.inFrame?.blursInPlace ?? false,
             ))) {
       // A hold that ended before it paid makes the next wait longer, unless
-      // the budget bought the image or a test let go of it.
+      // the image was bought before it could pay or a test let go of it.
       final held = frame - boughtAt!;
       if (held >= rent) {
         next.misses = 0;
-      } else if (!next.forBudget && force == null) {
+      } else if (!next.boughtEarly && force == null) {
         next.misses = math.min(next.misses + 1, _maxWaitDoublings);
       }
-      next.forBudget = false;
+      next.boughtEarly = false;
       room = null;
       boughtAt = null;
     }
     final need = rent << next.misses;
     final allowed = read.limit == ReadLimit.none;
+    final paid = force == null && !changed && frame - next.changedAt >= need;
+    final tinted = !paid && underTint.contains(read);
     if (room != null) {
       read.source = const ImageRead(held: true);
     } else if (allowed &&
         (read.lead.readsNoScene ||
             force == ReadForce.image ||
-            (force == null && !changed && frame - next.changedAt >= need))) {
+            paid ||
+            tinted)) {
       read.source = const ImageRead(held: false);
-      room = _withRoom(read, memo, rent, screen);
+      room = _withRoom(read, tinted ? null : memo, rent, screen);
       boughtAt = frame;
+      if (tinted) next.boughtEarly = true;
     } else if (allowed && force == ReadForce.scene) {
       read.source = const SceneRead();
     } else if (allowed) {
@@ -614,7 +628,7 @@ int _keepBudget(
     edits.writes[id]!
       ..layout = read.layout
       ..boughtAt = frame
-      ..forBudget = true;
+      ..boughtEarly = true;
     issued = _passesOf(reads);
     notes?.add('${read.lead.id}: over budget, reads an image');
   }

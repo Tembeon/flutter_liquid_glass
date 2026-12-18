@@ -225,7 +225,7 @@ Object _remembered(PlanLedger ledger) => {
       memo.changedAt,
       memo.misses,
       memo.boughtAt,
-      memo.forBudget,
+      memo.boughtEarly,
       memo.seenAt,
       memo.nested,
       memo.lastFootprint,

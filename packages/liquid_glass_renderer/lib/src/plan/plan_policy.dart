@@ -9,7 +9,8 @@ import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
 /// What a test makes a read draw from in a frame, over what the plan would
 /// pick ([PlanPolicy.forceSource]).
 enum ReadForce {
-  /// The scene: the read lets go of its image and buys none.
+  /// The scene: the read lets go of its image and buys none, unless it can
+  /// read no scene or a copy tinted pixel by pixel holds its glass.
   scene,
 
   /// An image: the read buys one where it holds none.
