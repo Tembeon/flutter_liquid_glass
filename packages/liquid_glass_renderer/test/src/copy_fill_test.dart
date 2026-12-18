@@ -201,12 +201,16 @@ void main() {
   });
 
   test('a read leaves the rows of its levels under its copy', () {
-    ReadLayout read({required int share, Rect? clip}) => ReadLayout.resolve(
+    ReadLayout read({
+      required int share,
+      Rect? clip,
+      Rect screen = const Rect.fromLTWH(0, 0, 300, 400),
+    }) => ReadLayout.resolve(
       devicePixelRatio: 1,
       askedShare: share,
       atScreen: false,
       reads: const Rect.fromLTWH(50, 100, 200, 60),
-      screen: const Rect.fromLTWH(0, 0, 300, 400),
+      screen: screen,
       clip: clip,
       nestsGlass: false,
       shaderFrost: 0,
@@ -254,6 +258,19 @@ void main() {
     final cut = read(share: 1, clip: const Rect.fromLTRB(0, 113, 300, 160));
     expect(cut.layer, whole.copyBox);
     expect(CornerPlace.inFrame(cut).levels, isNull);
+    // With no clip, the screen bounds the layer as a clip would: rows that
+    // end a little past its bottom are drawn whole...
+    final rowsEnd = withRows(whole.copyBox.rect).bottom;
+    final past = read(
+      share: 1,
+      screen: Rect.fromLTRB(0, 0, 300, rowsEnd - 4),
+    );
+    expect(past.layer, withRows(whole.copyBox.rect));
+    expect(CornerPlace.inFrame(past).levels, isNotNull);
+    // ...and rows under a copy that ends at the screen's bottom are cut off.
+    final atEdge = read(share: 1, screen: const Rect.fromLTRB(0, 0, 300, 160));
+    expect(atEdge.layer, whole.copyBox);
+    expect(CornerPlace.inFrame(atEdge).levels, isNull);
   });
 
   group('drawn into a copy', () {

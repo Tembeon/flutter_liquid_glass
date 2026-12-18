@@ -44,11 +44,16 @@ void main() {
   // channel levels from what reading the backdrop draws on average, 4 to 11
   // at the 99th percentile and up to 24 at the bars' corners. The levels
   // average the copy on cells of the screen, so a coarse copy blurs alike.
-  for (final (frost, share, near) in [
-    (3.0, 1, 18),
-    (8.0, 2, 15),
-    (12.0, 4, 26),
-    (20.0, 4, 13),
+  //
+  // The copy of glass frosted by 3 fills the screen at its pixels, and the
+  // screen's bottom would cut off the rows of its levels (ReadLayout.bound):
+  // it blurs in place, as Impeller blurs the backdrop. Laid out past the
+  // screen, the levels read the copy's last row, 16 levels off.
+  for (final (frost, share, levels, near) in [
+    (3.0, 1, false, 2),
+    (8.0, 2, true, 15),
+    (12.0, 4, true, 26),
+    (20.0, 4, true, 13),
   ]) {
     testWidgets(
       'glass frosted by $frost over an unblurred copy draws near '
@@ -58,7 +63,7 @@ void main() {
         final difference = await _underlayParity(tester, frost: frost);
         final held = glassLayerOf(tester).debugImageCopy!;
         expect(held.place.share, share);
-        expect(held.place.levels, isNotNull);
+        expect(held.place.levels, levels ? isNotNull : isNull);
         expect(difference, lessThanOrEqualTo(near));
       },
       skip: skipProperGlassTests,

@@ -906,6 +906,7 @@ final class ReadLayout {
     required this.copyBox,
     required this.layer,
     required this.clip,
+    required this.bound,
     required this.bakedFrost,
     required this.frostLeftOut,
     required this.filter,
@@ -966,6 +967,7 @@ final class ReadLayout {
         .cover(reads, share: share)
         .intersect(view.cover(screen));
     final cut = clip?.intersect(screen);
+    final bound = cut ?? screen;
     final layer = switch (cut) {
       null => copyBox.outTo(share),
       // A smaller copy lies in its layer's corner, which a layer grown past
@@ -987,8 +989,9 @@ final class ReadLayout {
       copyBox: copyBox,
       layer: drawn == null || share > 1
           ? layer
-          : _withLevelRows(layer, copyBox, cut, drawn, view),
+          : _withLevelRows(layer, copyBox, bound, drawn, view),
       clip: cut,
+      bound: bound,
       bakedFrost: _bakedFrost(share: share, shaderFrost: shaderFrost),
       frostLeftOut: frostLeftOut,
       filter: filter,
@@ -1012,18 +1015,17 @@ final class ReadLayout {
   }
 
   // A copy at the screen's pixels fills its layer, which grows down by the
-  // rows its levels lie in ([LevelStrip]), past the screen or the clip, cut
-  // to the clip first where it must, while Impeller still draws it whole.
-  // Where it would not, it holds no rows: Impeller would cut them off with
-  // the clip, so the copy carries no levels ([CornerPlace.levels]), and it
-  // would start the layer's fragments at the clip's pixel instead of the
-  // layer's own, a column aside (read_source_fuzz_test). NEAR: as where a
-  // clip leaves no room to grow, its glass reads the copy mirrored at the
-  // clip.
+  // rows its levels lie in ([LevelStrip]), past its [bound], cut to a clip
+  // first where it must, while Impeller still draws it whole. Where it would
+  // not, it holds no rows: Impeller would cut them off at the bound, so the
+  // copy carries no levels ([CornerPlace.levels]), and under a clip it would
+  // start the layer's fragments at the clip's pixel instead of the layer's
+  // own, a column aside (read_source_fuzz_test). NEAR: as where a clip leaves
+  // no room to grow, its glass reads the copy mirrored at the clip.
   static DeviceBox _withLevelRows(
     DeviceBox layer,
     DeviceBox copyBox,
-    Rect? cut,
+    Rect bound,
     CopyLevels levels,
     ViewPixels view,
   ) {
@@ -1042,13 +1044,12 @@ final class ReadLayout {
       return from.downTo(copyBox.bottom + rows);
     }
 
-    if (cut == null) return grown(layer);
     for (final from in [
       layer,
-      view.cover(view.logical(copyBox).intersect(cut)),
+      view.cover(view.logical(copyBox).intersect(bound)),
     ]) {
       final withRows = grown(from);
-      if (ImpellerLayers.keepsWholeOn(withRows, cut, view)) return withRows;
+      if (ImpellerLayers.keepsWholeOn(withRows, bound, view)) return withRows;
     }
     return layer;
   }
@@ -1079,6 +1080,13 @@ final class ReadLayout {
 
   /// The clip around the read's lead, on the screen, in logical pixels.
   final Rect? clip;
+
+  /// What Impeller cuts the copy's layer at, on the screen, in logical
+  /// pixels: the [clip], or where there is none the screen, which bounds a
+  /// layer as a clip does (`Canvas::GetLocalCoverageLimit`). Level rows the
+  /// layout put past a screen of 190 rows a copy filled, 100 of them, were
+  /// cut off, and glass read the copy's last row in their place.
+  final Rect bound;
 
   /// The frost the copy holds drawn in the frame, in logical pixels (see
   /// [_bakedFrost]).
@@ -1174,6 +1182,7 @@ final class ReadLayout {
     copyBox: copyBox,
     layer: layer,
     clip: clip,
+    bound: bound,
     bakedFrost: bakedFrost,
     frostLeftOut: frostLeftOut,
     filter: filter,

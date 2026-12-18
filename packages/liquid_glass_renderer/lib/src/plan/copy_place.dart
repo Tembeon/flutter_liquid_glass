@@ -301,7 +301,7 @@ final class CornerPlace extends CopyPlace {
         layout,
         layout.layerRect,
         1,
-        layout.clip,
+        layout.bound,
         layout.layer,
         inset: _insetUnder(layout),
       );
@@ -313,7 +313,7 @@ final class CornerPlace extends CopyPlace {
               layout,
               layout.layerRect,
               1,
-              layout.clip,
+              layout.bound,
               layout.layer,
               inset: place.inset,
               lead: lead,
@@ -418,9 +418,9 @@ final class CornerPlace extends CopyPlace {
   /// from [inset] on: Impeller cut the layer there, at the clip.
   final Offset lead;
 
-  /// The clip the layer is drawn under, in the screen's logical pixels, or
-  /// null for none.
-  final Rect? under;
+  /// What cuts the layer, in the screen's logical pixels: the clip it is
+  /// drawn under, or the screen ([ReadLayout.bound]).
+  final Rect under;
 
   /// The layer, in the screen's device pixels, on the copy's pixels in the
   /// target: a layer off the target's pixels starts its fragments at the
@@ -572,10 +572,11 @@ final class CornerPlace extends CopyPlace {
   /// Where the copy's levels lie in the layer, counted in the target's
   /// pixels, or null where it carries none.
   ///
-  /// Where the clip the layer is drawn under would cut the levels' rows off
-  /// ([ImpellerLayers.keepsPinnedWhole]), as a coarser copy's footprint cuts
-  /// glass it holds near its bottom, the copy carries none, nor where it
-  /// holds pixels before the cut ([lead]), which it does only then.
+  /// Where what the layer is drawn under would cut the levels' rows off
+  /// ([under], [ImpellerLayers.keepsPinnedWhole]), as a coarser copy's
+  /// footprint cuts glass it holds near its bottom, the copy carries none,
+  /// nor where it holds pixels before the cut ([lead]), which it does only
+  /// then.
   @override
   late final LevelStrip? levels = () {
     final levels = layout.levels;
@@ -630,13 +631,10 @@ final class CornerPlace extends CopyPlace {
         targetShare.toDouble();
   }
 
-  bool _keepsWhole(Size size) => switch (under) {
-    final under? => ImpellerLayers.keepsPinnedWhole(
-      device.topLeft & _sizeWith(size),
-      under.scaled(devicePixelRatio),
-    ),
-    null => true,
-  };
+  bool _keepsWhole(Size size) => ImpellerLayers.keepsPinnedWhole(
+    device.topLeft & _sizeWith(size),
+    under.scaled(devicePixelRatio),
+  );
 
   Size _sizeWith(Size size) => Size(
     max(device.width, size.width),
