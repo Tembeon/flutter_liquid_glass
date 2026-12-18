@@ -858,7 +858,12 @@ class const _BarItem({
       case _:
     }
     final item = button.item;
-    final drawn = ExcludeSemantics(child: _glyphOf(context, id, button));
+    // A filling capsule lays its item out as wide as it stands; the glyph
+    // stands in its middle, as the menu's copy of the capsule draws it.
+    final own = _glyphOf(context, id, button);
+    final drawn = ExcludeSemantics(
+      child: button.fills ? Center(child: own) : own,
+    );
     // Keyed as Flutter's back buttons are, so `find.backButton()` finds it.
     final glyph = button.back == null
         ? drawn

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -123,32 +124,47 @@ void main() {
     });
   }
 
-  testWidgets('a button title item centres its label in its capsule', (
-    tester,
-  ) async {
-    await _phone(tester);
-    final navigator = GlobalKey<NavigatorState>();
-    await tester.pumpWidget(
-      _app(
-        navigator,
-        _page(
-          'Home',
-          titleItem: GlassBarItem(
-            label: const Text('Thread', key: Key('label')),
-            onPressed: () {},
+  for (final menu in [false, true]) {
+    testWidgets('a button title item draws its label in the middle of its '
+        'capsule${menu ? ', with a menu' : ''}', (tester) async {
+      await _phone(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        _app(
+          navigator,
+          _page(
+            'Home',
+            titleItem: GlassBarItem(
+              label: const Text('Thread', key: Key('label')),
+              onPressed: menu ? null : () {},
+              menuChildren: menu
+                  ? [GlassMenuItem(title: 'Today', onPressed: () {})]
+                  : null,
+            ),
+            trailing: [barIcon('a')],
           ),
-          trailing: [barIcon('a')],
         ),
-      ),
-    );
-    await tester.settleMotion();
-    final title = _capsuleAt(tester, find.byKey(const Key('label')));
-    expect(title.width, greaterThan(200));
-    expect(
-      tester.getCenter(find.byKey(const Key('label'))).dx,
-      moreOrLessEquals(title.center.dx, epsilon: 0.5),
-    );
-  });
+      );
+      await tester.settleMotion();
+      final title = _capsuleAt(tester, find.byKey(const Key('label')));
+      expect(title.width, greaterThan(200));
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(
+          of: find.byKey(const Key('label')),
+          matching: find.byType(RichText),
+        ),
+      );
+      final drawn = paragraph
+          .getBoxesForSelection(
+            const TextSelection(baseOffset: 0, extentOffset: 6),
+          )
+          .map((box) => box.toRect())
+          .reduce((a, b) => a.expandToInclude(b))
+          .shift(paragraph.localToGlobal(Offset.zero));
+      expect(drawn.center.dx, moreOrLessEquals(title.center.dx, epsilon: 0.5));
+      expect(drawn.center.dy, moreOrLessEquals(title.center.dy, epsilon: 1.5));
+    });
+  }
 
   testWidgets('a press on a button title item lifts its capsule', (
     tester,
