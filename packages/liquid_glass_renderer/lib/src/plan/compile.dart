@@ -1014,41 +1014,53 @@ bool _nestsAtOwnGrid(GlassRead read) => read.nested.every(
 // An image draws each read it holds as that read shows in the frame it is
 // drawn ([ReadMemo.nested]): one held over a read that reads otherwise now,
 // the budget's choice included, or that draws its image again, is drawn
-// again where it lies. Reads hold only reads before them.
+// again where it lies, with every read that draws from it
+// ([GlassRead.imageOf]). Reads hold only reads before them, and reads that
+// share an image hold the same ones, so they are settled together where
+// the first of them is reached.
 void _settleNested(
   PlanLedger ledger,
   int frame,
   List<GlassRead> reads,
   PlanLedgerEdits edits,
 ) {
+  final drawnFrom = Map<GlassRead, List<GlassRead>>.identity();
   for (final read in reads) {
-    final nested = [
-      for (final inner in read.nested)
-        (inner.lead.id, inner.source is ImageRead),
-    ];
-    final next = edits.writes[read.lead.id];
-    if (next == null) continue;
-    if (read.source case ImageRead(held: true)
-        when read.imageOf == null &&
-            (!_sameNested(ledger.reads[read.lead.id]!.nested, nested) ||
-                read.nested.any(
-                  (inner) => switch (inner.source) {
-                    ImageRead(held: false) => true,
-                    _ => false,
-                  },
-                ))) {
-      read.source = const ImageRead(held: false);
-      next.boughtAt = frame;
+    if (read.imageOf case final carrier?) {
+      (drawnFrom[carrier] ??= [carrier]).add(read);
     }
-    next.nested = nested;
   }
+  final settled = Set<GlassRead>.identity();
   for (final read in reads) {
-    if (read.imageOf?.source case ImageRead(held: false)) {
-      read.source = const ImageRead(held: false);
-      edits.writes[read.lead.id]!.boughtAt = frame;
+    final carrier = read.imageOf ?? read;
+    if (settled.add(carrier) &&
+        edits.writes.containsKey(carrier.lead.id) &&
+        _holdsOtherwise(ledger, carrier)) {
+      for (final drawn in drawnFrom[carrier] ?? [carrier]) {
+        drawn.source = const ImageRead(held: false);
+        edits.writes[drawn.lead.id]!.boughtAt = frame;
+      }
     }
+    edits.writes[read.lead.id]?.nested = _nestedOf(read);
   }
 }
+
+List<(Object, bool)> _nestedOf(GlassRead read) => [
+  for (final inner in read.nested) (inner.lead.id, inner.source is ImageRead),
+];
+
+bool _holdsOtherwise(PlanLedger ledger, GlassRead read) =>
+    switch (read.source) {
+      ImageRead(held: true) =>
+        !_sameNested(ledger.reads[read.lead.id]!.nested, _nestedOf(read)) ||
+            read.nested.any(_buys),
+      _ => false,
+    };
+
+bool _buys(GlassRead read) => switch (read.source) {
+  ImageRead(held: false) => true,
+  _ => false,
+};
 
 bool _sameNested(List<(Object, bool)> a, List<(Object, bool)> b) {
   if (a.length != b.length) return false;

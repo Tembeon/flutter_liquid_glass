@@ -81,11 +81,16 @@ final class _Rows {
   }
 }
 
-GlassPlan _plan(_Scene scene, PlanLedger ledger, int frame) {
+GlassPlan _plan(
+  _Scene scene,
+  PlanLedger ledger,
+  int frame, {
+  PlanPolicy policy = const PlanPolicy(),
+}) {
   final (plan, edits) = compilePlan(
     scene,
     ledger,
-    const PlanBasis(screen: _screen, devicePixelRatio: 2.625),
+    PlanBasis(screen: _screen, devicePixelRatio: 2.625, policy: policy),
     frame,
   );
   edits.applyTo(ledger, frame);
@@ -142,6 +147,81 @@ void main() {
         }
       }
     }
+  });
+
+  test('glass over rows that share an image draws again in the frame their '
+      'image is bought again, as glass over a row of its own does', () {
+    WritableSiteFacts site(
+      Object id,
+      int order,
+      Rect drawn, {
+      bool pointwise = false,
+      int floor = 5,
+    }) => WritableSiteFacts(id)
+      ..placeInWalk(
+        order: order,
+        index: order,
+        state: StateChain.root,
+        clip: _list,
+      )
+      ..takeAsk(
+        SiteAsk(
+          drawn: drawn,
+          reads: drawn,
+          noJoin: NoJoin.noGeometry,
+          pointwise: pointwise,
+        ),
+      )
+      ..settleFloor(floor)
+      ..settleCopyFloor(floor, null);
+
+    const deep = Rect.fromLTWH(360, 135, 30, 20);
+    const glass = Rect.fromLTWH(200, 150, 200, 100);
+    const over = Rect.fromLTWH(16, 245, 100, 200);
+    final ids = [for (var i = 0; i < 6; i++) Object()];
+    final scene = _Scene();
+    final ledger = PlanLedger();
+    final policy = PlanPolicy(
+      forceSource: (read, frame) => read.lead.order != 7
+          ? null
+          : frame < 30
+          ? ReadForce.scene
+          : ReadForce.image,
+    );
+    var bought = 0;
+    for (var frame = 1; frame <= 40; frame++) {
+      scene
+        ..sites = [
+          site(ids[0], 7, deep),
+          site(ids[1], 9, glass, floor: 8),
+          for (var row = 0; row < 3; row++)
+            site(
+              ids[2 + row],
+              20 + row,
+              Rect.fromLTWH(16, 160 + row * 40.0, 380, 39),
+              pointwise: true,
+              floor: 10,
+            ),
+          site(ids[5], 40, over, floor: 30),
+        ]
+        ..dirty.clear();
+      final plan = _plan(scene, ledger, frame, policy: policy);
+      if (frame == 30) {
+        bought = plan.reads.where((read) => read.imageOf != null).length;
+      }
+      for (final read in plan.reads) {
+        if (read.source != const ImageRead(held: true)) continue;
+        for (final inner in read.nested) {
+          expect(
+            inner.source,
+            isNot(const ImageRead(held: false)),
+            reason:
+                'frame $frame: ${read.lead.order} holds ${inner.lead.order}',
+          );
+        }
+      }
+    }
+    expect(bought, 2);
   });
 
   test('rows in clips of their own, or far apart, each read alone', () {
