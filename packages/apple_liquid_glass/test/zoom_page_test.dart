@@ -6,8 +6,8 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'kinesis/fixtures/resolve_rounds.dart';
 import 'support/page_zoom.dart';
-import 'support/resolve_rounds.dart';
 
 const _card = Key('card');
 const _page = Key('page');

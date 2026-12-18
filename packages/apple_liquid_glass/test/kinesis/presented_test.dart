@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fixtures/frames.dart';
+import 'fixtures/resolve_rounds.dart';
 import 'fixtures/semantics.dart';
 
 final class _Card() extends Motion with Presented, Sourced {
@@ -1244,6 +1245,15 @@ void main() {
         scroll.jumpTo(30);
         await tester.pump();
         expect(card.sources.last?.rect.top, 10);
+        expect(
+          await viewFlushesPerFrame(
+            tester,
+            frames: 3,
+            frame: () => frameDrivenElsewhere(tester),
+          ),
+          [1, 1, 1],
+          reason: 'a source that stays runs no resolve round',
+        );
 
         shown.value = false;
         await tester.pump();

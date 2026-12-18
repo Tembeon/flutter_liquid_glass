@@ -8,7 +8,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../support/resolve_rounds.dart';
+import '../kinesis/fixtures/resolve_rounds.dart';
 import 'support.dart' show screenWindow;
 
 const _source = Key('source');

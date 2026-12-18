@@ -11,9 +11,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
+import 'kinesis/fixtures/resolve_rounds.dart';
 import 'menu/menu_stage.dart';
 import 'paint_probe.dart';
-import 'support/resolve_rounds.dart';
 
 const _titles = ['Copy', 'Share', 'Rename', 'Move', 'Delete'];
 
@@ -1348,6 +1348,45 @@ void main() {
       );
     });
   }
+
+  testWidgets('a menu tapped open grows out of its control where a scroll '
+      'moved it while the menu waited to show', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    const control = Key('control');
+    await tester.pumpWidget(
+      _app(
+        ListView(
+          controller: scroll,
+          children: [
+            const SizedBox(height: 300),
+            Center(
+              child: GlassMenuAnchor(
+                menuChildren: _entries(<String>[]),
+                builder: (context, controller, child) => GestureDetector(
+                  key: control,
+                  behavior: HitTestBehavior.opaque,
+                  onTap: controller.open,
+                  child: const SizedBox(width: 90, height: 40),
+                ),
+              ),
+            ),
+            const SizedBox(height: 3000),
+          ],
+        ),
+        alignment: Alignment.topCenter,
+      ),
+    );
+    await tester.tap(find.byKey(control));
+    expect(menuLayerMotion(tester), isNull);
+    scroll.jumpTo(40);
+    await tester.settleMotion();
+    expect(
+      menuLayerMotion(tester)!.source.shape,
+      rectMoreOrLessEquals(tester.getRect(find.byKey(control)), epsilon: 1e-6),
+    );
+  });
 
   testWidgets("an app's anchor that grows its menu out of a source it holds "
       'closes into it where a scroll under it moves it', (tester) async {

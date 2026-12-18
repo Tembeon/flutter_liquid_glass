@@ -172,12 +172,14 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
 
   // The motion laid out in [overlayBox] opens under a press before its
   // presentation holds it, so the anchor gives it the preferences of its
-  // place, as a host that holds a motion without a MotionScope does, and
-  // where the overlay stands; the room it was laid out in is kept.
+  // place, as a host that holds a motion without a MotionScope does, where
+  // the overlay stands and where the held source stands as it was
+  // measured; the room it was laid out in is kept.
   void _laidOut(MenuMotion motion, RenderBox overlayBox) {
     motion
       ..traits = MotionTraitsOverride.of(context)
-      ..origin = overlayBox.localToGlobal(Offset.zero);
+      ..origin = overlayBox.localToGlobal(Offset.zero)
+      ..sourceMoved(motion.now, _heldSource.geometry);
     _room = _roomOf(overlayBox);
   }
 
