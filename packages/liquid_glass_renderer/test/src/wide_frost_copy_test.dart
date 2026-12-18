@@ -3,6 +3,8 @@
 @Tags(['composer'])
 library;
 
+import 'dart:math';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
@@ -167,6 +169,44 @@ Future<List<int>> _underFrost(WidgetTester tester, double dpr) async {
   ];
 }
 
+// The largest difference between [a] and [b] on the rim of [frost] (device
+// pixels), the three rows or columns of pixels across each of its edges, and
+// off it.
+({int rim, int rest}) _rimAndRest(
+  List<int> a,
+  List<int> b,
+  Rect frost,
+  double dpr,
+) {
+  final width = (260 * dpr).round();
+  bool across(double edge, int at) => (at - edge.floor()).abs() <= 1;
+  var rim = 0;
+  var rest = 0;
+  for (var i = 0; i < a.length; i++) {
+    final pixel = i ~/ 4;
+    final x = pixel % width;
+    final y = pixel ~/ width;
+    final within =
+        x >= frost.left - 1 &&
+        x < frost.right + 1 &&
+        y >= frost.top - 1 &&
+        y < frost.bottom + 1;
+    final onEdge =
+        within &&
+        (across(frost.left, x) ||
+            across(frost.right, x) ||
+            across(frost.top, y) ||
+            across(frost.bottom, y));
+    final difference = (a[i] - b[i]).abs();
+    if (onEdge) {
+      rim = max(rim, difference);
+    } else {
+      rest = max(rest, difference);
+    }
+  }
+  return (rim: rim, rest: rest);
+}
+
 // The pixels of [bytes], a capture at [dpr], 14 points inside the frost.
 List<int> _inside(List<int> bytes, double dpr) {
   final width = (260 * dpr).round();
@@ -242,19 +282,30 @@ void runWideFrostCopyTests(TestWidgetsFlutterBinding binding) {
       if (onDevice)
         'backdrop read': await capture(onScreen: false, copies: false),
     };
+    final frost = Rect.fromLTRB(
+      _box.left * scale * dpr,
+      _box.top * scale * dpr,
+      _box.right * scale * dpr,
+      _box.bottom * scale * dpr,
+    );
     for (final MapEntry(key: name, value: pixels) in references.entries) {
-      final overall = largestDifference(pixels, scaled);
+      final (:rim, :rest) = _rimAndRest(pixels, scaled, frost, dpr);
       final inside = largestDifference(
         _inside(pixels, dpr),
         _inside(scaled, dpr),
       );
       debugPrint(
-        'scaled frost: copy against the $name, most $overall, inside '
-        '$inside levels',
+        'scaled frost: copy against the $name, $rest off the rim, $rim on '
+        'it, inside $inside levels',
       );
       final onScreen = name == 'frost on the screen';
-      expect(overall, lessThanOrEqualTo(onScreen ? 2 : 26), reason: name);
+      expect(rest, lessThanOrEqualTo(onScreen ? 2 : 26), reason: name);
       expect(inside, lessThanOrEqualTo(onScreen ? 1 : 24), reason: name);
+      // NEAR: the frost's bottom edge lies 0.54 of the way into a row of
+      // device pixels. The copy weighs that row by how much of it the frost
+      // covers, where Impeller's backdrop filter frosts the whole row: on a
+      // Mac (Metal) 161 against 106 where the row's sharp side is 224.
+      expect(rim, lessThanOrEqualTo(onScreen ? 2 : 64), reason: name);
     }
   }, skip: skipProperGlassTests);
 
