@@ -124,6 +124,11 @@ void main() {
       controller.jumpTo(60);
       await tester.pump();
       expect(reports.last.work[LiquidGlassPassKind.glass], isNull);
+
+      await tester.pumpWidget(page(shape: true));
+      controller.jumpTo(90);
+      await tester.pump();
+      expect(reports.last.work[LiquidGlassPassKind.glass]?.passes, 1);
     }, skip: skipProperGlassTests);
 
     testWidgets('names a layer type nobody registered', (tester) async {
