@@ -232,7 +232,7 @@ final class GlassForm implements PlanScenery {
     if (held) return;
     final kept = Set<SiteFacts>.identity()..addAll(_sites);
     for (final site in last) {
-      if (!kept.contains(site)) dirty.add(-1, site.ask.drawn);
+      if (!kept.contains(site)) dirty.add(site.leftAt ?? -1, site.ask.drawn);
     }
   }
 
@@ -282,10 +282,65 @@ final class GlassForm implements PlanScenery {
 
   // Finds where each site may share a filter, once its rects are known.
   void _settleFloors() {
+    Map<PlanSite, SiteFacts>? glass;
     for (final site in _sites) {
       site.settleFloor(site.ask.hidden ? -1 : floorOf(site));
       if (site.countSitesUnderFloor(_sites)) _sitesChanged = true;
+      final pointwise = site.ask.pointwise && !site.ask.hidden;
+      final copyFloor = pointwise
+          ? copyFloorOf(
+              site,
+              glass ??= {for (final node in _siteNodes) node.site: node.facts},
+            )
+          : site.order - 1;
+      final node = pointwise && copyFloor >= 0 ? _flat[copyFloor] : null;
+      if (site.settleCopyFloor(copyFloor, node)) _sitesChanged = true;
     }
+  }
+
+  /// The order of the last thing a copy for [site] replays: a leaf that
+  /// meets what it reads, content that may reach it, or glass. Nothing from
+  /// there to the site reaches what it reads, so a site that reads only the
+  /// pixel it draws ([SiteAsk.pointwise]) reads the same copy taken there,
+  /// and rows of a list that move with it leave that copy as it was.
+  ///
+  /// Glass ends it where a read for [site] holds that glass, what the two
+  /// paint meeting ([SiteFacts.drawnInClip]): what a slot shows has no
+  /// bounds here, and a copy draws no other glass. [glass] holds the facts
+  /// of the sites a slot shows. Rects that only touch, but for rounding, do
+  /// not meet: a row's bounds end where the next row's begin.
+  int copyFloorOf(SiteFacts site, Map<PlanSite, SiteFacts> glass) {
+    final reads = site.ask.reads.deflate(precisionErrorTolerance);
+    var i = site.order - 1;
+    while (i >= 0) {
+      final node = _flat[i];
+      final parent = node.parent;
+      if (parent != null &&
+          parent.end <= site.order &&
+          !parent.holdsComposed &&
+          !meets(parent.bounds, reads)) {
+        i = parent.order - 1;
+        continue;
+      }
+      switch (node) {
+        case PictureNode(:final screen):
+          if (meets(screen, reads)) return i;
+        case final VolatileZone zone:
+          if (zone.reaches(this, reads)) return i;
+        case OutputNode(site: final shown?):
+          if (glass[shown] case final facts?
+              when !meets(facts.drawnInClip, site.drawnInClip)) {
+            break;
+          }
+          return i;
+        case SiteNode(:final facts):
+          if (meets(facts.ask.drawn, reads)) return i;
+        case OpenNode() || OutputNode():
+          break;
+      }
+      i--;
+    }
+    return -1;
   }
 
   /// The order of the last thing painted under [site]'s body: a leaf meeting

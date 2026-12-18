@@ -287,7 +287,7 @@ void _showAgain(GlassRead read, {required bool changed}) {
     if (read.source is BackdropRead) continue;
     final memo = ledger.reads[read.lead.id];
     if (memo == null ||
-        scene.passesUnder(read.lead.order, read.footprint, flat: read.flat) !=
+        scene.passesUnder(read.stop, read.footprint, flat: read.flat) !=
             read.passesUnder) {
       return null;
     }
@@ -317,16 +317,17 @@ void _showAgain(GlassRead read, {required bool changed}) {
   );
 }
 
-// Whether what [read] shows changed this frame: something painted before
-// its lead changed over the room its image holds ([memo]) or else its
-// footprint, or a read it holds changed ([nestedChanged]).
+// Whether what [read] shows changed this frame: something its copy replays
+// changed over the room its image holds ([memo]) or else its footprint, its
+// copy stops elsewhere, or a read it holds changed ([nestedChanged]).
 bool _changedUnder(
   PlanScenery scene,
   GlassRead read,
   ReadMemo? memo,
   bool Function(GlassRead inner) nestedChanged,
 ) =>
-    scene.dirty.meets(read.lead.order, memo?.layout?.room ?? read.footprint) ||
+    scene.dirty.meets(read.stop, memo?.layout?.room ?? read.footprint) ||
+    read.lead.copyFloorMoved ||
     read.nested.any(nestedChanged);
 
 // Decides each site's fate in paint order: hidden, follower or lead.
@@ -343,7 +344,7 @@ void _decideFates(
   for (var at = 0; at < sites.length; at++) {
     final site = sites[at];
     if (site.ask.hidden ||
-        !view.holdsPixels(_drawnInClip(site).intersect(screen))) {
+        !view.holdsPixels(site.drawnInClip.intersect(screen))) {
       fates.add(const HiddenFate());
       continue;
     }
@@ -502,12 +503,11 @@ int _chooseSources(
     next
       ..changedAt = changed
           ? frame
-          : memo?.changedAt ??
-                scene.lastChangedUnder(read.lead.order, read.footprint)
+          : memo?.changedAt ?? scene.lastChangedUnder(read.stop, read.footprint)
       ..misses = memo?.misses ?? 0
       ..forBudget = memo?.forBudget ?? false;
     read.passesUnder = scene.passesUnder(
-      read.lead.order,
+      read.stop,
       read.footprint,
       flat: read.flat,
     );
@@ -722,18 +722,13 @@ bool _seesBackdropGlass(SiteFacts site, List<GlassRead> reads) => reads.any(
 // what it reads at its rim. Glass draws nothing past its clip.
 bool _under(GlassRead below, GlassRead read) {
   for (final held in below.members) {
-    final heldDrawn = _drawnInClip(held);
+    final heldDrawn = held.drawnInClip;
     for (final member in read.members) {
-      if (meets(heldDrawn, _drawnInClip(member))) return true;
+      if (meets(heldDrawn, member.drawnInClip)) return true;
     }
   }
   return false;
 }
-
-Rect _drawnInClip(SiteFacts site) => switch (site.clip) {
-  final clip? => site.ask.drawn.intersect(clip),
-  null => site.ask.drawn,
-};
 
 /// Whether [read]'s copy holds the glass under it at the copy's own pixels,
 /// the glass's shader drawing a fragment for each of them, rather than at

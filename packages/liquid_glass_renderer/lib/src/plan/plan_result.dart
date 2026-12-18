@@ -68,6 +68,10 @@ final class GlassRead {
   /// The first member in paint order; the filter draws at its place.
   final SiteFacts lead;
 
+  /// The order its copy replays up to: nothing from there to its [lead]
+  /// reaches what it reads ([SiteFacts.copyFloor]).
+  int get stop => lead.copyFloor + 1;
+
   /// Everything drawn from this read, in paint order.
   final List<SiteFacts> members = [];
 

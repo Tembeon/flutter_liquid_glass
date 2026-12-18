@@ -109,10 +109,10 @@ final class ReplayedCopy {
   }
 }
 
-// Adds what lies before a read's lead in a rect of the screen. Stops at the
-// lead: past it, nothing of the frame lies under the glass.
+// Adds what lies before a read's stop in a rect of the screen: past it,
+// nothing of the frame lies under the glass.
 final class _Replay {
-  _Replay(this.out, this.copy, this.rect) : stop = copy.read.lead.order;
+  _Replay(this.out, this.copy, this.rect) : stop = copy.read.stop;
 
   final SceneOut out;
   final ReplayedCopy copy;

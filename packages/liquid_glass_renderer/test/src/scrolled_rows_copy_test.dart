@@ -7,6 +7,7 @@
 @Tags(['composer'])
 library;
 
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'dart:ui' show ImageFilter;
@@ -180,6 +181,49 @@ void main() {
         ? ', every other one with glass of its own'
         : '';
 
+    testWidgets('rows that each tint through a color filter keep the images '
+        'of their copies as the list scrolls by more than a row$withGlass', (
+      tester,
+    ) async {
+      var last = const <Object, GlassRead>{};
+      var kept = 0;
+      var underList = 0;
+      var held = 0;
+      await scrolled(
+        tester,
+        glassRows: glassRows,
+        frame: (at, plan) {
+          final reads = {
+            for (final read in plan.reads)
+              if (read.lead.ask.pointwise) read.lead.id: read,
+          };
+          final list = reads.values.map((read) => read.lead.order).reduce(min);
+          if (at >= 10) {
+            for (final MapEntry(key: id, value: read) in reads.entries) {
+              if (!last.containsKey(id)) continue;
+              kept++;
+              if (read.lead.copyFloorMoved || read.lead.copyFloor >= list) {
+                continue;
+              }
+              underList++;
+              if (read.source case ImageRead(held: true)) held++;
+              expect(
+                read.changed,
+                isFalse,
+                reason:
+                    'frame $at: a row whose copy holds what lies under the '
+                    'list, as it did, reads what it read, whatever its '
+                    'neighbours move',
+              );
+            }
+          }
+          last = reads;
+        },
+      );
+      expect(underList, greaterThan(kept ~/ 2));
+      expect(held, greaterThan(underList * 3 ~/ 4));
+    }, skip: skipProperGlassTests);
+
     testWidgets('rows over glass that reads an image show it through their '
         'tint as rows that read past their pixels do$withGlass', (
       tester,
@@ -202,17 +246,29 @@ void main() {
         filter: _tintAround,
         capture: everyThird,
       );
-      var compared = 0;
-      for (var i = 0; i < rows.length; i++) {
-        if (!glassImages[i]) continue;
-        compared++;
+      expect(glassImages.skip(1), everyElement(isTrue));
+      for (var i = 1; i < rows.length; i++) {
         expect(
           largestDifference(rows[i], around[i]),
           lessThanOrEqualTo(6),
           reason: 'frame ${i * 3}',
         );
       }
-      expect(compared, greaterThan(rows.length ~/ 2));
     }, skip: skipProperGlassTests);
   }
+
+  testWidgets('a row that scrolls over a label painted under the list shows '
+      'it through its tint, as the backdrop does', (tester) async {
+    bool everyThird(int at) => at % 3 == 0;
+    final copies = await scrolled(tester, glass: false, capture: everyThird);
+    debugLiquidGlassReadsCopies = false;
+    final backdrop = await scrolled(tester, glass: false, capture: everyThird);
+    for (var i = 0; i < copies.length; i++) {
+      expect(
+        largestDifference(copies[i], backdrop[i]),
+        lessThanOrEqualTo(2),
+        reason: 'frame ${i * 3}',
+      );
+    }
+  }, skip: skipProperGlassTests);
 }

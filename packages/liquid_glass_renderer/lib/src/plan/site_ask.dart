@@ -272,6 +272,15 @@ abstract base class SiteFacts {
   /// The order of the last thing painted under its body.
   int get floor;
 
+  /// The order of the last thing a copy for it replays: from there to its
+  /// own place nothing reaches the pixels it reads. One under its own order
+  /// where its read reaches past the pixel it draws.
+  int get copyFloor;
+
+  /// Whether [copyFloor] stops at another layer than it did the last frame,
+  /// so that a copy held for it may lack what it reads now.
+  bool get copyFloorMoved;
+
   /// Inherited alpha, filters and clips.
   StateChain get state;
 
@@ -283,6 +292,13 @@ abstract base class SiteFacts {
   /// The clip around what it draws on the screen, if any: the clips the walk
   /// found around it and those its [ask] names below it.
   Rect? get clip;
+
+  /// What it paints, inside its [clip]: a read holds glass painted under it
+  /// where the two meet.
+  Rect get drawnInClip => switch (clip) {
+    final clip? => ask.drawn.intersect(clip),
+    null => ask.drawn,
+  };
 
   /// Its index in the frame's sites and in [GlassPlan.fates].
   int get index;

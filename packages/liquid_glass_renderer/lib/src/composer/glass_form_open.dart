@@ -68,6 +68,16 @@ abstract class OpenNode extends FormNode {
   @override
   void removedFrom(GlassForm form) {
     form._logGone(bounds);
+    _noteSitesLeft(form._next - 1);
+  }
+
+  // Tells each site inside where the walk stood as it left ([at]): what it
+  // drew lay there in paint order.
+  void _noteSitesLeft(int at) {
+    if (this case SiteNode(:final facts)) facts._leftAt = at;
+    for (var child = first; child != null; child = child.next) {
+      if (child is OpenNode) child._noteSitesLeft(at);
+    }
   }
 
   // The paint order of the first thing inside it that draws, if any: where a
@@ -418,6 +428,21 @@ final class WritableSiteFacts extends SiteFacts {
   int get floor => _floor;
   int _floor = -1;
 
+  /// Where the walk stood as its node left the tree this frame, if it did:
+  /// what it drew lay there in paint order. Null where it is still in it,
+  /// or left with nothing that said where.
+  int? get leftAt => _leftAt;
+  int? _leftAt;
+
+  @override
+  int get copyFloor => _copyFloor;
+  int _copyFloor = -1;
+
+  @override
+  bool get copyFloorMoved => _copyFloorMoved;
+  bool _copyFloorMoved = false;
+  FormNode? _copyFloorNode;
+
   @override
   StateChain get state => _state;
   StateChain _state = StateChain.root;
@@ -461,6 +486,8 @@ final class WritableSiteFacts extends SiteFacts {
   }) {
     _order = order;
     _index = index;
+    _leftAt = null;
+    _copyFloor = order - 1;
     _state = state;
     _walkClip = clip;
     _settleClip();
@@ -494,6 +521,16 @@ final class WritableSiteFacts extends SiteFacts {
   void settleFloor(int floor) {
     assert(floor < _order, 'A floor lies under its site in paint order.');
     _floor = floor;
+  }
+
+  /// Takes its [copyFloor], the order of [node], or one under its own order
+  /// with no node; true when it stops at another node than the last frame.
+  bool settleCopyFloor(int floor, FormNode? node) {
+    assert(floor < _order, 'A copy stops under its site in paint order.');
+    _copyFloor = floor;
+    _copyFloorMoved = !identical(node, _copyFloorNode);
+    _copyFloorNode = node;
+    return _copyFloorMoved;
   }
 
   /// Counts the frame's [sites] under its [floor]; true when the count
