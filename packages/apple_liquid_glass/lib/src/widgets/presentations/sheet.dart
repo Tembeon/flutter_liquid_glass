@@ -686,7 +686,12 @@ class _SheetAssemblyState() extends State<_SheetAssembly> {
     return _sourceGlass?.glass;
   }
 
-  RenderBox? _sourceContentBox() => _sourceGlass?.content();
+  // The source's content draws in the sheet only while the sheet holds the
+  // source: the source paints it again from the frame it is let go.
+  RenderBox? _sourceContentBox() => switch (widget.spec.source) {
+    final source? when source.isHidden => _sourceGlass?.content(),
+    _ => null,
+  };
 
   // Whether the sheet may grow out of its source's glass, decided as it is
   // first built, so that a sheet zooming out of a flat source, or of none,
@@ -830,12 +835,26 @@ class _RenderSourceContent(
   // Whether a liquid zoom draws, the only time this composites.
   bool _drawing = false;
 
+  // The source's content as this last drew it. Drawn here, its layer hangs
+  // in this layer tree, where the source's own paint does not find it.
+  RenderBox? _lent;
+
+  // Hands the source's content back: its parent paints again and takes the
+  // content's layer back into the source's layer tree. Outside paint, as a
+  // paint marks no other box to paint.
+  void _giveBack() {
+    final lent = _lent;
+    _lent = null;
+    if (lent != null && lent.attached) lent.parent?.markNeedsPaint();
+  }
+
   void _changed() {
     final drawing = _frames.value != null;
     if (drawing != _drawing) {
       _drawing = drawing;
       markNeedsCompositingBitsUpdate();
     }
+    if (_lent != null && (!drawing || content() == null)) _giveBack();
     markNeedsPaint();
   }
 
@@ -867,6 +886,7 @@ class _RenderSourceContent(
   @override
   void detach() {
     _frames.removeListener(_changed);
+    _giveBack();
     super.detach();
   }
 
@@ -904,6 +924,7 @@ class _RenderSourceContent(
       ..scaleByDouble(scale, scale, 1, 1)
       ..translateByDouble(-from.center.dx, -from.center.dy, 0, 1)
       ..multiply(box.getTransformTo(this));
+    _lent = box;
     _fade.layer = context.pushOpacity(
       offset,
       (liquid.look * 255).round(),

@@ -167,6 +167,32 @@ void _cases() {
     expect(link.isHidden, isFalse);
   });
 
+  testWidgets("the button draws its label again once its sheet has gone: "
+      'the label the sheet drew on its drop is back in the scene', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final link = MotionSource();
+    await tester.pumpWidget(_app((context) => _glassButton(context, link)));
+    final boundary = tester.renderObject(
+      find
+          .ancestor(
+            of: find.byKey(_label),
+            matching: find.byType(RepaintBoundary),
+          )
+          .first,
+    );
+    await tester.tapAt(_button.center);
+    await tester.settleMotion();
+    Navigator.of(tester.element(find.byKey(sheetContentKey))).pop();
+    await tester.pump();
+    expect(tester.layers, isNot(contains(boundary.debugLayer)));
+    await tester.settleMotion();
+    expect(find.byKey(sheetContentKey), findsNothing);
+    expect(link.isHidden, isFalse);
+    expect(tester.layers, contains(boundary.debugLayer));
+  });
+
   testWidgets('a sheet dismissed from a build of its content shrinks back '
       "into the button's glass", (tester) async {
     GlassTestWindows.iPhone.apply(tester);
