@@ -207,6 +207,31 @@ void main() {
       expect(form.dirty.length, 2);
     });
 
+    test('a fade that starts or ends logs from its own place', () {
+      final fade = OpacityLayer(alpha: 200);
+      final picture = PictureLayer(const Rect.fromLTWH(0, 0, 100, 100));
+      final recorder = ui.PictureRecorder();
+      Canvas(recorder).drawPaint(Paint());
+      picture.picture = recorder.endRecording();
+      fade.append(picture);
+      final root = ContainerLayer()..append(fade);
+      final form = GlassForm()
+        ..lower(root, _dpr, GeneratedLayers.screen)
+        ..lower(root, _dpr, GeneratedLayers.screen);
+      final drawn = _leaves(form)[picture]!.order;
+      const rect = Rect.fromLTWH(0, 0, 10, 10);
+      bool fadeAt(int alpha) {
+        fade.alpha = alpha;
+        form.lower(root, _dpr, GeneratedLayers.screen);
+        return form.dirty.meets(drawn, rect);
+      }
+
+      expect(fadeAt(100), isFalse, reason: 'a fade drawn in the same pass');
+      expect(fadeAt(255), isTrue, reason: 'the fade ended');
+      expect(fadeAt(255), isFalse);
+      expect(fadeAt(200), isTrue, reason: 'the fade started');
+    });
+
     test('a layer a composited update changes shows up in the walk', () {
       final fade = OpacityLayer(alpha: 200);
       final picture = PictureLayer(const Rect.fromLTWH(0, 0, 100, 100));
