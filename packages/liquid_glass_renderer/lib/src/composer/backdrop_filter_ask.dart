@@ -24,7 +24,8 @@ import 'package:meta/meta.dart';
 ///
 /// An app's color filter that draws over its backdrop reads only the pixel
 /// it draws, so a copy at the screen's pixels serves it, as it serves an
-/// app's shader.
+/// app's shader, and under a scale too: the pixel it reads is the one it
+/// draws whatever the scale.
 @internal
 SiteAsk backdropFilterAsk({
   required Rect clip,
@@ -43,19 +44,25 @@ SiteAsk backdropFilterAsk({
     final frost? => ImpellerBlur.reach(frost.sigma, dpr),
     null => filter.reach,
   };
+  if (place is! Turned &&
+      colorOverCopy(filter, blendMode, imageOnly: imageOnly) != null) {
+    final shown = switch (place) {
+      Shifted(:final offset) => clip.shift(offset),
+      _ => MatrixUtils.transformRect(toScreen, clip),
+    };
+    return SiteAsk(
+      drawn: shown,
+      reads: shown,
+      noJoin: NoJoin.noGeometry,
+      pointwise: true,
+      paints: paints,
+    );
+  }
   if (place is! Shifted) {
     return _backdropOnly(clip, toScreen, reach, paints);
   }
   final origin = place.offset;
   final shown = clip.shift(origin);
-  if (colorOverCopy(filter, blendMode, imageOnly: imageOnly) != null) {
-    return SiteAsk(
-      drawn: shown,
-      reads: shown,
-      noJoin: NoJoin.noGeometry,
-      paints: paints,
-    );
-  }
   final over = blendMode == BlendMode.srcOver;
   final bandLook = over && frost != null ? band?.call(shown, origin) : null;
   final need = switch ((frost, bandLook)) {

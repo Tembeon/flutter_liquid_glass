@@ -383,7 +383,10 @@ void _decideFates(
       continue;
     }
     final read = GlassRead(site)..limit = limit;
-    if (limit.keepsToBackdrop(noScene: site.readsNoScene)) {
+    if (limit.keepsToBackdrop(
+      noScene: site.readsNoScene,
+      pointwise: site.ask.pointwise,
+    )) {
       read.source = const BackdropRead();
     }
     reads.add(read);

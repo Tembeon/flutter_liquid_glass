@@ -259,12 +259,43 @@ void main() {
     );
   }
 
-  for (final dpr in [2.625, 3.0]) {
+  // Under a scale, Impeller's own read of the backdrop draws it again
+  // through the scale and is up to 32 levels off at the blocks' edges here,
+  // where a copy draws the screen's own pixels.
+  // Impeller drops an opacity handed down to the filter a scene read draws
+  // through, so a read that fades comes from an image or the backdrop, and
+  // the backdrop gives a color filter the pixels a copy would.
+  testWidgets(
+    'a color filter that fades over what moves under it reads the backdrop '
+    'rather than an image bought every frame',
+    (tester) async {
+      useView(tester, _view * 3, pixelRatio: 3);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      final sources = <LiquidGlassReadSource>[];
+      void listen(LiquidGlassFrameReport report) =>
+          sources.addAll(report.reads.map((read) => read.source));
+      LiquidGlassFrameReports.addListener(listen);
+      addTearDown(() => LiquidGlassFrameReports.removeListener(listen));
+      await tester.pumpWidget(Opacity(opacity: 0.6, child: _card(controller)));
+      for (var frame = 1; frame <= 10; frame++) {
+        controller.jumpTo(frame * 2.0);
+        await tester.pump();
+      }
+      expect(sources, isNotEmpty);
+      expect(sources, everyElement(LiquidGlassReadSource.backdrop));
+    },
+    skip: skipProperGlassTests,
+  );
+
+  for (final (dpr, scale) in [(2.625, 1.0), (3.0, 1.0), (2.625, 0.964)]) {
     for (final fromImage in [false, true]) {
       testWidgets(
-        'at $dpr device pixels a point, two color filters that tile are '
-        'drawn from ${fromImage ? 'images' : 'a copy in the frame'} as '
-        'the matrix over what lies under them, each pixel once',
+        'at $dpr device pixels a point'
+        '${scale == 1 ? '' : ', scaled by $scale'}, '
+        'two color filters that tile are drawn from '
+        '${fromImage ? 'images' : 'a copy in the frame'} as the matrix over '
+        'what lies under them, each pixel once',
         (tester) async {
           useView(tester, _view * dpr, pixelRatio: dpr);
           binding
@@ -272,12 +303,21 @@ void main() {
             ..captureHeight = (_view.height * dpr).round();
           final controller = ScrollController();
           addTearDown(controller.dispose);
-          await tester.pumpWidget(_list(controller, filters: false));
+          Widget list({required bool filters}) => scale == 1
+              ? _list(controller, filters: filters)
+              : Transform.scale(
+                  scale: scale,
+                  child: _list(controller, filters: filters),
+                );
+          // Where a point of the list lies on the screen.
+          double onScreen(double at, double length) =>
+              length / 2 + (at - length / 2) * scale;
+          await tester.pumpWidget(list(filters: false));
           controller.jumpTo(3.3);
           await tester.pump();
           final plain = await binding.nextFrameBytes(tester);
 
-          await tester.pumpWidget(_list(controller, filters: true));
+          await tester.pumpWidget(list(filters: true));
           controller.jumpTo(3.4);
           await tester.pump();
           controller.jumpTo(3.3);
@@ -302,9 +342,16 @@ void main() {
           }
 
           final width = binding.captureWidth;
-          final top = _filteredRows.first * _rowHeight - 3.3;
-          final bottom = (_filteredRows.last + 1) * _rowHeight - 3.3;
-          final right = _view.width - _right;
+          final top = onScreen(
+            _filteredRows.first * _rowHeight - 3.3,
+            _view.height,
+          );
+          final bottom = onScreen(
+            (_filteredRows.last + 1) * _rowHeight - 3.3,
+            _view.height,
+          );
+          final left = onScreen(_left, _view.width);
+          final right = onScreen(_view.width - _right, _view.width);
           var seams = 0;
           for (var y = 0; y < binding.captureHeight; y++) {
             for (var x = 0; x < width; x++) {
@@ -313,12 +360,12 @@ void main() {
               final py = (y + 0.5) / dpr;
               final reach = 1 / dpr;
               final inside =
-                  px > _left + reach &&
+                  px > left + reach &&
                   px < right - reach &&
                   py > top + reach &&
                   py < bottom - reach;
               final outside =
-                  px < _left - reach ||
+                  px < left - reach ||
                   px > right + reach ||
                   py < top - reach ||
                   py > bottom + reach;

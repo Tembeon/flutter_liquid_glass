@@ -205,8 +205,8 @@ final class ImageFilterRecorder {
 
   /// The part [shown] of [copy], in screen coordinates, drawn through
   /// [color] over what lies under it, cut to [shown] at whole pixels as a
-  /// backdrop filter of the color in a clip draws it, into coordinates that
-  /// [origin] shifts to the screen's.
+  /// backdrop filter of the color in a clip draws it, into the coordinates
+  /// [screenToLocal] maps the screen's to.
   ///
   /// The whole copy is drawn and the clip cuts it: an image whose edge lies
   /// inside a pixel covers that pixel in part under Impeller's multisampling,
@@ -214,13 +214,13 @@ final class ImageFilterRecorder {
   ui.Picture recordColored(
     ImageCopy copy,
     Rect shown,
-    Offset origin,
+    Matrix4 screenToLocal,
     ui.ColorFilter color,
   ) {
     if (!kReleaseMode) GlassWork.pictures++;
     final recorder = ui.PictureRecorder();
     Canvas(recorder)
-      ..translate(-origin.dx, -origin.dy)
+      ..transform(screenToLocal.storage)
       ..clipRect(shown, doAntiAlias: false)
       ..drawImageRect(
         copy.image,
@@ -390,13 +390,6 @@ ui.Picture _recordFrostedCopy(
   canvas.drawRect(source, paint);
   return recorder.endRecording();
 }
-
-/// From the screen's device pixels to a frost's coordinates, which begin at
-/// [origin] of the screen.
-@internal
-Matrix4 frostToLocal(Offset origin, double devicePixelRatio) =>
-    Matrix4.translationValues(-origin.dx, -origin.dy, 0)
-      ..scaleByDouble(1 / devicePixelRatio, 1 / devicePixelRatio, 1, 1);
 
 /// The filter that frosts as [sampling] says, through [colorMatrix].
 @internal

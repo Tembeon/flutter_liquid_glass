@@ -42,4 +42,35 @@ void main() {
     );
     expect(shifted.backdropOnly, isFalse);
   });
+
+  test('a color filter drawn over its backdrop asks for a copy where it is '
+      'scaled, and for the backdrop alone where it is turned', () {
+    const color = ui.ColorFilter.matrix(<double>[
+      0.5, 0.3, 0.2, 0, 20, //
+      0.1, 0.6, 0.2, 0, -10, //
+      0.3, 0.3, 0.3, 0, 5, //
+      0, 0, 0, 1, 0, //
+    ]);
+    const filter = (filter: color, frost: null, color: color, reach: 0.0);
+    final scaled = backdropFilterAsk(
+      clip: const Rect.fromLTWH(0, 0, 100, 40),
+      place: const Scaled(2, 2),
+      toScreen: Matrix4.diagonal3Values(2, 2, 1)..setTranslationRaw(10, 20, 0),
+      filter: filter,
+      devicePixelRatio: 3,
+      blendMode: BlendMode.srcOver,
+    );
+    expect(scaled.backdropOnly, isFalse);
+    expect(scaled.drawn, const Rect.fromLTWH(10, 20, 200, 80));
+    expect(scaled.reads, scaled.drawn);
+    final turned = backdropFilterAsk(
+      clip: const Rect.fromLTWH(0, 0, 100, 40),
+      place: const Turned(),
+      toScreen: Matrix4.rotationZ(0.3),
+      filter: filter,
+      devicePixelRatio: 3,
+      blendMode: BlendMode.srcOver,
+    );
+    expect(turned.backdropOnly, isTrue);
+  });
 }

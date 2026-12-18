@@ -119,6 +119,7 @@ final class SiteAsk {
     this.paints,
     this.clip,
     this.backdropOnly = false,
+    this.pointwise = false,
     this.glows = 0,
   }) : hidden = false;
 
@@ -130,6 +131,7 @@ final class SiteAsk {
       noJoin = null,
       groupsBackdrop = false,
       backdropOnly = false,
+      pointwise = false,
       paints = null,
       clip = null,
       glows = 0,
@@ -162,6 +164,11 @@ final class SiteAsk {
   /// screen, where no copy lines up with it, or no copy can replay it.
   final bool backdropOnly;
 
+  /// Whether it reads only the pixel it draws, as a color filter does: the
+  /// backdrop gives it what a copy would, under a scale resampled as
+  /// Impeller draws a backdrop through it.
+  final bool pointwise;
+
   /// Equal while what it paints is the same in place: what a read over it
   /// holds of it.
   final Object? paints;
@@ -187,6 +194,7 @@ final class SiteAsk {
       other.noJoin == noJoin &&
       other.groupsBackdrop == groupsBackdrop &&
       other.backdropOnly == backdropOnly &&
+      other.pointwise == pointwise &&
       other.clip == clip &&
       other.glows == glows &&
       other.hidden == hidden;
@@ -204,6 +212,7 @@ final class SiteAsk {
     noJoin,
     groupsBackdrop,
     backdropOnly,
+    pointwise,
     paints,
     clip,
     glows,
@@ -296,9 +305,11 @@ enum ReadLimit {
   backdropOnly;
 
   /// Whether a read under this limit keeps to the backdrop: one that may not
-  /// read the scene has only an image to fall back on.
-  bool keepsToBackdrop({required bool noScene}) =>
-      this == backdropOnly || (noScene && this == sceneOnly);
+  /// read the scene has only an image to fall back on, which a [pointwise]
+  /// read would buy again every frame what lies under it changes, where the
+  /// backdrop gives it the same pixels.
+  bool keepsToBackdrop({required bool noScene, bool pointwise = false}) =>
+      this == backdropOnly || (noScene && (pointwise || this == sceneOnly));
 }
 
 /// Inherited alpha, filters and clips, one link per layer that adds any.
