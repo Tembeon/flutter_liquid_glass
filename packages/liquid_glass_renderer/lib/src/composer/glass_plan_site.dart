@@ -16,6 +16,7 @@ import 'package:liquid_glass_renderer/src/painting/geometry_kind.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_cause.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/rect_scaling.dart';
@@ -224,7 +225,7 @@ final class GlassPlanSite extends TrackedPlanSite {
         role: _roleAt(screen),
         noJoin: noJoin,
         groupsBackdrop: hasGeometry,
-        backdropOnly: true,
+        backdropOnly: LiquidGlassBackdropCause.turned,
         paints: paints,
         glows: glass.glows.count,
       );

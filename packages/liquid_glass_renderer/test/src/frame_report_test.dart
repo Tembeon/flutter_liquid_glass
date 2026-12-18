@@ -3,6 +3,8 @@
 @Tags(['composer'])
 library;
 
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
@@ -129,6 +131,93 @@ void main() {
       controller.jumpTo(90);
       await tester.pump();
       expect(reports.last.work[LiquidGlassPassKind.glass]?.passes, 1);
+    }, skip: skipProperGlassTests);
+
+    testWidgets('says why a read takes the backdrop', (tester) async {
+      useView(tester, const Size(400, 800));
+      final reports = <LiquidGlassFrameReport>[];
+      LiquidGlassFrameReports.addListener(reports.add);
+      addTearDown(() => LiquidGlassFrameReports.removeListener(reports.add));
+      const frost = LiquidGlassFilterEffect.frost(sigma: 6);
+      const tint = LiquidGlassFilterEffect.image(
+        ColorFilter.matrix(<double>[
+          0.5, 0.3, 0.2, 0, 20, //
+          0.1, 0.6, 0.2, 0, -10, //
+          0.3, 0.3, 0.3, 0, 5, //
+          0, 0, 0, 1, 0, //
+        ]),
+        reach: 0,
+      );
+      Widget filtered(LiquidGlassFilterEffect effect) =>
+          LiquidGlassBackdropFilter(
+            effect: effect,
+            child: const SizedBox(width: 200, height: 80),
+          );
+      Future<LiquidGlassBackdropCause?> causeOf(Widget over) async {
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: Stack(
+              children: [
+                ListView(
+                  children: [
+                    for (var i = 0; i < 30; i++)
+                      ColoredBox(
+                        color: i.isEven
+                            ? const Color(0xFF1E88E5)
+                            : const Color(0xFFFDD835),
+                        child: const SizedBox(height: 40),
+                      ),
+                  ],
+                ),
+                Positioned(left: 40, top: 100, child: over),
+              ],
+            ),
+          ),
+        );
+        await tester.pump();
+        final backdrop = reports.last.reads.where(
+          (read) => read.source == LiquidGlassReadSource.backdrop,
+        );
+        return backdrop.isEmpty ? null : backdrop.single.backdropCause;
+      }
+
+      expect(await causeOf(filtered(frost)), isNull);
+      expect(
+        await causeOf(
+          Transform.rotate(angle: 0.2, child: filtered(frost)),
+        ),
+        LiquidGlassBackdropCause.turned,
+      );
+      expect(
+        await causeOf(
+          Transform.scale(scaleX: 1, scaleY: 0.9, child: filtered(frost)),
+        ),
+        LiquidGlassBackdropCause.scaled,
+      );
+      expect(
+        await causeOf(Opacity(opacity: 0.5, child: filtered(tint))),
+        LiquidGlassBackdropCause.fades,
+      );
+      expect(
+        await causeOf(
+          Stack(
+            children: [
+              BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 2, sigmaY: 2),
+                child: const SizedBox(width: 200, height: 80),
+              ),
+              filtered(frost),
+            ],
+          ),
+        ),
+        LiquidGlassBackdropCause.undrawableUnder,
+      );
+      debugLiquidGlassReadsCopies = false;
+      expect(
+        await causeOf(filtered(frost)),
+        LiquidGlassBackdropCause.copiesOff,
+      );
     }, skip: skipProperGlassTests);
 
     testWidgets('names a layer type nobody registered', (tester) async {

@@ -1,6 +1,7 @@
 LiquidGlass
 LiquidGlassAvailableSupport
 LiquidGlassBackdrop
+LiquidGlassBackdropCause
 LiquidGlassBackdropEffect
 LiquidGlassBackdropFilter
 LiquidGlassBackdropFilterHost
@@ -69,6 +70,7 @@ debugLiquidGlassReadsCopies
 debugOverrideLiquidGlassSupport
 debugPaintLiquidGlassGeometry
 debugPrintLiquidGlassFrameReports
+debugWarnLiquidGlassBackdropReads
 installLiquidGlassComposer
 liquidGlassLensOf
 liquidGlassSupport

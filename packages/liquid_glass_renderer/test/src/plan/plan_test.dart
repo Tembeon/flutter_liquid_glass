@@ -10,6 +10,7 @@ import 'package:liquid_glass_renderer/src/composer/glass_form.dart';
 import 'package:liquid_glass_renderer/src/painting/frost_dissolve.dart';
 import 'package:liquid_glass_renderer/src/painting/geometry_kind.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_cause.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/plan/band_look.dart';
 import 'package:liquid_glass_renderer/src/plan/compile.dart';
@@ -95,7 +96,7 @@ extension on WritableSiteFacts {
     SiteRole? role,
     NoJoin? noJoin,
     bool? groupsBackdrop,
-    bool? backdropOnly,
+    LiquidGlassBackdropCause? backdropOnly,
   }) => SiteAsk(
     drawn: ask.drawn,
     reads: ask.reads,
@@ -157,7 +158,9 @@ _Scene _generated(int seed) {
       sites.last.takeAsk(sites.last._with(noJoin: NoJoin.field));
     }
     if (random.nextInt(40) == 0) {
-      sites.last.takeAsk(sites.last._with(backdropOnly: true));
+      sites.last.takeAsk(
+        sites.last._with(backdropOnly: LiquidGlassBackdropCause.turned),
+      );
     }
     if (random.nextInt(30) == 0) sites.last.takeAsk(SiteAsk.none);
   }

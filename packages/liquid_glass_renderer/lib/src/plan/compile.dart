@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:liquid_glass_renderer/src/painting/geometry_kind.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_cause.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
@@ -387,7 +388,7 @@ void _decideFates(
       noScene: site.readsNoScene,
       pointwise: site.ask.pointwise,
     )) {
-      read.source = const BackdropRead();
+      read.source = BackdropRead(cause: _backdropCause(site, limit, limited));
     }
     reads.add(read);
     fates.add(LeadFate(read, under: under));
@@ -643,7 +644,9 @@ void _groupBackdropReads(List<GlassRead> reads) {
   void close() {
     if (open.length > 1) {
       for (final read in open) {
-        read.source = BackdropRead(group: groups);
+        if (read.source case BackdropRead(:final cause)) {
+          read.source = BackdropRead(cause: cause, group: groups);
+        }
       }
       groups++;
     }
@@ -681,7 +684,7 @@ void _groupBackdropReads(List<GlassRead> reads) {
   ReadLimit under,
   bool copies,
 ) {
-  if (site.ask.backdropOnly) {
+  if (site.ask.backdropOnly != null) {
     return (ReadLimit.backdropOnly, _Apart.backdropOnly);
   }
   if (!copies) return (ReadLimit.backdropOnly, _Apart.copiesOff);
@@ -693,6 +696,20 @@ void _groupBackdropReads(List<GlassRead> reads) {
     under == ReadLimit.backdropOnly ? _Apart.limited : null,
   );
 }
+
+// Why [site]'s read keeps to the backdrop, over content that leaves it
+// [limit] for the reason [limited].
+LiquidGlassBackdropCause _backdropCause(
+  SiteFacts site,
+  ReadLimit limit,
+  _Apart? limited,
+) => switch (limited) {
+  _Apart.backdropOnly => site.ask.backdropOnly!,
+  _Apart.copiesOff => LiquidGlassBackdropCause.copiesOff,
+  _Apart.overBackdropGlass => LiquidGlassBackdropCause.overBackdropGlass,
+  _ when limit != ReadLimit.none => LiquidGlassBackdropCause.undrawableUnder,
+  _ => LiquidGlassBackdropCause.fades,
+};
 
 bool _seesBackdropGlass(SiteFacts site, List<GlassRead> reads) => reads.any(
   (read) =>

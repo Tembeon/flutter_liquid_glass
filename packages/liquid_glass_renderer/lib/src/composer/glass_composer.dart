@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/src/composer/backdrop_warning.dart';
 import 'package:liquid_glass_renderer/src/composer/composer_install.dart';
 import 'package:liquid_glass_renderer/src/composer/frame_report.dart';
 import 'package:liquid_glass_renderer/src/composer/glass_form.dart';
@@ -83,6 +84,9 @@ final class GlassComposer implements GlassPlanner {
       _last = plan;
     }
     final compiled = clock.elapsed;
+    if (kDebugMode && debugWarnLiquidGlassBackdropReads) {
+      debugWarnBackdropReads(_last!, form);
+    }
     if (shows) _emit.emit(_last!, form);
     form.seedMasks();
     for (final node in form.siteNodes) {

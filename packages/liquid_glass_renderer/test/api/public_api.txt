@@ -26,6 +26,7 @@ abstract final class LiquidGlassFrameReports
   static void addListener(void Function(LiquidGlassFrameReport) listener)
   static void removeListener(void Function(LiquidGlassFrameReport) listener)
 final class LiquidGlassReadReport
+  final LiquidGlassBackdropCause? backdropCause
   final bool changed
   final Rect footprint
   final int glassCount
@@ -70,6 +71,7 @@ final class LiquidGlassUnderlayEffects
   overrides: ==, hashCode, toString
 bool debugLiquidGlassReadsCopies
 bool debugPrintLiquidGlassFrameReports
+bool debugWarnLiquidGlassBackdropReads
 void installLiquidGlassComposer({bool readsCopies = ...})
 
 # package:liquid_glass_renderer/liquid_glass_renderer.dart
@@ -99,6 +101,14 @@ final class LiquidGlassAvailableSupport extends LiquidGlassSupport
 sealed class LiquidGlassBackdrop
   const factory LiquidGlassBackdrop.read()
   const factory LiquidGlassBackdrop.solid(Color color)
+enum LiquidGlassBackdropCause
+  turned,
+  scaled,
+  blendMode,
+  undrawableUnder,
+  overBackdropGlass,
+  fades,
+  copiesOff,
 sealed class LiquidGlassBackdropEffect
 class LiquidGlassBackdropFilter extends SingleChildRenderObjectWidget
   const LiquidGlassBackdropFilter.grouped({
@@ -629,6 +639,7 @@ Future<LiquidGlassSupport> precacheLiquidGlass({bool warmUp = ...})
 # package:liquid_glass_renderer/painting.dart
 class LiquidGlassAvailableSupport (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassBackdrop (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
+enum LiquidGlassBackdropCause (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassBackdropEffect (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassBody (see package:liquid_glass_renderer/liquid_glass_renderer.dart)
 class LiquidGlassColorModel (see package:liquid_glass_renderer/liquid_glass_renderer.dart)

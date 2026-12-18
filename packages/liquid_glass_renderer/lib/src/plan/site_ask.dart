@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:liquid_glass_renderer/src/painting/geometry_kind.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_cause.dart';
 import 'package:liquid_glass_renderer/src/plan/band_look.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
@@ -118,7 +119,7 @@ final class SiteAsk {
     this.groupsBackdrop = true,
     this.paints,
     this.clip,
-    this.backdropOnly = false,
+    this.backdropOnly,
     this.pointwise = false,
     this.glows = 0,
   }) : hidden = false;
@@ -130,7 +131,7 @@ final class SiteAsk {
       role = null,
       noJoin = null,
       groupsBackdrop = false,
-      backdropOnly = false,
+      backdropOnly = null,
       pointwise = false,
       paints = null,
       clip = null,
@@ -160,9 +161,10 @@ final class SiteAsk {
   /// none.
   final bool groupsBackdrop;
 
-  /// Whether its read can only be the backdrop: it lies turned on the
-  /// screen, where no copy lines up with it, or no copy can replay it.
-  final bool backdropOnly;
+  /// Why its read can only be the backdrop, or null where a copy may serve
+  /// it: it lies turned on the screen, where no copy lines up with it, or no
+  /// copy can replay it.
+  final LiquidGlassBackdropCause? backdropOnly;
 
   /// Whether it reads only the pixel it draws, as a color filter does: the
   /// backdrop gives it what a copy would, under a scale resampled as

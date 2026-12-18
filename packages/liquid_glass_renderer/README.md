@@ -720,10 +720,14 @@ readbacks: on a Pixel 6a, glass-heavy screens took 43 to 70 % less GPU time
 than the same glass reading its backdrop. Glass reads the backdrop itself only
 where no copy can be drawn: over a platform view, a `BackdropFilter`, or a
 layer type the composer does not know (`LiquidGlassUnderlay.registerLayer`
-teaches it one). Over a texture the copy is drawn again each frame instead of
-held. `LiquidGlassFrameReport` (`composer.dart`) tells what each frame's glass read
-and what it cost. A widget library on the renderer can install the composer
-for its own glass.
+teaches it one), and where its layer is rotated or skewed, or scaled in a way
+a copy does not follow. Over a texture the copy is drawn again each frame
+instead of held. `LiquidGlassFrameReport` (`composer.dart`) tells what each
+frame's glass read, why a read took the backdrop (`backdropCause`), and what it
+cost; in a debug build, glass or a filter that keeps reading the backdrop for
+a cause the app controls is named in the log once
+(`debugWarnLiquidGlassBackdropReads`). A widget library on the renderer can
+install the composer for its own glass.
 
 On top of that, a plain blur, fake glass and full glass each cost progressively
 more, and every glass shadow adds its own cost.

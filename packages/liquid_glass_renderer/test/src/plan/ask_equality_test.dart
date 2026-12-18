@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/src/painting/geometry_kind.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_cause.dart';
 import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 
@@ -21,7 +22,7 @@ SiteAsk _ask({
   bool groupsBackdrop = true,
   Object? paints = 'paints',
   Rect? clip = const Rect.fromLTWH(0, 0, 200, 200),
-  bool backdropOnly = false,
+  LiquidGlassBackdropCause? backdropOnly,
   int glows = 1,
 }) => SiteAsk(
   drawn: drawn,
@@ -61,7 +62,7 @@ void main() {
       'groupsBackdrop': _ask(groupsBackdrop: false),
       'paints': _ask(paints: 'other'),
       'clip': _ask(clip: const Rect.fromLTWH(0, 0, 201, 200)),
-      'backdropOnly': _ask(backdropOnly: true),
+      'backdropOnly': _ask(backdropOnly: LiquidGlassBackdropCause.turned),
       'glows': _ask(glows: 2),
     };
     for (final MapEntry(key: field, value: other) in others.entries) {

@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:liquid_glass_renderer/src/composer/glass_form.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_cause.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
@@ -28,6 +29,7 @@ enum LiquidGlassReadSource {
 final class LiquidGlassReadReport {
   const LiquidGlassReadReport._({
     required this.source,
+    required this.backdropCause,
     required this.nesting,
     required this.glassCount,
     required this.hasBand,
@@ -38,6 +40,10 @@ final class LiquidGlassReadReport {
 
   /// Where its backdrop came from.
   final LiquidGlassReadSource source;
+
+  /// Why it reads the screen behind its glass, where its [source] is
+  /// [LiquidGlassReadSource.backdrop], else null.
+  final LiquidGlassBackdropCause? backdropCause;
 
   /// How deep it nests reads: zero over pictures alone, else one more than
   /// the deepest read it nests.
@@ -62,7 +68,8 @@ final class LiquidGlassReadReport {
   String toString() {
     final who = hasBand ? 'band + $glassCount glass' : '$glassCount glass';
     final size = '${footprint.width.round()}x${footprint.height.round()}';
-    return '${source.name}  nesting $nesting  $who  $size  passes $passes'
+    final why = backdropCause == null ? '' : ' (${backdropCause!.name})';
+    return '${source.name}$why  nesting $nesting  $who  $size  passes $passes'
         '${changed ? '  changed' : ''}';
   }
 }
@@ -367,6 +374,10 @@ LiquidGlassReadReport _readReportOf(GlassRead read) => LiquidGlassReadReport._(
     ImageRead(:final held) =>
       held ? LiquidGlassReadSource.heldImage : LiquidGlassReadSource.image,
     BackdropRead() => LiquidGlassReadSource.backdrop,
+  },
+  backdropCause: switch (read.source) {
+    BackdropRead(:final cause) => cause,
+    _ => null,
   },
   nesting: read.nesting,
   glassCount: read.glassMembers.length,

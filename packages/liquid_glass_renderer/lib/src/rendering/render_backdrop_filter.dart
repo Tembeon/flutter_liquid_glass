@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
@@ -84,6 +85,7 @@ class RenderLiquidGlassBackdropFilter extends RenderProxyBox
           ..clip = clip
           ..blendMode = _blendMode
           ..backdropKey = _backdropKey;
+    if (kDebugMode) layer.debugCreator = debugCreator ?? this;
     context.pushLayer(layer, super.paint, offset);
   }
 

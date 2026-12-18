@@ -16,9 +16,17 @@ import 'shared.dart';
 void main() {
   test('a backdrop filter no copy can replay asks for the backdrop alone, '
       'scaled or turned', () {
-    for (final (place, toScreen) in [
-      (const Scaled(2, 2), Matrix4.diagonal3Values(2, 2, 1)),
-      (const Turned(), Matrix4.rotationZ(0.3)),
+    for (final (place, toScreen, cause) in [
+      (
+        const Scaled(2, 2),
+        Matrix4.diagonal3Values(2, 2, 1),
+        LiquidGlassBackdropCause.scaled,
+      ),
+      (
+        const Turned(),
+        Matrix4.rotationZ(0.3),
+        LiquidGlassBackdropCause.turned,
+      ),
     ]) {
       final ask = backdropFilterAsk(
         clip: const Rect.fromLTWH(0, 0, 100, 40),
@@ -33,7 +41,7 @@ void main() {
         devicePixelRatio: 3,
         blendMode: BlendMode.srcOver,
       );
-      expect(ask.backdropOnly, isTrue, reason: '$place');
+      expect(ask.backdropOnly, cause, reason: '$place');
     }
     final shifted = backdropFilterAsk(
       clip: const Rect.fromLTWH(0, 0, 100, 40),
@@ -48,7 +56,7 @@ void main() {
       devicePixelRatio: 3,
       blendMode: BlendMode.srcOver,
     );
-    expect(shifted.backdropOnly, isFalse);
+    expect(shifted.backdropOnly, isNull);
   });
 
   test('a color filter drawn over its backdrop asks for a copy where it is '
@@ -68,7 +76,7 @@ void main() {
       devicePixelRatio: 3,
       blendMode: BlendMode.srcOver,
     );
-    expect(scaled.backdropOnly, isFalse);
+    expect(scaled.backdropOnly, isNull);
     expect(scaled.drawn, const Rect.fromLTWH(10, 20, 200, 80));
     expect(scaled.reads, scaled.drawn);
     final turned = backdropFilterAsk(
@@ -79,7 +87,7 @@ void main() {
       devicePixelRatio: 3,
       blendMode: BlendMode.srcOver,
     );
-    expect(turned.backdropOnly, isTrue);
+    expect(turned.backdropOnly, LiquidGlassBackdropCause.turned);
   });
 
   testWidgets('a frost or a band the shader draws asks for a copy under a '
@@ -119,13 +127,13 @@ void main() {
       ..setTranslationRaw(10, 20, 0);
     final scaled = ask(const Scaled(2, 2), toScreen);
     final wide = frostNeed(8, devicePixelRatio: 3)!;
-    expect(scaled.backdropOnly, isFalse);
+    expect(scaled.backdropOnly, isNull);
     expect(scaled.drawn, const Rect.fromLTWH(10, 20, 200, 80));
     expect(scaled.look.need, wide);
     expect(scaled.reads, scaled.drawn.inflate(wide.reachAt(3)));
     expect(
       ask(const Scaled(2, 1), Matrix4.diagonal3Values(2, 1, 1)).backdropOnly,
-      isTrue,
+      LiquidGlassBackdropCause.scaled,
     );
     final scaledBand = ask(const Scaled(2, 2), toScreen, asBand: true);
     final role = scaledBand.role! as BandSiteRole;
@@ -141,7 +149,51 @@ void main() {
         Matrix4.diagonal3Values(2, 1, 1),
         asBand: true,
       ).backdropOnly,
-      isTrue,
+      LiquidGlassBackdropCause.scaled,
     );
   }, skip: skipProperGlassTests);
+
+  test('an app shader asks for the backdrop alone under a scale or a turn, '
+      'or composited otherwise than over, and says which', () {
+    SiteAsk ask(ScreenPlace place, Matrix4 toScreen, BlendMode blendMode) =>
+        shaderFilterAsk(
+          clip: const Rect.fromLTWH(0, 0, 100, 40),
+          place: place,
+          toScreen: toScreen,
+          reach: 4,
+          blendMode: blendMode,
+        );
+    expect(
+      ask(
+        const Shifted(Offset(10, 20)),
+        Matrix4.translationValues(10, 20, 0),
+        BlendMode.srcOver,
+      ).backdropOnly,
+      isNull,
+    );
+    expect(
+      ask(
+        const Shifted(Offset(10, 20)),
+        Matrix4.translationValues(10, 20, 0),
+        BlendMode.multiply,
+      ).backdropOnly,
+      LiquidGlassBackdropCause.blendMode,
+    );
+    expect(
+      ask(
+        const Scaled(2, 2),
+        Matrix4.diagonal3Values(2, 2, 1),
+        BlendMode.srcOver,
+      ).backdropOnly,
+      LiquidGlassBackdropCause.scaled,
+    );
+    expect(
+      ask(
+        const Turned(),
+        Matrix4.rotationZ(0.3),
+        BlendMode.srcOver,
+      ).backdropOnly,
+      LiquidGlassBackdropCause.turned,
+    );
+  });
 }

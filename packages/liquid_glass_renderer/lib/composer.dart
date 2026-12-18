@@ -26,6 +26,8 @@
 /// `LiquidGlassReportOverlay` shows them over the app.
 library;
 
+export 'src/composer/backdrop_warning.dart'
+    show debugWarnLiquidGlassBackdropReads;
 export 'src/composer/composer_install.dart' show installLiquidGlassComposer;
 export 'src/composer/frame_report.dart'
     show

@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:liquid_glass_renderer/src/painting/geometry_kind.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_cause.dart';
 import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
@@ -34,8 +35,12 @@ final class ImageRead extends ReadSource {
 
 /// A backdrop filter: the frame goes offscreen, and splits once per read.
 final class BackdropRead extends ReadSource {
-  /// Creates the source, in backdrop [group] where it shares one.
-  const BackdropRead({this.group});
+  /// Creates the source, read for [cause], in backdrop [group] where it
+  /// shares one.
+  const BackdropRead({required this.cause, this.group});
+
+  /// Why the read takes the backdrop.
+  final LiquidGlassBackdropCause cause;
 
   /// The group of backdrop reads that share one copy of the backdrop, taken
   /// at the first of them, or null for a read on its own.
