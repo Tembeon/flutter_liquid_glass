@@ -157,6 +157,12 @@ final class AlphaNode extends OpenNode {
   StateChain? _chainParent;
   int? _chainAlpha;
   Offset _placed = Offset.zero;
+  bool _passChanged = false;
+
+  // The engine draws what a fade holds in a pass of its own, which starts
+  // and ends with the fade.
+  @override
+  bool get passChanged => _passChanged;
 
   // An opacity that is a repaint boundary paints a context of its own; one of
   // [PaintingContext.pushOpacity] paints in its parent's, which its pictures
@@ -192,6 +198,7 @@ final class AlphaNode extends OpenNode {
     final layer = this.layer as OpacityLayer;
     final alpha = layer.alpha ?? 255;
     final offset = layer.offset;
+    _passChanged = _chainAlpha != null && (_chainAlpha! < 255) != (alpha < 255);
     if (_chainAlpha != alpha || offset != _placed) {
       edited = true;
       _placed = offset;
