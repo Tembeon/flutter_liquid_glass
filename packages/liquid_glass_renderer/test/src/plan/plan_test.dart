@@ -119,7 +119,6 @@ const _bandLook = BandLook(
     fadeStart: 0,
   ),
   dissolve: FrostDissolve(0, 0),
-  origin: Offset.zero,
   shown: Rect.fromLTWH(0, 0, 411, 100),
   devicePixelRatio: 1,
 );

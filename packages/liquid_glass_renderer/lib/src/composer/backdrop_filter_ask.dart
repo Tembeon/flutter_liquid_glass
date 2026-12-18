@@ -19,13 +19,13 @@ import 'package:meta/meta.dart';
 /// A frosted read of a filter that draws over its backdrop comes from a
 /// copy in the frame, which the shader frosts as it draws it; one that draws
 /// otherwise, or is [imageOnly], from an image. [band], given what the
-/// filter shows and the place's offset, makes a filter that draws over its
+/// filter shows and the place's scale, makes a filter that draws over its
 /// backdrop a band the glass over it can draw.
 ///
-/// Under a scale of both axes alike a frost the shader draws is the frost
-/// of the screen that the scale widens, so a copy serves it as it serves
-/// a frost moved by an offset. A band, or a frost the shader does not draw,
-/// reads the backdrop there.
+/// Under a scale of both axes alike a frost or a band the shader draws is
+/// the one of the screen that the scale widens, so a copy serves it as it
+/// serves one moved by an offset. A frost the shader does not draw reads
+/// the backdrop there.
 ///
 /// An app's color filter that draws over its backdrop reads only the pixel
 /// it draws, so a copy at the screen's pixels serves it, as it serves an
@@ -40,7 +40,7 @@ SiteAsk backdropFilterAsk({
   required double devicePixelRatio,
   required BlendMode blendMode,
   bool imageOnly = false,
-  BandLook? Function(Rect shown, Offset origin)? band,
+  BandLook? Function(Rect shown, double scale)? band,
   Object? paints,
 }) {
   final dpr = devicePixelRatio;
@@ -65,18 +65,14 @@ SiteAsk backdropFilterAsk({
     );
   }
   final over = blendMode == BlendMode.srcOver;
-  final bandLook = switch (place) {
-    Shifted(:final offset) when over && frost != null => band?.call(
-      shown,
-      offset,
-    ),
-    _ => null,
-  };
   final scale = switch (place) {
     Shifted() => 1.0,
-    Scaled(:final uniform) when band == null => uniform,
-    Scaled() || Turned() => null,
+    Scaled(:final uniform) => uniform,
+    Turned() => null,
   };
+  final bandLook = over && frost != null && scale != null
+      ? band?.call(shown, scale)
+      : null;
   final need = switch ((frost, bandLook, scale)) {
     (_, final look?, _) => bandNeed(look.band, devicePixelRatio: dpr),
     (final frost?, null, final scale?) => frostNeed(

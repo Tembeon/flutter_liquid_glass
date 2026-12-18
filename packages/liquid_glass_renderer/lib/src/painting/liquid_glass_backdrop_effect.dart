@@ -902,6 +902,51 @@ extension DrawnFrostBand on LiquidGlassFrostBand {
     LiquidGlassSoftFrostBand(:final fadeStart) => fadeStart >= 1 ? 1 : 0,
   };
 
+  /// The band a layer scaled by [scale] draws: its blur and its fill's
+  /// [scale] times as wide.
+  LiquidGlassFrostBand scaledBy(double scale) {
+    if (scale == 1) return this;
+    final fill = LiquidGlassFrostFill(
+      sigma: this.fill.sigma * scale,
+      lighten: this.fill.lighten,
+      darken: this.fill.darken,
+      cover: this.fill.cover,
+    );
+    return switch (this) {
+      LiquidGlassHardFrostBand(
+        :final lineColor,
+        :final saturation,
+        :final lighten,
+        :final frostStart,
+        :final frostFloor,
+      ) =>
+        LiquidGlassHardFrostBand._(
+          sigma: sigma * scale,
+          edge: edge,
+          fadeColor: fadeColor,
+          lineColor: lineColor,
+          saturation: saturation,
+          lighten: lighten,
+          frostStart: frostStart,
+          frostFloor: frostFloor,
+          taper: taper,
+          fill: fill,
+          presence: presence,
+        ),
+      LiquidGlassSoftFrostBand(:final fadeStart, :final fadeEnd) =>
+        LiquidGlassSoftFrostBand._(
+          sigma: sigma * scale,
+          edge: edge,
+          fadeColor: fadeColor,
+          fadeStart: fadeStart,
+          fadeEnd: fadeEnd,
+          taper: taper,
+          fill: fill,
+          presence: presence,
+        ),
+    };
+  }
+
   /// Whether the band's fill falls with its mask, as a soft band's does; a
   /// hard band's holds all across.
   bool get fillFollowsMask => this is LiquidGlassSoftFrostBand;

@@ -198,10 +198,9 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
       blendMode: layer.blendMode,
       band: frost == null || band == null
           ? null
-          : (shown, origin) => BandLook(
-              band: band,
-              dissolve: layer.dissolve,
-              origin: origin,
+          : (shown, scale) => BandLook(
+              band: band.scaledBy(scale),
+              dissolve: _dissolve,
               shown: shown,
               devicePixelRatio: dpr,
             ),
@@ -231,10 +230,13 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
     _imageKey = null;
   }
 
-  // The band whose frost this site draws from the levels beside the copy of
-  // [read], which it leads, or null where it frosts otherwise.
+  // The band, as the screen sees it, whose frost this site draws from the
+  // levels beside the copy of [read], which it leads, or null where it
+  // frosts otherwise.
   LiquidGlassFrostBand? _bandDrawnFrom(GlassRead read) =>
-      read.lead.ask.look.need is LevelNeed ? _layer.band : null;
+      read.lead.ask.look.need is LevelNeed
+      ? _layer.band?.scaledBy(_scale)
+      : null;
 
   // The frost of the part [corner] holds, as a filter: a band over a scroll
   // keeps its place, so its filter too.

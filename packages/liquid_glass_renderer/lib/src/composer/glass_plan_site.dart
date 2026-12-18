@@ -446,9 +446,7 @@ List<double>? _bandFillUnder(GlassRead read, BandLook? look) {
   final glass = read.glassMembers
       .map((site) => site.ask.drawn)
       .reduce((a, b) => a.expandToInclude(b));
-  final kept = follows > 0
-      ? look.dissolve.at(glass.center.dy - look.origin.dy)
-      : 1.0;
+  final kept = follows > 0 ? look.dissolve.at(glass.center.dy) : 1.0;
   return [lighten * kept, darken * kept, cover * kept];
 }
 
@@ -466,15 +464,11 @@ BandUniforms _bandUniformsOf(
 }) {
   final band = look.band;
   final dpr = look.devicePixelRatio;
-  final from = look.origin.dy;
-  double row(double y) => ((y + from) * dpr - origin.dy) / targetShare;
+  double row(double y) => (y * dpr - origin.dy) / targetShare;
   final fade = band.fadeColor;
   final alpha = fade.a * band.presence;
   final dissolve = look.dissolve;
-  final (lineStart, lineEnd) = band.lineRows(
-    look.shown.shift(-look.origin),
-    dpr,
-  );
+  final (lineStart, lineEnd) = band.lineRows(look.shown, dpr);
   final line = band.drawnLine;
   return BandUniforms(
     laneBlock(BandLane.values, {

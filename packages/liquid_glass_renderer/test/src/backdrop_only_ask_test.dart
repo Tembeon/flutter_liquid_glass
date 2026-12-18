@@ -5,8 +5,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/composer/backdrop_filter_ask.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_frost.dart';
+import 'package:liquid_glass_renderer/src/painting/frost_dissolve.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
+import 'package:liquid_glass_renderer/src/plan/band_look.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 
 import 'shared.dart';
@@ -80,9 +82,9 @@ void main() {
     expect(turned.backdropOnly, isTrue);
   });
 
-  testWidgets('a frost the shader draws asks for a copy under a scale of both '
-      'axes alike, as wide as the scale makes it, and for the backdrop alone '
-      'under axes scaled apart or as a band', (tester) async {
+  testWidgets('a frost or a band the shader draws asks for a copy under a '
+      'scale of both axes alike, as wide as the scale makes it, and for the '
+      'backdrop alone under axes scaled apart', (tester) async {
     await tester.runAsync(precacheLiquidGlass);
     final filter = (
       filter: ui.ImageFilter.blur(sigmaX: 4, sigmaY: 4),
@@ -90,7 +92,13 @@ void main() {
       color: null,
       reach: 12.0,
     );
-    SiteAsk ask(ScreenPlace place, Matrix4 toScreen, {bool band = false}) =>
+    const band = LiquidGlassFrostBand.soft(
+      sigma: 4,
+      edge: AxisDirection.up,
+      fadeColor: Color(0x40FFFFFF),
+      fadeStart: 0.5,
+    );
+    SiteAsk ask(ScreenPlace place, Matrix4 toScreen, {bool asBand = false}) =>
         backdropFilterAsk(
           clip: const Rect.fromLTWH(0, 0, 100, 40),
           place: place,
@@ -98,7 +106,14 @@ void main() {
           filter: filter,
           devicePixelRatio: 3,
           blendMode: BlendMode.srcOver,
-          band: band ? (_, _) => null : null,
+          band: asBand
+              ? (shown, scale) => BandLook(
+                  band: band.scaledBy(scale),
+                  dissolve: FrostDissolve.none,
+                  shown: shown,
+                  devicePixelRatio: 3,
+                )
+              : null,
         );
     final toScreen = Matrix4.diagonal3Values(2, 2, 1)
       ..setTranslationRaw(10, 20, 0);
@@ -112,6 +127,21 @@ void main() {
       ask(const Scaled(2, 1), Matrix4.diagonal3Values(2, 1, 1)).backdropOnly,
       isTrue,
     );
-    expect(ask(const Scaled(2, 2), toScreen, band: true).backdropOnly, isTrue);
+    final scaledBand = ask(const Scaled(2, 2), toScreen, asBand: true);
+    final role = scaledBand.role! as BandSiteRole;
+    expect(role.look.band.sigma, 8);
+    expect(role.look.shown, scaledBand.drawn);
+    expect(
+      scaledBand.look.need,
+      bandNeed(band.scaledBy(2), devicePixelRatio: 3),
+    );
+    expect(
+      ask(
+        const Scaled(2, 1),
+        Matrix4.diagonal3Values(2, 1, 1),
+        asBand: true,
+      ).backdropOnly,
+      isTrue,
+    );
   }, skip: skipProperGlassTests);
 }
