@@ -315,7 +315,7 @@ class _RenderBarItems(
       if (frame == null ||
           frame.presence <= 0 ||
           frame.scale <= 0 ||
-          bar.inMenuCapsule(id) ||
+          bar.inHeldCapsule(id) ||
           bar.identityElsewhere(id)) {
         handle.layer = null;
         child = childAfter(child);

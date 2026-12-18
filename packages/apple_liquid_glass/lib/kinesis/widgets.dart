@@ -118,7 +118,8 @@ export '../src/kinesis/widgets/scope.dart'
 export '../src/kinesis/widgets/scroll.dart'
     show MotionScroll, MotionScrollPhase, scrollOffsetOf;
 export '../src/kinesis/widgets/sliver_layout.dart' show SliverMotionList;
-export '../src/kinesis/widgets/source.dart' show MotionSource, MotionSourceBox;
+export '../src/kinesis/widgets/source.dart'
+    show MotionSource, MotionSourceBox, MotionSourceView;
 export '../src/kinesis/widgets/transformed.dart'
     show RectVelocity, RectVelocityTransform, SourceGeometryTransform;
 export '../src/kinesis/widgets/transition.dart' show MotionTransition;

@@ -451,19 +451,35 @@ Widget glassZoomedPage({
   required Widget child,
 }) => _Zoom(host: host, motion: motion, child: child);
 
-// The zoom source each source was last built by: what it shows, its corners,
-// and whether it is a preview.
-final _zoomSources = Expando<_GlassZoomSourceState>('GlassZoomSource');
+// What each source was last shown as: what it shows, its corners and
+// whether it is a preview, and the state of the GlassZoomSource that built
+// it, null for a look a control gave ([giveZoomLook]).
+final _zoomSources =
+    Expando<({GlassZoomSource look, _GlassZoomSourceState? state})>(
+      'GlassZoomSource',
+    );
 
-/// The [GlassZoomSource] last built for [source], or null if none was: what
-/// a presentation zooming out of [source] draws while the source's look
-/// crossfades into it ([GlassZoomSource.child]), and whether it commits out
-/// of a preview ([GlassZoomSource.preview]).
+/// The [GlassZoomSource] last built for [source], or the look a control that
+/// shows [source] itself last gave it ([giveZoomLook]); null if neither:
+/// what a presentation zooming out of [source] draws while the source's
+/// look crossfades into it ([GlassZoomSource.child]), and whether it commits
+/// out of a preview ([GlassZoomSource.preview]).
 ///
 /// A source keeps its last look after its [GlassZoomSource] leaves the tree.
 @internal
 GlassZoomSource? zoomSourceOf(MotionSource source) =>
-    _zoomSources[source]?.widget;
+    _zoomSources[source]?.look;
+
+/// Gives [source] [look]: what a presentation zooming out of [source] draws
+/// while the source's look crossfades into it, where the control that shows
+/// [source] draws it itself rather than around a [GlassZoomSource], as a
+/// bar draws the capsule of a `GlassBarButton.zoomSource`. A build gives it,
+/// as a [GlassZoomSource] does.
+@internal
+void giveZoomLook(MotionSource source, Widget look) => _zoomSources[source] = (
+  look: GlassZoomSource(source: source, child: look),
+  state: null,
+);
 
 /// Whether [source] shows a glass control that is the source itself, as a
 /// `GlassButton` given as one is: a presentation zooming out of [source]
@@ -481,7 +497,7 @@ bool zoomsFromGlass(MotionSource source) => _glassBodyOf(source) != null;
 ({GlassSource body, Element content, Rect outer, Rect inner})? _glassBodyOf(
   MotionSource source,
 ) {
-  final state = _zoomSources[source];
+  final state = _zoomSources[source]?.state;
   if (state == null || !state.mounted) return null;
   final body = describedUnder(state._body);
   final content = contentUnder(state._body);
@@ -601,7 +617,7 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
 
   @override
   Widget build(BuildContext context) {
-    _zoomSources[widget.source] = this;
+    _zoomSources[widget.source] = (look: widget, state: this);
     return MotionSourceBox(
       source: widget.source,
       borderRadius: widget.borderRadius,

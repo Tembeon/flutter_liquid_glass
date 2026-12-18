@@ -742,4 +742,62 @@ void main() {
       expect(over, isEmpty, reason: '$name, rms per channel:\n${_table(rms)}');
     });
   }
+
+  testWidgets('a page zoomed out of an item that shares its capsule holds '
+      "the capsule: the bar draws none of its items while the page holds it, "
+      "and draws the page's own items", (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final stage = _Stage();
+    addTearDown(stage.selecting.dispose);
+    debugOnProfilePaint = _hearPaint;
+    addTearDown(() => debugOnProfilePaint = null);
+    await tester.pumpWidget(_app(stage, crossFades: false));
+    await _pumps(tester, 120);
+    Widget page(String title, List<GlassBarItem> trailing) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(
+        title: Text(title),
+        trailing: trailing,
+      ),
+      child: const SizedBox.expand(),
+    );
+    stage.push(
+      () => page('Plants', [
+        _icon(
+          CupertinoIcons.line_horizontal_3_decrease,
+          'Filter',
+          zoomSource: stage.write,
+        ),
+        _icon(CupertinoIcons.checkmark_circle, 'Select'),
+      ]),
+    );
+    await _pumps(tester, 120);
+    Iterable<String> drawn() => _drawnItems(_bar(GlassBarKind.navigation)).keys;
+    expect(drawn(), containsAll(['filter', 'select']));
+    final capsule = stage.write.geometry!.rect;
+    stage.push(
+      () => page('Filter', [
+        _icon(CupertinoIcons.gear, 'Settings'),
+        _icon(CupertinoIcons.drop_fill, 'Water'),
+      ]),
+      source: stage.write,
+    );
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(_frame);
+      expect(drawn(), isNot(anyOf(contains('filter'), contains('select'))));
+      if (stage.write.geometry case final geometry?) {
+        expect(geometry.rect, rectMoreOrLessEquals(capsule, epsilon: 0.01));
+      }
+    }
+    await _pumps(tester, 60);
+    expect(drawn(), containsAll(['settings', 'flat']));
+    stage.pop();
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(_frame);
+      expect(drawn(), isNot(anyOf(contains('filter'), contains('select'))));
+    }
+    await _pumps(tester, 120);
+    expect(drawn(), containsAll(['filter', 'select']));
+    expect(stage.write.geometry!.rect, rectMoreOrLessEquals(capsule));
+    await tester.pumpWidget(const SizedBox());
+  });
 }

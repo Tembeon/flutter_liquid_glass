@@ -39,6 +39,7 @@ class const _Bar({
   final bool reduceMotion = false,
   final bool? prefersCrossFade,
   final GlassRenderer? renderer,
+  final GlassContainerController? controller,
 }) extends StatefulWidget {
   @override
   State<_Bar> createState() => _BarState();
@@ -53,6 +54,7 @@ class _BarState() extends State<_Bar> {
   Widget build(BuildContext context) => scenarioApp(
     GlassContainer(
       spacing: 12,
+      controller: widget.controller,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1410,6 +1412,21 @@ void main() {
       lessThan((leaving.center - neighbour.center).distance / 2),
     );
     await tester.pumpAndSettle();
+    expect(_ghosts(tester), isEmpty);
+  });
+
+  testWidgets('an island its controller lets leave at once leaves no glass '
+      'under a change that animates', (tester) async {
+    final controller = GlassContainerController();
+    await tester.pumpWidget(
+      _Bar(ids: const ['ab', 'cdef'], controller: controller),
+    );
+    await tester.pump();
+    controller.leavesAtOnce = {'cdef'};
+    tester.state<_BarState>(find.byType(_Bar)).change(['ab']);
+    await tester.pump();
+    expect(_ghosts(tester), isEmpty);
+    await tester.pumpMotionFrames(6);
     expect(_ghosts(tester), isEmpty);
   });
 

@@ -136,7 +136,7 @@ class InputZonesController<T extends Object>() extends ChangeNotifier {
     final source = _ZoneSource<T>(
       this,
       zone,
-      MotionSource(debugLabel: 'zone $zone'),
+      source: MotionSource(debugLabel: 'zone $zone'),
     );
     if (_boxAttached) source.join();
     return source;
@@ -241,9 +241,9 @@ final class _ZoneStates<T extends Object>(
 /// it now.
 final class _ZoneSource<T extends Object>(
   final InputZonesController<T> controller,
-  final T zone,
-  super.source,
-) extends MotionSourceView {
+  final T zone, {
+  required super.source,
+}) extends MotionSourceView {
   @override
   SourceGeometry? get geometry {
     final host = controller._host;

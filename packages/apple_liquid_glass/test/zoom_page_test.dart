@@ -464,6 +464,64 @@ void _cases() {
     expect(find.byKey(const Key('new')), findsOneWidget);
   });
 
+  testWidgets("a bar button zooms the page out of its capsule and back into "
+      "it: the bar hides the capsule's glass while the page holds it", (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    await tester.pumpWidget(
+      WidgetsApp(
+        navigatorKey: navigator,
+        color: const Color(0xFF000000),
+        pageRouteBuilder: <T>(settings, builder) =>
+            GlassPageRoute<T>(builder: builder, settings: settings),
+        builder: (context, child) =>
+            GlassScope(renderer: _renderer, child: child!),
+        home: GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            title: const Text('Notes'),
+            trailing: [
+              GlassBarItem(
+                icon: const SizedBox.square(key: Key('new'), dimension: 22),
+                semanticLabel: 'New',
+                zoomSource: link,
+                onPressed: () {},
+              ),
+            ],
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final glyph = tester.getRect(find.byKey(const Key('new')));
+    Iterable<Rect> capsules() => [
+      for (final probe in tester.probeGlassContainers(
+        find.byType(GlassContainer),
+      ))
+        for (final body in probe.unions)
+          if (body.frame.rect != null && body.isShown) body.scaledRect,
+    ].where((rect) => rect.contains(glyph.center));
+    final capsule = capsules().single;
+    expect(capsule.width, greaterThan(glyph.width + 8));
+    expect(link.geometry?.rect, rectMoreOrLessEquals(capsule, epsilon: 0.01));
+    navigator.currentState!.push(_route(link));
+    await tester.pump();
+    await tester.pump(glassPumpStep);
+    expect(link.isHidden, isTrue);
+    expect(capsules(), isEmpty);
+    await tester.settleMotion();
+    navigator.currentState!.pop();
+    await tester.pumpMotionFrames(6);
+    expect(link.isHidden, isTrue);
+    expect(capsules(), isEmpty);
+    await tester.settleMotion();
+    expect(link.isHidden, isFalse);
+    expect(capsules().single, rectMoreOrLessEquals(capsule, epsilon: 0.01));
+  });
+
   Route<void> listRoute(
     MotionSource link, {
     int rows = 40,

@@ -635,6 +635,7 @@ MotionSignal
 MotionSimulation
 MotionSource
 MotionSourceBox
+MotionSourceView
 MotionSymbol
 MotionText
 MotionTraits

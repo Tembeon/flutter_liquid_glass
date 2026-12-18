@@ -393,6 +393,7 @@ class _BandState() extends State<_Band> {
       enabled: action.enabled,
       selected: selected,
     );
+    input.zoomFrom(bar, item is GlassBarButton ? item.zoomSource : null);
     return InputZone<Object>(
       id: id,
       interactions: menu ? input.menuSource : input.press,
@@ -656,8 +657,6 @@ const double _fusion = 12;
 class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final look = bar.look;
-    final glass = look?.glass ?? const Glass.regular();
     if (bar.islandsCarry != Offset.zero) {
       bar.islands.carry(bar.islandsCarry);
       bar.islandsCarry = Offset.zero;
@@ -666,7 +665,7 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
       for (final capsule in bar.islandLayout)
         if (!bar.bare.contains(capsule.id))
           for (final (item, slice) in _slicesOf(capsule))
-            if (!bar.inMenuCapsule(item))
+            if (!bar.inHeldCapsule(item))
               (
                 capsule,
                 (bar.islandsEpoch, capsule.segment, item),
@@ -704,13 +703,7 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
                       bar.islandsEpoch,
                       bar.motion.capsuleOf(item)?.id ?? capsule.id,
                     ),
-                    glass: switch (bar.prominent[capsule.id]) {
-                      true => glass.withTint(
-                        bar.prominentTintOf(context, bar.buttons[item]?.item),
-                      ),
-                      false => glass.withTint(look?.disabledTint),
-                      null => glass,
-                    },
+                    glass: bar.glassOf(context, capsule.id, item),
                     controller: bar.inputOf(item).island,
                     child: const SizedBox.expand(),
                   ),
@@ -868,17 +861,15 @@ class const _BarItem({
     final glyph = button.back == null
         ? drawn
         : KeyedSubtree(key: StandardComponentType.backButton.key, child: drawn);
-    final zoom = item is GlassBarButton ? item.zoomSource : null;
-    final content = zoom == null
-        ? glyph
-        : GlassZoomSource(
-            source: zoom,
-            borderRadius: BorderRadius.circular(bar.metrics.buttonHeight / 2),
-            child: glyph,
-          );
+    if (item case GlassBarButton(zoomSource: final zoom?)) {
+      giveZoomLook(
+        zoom,
+        _capsuleLook(context, id, glass: bar.capsuleGlassOf(context, id)),
+      );
+    }
     final action = _actionOf(button);
     final menu = action.menu;
-    if (menu == null) return _ItemBox(id: id, child: content);
+    if (menu == null) return _ItemBox(id: id, child: glyph);
     // The menu's source takes the touches; its keys and focus are the
     // zone's, so it is no stop of its own. Its open menu lies in its
     // semantics, so they are read while it shows.
@@ -896,26 +887,32 @@ class const _BarItem({
             scalesOnPress: false,
             sourceOf: (overlay) => bar.menuSource(id, overlay),
             heldSource: zones.sourceOf(id),
-            sourceLook: _CapsuleLook(
-              bar: bar,
-              item: id,
-              glyphs: {
-                for (final MapEntry(key: id, value: button)
-                    in bar.buttons.entries)
-                  if (button.item case GlassBarButton() || null)
-                    id: _glyphOf(context, id, button),
-              },
-            ),
+            sourceLook: _capsuleLook(context, id),
             child: _ItemSource(
               onPressed: action.onPressed ?? bar.inputOf(id).menu.open,
               semanticLabel: _BandState._labelOf(item),
-              child: content,
+              child: glyph,
             ),
           ),
         ),
       ),
     );
   }
+
+  // The capsule [id] stands in, as a presentation that holds it draws it in
+  // the bar's place: its items' glyphs, over its [glass] where the
+  // presentation draws no glass of its own.
+  Widget _capsuleLook(BuildContext context, Object id, {Glass? glass}) =>
+      _CapsuleLook(
+        bar: bar,
+        item: id,
+        glass: glass,
+        glyphs: {
+          for (final MapEntry(key: id, value: button) in bar.buttons.entries)
+            if (button.item case GlassBarButton() || null)
+              id: _glyphOf(context, id, button),
+        },
+      );
 
   Widget _glyphOf(BuildContext context, Object id, _Button button) {
     final look = bar.look?.itemStyle;
@@ -1124,13 +1121,17 @@ class const _BarItem({
       );
 }
 
-/// The glyphs of [item]'s capsule, each where it stands in the capsule: what
-/// rides the capsule's shape as it shrinks into a menu. An item with a custom
-/// view has no copy to ride it, so it is left out.
+/// The glyphs of [item]'s capsule, each where it stands in the capsule, over
+/// the capsule's [glass] if given: what rides the capsule's shape as it
+/// shrinks into a menu, whose own glass is the capsule's, and what a page or
+/// sheet zoomed out of the item draws as it grows out of the capsule and
+/// lands in it. An item with a custom view has no copy to ride it, so it is
+/// left out.
 class const _CapsuleLook({
   required final _Bar bar,
   required final Object item,
   required final Map<Object, Widget> glyphs,
+  final Glass? glass,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
@@ -1140,6 +1141,10 @@ class const _CapsuleLook({
       size: size,
       child: Stack(
         children: [
+          if (glass case final glass?)
+            Positioned.fill(
+              child: GlassSurface(glass: glass, child: const SizedBox.expand()),
+            ),
           for (final (id, rect) in bar.capsuleItems(item))
             if (glyphs[id] case final glyph?)
               Positioned.fromRect(

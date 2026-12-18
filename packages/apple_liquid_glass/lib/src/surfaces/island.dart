@@ -382,6 +382,12 @@ final class GlassContainerController() {
   _asked;
   Offset _carried = Offset.zero;
 
+  /// The ids ([GlassIsland.id]) of islands that leave at once, whatever the
+  /// frame's change asks: islands whose glass a presentation draws in its
+  /// own place while it holds them, as a page that zooms out of a bar's
+  /// capsule draws the capsule.
+  Set<Object> leavesAtOnce = const {};
+
   /// Moves the glass of every island in the container, and of the unions
   /// they draw, by [offset] in this frame with their places, on their
   /// courses, mid-change or at rest: for layout that moves them all by
@@ -2157,7 +2163,10 @@ class _GlassContainerState() extends State<GlassContainer> {
         !_islands.any((island) => island._identity == departure.identity);
     for (final departure in departures) {
       final union = departure.union;
-      if (departure.animation == null || flownAway(departure)) {
+      if (departure.animation == null ||
+          flownAway(departure) ||
+          (widget.controller?.leavesAtOnce.contains(departure.identity.$2) ??
+              false)) {
         departure.live?._motion.vanish();
       } else if (union == null) {
         islands.add(departure);

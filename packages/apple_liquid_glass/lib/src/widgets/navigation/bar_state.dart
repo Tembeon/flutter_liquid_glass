@@ -243,25 +243,35 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   BarCapsuleFrame? _capsuleOf(Object item) => motion.capsuleOf(item);
 
-  // The capsules a menu has taken over: those of the items whose zone's
-  // source the open menu holds.
-  Set<Object> _menuCapsules = const {};
+  // The items a presentation has taken over, whose capsules hide: those
+  // whose zone's source an open menu holds, or whose zoom source a page or
+  // sheet zoomed out of the item holds.
+  Set<Object> _heldItems = const {};
 
-  Set<Object> _menuCapsulesNow() {
+  Set<Object> _heldItemsNow() {
     final zones = this.zones;
     if (zones == null) return const {};
     return {
       for (final frame in motion.items)
-        if (zones.isSourceHidden(frame.id)) ?_capsuleOf(frame.id)?.id,
+        if (zones.isSourceHidden(frame.id) ||
+            (_inputs[frame.id]?.zoomHeld ?? false))
+          frame.id,
     };
   }
 
-  // A menu took or let go of an item's zone: the capsule hides or shows
-  // in the same frame.
-  void _zonesChanged() {
-    final held = _menuCapsulesNow();
-    if (setEquals(held, _menuCapsules)) return;
-    _menuCapsules = held;
+  // A presentation took or let go of an item's zone or zoom source: the
+  // capsule hides or shows in the same frame, and leaves at once if a
+  // change of layout takes it out in that frame.
+  void _heldChanged() {
+    final held = _heldItemsNow();
+    if (setEquals(held, _heldItems)) return;
+    _heldItems = held;
+    islands.leavesAtOnce = {
+      for (final capsule in islandLayout)
+        if (capsule.items.any((item) => held.contains(item.id)))
+          for (final item in capsule.items)
+            islandIdentityOf(capsule, item.id).$1,
+    };
     if (items != null) publish();
     _islandsCut();
   }
@@ -271,10 +281,14 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   LocalKey? _loneKeyOf(Object item) {
     final key = _explicitKeyOf(item);
     if (key == null) return null;
+    return _placeOf(item)?.items.length == 1 ? key : null;
+  }
+
+  // The capsule of the islands' layout [item] stands in, null for an item
+  // on its way out of the bar.
+  GlassBarCapsuleLayout? _placeOf(Object item) {
     for (final capsule in islandLayout) {
-      if (capsule.items.any((each) => each.id == item)) {
-        return capsule.items.length == 1 ? key : null;
-      }
+      if (capsule.items.any((each) => each.id == item)) return capsule;
     }
     return null;
   }
@@ -299,9 +313,40 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   bool identityElsewhere(Object item) =>
       _loneKeyOf(item) != null && _inputs[item]?.island.bodyRect() == null;
 
-  /// Whether a menu has taken over the capsule [item] stands in.
-  bool inMenuCapsule(Object item) =>
-      _menuCapsules.isNotEmpty && _menuCapsules.contains(_capsuleOf(item)?.id);
+  /// Whether a presentation has taken over the capsule [item] stands in: a
+  /// menu of one of its items, or a page or sheet zoomed out of one, which
+  /// draws the capsule itself while it holds it.
+  bool inHeldCapsule(Object item) {
+    if (_heldItems.isEmpty) return false;
+    if (_placeOf(item) case final place?) {
+      return place.items.any((each) => _heldItems.contains(each.id));
+    }
+    // An item on its way out hides with a held item that leaves the same
+    // capsule: the capsule a page pushed out of the item takes with it.
+    final capsule = _capsuleOf(item)?.id;
+    return capsule != null &&
+        _heldItems.any(
+          (held) => _placeOf(held) == null && _capsuleOf(held)?.id == capsule,
+        );
+  }
+
+  /// The glass of [item]'s capsule, as the bar's islands draw it.
+  Glass capsuleGlassOf(BuildContext context, Object item) =>
+      switch (_placeOf(item)) {
+        final place? => glassOf(context, place.id, item),
+        null => look?.glass ?? const Glass.regular(),
+      };
+
+  /// The glass of the capsule [capsule], where [item] stands in it: the
+  /// bar's, tinted where the capsule is prominent.
+  Glass glassOf(BuildContext context, Object capsule, Object item) {
+    final glass = look?.glass ?? const Glass.regular();
+    return switch (prominent[capsule]) {
+      true => glass.withTint(prominentTintOf(context, buttons[item]?.item)),
+      false => glass.withTint(look?.disabledTint),
+      null => glass,
+    };
+  }
 
   /// Whether the menu of [item] shows.
   bool menuShows(Object item) => zones?.isSourceHidden(item) ?? false;
@@ -311,30 +356,52 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   MenuSource? menuSource(Object item, RenderBox overlay) {
     final capsule = _capsuleOf(item);
     final zone = zoneRectOf(item);
-    final global = zones?.sourceOf(item).geometry?.rect;
-    if (capsule == null || zone == null || global == null || zone.isEmpty) {
-      return null;
+    final global = _globalOf(item);
+    if (capsule == null || zone == null || global == null) return null;
+    Rect place(Rect rect) {
+      final placed = global(rect);
+      return Rect.fromPoints(
+        overlay.globalToLocal(placed.topLeft),
+        overlay.globalToLocal(placed.bottomRight),
+      );
     }
-    final sx = global.width / zone.width;
-    final sy = global.height / zone.height;
-    Rect place(Rect rect) => Rect.fromPoints(
-      overlay.globalToLocal(
-        global.topLeft +
-            Offset((rect.left - zone.left) * sx, (rect.top - zone.top) * sy),
-      ),
-      overlay.globalToLocal(
-        global.topLeft +
-            Offset(
-              (rect.right - zone.left) * sx,
-              (rect.bottom - zone.top) * sy,
-            ),
-      ),
-    );
+
     return MenuCapsuleSource(
       capsule: place(capsule.rect.shift(Offset(0, rowTop))),
       item: place(zone),
       height: metrics.buttonHeight,
       alone: capsuleItems(item).length < 2,
+    );
+  }
+
+  /// Where [item]'s capsule is drawn now, in global coordinates: what a page
+  /// or sheet zoomed out of the item grows out of and lands in
+  /// ([GlassBarButton.zoomSource]); null while the bar paints no zone of
+  /// the item.
+  SourceGeometry? capsuleGeometryOf(Object item) {
+    final capsule = _capsuleOf(item);
+    final global = _globalOf(item);
+    if (capsule == null || global == null) return null;
+    final rect = global(capsule.rect.shift(Offset(0, rowTop)));
+    return SourceGeometry(
+      rect: rect,
+      borderRadius: BorderRadius.circular(rect.shortestSide / 2),
+    );
+  }
+
+  // Places a rect of the bar's in global coordinates, as the bar paints
+  // [item]'s zone now; null while it paints none.
+  Rect Function(Rect)? _globalOf(Object item) {
+    final zone = zoneRectOf(item);
+    final global = zones?.sourceOf(item).geometry?.rect;
+    if (zone == null || global == null || zone.isEmpty) return null;
+    final sx = global.width / zone.width;
+    final sy = global.height / zone.height;
+    return (rect) => Rect.fromLTRB(
+      global.left + (rect.left - zone.left) * sx,
+      global.top + (rect.top - zone.top) * sy,
+      global.left + (rect.right - zone.left) * sx,
+      global.top + (rect.bottom - zone.top) * sy,
     );
   }
 
@@ -373,8 +440,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   InputZonesController<Object>? _zones;
   set zones(InputZonesController<Object>? value) {
     if (identical(value, _zones)) return;
-    _zones?.removeListener(_zonesChanged);
-    _zones = value?..addListener(_zonesChanged);
+    _zones?.removeListener(_heldChanged);
+    _zones = value?..addListener(_heldChanged);
   }
 
   /// Notifies when the items' frames move.
@@ -1260,7 +1327,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   }
 
   void publish() {
-    _menuCapsules = _menuCapsulesNow();
+    _heldItems = _heldItemsNow();
     itemFrames.clear();
     final row = Offset(0, rowTop);
     for (final frame in motion.items) {

@@ -380,10 +380,14 @@ final class GlassBarButton extends GlassBarItem {
   /// reads on it. A disabled button keeps the disabled color.
   final Color? tint;
 
-  /// The source a `GlassPageRoute` zooms out of and back into, shown by
-  /// this button as a `GlassZoomSource` around its place in the capsule,
-  /// as UIKit's `.zoom(sourceBarButtonItemProvider:)` zooms from a bar
-  /// button; null for none.
+  /// The source a `GlassPageRoute` or a sheet zooms out of and back into:
+  /// the button's capsule, glass and glyphs, as UIKit's
+  /// `.zoom(sourceBarButtonItemProvider:)` zooms from a bar button; null
+  /// for none.
+  ///
+  /// The bar hides the capsule while the presentation holds the source,
+  /// and the presentation draws the capsule in its place, so the page lands
+  /// in a capsule that looks as the bar's, as a menu of the button does.
   final MotionSource? zoomSource;
 
   /// Whether the button stands in a capsule of its own, tinted, its glyph in

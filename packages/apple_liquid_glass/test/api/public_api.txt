@@ -1195,6 +1195,7 @@ final class GlassContainerController
   })
   void carry(Offset offset)
   void cut()
+  Set<Object> leavesAtOnce
 final class GlassContainerDrawing
   const GlassContainerDrawing({
     required Map<BuildContext, GlassFrame> islands,
@@ -9283,6 +9284,14 @@ abstract base class MotionSimulation extends MotionAnimation
   overrides: isImmediate, reduced
 class MotionSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSourceBox (see package:apple_liquid_glass/apple_liquid_glass.dart)
+abstract class MotionSourceView
+  MotionSourceView({required MotionSource source})
+  abstract SourceGeometry? get geometry
+  void join()
+  abstract void leaseChanged()
+  void leave()
+  MotionSource get source
+  set source(MotionSource value)
 class MotionSymbol extends StatelessWidget
   const MotionSymbol({
     required SymbolEffectMotion motion,
@@ -10234,6 +10243,7 @@ enum MotionScrollPhase (see package:apple_liquid_glass/kinesis.dart)
 enum MotionSemanticsPolicy (see package:apple_liquid_glass/kinesis.dart)
 class MotionSource (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSourceBox (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionSourceView (see package:apple_liquid_glass/kinesis.dart)
 class MotionSymbol (see package:apple_liquid_glass/kinesis.dart)
 class MotionText (see package:apple_liquid_glass/kinesis.dart)
 class MotionTraits (see package:apple_liquid_glass/apple_liquid_glass.dart)

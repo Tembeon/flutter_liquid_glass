@@ -76,8 +76,13 @@ extension MotionSourceInternal on MotionSource {
 
 /// A view of a [MotionSource]: it shows where the source is and hides
 /// while a presentation leases it.
-@internal
-abstract class MotionSourceView(var MotionSource _source) {
+///
+/// A [MotionSourceBox] is one around a box, and a zone of an `InputZones`
+/// host one at the zone. A control that paints its parts itself makes its
+/// own for a part: it answers [geometry] from where it paints the part,
+/// paints the part hidden while [MotionSource.isHidden] is true and repaints
+/// on [leaseChanged], and joins while the part is shown.
+abstract class MotionSourceView({required var MotionSource _source}) {
   /// A view of [source].
   this;
 
@@ -171,7 +176,7 @@ class RenderMotionSourceBox({
 }) extends RenderProxyBox {
   /// Creates the box of [source].
   this {
-    _view = _BoxView(this, source);
+    _view = _BoxView(this, source: source);
   }
 
   late final _BoxView _view;
@@ -218,7 +223,7 @@ class RenderMotionSourceBox({
   }
 }
 
-final class _BoxView(final RenderMotionSourceBox box, super.source)
+final class _BoxView(final RenderMotionSourceBox box, {required super.source})
     extends MotionSourceView {
   @override
   SourceGeometry? get geometry => box.attached && box.hasSize

@@ -42,7 +42,7 @@ final class _ItemInput(final Object id) {
     required bool enabled,
     required bool selected,
   }) {
-    if (controller == null || !identical(zones, _zones)) detach();
+    if (controller == null || !identical(zones, _zones)) _stopStates();
     if (controller != null && _zone == null) {
       _zones = zones;
       _zone = zones.states(id)..addListener(_write);
@@ -59,9 +59,34 @@ final class _ItemInput(final Object id) {
     _write();
   }
 
-  /// Stops writing the item's states: the bar no longer builds it, or its
-  /// zones go.
+  // The view that shows the item's zoom source at its capsule.
+  _CapsuleSource? _zoom;
+
+  /// Shows [source] where [bar] draws the item's capsule
+  /// ([GlassBarButton.zoomSource]), or no source for null.
+  void zoomFrom(_Bar bar, MotionSource? source) {
+    if (source == null) {
+      _zoom?.leave();
+      _zoom = null;
+      return;
+    }
+    final zoom = _zoom ??= _CapsuleSource(bar, id, source: source);
+    zoom.source = source;
+    zoom.join();
+  }
+
+  /// Whether a page or sheet zoomed out of the item holds its zoom source.
+  bool get zoomHeld => _zoom?.source.isHidden ?? false;
+
+  /// Stops writing the item's states and showing its zoom source: the bar
+  /// no longer builds it, or its zones go.
   void detach() {
+    _stopStates();
+    _zoom?.leave();
+    _zoom = null;
+  }
+
+  void _stopStates() {
     _zone?.removeListener(_write);
     _zone = null;
     _zones = null;
@@ -97,3 +122,20 @@ Set<WidgetState> _itemStates(
   if (!enabled) WidgetState.disabled,
   if (selected) WidgetState.selected,
 };
+
+/// Shows a [GlassBarButton.zoomSource] where its bar draws the button's
+/// capsule: a page or sheet zoomed out of the button grows out of the
+/// capsule and lands in it, and the bar hides the capsule while the
+/// presentation holds the source, which draws the capsule's glass and
+/// glyphs in its place.
+final class _CapsuleSource(
+  final _Bar bar,
+  final Object item, {
+  required super.source,
+}) extends MotionSourceView {
+  @override
+  SourceGeometry? get geometry => bar.capsuleGeometryOf(item);
+
+  @override
+  void leaseChanged() => bar._heldChanged();
+}
