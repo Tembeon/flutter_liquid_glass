@@ -11137,7 +11137,7 @@ class MenuLayout
 final class MenuLoadingSpec extends MenuSpec
   const MenuLoadingSpec(String title, {Object? entry})
   final String title
-final class MenuMotion extends Motion with Presented
+final class MenuMotion extends Motion with Presented, Sourced
   MenuMotion.context({
     required MenuSource source,
     required Size bounds,
@@ -11205,9 +11205,9 @@ final class MenuMotion extends Motion with Presented
   Rect get menuRect
   double get menuWidth
   GlassMenuMetrics get metrics
-  void moveSource(double t, MenuSource source)
   void openAfterTap(double t)
   void openCard(double t, int index)
+  Offset origin
   static MenuPlacement place({
     required Rect button,
     required Size size,
@@ -11252,7 +11252,7 @@ final class MenuMotion extends Motion with Presented
   GlassTouchGlow? get touchGlow
   void updateLayout(double t, {bool animate = ...})
   double get visibleRootHeight
-  overrides: at, didAdvance, hidesSource, holds, leave, needsFullFrameRate, open, presence, restFrom, wakeTime
+  overrides: at, didAdvance, hidesSource, holds, leave, needsFullFrameRate, open, presence, restFrom, sourceMoved, wakeTime
 class MenuPlaced (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MenuPlacedKind
   row,

@@ -156,10 +156,6 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   /// own: the menu's glass then appears as the source fades.
   bool get _drawsSourceWhole => false;
 
-  /// Whether a close lands on the source where it stands then, rather than
-  /// where it stood when the menu opened.
-  bool get _followsShownSource => false;
-
   // The box the menu drew of the source last, which left the source's own
   // layer for the menu's.
   RenderBox? _mirrored;
@@ -174,11 +170,16 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   /// [GlassSourceDescription.tint]).
   Color? get _sourceTint => null;
 
-  // The motion opens under a press before its presentation holds it, so
-  // the anchor gives it the preferences of its place, as a host that holds
-  // a motion without a MotionScope does.
-  void _placeTraits(MenuMotion motion) =>
-      motion.traits = MotionTraitsOverride.of(context);
+  // The motion laid out in [overlayBox] opens under a press before its
+  // presentation holds it, so the anchor gives it the preferences of its
+  // place, as a host that holds a motion without a MotionScope does, and
+  // where the overlay stands; the room it was laid out in is kept.
+  void _laidOut(MenuMotion motion, RenderBox overlayBox) {
+    motion
+      ..traits = MotionTraitsOverride.of(context)
+      ..origin = overlayBox.localToGlobal(Offset.zero);
+    _room = _roomOf(overlayBox);
+  }
 
   /// Where the menu grows out of in [overlay]'s coordinates, or null for
   /// this widget's box.
@@ -334,16 +335,15 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     _content
       ..texts = measured.texts
       ..metrics = measured.metrics;
-    _room = _roomOf(overlayBox);
     _content.beginSession();
     final MenuMotion motion;
     if (current != null) {
       _relayout(current, source, overlayBox.size, padding);
-      _placeTraits(current);
+      _laidOut(current, overlayBox);
       motion = current;
     } else {
       motion = _createMotion(source, overlayBox.size, padding);
-      _placeTraits(motion);
+      _laidOut(motion, overlayBox);
       motion.submenuLayout = _content.submenu;
       motion.advance(at ?? motion.clock.now);
       _adopt(motion);
@@ -422,7 +422,6 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     final motion = _motion;
     if (motion == null || !motion.isPresented) return;
     _roomLeft = true;
-    _followSource();
     if (motion.isOpen) _close();
   }
 
@@ -588,16 +587,22 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
 
   // A touch on the source before the menu shows is judged on the source as
   // it is now, as UIKit tests a control's current bounds; a menu that shows
-  // closes into the source as it is then.
+  // follows what shows the source through its presentation, as a sheet
+  // does ([MenuMotion.sourceMoved]).
   void _followSource() {
     final motion = _motion;
     final overlayBox = _overlayBox;
-    if (motion == null || overlayBox == null || !mounted) return;
-    final source = _movedSource(motion, overlayBox);
-    if (source == null) return;
-    if (motion.isPresented) {
-      motion.moveSource(_now, source);
-      _sourceMoved(source);
+    if (motion == null ||
+        overlayBox == null ||
+        !mounted ||
+        motion.isPresented) {
+      return;
+    }
+    final source = _sourceNow(overlayBox);
+    final current = motion.source;
+    if (source.body == current.body &&
+        source.shape == current.shape &&
+        source.radius == current.radius) {
       return;
     }
     _relayout(
@@ -606,25 +611,8 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       overlayBox.size,
       _paddingFor(overlayBox, source),
     );
-    _placeTraits(motion);
-    _room = _roomOf(overlayBox);
+    _laidOut(motion, overlayBox);
   }
-
-  // The source where it stands now, when the motion takes it there and has
-  // it elsewhere; null when the motion keeps the source it has.
-  MenuSource? _movedSource(MenuMotion motion, RenderBox overlayBox) {
-    if (motion.isPresented && !_followsShownSource && !_roomLeft) return null;
-    final source = _sourceNow(overlayBox);
-    final current = motion.source;
-    return source.body == current.body &&
-            source.shape == current.shape &&
-            source.radius == current.radius
-        ? null
-        : source;
-  }
-
-  /// The shown menu took [source] where it stands now.
-  void _sourceMoved(MenuSource source) {}
 
   bool _roomChanged(RenderBox overlayBox) {
     final room = _room;
@@ -632,24 +620,22 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   }
 
   // Asked at its turn in each round of a frame's resolve phase while the
-  // menu shows: whether [_resolve] has a change to answer there, as a
-  // source can move without laying the menu out.
+  // menu shows: whether the room it was laid out in changed, which can
+  // happen without laying the menu out.
   bool _wantsResolve() {
-    final motion = _motion;
     final overlayBox = _overlayBox;
-    if (motion == null || overlayBox == null || !mounted) return false;
-    return _hearsChanges && _roomChanged(overlayBox) ||
-        _movedSource(motion, overlayBox) != null;
+    return overlayBox != null &&
+        mounted &&
+        _hearsChanges &&
+        _roomChanged(overlayBox);
   }
 
-  // In the frame's resolve phase while the menu shows, after layout: the
-  // room it was laid out in, then the source.
+  // In the frame's resolve phase while the menu shows, after layout.
   void _resolve() {
     final overlayBox = _overlayBox;
     if (overlayBox != null && _roomChanged(overlayBox)) {
       _onEnvironmentChanged(_MenuChange.room);
     }
-    _followSource();
   }
 
   // A view split by a hinge keeps the menu on the source's part. The insets

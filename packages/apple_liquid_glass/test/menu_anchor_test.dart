@@ -1308,6 +1308,130 @@ void main() {
     }
   });
 
+  for (final glass in [true, false]) {
+    testWidgets('a menu opened by a held press on '
+        '${glass ? 'a glass button' : 'a control without glass'} grows out '
+        'of the control at rest, without the press it gave it', (
+      tester,
+    ) async {
+      GlassTestWindows.iPhone.apply(tester);
+      const control = Key('control');
+      await tester.pumpWidget(
+        _app(
+          GlassMenuAnchor(
+            menuChildren: _entries(<String>[]),
+            builder: (context, controller, child) => glass
+                ? GlassButton(
+                    key: control,
+                    onPressed: controller.open,
+                    child: const Text('More'),
+                  )
+                : GestureDetector(
+                    key: control,
+                    behavior: HitTestBehavior.opaque,
+                    onTap: controller.open,
+                    child: const SizedBox(width: 90, height: 40),
+                  ),
+          ),
+        ),
+      );
+      final rest = tester.getRect(find.byKey(control));
+      final press = await tester.startGesture(rest.center);
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await press.up();
+      await tester.settleMotion();
+      expect(
+        menuLayerMotion(tester)!.source.shape,
+        rectMoreOrLessEquals(rest, epsilon: 1e-6),
+      );
+    });
+  }
+
+  testWidgets("an app's anchor that grows its menu out of a source it holds "
+      'closes into it where a scroll under it moves it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    final controller = GlassMenuController();
+    final held = MotionSource(debugLabel: 'capsule');
+    final capsule = GlobalKey();
+    final item = GlobalKey();
+    Rect rectOf(GlobalKey key, RenderBox overlay) {
+      final box = key.currentContext!.findRenderObject()! as RenderBox;
+      return MatrixUtils.transformRect(
+        box.getTransformTo(overlay),
+        Offset.zero & box.size,
+      );
+    }
+
+    await tester.pumpWidget(
+      _app(
+        ListView(
+          controller: scroll,
+          children: [
+            const SizedBox(height: 300),
+            Center(
+              child: MotionSourceBox(
+                key: capsule,
+                source: held,
+                child: SizedBox(
+                  width: 120,
+                  height: 44,
+                  child: Row(
+                    children: [
+                      const SizedBox(width: 60),
+                      SizedBox(
+                        key: item,
+                        width: 60,
+                        height: 44,
+                        child: GlassMenuAnchor(
+                          controller: controller,
+                          menuChildren: _entries(<String>[]),
+                          sourceOf: (overlay) => MenuCapsuleSource(
+                            capsule: rectOf(capsule, overlay),
+                            item: rectOf(item, overlay),
+                            height: 36,
+                            alone: false,
+                          ),
+                          heldSource: held,
+                          scalesOnPress: false,
+                          child: const SizedBox.expand(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 3000),
+          ],
+        ),
+        alignment: Alignment.topCenter,
+      ),
+    );
+    controller.open();
+    await tester.settleMotion();
+    controller.close();
+    Rect? landed;
+    Rect? under;
+    for (var i = 1; i <= 60; i++) {
+      scroll.jumpTo(i * 6.0);
+      await tester.pump(const Duration(milliseconds: 16));
+      final motion = menuLayerMotion(tester);
+      if (motion == null) break;
+      under = tester.getRect(find.byKey(capsule));
+      expect(
+        motion.source.shape,
+        rectMoreOrLessEquals(under, epsilon: 1e-6),
+        reason: 'frame $i',
+      );
+      landed = motion.buttonBlob.rect;
+    }
+    expect(landed, rectMoreOrLessEquals(under!, epsilon: 1));
+  });
+
   testWidgets('a shown menu at rest runs no resolve round in frames drawn for '
       'something else', (tester) async {
     final tick = ValueNotifier(0);

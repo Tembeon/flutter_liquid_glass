@@ -127,7 +127,7 @@ final class MenuMotion._({
   final MenuTuning _tuning = MenuTuning.standard,
   var MenuAttachment? _attachment,
   super.clock,
-}) extends Motion with Presented {
+}) extends Motion with Presented, Sourced {
   /// Creates the motion of the source `source` whose menu is `layout` (uniform
   /// rows of `itemCount` when null), inside `bounds` minus the safe-area
   /// `padding`.
@@ -397,9 +397,10 @@ final class MenuMotion._({
 
   /// A menu hides its source while it shows, and draws it; a context menu
   /// under Reduce Motion leaves the held view in place under its preview,
-  /// as iOS 27.2 does.
+  /// as iOS 27.2 does, and one at a point holds nothing.
   @override
-  bool get hidesSource => !(_reduced && _attachment != null);
+  bool get hidesSource =>
+      !(_reduced && _attachment != null) && !_source.shape.isEmpty;
 
   /// The content of the root list, in the order it shows.
   MenuLayout get layout => _root;
@@ -440,7 +441,7 @@ final class MenuMotion._({
   MenuSource get source => _source;
 
   /// Updates the geometry, and the [metrics] when given; ignored while the
-  /// menu is shown, where [moveSource] follows the source.
+  /// menu is shown, where [sourceMoved] carries the source along.
   void relayout({
     required MenuSource source,
     required Size bounds,
@@ -452,6 +453,7 @@ final class MenuMotion._({
     if (metrics != null) _metrics = metrics;
     _attachment = attachment;
     _source = source;
+    _sourceAt = null;
     _bounds = bounds;
     _padding = padding;
     _press.size = source.shape.size;
@@ -460,16 +462,32 @@ final class MenuMotion._({
     _place(_press.scaleAt(now));
   }
 
-  /// Takes [source] at time [t] while the menu is shown: the button shape
-  /// closes into the control where it stands now, as into a pop-up button whose
+  /// Where the overlay the menu is laid out in stands on the screen: the
+  /// source is told in the screen's coordinates.
+  Offset origin = Offset.zero;
+
+  // Where what shows the source stood, in the overlay's coordinates, when
+  // the menu last took the source: null until it is told after a layout.
+  Rect? _sourceAt;
+
+  /// What shows the source is at [geometry] at time [t]: while the menu is
+  /// shown, it carries [source] along as that moves and scales from where
+  /// it stood when the menu took the source, so that the button shape closes
+  /// into the control where it stands now, as into a pop-up button whose
   /// title took the chosen item, while the menu stays where it was placed.
+  /// One gone keeps its last place.
   ///
   /// Ignored while idle, where [relayout] places the menu.
-  void moveSource(double t, MenuSource source) {
-    if (_phase == _Phase.idle) return;
+  @override
+  void sourceMoved(double t, SourceGeometry? geometry) {
+    if (geometry == null) return;
+    final at = geometry.rect.shift(-origin);
+    final from = _sourceAt;
+    _sourceAt = at;
+    if (from == null || from == at || _phase == _Phase.idle) return;
     advance(t);
-    _source = source;
-    _press.size = source.shape.size;
+    _source = _source.carried(from, at);
+    _press.size = _source.shape.size;
     _prefetchedFrom = null;
     _frameMemo = null;
     changed();

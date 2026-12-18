@@ -4,8 +4,9 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
 
-/// Keeps [motion] told where [source] is, in every frame's resolve phase
-/// while it is shown.
+/// Keeps [motion] told where [source] is, in the resolve phase of each frame
+/// in which it moved while it is shown; a frame in which it stays runs no
+/// resolve round for it.
 @internal
 class const SourceFollower({
   /// The source followed.
@@ -38,7 +39,7 @@ class _RenderSourceFollower(var MotionSource source, var Sourced motion)
   bool _first = true;
 
   @override
-  bool get resolvesEveryFrame => true;
+  bool get resolvesEveryFrame => _first || source.geometry != _told;
 
   @override
   void resolve() {

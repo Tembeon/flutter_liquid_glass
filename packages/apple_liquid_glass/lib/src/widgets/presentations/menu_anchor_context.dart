@@ -228,10 +228,6 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   // anchor's coordinates; null for a menu beside its preview.
   Offset? _compactAt;
 
-  // What the anchor's box shows while the menu stands at the pointer: a
-  // source no presentation holds, which keeps the anchor in place.
-  final _unheld = MotionSource();
-
   // The dim's opacity at its full, which follows the appearance while the
   // menu shows.
   double _fullDim = 0;
@@ -263,13 +259,25 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     (showing ? widget.onOpen : widget.onClose)?.call();
   }
 
-  Rect _heldRect = Rect.zero;
+  // The held view where it stands: the source the menu carries along
+  // ([MenuMotion.sourceMoved]).
+  Rect get _heldRect => _motion?.source.shape ?? Rect.zero;
   Rect _previewRect = Rect.zero;
 
-  // Where the preview grows out of and lands: the held view as the hold
-  // grew it while the menu opens, at its natural size once it closes, as
-  // the hidden view is by then.
-  Rect _home = Rect.zero;
+  // How much the hold grew the held view while the menu opens; none once
+  // it closes, as the hidden view is by then.
+  double _homeGrowth = 1;
+
+  // Where the preview grows out of and lands: the held view where it
+  // stands, as the hold grew it.
+  Rect get _home {
+    final held = _heldRect;
+    return Rect.fromCenter(
+      center: held.center,
+      width: held.width * _homeGrowth,
+      height: held.height * _homeGrowth,
+    );
+  }
 
   @override
   List<GlassMenuEntry> get _entries => widget.menuChildren;
@@ -362,7 +370,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
       attachment: attachment,
       clock: MotionClockScope.of(context),
     );
-    _placePreview(motion, source.shape);
+    _placePreview(motion);
     return motion;
   }
 
@@ -380,24 +388,18 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
       metrics: _content.metrics,
       attachment: _attach(source.shape, bounds, padding),
     );
-    _placePreview(motion, source.shape);
+    _placePreview(motion);
   }
 
-  // The preview of a menu that closes for its room lands on the held view
-  // where it stands; the menu closes where it was placed.
-  @override
-  void _sourceMoved(MenuSource source) => _home = _heldRect = source.shape;
-
-  void _placePreview(MenuMotion motion, Rect held) {
-    _heldRect = held;
-    _home = held;
+  void _placePreview(MenuMotion motion) {
+    _homeGrowth = 1;
     _previewRect = motion.attachment!.preview.shift(motion.previewShift);
   }
 
   @override
   void _stepped() {
     super._stepped();
-    if (_motion?.isClosing ?? false) _home = _heldRect;
+    if (_motion?.isClosing ?? false) _homeGrowth = 1;
   }
 
   void _openUnder(double t, double growth) {
@@ -405,12 +407,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
     if (pointer == null || !mounted || !_enabled || _isOpen) return;
     _prepare(at: t);
     final longest = _heldRect.size.longestSide;
-    final grown = longest <= 0 ? 1.0 : 1 + growth / longest;
-    _home = Rect.fromCenter(
-      center: _heldRect.center,
-      width: _heldRect.width * grown,
-      height: _heldRect.height * grown,
-    );
+    _homeGrowth = longest <= 0 ? 1.0 : 1 + growth / longest;
     _openByHold(pointer, t);
   }
 
@@ -547,7 +544,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
           customSemanticsActions: actions,
         ),
         child: MotionSourceBox(
-          source: _compactAt == null ? _source : _unheld,
+          source: _source,
           child: MotionScope(
             motion: _holdGrowth,
             child: menuDriven(

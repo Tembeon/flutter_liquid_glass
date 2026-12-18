@@ -231,6 +231,61 @@ void main() {
     expect(slides.last, greaterThan(20));
   });
 
+  testWidgets('a menu that closes as a scroll moves its view lands its '
+      'preview on the view where it stands', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        pageRouteBuilder: <T>(settings, builder) =>
+            GlassPageRoute<T>(builder: builder, settings: settings),
+        builder: (context, child) => GlassScope(child: child!),
+        home: ListView(
+          controller: scroll,
+          children: [
+            const SizedBox(height: 300),
+            Center(
+              child: GlassContextMenu(
+                menuChildren: [
+                  for (final title in ['Copy', 'Share'])
+                    GlassMenuItem(title: title, onPressed: () {}),
+                ],
+                child: const SizedBox(
+                  key: _held,
+                  width: 200,
+                  height: 60,
+                  child: ColoredBox(color: Color(0xFF3478F6)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 3000),
+          ],
+        ),
+      ),
+    );
+    await tester.openGlassContextMenu(find.byKey(_held));
+    await tester.settleMotion();
+    await tester.tapAt(const Offset(4, 4));
+    Rect? preview;
+    Rect? view;
+    for (var i = 1; i <= 60; i++) {
+      scroll.jumpTo(i * 6.0);
+      await tester.pump(const Duration(milliseconds: 16));
+      final motion = menuLayerMotion(tester);
+      if (motion == null) break;
+      view = tester.getRect(find.byKey(_held).first);
+      expect(
+        motion.source.shape,
+        rectMoreOrLessEquals(view, epsilon: 1e-6),
+        reason: 'frame $i',
+      );
+      preview = tester.getRect(find.byKey(_held).last);
+    }
+    expect(preview, rectMoreOrLessEquals(view!, epsilon: 0.5));
+  });
+
   testWidgets('onOpen and onClose bracket the menu, and a menu that goes '
       'with its anchor reports it closed', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

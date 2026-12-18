@@ -401,31 +401,30 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
       child: Focus(
         focusNode: _host._menuFocus,
         includeSemantics: false,
-        child: _SourceFollower(host: _host, child: layer),
+        child: _RoomWatcher(host: _host, child: layer),
       ),
     );
   }
 }
 
-/// Tells the host's motion where the source stands, and the host whether the
-/// room the menu was laid out in still stands, in each frame's resolve phase
-/// in which either changed while the menu shows.
-class const _SourceFollower({
+/// Tells the host whether the room the menu was laid out in still stands,
+/// in each frame's resolve phase in which it changed while the menu shows.
+class const _RoomWatcher({
   required final _MenuHost<StatefulWidget> host,
   super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderSourceFollower(host);
+      _RenderRoomWatcher(host);
 
   @override
   void updateRenderObject(
     BuildContext context,
-    _RenderSourceFollower renderObject,
+    _RenderRoomWatcher renderObject,
   ) => renderObject.host = host;
 }
 
-class _RenderSourceFollower(var _MenuHost<StatefulWidget> host)
+class _RenderRoomWatcher(var _MenuHost<StatefulWidget> host)
     extends RenderProxyBox
     with MotionResolveHost {
   @override

@@ -502,6 +502,41 @@ final class MenuCapsuleSource({
   this : super._capsule(shape: capsule, body: item, origin: item.center);
 }
 
+/// What a menu does with its source as what shows it moves.
+@internal
+extension MenuSourceCarried on MenuSource {
+  /// This source carried along with what showed it as that moved from
+  /// [from] to [to]: its rects moved and scaled as [from] onto [to], and its
+  /// height and corners scaled with them.
+  MenuSource carried(Rect from, Rect to) {
+    if (from == to) return this;
+    final sx = from.width == 0 ? 1.0 : to.width / from.width;
+    final sy = from.height == 0 ? 1.0 : to.height / from.height;
+    Offset point(Offset p) => Offset(
+      to.left + (p.dx - from.left) * sx,
+      to.top + (p.dy - from.top) * sy,
+    );
+    Rect rect(Rect r) =>
+        Rect.fromPoints(point(r.topLeft), point(r.bottomRight));
+    return switch (this) {
+      final MenuCapsuleSource capsule => MenuCapsuleSource(
+        capsule: rect(shape),
+        item: rect(body),
+        height: height * sy,
+        alone: capsule.alone,
+      ),
+      _ => MenuSource(
+        rect(shape),
+        height: height * sy,
+        radius: switch (radius) {
+          final radius? => radius * math.min(sx, sy),
+          null => null,
+        },
+      ),
+    };
+  }
+}
+
 /// How a flex moves a frame: the shift of its center and the growth of its
 /// width and height.
 ///

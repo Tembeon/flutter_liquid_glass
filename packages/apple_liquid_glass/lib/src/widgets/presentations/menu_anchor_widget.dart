@@ -140,7 +140,8 @@ class const GlassMenuAnchor({
 
   /// What the menu grows out of, in the coordinates of the overlay it is
   /// given, when that is not the control; null, or a call that returns
-  /// null, grows it out of the control.
+  /// null, grows it out of the control. It is read where the menu lays out,
+  /// before it shows ([heldSource] carries it along after that).
   ///
   /// A bar hands the menu of one of its items a [MenuCapsuleSource]: the
   /// whole capsule around the item morphs into the menu, which lands where
@@ -157,6 +158,11 @@ class const GlassMenuAnchor({
   /// What the open menu holds in place of the control, which then stays in
   /// view: whatever shows it hides it, as a bar hides the capsule of the
   /// item whose zone's source this is; null holds the control.
+  ///
+  /// The shown menu follows it as a sheet follows its source: what it grew
+  /// out of ([sourceOf]) moves and scales as the held source does, so the
+  /// menu closes into it where it stands, under a scroll or a sheet's
+  /// drag.
   final MotionSource? heldSource,
 
   /// Whether the control scales under a finger; false when something around
@@ -184,15 +190,17 @@ class const GlassMenuAnchor({
 class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   final _ownController = GlassMenuController();
 
-  // The box of the control's described body: the menu reads where it is.
-  // The whole control is hidden through the host's leased source.
+  // The scope the control describes its glass under ([_glass]). The whole
+  // control is hidden through the host's leased source.
   final _body = MotionSource(debugLabel: 'GlassMenuAnchor');
 
   // The control on a layer of its own, which the menu draws in its place.
   final _control = GlobalKey(debugLabel: 'GlassMenuAnchor');
 
-  // What the control told of its glass, read when the menu prepares.
+  // What the control told of its glass, read when the menu prepares, and
+  // the glass it told it of.
   GlassSourceDescription? _described;
+  Element? _glass;
 
   // Whether the control has no glass of its own, so the menu draws it whole.
   bool _hasNoGlass = false;
@@ -231,9 +239,6 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
   bool get _drawsSourceWhole => _hasNoGlass;
 
   @override
-  bool get _followsShownSource => widget.sourceOf == null;
-
-  @override
   MotionSource get _heldSource => widget.heldSource ?? _source;
 
   @override
@@ -249,6 +254,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     final body = control == null
         ? null
         : elementBelow(control, (widget) => widget is GlassSource);
+    _glass = body;
     _described = (body?.widget as GlassSource?)?.description;
     _hasNoGlass =
         control != null &&
@@ -287,13 +293,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
     final given = widget.sourceOf?.call(overlay);
     if (given != null) return given;
     final described = _described;
-    final shown = described == null ? null : _body.geometry?.rect;
-    final rect = shown == null
-        ? box
-        : Rect.fromPoints(
-            overlay.globalToLocal(shown.topLeft),
-            overlay.globalToLocal(shown.bottomRight),
-          );
+    final rect = (described == null ? null : _glassIn(box)) ?? box;
     final shape = described?.shape ?? LiquidRoundedSuperellipse.capsule;
     return MenuSource(
       rect,
@@ -301,6 +301,24 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
           ? null
           : glassCornerRadii(shape, rect.size).top,
     );
+  }
+
+  // Where the control's glass is laid out, the control standing at [box]:
+  // without the press the menu gives the control, which the menu draws
+  // itself as it grows out of the glass.
+  Rect? _glassIn(Rect box) {
+    final control = _control.currentContext?.findRenderObject();
+    final glass = _glass?.renderObject;
+    if (control is! RenderBox ||
+        glass is! RenderBox ||
+        !glass.attached ||
+        !glass.hasSize) {
+      return null;
+    }
+    return MatrixUtils.transformRect(
+      glass.getTransformTo(control),
+      Offset.zero & glass.size,
+    ).shift(box.topLeft);
   }
 
   @override
@@ -421,15 +439,17 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
           interactions: [_watch, _hold],
           enabled: enabled,
           reach: glassButtonReach,
-          child: MotionDriven(
-            template: () => Transform(
-              transform: _pressTransform(),
-              alignment: Alignment.center,
-            ),
-            // The control leaves the screen while the presentation holds
-            // the source, and the menu draws it live from its own layer.
-            child: MotionSourceBox(
-              source: _source,
+          // The control leaves the screen while the presentation holds
+          // the source, and the menu draws it live from its own layer. The
+          // source is where the control is laid out, without the press
+          // the menu gives it.
+          child: MotionSourceBox(
+            source: _source,
+            child: MotionDriven(
+              template: () => Transform(
+                transform: _pressTransform(),
+                alignment: Alignment.center,
+              ),
               child: RepaintBoundary(
                 key: _control,
                 child: GlassSourceScope(source: _body, child: control),

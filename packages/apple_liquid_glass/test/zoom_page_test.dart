@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/page_zoom.dart';
+import 'support/resolve_rounds.dart';
 
 const _card = Key('card');
 const _page = Key('page');
@@ -82,6 +83,24 @@ void _cases() {
       const Rect.fromLTWH(0, 0, 402, 874),
     );
     expect(link.isHidden, isTrue);
+  });
+
+  testWidgets('a shown page at rest runs no resolve round for its source in '
+      'frames drawn for something else', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    await tester.pumpWidget(_app(navigator, link));
+    navigator.currentState!.push(_route(link));
+    await tester.settleMotion();
+    expect(
+      await viewFlushesPerFrame(
+        tester,
+        frames: 4,
+        frame: () => frameDrivenElsewhere(tester),
+      ),
+      [1, 1, 1, 1],
+    );
   });
 
   testWidgets('a pop zooms back into the card, which shows again', (
