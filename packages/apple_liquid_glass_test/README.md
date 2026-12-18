@@ -11,6 +11,14 @@ dev_dependencies:
     sdk: flutter
 ```
 
+It ships a skill for AI coding agents, `apple-liquid-glass-test-widget-tests`:
+how to pump a screen, act on the glass widgets and take goldens. Install it,
+with `apple_liquid_glass`'s, from your app's root, naming your agent:
+
+```sh
+dart run skills@ get --agent claude --all
+```
+
 What it gives a test, by group (the API docs list every member):
 
 - `GlassTester`, actions on the package's widgets as a user takes them:

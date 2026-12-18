@@ -8,7 +8,8 @@ liquid glass, fake glass or flat.
 
 ## Status
 
-Pre-release (`1.0.0-dev`). The API may still change between versions.
+Beta. The widgets are built and tested on every platform below; the API
+may still change before 1.0, from what the beta turns up.
 
 ## Requirements
 
@@ -59,6 +60,21 @@ Pre-release (`1.0.0-dev`). The API may still change between versions.
 ```sh
 flutter pub add apple_liquid_glass
 ```
+
+## Agent skills
+
+The package ships skills for AI coding agents: how to build an app on it
+(`apple-liquid-glass-app`) and how to move things with kinesis
+(`apple-liquid-glass-motion`). `apple_liquid_glass_test` ships one for
+widget tests. Install them into your app's agent folder from its root,
+naming your agent (`claude`, `cursor`, `codex`, `copilot`, `cline`,
+`opencode`, `antigravity` or `generic`):
+
+```sh
+dart run skills@ get --agent claude --all
+```
+
+Run it again after an upgrade to update them.
 
 ## Quick start
 
@@ -791,6 +807,18 @@ false)` from `package:liquid_glass_renderer/composer.dart` before `runApp`.
 - In a Linux virtual machine under Parallels Desktop, whose OpenGL is virgl,
   some glass draws only in a few rectangles: see the renderer's
   limitations. `LIBGL_ALWAYS_SOFTWARE=1` draws it right there, on llvmpipe.
+  Glass on a Linux machine with a GPU of its own has not been tried yet.
+- Islands of a `GlassContainer` closer than its spacing fuse into one body
+  only on liquid glass. Fake glass and the flat renderer draw each island on
+  its own.
+- The iPhone Duo's own layouts are not built yet: bars standing vertically,
+  the inner screen's column and a sheet docked at the fold. On the Duo the
+  widgets lay out as on any window of its size.
+- `GlassNavigationBar.preferredSize` gives the row of an iPhone and an iPad,
+  54 points high. On the iPhone Duo the row is 58: read `extentOf(context)`
+  there, as `GlassPageScaffold` does.
+- Right to left, `GlassTimePicker`'s columns keep their left to right
+  places, until UIKit's right to left layout of them is measured.
 - On Android, what rides the keyboard, as a toolbar's search field does,
   trails it by a frame or two while it rises: Flutter draws the keyboard's
   inset after the system has moved the keyboard, so for the first tenth of a

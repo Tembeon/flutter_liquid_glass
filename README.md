@@ -11,6 +11,7 @@ Flutter Liquid Glass Workspace
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
 | [liquid_glass_renderer](./packages/liquid_glass_renderer)                 | [![Pub Version](https://img.shields.io/pub/v/liquid_glass_renderer)](https://pub.dev/packages/liquid_glass_renderer)                 | A Flutter package for rendering liquid glass effects. |
 | [apple_liquid_glass](./packages/apple_liquid_glass) | [![Pub Version](https://img.shields.io/pub/v/apple_liquid_glass)](https://pub.dev/packages/apple_liquid_glass) | iOS 27 Liquid Glass controls, bars and presentations, moving the way UIKit moves, on kinesis, the motion engine inside it (springs, interactions and presentations). |
+| [apple_liquid_glass_test](./packages/apple_liquid_glass_test) | [![Pub Version](https://img.shields.io/pub/v/apple_liquid_glass_test)](https://pub.dev/packages/apple_liquid_glass_test) | Test helpers for apps on `apple_liquid_glass`: actions on its widgets, waiting for motion to rest, and goldens that draw the same on every machine. |
 | [liquid_glass_adaptive_brightness](./packages/liquid_glass_adaptive_brightness) | Not published | Estimates how bright the content behind a widget is, so glyphs and glass can switch between light and dark. |
 
 

@@ -9,8 +9,11 @@
   `startGlassPageBackSwipe`, `openGlassSearch`, `closeGlassSearch`, `selectGlassTab`,
   `toggleGlassSidebar`, `scrollGlassContent`, `pullGlassRefresh`, `pickGlassMenuItem`,
   `openGlassContextMenu`, `pickGlassContextMenuItem`, `pickGlassAlertAction`,
-  `dismissGlassPresentation`, `dismissGlassToast`, `selectGlassSheetDetent`, `showGlassTooltip`;
-  `glassPumpStep`, the step of its pumps; `pumpMotionFrames`, a count of frames.
+  `dismissGlassPresentation`, `dismissGlassToast`, `selectGlassSheetDetent`, `dragGlassSheet`,
+  `dragGlassSheetAway`, `flingGlassSheet`, `dragGlassZoomClosed`, `closeGlassFullScreen`,
+  `holdAndSlideGlassMenu`, `pickGlassIndexTitle`, `showGlassTooltip`;
+  `glassPumpStep`, the step of its pumps; `pumpMotionFrames`, a count of frames;
+  `expectGlassGolden`, a golden of a widget once its glass has loaded and its motion rested.
 - `GlassFinders` on `CommonFinders`: `find.glassBarItem(key)`, `find.glassTab(tab)`,
   `find.glassListRow(row)`, `find.glassSidebarButton()`.
 - `GlassSemanticsFinders` on `CommonSemanticsFinders`: `find.semantics.glassMenuItem(title)`.
@@ -24,3 +27,4 @@
 - `GlassTestKeyboard` and `GlassKeyboardTester`: `raiseGlassKeyboard`, `dragGlassKeyboard`,
   `lowerGlassKeyboard`, `setGlassKeyboardInset`.
 - `GlassAccessibilitySetting` and `GlassAccessibilitySettings`: Dynamic Type sizes and traits.
+- An agent skill for widget tests (`dart run skills@ get`).

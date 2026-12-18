@@ -18,12 +18,14 @@ private material APIs.
 | ![Tab bar in light mode](doc/readme/bottom-bar-light.jpg) | ![Tab bar in dark mode](doc/readme/bottom-bar-dark.jpg) |
 | ![Toolbar buttons in light mode](doc/readme/controls-light.jpg) | ![Toolbar buttons in dark mode](doc/readme/controls-dark.jpg) |
 
-> **1.0 prerelease: the renderer was rewritten.**
+> **1.0 beta: the renderer was rewritten.**
 >
-> `1.0.0-dev` replaces the whole API of `0.2.x`. There are no deprecations;
-> see the [changelog](CHANGELOG.md) for what moved where. Full glass needs
-> Impeller and the Flutter GPU API, which is still in preview. APIs and
-> rendering may change before 1.0. Profile your real screens on physical
+> 1.0 replaces the whole API of `0.2.x`, and the beta changes much of the
+> `1.0.0-dev` releases' API: `dart fix --apply` makes the renames, and
+> [Upgrading](#upgrading-from-100-dev2-or-dev3) lists the rest. There are no
+> deprecations; see the [changelog](CHANGELOG.md) for what moved where. Full
+> glass needs Impeller and the Flutter GPU API, which is still in preview.
+> The API may still change before 1.0. Profile your real screens on physical
 > devices before shipping.
 
 ## Contents
@@ -43,6 +45,7 @@ private material APIs.
 - [Glass on glass](#glass-on-glass)
 - [Performance](#performance)
 - [Example playground](#example-playground)
+- [Agent skills](#agent-skills)
 - [Upgrading from 1.0.0-dev.2 or dev.3](#upgrading-from-100-dev2-or-dev3)
 
 ## Requirements
@@ -770,6 +773,23 @@ scenes, the text loupe, every preset in light and dark, the Liquid Glass
 slider, full/fake switching and several backdrops. **Copy as Dart** gives the
 settings you tune as code.
 
+## Agent skills
+
+The package ships skills for AI coding agents: how to set up and draw
+glass (`liquid-glass-renderer-glass`), what glass costs and how to find
+what a frame's glass read (`liquid-glass-renderer-performance`), and how to
+upgrade from the `1.0.0-dev` releases (`liquid-glass-renderer-upgrade`).
+Install them into your app's agent folder from its root, naming your agent
+(`claude`, `cursor`, `codex`, `copilot`, `cline`, `opencode`, `antigravity`
+or `generic`):
+
+```sh
+dart run skills@ get --agent claude --all
+```
+
+Run it again after an upgrade to update them; `dart run skills@ prune`
+removes those of packages you no longer depend on.
+
 ## Upgrading from 1.0.0-dev.2 or dev.3
 
 Run `dart fix --apply` after the upgrade. It handles the renames:
@@ -903,7 +923,8 @@ looks iOS never draws.
   another height, that GL tells a shader its pixel's row as if the texture
   still had the old height. Mesa's llvmpipe and zink and Windows' ANGLE draw
   it right. Start the app with `LIBGL_ALWAYS_SOFTWARE=1` to draw with
-  llvmpipe there.
+  llvmpipe there. Glass on a Linux machine with a GPU of its own has not
+  been tried yet.
 
 [lintervention_link]: https://github.com/whynotmake-it/lintervention
 [lintervention_badge]: https://img.shields.io/badge/lints_by-lintervention-3A5A40
