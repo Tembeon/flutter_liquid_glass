@@ -216,16 +216,13 @@ void main() {
     expect(last.look, greaterThan(0.99));
   });
 
-  test("a close's axes wait their delays even as the source moves: the "
-      'center 0.033 s, the glass 0.006 s and its width 0.017 s', () {
+  test("a close's axes wait their delays even as the source takes another "
+      'size: the center 0.033 s, the glass 0.006 s and its width 0.017 s', () {
     final motion = _sheet();
     motion.advance(3);
     motion.dismiss(3);
     final start = motion.liquid!;
-    motion.sourceMoved(
-      3.002,
-      SourceGeometry(rect: _button.shift(const Offset(0, -2))),
-    );
+    motion.sourceMoved(3.002, SourceGeometry(rect: _button.inflate(2)));
     motion.advance(3.004);
     expect(motion.liquid!.drop.outerRect.center, start.drop.outerRect.center);
     motion.advance(3.03);
@@ -241,6 +238,106 @@ void main() {
     expect(waiting.rect.width, lessThan(start.rect.width));
     motion.advance(3.05);
     expect(motion.liquid!.rect.center, isNot(start.rect.center));
+  });
+
+  test('a source that moves as the sheet closes carries the closing sheet '
+      'as far as it has shrunk: from its drop on, the drop stays on the '
+      'source as on a still one', () {
+    List<(Offset, Offset, double)> close(Offset Function(double t) moved) {
+      final motion = _sheet();
+      motion.advance(3);
+      motion.dismiss(3);
+      final frames = <(Offset, Offset, double)>[];
+      var t = 3.0;
+      while (!motion.isDismissed) {
+        t += _period;
+        final source = _button.shift(moved(t));
+        motion.sourceMoved(t, SourceGeometry(rect: source));
+        motion.advance(t);
+        final liquid = motion.liquid!;
+        frames.add((
+          liquid.rect.center - source.center,
+          liquid.drop.outerRect.center - source.center,
+          liquid.rect.width,
+        ));
+        expect(t, lessThan(6));
+      }
+      return frames;
+    }
+
+    final still = close((_) => Offset.zero);
+    for (final moved in <Offset Function(double)>[
+      (t) => Offset(0, -360 * math.min(t - 3, 0.6)),
+      (t) => Offset(0, 40 * math.sin(2 * math.pi * 3 * math.min(t - 3, 1))),
+    ]) {
+      final frames = close(moved);
+      var dropped = 0;
+      for (var i = 0; i < math.min(frames.length, still.length); i++) {
+        final (rect, drop, width) = frames[i];
+        if (width > LiquidZoomTuning.drop + 1e-6) continue;
+        dropped++;
+        expect(rect, offsetMoreOrLessEquals(still[i].$1, epsilon: 1e-6));
+        expect(drop, offsetMoreOrLessEquals(still[i].$2, epsilon: 1e-6));
+      }
+      expect(dropped, greaterThan(10));
+      expect(frames.last.$2.distance, lessThan(0.5));
+    }
+  });
+
+  test('a sheet presented again as it closes into a source that moved goes '
+      'on from where it is drawn', () {
+    for (final glass in [const ZoomGlass(), null]) {
+      final motion = _sheet(glass: glass);
+      motion.advance(3);
+      motion.dismiss(3);
+      motion.advance(3.15);
+      motion.sourceMoved(
+        3.15,
+        SourceGeometry(rect: _button.shift(const Offset(0, -60))),
+      );
+      motion.advance(3.2);
+      final before = (motion.zoom?.rect, motion.liquid?.drop.outerRect);
+      expect(before.$1, isNotNull);
+      motion.present(3.2);
+      expect(motion.zoom?.rect, _rectNear(before.$1!));
+      if (before.$2 case final drop?) {
+        expect(motion.liquid!.drop.outerRect, _rectNear(drop));
+      }
+    }
+  });
+
+  test('a sheet zooming back into a moving source as a card lands on it as '
+      'on a still one, once it is down to its size', () {
+    List<(Offset, double)> close(Offset Function(double t) moved) {
+      final motion = _sheet(glass: null);
+      motion.advance(3);
+      motion.dismiss(3);
+      final frames = <(Offset, double)>[];
+      var t = 3.0;
+      while (!motion.isDismissed) {
+        t += _period;
+        final source = _button.shift(moved(t));
+        motion.sourceMoved(t, SourceGeometry(rect: source));
+        motion.advance(t);
+        final zoom = motion.zoom!;
+        frames.add((zoom.rect.center - source.center, zoom.reach));
+        expect(t, lessThan(6));
+      }
+      return frames;
+    }
+
+    final still = close((_) => Offset.zero);
+    final frames = close(
+      (t) => Offset(0, 40 * math.sin(2 * math.pi * 3 * math.min(t - 3, 1))),
+    );
+    var landed = 0;
+    for (var i = 0; i < math.min(frames.length, still.length); i++) {
+      final (rect, reach) = frames[i];
+      if (reach > 0) continue;
+      landed++;
+      expect(rect, offsetMoreOrLessEquals(still[i].$1, epsilon: 1e-6));
+    }
+    expect(landed, greaterThan(5));
   });
 
   test('a finger that catches the liquid open in flight takes the sheet and '

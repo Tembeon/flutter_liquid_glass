@@ -463,7 +463,8 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     if (!_zoomDraws) return null;
     final t = now;
     final source = _sourceRect;
-    final rect = _zoom.valueAt(t);
+    final at = _zoom.valueAt(t);
+    final rect = at.shift(_carried(at));
     final reach = ZoomFrame.reach(rect, source.size, _zoomSheet.size);
     return SheetZoom(
       rect: rect,
@@ -480,8 +481,10 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   }
 
   LiquidZoom _liquidAt(double t) {
-    final rect = _zoom.valueAt(t);
-    final drop = _drop.valueAt(t);
+    final at = _zoom.valueAt(t);
+    final carried = _carried(at);
+    final rect = at.shift(carried);
+    final drop = _drop.valueAt(t).shift(carried);
     final round = math.min(drop.width, drop.height) / 2;
     return LiquidZoom._(
       rect: rect,
@@ -530,28 +533,68 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   bool get hidesSource => !traits.reduceMotion;
 
   /// The source is at [geometry] at [t]: a sheet zooming back into it
-  /// follows it there; one gone keeps its last place.
+  /// is drawn moved along with it as far as it has shrunk into it
+  /// ([_carried]), and heads to a size it takes; one gone keeps its last
+  /// place.
   @override
   void sourceMoved(double t, SourceGeometry? geometry) {
     if (geometry == null || geometry == _source) return;
     advance(t);
+    final size = _source?.rect.size;
     _source = geometry;
-    if (_zooming != _ZoomPhase.closing) return;
+    if (_zooming != _ZoomPhase.closing || geometry.rect.size == size) return;
+    final source = Rect.fromCenter(
+      center: _closeSource!.center,
+      width: _sourceRect.width,
+      height: _sourceRect.height,
+    );
     if (_liquid) {
       // Each axis still waits what is left of its delay.
       final since = t - _closeStart;
+      final glass = _glass!.insets.deflateRect(source);
       _zoom.retarget(
         t,
-        _dropOf(_glassRect),
+        _dropOf(glass),
         animation: _delayedSince(_zoomAnimation, since),
       );
       _drop.retarget(
         t,
-        _glassRect,
+        glass,
         animation: _delayedSince(LiquidZoomTuning.sourceBack, since),
       );
     } else {
-      _zoom.retarget(t, _sourceRect, animation: _zoomAnimation);
+      _zoom.retarget(t, source, animation: _zoomAnimation);
+    }
+  }
+
+  // Where the source stood as the close began, in the container's
+  // coordinates: what the closing sheet heads to, drawn moved along with
+  // the source since.
+  Rect? _closeSource;
+
+  // How far the closing sheet, drawn at [zoom], moves along with the source
+  // ([ZoomFrame.carried]).
+  Offset _carried(Rect zoom) => switch (_closeSource) {
+    final from? when _zooming == _ZoomPhase.closing => ZoomFrame.carried(
+      zoom,
+      from,
+      _sourceRect,
+      _zoomSheet.size,
+    ),
+    _ => Offset.zero,
+  };
+
+  // The close ends where the sheet is drawn: its course takes the move it
+  // was drawn with.
+  void _endCarry(double t) {
+    final zoom = _zoom.valueAt(t);
+    final carried = _carried(zoom);
+    _closeSource = null;
+    if (carried == Offset.zero) return;
+    _zoom.shift(zoom, zoom.shift(carried));
+    if (_liquid) {
+      final drop = _drop.valueAt(t);
+      _drop.shift(drop, drop.shift(carried));
     }
   }
 
@@ -596,6 +639,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   }
 
   void _zoomIn(double t) {
+    _endCarry(t);
     _offset.snap(t, 0);
     _drift.snap(t, 0);
     if (_zooming == _ZoomPhase.none) {
@@ -714,6 +758,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     }
     _zoomDim.snap(t, shown);
     _zooming = _ZoomPhase.closing;
+    _closeSource = _sourceRect;
     if (_liquid) {
       _closeLiquid(t, velocity, scrubbed: scrubbed);
       return;

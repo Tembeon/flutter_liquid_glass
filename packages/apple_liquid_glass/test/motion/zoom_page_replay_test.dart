@@ -513,6 +513,39 @@ void main() {
       expect(motion.presence, PresenceStatus.shown);
     });
 
+    test('a page zooming back into a source that moves is drawn moved along '
+        'with it as far as it has shrunk into it, and lands on it', () {
+      List<(Offset, double)> close(Offset Function(double t) moved) {
+        final motion = _opened(0, _card, _page);
+        motion.advance(2);
+        _close(motion, 2, _card);
+        final frames = <(Offset, double)>[];
+        for (var t = 2 + 1 / 120; t < 3.5; t += 1 / 120) {
+          final source = _card.shift(moved(t));
+          motion.sourceMoved(t, SourceGeometry(rect: source));
+          motion.advance(t);
+          final at = motion.seenAt(t);
+          frames.add((at.rect.center - source.center, at.reach));
+        }
+        expect(motion.presence, PresenceStatus.hidden);
+        return frames;
+      }
+
+      final still = close((_) => Offset.zero);
+      Offset sway(double t) =>
+          Offset(0, 40 * math.sin(2 * math.pi * 3 * math.min(t - 2, 0.6)));
+      final frames = close(sway);
+      for (var i = 0; i < frames.length; i++) {
+        final (place, reach) = frames[i];
+        final t = 2 + (i + 1) / 120;
+        expect(
+          place - still[i].$1,
+          offsetMoreOrLessEquals(-sway(t) * reach, epsilon: 1e-6),
+        );
+      }
+      expect(frames.last.$1.distance, lessThan(0.1));
+    });
+
     test('a close rests on the source', () {
       final motion = _opened(0, _card, _page);
       motion.advance(2);

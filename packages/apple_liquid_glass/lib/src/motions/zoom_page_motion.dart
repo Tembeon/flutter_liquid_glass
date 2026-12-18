@@ -338,6 +338,9 @@ final class ZoomPageMotion({
   @override
   bool get hidesSource => !traits.reduceMotion;
 
+  /// The source is at [geometry] at [t]: a page zooming back into it is
+  /// drawn moved along with it as far as it has shrunk into it
+  /// ([ZoomFrame.carried]), and heads to a size it takes.
   @override
   void sourceMoved(double t, SourceGeometry? geometry) {
     if (geometry == null) return;
@@ -352,9 +355,20 @@ final class ZoomPageMotion({
     if (!_started) {
       _set(t, _source);
     } else if (!_shown && !_leavesAfterPush) {
-      _retarget(t, _source);
+      _retarget(
+        t,
+        Rect.fromCenter(
+          center: (_closeSource ?? _source).center,
+          width: _source.width,
+          height: _source.height,
+        ),
+      );
     }
   }
+
+  // Where the source stood as the zoom back into it began: what the page
+  // heads to, drawn moved along with the source since.
+  Rect? _closeSource;
 
   /// The page takes [size] from time [t]: a page at rest takes it at once,
   /// as a laid-out page does, and one on its way heads to it.
@@ -378,6 +392,7 @@ final class ZoomPageMotion({
     _reduced = traits.reduceMotion;
     _shown = true;
     _started = false;
+    _closeSource = null;
     changed();
     _set(t, _source);
     _fade.snap(t, 0);
@@ -505,6 +520,7 @@ final class ZoomPageMotion({
       return true;
     }
     _inPlace = false;
+    _closeSource = _source;
     if (from == null) {
       _zoomTo(t, _source, ZoomPageTuning.closeSpring);
     } else {
@@ -802,11 +818,17 @@ final class ZoomPageMotion({
   }
 
   /// The container's frame.
-  Rect get rect => Rect.fromCenter(
-    center: Offset(_cx.valueAt(now), _cy.valueAt(now)),
-    width: math.max(0, _w.valueAt(now)),
-    height: math.max(0, _h.valueAt(now)),
-  );
+  Rect get rect {
+    final at = Rect.fromCenter(
+      center: Offset(_cx.valueAt(now), _cy.valueAt(now)),
+      width: math.max(0, _w.valueAt(now)),
+      height: math.max(0, _h.valueAt(now)),
+    );
+    return switch (_closeSource) {
+      final from? => at.shift(ZoomFrame.carried(at, from, _source, _size)),
+      null => at,
+    };
+  }
 
   /// How far the container's frame has come from the source toward the
   /// page: the mean of its width's and its height's share, 0

@@ -179,6 +179,14 @@ abstract final class ZoomFrame() {
         2;
   }
 
+  /// How far a frame closing into a source that has moved from [from] to
+  /// [source] since the close began is drawn moved along with it, at
+  /// [frame], coming from [far]: the source's move as far as the frame has
+  /// shrunk into it, so that from the source's size on the frame rides the
+  /// source as one, as a menu closing into a moving source does.
+  static Offset carried(Rect frame, Rect from, Rect source, Size far) =>
+      (source.center - from.center) * (1 - reach(frame, source.size, far));
+
   /// The container's corner radius at [reach], from the source's [from] to
   /// [to].
   static double radius(double from, double to, double reach) =>
