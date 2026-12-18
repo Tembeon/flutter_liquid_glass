@@ -121,6 +121,45 @@ void main() {
     );
   });
 
+  test('a sample of the README or of a skill compiles, indented or not, '
+      'with imports of its own', () async {
+    write(
+      'README.md',
+      '# docs\n\n- A gauge:\n\n  ```dart\n'
+          "  import 'package:flutter/widgets.dart';\n\n"
+          '  final gauge = Gauge(value: 1);\n'
+          '  ```\n\n```yaml\nnot: dart\n```\n',
+    );
+    write(
+      'skills/docs-gauges/SKILL.md',
+      '---\nname: docs-gauges\n---\n\n```dart\nshow(const Gauge(value: 2));\n'
+          '```\n',
+    );
+    final report = await analyzeDocSamples(docs);
+    expect(report.failures, isEmpty);
+    expect(report.samples, 2);
+  });
+
+  test('a stale name in a skill fails at its line in the skill', () async {
+    write(
+      'skills/docs-gauges/references/more.md',
+      '# More\n\n```dart\nshow(\n  Gauge(reading: 1),\n);\n```\n',
+    );
+    write(
+      docSampleAssumptions,
+      '# skills/docs-gauges/references/more.md\nconst level = 0.5;\n',
+    );
+    final report = await analyzeDocSamples(docs);
+    expect(
+      report.failures.join('\n'),
+      "skills/docs-gauges/references/more.md:5: The named parameter 'reading' "
+      "isn't defined. (undefined_named_parameter)\n"
+      "skills/docs-gauges/references/more.md:5: The named parameter 'value' is "
+      "required, but there's no corresponding argument. "
+      '(missing_required_argument)',
+    );
+  });
+
   test('a sample that parses as no shape fails', () async {
     write('lib/src/broken.dart', doc(['Gauge(value: 1) Gauge(value: 2)']));
     final report = await analyzeDocSamples(docs);

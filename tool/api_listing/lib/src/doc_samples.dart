@@ -25,16 +25,19 @@ final class DocSampleReport {
 }
 
 /// Analyzes every fenced ```` ```dart ```` sample in the `///` comments of
-/// the Dart files under the `lib/` of the package rooted at [root], against
-/// the package's public libraries.
+/// the Dart files under the `lib/` of the package rooted at [root], in its
+/// `README.md` and in the Markdown files under its `skills/`, against the
+/// package's public libraries. A Markdown sample may sit indented, as in a
+/// list item: its lines lose the indent of its opening fence.
 ///
 /// A sample is wrapped in the first of these shapes it parses as, with no
 /// syntax error:
 ///
 /// 1. members of `abstract class DocSample extends State<StatefulWidget>`,
 ///    unless they are only instance variables (read as statements, where
-///    they can read each other) or one is a method without a body (a call
-///    such as `show(gauge);` read as a declaration, never resolved);
+///    they can read each other), one is a method without a body (a call
+///    such as `show(gauge);` read as a declaration, never resolved) or one
+///    is a `const` instance variable (a top-level constant);
 /// 2. top-level declarations, as written (a class, say, which cannot be a
 ///    member);
 /// 3. the statements of an `async` method of that class;
@@ -46,12 +49,14 @@ final class DocSampleReport {
 /// comment.
 ///
 /// Every sample imports each public library of the package (the Dart files
-/// of `lib/` outside `lib/src/`). Names a sample uses but does not declare,
+/// of `lib/` outside `lib/src/`); its own `import` lines are moved to the
+/// top of the generated file. Names a sample uses but does not declare,
 /// such as the app's own widgets or a value from the surrounding prose, are
 /// declared in [docSampleAssumptions]: the lines before its first
-/// `# lib/<path>.dart` header are every sample's, the lines under a header
-/// only the samples of that file's. `import` lines are moved to the top of the
-/// generated file; other lines starting with `#` are comments.
+/// `# <path>` header (`lib/<path>.dart`, `README.md` or a Markdown file of
+/// `skills/`) are every sample's, the lines under a header only the samples
+/// of that file's. `import` lines are moved to the top of the generated
+/// file; other lines starting with `#` are comments.
 ///
 /// Only diagnostics of error severity fail a sample: the package's lints are
 /// for its code, not its samples. Each sample is written to its own file
@@ -66,7 +71,10 @@ Future<DocSampleReport> analyzeDocSamples(
   final (:own, :packages) = resolvedPackage(root);
   final package = packages[own]!;
   final failures = <String>[];
-  final samples = _samples(package.root, package.lib);
+  final samples = [
+    ..._samples(package.root, package.lib),
+    ..._markdownSamples(package.root),
+  ];
   final assumptions = _Assumptions.read(
     File('${package.root}/$docSampleAssumptions'),
   );
@@ -140,13 +148,23 @@ final class _Sample {
 
   final List<String> lines;
 
-  String get fileName =>
-      '${file.substring(4, file.length - 5).replaceAll('/', '.')}.$line.dart';
+  String get fileName => '${file.replaceAll(_unsafe, '.')}.$line.dart';
+}
+
+final _unsafe = RegExp('[^A-Za-z0-9_]+');
+
+extension on String {
+  String outdented(int indent) =>
+      length >= indent && substring(0, indent).trim().isEmpty
+      ? substring(indent)
+      : trimLeft();
 }
 
 final _open = RegExp(r'^\s*///\s?```dart\s*$');
 final _close = RegExp(r'^\s*///\s?```\s*$');
 final _docPrefix = RegExp(r'^\s*/// ?');
+final _markdownOpen = RegExp(r'^(\s*)```dart\s*$');
+final _markdownClose = RegExp(r'^\s*```\s*$');
 
 List<_Sample> _samples(String root, String lib) {
   final files = [
@@ -180,6 +198,41 @@ List<_Sample> _samples(String root, String lib) {
   return samples;
 }
 
+List<_Sample> _markdownSamples(String root) {
+  final files = [
+    File('$root/README.md'),
+    if (Directory('$root/skills').existsSync())
+      for (final entity in Directory('$root/skills').listSync(recursive: true))
+        if (entity is File && entity.path.endsWith('.md')) entity,
+  ].where((file) => file.existsSync()).toList();
+  files.sort((a, b) => a.path.compareTo(b.path));
+  final base = Directory(root).absolute.uri.path;
+  final samples = <_Sample>[];
+  for (final file in files) {
+    final relative = Uri.decodeComponent(
+      file.absolute.uri.path.substring(base.length),
+    );
+    final lines = file.readAsLinesSync();
+    for (var i = 0; i < lines.length; i++) {
+      final open = _markdownOpen.firstMatch(lines[i]);
+      if (open == null) continue;
+      final indent = open[1]!.length;
+      final start = i + 1;
+      var end = start;
+      while (end < lines.length && !_markdownClose.hasMatch(lines[end])) {
+        end++;
+      }
+      samples.add(
+        _Sample(relative, start + 1, [
+          for (final line in lines.sublist(start, end)) line.outdented(indent),
+        ]),
+      );
+      i = end;
+    }
+  }
+  return samples;
+}
+
 final class _Assumptions {
   _Assumptions(this.shared, this.sections);
 
@@ -201,7 +254,7 @@ final class _Assumptions {
     return _Assumptions(shared, sections);
   }
 
-  static final _header = RegExp(r'^# (lib/\S+\.dart)\s*$');
+  static final _header = RegExp(r'^# (lib/\S+\.dart|\S+\.md)\s*$');
 
   final List<(int, String)> shared;
 
@@ -238,7 +291,12 @@ final class _Generated {
   ) {
     final lines = [
       for (final line in sample.lines)
-        if (line.trim() == '...') '// ...' else line,
+        if (line.trim() == '...')
+          '// ...'
+        else if (line.startsWith('import '))
+          '// $line'
+        else
+          line,
     ];
     final wrapped = _wrap(lines);
     if (wrapped == null) return null;
@@ -251,6 +309,14 @@ final class _Generated {
       ...imports,
     ];
     final segments = <_Segment>[];
+    for (final (index, line) in sample.lines.indexed) {
+      if (line.startsWith('import ')) {
+        segments.add(
+          _Segment(out.length + 1, 1, sample.file, sample.line + index),
+        );
+        out.add(line);
+      }
+    }
     for (final (line, text) in declared) {
       if (text.startsWith('import ')) {
         segments.add(_Segment(out.length + 1, 1, docSampleAssumptions, line));
@@ -300,7 +366,10 @@ final class _Generated {
         from = 2;
       } else if (members.any(
         (member) =>
-            member is MethodDeclaration && member.body is EmptyFunctionBody,
+            member is MethodDeclaration && member.body is EmptyFunctionBody ||
+            member is FieldDeclaration &&
+                !member.isStatic &&
+                member.fields.isConst,
       )) {
         from = 1;
       } else {

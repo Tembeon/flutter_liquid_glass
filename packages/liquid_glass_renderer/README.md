@@ -278,22 +278,23 @@ the body's signed distance field. `LiquidGlassField.fromPath` computes one
 from any closed `Path`, in the layer's coordinates:
 
 ```dart
-final star = Path()..addPolygon(points, true);
-
-LiquidGlassLayer(
-  field: LiquidGlassField.fromPath(star),
-  child: Stack(
-    children: [
-      Positioned.fromRect(
-        rect: star.getBounds(),
-        child: const LiquidGlass(
-          shape: LiquidRoundedRectangle(radius: 0),
-          child: SizedBox.expand(),
+Widget build(BuildContext context) {
+  final star = Path()..addPolygon(points, true);
+  return LiquidGlassLayer(
+    field: LiquidGlassField.fromPath(star),
+    child: Stack(
+      children: [
+        Positioned.fromRect(
+          rect: star.getBounds(),
+          child: const LiquidGlass(
+            shape: LiquidRoundedRectangle(radius: 0),
+            child: SizedBox.expand(),
+          ),
         ),
-      ),
-    ],
-  ),
-)
+      ],
+    ),
+  );
+}
 ```
 
 The shape under the field still supplies the appearance, the shadow, the
@@ -642,14 +643,14 @@ copies:
 ```dart
 final program = await FragmentProgram.fromAsset('shaders/ripple.frag');
 
-LiquidGlassBackdropFilter(
+final ripple = LiquidGlassBackdropFilter(
   effect: LiquidGlassFilterEffect.shader(
     program,
     reach: 8, // how far past its rect it reads, in logical pixels
     floats: [time], // its own uniforms, from float index 6
   ),
   child: const SizedBox(width: 280, height: 120),
-)
+);
 ```
 
 The shader declares one uniform more than `ImageFilter.shader` asks for,

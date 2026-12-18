@@ -178,10 +178,14 @@ class _SettingsPageState extends State<SettingsPage> {
             children: [
               GlassListRow(
                 title: const Text('Wi-Fi'),
-                trailing: GlassSwitch(
-                  value: _wifi,
-                  onChanged: (on) => setState(() => _wifi = on),
-                ),
+                accessories: [
+                  GlassListAccessory.custom(
+                    GlassSwitch(
+                      value: _wifi,
+                      onChanged: (on) => setState(() => _wifi = on),
+                    ),
+                  ),
+                ],
               ),
               GlassListRow(
                 child: GlassSlider(
@@ -443,20 +447,20 @@ once under Reduce Motion.
   context)` gives the color for the traits at `context`.
 
 ```dart
-const brand = GlassDynamicColor.withBrightness(
+const accent = GlassDynamicColor.withBrightness(
   color: Color(0xFF34C759),
   darkColor: Color(0xFF30D158),
 );
 
 Widget themed(Widget app) => GlassScope(
   theme: GlassThemeData(
-    primaryColor: brand,
+    primaryColor: accent,
     textTheme: const GlassTextTheme(
       body: TextStyle(fontFamily: 'Inter'),
       footnote: TextStyle(fontFamily: 'Inter', fontSize: 14),
     ),
     styles: [
-      GlassSwitch.styleFrom(activeTrackColor: brand),
+      GlassSwitch.styleFrom(activeTrackColor: accent),
       GlassButton.styleFrom(foregroundColor: const Color(0xFFFF9500)),
     ],
   ),
