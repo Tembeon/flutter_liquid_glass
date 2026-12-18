@@ -391,6 +391,35 @@ final _steps = <_Step>[
     },
     act: (j, open) => j.sheetScrolling(open),
   ),
+  // The plain step with an app's own rows, each filling through a vibrant
+  // fill of its own, in place of a list section's card.
+  _Step(
+    'sheet_scroll_own_rows',
+    enter: (j) async {
+      await j.home();
+      await j.listSheet(band: false, ownRows: true);
+    },
+    act: (j, open) => j.sheetScrolling(open),
+  ),
+  // A list sheet held by its bar and moved down and up, its rows a list
+  // section's, then an app's own as above.
+  for (final ownRows in [false, true])
+    _Step(
+      ownRows ? 'sheet_hold_own_rows' : 'sheet_hold_section',
+      enter: (j) async {
+        await j.home();
+        await j.listSheet(band: false, ownRows: ownRows);
+      },
+      act: (j, open) async {
+        final sheet = j.rect(j.find<_ListSheet>());
+        final from = Offset(sheet.center.dx, sheet.top + 24);
+        final down = j.screen.height;
+        await j.hold(from, [
+          from.translate(0, down * 0.12),
+          from.translate(0, down * 0.02),
+        ], open);
+      },
+    ),
   _Step(
     'page_card_swipe',
     enter: (j) async {
@@ -573,7 +602,14 @@ class _IslandStandState() extends State<_IslandStand> {
 /// A floating sheet's page: a navigation bar over a list whose top band,
 /// with [band], fades the rows scrolled under the bar through the content's
 /// mask. The bottom band never shows, so the pair of steps prices one band.
-class const _ListSheet({required final bool band}) extends StatelessWidget {
+///
+/// With [ownRows] the rows are an app's own, each filling through a
+/// [GlassVibrantFill] of its own, where a [GlassListSection]'s card fills
+/// all its rows through one.
+class const _ListSheet({
+  required final bool band,
+  final bool ownRows = false,
+}) extends StatelessWidget {
   static const _colors = [
     GlassColors.systemBlue,
     GlassColors.systemOrange,
@@ -597,20 +633,47 @@ class const _ListSheet({required final bool band}) extends StatelessWidget {
       child: ListView(
         controller: GlassSheet.scrollControllerOf(context),
         children: [
-          GlassListSection(
-            children: [
-              for (var i = 0; i < 48; i++)
-                GlassListRow(
-                  leading: SettingsIcon(
-                    icon: CupertinoIcons.music_note_2,
-                    color: _colors[i % _colors.length],
+          if (ownRows)
+            for (var i = 0; i < 48; i++)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 1),
+                child: GlassVibrantFill(
+                  color: GlassDynamicColor.resolve(
+                    GlassColors.secondarySystemGroupedBackground,
+                    context,
                   ),
-                  title: Text('Track $i'),
-                  subtitle: const Text('Album'),
-                  onPressed: () {},
+                  vibrancy: const GlassVibrancy(light: -15.3, dark: 15.3),
+                  child: SizedBox(
+                    height: 56,
+                    child: Row(
+                      children: [
+                        const SizedBox(width: 16),
+                        SettingsIcon(
+                          icon: CupertinoIcons.music_note_2,
+                          color: _colors[i % _colors.length],
+                        ),
+                        const SizedBox(width: 12),
+                        Text('Track $i'),
+                      ],
+                    ),
+                  ),
                 ),
-            ],
-          ),
+              )
+          else
+            GlassListSection(
+              children: [
+                for (var i = 0; i < 48; i++)
+                  GlassListRow(
+                    leading: SettingsIcon(
+                      icon: CupertinoIcons.music_note_2,
+                      color: _colors[i % _colors.length],
+                    ),
+                    title: Text('Track $i'),
+                    subtitle: const Text('Album'),
+                    onPressed: () {},
+                  ),
+              ],
+            ),
         ],
       ),
     ),
@@ -1072,13 +1135,13 @@ class _Journey() {
 
   /// Opens a floating sheet of [_ListSheet] over the tabs and scrolls its
   /// list a way down, so rows lie under its bar.
-  Future<void> listSheet({required bool band}) async {
+  Future<void> listSheet({required bool band, bool ownRows = false}) async {
     unawaited(
       showGlassSheet<void>(
         context: _root.overlay!.context,
         detents: const [GlassSheetDetent.medium],
         scrollingExpandsSheet: false,
-        builder: (context) => _ListSheet(band: band),
+        builder: (context) => _ListSheet(band: band, ownRows: ownRows),
       ),
     );
     await wait(1500);

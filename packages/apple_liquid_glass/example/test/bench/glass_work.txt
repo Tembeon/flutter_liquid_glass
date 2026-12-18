@@ -21,6 +21,9 @@ island_capsule_flight     frames 116  passes  3  copy 113k  levels 286k/446k  gl
 sheet_float_drag          frames 172  passes  1  copy 1448k  levels 297k/1151k  glass 3295k
 sheet_scroll_band         frames 228  passes  5  copy 352k  levels 842k/2564k  glass 3504k
 sheet_scroll_plain        frames 228  passes  0  copy 158k  levels 24k/92k  glass 3204k
+sheet_scroll_own_rows     frames 228  passes  0  copy 378k  levels 24k/92k  glass 3340k
+sheet_hold_section        frames 171  passes  0  copy 210k  levels 31k/123k  glass 3248k
+sheet_hold_own_rows       frames 171  passes  0  copy 298k  levels 31k/123k  glass 3314k
 page_card_swipe           frames 172  passes 21  copy 552k  levels 1751k/3049k  glass 1348k
 bar_push_pop              frames 230  passes  6  copy 97k  levels 239k/378k  glass 624k
 bar_hide                  frames 210  passes  3  copy 104k  levels 248k/391k  glass 549k
