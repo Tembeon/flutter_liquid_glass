@@ -437,6 +437,19 @@ LiquidGlassFrostFilterEffect backdropFrost({
   tileMode: tileMode,
 );
 
+/// A frost as a layer whose coordinates are scaled draws it on the screen.
+@internal
+extension ScaledFrost on LiquidGlassFrostFilterEffect {
+  /// The frost a layer scaled by [scale] draws: [scale] times as wide.
+  LiquidGlassFrostFilterEffect scaledBy(double scale) => scale == 1
+      ? this
+      : LiquidGlassFrostFilterEffect._(
+          sigma: sigma * scale,
+          colorMatrix: colorMatrix,
+          tileMode: _tileMode,
+        );
+}
+
 /// How a [LiquidGlassFrostBand]'s blur narrows as its mask falls: the share
 /// of the band's sigma it keeps where the mask is at 0, 1/4, 1/2 and 3/4,
 /// linearly between them, and all of it where the mask is whole.

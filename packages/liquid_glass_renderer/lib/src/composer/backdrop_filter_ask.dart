@@ -22,6 +22,11 @@ import 'package:meta/meta.dart';
 /// filter shows and the place's offset, makes a filter that draws over its
 /// backdrop a band the glass over it can draw.
 ///
+/// Under a scale of both axes alike a frost the shader draws is the frost
+/// of the screen that the scale widens, so a copy serves it as it serves
+/// a frost moved by an offset. A band, or a frost the shader does not draw,
+/// reads the backdrop there.
+///
 /// An app's color filter that draws over its backdrop reads only the pixel
 /// it draws, so a copy at the screen's pixels serves it, as it serves an
 /// app's shader, and under a scale too: the pixel it reads is the one it
@@ -44,12 +49,13 @@ SiteAsk backdropFilterAsk({
     final frost? => ImpellerBlur.reach(frost.sigma, dpr),
     null => filter.reach,
   };
-  if (place is! Turned &&
-      colorOverCopy(filter, blendMode, imageOnly: imageOnly) != null) {
-    final shown = switch (place) {
-      Shifted(:final offset) => clip.shift(offset),
-      _ => MatrixUtils.transformRect(toScreen, clip),
-    };
+  final shown = switch (place) {
+    Shifted(:final offset) => clip.shift(offset),
+    Scaled() => MatrixUtils.transformRect(toScreen, clip),
+    Turned() => null,
+  };
+  if (shown == null) return _backdropOnly(clip, toScreen, reach, paints);
+  if (colorOverCopy(filter, blendMode, imageOnly: imageOnly) != null) {
     return SiteAsk(
       drawn: shown,
       reads: shown,
@@ -58,18 +64,30 @@ SiteAsk backdropFilterAsk({
       paints: paints,
     );
   }
-  if (place is! Shifted) {
+  final over = blendMode == BlendMode.srcOver;
+  final bandLook = switch (place) {
+    Shifted(:final offset) when over && frost != null => band?.call(
+      shown,
+      offset,
+    ),
+    _ => null,
+  };
+  final scale = switch (place) {
+    Shifted() => 1.0,
+    Scaled(:final uniform) when band == null => uniform,
+    Scaled() || Turned() => null,
+  };
+  final need = switch ((frost, bandLook, scale)) {
+    (_, final look?, _) => bandNeed(look.band, devicePixelRatio: dpr),
+    (final frost?, null, final scale?) => frostNeed(
+      frost.scaledBy(scale).sigma,
+      devicePixelRatio: dpr,
+    ),
+    _ => null,
+  };
+  if (need == null && place is! Shifted) {
     return _backdropOnly(clip, toScreen, reach, paints);
   }
-  final origin = place.offset;
-  final shown = clip.shift(origin);
-  final over = blendMode == BlendMode.srcOver;
-  final bandLook = over && frost != null ? band?.call(shown, origin) : null;
-  final need = switch ((frost, bandLook)) {
-    (null, _) => null,
-    (_, final look?) => bandNeed(look.band, devicePixelRatio: dpr),
-    (final frost?, null) => frostNeed(frost.sigma, devicePixelRatio: dpr),
-  };
   if (need == null) {
     return SiteAsk(
       drawn: shown,

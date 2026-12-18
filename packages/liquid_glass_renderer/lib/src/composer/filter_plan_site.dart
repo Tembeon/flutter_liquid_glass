@@ -8,6 +8,7 @@ import 'package:liquid_glass_renderer/src/composer/copy_read.dart';
 import 'package:liquid_glass_renderer/src/composer/read.dart';
 import 'package:liquid_glass_renderer/src/composer/scene_out.dart';
 import 'package:liquid_glass_renderer/src/composer/site.dart';
+import 'package:liquid_glass_renderer/src/painting/frost_dissolve.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
@@ -60,9 +61,12 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
   // Where the layer's coordinates begin on the screen, while on it untouched.
   Offset? _origin;
 
-  // How the layer's coordinates lie on the screen where they are scaled and
-  // a copy serves its color filter.
+  // How the layer's coordinates lie on the screen where they are scaled.
   Matrix4? _scaledToScreen;
+
+  // The scale of both axes of the layer's coordinates on the screen, 1
+  // where the axes are scaled apart and only a color filter reads a copy.
+  double _scale = 1;
 
   // The app's color filter a copy serves this frame, if any.
   ui.ColorFilter? _color;
@@ -130,6 +134,18 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
     return _screenToLocal..scaleByDouble(pixel, pixel, 1, 1);
   }
 
+  // The layer's frost as the screen sees it.
+  LiquidGlassFrostFilterEffect? get _frost =>
+      _layer.resolved?.frost?.scaledBy(_scale);
+
+  // Where the layer's frost dissolves, in the screen's logical rows.
+  FrostDissolve get _dissolve {
+    if (_scaledToScreen?.storage case final m?) {
+      return _layer.dissolve.mapped(m[13] / m[5], m[5]);
+    }
+    return _layer.dissolve.mapped(_screenOrigin.dy, 1);
+  }
+
   /// The glass that draws this layer's frost in its filter, if any.
   static ReadPainter? _painterOf(SiteFate fate) => switch (fate) {
     LeadFate(:final read) => switch (read.bandPainter?.ask.role) {
@@ -153,7 +169,11 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
       ),
       _ => null,
     };
-    _scaledToScreen = place is Scaled && _color != null ? screen : null;
+    _scaledToScreen = place is Scaled ? screen : null;
+    _scale = switch (place) {
+      Scaled(:final uniform?) => uniform,
+      _ => 1,
+    };
     final clip = layer.clip;
     if (layer.leavesBackdrop) return SiteAsk.none;
     if (layer.effect case final LiquidGlassShaderFilterEffect shader) {
@@ -219,7 +239,7 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
   // The frost of the part [corner] holds, as a filter: a band over a scroll
   // keeps its place, so its filter too.
   ui.ImageFilter? _frostOf(GlassRead read, CornerRead corner) {
-    final dissolve = _layer.dissolve.mapped(_screenOrigin.dy, 1);
+    final dissolve = _dissolve;
     if (_bandDrawnFrom(read) case final band?) {
       final sampling = corner.bandSampling(_shown, dissolve: dissolve);
       if (sampling == null) return null;
@@ -236,7 +256,7 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
         ),
       );
     }
-    final frosting = _layer.resolved!.frost!;
+    final frosting = _frost!;
     final sampling = corner.frostSampling(
       _shown,
       frosting.sigma,
@@ -339,9 +359,9 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
     final origin = _screenOrigin;
     final region = _shown.intersect(copy.rect);
     final effect = _layer.effect;
-    final frost = _layer.resolved?.frost;
+    final frost = _frost;
     final band = _bandDrawnFrom(read);
-    final layerDissolve = _layer.dissolve;
+    final dissolve = _dissolve;
     final color = _color;
     final key = switch (effect) {
       LiquidGlassShaderFilterEffect() => (
@@ -364,9 +384,10 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
         copy.placement,
         region,
         origin,
+        _scaledToScreen,
         frost,
         band,
-        layerDissolve,
+        dissolve,
         painter?.imageKey(read, copy),
       ),
     };
@@ -396,21 +417,21 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
       _ when band != null => _images.recordBand(
         copy,
         region,
-        origin,
+        _screenToLocal,
         frost: bandFrostOf(
           band,
           copy,
           devicePixelRatio: _layer.devicePixelRatio,
         ),
-        dissolve: layerDissolve.mapped(origin.dy, 1),
+        dissolve: dissolve,
         cut: read.inFrame?.device,
       ),
       _ => _images.record(
         copy,
         region,
-        origin,
+        _screenToLocal,
         frost: read.lead.ask.look.need.frostedByShader ? frost! : null,
-        dissolve: layerDissolve.mapped(origin.dy, 1),
+        dissolve: dissolve,
         cut: read.inFrame?.device,
       ),
     };

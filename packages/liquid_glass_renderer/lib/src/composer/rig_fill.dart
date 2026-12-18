@@ -189,7 +189,7 @@ final class FakeRigFill extends RigFill {
         () => _images.record(
           copy,
           shown,
-          origin,
+          Matrix4.translationValues(-origin.dx, -origin.dy, 0),
           frost: frost,
           outline: outline,
         ),

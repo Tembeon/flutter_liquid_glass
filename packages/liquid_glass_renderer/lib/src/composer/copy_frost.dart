@@ -98,15 +98,15 @@ final class ImageFilterRecorder {
   ui.FragmentShader? _bandShader;
 
   /// The part [shown] of [copy], in screen coordinates, drawn into
-  /// coordinates that [origin] shifts to the screen's: frosted by [frost]
-  /// where given, cut to [outline], in the drawn coordinates, where there is
-  /// one, and dissolving into what lies under it between the screen's
-  /// logical rows of [dissolve]. The frost reads the copy no further than
-  /// [cut] (`ImagePlace.frostSampling`).
+  /// coordinates that [screenToLocal] takes the screen's to: frosted by
+  /// [frost] where given, cut to [outline], in the drawn coordinates, where
+  /// there is one, and dissolving into what lies under it between the
+  /// screen's logical rows of [dissolve]. The frost reads the copy no further
+  /// than [cut] (`ImagePlace.frostSampling`).
   ui.Picture record(
     ImageCopy copy,
     Rect shown,
-    Offset origin, {
+    Matrix4 screenToLocal, {
     LiquidGlassFrostFilterEffect? frost,
     Path? outline,
     FrostDissolve dissolve = FrostDissolve.none,
@@ -115,7 +115,7 @@ final class ImageFilterRecorder {
     final frost? => _recordFrostedCopy(
       copy,
       shown,
-      origin,
+      screenToLocal,
       frost: frost,
       shader: _shader ??= newFrostShader(),
       outline: outline,
@@ -125,21 +125,21 @@ final class ImageFilterRecorder {
     null => _recordFilteredCopy(
       copy,
       shown,
-      origin,
+      screenToLocal,
       outline: outline,
       dissolve: dissolve,
     ),
   };
 
   /// The part [shown] of [copy], in screen coordinates, drawn into
-  /// coordinates that [origin] shifts to the screen's as `backdrop_band.frag`
-  /// draws [frost] from the copy and the levels beside it, its mask's rows
-  /// [dissolve] in the screen's logical rows, reading the copy no further
-  /// than [cut] (`ImagePlace.frostSampling`).
+  /// coordinates that [screenToLocal] takes the screen's to as
+  /// `backdrop_band.frag` draws [frost] from the copy and the levels beside
+  /// it, its mask's rows [dissolve] in the screen's logical rows, reading the
+  /// copy no further than [cut] (`ImagePlace.frostSampling`).
   ui.Picture recordBand(
     ImageCopy copy,
     Rect shown,
-    Offset origin, {
+    Matrix4 screenToLocal, {
     required BandFrost frost,
     FrostDissolve dissolve = FrostDissolve.none,
     DeviceBox? cut,
@@ -154,7 +154,7 @@ final class ImageFilterRecorder {
     shader.setImageSampler(0, copy.image, filterQuality: FilterQuality.low);
     if (!kReleaseMode) GlassWork.pictures++;
     final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder)..translate(-origin.dx, -origin.dy);
+    final canvas = Canvas(recorder)..transform(screenToLocal.storage);
     read.toImage(canvas);
     canvas.drawRect(
       read.source,
@@ -248,8 +248,8 @@ final _asIs = Paint()
   ..blendMode = BlendMode.src
   ..filterQuality = FilterQuality.none;
 
-// A filtered [copy] drawn into coordinates that [origin] shifts to the
-// screen's: the part [shown], in screen coordinates, cut to [outline], in
+// A filtered [copy] drawn into coordinates that [screenToLocal] takes the
+// screen's to: the part [shown], in screen coordinates, cut to [outline], in
 // the drawn coordinates, when there is one.
 //
 // The copy already holds the filtered backdrop composited over the
@@ -259,7 +259,7 @@ final _asIs = Paint()
 ui.Picture _recordFilteredCopy(
   ImageCopy copy,
   Rect shown,
-  Offset origin, {
+  Matrix4 screenToLocal, {
   Path? outline,
   FrostDissolve dissolve = FrostDissolve.none,
 }) {
@@ -267,7 +267,7 @@ ui.Picture _recordFilteredCopy(
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
   if (outline != null) canvas.clipPath(outline);
-  canvas.translate(-origin.dx, -origin.dy);
+  canvas.transform(screenToLocal.storage);
   if (dissolve.isNone) {
     canvas.drawImageRect(copy.image, copy.readOf(shown).source, shown, _asIs);
   } else {
@@ -354,8 +354,8 @@ ui.ImageFilter bandFilter(
 }
 
 // [frost] drawn from the unblurred [copy] by [shader], into
-// coordinates that [origin] shifts to the screen's: the part [shown], in
-// screen coordinates, cut to [outline], in the drawn coordinates, when
+// coordinates that [screenToLocal] takes the screen's to: the part [shown],
+// in screen coordinates, cut to [outline], in the drawn coordinates, when
 // there is one.
 //
 // A rect drawn in the copy image's pixels, so that the shader's fragment
@@ -363,7 +363,7 @@ ui.ImageFilter bandFilter(
 ui.Picture _recordFrostedCopy(
   ImageCopy copy,
   Rect shown,
-  Offset origin, {
+  Matrix4 screenToLocal, {
   required LiquidGlassFrostFilterEffect frost,
   required ui.FragmentShader shader,
   Path? outline,
@@ -381,7 +381,7 @@ ui.Picture _recordFrostedCopy(
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
   if (outline != null) canvas.clipPath(outline);
-  canvas.translate(-origin.dx, -origin.dy);
+  canvas.transform(screenToLocal.storage);
   read.toImage(canvas);
   final source = read.source;
   final paint = Paint()

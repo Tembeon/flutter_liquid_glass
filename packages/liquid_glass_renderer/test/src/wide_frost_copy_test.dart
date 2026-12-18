@@ -78,6 +78,69 @@ Widget _scene(double top, _Rows rows, {double sigma = 7}) => Directionality(
   ),
 );
 
+// Solid rows under a scale of [scale] about the screen's corner, with a
+// frost of [sigma] scaled with them, or, [onScreen], a frost [scale] times as
+// wide outside the scale, over where the scaled one lies.
+Widget _scaledScene(
+  double top, {
+  required double scale,
+  required bool onScreen,
+  double sigma = 3,
+}) {
+  final frost = LiquidGlassBackdropFilter(
+    effect: LiquidGlassFilterEffect.frost(
+      sigma: onScreen ? sigma * scale : sigma,
+    ),
+    child: const SizedBox.expand(),
+  );
+  return Directionality(
+    textDirection: TextDirection.ltr,
+    child: RepaintBoundary(
+      key: _key,
+      child: Stack(
+        children: [
+          const Positioned.fill(child: ColoredBox(color: Color(0xFF101018))),
+          Positioned.fill(
+            child: Transform.scale(
+              scale: scale,
+              alignment: Alignment.topLeft,
+              child: Stack(
+                children: [
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: top,
+                    child: RepaintBoundary(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (var row = 0; row < 30; row++)
+                            _row(row, _Rows.solid),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (!onScreen) Positioned.fromRect(rect: _box, child: frost),
+                ],
+              ),
+            ),
+          ),
+          if (onScreen)
+            Positioned.fromRect(
+              rect: Rect.fromLTRB(
+                _box.left * scale,
+                _box.top * scale,
+                _box.right * scale,
+                _box.bottom * scale,
+              ),
+              child: frost,
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
 LiquidGlassBackdropFilterLayer _layer(WidgetTester tester) =>
     tester.layers.whereType<LiquidGlassBackdropFilterLayer>().single;
 
@@ -143,6 +206,57 @@ void runWideFrostCopyTests(TestWidgetsFlutterBinding binding) {
   for (final rows in _Rows.values) {
     _frostTests(rows, onDevice: onDevice);
   }
+
+  testWidgets('a frost under a scale of both axes alike is drawn from a copy '
+      'as the frost the scale widens, where the scale lays it on the screen', (
+    tester,
+  ) async {
+    _restoreAfter();
+    const dpr = 2.625;
+    const scale = 0.964;
+    useView(tester, const Size(260, 360) * dpr, pixelRatio: dpr);
+    await tester.runAsync(precacheLiquidGlass);
+    Future<List<int>> capture({
+      required bool onScreen,
+      bool copies = true,
+    }) async {
+      debugLiquidGlassReadsCopies = copies;
+      debugGlassPolicy = const PlanPolicy();
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(
+        _scaledScene(-90, scale: scale, onScreen: onScreen),
+      );
+      await tester.pumpWidget(
+        _scaledScene(-100, scale: scale, onScreen: onScreen),
+      );
+      if (copies) {
+        expect(_layer(tester).serves, isTrue, reason: 'onScreen $onScreen');
+        expect(_layer(tester).debugImageCopy, isNull);
+      }
+      return boundaryPixels(tester, find.byKey(_key), pixelRatio: dpr);
+    }
+
+    final scaled = await capture(onScreen: false);
+    final references = {
+      'frost on the screen': await capture(onScreen: true),
+      if (onDevice)
+        'backdrop read': await capture(onScreen: false, copies: false),
+    };
+    for (final MapEntry(key: name, value: pixels) in references.entries) {
+      final overall = largestDifference(pixels, scaled);
+      final inside = largestDifference(
+        _inside(pixels, dpr),
+        _inside(scaled, dpr),
+      );
+      debugPrint(
+        'scaled frost: copy against the $name, most $overall, inside '
+        '$inside levels',
+      );
+      final onScreen = name == 'frost on the screen';
+      expect(overall, lessThanOrEqualTo(onScreen ? 2 : 26), reason: name);
+      expect(inside, lessThanOrEqualTo(onScreen ? 1 : 24), reason: name);
+    }
+  }, skip: skipProperGlassTests);
 
   testWidgets('a frost too wide for an eighth-size copy, drawn over a '
       'sixteenth-size one, stays near the frost Impeller draws', (
