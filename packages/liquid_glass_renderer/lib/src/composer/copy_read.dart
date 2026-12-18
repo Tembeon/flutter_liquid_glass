@@ -172,6 +172,9 @@ final class ImageCopy extends PlacedCopy {
   /// The image, shared with other copies of its frame.
   final ui.Image image;
 
+  /// This copy in a clone of [image], for another read it serves.
+  ImageCopy clone() => ImageCopy(image.clone(), place, _baked);
+
   @override
   final ImagePlace place;
 

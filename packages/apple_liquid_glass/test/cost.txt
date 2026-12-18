@@ -193,9 +193,9 @@ scene.sheet list pressed 3 5 2 2 42
 scene.sheet list rest 3 3 3 1 38
 scene.sheet list scrolled 3 4 0 0 21
 scene.sheet medium 7 3 4 3 73
-scene.sheet own rows dismiss 12 13 2 1 31
-scene.sheet own rows present 11 12 2 2 38
-scene.sheet own rows scrolled 12 13 0 11 154
+scene.sheet own rows dismiss 5 13 2 13 96
+scene.sheet own rows present 5 12 2 12 38
+scene.sheet own rows scrolled 0 13 0 12 0
 scene.split drag 6 2 4 2 51
 scene.split rest 6 2 6 4 9
 scene.split secondary only rest 3 1 1 2 3

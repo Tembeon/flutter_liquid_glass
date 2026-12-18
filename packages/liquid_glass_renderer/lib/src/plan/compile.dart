@@ -492,9 +492,24 @@ int _chooseSources(
     if (read.lead.ask.pointwise) underTint.addAll(read.nested);
   }
   var dueAt = _never;
+  final groupOf = Map<GlassRead, List<GlassRead>>.identity();
+  for (final group in _imageGroups(reads, underTint, basis, frame)) {
+    for (final read in group) {
+      groupOf[read] = group;
+    }
+  }
   for (final read in reads) {
     if (read.source is BackdropRead) {
       read.changed = true;
+      continue;
+    }
+    if (groupOf[read] case final group?) {
+      if (identical(read, group.first)) {
+        dueAt = math.min(
+          dueAt,
+          _chooseShared(scene, ledger, basis, frame, group, edits),
+        );
+      }
       continue;
     }
     final id = read.lead.id;
@@ -584,6 +599,237 @@ int _chooseSources(
     edits.writes[id] = next;
   }
   return dueAt;
+}
+
+// What [read] shows of its copy, on the screen: a read whose filter maps each
+// pixel under it to the pixel it draws ([SiteAsk.pointwise]) shows nothing
+// past its clip.
+Rect _shownOf(GlassRead read, Rect screen) {
+  final clip = read.lead.clip;
+  final shown = read.footprint.intersect(
+    clip == null ? screen : clip.intersect(screen),
+  );
+  return shown.isEmpty ? Rect.zero : shown;
+}
+
+double _area(Rect rect) => rect.width * rect.height;
+
+bool _sameReads(List<GlassRead> a, List<GlassRead> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (!identical(a[i], b[i])) return false;
+  }
+  return true;
+}
+
+// Reads over the same layers, each through a filter that maps a pixel under
+// it to a pixel, inside the same clip and near enough that one rect around
+// them is at most twice their own, that one image serves alike: an app's
+// rows, each filled by a filter of its own, as a list's card filled once.
+List<List<GlassRead>> _imageGroups(
+  List<GlassRead> reads,
+  Set<GlassRead> underTint,
+  PlanBasis basis,
+  int frame,
+) {
+  final groups = <(List<GlassRead>, Rect, double)>[];
+  for (final read in reads) {
+    if (read.source is BackdropRead ||
+        !read.lead.ask.pointwise ||
+        read.limit != ReadLimit.none ||
+        underTint.contains(read) ||
+        basis.policy.forceSource?.call(read, frame) != null) {
+      continue;
+    }
+    final shown = _shownOf(read, basis.screen);
+    if (shown.isEmpty) continue;
+    final area = _area(shown);
+    final at = groups.indexWhere((group) {
+      final (members, union, own) = group;
+      final first = members.first;
+      return first.stop == read.stop &&
+          _sameReads(first.nested, read.nested) &&
+          first.lead.clip == read.lead.clip &&
+          first.layout.share == read.layout.share &&
+          first.layout.drawsLike(read.layout) &&
+          (first.inFrame?.blursInPlace ?? false) ==
+              (read.inFrame?.blursInPlace ?? false) &&
+          _area(union.expandToInclude(shown)) <= 2 * (own + area);
+    });
+    if (at < 0) {
+      groups.add(([read], shown, area));
+    } else {
+      final (members, union, own) = groups[at];
+      groups[at] = (
+        members..add(read),
+        union.expandToInclude(shown),
+        own + area,
+      );
+    }
+  }
+  return [
+    for (final (members, _, _) in groups)
+      if (members.length > 1) members,
+  ];
+}
+
+// Decides the source of [group] ([_imageGroups]) as of one read over all it
+// shows: the image one of them holds, where its room holds them all and
+// nothing under it changed; a new one where they held still for its rent, or
+// where one image costs less than a frame of all of them reading the scene;
+// else each its scene. Rows that scroll over still layers keep the image of
+// the list they lie in, rows coming in take it as they are, and where the
+// layers under them change every frame, all of them read one copy.
+int _chooseShared(
+  PlanScenery scene,
+  PlanLedger ledger,
+  PlanBasis basis,
+  int frame,
+  List<GlassRead> group,
+  PlanLedgerEdits edits,
+) {
+  final screen = basis.screen;
+  final first = group.first;
+  final stop = first.stop;
+  var shown = Rect.zero;
+  var spared = 0;
+  var misses = 0;
+  var travel = 0.0;
+  GlassRead? holder;
+  ReadMemo? last;
+  final nested = [
+    for (final inner in first.nested)
+      (inner.lead.id, inner.source is ImageRead),
+  ];
+  for (final read in group) {
+    final reads = _shownOf(read, screen);
+    shown = shown.isEmpty ? reads : shown.expandToInclude(reads);
+    read.passesUnder = scene.passesUnder(stop, read.footprint, flat: read.flat);
+    spared += read.sparedPasses;
+    final memo = ledger.reads[read.lead.id];
+    if (memo == null) continue;
+    misses = math.max(misses, memo.misses);
+    if (memo.lastFootprint case final was?) {
+      travel = math.max(
+        travel,
+        math.max(
+          (was.left - read.footprint.left).abs(),
+          (was.top - read.footprint.top).abs(),
+        ),
+      );
+    }
+    final layout = memo.layout;
+    if (layout?.room == null ||
+        layout!.share != first.layout.share ||
+        !layout.drawsLike(first.layout) ||
+        !_sameNested(memo.nested, nested)) {
+      continue;
+    }
+    if (last == null || memo.boughtAt! > last.boughtAt!) {
+      last = memo;
+      holder = read;
+    }
+  }
+  final lastRoom = last?.layout?.room;
+  final nestedChanged = first.nested.any((inner) => inner.changed);
+  final changed =
+      scene.dirty.meets(stop, lastRoom?.expandToInclude(shown) ?? shown) ||
+      (holder?.lead.copyFloorMoved ??
+          group.any(
+            (read) =>
+                read.lead.copyFloorMoved && ledger.reads[read.lead.id] != null,
+          )) ||
+      nestedChanged;
+  final rent = basis.policy.imageRent(
+    shown,
+    first.askedShare,
+    devicePixelRatio: basis.devicePixelRatio,
+    passes: spared,
+  );
+  final blursInPlace = first.inFrame?.blursInPlace ?? false;
+  final serves =
+      !changed &&
+      (last?.layout?.servesAsImage(
+            first.layout,
+            screen,
+            held: null,
+            blursInPlace: blursInPlace,
+            reads: shown,
+          ) ??
+          false);
+  if (last != null && !serves) {
+    misses = frame - last.boughtAt! >= rent
+        ? 0
+        : math.min(misses + 1, _maxWaitDoublings);
+  }
+  var changedAt = frame;
+  if (!changed) {
+    changedAt = 0;
+    for (final read in group) {
+      changedAt = math.max(
+        changedAt,
+        ledger.reads[read.lead.id]?.changedAt ??
+            scene.lastChangedUnder(stop, _shownOf(read, screen)),
+      );
+    }
+  }
+  final need = rent << misses;
+  final buys =
+      !serves &&
+      (frame - changedAt >= need ||
+          need == 1 ||
+          group.any((read) => read.lead.readsNoScene));
+  final clip = first.lead.clip;
+  final cut = clip == null ? screen : clip.intersect(screen);
+  final room = serves
+      ? lastRoom
+      : !buys
+      ? null
+      : _area(cut) <= 2 * _area(shown)
+      ? cut
+      : shown
+            .inflate(
+              changed
+                  ? 0
+                  : math.max(
+                      travel * rent,
+                      lastRoom == null
+                          ? 0
+                          : 2 * (lastRoom.width - shown.width).abs(),
+                    ),
+            )
+            .intersect(cut);
+  final carrier = serves ? holder! : first;
+  for (final read in group) {
+    read.changed =
+        nestedChanged ||
+        scene.dirty.meets(stop, _shownOf(read, screen)) ||
+        read.lead.copyFloorMoved && ledger.reads[read.lead.id] != null;
+    final next = ReadMemo()
+      ..seenAt = frame
+      ..lastFootprint = read.footprint
+      ..changedAt = changedAt
+      ..misses = misses;
+    if (room != null) {
+      read
+        ..source = serves
+            ? const ImageRead(held: true)
+            : const ImageRead(held: false)
+        ..imageOf = identical(read, carrier) ? null : carrier
+        ..layout = read.layout.withRoom(
+          room,
+          screen,
+          held: null,
+          blursInPlace: blursInPlace,
+        );
+      next.boughtAt = serves ? last!.boughtAt : frame;
+    } else {
+      read.source = SceneRead(wait: need);
+    }
+    next.layout = read.layout;
+    edits.writes[read.lead.id] = next;
+  }
+  return room == null ? changedAt + need : _never;
 }
 
 // Decides which scene reads become images to keep within the pass budget.
@@ -783,17 +1029,24 @@ void _settleNested(
     final next = edits.writes[read.lead.id];
     if (next == null) continue;
     if (read.source case ImageRead(held: true)
-        when !_sameNested(ledger.reads[read.lead.id]!.nested, nested) ||
-            read.nested.any(
-              (inner) => switch (inner.source) {
-                ImageRead(held: false) => true,
-                _ => false,
-              },
-            )) {
+        when read.imageOf == null &&
+            (!_sameNested(ledger.reads[read.lead.id]!.nested, nested) ||
+                read.nested.any(
+                  (inner) => switch (inner.source) {
+                    ImageRead(held: false) => true,
+                    _ => false,
+                  },
+                ))) {
       read.source = const ImageRead(held: false);
       next.boughtAt = frame;
     }
     next.nested = nested;
+  }
+  for (final read in reads) {
+    if (read.imageOf?.source case ImageRead(held: false)) {
+      read.source = const ImageRead(held: false);
+      edits.writes[read.lead.id]!.boughtAt = frame;
+    }
   }
 }
 

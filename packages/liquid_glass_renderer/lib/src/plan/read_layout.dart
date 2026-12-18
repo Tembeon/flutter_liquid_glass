@@ -1284,12 +1284,14 @@ final class ReadLayout {
   /// Whether an image drawn at this layout serves a read at [next], whose
   /// copy in the frame holds [held] of the screen and blurs where it lies
   /// where [blursInPlace]: it draws alike on the same pixels, its room holds
-  /// all [next] reads, and it holds what an image bought at [next] would.
+  /// all [next] reads, or [reads] where given, and it holds what an image
+  /// bought at [next] would.
   bool servesAsImage(
     ReadLayout next,
     Rect screen, {
     required Rect? held,
     required bool blursInPlace,
+    Rect? reads,
   }) {
     final room = this.room;
     return room != null &&
@@ -1297,7 +1299,7 @@ final class ReadLayout {
         view == next.view &&
         imageBlursInPlace == blursInPlace &&
         drawsLike(next) &&
-        encloses(room, next.reads) &&
+        encloses(room, reads ?? next.reads) &&
         imageBox == next._imageOf(room, screen, held);
   }
 }

@@ -348,6 +348,20 @@ final class _ImageCopies {
 
   ImageCopy? held(GlassRead read) => _held[read.lead.id];
 
+  /// Gives [read] the image [ImageCopy] that [carrier] holds.
+  void share(GlassRead read, GlassRead carrier) {
+    final copy = _held[carrier.lead.id]!;
+    final id = read.lead.id;
+    final own = _held[id];
+    if (own != null &&
+        own.image.isCloneOf(copy.image) &&
+        own.placement == copy.placement) {
+      return;
+    }
+    own?.image.dispose();
+    _held[id] = copy.clone();
+  }
+
   // Draws [tiles], which hold no glass one of them reads from an image not yet
   // drawn.
   void draw(List<_Tile> tiles) {
@@ -609,6 +623,7 @@ final class GlassEmit {
       for (final read in reads) {
         if (read.nesting != nesting) continue;
         if (read.source case ImageRead(:final held)) {
+          if (read.imageOf != null) continue;
           if (held && _imageCopies.held(read) != null) continue;
           tiles.add(
             _Tile(
@@ -619,6 +634,13 @@ final class GlassEmit {
         }
       }
       if (tiles.isNotEmpty) _imageCopies.draw(tiles);
+      for (final read in reads) {
+        if (read.nesting == nesting && read.source is ImageRead) {
+          if (read.imageOf case final carrier?) {
+            _imageCopies.share(read, carrier);
+          }
+        }
+      }
       for (final read in reads) {
         if (read.nesting != nesting) continue;
         form.siteNodes[read.lead.index].site.show(read, switch (read.source) {

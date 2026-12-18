@@ -151,6 +151,10 @@ final class GlassRead {
   /// Whether what it holds differs from the last frame.
   bool changed = false;
 
+  /// The read whose image it draws from, an [ImageRead] over the same layers
+  /// whose image holds this one's too, or null where it reads its own.
+  GlassRead? imageOf;
+
   /// Whether the glass drawn from it cuts its filter's quad to itself
   /// ([PlanPolicy.clipDeadRatio]).
   bool clipsToGlass = false;
