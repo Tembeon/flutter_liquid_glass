@@ -55,6 +55,20 @@ extension DrawnShape on LiquidShape {
     _ => cornerRadius,
   };
 
+  /// The corners of a rounded box of [size] that holds this outline at
+  /// [size]: an oval's half size, else circles of the smaller corner radius,
+  /// at most half the shorter side, inside which a superellipse's corners
+  /// lie.
+  Radius fenceCornersIn(Size size) => switch (this) {
+    LiquidOval() => Radius.elliptical(size.width / 2, size.height / 2),
+    _ => Radius.circular(
+      math.min(
+        math.min(cornerRadius, bottomCornerRadius),
+        size.shortestSide / 2,
+      ),
+    ),
+  };
+
   /// Whether the bottom corners differ from the top ones: the one rule that
   /// tells a [LiquidRoundedSuperellipse] drawn as two halves from one drawn
   /// whole.
@@ -273,6 +287,7 @@ typedef GlowingShape = ({
   DrawnGlow glow,
   Matrix4 toLayer,
   Size size,
+  LiquidShape outline,
   double visibility,
 });
 
@@ -284,8 +299,9 @@ final class DrawnGlows {
   const DrawnGlows._(this.floats);
 
   /// The glows of [shapes] in a matte of the layer's logical pixels times
-  /// [devicePixelRatio], each fenced to its box, the box of the outline a
-  /// glow's picture clips to.
+  /// [devicePixelRatio], each fenced to the outline a glow's picture clips
+  /// to: its box with the corners of [DrawnShape.fenceCornersIn], or only
+  /// the box where the shape turns or skews.
   ///
   /// The spot's radius goes in as its falloff `log2(e) / (2 sigma^2)` per
   /// squared device pixel, so the shader's Gaussian is one exp2 with no
@@ -296,13 +312,16 @@ final class DrawnGlows {
   }) {
     final dpr = devicePixelRatio;
     final floats = <double>[];
-    for (final (:glow, :toLayer, :size, :visibility) in shapes) {
+    for (final (:glow, :toLayer, :size, :outline, :visibility) in shapes) {
       final m = toLayer.storage;
       final stretch = math.sqrt((m[0] * m[5] - m[1] * m[4]).abs());
       final sigma = glow.sigma * stretch * dpr;
       final spot = glow.drawsSpot && sigma > 0;
       final center = MatrixUtils.transformPoint(toLayer, glow.center) * dpr;
       final box = MatrixUtils.transformRect(toLayer, Offset.zero & size);
+      final corners = m[1] == 0 && m[4] == 0
+          ? outline.fenceCornersIn(size)
+          : Radius.zero;
       floats.addAll(
         laneBlock(GlowLane.values, {
           GlowLane.spot: [
@@ -319,6 +338,10 @@ final class DrawnGlows {
           ],
           GlowLane.wash: [if (glow.drawsWash) glow.wash * visibility else 0],
           GlowLane.visibility: [visibility],
+          GlowLane.corners: [
+            corners.x * m[0].abs() * dpr + _antialiasedEdgeRoom,
+            corners.y * m[5].abs() * dpr + _antialiasedEdgeRoom,
+          ],
         }),
       );
     }

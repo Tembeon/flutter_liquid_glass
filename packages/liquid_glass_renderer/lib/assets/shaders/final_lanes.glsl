@@ -79,6 +79,7 @@ uniform highp vec4 uGlows[GLOW_SLOTS * 3];
 #define glowFence(slot) uGlows[(slot) * 3 + 1]
 #define glowWash(slot) uGlows[(slot) * 3 + 2].x
 #define glowVisibility(slot) uGlows[(slot) * 3 + 2].y
+#define glowCorners(slot) uGlows[(slot) * 3 + 2].zw
 #endif
 
 #include "copy_lanes.glsl"

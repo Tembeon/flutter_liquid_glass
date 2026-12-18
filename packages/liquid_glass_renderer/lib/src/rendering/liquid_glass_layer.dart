@@ -286,6 +286,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
             glow: drawn.glow!,
             toLayer: drawn.toLayer,
             size: drawn.shape.renderObject.paintSize,
+            outline: drawn.shape.shape,
             visibility: drawn.shape.appearance.visibility,
           ),
       ], devicePixelRatio: devicePixelRatio),

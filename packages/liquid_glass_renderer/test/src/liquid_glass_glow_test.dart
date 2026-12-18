@@ -185,6 +185,57 @@ void main() {
     }
   }, skip: skipProperGlassTests);
 
+  testWidgets('a glow leaves the other glass in its box unlit', (
+    tester,
+  ) async {
+    const other = Rect.fromLTWH(20, 40, 100, 100);
+    const oval = Rect.fromLTWH(100, 40, 110, 100);
+    LiquidGlassShapeFrame ovalFrame(LiquidGlassGlow? glow) =>
+        LiquidGlassShapeFrame(shape: const LiquidOval(), glow: glow);
+    final plain = await _render(tester, [
+      (other, ValueNotifier(_frame(null))),
+      (oval, ValueNotifier(ovalFrame(null))),
+    ]);
+    final lit = await _render(tester, [
+      (other, ValueNotifier(_frame(null))),
+      (oval, ValueNotifier(ovalFrame(_glow))),
+    ]);
+
+    expect(
+      _at(lit, const Offset(155, 90)).$1,
+      greaterThan(_at(plain, const Offset(155, 90)).$1),
+    );
+    for (final p in const [Offset(105, 52), Offset(105, 128)]) {
+      _expectClose(_at(lit, p), _at(plain, p), '$p is outside the oval');
+    }
+  }, skip: skipProperGlassTests);
+
+  test('the fence of a glow holds its outline', () {
+    for (final (shape, size) in const [
+      (LiquidRoundedSuperellipse(radius: 20), Size(200, 100)),
+      (LiquidRoundedSuperellipse.capsule, Size(300, 62)),
+      (LiquidRoundedSuperellipse.capsule, Size(62, 62)),
+      (LiquidRoundedSuperellipse.capsule, Size(83, 62)),
+      (LiquidRoundedSuperellipse.vertical(top: 30, bottom: 10), Size(120, 90)),
+      (LiquidRoundedRectangle(radius: 16), Size(100, 44)),
+      (LiquidOval(), Size(110, 62)),
+    ]) {
+      final corners = shape.fenceCornersIn(size);
+      final fence = RRect.fromRectAndRadius(Offset.zero & size, corners);
+      for (final metric
+          in shape.getOuterPath(Offset.zero & size).computeMetrics()) {
+        for (var d = 0.0; d < metric.length; d += 0.25) {
+          final p = metric.getTangentForOffset(d)!.position;
+          expect(
+            fence.inflate(0.01).contains(p),
+            isTrue,
+            reason: '$shape at $size: $p',
+          );
+        }
+      }
+    }
+  });
+
   testWidgets('fake glass lights its shape', (tester) async {
     final plain = await _render(tester, [
       (_glass, ValueNotifier(_frame(null))),

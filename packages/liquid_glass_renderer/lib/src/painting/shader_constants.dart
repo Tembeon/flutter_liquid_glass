@@ -876,15 +876,18 @@ enum GlowLane implements UniformLane {
   /// device pixel, and its gain.
   spot(4),
 
-  /// The box the glow lights: its center and half size, unbounded where
-  /// the draw holds one shape.
+  /// The box of the shape the glow lights: its center and half size.
   fence(4),
 
   /// The wash, faded by the shape's visibility.
   wash,
 
   /// The shape's visibility, which fades the spot's dodge.
-  visibility;
+  visibility,
+
+  /// The radii of the fence's corners along x and y, which round the box to
+  /// the shape's outline: other glass in the box's corners stays unlit.
+  corners(2);
 
   const GlowLane([this.width = 1]);
 

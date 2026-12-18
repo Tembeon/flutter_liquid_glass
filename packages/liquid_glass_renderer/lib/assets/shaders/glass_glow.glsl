@@ -4,8 +4,10 @@
 // visibility, adds to every channel; the spot multiplies them by a color
 // dodge of white at `v (1 - 1 / m)`, which is `m / (m - v (m - 1))` for the
 // spot's `m = 1 + gain exp(-r^2 / (2 sigma^2))` and visibility v; white
-// clamps them. Each slot lights the box of its shape, one after another in
-// paint order.
+// clamps them. Each slot lights its shape's outline, one after another in
+// paint order: the shape's box with quarter ellipses of its corner radii as
+// corners, their distance taken to first order, which needs no square root
+// and keeps the variants in their registers.
 //
 // Device pixels stay highp even though the rest of the shader is mediump. On a
 // 16-bit mediump, as on a Mali-G615, dot(r, r) overflows 256 px from the finger:
@@ -18,10 +20,13 @@ vec3 glowSlotOf(
     highp vec4 spot,
     highp vec4 fence,
     float wash,
-    float visibility
+    float visibility,
+    highp vec2 corners
 ) {
     highp vec2 q = abs(p - fence.xy) - fence.zw;
-    float cover = clamp(0.5 - max(q.x, q.y), 0.0, 1.0);
+    vec2 u = max(q + corners, 0.0) / corners;
+    float bend = (dot(u, u) - 1.0) * 0.5 * min(corners.x, corners.y);
+    float cover = clamp(0.5 - max(max(q.x, q.y), bend), 0.0, 1.0);
     highp vec2 r = p - spot.xy;
     highp float m = 1.0 + spot.w * exp2(-spot.z * dot(r, r));
     float multiplier = m / (m - visibility * (m - 1.0));
@@ -31,7 +36,7 @@ vec3 glowSlotOf(
 
 #define GLOW_SLOT(slot) glowSlotOf( \
     color, p, glowSpot(slot), glowFence(slot), glowWash(slot), \
-    glowVisibility(slot))
+    glowVisibility(slot), glowCorners(slot))
 
 vec3 glowOf(vec3 color) {
     if (uGlowCount < 1.0) {
