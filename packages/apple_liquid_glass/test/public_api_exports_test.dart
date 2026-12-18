@@ -112,7 +112,7 @@ void main() {
 
 /// The umbrella declares nothing: each name it exports is held by the
 /// library that declares it or re-exports it, and the umbrella shows only
-/// kinesis's app tier, not what those names name in turn.
+/// the app's part of motion.dart, not what those names name in turn.
 const _umbrella = 'package:apple_liquid_glass/apple_liquid_glass.dart';
 
 const _typeKinds = {'class', 'mixin', 'enum', 'extension type', 'typedef'};

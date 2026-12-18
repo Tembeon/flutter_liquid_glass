@@ -2,10 +2,10 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis.dart';
-import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
-import 'package:apple_liquid_glass/src/motions/sheet_motion.dart'
+import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show SheetMotionLiquid, ZoomGlass;
 import 'package:apple_liquid_glass/src/raw/sheet.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
@@ -24,8 +24,8 @@ import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart'
     show GlassFrame, GlassSheetDetent;
-export 'package:apple_liquid_glass/kinesis/motion.dart' show Projection;
-export 'package:apple_liquid_glass/motions.dart'
+export 'package:apple_liquid_glass/motion/animation.dart' show Projection;
+export 'package:apple_liquid_glass/motion_laws.dart'
     show
         EdgeAttachedSheetStance,
         FloatingSheetStance,

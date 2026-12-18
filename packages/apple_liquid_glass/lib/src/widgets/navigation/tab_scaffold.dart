@@ -3,10 +3,10 @@ import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis/input.dart';
-import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:apple_liquid_glass/kinesis/widgets.dart';
-import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/input.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/foundation/environment.dart';
@@ -36,12 +36,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold.style.g.dart';
+part 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold_keys.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold_regular.dart';
+part 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold_side.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold_stack.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar.dart';
-part 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold_keys.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/tab_sidebar_row.dart';
-part 'package:apple_liquid_glass/src/widgets/navigation/tab_scaffold_side.dart';
 
 /// An iOS 27 app of tabs: a tab bar over the selected tab's stack of
 /// pages, which lays itself out for the width it is given.

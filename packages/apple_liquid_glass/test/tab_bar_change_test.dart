@@ -4,7 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'motion/support/onset.dart' show criticalStep;
+import 'motion_laws/support/onset.dart' show criticalStep;
 
 class const _Tabs() extends StatefulWidget {
   @override

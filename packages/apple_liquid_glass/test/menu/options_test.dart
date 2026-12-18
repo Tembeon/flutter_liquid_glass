@@ -1,5 +1,5 @@
-import 'package:apple_liquid_glass/src/motions/menu_layout.dart';
-import 'package:apple_liquid_glass/src/motions/menu_placed.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_layout.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_placed.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_content.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:flutter/widgets.dart';

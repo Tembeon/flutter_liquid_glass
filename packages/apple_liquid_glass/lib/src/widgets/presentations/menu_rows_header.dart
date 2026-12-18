@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_content.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_parts.dart';

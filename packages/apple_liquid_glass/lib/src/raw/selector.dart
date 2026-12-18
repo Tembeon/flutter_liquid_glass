@@ -2,12 +2,12 @@ import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis/input.dart';
-import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:apple_liquid_glass/kinesis/widgets.dart';
-import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/input.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
-import 'package:apple_liquid_glass/src/motions/selector_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/selector_motion.dart';
 import 'package:apple_liquid_glass/src/raw/mirror.dart';
 import 'package:apple_liquid_glass/src/raw/selector_values.dart';
 import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
@@ -15,7 +15,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-export 'package:apple_liquid_glass/motions.dart'
+export 'package:apple_liquid_glass/motion_laws.dart'
     show SegmentedSelectorLayout, SelectorLayout, TabBarSelectorLayout;
 
 part 'package:apple_liquid_glass/src/raw/selector_frames.dart';

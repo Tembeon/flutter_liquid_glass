@@ -1,14 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis/widgets.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/surfaces/renderer.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 
-export 'package:apple_liquid_glass/kinesis/widgets.dart'
+export 'package:apple_liquid_glass/motion/widgets.dart'
     show RenderMotionFollowMixin;
 export 'package:liquid_glass_renderer/painting.dart'
     show

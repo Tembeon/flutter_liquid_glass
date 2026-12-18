@@ -1,8 +1,8 @@
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis/input.dart';
-import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:apple_liquid_glass/kinesis/widgets.dart';
-import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/input.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/raw/source.dart';
 import 'package:apple_liquid_glass/src/raw/tooltip_scope.dart';
 import 'package:flutter/foundation.dart';
@@ -90,7 +90,7 @@ final class const GlassButtonDetails({
 /// `WidgetsApp`) and the accessibility tap press it too. A finger takes it
 /// within a 44 by 44 point area around a smaller body, where the button's
 /// parent leaves that room; the body does not grow. Under Reduce Motion
-/// (kinesis's motion traits) the body glows but never lifts or leans (an
+/// (`MotionTraits`) the body glows but never lifts or leans (an
 /// approximation, not measured).
 ///
 /// Inside a `GlassMenuAnchor` (under a [GlassSourceScope] that

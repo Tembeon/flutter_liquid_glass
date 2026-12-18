@@ -23,7 +23,7 @@ import 'package:liquid_glass_renderer/widgets.dart'
 
 import 'conformance/harness.dart';
 import 'conformance/registry.dart';
-import 'kinesis/fixtures/count_table.dart';
+import 'motion/fixtures/count_table.dart';
 
 final _table = CountTable(
   'test/cost.txt',

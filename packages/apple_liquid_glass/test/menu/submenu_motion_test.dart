@@ -1,17 +1,17 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:apple_liquid_glass/src/motions/menu_motion.dart';
-import 'package:apple_liquid_glass/src/motions/menu_placed.dart';
-import 'package:apple_liquid_glass/src/motions/menu_tuning.dart';
-import 'package:apple_liquid_glass/src/motions/menu_values.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_placed.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_values.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_content.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../motion/support/onset.dart' show rms;
-import '../motion/support/trace.dart';
+import '../motion_laws/support/onset.dart' show rms;
+import '../motion_laws/support/trace.dart';
 import '../support/fixtures.dart';
 import 'menu_stage.dart';
 

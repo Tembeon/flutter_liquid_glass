@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis/input.dart';
-import 'package:apple_liquid_glass/kinesis/widgets.dart';
+import 'package:apple_liquid_glass/motion/input.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_glyphs.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/rendering.dart';

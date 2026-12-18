@@ -1,7 +1,7 @@
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:apple_liquid_glass/kinesis/widgets.dart';
-import 'package:apple_liquid_glass/src/motions/theme_change_motion.dart';
+import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/motion_laws/theme_change_motion.dart';
 import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
 

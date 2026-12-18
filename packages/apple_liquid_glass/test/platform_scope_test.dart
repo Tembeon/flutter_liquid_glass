@@ -1,8 +1,8 @@
 import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis.dart';
 import 'package:apple_liquid_glass/liquid.dart';
+import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/foundation/platform.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';

@@ -7,7 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
 
-import 'kinesis/fixtures/work_meter.dart';
+import 'motion/fixtures/work_meter.dart';
 
 // The page zoom's proof: what a frame of it costs against a slide's, what it
 // leaves at rest, and what it draws of its source.

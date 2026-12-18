@@ -7,7 +7,6 @@ import 'package:apple_liquid_glass_example/components/component_page.dart';
 import 'package:apple_liquid_glass_example/components/components_page.dart';
 import 'package:apple_liquid_glass_example/components/controls.dart';
 import 'package:apple_liquid_glass_example/glass/glass_page.dart';
-import 'package:apple_liquid_glass_example/kinesis/kit.dart' show DemoPage;
 import 'package:apple_liquid_glass_example/motion/motion_page.dart';
 import 'package:apple_liquid_glass_example/scenes/lava_page.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
@@ -39,22 +38,6 @@ void galleryTests({bool onDevice = false}) {
       expect(find.byType(page), findsOneWidget);
       expect(tester.takeException(), isNull);
     }
-  });
-
-  testWidgets("the Motion tab lists the motion engine's demos and opens one "
-      "on the kinesis catalog's own route", (tester) async {
-    await launchGallery(tester, renderer: GalleryRenderer.liquid);
-    await tester.tap(find.text('Motion').last);
-    await frames(tester);
-    final springs = find.text(
-      'withSpring, timing curves, values of any type, Reduce Motion',
-    );
-    await bring(tester, springs, find.byType(MotionPage));
-    await tester.tap(springs);
-    await frames(tester, 40);
-    expect(find.byType(DemoPage), findsOneWidget);
-    expect(find.text('Springs'), findsWidgets);
-    expect(tester.takeException(), isNull);
   });
 
   testWidgets('on an iPad the catalog is a list with the component open '

@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis.dart';
-import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
-import 'package:apple_liquid_glass/src/motions/search_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/search_field.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_entry.dart';
@@ -23,7 +23,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show MouseTrackerAnnotation;
 import 'package:flutter/widgets.dart';
 
-export 'package:apple_liquid_glass/kinesis/widgets.dart' show MotionNamespace;
+export 'package:apple_liquid_glass/motion/widgets.dart' show MotionNamespace;
 
 part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dart';
 

@@ -47,7 +47,7 @@
 /// ```
 library;
 
-export 'package:apple_liquid_glass/kinesis/testing.dart'
+export 'package:apple_liquid_glass/motion/testing.dart'
     show
         ManualMotionClock,
         MotionHapticCall,

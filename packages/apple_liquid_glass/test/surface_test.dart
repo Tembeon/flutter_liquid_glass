@@ -1,7 +1,7 @@
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/foundation/touch_glow.dart';
 import 'package:apple_liquid_glass/src/surfaces/flat.dart';
 import 'package:flutter/foundation.dart';

@@ -83,7 +83,7 @@ GLASS_EXPORT void glass_edit_menu_move(int64_t menu, double left, double top, do
 // once it closed.
 GLASS_EXPORT void glass_edit_menu_dismiss(int64_t menu);
 
-// The haptics, named as kinesis's MotionHaptic names them.
+// The haptics, named as MotionHaptic names them.
 typedef NS_ENUM(int64_t, GlassNativeHaptic) {
   GlassNativeHapticSelection,
   GlassNativeHapticLightImpact,

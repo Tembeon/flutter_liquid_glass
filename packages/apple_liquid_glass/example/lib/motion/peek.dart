@@ -1,14 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass_example/backdrop.dart';
 import 'package:apple_liquid_glass_example/widgets.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-/// Two presentations of the app's own, on kinesis's portal.
+/// Two presentations of the app's own, on a `PresentationPortal`.
 ///
 /// The peek grows out of its button (a `MotionSource`) on a `Presence` and
 /// a `MotionRect`, its content fading in over the button's label, follows

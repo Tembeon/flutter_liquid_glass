@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 
-import '../motion/support/trace.dart';
+import '../motion_laws/support/trace.dart';
 import 'support.dart' show screenWindow;
 
 const _source = Key('source');

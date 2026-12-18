@@ -1,4 +1,4 @@
-import 'package:apple_liquid_glass/kinesis/widgets.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/foundation/colors.dart';
 import 'package:apple_liquid_glass/src/foundation/tint_adjustment.dart';

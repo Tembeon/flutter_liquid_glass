@@ -1,4 +1,4 @@
-import 'package:apple_liquid_glass/kinesis/widgets.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/semantics.dart';

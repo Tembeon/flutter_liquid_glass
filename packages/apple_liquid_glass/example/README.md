@@ -12,8 +12,8 @@ flutter run --release -t lib/gallery_main.dart
 
 `lib/main.dart` is the short program instead: an app of two tabs with a
 navigation bar, a list, a switch, a sheet and a toast, in one file to copy.
-`lib/kinesis_main.dart` is the catalog of kinesis, the motion underneath. The
-benches and the stand they drive live in `lib/bench/`, apart from the gallery.
+The benches and the stand they drive live in `lib/bench/`, apart from the
+gallery.
 
 It runs on iOS, Android and macOS with liquid glass. Flutter GPU and Impeller
 are turned on in `ios/Runner/Info.plist`, `macos/Runner/Info.plist` and
@@ -28,7 +28,7 @@ the web (`flutter run -d chrome`) it draws fake glass.
   with it.
 - **Glass**: the material, one property at a time, each with one control to
   try it.
-- **Motion**: what kinesis gives an app: layouts that animate,
+- **Motion**: what the motion libraries give an app: layouts that animate,
   presentations, a control of its own, and a replay of a touch, with a
   Reduce Motion switch.
 - **Search**: the tab bar's search tab, which searches the gallery.

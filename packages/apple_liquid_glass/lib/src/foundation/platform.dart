@@ -7,7 +7,7 @@ import 'dart:ui'
         FlutterView,
         ViewPadding;
 
-import 'package:apple_liquid_glass/kinesis/widgets.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/environment.dart';
 import 'package:apple_liquid_glass/src/foundation/keyboard.dart';
 import 'package:apple_liquid_glass/src/foundation/platform_silent.dart'

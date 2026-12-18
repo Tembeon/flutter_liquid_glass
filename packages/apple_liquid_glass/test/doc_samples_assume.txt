@@ -92,13 +92,13 @@ late Widget panel;
 # lib/src/foundation/theme.dart
 late BuildContext context;
 
-# lib/src/kinesis/input/port.dart
+# lib/src/motion/input/port.dart
 void open(double t) {}
 
-# lib/src/kinesis/motion/loop.dart
+# lib/src/motion/animation/loop.dart
 late bool moving;
 
-# lib/src/kinesis/motion/projection.dart
+# lib/src/motion/animation/projection.dart
 late double hidden;
 late double offset;
 late double velocity;
@@ -106,17 +106,17 @@ late List<double> detents;
 void dismissSheet() {}
 void settleAt(double offset) {}
 
-# lib/src/kinesis/motion/ramp.dart
+# lib/src/motion/animation/ramp.dart
 late Presence presence;
 
-# lib/src/kinesis/motion/rubber_band.dart
+# lib/src/motion/animation/rubber_band.dart
 late double t;
 late double travel;
 late double grab;
 late double finger;
 late MotionValue<double> knob;
 
-# lib/src/kinesis/motion/simulation.dart
+# lib/src/motion/animation/simulation.dart
 class GlideSimulation extends Simulation {
   GlideSimulation(double from, double to, double velocity, {required double duration});
 
@@ -130,35 +130,35 @@ class GlideSimulation extends Simulation {
   bool isDone(double time) => true;
 }
 
-# lib/src/kinesis/motion/transaction.dart
+# lib/src/motion/animation/transaction.dart
 late int page;
 late MotionTransactionKey<bool> pageTurn;
 
-# lib/src/kinesis/presentation/presentation.dart
+# lib/src/motion/presentation/presentation.dart
 class AlertCard extends _AppPage {
   const AlertCard({required this.motion});
 
   final AlertMotion motion;
 }
 
-# lib/src/kinesis/widgets/haptic_recorder.dart
+# lib/src/motion/widgets/haptic_recorder.dart
 import 'package:flutter_test/flutter_test.dart';
 
 late WidgetTester tester;
 
-# lib/src/kinesis/widgets/input_capture.dart
+# lib/src/motion/widgets/input_capture.dart
 late Interaction _earlyTouch;
 
-# lib/src/kinesis/widgets/input_region.dart
+# lib/src/motion/widgets/input_region.dart
 late Widget icon;
 late Interaction press;
 
-# lib/src/kinesis/widgets/input_zone.dart
+# lib/src/motion/widgets/input_zone.dart
 late int day;
 late int picked;
 late Interaction press;
 
-# lib/src/kinesis/widgets/input_zones.dart
+# lib/src/motion/widgets/input_zones.dart
 late List<({String label})> items;
 late List<List<Interaction>> presses;
 late ItemsMotion motion;
@@ -183,7 +183,7 @@ class ItemsPainter extends CustomPainter {
   bool shouldRepaint(ItemsPainter oldDelegate) => false;
 }
 
-# lib/src/kinesis/widgets/matched.dart
+# lib/src/motion/widgets/matched.dart
 late bool expanded;
 late Widget large;
 late Widget small;
@@ -192,7 +192,7 @@ final class CardMotion extends Motion {
   void place(SourceGeometry? local) {}
 }
 
-# lib/src/motions/island_motion.dart
+# lib/src/motion_laws/island_motion.dart
 late List<Widget> items;
 
 # lib/src/raw/button.dart

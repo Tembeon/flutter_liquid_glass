@@ -1,5 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/src/motions/menu_tuning.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';

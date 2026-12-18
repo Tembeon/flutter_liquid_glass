@@ -1,6 +1,5 @@
 // An app on apple_liquid_glass in one file. The gallery, every component
-// with its knobs, is lib/gallery_main.dart; kinesis, the motion the widgets
-// move by, is lib/kinesis_main.dart.
+// with its knobs, is lib/gallery_main.dart.
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;

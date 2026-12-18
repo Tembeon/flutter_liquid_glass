@@ -2,20 +2,20 @@
 name: apple-liquid-glass-motion
 description: >-
   Use when animating anything in an app on apple_liquid_glass, or writing
-  motion with its kinesis engine (MotionValue, withSpring, Spring,
-  MotionTransition, InputRegion, DragInteraction, Motion, Presentation,
-  Matched, ManualMotionClock): springs that keep their velocity when
+  motion of its own on the package's motion libraries (MotionValue,
+  withSpring, Spring, MotionTransition, InputRegion, DragInteraction,
+  Motion, Presentation, Matched, ManualMotionClock): springs that keep their velocity when
   interrupted, gestures, custom presentations, Reduce Motion, and testing
   motion frame by frame.
 ---
 
-# Motion with kinesis
+# Motion
 
-kinesis is the motion engine under every widget of `apple_liquid_glass`:
-`package:apple_liquid_glass/kinesis.dart`, built on Flutter alone. The main
-import exports its app tier; `kinesis/motion.dart`, `kinesis/input.dart`,
-`kinesis/widgets.dart`, `kinesis/presentation.dart` and
-`kinesis/testing.dart` import on their own.
+Every widget of `apple_liquid_glass` moves on its motion libraries:
+`package:apple_liquid_glass/motion.dart`, built on Flutter alone. The main
+import exports the part an app needs; `motion/animation.dart`,
+`motion/input.dart`, `motion/widgets.dart`, `motion/presentation.dart` and
+`motion/testing.dart` import on their own.
 
 ## Rules
 
@@ -60,7 +60,7 @@ import exports its app tier; `kinesis/motion.dart`, `kinesis/input.dart`,
   with an `id` in a `MotionNamespace` (SwiftUI's `matchedGeometryEffect`).
   Glass that merges and splits is `GlassContainer` and `GlassIsland`.
 - Every value runs on one `MotionClock`. In tests drive it by hand with
-  `ManualMotionClock` (`kinesis/testing.dart`), or with
+  `ManualMotionClock` (`motion/testing.dart`), or with
   `apple_liquid_glass_test`'s `settleMotion` and `runMotionClock` in widget
   tests.
 
@@ -102,10 +102,10 @@ class _GrowState extends State<Grow> {
 ```
 
 A puck that follows the finger and springs home with its velocity.
-`InputRegion` and the interactions come from `kinesis.dart`:
+`InputRegion` and the interactions come from `motion.dart`:
 
 ```dart
-import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:apple_liquid_glass/motion.dart';
 
 class Puck extends StatefulWidget {
   const Puck({super.key});
@@ -160,7 +160,7 @@ void moveTo(MotionValue<double> x, double to) =>
 A custom presentation:
 
 ```dart
-import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:apple_liquid_glass/motion.dart';
 
 final class CardMotion extends Motion with Presented {
   CardMotion({super.clock});
@@ -216,8 +216,8 @@ A unit test on a clock that moves only when told to:
 
 ```dart
 import 'package:flutter_test/flutter_test.dart';
-import 'package:apple_liquid_glass/kinesis.dart';
-import 'package:apple_liquid_glass/kinesis/testing.dart';
+import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/motion/testing.dart';
 
 void main() {
   test('the width springs to 200', () {

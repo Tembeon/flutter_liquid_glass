@@ -8,7 +8,7 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'motion/support/onset.dart' show pumpedSeconds, springProgress;
+import 'motion_laws/support/onset.dart' show pumpedSeconds, springProgress;
 import 'scenarios/scenario_support.dart';
 import 'support/islands.dart';
 

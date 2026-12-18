@@ -1,10 +1,10 @@
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/src/motions/arrangement_layout.dart';
+import 'package:apple_liquid_glass/src/motion_laws/arrangement_layout.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pane.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-export 'package:apple_liquid_glass/motions.dart'
+export 'package:apple_liquid_glass/motion_laws.dart'
     show
         GlassArrangementLayout,
         GlassArrangementState,

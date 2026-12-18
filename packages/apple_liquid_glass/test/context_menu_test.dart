@@ -8,8 +8,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'kinesis/fixtures/resolve_rounds.dart';
 import 'menu/menu_stage.dart';
+import 'motion/fixtures/resolve_rounds.dart';
 import 'presentations/support.dart';
 
 const _held = Key('held');

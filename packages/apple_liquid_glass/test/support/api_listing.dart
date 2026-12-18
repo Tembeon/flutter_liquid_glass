@@ -2,7 +2,7 @@
 /// tool/api_listing): a line at the margin and the indented lines under it.
 final class ListedDeclaration(
   /// The library it is listed under, such as
-  /// `package:apple_liquid_glass/kinesis.dart`; empty before any.
+  /// `package:apple_liquid_glass/motion.dart`; empty before any.
   final String library,
 
   /// Its first line.
@@ -100,14 +100,15 @@ List<ListedDeclaration> readApiListing(String listing) {
   return declarations;
 }
 
-/// The names the motion engine's libraries export: every declaration
-/// shown under a `package:apple_liquid_glass/kinesis` library, in full or
-/// by reference.
+/// The names the motion libraries export: every declaration shown under
+/// `package:apple_liquid_glass/motion.dart` or a library of `motion/`, in
+/// full or by reference.
 ///
-/// The rules about the glass library's own API leave them out: the engine's
-/// API is springs and input, by design.
-Set<String> kinesisNames(List<ListedDeclaration> declarations) => {
+/// The rules about the glass library's own API leave them out: the motion
+/// libraries' API is springs and input, by design.
+Set<String> motionNames(List<ListedDeclaration> declarations) => {
   for (final declaration in declarations)
-    if (declaration.library.startsWith('package:apple_liquid_glass/kinesis'))
+    if (declaration.library == 'package:apple_liquid_glass/motion.dart' ||
+        declaration.library.startsWith('package:apple_liquid_glass/motion/'))
       ?declaration.name,
 };

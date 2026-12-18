@@ -2,19 +2,19 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:apple_liquid_glass/kinesis/testing.dart';
-import 'package:apple_liquid_glass/src/motions/menu_fusion.dart';
-import 'package:apple_liquid_glass/src/motions/menu_fusion_worker.dart';
-import 'package:apple_liquid_glass/src/motions/menu_motion.dart';
-import 'package:apple_liquid_glass/src/motions/menu_outline_math.dart';
-import 'package:apple_liquid_glass/src/motions/menu_tuning.dart';
-import 'package:apple_liquid_glass/src/motions/menu_values.dart';
-import 'package:apple_liquid_glass/src/motions/outline_boxes.dart';
+import 'package:apple_liquid_glass/motion/testing.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_fusion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_fusion_worker.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_outline_math.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_values.dart';
+import 'package:apple_liquid_glass/src/motion_laws/outline_boxes.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../motion/support/trace.dart';
+import '../motion_laws/support/trace.dart';
 import '../support/fixtures.dart';
 
 const _fixture = 'test/fixtures/ios27-device/menu/fusion.json';

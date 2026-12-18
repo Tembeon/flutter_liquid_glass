@@ -1,4 +1,4 @@
-import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/raw/date_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';

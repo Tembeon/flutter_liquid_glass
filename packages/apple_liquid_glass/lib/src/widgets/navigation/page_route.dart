@@ -1,13 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis.dart';
-import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart'
     show GlassSource, GlassSourceContent, GlassSourceScope;
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
-import 'package:apple_liquid_glass/src/motions/navigation_motion.dart';
-import 'package:apple_liquid_glass/src/motions/sheet_motion.dart'
+import 'package:apple_liquid_glass/src/motion_laws/navigation_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show ZoomGlass;
 import 'package:apple_liquid_glass/src/raw/scroll_handoff.dart';
 import 'package:apple_liquid_glass/src/raw/source.dart'
@@ -19,9 +19,9 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-export 'package:apple_liquid_glass/kinesis/presentation.dart'
+export 'package:apple_liquid_glass/motion/presentation.dart'
     show PresentationPageRoute;
-export 'package:apple_liquid_glass/kinesis/widgets.dart' show MotionSource;
+export 'package:apple_liquid_glass/motion/widgets.dart' show MotionSource;
 
 part 'package:apple_liquid_glass/src/widgets/navigation/page_route_card.dart';
 part 'package:apple_liquid_glass/src/widgets/navigation/page_route_slide.dart';

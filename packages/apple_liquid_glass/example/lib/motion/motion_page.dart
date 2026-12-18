@@ -8,14 +8,9 @@ import 'package:apple_liquid_glass_example/motion/peek.dart';
 import 'package:apple_liquid_glass_example/motion/two_lines.dart';
 import 'package:flutter/widgets.dart';
 
-/// What kinesis gives an app: layouts that animate, presentations and a
-/// control of its own, and a replay of a touch.
-class const MotionPage({
-  /// Slivers after the stories: the gallery lists the motion engine's own
-  /// demos there; the stand shows the stories alone.
-  final List<Widget> after = const [],
-  super.key,
-}) extends StatefulWidget {
+/// What the motion libraries give an app: layouts that animate,
+/// presentations and a control of its own, and a replay of a touch.
+class const MotionPage({super.key}) extends StatefulWidget {
   @override
   State<MotionPage> createState() => _MotionPageState();
 }
@@ -60,7 +55,6 @@ class _MotionPageState() extends State<MotionPage> {
                     child: OwnControlSection(recording: _recording),
                   ),
                   SliverToBoxAdapter(child: Replay(recording: _recording)),
-                  ...widget.after,
                 ],
               ),
             ),

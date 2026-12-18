@@ -1,6 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/kinesis.dart';
-import 'package:apple_liquid_glass/src/motions/menu_tuning.dart';
+import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 

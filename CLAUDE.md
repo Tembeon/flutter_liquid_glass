@@ -9,7 +9,7 @@ This is a Flutter monorepo for implementing liquid glass/frosted glass effects i
 **Packages:**
 - `liquid_glass_renderer`: Core package for rendering liquid glass effects with custom shaders
 - `apple_liquid_glass`: iOS 27-style controls, bars and presentations drawn on the renderer
-  (libraries foundation < motions < surfaces < liquid < raw < widgets on kinesis, held by
+  (libraries foundation < motion_laws < surfaces < liquid < raw < widgets on its motion libraries, held by
   `test/layer_rules_test.dart`); without a `GlassScope` it draws flat glass, and the adaptive
   renderer draws fake glass where full glass is unavailable. Its `GlassPlatformScope` reads
   UIKit, AppKit and Win32 through FFI (ffigen bindings from `tool/ffigen.dart`, Objective-C in
@@ -17,12 +17,15 @@ This is a Flutter monorepo for implementing liquid glass/frosted glass effects i
   iOS, and the accessibility settings Flutter does not report on iOS, macOS and Windows. Its edit
   menu is the system's: UIKit's through Flutter's `SystemContextMenu`, Android's floating toolbar
   through jni (jnigen bindings from `tool/jnigen.dart`, `foundation/edit_menu_android.dart`).
-  kinesis, the motion and input engine the widgets build on (springs, one clock, input
-  regions, presentations), is its bottom namespace:
-  `package:apple_liquid_glass/kinesis.dart` and `kinesis/{motion,input,widgets,presentation,testing}.dart`,
-  sources in `lib/src/kinesis/`, tests in `test/kinesis/` (their own `flutter_test_config`),
-  its catalog `example/lib/kinesis_main.dart`. The layer rules keep it on Flutter alone
-  (motion < input < widgets < presentation, its own bans), so it can stand alone again
+  The motion libraries the widgets build on (springs, one clock, input regions,
+  presentations) are its bottom namespace, part of the package and of no other:
+  `package:apple_liquid_glass/motion.dart` and `motion/{animation,input,widgets,presentation,testing}.dart`,
+  sources in `lib/src/motion/`, tests in `test/motion/` (their own `flutter_test_config`);
+  the measured laws on them are
+  `motion_laws.dart` (`lib/src/motion_laws/`, tests in `test/motion_laws/`). The layer rules
+  keep the motion libraries on Flutter alone (animation < input < widgets < presentation,
+  their own bans), and the glass libraries reach them only through their public library
+  files, so the widgets build on the API an app's own controls do
 - `apple_liquid_glass_test`: test helpers for apps on `apple_liquid_glass` (`WidgetTester` actions on its widgets, `settleMotion`, `GlassTestScope`); depends on `flutter_test`, which `apple_liquid_glass` itself never imports
 - `liquid_glass_adaptive_brightness`: unpublished, experimental light/dark estimate of the content behind a widget; independent of the renderer
 
@@ -246,7 +249,7 @@ flutter drive --driver=test_driver/backdrop_seed_driver.dart \
 
 ### What CI runs, and what it leaves to this Mac
 
-- Every package's host tests, the accessibility matrix and kinesis's tests (with their own
+- Every package's host tests, the accessibility matrix and the motion libraries' tests (with their own
   `flutter_test_config.dart`) run in tier 2 when their package changed; goldens and
   `macos_pixels` tests in tier 4; the renderer without the composer in tiers 3 and 4.
 - `shader_registers_test.dart` skips without `malioc` (Arm Performance Studio), which no

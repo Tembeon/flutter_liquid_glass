@@ -7,7 +7,7 @@ import 'dart:ffi' show Abi;
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 

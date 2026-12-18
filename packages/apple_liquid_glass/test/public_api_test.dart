@@ -39,7 +39,7 @@ void main() {
   });
 
   test('every public class that extends Motion is named *Motion', () {
-    const kinesisVocabulary = {'MotionScroll', 'Presence', 'PresentedProgress'};
+    const motionVocabulary = {'MotionScroll', 'Presence', 'PresentedProgress'};
     final header = RegExp(
       r'^(?:\w+ )*class (\w+)(?:<.*>)? extends (\w+)',
       multiLine: true,
@@ -56,10 +56,10 @@ void main() {
     }
 
     final laws = superclassOf.keys.where(extendsMotion).toSet();
-    expect(laws, containsAll(kinesisVocabulary));
+    expect(laws, containsAll(motionVocabulary));
     expect(
       laws.where(
-        (name) => !name.endsWith('Motion') && !kinesisVocabulary.contains(name),
+        (name) => !name.endsWith('Motion') && !motionVocabulary.contains(name),
       ),
       isEmpty,
     );

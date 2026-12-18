@@ -64,7 +64,7 @@ flutter pub add apple_liquid_glass
 ## Agent skills
 
 The package ships skills for AI coding agents: how to build an app on it
-(`apple-liquid-glass-app`) and how to move things with kinesis
+(`apple-liquid-glass-app`) and how to move things the way the widgets do
 (`apple-liquid-glass-motion`). `apple_liquid_glass_test` ships one for
 widget tests. Install them into your app's agent folder from its root,
 naming your agent (`claude`, `cursor`, `codex`, `copilot`, `cline`,
@@ -320,9 +320,9 @@ from libwebp.
 
 ## What is in the package
 
-`package:apple_liquid_glass/apple_liquid_glass.dart` exports kinesis's app
-tier (springs, `MotionValue`, `withSpring`, the presentation routes,
-`MotionHapticScope`), every other library of the package but `motions.dart`,
+`package:apple_liquid_glass/apple_liquid_glass.dart` exports the part of
+`motion.dart` an app needs (springs, `MotionValue`, `withSpring`, the
+presentation routes, `MotionHapticScope`), every other library of the package but `motion_laws.dart`,
 and through `foundation.dart` the glass renderer's shapes (`LiquidShape` and
 its kinds) and fields (`LiquidGlassField`). `widgets.dart` holds the controls, navigation and
 presentations below, and `surfaces.dart` the surfaces. The others are
@@ -332,8 +332,8 @@ which `GlassPlatformScope` reads from the platform and
 `GlassEnvironmentOverride` sets for a subtree, and the values the widgets
 take, such as `GlassSheetDetent` and the controls' metrics), `liquid.dart` (`GlassScope`,
 the glass renderers and `precacheGlass`) and `raw.dart`. Each library can
-also be imported alone; `motions.dart` and the rest of kinesis are imported
-by name.
+also be imported alone; `motion_laws.dart` and the rest of `motion.dart` are
+imported by name.
 
 ### Controls
 
@@ -449,7 +449,7 @@ once under Reduce Motion.
   app and a `GlassTraitsOverride` for a subtree. Flutter's own widgets, the
   renderer's glass and the default text below follow it, as they follow
   the platform's appearance. Three doors set traits over the same carriers:
-  `MediaQuery` for Flutter's own fields, kinesis's `MotionTraitsOverride`
+  `MediaQuery` for Flutter's own fields, `MotionTraitsOverride`
   for Reduce Motion, and `GlassTraitsOverride` for all of them at once.
 - Every control has a `*Style` (`GlassButtonStyle`, `GlassSwitchStyle`,
   `GlassSliderStyle`, and so on) shaped like Flutter's `ButtonStyle`, and a
@@ -495,37 +495,36 @@ GlassButton(
 
 ## Motion
 
-The widgets move on kinesis, the motion engine inside this package
-(`package:apple_liquid_glass/kinesis.dart`, whose app tier the main import
-exports):
-springs (`Spring`), values that keep their velocity when retargeted
-(`MotionValue`, `withSpring`), gestures as pure logic, and the presentation
-engine under the menus, alerts and sheets. A motion that is interrupted
-continues from where it is, at the speed it has. kinesis builds on Flutter
-alone: an app without glass can use it for motion of its own.
+The widgets move on the package's motion libraries
+(`package:apple_liquid_glass/motion.dart`; the main import exports the part
+an app needs): springs (`Spring`), values that keep their velocity when
+retargeted (`MotionValue`, `withSpring`), gestures as pure logic, and the
+presentations under the menus, alerts and sheets. A motion that is
+interrupted continues from where it is, at the speed it has. A control or a
+presentation of your own built on them moves as the package's do.
 
 - `raw.dart` holds the behavior cores without a look (`RawGlassButton`,
   `RawGlassSwitch`, `RawGlassSlider`, `RawGlassStepper`, `RawGlassSelector`,
   and more). A core runs its control's motion and takes its input, focus,
   keys and semantics, and your builder draws it. Use one for a control with a
   look of your own.
-- `motions.dart` holds the laws themselves (`SwitchMotion`, `SliderMotion`,
-  `SheetMotion`, `MenuMotion`, and more) as pure classes on kinesis's
+- `motion_laws.dart` holds the laws themselves (`SwitchMotion`,
+  `SliderMotion`, `SheetMotion`, `MenuMotion`, and more) as pure classes on
   `Motion`, for a component of your own and for tests. The main import
   leaves it out; import it on its own.
 
-### The engine's libraries
+### The motion libraries
 
-`package:apple_liquid_glass/kinesis.dart` exports the four libraries below. Each can
-also be imported alone.
+`package:apple_liquid_glass/motion.dart` exports the first four libraries
+below. Each can also be imported alone.
 
 | Library | What it holds |
 | --- | --- |
-| `package:apple_liquid_glass/kinesis/motion.dart` | The motion kernel: `MotionAnimation` (`Spring` in SwiftUI duration/bounce, UIKit response/dampingRatio, physical mass/stiffness/damping, and UIKit's legacy duration/damping form `Spring.settling`; `TimingCurve` with UIKit curves and additive stacking; `MotionSimulation`, an app's own kind on a Flutter `Simulation`), `MotionKeyframes` and `KeyframeValue`, `MotionAnimator` (scrubbable, reversible, interruptible animator), `MotionValue` and `MotionConverter` (`MotionConverter.of` names the built-in types; `TextStyleMotionConverter` moves `FontVariation` axes too), `withAnimation`, `withSpring` and `withoutAnimation`, `MotionSelection`, `MotionClock`, `ScrollDeceleration`, `PagingPhysics`, `ScrollToTopCurve`, `CaretBlinkMotion`, `SymbolEffectMotion`, `MotionPose` (the one look value: move, scale, turn, opacity, blur), `Motion` with parts such as `Presence`, `MotionRect` and `LayoutMotion`, and laws such as `Projection`, `RubberBand` and `Ramp`. No widgets. |
-| `package:apple_liquid_glass/kinesis/input.dart` | Gestures as pure logic: `PressInteraction`, `TapInteraction`, `LongPressInteraction`, `DragInteraction`, `FollowInteraction` and more, side by side in one region or combined with `exclusively` and `sequenced`, and `InteractionSession`, which replays stamped input. Keyboard and accessibility commands arrive on the same path as touches. No widgets. |
-| `package:apple_liquid_glass/kinesis/widgets.dart` | Motion and input in the widget tree: `MotionTransition` (with configurable alignment pivot) and `MotionDriven`, `MotionText` (zero-rebuild `RenderParagraph` style and variable-font animation), `MotionNumericText` (one render object; digits roll glyph by glyph and the width slides, through `NumericTextTransition.roll`, `.fade` or a subclass), `MotionContentTransition` (the size slides between children; `ContentTransition.fade`, `blurReplace`, `scale`, `slide` or a subclass answering a `MotionPose`), `MotionSymbol`, `MotionLayout` and `SliverMotionList`, `MotionMeasure`, `MotionScroll`, `MotionHaptic` and `MotionHapticScope` (the selection throttle and a `MotionHapticPlayer`: `GlassScope` installs UIKit's feedback generators on iOS and the Force Touch trackpad on macOS, through FFI), `InputRegion` and `InputZones`, `MotionScope`, `MotionTraitsOverride`, `FrameCadenceScope` (the app's frame rate on a fast display), `MotionSource`, and `Matched` with `MotionNamespace` (an identity whose geometry flies to each new owner, as SwiftUI's `matchedGeometryEffect`). |
-| `package:apple_liquid_glass/kinesis/presentation.dart` | Overlays: `Presentation` (the motion and the content), shown by `PresentationRoute` (a popup), `PresentationPageRoute` (a page), `PresentationRouteMixin` (custom modal routes), or `PresentationPortal` (no route), and `showPresentation`. Every shell handles focus, Escape, Back and screen readers. A route also follows Android's predictive back when its motion mixes in `PredictiveBack`. |
-| `package:apple_liquid_glass/kinesis/testing.dart` | `ManualMotionClock`, a clock that moves only when told to, and `debugDrawnClocks`, the clocks a box draws its child from. Not exported by `kinesis.dart` or the main import. |
+| `package:apple_liquid_glass/motion/animation.dart` | The motion kernel: `MotionAnimation` (`Spring` in SwiftUI duration/bounce, UIKit response/dampingRatio, physical mass/stiffness/damping, and UIKit's legacy duration/damping form `Spring.settling`; `TimingCurve` with UIKit curves and additive stacking; `MotionSimulation`, an app's own kind on a Flutter `Simulation`), `MotionKeyframes` and `KeyframeValue`, `MotionAnimator` (scrubbable, reversible, interruptible animator), `MotionValue` and `MotionConverter` (`MotionConverter.of` names the built-in types; `TextStyleMotionConverter` moves `FontVariation` axes too), `withAnimation`, `withSpring` and `withoutAnimation`, `MotionSelection`, `MotionClock`, `ScrollDeceleration`, `PagingPhysics`, `ScrollToTopCurve`, `CaretBlinkMotion`, `SymbolEffectMotion`, `MotionPose` (the one look value: move, scale, turn, opacity, blur), `Motion` with parts such as `Presence`, `MotionRect` and `LayoutMotion`, and laws such as `Projection`, `RubberBand` and `Ramp`. No widgets. |
+| `package:apple_liquid_glass/motion/input.dart` | Gestures as pure logic: `PressInteraction`, `TapInteraction`, `LongPressInteraction`, `DragInteraction`, `FollowInteraction` and more, side by side in one region or combined with `exclusively` and `sequenced`, and `InteractionSession`, which replays stamped input. Keyboard and accessibility commands arrive on the same path as touches. No widgets. |
+| `package:apple_liquid_glass/motion/widgets.dart` | Motion and input in the widget tree: `MotionTransition` (with configurable alignment pivot) and `MotionDriven`, `MotionText` (zero-rebuild `RenderParagraph` style and variable-font animation), `MotionNumericText` (one render object; digits roll glyph by glyph and the width slides, through `NumericTextTransition.roll`, `.fade` or a subclass), `MotionContentTransition` (the size slides between children; `ContentTransition.fade`, `blurReplace`, `scale`, `slide` or a subclass answering a `MotionPose`), `MotionSymbol`, `MotionLayout` and `SliverMotionList`, `MotionMeasure`, `MotionScroll`, `MotionHaptic` and `MotionHapticScope` (the selection throttle and a `MotionHapticPlayer`: `GlassScope` installs UIKit's feedback generators on iOS and the Force Touch trackpad on macOS, through FFI), `InputRegion` and `InputZones`, `MotionScope`, `MotionTraitsOverride`, `FrameCadenceScope` (the app's frame rate on a fast display), `MotionSource`, and `Matched` with `MotionNamespace` (an identity whose geometry flies to each new owner, as SwiftUI's `matchedGeometryEffect`). |
+| `package:apple_liquid_glass/motion/presentation.dart` | Overlays: `Presentation` (the motion and the content), shown by `PresentationRoute` (a popup), `PresentationPageRoute` (a page), `PresentationRouteMixin` (custom modal routes), or `PresentationPortal` (no route), and `showPresentation`. Every shell handles focus, Escape, Back and screen readers. A route also follows Android's predictive back when its motion mixes in `PredictiveBack`. |
+| `package:apple_liquid_glass/motion/testing.dart` | `ManualMotionClock`, a clock that moves only when told to, and `debugDrawnClocks`, the clocks a box draws its child from. Not exported by `motion.dart` or the main import. |
 
 ### A spring-driven value
 
@@ -535,7 +534,7 @@ layer, so a frame of motion rebuilds no widget.
 
 ```dart
 import 'package:flutter/widgets.dart';
-import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:apple_liquid_glass/motion.dart';
 
 class Grow extends StatefulWidget {
   const Grow({super.key});
@@ -683,8 +682,8 @@ the frame phases only when told to:
 
 ```dart
 import 'package:flutter_test/flutter_test.dart';
-import 'package:apple_liquid_glass/kinesis.dart';
-import 'package:apple_liquid_glass/kinesis/testing.dart';
+import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/motion/testing.dart';
 
 void main() {
   test('the width springs to 200', () {
@@ -734,7 +733,7 @@ What the widgets do today:
 - Contrast and bold text come from `MediaQuery` into `GlassTraits`.
   `GlassDynamicColor` has high-contrast variants.
 - Reduce Motion is read from the platform (Reduce Motion or disabled
-  animations) or from kinesis's `MotionTraitsOverride`. A widget that moves
+  animations) or from `MotionTraitsOverride`. A widget that moves
   differently under it says so in its dartdoc.
 - Reduce Transparency: Flutter does not report it. `GlassScope` reads it on
   iOS, macOS and Windows through FFI, along with Show Borders on iOS and

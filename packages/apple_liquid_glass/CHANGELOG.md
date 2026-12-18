@@ -38,11 +38,11 @@ Windows and Linux, with fake glass on the web.
   sheets and pages grow out of their source and follow it as it moves.
 - **Glass of your own:** `GlassSurface`, `GlassContainer` and `GlassIsland`
   (glass that merges, splits and flies between places), the `Raw*` cores in
-  `raw.dart` and the motion laws in `motions.dart`.
-- **kinesis** (`kinesis.dart`), the motion engine under every widget:
-  springs that keep their velocity when interrupted, `MotionValue`,
-  `withSpring`, gestures as pure logic in `InputRegion`, `Matched`
-  geometry, and the presentation engine.
+  `raw.dart` and the motion laws in `motion_laws.dart`.
+- **Motion** (`motion.dart`), what every widget moves by: springs that
+  keep their velocity when interrupted, `MotionValue`, `withSpring`,
+  gestures as pure logic in `InputRegion`, `Matched` geometry, and the
+  presentations.
 - **Theming:** `GlassThemeData` with a `GlassTextTheme`, a
   `GlassColorScheme` and a `*Style` per widget, `GlassColors` and
   `GlassDynamicColor`.

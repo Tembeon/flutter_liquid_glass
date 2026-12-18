@@ -4,13 +4,13 @@
 // ranked list in the bars-on-public-islands plan.
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/surfaces/island.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../motion/support/onset.dart' show pumpedSeconds;
+import '../motion_laws/support/onset.dart' show pumpedSeconds;
 import 'scenario_support.dart';
 
 /// A capsule of the toolbar: its name is its union, its items its islands.

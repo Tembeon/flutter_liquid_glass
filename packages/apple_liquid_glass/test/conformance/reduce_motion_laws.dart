@@ -24,7 +24,7 @@ const _button = HeldBy(
   r'Reduce Motion from $name keeps the glow and drops the',
 );
 const _press = HeldBy(
-  'test/motion/glass_press_test.dart',
+  'test/motion_laws/glass_press_test.dart',
   'under Reduce Motion it glows but never deforms',
 );
 const _menu = HeldBy(
@@ -57,7 +57,7 @@ const _swipe = Unchanged(
   'actions passport)',
 );
 const _segmented = HeldBy(
-  'test/motion/reduced_motion_laws_test.dart',
+  'test/motion_laws/reduced_motion_laws_test.dart',
   "'lens segmented'",
 );
 const _tabBar = HeldBy(
@@ -69,15 +69,15 @@ const _sidebar = HeldBy(
   "the sidebar's morph takes Reduce Motion from the traits of",
 );
 const _search = HeldBy(
-  'test/motion/search_replay_test.dart',
+  'test/motion_laws/search_replay_test.dart',
   'a quick tap barely lifts the field; reduced motion never does',
 );
 const _loupe = HeldBy(
-  'test/motion/text_loupe_test.dart',
+  'test/motion_laws/text_loupe_test.dart',
   'under Reduce Motion the loupe opens, slides and closes the same',
 );
 const _datePicker = HeldBy(
-  'test/motion/date_picker_reduce_motion_test.dart',
+  'test/motion_laws/date_picker_reduce_motion_test.dart',
   'reduced motion drops the label dim and fades the overlay',
 );
 const _wheel = Unchanged(
@@ -101,11 +101,11 @@ const _sheet = HeldBy(
   'under Reduce Motion a sheet keeps the measured law, whatever',
 );
 const _popover = HeldBy(
-  'test/motion/popover_replay_test.dart',
+  'test/motion_laws/popover_replay_test.dart',
   'Reduce Motion keeps the size and only fades',
 );
 const _alert = HeldBy(
-  'test/motion/alert_replay_test.dart',
+  'test/motion_laws/alert_replay_test.dart',
   'under Reduce Motion it presents at its size',
 );
 const _still = Unchanged('nothing in it moves');
@@ -146,7 +146,7 @@ const Map<String, ReduceMotionLaw> reduceMotionLaws = {
   'RawGlassSelector': _segmented,
   'GlassTabBar': _tabBar,
   'GlassTabBarSearch': HeldBy(
-    'test/motion/search_tab_motion_test.dart',
+    'test/motion_laws/search_tab_motion_test.dart',
     'under Reduce Motion the bar turns into the field on the reduced',
   ),
   'GlassTabBarAction': _press,
@@ -201,7 +201,7 @@ const Map<String, ReduceMotionLaw> reduceMotionLaws = {
   'showGlassPopover': _popover,
   'showGlassPopover.popover': _popover,
   'GlassToast': HeldBy(
-    'test/kinesis/layout_motion_test.dart',
+    'test/motion/layout_motion_test.dart',
     'under Reduce Motion an item enters with its absent opacity alone',
   ),
   'GlassActivityIndicator': Unchanged(

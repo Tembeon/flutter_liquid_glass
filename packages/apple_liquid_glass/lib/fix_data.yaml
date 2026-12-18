@@ -23,7 +23,7 @@ transforms:
   - title: "Rename to 'leaves'"
     date: 2026-12-08
     element:
-      uris: ['kinesis/widgets.dart', 'kinesis.dart']
+      uris: ['motion/widgets.dart', 'motion.dart']
       getter: 'leavesWithRoute'
       inClass: 'MatchParticipant'
     changes:
@@ -33,7 +33,7 @@ transforms:
   - title: "Rename to 'leaves'"
     date: 2026-12-08
     element:
-      uris: ['kinesis/widgets.dart', 'kinesis.dart']
+      uris: ['motion/widgets.dart', 'motion.dart']
       getter: 'leavesWithRoute'
       inClass: 'MatchedParticipant'
     changes:
@@ -141,7 +141,7 @@ transforms:
   - title: 'Use GlassSwitchMetrics.ios.trackSize'
     date: 2026-12-02
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       field: 'trackSize'
       inClass: 'SwitchMotion'
     changes:
@@ -154,7 +154,7 @@ transforms:
   - title: 'Use GlassSwitchMetrics.ios.inset'
     date: 2026-12-02
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       field: 'inset'
       inClass: 'SwitchMotion'
     changes:
@@ -167,7 +167,7 @@ transforms:
   - title: 'Use GlassSwitchMetrics.ios.thumbSize'
     date: 2026-12-02
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       field: 'knobSize'
       inClass: 'SwitchMotion'
     changes:
@@ -180,7 +180,7 @@ transforms:
   - title: 'Use GlassSwitchMetrics.ios.liftedThumbSize'
     date: 2026-12-02
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       field: 'liftedKnobSize'
       inClass: 'SwitchMotion'
     changes:
@@ -219,7 +219,7 @@ transforms:
   - title: 'Use GlassSliderMetrics.ios.thumbSize'
     date: 2026-12-02
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       field: 'thumbSize'
       inClass: 'SliderMotion'
     changes:
@@ -232,7 +232,7 @@ transforms:
   - title: 'Use GlassSliderMetrics.ios.liftedThumbSize'
     date: 2026-12-02
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       field: 'liftedThumbSize'
       inClass: 'SliderMotion'
     changes:
@@ -245,7 +245,7 @@ transforms:
   - title: 'Use GlassSliderMetrics.ios.trackHeight'
     date: 2026-12-02
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       field: 'trackHeight'
       inClass: 'SliderMotion'
     changes:
@@ -258,7 +258,7 @@ transforms:
   - title: 'Use GlassSliderMetrics.ios.thumblessTrackHeight'
     date: 2026-12-02
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       field: 'thumblessTrackHeight'
       inClass: 'SliderMotion'
     changes:
@@ -271,7 +271,7 @@ transforms:
   - title: 'Use GlassSliderMetrics.ios.tickSize'
     date: 2026-12-02
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       field: 'tickSize'
       inClass: 'SliderMotion'
     changes:
@@ -284,7 +284,7 @@ transforms:
   - title: 'Use GlassSliderMetrics.ios.tickInset'
     date: 2026-12-02
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       field: 'tickInset'
       inClass: 'SliderMotion'
     changes:
@@ -297,7 +297,7 @@ transforms:
   - title: 'Use GlassSliderMetrics.ios.tickOffset'
     date: 2026-12-02
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       field: 'tickOffset'
       inClass: 'SliderMotion'
     changes:
@@ -310,7 +310,7 @@ transforms:
   - title: 'Use GlassSliderMetrics.ios.tickCenters'
     date: 2026-12-02
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       method: 'tickCentersFor'
       inClass: 'SliderMotion'
     changes:
@@ -323,7 +323,7 @@ transforms:
   - title: 'Use GlassSegmentedMetrics.ios.height'
     date: 2026-12-02
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       field: 'segmentedHeight'
       inClass: 'SelectorGeometry'
     changes:
@@ -336,7 +336,7 @@ transforms:
   - title: 'Use GlassSegmentedMetrics.ios.inset'
     date: 2026-12-02
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       field: 'segmentedInset'
       inClass: 'SelectorGeometry'
     changes:
@@ -349,7 +349,7 @@ transforms:
   - title: 'Use GlassSegmentedMetrics.ios.padding'
     date: 2026-12-02
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       field: 'segmentedPadding'
       inClass: 'SelectorGeometry'
     changes:
@@ -362,20 +362,20 @@ transforms:
   - title: 'Use Projection.fast.lookahead'
     date: 2026-12-02
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       field: 'tickProjection'
       inClass: 'SliderMotion'
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['kinesis/motion.dart', 'kinesis.dart', 'apple_liquid_glass.dart']
+          uris: ['motion/animation.dart', 'motion.dart', 'apple_liquid_glass.dart']
           field: 'fast.lookahead'
           inClass: 'Projection'
 
   - title: 'Rename to GlassTabBarMetrics'
     date: 2026-12-02
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       enum: 'TabBarMetrics'
     changes:
       - kind: 'rename'
@@ -772,7 +772,7 @@ transforms:
   - title: "Rename to 'arrowDirection'"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       constructor: ''
       inClass: 'PopoverShape'
     changes:
@@ -783,7 +783,7 @@ transforms:
   - title: "Rename to 'arrowDirection'"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       getter: 'direction'
       inClass: 'PopoverShape'
     changes:
@@ -793,7 +793,7 @@ transforms:
   - title: "Rename to 'permittedArrowDirections'"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       function: 'placePopover'
     changes:
       - kind: 'renameParameter'
@@ -1033,7 +1033,7 @@ transforms:
   - title: "Rename to 'tapDragHandle'"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       method: 'tapGrabber'
       inClass: 'SheetMotion'
     changes:
@@ -1043,7 +1043,7 @@ transforms:
   - title: "Rename to 'dragHandleHitHeight'"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       field: 'grabberHitHeight'
       inClass: 'SheetMotion'
     changes:
@@ -1053,98 +1053,98 @@ transforms:
   - title: "Use EdgeAttachedSheetStance"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       constructor: 'edgeAttached'
       inClass: 'SheetPlacement'
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
           constructor: ''
           inClass: 'EdgeAttachedSheetStance'
 
   - title: "Use FullScreenSheetStance"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       constructor: 'fullScreen'
       inClass: 'SheetPlacement'
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
           constructor: ''
           inClass: 'FullScreenSheetStance'
 
   - title: "Use FloatingSheetStance"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       constructor: 'at'
       inClass: 'SheetPlacement'
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
           constructor: ''
           inClass: 'FloatingSheetStance'
 
   - title: "Use FormSheetStance"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       constructor: 'form'
       inClass: 'SheetPlacement'
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
           constructor: ''
           inClass: 'FormSheetStance'
 
   - title: "Use SheetStance.of"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       constructor: 'of'
       inClass: 'SheetPlacement'
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
           constructor: 'of'
           inClass: 'SheetStance'
 
   - title: "Use SheetStance.formSize"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       method: 'formSize'
       inClass: 'SheetPlacement'
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
           method: 'formSize'
           inClass: 'SheetStance'
 
   - title: "Use SheetStance.formFrame"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       method: 'formFrame'
       inClass: 'SheetPlacement'
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
           method: 'formFrame'
           inClass: 'SheetStance'
 
   - title: "Rename to SheetStance"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       class: 'SheetPlacement'
     changes:
       - kind: 'rename'
@@ -1153,7 +1153,7 @@ transforms:
   - title: "Rename to 'stance'"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       constructor: ''
       inClass: 'SheetLayout'
     changes:
@@ -1164,7 +1164,7 @@ transforms:
   - title: "Rename to 'stance'"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       field: 'placement'
       inClass: 'SheetLayout'
     changes:
@@ -1206,52 +1206,52 @@ transforms:
   - title: "Use EdgeAttachedSheetStance"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       constructor: 'edgeAttached'
       inClass: 'SheetStance'
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
           constructor: ''
           inClass: 'EdgeAttachedSheetStance'
 
   - title: "Use FullScreenSheetStance"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       constructor: 'fullScreen'
       inClass: 'SheetStance'
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
           constructor: ''
           inClass: 'FullScreenSheetStance'
 
   - title: "Use FloatingSheetStance"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       constructor: 'at'
       inClass: 'SheetStance'
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
           constructor: ''
           inClass: 'FloatingSheetStance'
 
   - title: "Use FormSheetStance"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       constructor: 'form'
       inClass: 'SheetStance'
     changes:
       - kind: 'replacedBy'
         newElement:
-          uris: ['motions.dart', 'apple_liquid_glass.dart']
+          uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
           constructor: ''
           inClass: 'FormSheetStance'
 
@@ -1310,7 +1310,7 @@ transforms:
   - title: "Rename to 'trailingFullSwipe'"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       field: 'fullSwipe'
       inClass: 'SwipeActionsMotion'
     changes:
@@ -1338,7 +1338,7 @@ transforms:
   - title: "Rename to 'thumbSize'"
     date: 2026-12-15
     element:
-      uris: ['foundation.dart', 'motions.dart', 'apple_liquid_glass.dart']
+      uris: ['foundation.dart', 'motion_laws.dart', 'apple_liquid_glass.dart']
       field: 'knobSize'
       inClass: 'GlassSwitchMetrics'
     changes:
@@ -1348,7 +1348,7 @@ transforms:
   - title: "Rename to 'liftedThumbSize'"
     date: 2026-12-15
     element:
-      uris: ['foundation.dart', 'motions.dart', 'apple_liquid_glass.dart']
+      uris: ['foundation.dart', 'motion_laws.dart', 'apple_liquid_glass.dart']
       field: 'liftedKnobSize'
       inClass: 'GlassSwitchMetrics'
     changes:
@@ -1358,7 +1358,7 @@ transforms:
   - title: "Rename to 'thumbSize' and 'liftedThumbSize'"
     date: 2026-12-15
     element:
-      uris: ['foundation.dart', 'motions.dart', 'apple_liquid_glass.dart']
+      uris: ['foundation.dart', 'motion_laws.dart', 'apple_liquid_glass.dart']
       constructor: ''
       inClass: 'GlassSwitchMetrics'
     changes:
@@ -1372,7 +1372,7 @@ transforms:
   - title: "Rename to 'thumbSize' and 'liftedThumbSize'"
     date: 2026-12-15
     element:
-      uris: ['foundation.dart', 'motions.dart', 'apple_liquid_glass.dart']
+      uris: ['foundation.dart', 'motion_laws.dart', 'apple_liquid_glass.dart']
       method: 'copyWith'
       inClass: 'GlassSwitchMetrics'
     changes:
@@ -1386,7 +1386,7 @@ transforms:
   - title: "Rename to 'thumb'"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       getter: 'knob'
       inClass: 'SwitchMotion'
     changes:
@@ -1715,7 +1715,7 @@ transforms:
   - title: "Rename to 'GlassScrollIndicatorShade'"
     date: 2026-12-15
     element:
-      uris: ['foundation.dart', 'motions.dart', 'apple_liquid_glass.dart']
+      uris: ['foundation.dart', 'motion_laws.dart', 'apple_liquid_glass.dart']
       enum: 'GlassScrollIndicatorStyle'
     changes:
       - kind: 'rename'
@@ -1724,7 +1724,7 @@ transforms:
   - title: "Rename to 'colorForShade'"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       method: 'colorForStyle'
       inClass: 'ScrollIndicatorMotion'
     changes:
@@ -1786,7 +1786,7 @@ transforms:
   - title: "Rename to 'GlassPartnerMotionStyle'"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       class: 'GlassPartnerTuning'
     changes:
       - kind: 'rename'
@@ -1848,7 +1848,7 @@ transforms:
   - title: "Rename to 'GlassPressMotion'"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       class: 'GlassPress'
     changes:
       - kind: 'rename'
@@ -1857,7 +1857,7 @@ transforms:
   - title: "Rename to 'ContextHoldMotion'"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       class: 'ContextHold'
     changes:
       - kind: 'rename'
@@ -1866,7 +1866,7 @@ transforms:
   - title: "Rename to 'SmallLensMotion'"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       class: 'SmallLens'
     changes:
       - kind: 'rename'
@@ -1875,7 +1875,7 @@ transforms:
   - title: "Rename to 'SegmentHighlightMotion'"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       class: 'SegmentHighlight'
     changes:
       - kind: 'rename'
@@ -1884,7 +1884,7 @@ transforms:
   - title: "Rename to 'ListRowHighlightMotion'"
     date: 2026-12-15
     element:
-      uris: ['motions.dart', 'apple_liquid_glass.dart']
+      uris: ['motion_laws.dart', 'apple_liquid_glass.dart']
       class: 'ListRowHighlight'
     changes:
       - kind: 'rename'
@@ -1893,7 +1893,7 @@ transforms:
   - title: "Rename to 'GlassPopoverArrowDirection'"
     date: 2026-12-15
     element:
-      uris: ['foundation.dart', 'motions.dart', 'apple_liquid_glass.dart']
+      uris: ['foundation.dart', 'motion_laws.dart', 'apple_liquid_glass.dart']
       enum: 'PopoverArrowDirection'
     changes:
       - kind: 'rename'
@@ -1902,7 +1902,7 @@ transforms:
   - title: "Rename to 'GlassMenuMetrics'"
     date: 2026-12-15
     element:
-      uris: ['foundation.dart', 'motions.dart', 'apple_liquid_glass.dart']
+      uris: ['foundation.dart', 'motion_laws.dart', 'apple_liquid_glass.dart']
       class: 'MenuMetrics'
     changes:
       - kind: 'rename'

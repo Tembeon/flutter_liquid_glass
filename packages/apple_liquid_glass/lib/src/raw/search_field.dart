@@ -1,9 +1,9 @@
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis/input.dart';
-import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:apple_liquid_glass/kinesis/widgets.dart';
-import 'package:apple_liquid_glass/motions.dart';
-import 'package:apple_liquid_glass/src/motions/search_motion.dart';
+import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/input.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
 import 'package:apple_liquid_glass/src/raw/editable.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
 import 'package:flutter/foundation.dart';
@@ -11,8 +11,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart' show GlassTextScale;
-export 'package:apple_liquid_glass/kinesis/input.dart' show PointerFollower;
-export 'package:apple_liquid_glass/kinesis/motion.dart' show MotionValue;
+export 'package:apple_liquid_glass/motion/animation.dart' show MotionValue;
+export 'package:apple_liquid_glass/motion/input.dart' show PointerFollower;
 
 /// Builds a search field from [details]; it runs when the field builds,
 /// such as when its states change, never on a frame of its motion.

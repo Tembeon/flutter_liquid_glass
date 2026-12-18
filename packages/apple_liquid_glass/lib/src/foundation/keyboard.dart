@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';

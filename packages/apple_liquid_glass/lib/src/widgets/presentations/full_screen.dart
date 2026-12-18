@@ -1,6 +1,6 @@
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis.dart';
-import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart'
     show
@@ -14,8 +14,8 @@ import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-export 'package:apple_liquid_glass/kinesis/motion.dart' show MotionAnimation;
-export 'package:apple_liquid_glass/motions.dart' show FullScreenMotion;
+export 'package:apple_liquid_glass/motion/animation.dart' show MotionAnimation;
+export 'package:apple_liquid_glass/motion_laws.dart' show FullScreenMotion;
 
 /// Shows a page over the whole screen, sliding up from the bottom, and
 /// completes with the result it is closed with.

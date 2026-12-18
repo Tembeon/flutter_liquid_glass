@@ -11,13 +11,13 @@ library;
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/src/motions/menu_fusion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_fusion.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'kinesis/fixtures/count_table.dart';
-import 'kinesis/fixtures/work_meter.dart';
+import 'motion/fixtures/count_table.dart';
+import 'motion/fixtures/work_meter.dart';
 
 final _table = CountTable(
   'test/work.txt',

@@ -1,12 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis/input.dart';
-import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:apple_liquid_glass/kinesis/widgets.dart';
-import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/input.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
-import 'package:apple_liquid_glass/src/motions/sheet_motion.dart'
+import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart'
     show SheetMotionLiquid;
 import 'package:apple_liquid_glass/src/raw/keyboard_guide.dart';
 import 'package:apple_liquid_glass/src/raw/scroll_handoff.dart';
@@ -16,7 +16,7 @@ import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart'
     show GlassSheetDetent, GlassStackHost;
-export 'package:apple_liquid_glass/motions.dart'
+export 'package:apple_liquid_glass/motion_laws.dart'
     show
         EdgeAttachedSheetStance,
         FloatingSheetStance,

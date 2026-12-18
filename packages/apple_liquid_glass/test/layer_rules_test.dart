@@ -20,9 +20,8 @@ const _glassDrawing = [
   'package:liquid_glass_renderer/src/',
 ];
 
-/// What the motion engine leaves alone: of packages it builds on Flutter and
-/// meta only, so it can live beside any widget set, and be a package of its
-/// own again.
+/// What the motion libraries leave alone: of packages they build on Flutter
+/// and meta only, below the glass and the platform.
 const _beyondFlutter = [
   'package:liquid_glass_renderer/',
   'package:objective_c/',
@@ -33,31 +32,31 @@ const _beyondFlutter = [
   'package:jni_flutter/',
 ];
 
-const _kinesis = {
-  'kinesis/motion',
-  'kinesis/input',
-  'kinesis/widgets',
-  'kinesis/presentation',
+const _motion = {
+  'motion/animation',
+  'motion/input',
+  'motion/widgets',
+  'motion/presentation',
 };
 
-/// Where the motion engine's code lives; its bans hold there, the glass
-/// library's elsewhere.
-const _kinesisCode = {'lib/src/kinesis/', 'lib/kinesis/'};
+/// Where the motion libraries' code lives; their bans hold there, the glass
+/// libraries' elsewhere.
+const _motionCode = {'lib/src/motion/', 'lib/motion/'};
 
-/// kinesis: motion < input < widgets < presentation. The kernel and the
-/// input model stay below widgets and rendering so they can live beside any
-/// widget set and replay a recording without a screen; the motion kernel
-/// takes no pointer events and no platform services either. Its libraries
-/// share their sources among themselves, and the glass libraries reach it
-/// only through its library files, so it can stand alone again.
+/// The motion libraries: animation < input < widgets < presentation. The
+/// kernel and the input model stay below widgets and rendering so they
+/// replay a recording without a screen; the kernel takes no pointer events
+/// and no platform services either. They share their sources among
+/// themselves, and the glass libraries reach them only through their library
+/// files, so the widgets build on the API an app's own controls build on.
 ///
-/// Above it, foundation < motions < surfaces < liquid < raw < widgets, each
-/// importing only what its row names. The measured laws stay below widgets
+/// Above them, foundation < motion_laws < surfaces < liquid < raw < widgets,
+/// each importing only what its row names. The measured laws stay below widgets
 /// and rendering so they replay a recording without a screen; only liquid
 /// draws with the glass renderer, and nothing but the umbrella imports
 /// liquid, so no other library picks a renderer for the app; a core knows no
-/// surface. Below widgets, a library reaches kinesis no higher than its
-/// widgets. Every library takes the renderer's values (its `painting.dart`): a
+/// surface. Below widgets, a library reaches the motion libraries no higher
+/// than motion/widgets. Every library takes the renderer's values (its `painting.dart`): a
 /// body's shape and field are the renderer's, and foundation lays a body out
 /// as live glass does.
 ///
@@ -67,53 +66,53 @@ const _kinesisCode = {'lib/src/kinesis/', 'lib/kinesis/'};
 final _rules = LayerRules(
   package: 'apple_liquid_glass',
   libraries: const {
-    'kinesis/motion': {},
-    'kinesis/input': {'kinesis/motion'},
-    'kinesis/widgets': {'kinesis/motion', 'kinesis/input'},
-    'kinesis/presentation': {
-      'kinesis/motion',
-      'kinesis/input',
-      'kinesis/widgets',
+    'motion/animation': {},
+    'motion/input': {'motion/animation'},
+    'motion/widgets': {'motion/animation', 'motion/input'},
+    'motion/presentation': {
+      'motion/animation',
+      'motion/input',
+      'motion/widgets',
     },
-    'foundation': {'kinesis/motion', 'kinesis/input', 'kinesis/widgets'},
-    'motions': {'foundation', 'kinesis/motion', 'kinesis/input'},
+    'foundation': {'motion/animation', 'motion/input', 'motion/widgets'},
+    'motion_laws': {'foundation', 'motion/animation', 'motion/input'},
     'surfaces': {
       'foundation',
-      'motions',
-      'kinesis/motion',
-      'kinesis/input',
-      'kinesis/widgets',
+      'motion_laws',
+      'motion/animation',
+      'motion/input',
+      'motion/widgets',
     },
     'liquid': {
       'foundation',
       'surfaces',
-      'kinesis/motion',
-      'kinesis/input',
-      'kinesis/widgets',
+      'motion/animation',
+      'motion/input',
+      'motion/widgets',
     },
     'raw': {
       'foundation',
-      'motions',
-      'kinesis/motion',
-      'kinesis/input',
-      'kinesis/widgets',
+      'motion_laws',
+      'motion/animation',
+      'motion/input',
+      'motion/widgets',
     },
-    'widgets': {'foundation', 'motions', 'surfaces', 'raw', ..._kinesis},
+    'widgets': {'foundation', 'motion_laws', 'surfaces', 'raw', ..._motion},
   },
   umbrella: 'apple_liquid_glass',
   umbrellaLibraries: const {
-    ..._kinesis,
+    ..._motion,
     'foundation',
     'surfaces',
     'liquid',
     'raw',
     'widgets',
   },
-  otherUmbrellas: const {'kinesis': _kinesis},
-  unchecked: const {'kinesis/testing'},
-  sourceSharedWithin: const {'kinesis'},
+  otherUmbrellas: const {'motion': _motion},
+  unchecked: const {'motion/testing'},
+  sourceSharedWithin: const {'motion'},
   otherLibrariesThroughSource: true,
-  closedNamespaces: const {'kinesis'},
+  closedNamespaces: const {'motion'},
   packages: const {
     'flutter',
     'meta',
@@ -125,18 +124,18 @@ final _rules = LayerRules(
   },
   forbidden: const {
     everyLibrary: [_material, _cupertino],
-    'kinesis/motion': [
+    'motion/animation': [
       _widgets,
       _rendering,
       _services,
       _gestures,
       ..._beyondFlutter,
     ],
-    'kinesis/input': [_widgets, _rendering, _services, ..._beyondFlutter],
-    'kinesis/widgets': _beyondFlutter,
-    'kinesis/presentation': _beyondFlutter,
+    'motion/input': [_widgets, _rendering, _services, ..._beyondFlutter],
+    'motion/widgets': _beyondFlutter,
+    'motion/presentation': _beyondFlutter,
     'foundation': _glassDrawing,
-    'motions': [_widgets, _rendering, ..._glassDrawing],
+    'motion_laws': [_widgets, _rendering, ..._glassDrawing],
     'surfaces': _glassDrawing,
     'raw': _glassDrawing,
     'widgets': _glassDrawing,
@@ -144,8 +143,8 @@ final _rules = LayerRules(
   bans: [
     ...workspaceBans,
     ..._libBans,
-    for (final ban in _glassBans) _outside(_kinesisCode, ban),
-    for (final ban in _kinesisBans) _withinKinesis(ban),
+    for (final ban in _glassBans) _outside(_motionCode, ban),
+    for (final ban in _motionBans) _withinMotion(ban),
   ],
 );
 
@@ -161,29 +160,19 @@ Ban _outside(Set<String> paths, Ban ban) => ban.bannedIn.isNotEmpty
         allowedWith: ban.allowedWith,
       );
 
-/// One of kinesis's bans, written as its own package wrote it, held in the
-/// engine's code only.
-Ban _withinKinesis(Ban ban) {
-  Set<String> moved(Set<String> paths) => {
-    for (final path in paths)
-      if (path == 'lib/')
-        ..._kinesisCode
-      else
-        path.replaceFirst('lib/src/', 'lib/src/kinesis/'),
-  };
-  return Ban(
-    'kinesis: ${ban.name}',
-    ban.pattern,
-    reason: ban.reason,
-    code: ban.code,
-    bannedIn: ban.bannedIn.isEmpty ? _kinesisCode : moved(ban.bannedIn),
-    allowedIn: moved(ban.allowedIn),
-    allowedWith: ban.allowedWith,
-  );
-}
+/// One of the motion libraries' bans, held in their code only.
+Ban _withinMotion(Ban ban) => Ban(
+  'motion: ${ban.name}',
+  ban.pattern,
+  reason: ban.reason,
+  code: ban.code,
+  bannedIn: ban.bannedIn.isEmpty ? _motionCode : ban.bannedIn,
+  allowedIn: ban.allowedIn,
+  allowedWith: ban.allowedWith,
+);
 
 /// Code the stack replaced, and reads the renderer owns, banned in all of
-/// lib, kinesis included.
+/// lib, the motion libraries included.
 const _libBans = [
   Ban(
     'velocity-tracker',
@@ -195,8 +184,8 @@ const _libBans = [
     r'\bdouble _now\b',
     reason:
         "A motion keeps its time on its Motion's cursor and asks its parts "
-        "whether they rest; the cursor and the clock are kinesis's own.",
-    allowedWith: "Kinesis's own time:",
+        "whether they rest; the cursor and the clock are the kernel's own.",
+    allowedWith: "The kernel's own time:",
   ),
   Ban(
     'glass-rest',
@@ -239,7 +228,7 @@ const _libBans = [
   ),
 ];
 
-/// A ban the glass library and kinesis hold alike.
+/// A ban the glass libraries and the motion libraries hold alike.
 const _memberLevelInternal = Ban(
   'member-level @internal',
   r'^[ \t]+@internal\b',
@@ -271,15 +260,15 @@ const _glassBans = [
         'what our widgets hand it is a public parameter, so an app builds '
         'what ours build. A static of an @internal extension that calls the '
         "type's private constructor is a second door no app has. The "
-        "motions library's laws and motions are built only by the widgets "
-        'that run them.',
-    allowedIn: {'lib/src/motions/'},
+        "motion_laws library's laws and motions are built only by the "
+        'widgets that run them.',
+    allowedIn: {'lib/src/motion_laws/'},
   ),
   Ban(
     'rest-scale',
     r'MotionRest\.length\s*/\s*[A-Za-z_(]',
     reason:
-        "The rest of a value whose unit spans an extent is kinesis's "
+        'The rest of a value whose unit spans an extent is '
         'MotionRest.scale.',
   ),
   Ban(
@@ -293,7 +282,8 @@ const _glassBans = [
     'MotionTransaction.layoutAnimation',
     r'\bMotionTransaction\.layoutAnimation\b',
     reason:
-        "kinesis's layout hosts read the frame's layout animation; the "
+        "The motion libraries' layout hosts read the frame's layout "
+        "animation; the "
         "selector's render object and the glass container's resolve are "
         "apple's own hosts.",
     allowedIn: {
@@ -304,44 +294,42 @@ const _glassBans = [
   Ban(
     'GestureDetector',
     r'\b(?:Raw)?GestureDetector\b',
-    reason: "Input goes through kinesis's InputRegion.",
+    reason: "Input goes through InputRegion.",
   ),
   Ban(
     'Listener',
     r'\bListener\s*\(',
-    reason: "Input goes through kinesis's InputRegion.",
+    reason: "Input goes through InputRegion.",
   ),
   Ban(
     'CallbackShortcuts',
     r'\bCallbackShortcuts\b',
-    reason: "Keys reach a control through kinesis's InputRegion.",
+    reason: "Keys reach a control through InputRegion.",
   ),
   Ban(
     'pointer-route',
     r'\bGestureBinding\b|\bpointerRouter\b',
-    reason:
-        "A touch with no region under it comes through kinesis's "
-        'InputCapture.',
+    reason: 'A touch with no region under it comes through InputCapture.',
   ),
   Ban(
     'key-handler',
     r'\bonKey(?:Event)?\s*:|\bHardwareKeyboard\b|\bKeyboardListener\b|'
         r'\bShortcuts\s*\(',
-    reason: "Keys reach a control through kinesis's InputRegion.",
+    reason: "Keys reach a control through InputRegion.",
   ),
   Ban(
     'AnimationController',
     animationControllerPattern,
     reason:
-        "Motion runs on kinesis's clock and reaches the screen without "
-        'a rebuild.',
+        'Motion runs on a MotionClock and reaches the screen without a '
+        'rebuild.',
   ),
   Ban(
     'Ticker',
     tickerPattern,
     reason:
-        "Motion runs on kinesis's clock and reaches the screen without "
-        'a rebuild.',
+        'Motion runs on a MotionClock and reaches the screen without a '
+        'rebuild.',
   ),
   Ban(
     'MotionClock.instance',
@@ -378,7 +366,7 @@ const _glassBans = [
     r'\b(?:d|maybeD)isableAnimations|'
         r'GlassTraits\.of\([^)]*\)\s*\.reduceMotion\b',
     reason:
-        "Only kinesis's scopes read MediaQuery's disableAnimations, and "
+        "Only the motion scopes read MediaQuery's disableAnimations, and "
         'GlassTraitsOverride hands GlassTraits.reduceMotion to them; a '
         'widget or a motion reads MotionTraits (MotionTraitsOverride.of, or '
         'its MotionScope), so one rule decides what Reduce Motion means and '
@@ -477,7 +465,7 @@ const _glassBans = [
         r'\bmax\([^)]*\bglassMinimumTargetExtent\b',
     reason:
         "Where a press counts is its region's reach (glassTargetReach, "
-        'glassButtonReach), applied by kinesis and by the laws that '
+        'glassButtonReach), applied by InputRegion and by the laws that '
         'hold the same reach.',
   ),
   Ban(
@@ -485,7 +473,7 @@ const _glassBans = [
     r'\bkTouchSlop\b|\bkPanSlop\b',
     reason:
         "Whether a touch is a tap or a drag is the gesture's or its "
-        "law's, in kinesis.",
+        "law's, in the motion libraries.",
   ),
   Ban(
     'state-write',
@@ -525,7 +513,7 @@ const _glassBans = [
         "A measured spring lives with its law; the app's own choice of "
         'a spring is a parameter of its scope.',
     allowedIn: {
-      'lib/src/motions/',
+      'lib/src/motion_laws/',
       'lib/src/liquid/scope.dart',
       // The generated lerps of the app's own springs for a menu and a sheet.
       'lib/src/widgets/presentations/menu_style.style.g.dart',
@@ -533,12 +521,12 @@ const _glassBans = [
     },
   ),
   Ban(
-    'law-outside-motions',
+    'law-outside-motion-laws',
     r'\bextends\s+Motion(?:Loop)?\b',
     reason:
-        'A law lives in motions, where it replays a recording without a '
+        'A law lives in motion_laws, where it replays a recording without a '
         'screen; a host tells it what happened and reads its values.',
-    allowedIn: {'lib/src/motions/'},
+    allowedIn: {'lib/src/motion_laws/'},
   ),
   Ban(
     'radius-clamp',
@@ -547,7 +535,7 @@ const _glassBans = [
         'A corner radius is drawn as Flutter scales it '
         '(glassCornerRadii); one clamped to half the short side on its '
         "own draws a pair's corners wrong.",
-    allowedIn: {'lib/src/motions/'},
+    allowedIn: {'lib/src/motion_laws/'},
   ),
   Ban(
     'shadow-blur',
@@ -624,8 +612,8 @@ const _glassBans = [
   ),
 ];
 
-/// The motion engine's bans, with the paths of its own package.
-const _kinesisBans = [
+/// The motion libraries' bans.
+const _motionBans = [
   Ban(
     'presence-table',
     r'PresenceStatus\.(?:shown|hidden)\s*:\s*PresenceStatus\.(?:opening|leaving)\b',
@@ -647,7 +635,7 @@ const _kinesisBans = [
         "Motion runs on a MotionClock. A route's didPush must return a "
         'TickerFuture; the route gets it from a muted ticker that runs '
         'until its motion settles.',
-    allowedIn: {'lib/src/presentation/route.dart'},
+    allowedIn: {'lib/src/motion/presentation/route.dart'},
   ),
   Ban(
     'MotionClock.instance',
@@ -656,7 +644,10 @@ const _kinesisBans = [
         'A widget or a shell runs on the clock of its place or of its '
         'motion (MotionClockScope.of, Motion.clock), so a subtree '
         'replays on a clock of its own.',
-    allowedIn: {'lib/src/motion/', 'lib/src/widgets/scope.dart'},
+    allowedIn: {
+      'lib/src/motion/animation/',
+      'lib/src/motion/widgets/scope.dart',
+    },
   ),
   Ban(
     'implements MotionStepped',
@@ -665,11 +656,11 @@ const _kinesisBans = [
         'A value the clock steps and publishes keeps its listeners in a '
         'ClockPublisher; a motion and an animator step on the clock '
         'themselves.',
-    bannedIn: {'lib/src/motion/'},
+    bannedIn: {'lib/src/motion/animation/'},
     allowedIn: {
-      'lib/src/motion/clock.dart',
-      'lib/src/motion/motion.dart',
-      'lib/src/motion/animator.dart',
+      'lib/src/motion/animation/clock.dart',
+      'lib/src/motion/animation/motion.dart',
+      'lib/src/motion/animation/animator.dart',
     },
   ),
   Ban(
@@ -678,8 +669,8 @@ const _kinesisBans = [
     reason:
         'Listeners are called through notifyGuarded, which copies them '
         'and reports one that throws without stopping the frame.',
-    bannedIn: {'lib/src/motion/'},
-    allowedIn: {'lib/src/motion/clock.dart'},
+    bannedIn: {'lib/src/motion/animation/'},
+    allowedIn: {'lib/src/motion/animation/clock.dart'},
   ),
   Ban(
     'guardMotion',
@@ -687,7 +678,7 @@ const _kinesisBans = [
     reason:
         'Listeners are called through notifyGuarded, which copies them '
         'and reports one that throws without stopping the frame.',
-    allowedIn: {'lib/src/motion/clock.dart'},
+    allowedIn: {'lib/src/motion/animation/clock.dart'},
   ),
   Ban(
     'ValueNotifier or ChangeNotifier',
@@ -696,7 +687,7 @@ const _kinesisBans = [
         "A motion's listeners hear in the clock's publish phase, after "
         "the frame's values moved; a notifier calls them inside the "
         'command, before the values it drives.',
-    bannedIn: {'lib/src/motion/'},
+    bannedIn: {'lib/src/motion/animation/'},
   ),
   Ban(
     'an opacity turned into an alpha',
@@ -705,7 +696,7 @@ const _kinesisBans = [
         'MotionTransitionLayer.update turns an opacity into an alpha by '
         "the SDK's rule, so every layer and a transition's transparency "
         'round it alike.',
-    allowedIn: {'lib/src/widgets/drawn.dart'},
+    allowedIn: {'lib/src/motion/widgets/drawn.dart'},
   ),
   Ban(
     'MotionTransaction.layoutAnimation',
@@ -718,10 +709,10 @@ const _kinesisBans = [
         'MatchParticipant.flightAnimation; a content transition and a '
         'numeric text read it where a change starts.',
     allowedIn: {
-      'lib/src/widgets/content_transition.dart',
-      'lib/src/widgets/layout_item.dart',
-      'lib/src/widgets/matched_identity.dart',
-      'lib/src/widgets/motion_numeric_text.dart',
+      'lib/src/motion/widgets/content_transition.dart',
+      'lib/src/motion/widgets/layout_item.dart',
+      'lib/src/motion/widgets/matched_identity.dart',
+      'lib/src/motion/widgets/motion_numeric_text.dart',
     },
   ),
   Ban(
@@ -732,8 +723,8 @@ const _kinesisBans = [
         'differs per layout, such as the rows a list scrolled into view, '
         'goes to LayoutMotion.layout as an argument, never as a planner '
         'swapped around the call.',
-    bannedIn: {'lib/src/widgets/'},
-    allowedIn: {'lib/src/widgets/layout_item.dart'},
+    bannedIn: {'lib/src/motion/widgets/'},
+    allowedIn: {'lib/src/motion/widgets/layout_item.dart'},
   ),
   Ban(
     'a capped list of running changes',
@@ -742,7 +733,7 @@ const _kinesisBans = [
         'Changes that run at once, each a progress of its own, up to '
         'MotionChanges.maxChanges, are MotionChanges: a text or a content '
         'that changes owns one, never a list of its own.',
-    allowedIn: {'lib/src/motion/changes.dart'},
+    allowedIn: {'lib/src/motion/animation/changes.dart'},
   ),
   Ban(
     'MouseRegion',
@@ -762,10 +753,10 @@ const _kinesisBans = [
         'inputs (the pointer line, the input target); moved or handed on '
         'it is copied beside its class (InteractionInputInternal.shifted, '
         'PointerDownInputInternal), so a field added to it is never lost.',
-    bannedIn: {'lib/src/widgets/'},
+    bannedIn: {'lib/src/motion/widgets/'},
     allowedIn: {
-      'lib/src/widgets/pointer_line.dart',
-      'lib/src/widgets/input_target.dart',
+      'lib/src/motion/widgets/pointer_line.dart',
+      'lib/src/motion/widgets/input_target.dart',
     },
   ),
   Ban(
@@ -777,7 +768,7 @@ const _kinesisBans = [
         "about the region's width at the down, when its down's "
         'textDirection says so, never by subtracting from a width of its '
         'own.',
-    allowedIn: {'lib/src/input/interaction_input.dart'},
+    allowedIn: {'lib/src/motion/input/interaction_input.dart'},
   ),
   Ban(
     'a look decided under Reduce Motion',
@@ -787,8 +778,8 @@ const _kinesisBans = [
         'MotionPose.wornUnder (and wornDuringChange for a change); a '
         'host keeps its transition and wears it, never swapping it for a '
         'fade or zeroing a direction.',
-    bannedIn: {'lib/'},
-    allowedIn: {'lib/src/motion/pose.dart'},
+    bannedIn: _motionCode,
+    allowedIn: {'lib/src/motion/animation/pose.dart'},
   ),
   Ban(
     'a pose worn by hand',
@@ -797,10 +788,10 @@ const _kinesisBans = [
         'A look is worn on a layer through poseTransform, which maps every '
         'field of a MotionPose; only the numeric text, which paints its '
         'glyphs on a canvas, reads the fields itself.',
-    bannedIn: {'lib/'},
+    bannedIn: _motionCode,
     allowedIn: {
-      'lib/src/widgets/drawn.dart',
-      'lib/src/widgets/motion_numeric_text.dart',
+      'lib/src/motion/widgets/drawn.dart',
+      'lib/src/motion/widgets/motion_numeric_text.dart',
     },
   ),
   Ban(
@@ -810,7 +801,7 @@ const _kinesisBans = [
         "What asked a presentation to go and which askers it lets through "
         "are the presentation shell's; a presented motion leaves the same "
         'whoever asked.',
-    bannedIn: {'lib/src/motion/'},
+    bannedIn: {'lib/src/motion/animation/'},
   ),
   Ban(
     'states written outside a region or zone',
@@ -819,11 +810,11 @@ const _kinesisBans = [
         "A control's states have one writer, its InputRegion or its "
         "InputZones host; a control says its facts there and reads them "
         'through ControlStates.withStates.',
-    bannedIn: {'lib/'},
+    bannedIn: _motionCode,
     allowedIn: {
-      'lib/src/widgets/control_states.dart',
-      'lib/src/widgets/input_region.dart',
-      'lib/src/widgets/input_zones.dart',
+      'lib/src/motion/widgets/control_states.dart',
+      'lib/src/motion/widgets/input_region.dart',
+      'lib/src/motion/widgets/input_zones.dart',
     },
   ),
   Ban(
@@ -833,8 +824,8 @@ const _kinesisBans = [
         'Whether a host follows its motion under a muted TickerMode is one '
         'rule, followsMotion; a render host hears its values through '
         'MotionFollow.',
-    bannedIn: {'lib/'},
-    allowedIn: {'lib/src/widgets/follow.dart'},
+    bannedIn: _motionCode,
+    allowedIn: {'lib/src/motion/widgets/follow.dart'},
   ),
   Ban(
     'a keys-only interaction by hand',
@@ -843,7 +834,7 @@ const _kinesisBans = [
         'An interaction that takes no pointer is a CommandInteraction: the '
         'keyboard and accessibility reach it, and its region or zone leaves '
         'touches to what lies under or around it.',
-    bannedIn: {'lib/'},
+    bannedIn: _motionCode,
   ),
   Ban(
     'a widget hearing a motion past MotionFollow',
@@ -854,10 +845,10 @@ const _kinesisBans = [
         'render object, MotionFollow.render for an element, '
         'MotionFollow.widget for a State; the layout item hears its slot '
         'and the drop of its items itself.',
-    bannedIn: {'lib/src/widgets/', 'lib/src/presentation/'},
+    bannedIn: {'lib/src/motion/widgets/', 'lib/src/motion/presentation/'},
     allowedIn: {
-      'lib/src/widgets/follow.dart',
-      'lib/src/widgets/layout_item.dart',
+      'lib/src/motion/widgets/follow.dart',
+      'lib/src/motion/widgets/layout_item.dart',
     },
   ),
   Ban(
@@ -868,10 +859,10 @@ const _kinesisBans = [
         'RenderMotionFollowMixin, which attaches and detaches it with the '
         'render object in the one right order; only an element holds one '
         'of its own.',
-    bannedIn: {'lib/src/widgets/', 'lib/src/presentation/'},
+    bannedIn: {'lib/src/motion/widgets/', 'lib/src/motion/presentation/'},
     allowedIn: {
-      'lib/src/widgets/follow.dart',
-      'lib/src/widgets/driven.dart',
+      'lib/src/motion/widgets/follow.dart',
+      'lib/src/motion/widgets/driven.dart',
     },
   ),
   Ban(
@@ -883,15 +874,15 @@ const _kinesisBans = [
         'not motion; a presentation hears its presence and the session '
         'its modality plainly, because Overlay mutes offstage routes that '
         'must still finish.',
-    bannedIn: {'lib/src/widgets/', 'lib/src/presentation/'},
+    bannedIn: {'lib/src/motion/widgets/', 'lib/src/motion/presentation/'},
     allowedIn: {
-      'lib/src/widgets/follow.dart',
-      'lib/src/widgets/input_region.dart',
-      'lib/src/widgets/input_target.dart',
-      'lib/src/widgets/input_zones.dart',
-      'lib/src/widgets/keyboard_use.dart',
-      'lib/src/presentation/session.dart',
-      'lib/src/presentation/shell.dart',
+      'lib/src/motion/widgets/follow.dart',
+      'lib/src/motion/widgets/input_region.dart',
+      'lib/src/motion/widgets/input_target.dart',
+      'lib/src/motion/widgets/input_zones.dart',
+      'lib/src/motion/widgets/keyboard_use.dart',
+      'lib/src/motion/presentation/session.dart',
+      'lib/src/motion/presentation/shell.dart',
     },
   ),
   Ban(
@@ -900,8 +891,8 @@ const _kinesisBans = [
     reason:
         'A part is settled at a time when it rests and nothing of its own '
         'is due after: settledAt says it once.',
-    bannedIn: {'lib/'},
-    allowedIn: {'lib/src/motion/part.dart'},
+    bannedIn: _motionCode,
+    allowedIn: {'lib/src/motion/animation/part.dart'},
   ),
   Ban(
     'a ghost decided by a layout host',
@@ -909,8 +900,8 @@ const _kinesisBans = [
     reason:
         'Whether an item that left is drawn leaving is decided once, '
         'LayoutMotionOwner.updateGhosts, with the ticker read it needs.',
-    bannedIn: {'lib/src/widgets/'},
-    allowedIn: {'lib/src/widgets/layout_item.dart'},
+    bannedIn: {'lib/src/motion/widgets/'},
+    allowedIn: {'lib/src/motion/widgets/layout_item.dart'},
   ),
   Ban(
     'Duration',
@@ -918,18 +909,18 @@ const _kinesisBans = [
     reason:
         'Times are seconds on the motion clock; a Duration is only the '
         "engine's stamp or the SDK's own API.",
-    bannedIn: {'lib/'},
+    bannedIn: _motionCode,
     allowedIn: {
-      'lib/src/motion/clock.dart',
-      'lib/src/motion/frame_cadence.dart',
-      'lib/src/motion/frame_time.dart',
-      'lib/src/motion/pointer_clock_io.dart',
-      'lib/src/motion/pointer_clock_stub.dart',
-      'lib/src/motion/scroll_physics.dart',
-      'lib/src/widgets/haptics.dart',
-      'lib/src/widgets/input_target.dart',
-      'lib/src/widgets/pointer_line.dart',
-      'lib/src/presentation/route.dart',
+      'lib/src/motion/animation/clock.dart',
+      'lib/src/motion/animation/frame_cadence.dart',
+      'lib/src/motion/animation/frame_time.dart',
+      'lib/src/motion/animation/pointer_clock_io.dart',
+      'lib/src/motion/animation/pointer_clock_stub.dart',
+      'lib/src/motion/animation/scroll_physics.dart',
+      'lib/src/motion/widgets/haptics.dart',
+      'lib/src/motion/widgets/input_target.dart',
+      'lib/src/motion/widgets/pointer_line.dart',
+      'lib/src/motion/presentation/route.dart',
     },
   ),
 ];

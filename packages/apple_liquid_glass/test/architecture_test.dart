@@ -9,7 +9,7 @@ void main() {
       multiLine: true,
     );
     final libraries = [
-      for (final folder in ['lib', 'lib/kinesis'])
+      for (final folder in ['lib', 'lib/motion'])
         ...Directory(folder).listSync().whereType<File>().where(
           (file) => file.path.endsWith('.dart'),
         ),

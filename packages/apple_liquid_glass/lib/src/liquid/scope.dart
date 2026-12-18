@@ -1,6 +1,6 @@
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:apple_liquid_glass/kinesis/widgets.dart';
+import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/foundation/platform.dart';
 import 'package:apple_liquid_glass/src/foundation/tint_adjustment.dart';
@@ -18,7 +18,7 @@ export 'package:apple_liquid_glass/foundation.dart'
         GlassKeyboardReader,
         GlassThemeData,
         GlassTraitsOverrideData;
-export 'package:apple_liquid_glass/kinesis/motion.dart' show Spring;
+export 'package:apple_liquid_glass/motion/animation.dart' show Spring;
 
 /// The root of an app's glass: the traits, theme and renderer of every
 /// control below, and the rate the app draws frames at.

@@ -1,13 +1,13 @@
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis/input.dart';
-import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:apple_liquid_glass/kinesis/widgets.dart';
-import 'package:apple_liquid_glass/motions.dart';
-import 'package:apple_liquid_glass/src/motions/island_motion.dart'
+import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/input.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/motion_laws/island_motion.dart'
     show GlassContainerMotion, GlassMemberLeavesMotion, GlassUnionMotion;
-import 'package:apple_liquid_glass/src/motions/island_pulse_blur.dart';
+import 'package:apple_liquid_glass/src/motion_laws/island_pulse_blur.dart';
 import 'package:apple_liquid_glass/src/surfaces/body_content.dart';
 import 'package:apple_liquid_glass/src/surfaces/group.dart';
 import 'package:apple_liquid_glass/src/surfaces/surface.dart';
@@ -17,10 +17,10 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart' show Glass;
-export 'package:apple_liquid_glass/kinesis/input.dart' show PointerFollower;
-export 'package:apple_liquid_glass/kinesis/motion.dart' show MotionAnimation;
-export 'package:apple_liquid_glass/kinesis/widgets.dart' show MotionNamespace;
-export 'package:apple_liquid_glass/motions.dart'
+export 'package:apple_liquid_glass/motion/animation.dart' show MotionAnimation;
+export 'package:apple_liquid_glass/motion/input.dart' show PointerFollower;
+export 'package:apple_liquid_glass/motion/widgets.dart' show MotionNamespace;
+export 'package:apple_liquid_glass/motion_laws.dart'
     show GlassContainerVariant, GlassIslandTransition;
 
 /// Glass islands that belong together: they read what lies behind them

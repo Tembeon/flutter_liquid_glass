@@ -7,7 +7,7 @@ part of 'menu_anchor.dart';
 /// claims it at contact, so a scroll view under it never takes one that may
 /// choose from the menu. Once the menu shows under the finger, asked at each
 /// move and at the release, it recognizes the touch, whose rest goes on to
-/// the menu's layer from that input on: no kinesis interaction recognizes
+/// the menu's layer from that input on: no interaction recognizes
 /// on a condition of its host. A release before the menu shows ends here,
 /// as the port drops a touch that ends before a layer hears it, and the
 /// menu keeps that release for its opening ([MenuMotion.releaseBeforeOpen]).

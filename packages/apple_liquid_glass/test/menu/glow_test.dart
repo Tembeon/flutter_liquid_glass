@@ -1,12 +1,12 @@
 import 'dart:math' as math;
 
-import 'package:apple_liquid_glass/src/motions/menu_motion.dart';
-import 'package:apple_liquid_glass/src/motions/menu_tuning.dart';
-import 'package:apple_liquid_glass/src/motions/menu_values.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_values.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../motion/support/trace.dart';
+import '../motion_laws/support/trace.dart';
 
 List<TraceRow> _rows(String name) =>
     Trace.load('test/fixtures/ios27-device/menuglow/$name.jsonl').rows;

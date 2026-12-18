@@ -1,13 +1,13 @@
 import 'dart:ui' show lerpDouble;
 
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis.dart';
-import 'package:apple_liquid_glass/src/motions/menu_tuning.dart';
+import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_parts.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-export 'package:apple_liquid_glass/kinesis/motion.dart' show Spring;
+export 'package:apple_liquid_glass/motion/animation.dart' show Spring;
 
 part 'package:apple_liquid_glass/src/widgets/presentations/menu_style.style.g.dart';
 

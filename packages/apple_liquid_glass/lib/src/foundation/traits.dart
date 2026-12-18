@@ -1,4 +1,4 @@
-import 'package:apple_liquid_glass/kinesis/widgets.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/foundation/platform.dart';
 import 'package:flutter/foundation.dart';
@@ -26,7 +26,7 @@ enum GlassInterfaceLevel() {
 ///
 /// [GlassTraits.of] reads brightness, contrast, Bold Text and On/Off Labels
 /// from `MediaQuery`; the pixel ratio from the view; Reduce Motion and
-/// Prefer Cross-Fade from kinesis's `MotionTraitsOverride.of`; the interface
+/// Prefer Cross-Fade from `MotionTraitsOverride.of`; the interface
 /// level and the other settings Flutter does not report from the nearest
 /// `GlassTraitsOverride`, then, for the settings, from what a
 /// `GlassPlatformScope` reads. A
@@ -36,7 +36,7 @@ enum GlassInterfaceLevel() {
 ///
 ///  * [GlassTraitsOverride], which sets them for a subtree.
 ///  * [GlassPlatformScope], which reads those on iOS, macOS and Windows.
-///  * `MotionTraits`, kinesis's traits of motion.
+///  * `MotionTraits`, the traits of motion.
 @immutable
 final class const GlassTraits({
   /// Light or dark.
@@ -67,7 +67,7 @@ final class const GlassTraits({
   /// cross-fade instead of sliding.
   ///
   /// On only with [reduceMotion], and following it where nothing reports the
-  /// setting: kinesis's `MotionTraits.prefersCrossFade`, which the motions
+  /// setting: `MotionTraits.prefersCrossFade`, which the motions
   /// read.
   final bool prefersCrossFade = false,
 
@@ -430,7 +430,7 @@ final class const GlassTraitsOverrideData({
 /// it, and so does this door: brightness, contrast, Bold Text and On/Off
 /// Labels go to `MediaQuery`, so Flutter's own widgets and an app's
 /// `liquid_glass_renderer` glass follow them; Reduce Motion and Prefer
-/// Cross-Fade go to kinesis's `MotionTraitsOverride`; the Liquid Glass
+/// Cross-Fade go to `MotionTraitsOverride`; the Liquid Glass
 /// slider, Reduce Transparency and the system's wish for less resource use
 /// go to the renderer's `LiquidGlassTheme` too, below a `GlassScope`; the
 /// interface level and the settings Flutter does not report stay here. A
@@ -440,7 +440,7 @@ final class const GlassTraitsOverrideData({
 /// color of its traits.
 ///
 /// Three doors set traits, each over the same carriers: `MediaQuery`
-/// (Flutter's, for its own fields), `MotionTraitsOverride` (kinesis's, for
+/// (Flutter's, for its own fields), `MotionTraitsOverride` (for
 /// motion), and this one, for all of them at once. The nearest door that
 /// sets a trait wins.
 ///

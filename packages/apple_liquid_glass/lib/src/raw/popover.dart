@@ -2,11 +2,11 @@ import 'dart:math' as math;
 import 'dart:ui' show DisplayFeature;
 
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:apple_liquid_glass/kinesis/widgets.dart';
-import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
-import 'package:apple_liquid_glass/src/motions/popover_motion.dart'
+import 'package:apple_liquid_glass/src/motion_laws/popover_motion.dart'
     show PopoverTuning;
 import 'package:apple_liquid_glass/src/raw/anchor.dart';
 import 'package:flutter/foundation.dart';
@@ -15,7 +15,7 @@ import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart'
     show GlassPopoverArrowDirection;
-export 'package:apple_liquid_glass/motions.dart'
+export 'package:apple_liquid_glass/motion_laws.dart'
     show PopoverMotion, PopoverShape;
 
 /// Builds a popover's glass from [GlassPopoverDetails].

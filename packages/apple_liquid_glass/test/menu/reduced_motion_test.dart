@@ -1,11 +1,11 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motions.dart';
-import 'package:apple_liquid_glass/src/motions/menu_motion.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../motion/support/onset.dart';
+import '../motion_laws/support/onset.dart';
 
 const Size _screen = Size(402, 874);
 const EdgeInsets _safe = EdgeInsets.only(top: 62, bottom: 34);

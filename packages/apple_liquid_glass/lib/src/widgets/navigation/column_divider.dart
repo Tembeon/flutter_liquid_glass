@@ -1,15 +1,15 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-export 'package:apple_liquid_glass/kinesis/input.dart' show ValueCommand;
-export 'package:apple_liquid_glass/kinesis/widgets.dart' show AdjustRange;
+export 'package:apple_liquid_glass/motion/input.dart' show ValueCommand;
+export 'package:apple_liquid_glass/motion/widgets.dart' show AdjustRange;
 
 part 'package:apple_liquid_glass/src/widgets/navigation/column_divider.style.g.dart';
 

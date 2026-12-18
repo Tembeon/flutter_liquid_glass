@@ -15,7 +15,7 @@ final class A<T> extends Motion
 typedef B = void Function()
 re-exported from package:y:
   C
-# package:apple_liquid_glass/kinesis.dart
+# package:apple_liquid_glass/motion.dart
 function f (see package:x/x.dart)
 mixin M on A
 ''';
@@ -26,8 +26,8 @@ mixin M on A
         ('package:apple_liquid_glass/glass.dart', 'class', 'A', false),
         ('package:apple_liquid_glass/glass.dart', 'typedef', 'B', false),
         ('package:apple_liquid_glass/glass.dart', null, null, true),
-        ('package:apple_liquid_glass/kinesis.dart', 'function', 'f', false),
-        ('package:apple_liquid_glass/kinesis.dart', 'mixin', 'M', false),
+        ('package:apple_liquid_glass/motion.dart', 'function', 'f', false),
+        ('package:apple_liquid_glass/motion.dart', 'mixin', 'M', false),
       ],
     );
     final a = read.first;
@@ -39,7 +39,7 @@ mixin M on A
     ]);
     expect(read[2].lines, ['  C']);
     expect(read[3].byReference, isTrue);
-    expect(kinesisNames(read), {'f', 'M'});
+    expect(motionNames(read), {'f', 'M'});
   });
   test('declares names a top-level function or variable as well as a type, '
       'and nothing for the lines that close a signature or a re-export', () {

@@ -84,7 +84,7 @@ void main() {
     final listing = File('test/api/public_api.txt').readAsStringSync();
     final offenders = springMembers(
       listing,
-      engine: kinesisNames(readApiListing(listing)),
+      engine: motionNames(readApiListing(listing)),
     ).where((member) => !_allowed.contains(member)).toList();
     expect(
       offenders,

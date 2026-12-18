@@ -3,8 +3,8 @@
 // without Impeller there is no glass to read.
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/kinesis.dart';
-import 'package:apple_liquid_glass/src/kinesis/widgets/matched.dart'
+import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/matched.dart'
     show RenderMatched;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';

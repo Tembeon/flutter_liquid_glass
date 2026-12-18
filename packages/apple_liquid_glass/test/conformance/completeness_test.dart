@@ -40,7 +40,7 @@ Set<String> _interactiveApi() {
   final listing = readApiListing(
     File('test/api/public_api.txt').readAsStringSync(),
   );
-  final engine = kinesisNames(listing);
+  final engine = motionNames(listing);
   final supers = <String, String?>{};
   final input = <String>{};
   final functions = <String>{};

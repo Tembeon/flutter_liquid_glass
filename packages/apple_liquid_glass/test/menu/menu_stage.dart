@@ -1,11 +1,11 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scope.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../motion/support/trace.dart';
+import '../motion_laws/support/trace.dart';
 
 /// The folder of the menu family's device recordings and their fits.
 const menuApiFixtures = 'test/fixtures/ios27-device/menu_api';

@@ -1,5 +1,5 @@
-import 'package:apple_liquid_glass/kinesis/input.dart';
-import 'package:apple_liquid_glass/kinesis/widgets.dart';
+import 'package:apple_liquid_glass/motion/input.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/page_control.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_scroll_physics.dart';
 import 'package:flutter/gestures.dart';

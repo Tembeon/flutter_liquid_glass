@@ -16,7 +16,7 @@ import 'package:liquid_glass_renderer/src/rendering/liquid_glass.dart'
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_blend_group.dart'
     show RenderLiquidGlassBlendGroup;
 
-import 'motion/support/onset.dart' show pumpedSeconds, springProgress;
+import 'motion_laws/support/onset.dart' show pumpedSeconds, springProgress;
 import 'scenarios/scenario_support.dart';
 
 const double _item = 44;

@@ -39,7 +39,7 @@
 /// per widget class: every kind of `GlassButton` reads the theme's
 /// `GlassButtonStyle` and keeps its own defaults under it.
 ///
-/// It promises that every widget moves by the measured laws of `motions`
+/// It promises that every widget moves by the measured laws of `motion_laws`
 /// and works with every renderer: no widget asks which renderer draws it.
 library;
 

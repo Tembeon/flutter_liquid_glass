@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/src/foundation/menu_metrics.dart';
-import 'package:apple_liquid_glass/src/motions/flex_interaction.dart';
-import 'package:apple_liquid_glass/src/motions/flex_spec.dart';
-import 'package:apple_liquid_glass/src/motions/menu_motion.dart';
-import 'package:apple_liquid_glass/src/motions/menu_tuning.dart';
-import 'package:apple_liquid_glass/src/motions/menu_values.dart';
+import 'package:apple_liquid_glass/src/motion_laws/flex_interaction.dart';
+import 'package:apple_liquid_glass/src/motion_laws/flex_spec.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_values.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 

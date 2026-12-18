@@ -3,11 +3,11 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis.dart';
-import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
-import 'package:apple_liquid_glass/src/motions/menu_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
 import 'package:apple_liquid_glass/src/raw/list_row.dart';
 import 'package:apple_liquid_glass/src/raw/source.dart' show elementBelow;
 import 'package:apple_liquid_glass/src/raw/zone_states_mirror.dart';
@@ -31,7 +31,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
-export 'package:apple_liquid_glass/motions.dart' show MenuSource;
+export 'package:apple_liquid_glass/motion_laws.dart' show MenuSource;
 
 part 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_context.dart';
 part 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_inputs.dart';

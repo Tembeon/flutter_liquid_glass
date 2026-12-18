@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis.dart';
-import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/keyboard.dart'
     show GlassKeyboardScope;
 import 'package:apple_liquid_glass/src/widgets/controls/scroll_indicator.dart';
@@ -16,7 +16,7 @@ import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart'
     show GlassKeyboardDismissBehavior;
-export 'package:apple_liquid_glass/kinesis/widgets.dart' show MotionScroll;
+export 'package:apple_liquid_glass/motion/widgets.dart' show MotionScroll;
 
 /// Marks the scroll view the bars of its page follow, and draws its edge
 /// effects where its content passes under them.

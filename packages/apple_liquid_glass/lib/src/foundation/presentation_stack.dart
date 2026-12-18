@@ -1,7 +1,7 @@
-import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:flutter/foundation.dart';
 
-export 'package:apple_liquid_glass/kinesis/motion.dart' show PresenceStatus;
+export 'package:apple_liquid_glass/motion/animation.dart' show PresenceStatus;
 
 /// A presentation stacked on another, as the one below reads it: how far it
 /// has come in, how it covers what lies under it.

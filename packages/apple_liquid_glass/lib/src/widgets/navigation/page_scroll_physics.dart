@@ -1,4 +1,4 @@
-import 'package:apple_liquid_glass/kinesis.dart';
+import 'package:apple_liquid_glass/motion.dart';
 import 'package:flutter/widgets.dart';
 
 /// UIKit's paging for a `PageView`: the page view controller's scroll

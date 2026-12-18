@@ -1,14 +1,14 @@
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis/input.dart';
-import 'package:apple_liquid_glass/kinesis/motion.dart';
-import 'package:apple_liquid_glass/kinesis/widgets.dart';
-import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/input.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
-export 'package:apple_liquid_glass/kinesis/motion.dart' show LayoutPlanner;
+export 'package:apple_liquid_glass/motion/animation.dart' show LayoutPlanner;
 
 /// The rows of a list by id in a sliver: a change of [ids] inside
 /// `withSpring` slides the rows that stay to their new places, fades new

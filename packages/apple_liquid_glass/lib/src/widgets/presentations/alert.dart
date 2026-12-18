@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/kinesis.dart';
-import 'package:apple_liquid_glass/motions.dart';
+import 'package:apple_liquid_glass/motion.dart';
+import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/raw/zone_states_mirror.dart';
@@ -19,8 +19,8 @@ import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass/foundation.dart'
     show GlassAlertMetrics, GlassPopoverArrowDirection;
-export 'package:apple_liquid_glass/kinesis/motion.dart' show MotionSelection;
-export 'package:apple_liquid_glass/kinesis/presentation.dart'
+export 'package:apple_liquid_glass/motion/animation.dart' show MotionSelection;
+export 'package:apple_liquid_glass/motion/presentation.dart'
     show PresentationLevel, PresentationRoute;
 export 'package:apple_liquid_glass/raw.dart' show GlassAnchor;
 

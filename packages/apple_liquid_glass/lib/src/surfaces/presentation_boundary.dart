@@ -13,7 +13,7 @@ export 'package:apple_liquid_glass/foundation.dart'
 ///
 /// Every presentation of the package wraps what it shows in one, sheets,
 /// popovers, alerts, full screens, the date picker, menus and tooltips; a
-/// presentation of the app's own on kinesis's `showPresentation` or
+/// presentation of the app's own on `showPresentation` or
 /// `PresentationPortal` wraps its content in one to follow the same rule.
 ///
 /// Carried: the configuration, which is how things look and move, not where

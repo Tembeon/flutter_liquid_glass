@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'kinesis/fixtures/work_meter.dart';
+import 'motion/fixtures/work_meter.dart';
 import 'support/device_time.dart';
 import 'support/windows.dart';
 

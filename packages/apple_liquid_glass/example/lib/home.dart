@@ -1,7 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/components/components_page.dart';
 import 'package:apple_liquid_glass_example/glass/glass_page.dart';
-import 'package:apple_liquid_glass_example/motion/engine.dart';
 import 'package:apple_liquid_glass_example/motion/motion_page.dart';
 import 'package:apple_liquid_glass_example/search_page.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
@@ -74,7 +73,7 @@ class _GalleryHomeState() extends State<GalleryHome> {
         id: 'motion',
         icon: const Icon(CupertinoIcons.wind),
         label: const Text('Motion'),
-        builder: (context) => MotionPage(after: engineSlivers()),
+        builder: (context) => const MotionPage(),
       ),
     ],
     searchBuilder: (context) =>

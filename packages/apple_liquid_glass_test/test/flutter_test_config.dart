@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:apple_liquid_glass/kinesis/motion.dart';
+import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Each test starts on a fresh motion clock, as the kit tells apps to do:
