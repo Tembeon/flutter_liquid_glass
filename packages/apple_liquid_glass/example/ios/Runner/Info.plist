@@ -4,8 +4,6 @@
 <dict>
 	<key>FLTEnableFlutterGPU</key>
 	<true/>
-	<key>FLTEnableImpeller</key>
-	<true/>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

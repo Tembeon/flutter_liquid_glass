@@ -31,9 +31,9 @@ may still change before 1.0, from what the beta turns up.
 ## Requirements
 
 - Flutter 3.47 or newer and Dart 3.13 or newer.
-- Liquid glass needs Impeller and Flutter GPU. Without Flutter GPU, full
-  glass does not load and the glass draws as fake glass. Turn Flutter GPU on
-  in the app. The example app does it on every platform:
+- Liquid glass draws through Flutter GPU, which Flutter leaves off. Turn it on
+  in the app, or every glass draws as fake glass. The example app does it on
+  every platform:
   - iOS, in `ios/Runner/Info.plist`:
 
     ```xml
@@ -64,10 +64,7 @@ may still change before 1.0, from what the beta turns up.
     fl_dart_project_set_enable_flutter_gpu(project, TRUE);
     ```
 
-  The example also sets `FLTEnableImpeller` (iOS, macOS) and
-  `io.flutter.embedding.android.EnableImpeller` (Android) to `true`; Windows
-  and Linux run on Impeller by default. To try
-  an app without editing these files, pass `--enable-flutter-gpu` to
+  To try an app without editing these files, pass `--enable-flutter-gpu` to
   `flutter run`.
 - Platforms: iOS, Android, macOS, Windows and Linux draw liquid glass. The
   web draws fake glass, because it has no shader filters.
@@ -344,8 +341,8 @@ the example's component pages switch a live control between these levels.
 ## Widgets in motion
 
 Each animation shows a widget's code and a finger using it, in light and
-dark. They're recorded in a widget test with Impeller, so they show the
-frames a device draws.
+dark. They're recorded in a widget test that draws real glass, so they show
+the frames a device draws.
 
 ### Controls
 

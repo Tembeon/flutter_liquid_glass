@@ -15,7 +15,7 @@ flat.
 
 ## Setup
 
-- Full glass needs Impeller and Flutter GPU. Turn Flutter GPU on in the app:
+- Full glass draws through Flutter GPU, which is off by default. Turn it on:
   `FLTEnableFlutterGPU` in `Info.plist` (iOS, macOS), the
   `io.flutter.embedding.android.EnableFlutterGPU` meta-data in
   `AndroidManifest.xml`, `project.set_enable_flutter_gpu(true)` in

@@ -15,10 +15,9 @@ navigation bar, a list, a switch, a sheet and a toast, in one file to copy.
 The benches and the stand they drive live in `lib/bench/`, apart from the
 gallery.
 
-It runs on iOS, Android and macOS with liquid glass. Flutter GPU and Impeller
-are turned on in `ios/Runner/Info.plist`, `macos/Runner/Info.plist` and
-`android/app/src/main/AndroidManifest.xml`, so no extra flags are needed. On
-the web (`flutter run -d chrome`) it draws fake glass.
+It draws liquid glass on iOS, Android, macOS, Windows and Linux. Each
+platform's runner turns Flutter GPU on, so no extra flags are needed. On the
+web (`flutter run -d chrome`) it draws fake glass.
 
 ## Tabs
 
