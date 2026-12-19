@@ -7,7 +7,7 @@ controls_scroll           frames 263  passes  8  copy 359k  levels 711k/1556k  h
 controls_slider           frames 229  passes  0  copy 4k  levels 10k/24k  glass 652k
 controls_switch_under_bar frames  96  passes 10  copy 132k  levels 400k/1218k  blur 26k  halving 2k  glass 782k
 controls_switch           frames  96  passes  2  copy 34k  levels 53k/193k  glass 629k
-tabbar_drag               frames 405  passes  4  copy 316k  levels 289k/475k  glass 1287k
+tabbar_drag               frames 405  passes  4  copy 316k  levels 290k/476k  glass 1287k
 present_still             no glass
 present_menu              frames 202  passes  3  copy 68k  levels 205k/765k  glass 1454k
 present_sheet             frames 148  passes  1  copy 661k  levels 155k/597k  glass 1849k
@@ -34,5 +34,5 @@ component_still           no glass
 component_slider          frames 171  passes  1  copy 40k  levels 31k/183k  glass 1882k
 component_slider_low      frames 171  passes  1  copy 37k  levels 26k/172k  glass 795k
 component_panel           frames 171  passes 15  copy 307k  levels 1107k/2087k  glass 2803k
-spinners_still            frames  10  passes  0  glass 1643k
+spinners_still            frames  11  passes  0  glass 1643k
 lava_still                frames  30  passes  7  copy 1879k  levels 241k/387k  glass 2161k
