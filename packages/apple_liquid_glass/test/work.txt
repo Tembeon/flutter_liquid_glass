@@ -5,8 +5,8 @@
 GlassActivityIndicator spinning 0 0 4 15 0 28
 GlassListEditing editing on change 795 666 441 102 0 1
 GlassListEditing editing on moving 0 342 297 102 0 25
-GlassMenuAnchor open change 212 87 127 39 0 1
-GlassMenuAnchor open moving 20 9 82 40 1 51
+GlassMenuAnchor open change 212 87 127 40 0 1
+GlassMenuAnchor open moving 20 9 82 41 1 51
 GlassMenuAnchor open rest 0 0 0 27 0 1
 GlassPageView page turn drag 5 6 7 24 0 8
 GlassPageView page turn settle 45 6 7 24 0 33
@@ -26,8 +26,8 @@ showGlassFullScreen zoom open 308 144 145 68 0 46
 showGlassSheet drag dragging 10 65 67 70 0 30
 showGlassSheet drag rest 0 0 0 58 0 1
 showGlassSheet drag settle 7 67 70 76 0 34
-showGlassSheet liquid close 92 20 103 64 1 47
-showGlassSheet liquid open 379 255 148 64 1 44
+showGlassSheet liquid close 92 20 103 65 1 47
+showGlassSheet liquid open 379 255 148 65 1 44
 showGlassSheet zoom close 92 6 80 60 0 30
 showGlassSheet zoom open 316 199 153 60 0 38
 showGlassSheet zoom scrub 0 2 32 58 0 12

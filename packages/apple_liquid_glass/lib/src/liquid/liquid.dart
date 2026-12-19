@@ -74,8 +74,9 @@ Widget carryTraitsToLiquidGlass(
 /// a group share one glass layer.
 ///
 /// A lone body whose [GlassFrame.outline] has a field is shaded from that
-/// field in a layer of its own, which casts its shadow by the field's edge;
-/// an outlined body in a group or without a field draws flat.
+/// field in a layer of its own, which casts its shadow by the field's edge,
+/// and its content is clipped to the outline; an outlined body in a group
+/// or without a field draws flat.
 /// The renderer chooses from the frame the surface builds with, not per
 /// frame.
 ///
@@ -243,6 +244,10 @@ enum _Placement() {
   alone,
 }
 
+// An outlined body's content is clipped to its outline, so its glass clips
+// to no more than the box the outline spans.
+const _outlineBox = LiquidRoundedRectangle(radius: 0);
+
 class const _LiquidSurface({required final GlassSurfaceDetails details})
     extends StatefulWidget {
   @override
@@ -265,7 +270,7 @@ class _LiquidSurfaceState() extends State<_LiquidSurface> {
     final glass = widget.details.glass;
     final lens = widget.details.role == GlassRole.lens;
     return LiquidGlassShapeFrame(
-      shape: frame.shape,
+      shape: frame.outline == null ? frame.shape : _outlineBox,
       tint: lens ? null : _tintOf(frame, glass.tint) ?? glass.tint,
       visibility: lens ? frame.lensVisibility : frame.drawnOpacity,
       rect: frame.bodyRect,
@@ -341,7 +346,7 @@ class _LiquidSurfaceState() extends State<_LiquidSurface> {
         key: _glassKey,
         frame: _shape,
         child: _LiquidGroupScope.outside(
-          child: _ContentBlur(
+          child: _FramedContent(
             frame: _source,
             takesBodyBlur: group._grouped,
             child: widget.details.child,
@@ -352,26 +357,27 @@ class _LiquidSurfaceState() extends State<_LiquidSurface> {
   }
 }
 
-/// Blurs a surface's content by its frame's content blur, inside its glass,
-/// and composites nothing while there is none.
+/// A surface's content as its frame draws it, inside its glass: blurred by
+/// the frame's content blur, compositing nothing while there is none, and
+/// clipped to the frame's outline while it has one.
 ///
 /// A member of a group blurs its content by its body's blur too: its glass
 /// stays sharp on the group's layer, where a blur of its own would cost a
 /// backdrop read of its own (a lone surface's layer blurs its glass and
 /// content together).
-class const _ContentBlur({
+class const _FramedContent({
   required final ValueListenable<GlassFrame> frame,
   required final bool takesBodyBlur,
   required super.child,
 }) extends SingleChildRenderObjectWidget {
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      _RenderContentBlur(frame, takesBodyBlur: takesBodyBlur);
+      _RenderFramedContent(frame, takesBodyBlur: takesBodyBlur);
 
   @override
   void updateRenderObject(
     BuildContext context,
-    _RenderContentBlur renderObject,
+    _RenderFramedContent renderObject,
   ) {
     renderObject
       ..frame = frame
@@ -379,11 +385,13 @@ class const _ContentBlur({
   }
 }
 
-class _RenderContentBlur(
+class _RenderFramedContent(
   var ValueListenable<GlassFrame> _frame, {
   required var bool _takesBodyBlur,
 }) extends RenderProxyBox {
-  this : _sigma = _sigmaOf(_frame.value, takesBodyBlur: _takesBodyBlur);
+  this
+    : _sigma = _sigmaOf(_frame.value, takesBodyBlur: _takesBodyBlur),
+      _outline = _frame.value.outline;
 
   static double _sigmaOf(GlassFrame frame, {required bool takesBodyBlur}) =>
       GlassFrame.visibleBlur(
@@ -413,13 +421,17 @@ class _RenderContentBlur(
   }
 
   double _sigma;
+  GlassOutline? _outline;
   final _blur = LayerHandle<ImageFilterLayer>();
+  final _clip = LayerHandle<ClipPathLayer>();
 
   void _onFrame() {
-    final sigma = _sigmaOf(_frame.value, takesBodyBlur: _takesBodyBlur);
-    if (sigma == _sigma) return;
+    final frame = _frame.value;
+    final sigma = _sigmaOf(frame, takesBodyBlur: _takesBodyBlur);
+    if (sigma == _sigma && identical(frame.outline, _outline)) return;
     final composites = (sigma > 0) != (_sigma > 0);
     _sigma = sigma;
+    _outline = frame.outline;
     if (composites) markNeedsCompositingBitsUpdate();
     markNeedsPaint();
   }
@@ -440,6 +452,7 @@ class _RenderContentBlur(
   @override
   void dispose() {
     _blur.layer = null;
+    _clip.layer = null;
     super.dispose();
   }
 
@@ -448,6 +461,22 @@ class _RenderContentBlur(
 
   @override
   void paint(PaintingContext context, Offset offset) {
+    if (_outline case final outline?) {
+      _clip.layer = context.pushClipPath(
+        needsCompositing,
+        offset,
+        Offset.zero & size,
+        outline.path,
+        _paintBlurred,
+        oldLayer: _clip.layer,
+      );
+    } else {
+      _clip.layer = null;
+      _paintBlurred(context, offset);
+    }
+  }
+
+  void _paintBlurred(PaintingContext context, Offset offset) {
     if (_sigma <= 0) {
       _blur.layer = null;
       super.paint(context, offset);
