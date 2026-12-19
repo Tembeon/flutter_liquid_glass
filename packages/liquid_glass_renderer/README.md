@@ -281,10 +281,13 @@ the body's signed distance field. `LiquidGlassField.fromPath` computes one
 from any closed `Path`, in the layer's coordinates:
 
 ```dart
+late final Path star = Path()..addPolygon(points, true);
+late final LiquidGlassField field = LiquidGlassField.fromPath(star);
+
+@override
 Widget build(BuildContext context) {
-  final star = Path()..addPolygon(points, true);
   return LiquidGlassLayer(
-    field: LiquidGlassField.fromPath(star),
+    field: field,
     child: Stack(
       children: [
         Positioned.fromRect(
@@ -302,11 +305,10 @@ Widget build(BuildContext context) {
 
 The shape under the field still supplies the appearance, the shadow, the
 content clip and the bounds of the glass, which must contain the body. A layer
-shades one field, so every custom body takes a layer of its own. Building a
-field measures every node against the whole edge (about 90 ms in a debug build
-for 300 x 200 at the default step of 2): compute it when the path changes and
-keep it, not once a frame. A widget that knows its outline analytically can
-fill a `LiquidGlassField` itself instead.
+shades one field, so every custom body takes a layer of its own. Compute a
+field when its path changes and keep it, not once a frame: a 300 x 200 body
+takes about 6 ms in a debug build at the default step of 2. A widget that
+knows its outline analytically can fill a `LiquidGlassField` itself instead.
 
 ## The glass of a layer
 

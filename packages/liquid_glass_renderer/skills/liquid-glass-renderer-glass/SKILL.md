@@ -64,11 +64,11 @@ on top, such as `apple_liquid_glass`.
     the clip of its `child`. Clip the content to the path yourself with a
     `ClipPath`.
   - A layer shades one field, so each custom body needs a layer of its own.
-  - `fromPath` takes about 90 ms in a debug build for a 300 by 200 body at the
-    default `step` of 2. Compute the field when the path changes and keep it
-    in a `State`, never in `build`. For an outline that moves every frame, use
-    a coarser `step`, or fill `LiquidGlassField(samples: ...)` from your own
-    description of the body.
+  - Compute the field when the path changes and keep it in a `State`, not in
+    `build`: a 300 by 200 body takes about 6 ms in a debug build at the
+    default `step` of 2. For an outline that moves every frame, use a coarser
+    `step`, or fill `LiquidGlassField(samples: ...)` from your own description
+    of the body.
 - Shapes blend only inside a `LiquidGlassBlendGroup`, and every `LiquidGlass`
   inside one blends. Where more than 16 shapes blend or sit within a few
   pixels of each other, the extra ones are not drawn.
