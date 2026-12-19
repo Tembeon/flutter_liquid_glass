@@ -22,10 +22,9 @@ Path leafPath(Size size) {
 /// A gauge of glass in a leaf's outline, with water standing in it as high as
 /// [level].
 ///
-/// The glass is a `GlassSurface` whose frame carries a `GlassOutline`: the
-/// path and its distance field, from which liquid glass bends and lights the
-/// leaf as it does a capsule. The water and the veins are painted inside, cut
-/// to the outline by the surface.
+/// The glass is a `GlassSurface` with the leaf for its `outline`: liquid
+/// glass bends and lights it as it does a capsule. The water and the veins are
+/// painted inside, cut to the outline by the surface.
 class const LeafGauge({
   /// How full the leaf is, 0 to 1.
   required final MotionValue<double> level,
@@ -33,47 +32,18 @@ class const LeafGauge({
   required final Widget child,
   final Glass glass = const Glass.clear(),
   super.key,
-}) extends StatefulWidget {
+}) extends StatelessWidget {
   static const water = Color(0xFF1E9BF0);
 
   @override
-  State<LeafGauge> createState() => _LeafGaugeState();
-}
-
-class _LeafGaugeState() extends State<LeafGauge> {
-  late final _frame = ValueNotifier(_frameOf(widget.size));
-
-  static GlassFrame _frameOf(Size size) {
-    final path = leafPath(size);
-    return GlassFrame(
-      outline: GlassOutline(
-        path,
-        field: () => LiquidGlassField.fromPath(path, step: 6),
-      ),
-    );
-  }
-
-  @override
-  void didUpdateWidget(LeafGauge oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.size != oldWidget.size) _frame.value = _frameOf(widget.size);
-  }
-
-  @override
-  void dispose() {
-    _frame.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => SizedBox.fromSize(
-    size: widget.size,
-    child: GlassSurface.written(
-      frame: _frame,
-      glass: widget.glass,
+  Widget build(BuildContext context) => GlassSurface(
+    outline: const GlassPathBorder(leafPath),
+    glass: glass,
+    child: SizedBox.fromSize(
+      size: size,
       child: CustomPaint(
-        painter: _LeafPainter(widget.level),
-        child: Center(child: widget.child),
+        painter: _LeafPainter(level),
+        child: Center(child: child),
       ),
     ),
   );

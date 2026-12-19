@@ -3207,6 +3207,10 @@ class GlassPane extends StatelessWidget
   final bool top
   final Size? within
   overrides: build, debugFillProperties
+final class GlassPathBorder extends ShapeBorder
+  const GlassPathBorder(Path Function(Size) pathOf)
+  final Path Function(Size) pathOf
+  overrides: ==, dimensions, getInnerPath, getOuterPath, hashCode, paint, scale, toString
 class GlassPicker extends StatelessWidget
   const GlassPicker({
     required List<GlassPickerColumn> columns,
@@ -4863,6 +4867,7 @@ class GlassSurface extends StatefulWidget
   const GlassSurface({
     required Widget child,
     LiquidShape shape = ...,
+    ShapeBorder? outline,
     GlassRole role = ...,
     Glass glass = ...,
     GlassLens lens = ...,
@@ -4886,6 +4891,7 @@ class GlassSurface extends StatefulWidget
   final bool interactive
   final GlassLens lens
   final ValueNotifier<GlassLensContent?>? lensContent
+  final ShapeBorder? outline
   final GlassRole role
   final ValueListenable<Set<WidgetState>>? states
   overrides: createState
@@ -8266,6 +8272,7 @@ enum GlassListRowAnimation (see package:apple_liquid_glass/apple_liquid_glass.da
 class GlassLocalizations (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassMenuMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassOutline (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassPathBorder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPlatformScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassPopoverArrowDirection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassResolvedColorScheme (see package:apple_liquid_glass/apple_liquid_glass.dart)

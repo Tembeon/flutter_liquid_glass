@@ -50,8 +50,8 @@ enum _Level(@override final String title, @override final String note)
   ),
   path(
     'Any path',
-    'GlassSurface.written with a GlassOutline: the glass bends and lights '
-        'along a leaf. Tap it to pour.',
+    'GlassSurface with an outline: the glass bends and lights along a leaf. '
+        'Tap it to pour.',
   ),
 }
 

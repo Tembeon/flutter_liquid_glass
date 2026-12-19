@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
@@ -31,16 +33,27 @@ export 'package:apple_liquid_glass/foundation.dart'
 /// )
 /// ```
 ///
+/// An [outline] gives the body any shape Flutter draws, or any path:
+///
+/// ```dart
+/// const GlassSurface(
+///   outline: StarBorder(points: 5, pointRounding: 0.4),
+///   child: SizedBox.square(dimension: 120),
+/// )
+/// ```
+///
 /// See also:
 ///
 ///  * [GlassRendererScope], which picks how it is drawn.
 ///  * `GlassGroup`, for surfaces that belong together.
 ///  * `GlassIsland`, a body that morphs by an identity.
 class GlassSurface extends StatefulWidget {
-  /// Creates a still body whose outline is `shape`, a capsule by default.
+  /// Creates a still body whose outline is `shape`, a capsule by default, or
+  /// [outline] where one is given.
   const GlassSurface({
     required this.child,
     LiquidShape this._shape = LiquidRoundedSuperellipse.capsule,
+    this.outline,
     this.role = GlassRole.control,
     this.glass = const Glass.regular(),
     this.lens = const GlassLens.selection(),
@@ -79,6 +92,7 @@ class GlassSurface extends StatefulWidget {
     super.key,
   }) : frame = null,
        lensContent = null,
+       outline = null,
        interactive = true;
 
   /// Creates a body that follows [frame]: moved, scaled, lifted, tinted and lit
@@ -100,6 +114,7 @@ class GlassSurface extends StatefulWidget {
     this.lensContent,
     super.key,
   }) : _shape = null,
+       outline = null,
        interactive = false;
 
   /// Creates a body that follows frames its owner writes in the frame's
@@ -118,9 +133,25 @@ class GlassSurface extends StatefulWidget {
        focusColor = null,
        hoverColor = null,
        lensContent = null,
+       outline = null,
        interactive = false;
 
   final LiquidShape? _shape;
+
+  /// The outline of a still body that no [LiquidShape] describes, in the box
+  /// [child] takes, or null to draw the shape: one of Flutter's borders, such
+  /// as a [StarBorder], or any path as a [GlassPathBorder].
+  ///
+  /// The body is clipped to it, glass, shadow and [child] alike. Liquid and
+  /// fake glass measure the outline when the box or the border changes, and
+  /// not for an equal border, and shade the body from a layer of its own: in
+  /// a `GlassGroup` or a `GlassContainer` the body draws flat. Where a
+  /// [LiquidShape] describes the body, pass that, which costs no measuring
+  /// and joins groups.
+  ///
+  /// A body that moves or that a touch lifts takes a [LiquidShape], or the
+  /// [GlassFrame.outline] of its own frames.
+  final ShapeBorder? outline;
 
   /// Whether a touch lifts the body ([GlassSurface.interactive]).
   final bool interactive;
@@ -184,6 +215,16 @@ class _GlassSurfaceState() extends State<GlassSurface> {
     return frame;
   }
 
+  _OutlineFrame? _outlined;
+
+  _OutlineFrame _outlinedAs(ShapeBorder border, TextDirection? direction) {
+    final last = _outlined;
+    if (last != null && last.border == border && last.direction == direction) {
+      return last;
+    }
+    return _outlined = _OutlineFrame(border, direction, last?._size);
+  }
+
   Glass _resolved(BuildContext context) {
     final glass = widget.glass;
     final tint = glass.tint;
@@ -196,6 +237,13 @@ class _GlassSurfaceState() extends State<GlassSurface> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.outline case final border?) {
+      final frame = _outlinedAs(border, Directionality.maybeOf(context));
+      return MotionMeasure(
+        onSize: (_, size) => _outlined!.fit(size),
+        child: _drawn(context, frame),
+      );
+    }
     final shape = widget._shape;
     final frame =
         widget.frame ??
@@ -257,6 +305,54 @@ final class const StillGlassFrame(@override final GlassFrame value)
 
   @override
   int get hashCode => value.hashCode;
+}
+
+/// The frame of a still body drawn by [border], in the box it was last laid
+/// out in.
+class _OutlineFrame(
+  final ShapeBorder border,
+  final TextDirection? direction,
+  var Size? _size,
+) extends ValueNotifier<GlassFrame> {
+  this : super(_frameOf(border, direction, _size));
+
+  void fit(Size size) {
+    if (size == _size) return;
+    _size = size;
+    value = _frameOf(border, direction, size);
+  }
+
+  // The renderer picks how it draws the body from the first frame, before
+  // layout, so an outline still without a box has a field that is null.
+  static GlassFrame _frameOf(
+    ShapeBorder border,
+    TextDirection? direction,
+    Size? size,
+  ) {
+    if (size == null || size.isEmpty) {
+      return GlassFrame(outline: GlassOutline(Path(), field: () => null));
+    }
+    final path = border.getOuterPath(
+      Offset.zero & size,
+      textDirection: direction,
+    );
+    return GlassFrame(
+      outline: GlassOutline(
+        path,
+        field: () => LiquidGlassField.fromPath(path, step: _stepIn(size)),
+      ),
+    );
+  }
+
+  static const double _nodes = 10000;
+
+  // Two points follow corners of a few points' radius. A big body takes a
+  // longer step, so it is measured in about as many nodes as a body of 200
+  // by 200, and a small one a shorter one.
+  static double _stepIn(Size size) => math.max(
+    math.min(2, size.shortestSide / 10),
+    math.sqrt(size.width * size.height / _nodes),
+  );
 }
 
 /// The hairline Show Borders draws around a glass body, where the frame

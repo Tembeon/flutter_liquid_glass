@@ -262,6 +262,7 @@ GlassPageScrollPhysics
 GlassPageView
 GlassPane
 GlassPartnerMotionStyle
+GlassPathBorder
 GlassPicker
 GlassPickerColumn
 GlassPickerCylinder

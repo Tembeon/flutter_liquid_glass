@@ -123,15 +123,15 @@ flat.
   body that moves every frame is a `GlassSurface.live`. Don't use the
   renderer's `LiquidGlassLayer` in an app on this package, because it ignores
   the renderer the app picks.
-- Glass of any outline is a `GlassSurface.written` on a
-  `ValueNotifier<GlassFrame>` whose frame has a `GlassOutline`, as the star
-  example below shows. Its `field` is a `LiquidGlassField.fromPath`. The path
-  is in the surface's box.
-  - Keep the notifier in a `State`. Measuring the field takes about 90 ms in a
-    debug build for a 300 by 200 body.
-  - The surface clips its content to the path.
-  - Without a field, or inside a `GlassGroup` or `GlassContainer`, the body
-    draws flat.
+- Glass of any other shape is a `GlassSurface` with an `outline`: one of
+  Flutter's borders, such as `StarBorder`, or any path of the body's size as a
+  `GlassPathBorder`.
+  - The surface clips its content to the outline.
+  - Give `GlassPathBorder` a top-level or static function. A closure made in
+    `build` measures the outline again on every build.
+  - Inside a `GlassGroup` or `GlassContainer` the body draws flat.
+  - `GlassSurface.interactive` and `.live` take a `shape` only. An outline that
+    moves is a `GlassSurface.written` whose frames carry a `GlassOutline`.
 - Glass that grows out of, merges with and flies to other glass is a
   `GlassContainer` of `GlassIsland`s with ids. Islands closer than the
   container's spacing fuse into one body only on liquid glass.
@@ -349,57 +349,25 @@ const card = GlassSurface(
 );
 ```
 
-Glass in the shape of a star, its frame kept in a `State`:
+Glass in the shape of a star, and of a path drawn by hand:
 
 ```dart
-import 'dart:math' as math;
+const star = GlassSurface(
+  outline: StarBorder(points: 5, pointRounding: 0.4),
+  child: SizedBox.square(dimension: 160, child: Center(child: Text('Star'))),
+);
 
-Path starPath(Size size) {
-  final center = size.center(Offset.zero);
-  final outer = size.shortestSide / 2;
-  final path = Path();
-  for (var i = 0; i < 10; i++) {
-    final radius = i.isEven ? outer : outer / 2;
-    final angle = -math.pi / 2 + i * math.pi / 5;
-    final point = center + Offset(math.cos(angle), math.sin(angle)) * radius;
-    i == 0 ? path.moveTo(point.dx, point.dy) : path.lineTo(point.dx, point.dy);
-  }
-  return path..close();
-}
+Path kitePath(Size size) => Path()
+  ..moveTo(size.width / 2, 0)
+  ..lineTo(size.width, size.height * 0.4)
+  ..lineTo(size.width / 2, size.height)
+  ..lineTo(0, size.height * 0.4)
+  ..close();
 
-class StarSurface extends StatefulWidget {
-  const StarSurface({required this.child, super.key});
-
-  final Widget child;
-
-  @override
-  State<StarSurface> createState() => _StarSurfaceState();
-}
-
-class _StarSurfaceState extends State<StarSurface> {
-  static const _size = Size(160, 160);
-  late final Path _star = starPath(_size);
-  late final _frame = ValueNotifier(
-    GlassFrame(
-      outline: GlassOutline(
-        _star,
-        field: () => LiquidGlassField.fromPath(_star),
-      ),
-    ),
-  );
-
-  @override
-  void dispose() {
-    _frame.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => SizedBox.fromSize(
-    size: _size,
-    child: GlassSurface.written(frame: _frame, child: widget.child),
-  );
-}
+const kite = GlassSurface(
+  outline: GlassPathBorder(kitePath),
+  child: SizedBox(width: 140, height: 180),
+);
 ```
 
 A button of your own look on the glass button's behavior:

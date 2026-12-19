@@ -10,8 +10,8 @@ flat.
 This is [Greenhouse](example/lib/greenhouse/greenhouse_page.dart), a screen of
 the [example](#example). It uses nothing but this package's public API:
 
-- The leaf is a `GlassSurface` with a `GlassOutline`: glass takes the shape of
-  any path, and the water is painted inside it.
+- The leaf is a `GlassSurface` with a path for its `outline`: glass takes any
+  shape, and the water is painted inside it.
 - The button pours while it is held. One `withAnimation` raises a
   `MotionValue`, and on release a spring takes over at the speed the water
   had.
@@ -458,7 +458,7 @@ imported by name.
 
 | Name | What it is |
 | --- | --- |
-| `GlassSurface` | A glass body behind its child, drawn by the ambient renderer. `GlassSurface.live` follows a moving frame without rebuilding. |
+| `GlassSurface` | A glass body behind its child, drawn by the ambient renderer, in a capsule, a rounded shape or any `outline`. `GlassSurface.live` follows a moving frame without rebuilding. |
 | `GlassGroup` | Surfaces that belong together, for renderers and the parts of controls; apps use `GlassContainer`. `GlassMerge` says how they fuse. |
 | `GlassContainer`, `GlassIsland` | Glass that morphs by id, as SwiftUI's `GlassEffectContainer` and `glassEffectID`: an island added beside another grows out of it, one that leaves shrinks back, one whose id another island takes flies there, and the rest materialize (`GlassIslandTransition`). |
 | `GlassClip` | Clips its child to a glass body. |

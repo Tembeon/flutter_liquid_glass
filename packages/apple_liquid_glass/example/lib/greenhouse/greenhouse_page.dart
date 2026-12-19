@@ -215,8 +215,6 @@ class _GreenhousePageState() extends State<GreenhousePage> {
     ),
   );
 
-  // The leaf's field is measured once for a size, so a window dragged wider
-  // moves it in steps.
   Widget _gauge() => LayoutBuilder(
     builder: (context, box) {
       final side = [
@@ -224,7 +222,7 @@ class _GreenhousePageState() extends State<GreenhousePage> {
         (box.maxHeight - 32) * 0.86,
         460.0,
       ].reduce(math.min);
-      final width = math.max(80, (side / 20).floor() * 20).toDouble();
+      final width = math.max<double>(80, side);
       return Center(
         child: FittedBox(
           fit: BoxFit.scaleDown,

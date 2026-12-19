@@ -13,15 +13,15 @@
 /// Duo's bar column) and the insets a floating layer keeps clear
 /// (`GlassInsets`); the values that describe a glass body, which
 /// pick no renderer: its material (`Glass`, `GlassRole`), free outline
-/// (`GlassOutline`), touch glow (`GlassTouchGlow`) and one frame of it
-/// (`GlassFrame`), whose shape is one of the glass renderer's values
-/// (`LiquidShape`); and the theme (`GlassTheme`, `GlassThemeData`,
-/// `GlassColorScheme` and the colours it resolves to,
-/// `GlassResolvedColorScheme`, and its type, `GlassTextTheme`): a
-/// container of colours, type and a list of component styles
-/// (`GlassStyle`), found by type, that names no component and does
-/// nothing by itself; the values an app hands the package's controls and
-/// presentations: the heights a sheet rests at (`GlassSheetDetent`), the
+/// (`GlassOutline`, and `GlassPathBorder` for any box), touch glow
+/// (`GlassTouchGlow`) and one frame of it (`GlassFrame`), whose shape is
+/// one of the glass renderer's values (`LiquidShape`); and the theme
+/// (`GlassTheme`, `GlassThemeData`, `GlassColorScheme` and the colours it
+/// resolves to, `GlassResolvedColorScheme`, and its type, `GlassTextTheme`): a
+/// container of colours, type and a list of component styles (`GlassStyle`),
+/// found by type, that names no component and does nothing by itself; the
+/// values an app hands the package's controls and presentations: the heights a
+/// sheet rests at (`GlassSheetDetent`), the
 /// geometry of the switch, slider, segmented control, bars, alert and menu
 /// (`GlassSwitchMetrics`, `GlassSliderMetrics`, `GlassSegmentedMetrics`,
 /// `GlassBarMetrics`, `GlassAlertMetrics`, `GlassMenuMetrics`), the side a
@@ -89,7 +89,8 @@ export 'src/foundation/localizations.dart'
     show DefaultGlassLocalizations, GlassLocalizations;
 export 'src/foundation/media.dart' show GlassInsets;
 export 'src/foundation/menu_metrics.dart' show GlassMenuMetrics;
-export 'src/foundation/outline.dart' show GlassOutline, LiquidGlassField;
+export 'src/foundation/outline.dart'
+    show GlassOutline, GlassPathBorder, LiquidGlassField;
 export 'src/foundation/platform.dart'
     show GlassBarColumnBehavior, GlassKeyboardReader, GlassPlatformScope;
 export 'src/foundation/popover_arrow_direction.dart'

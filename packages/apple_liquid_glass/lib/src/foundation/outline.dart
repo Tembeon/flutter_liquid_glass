@@ -41,6 +41,69 @@ final class GlassOutline(
   Rect get bounds => path.getBounds();
 }
 
+/// A border whose edge is any path of its box's size: a hand-drawn outline
+/// where Flutter takes a [ShapeBorder], such as `GlassSurface.outline`.
+///
+/// ```dart
+/// Path kite(Size size) => Path()
+///   ..moveTo(size.width / 2, 0)
+///   ..lineTo(size.width, size.height * 0.4)
+///   ..lineTo(size.width / 2, size.height)
+///   ..lineTo(0, size.height * 0.4)
+///   ..close();
+///
+/// const border = GlassPathBorder(kite);
+/// ```
+///
+/// Two are equal when their [pathOf] is: a top-level or static function
+/// equals itself. One made of a closure inside `build` equals no other, so
+/// what measures the border measures it again in each build; keep that one
+/// in a field.
+///
+/// It paints nothing of its own, and its path follows its box, so [scale]
+/// leaves it as it is.
+///
+/// See also:
+///
+///  * [GlassOutline], an outline in one box of its own, for a body that moves.
+@immutable
+final class const GlassPathBorder(
+  /// The closed edge in a box of the given size, its top left at the origin.
+  final Path Function(Size size) pathOf,
+) extends ShapeBorder {
+  /// Creates the border whose edge [pathOf] draws.
+  this;
+
+  @override
+  EdgeInsetsGeometry get dimensions => EdgeInsets.zero;
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) {
+    final path = pathOf(rect.size);
+    return rect.topLeft == Offset.zero ? path : path.shift(rect.topLeft);
+  }
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
+      getOuterPath(rect, textDirection: textDirection);
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {}
+
+  @override
+  ShapeBorder scale(double t) => this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GlassPathBorder && other.pathOf == pathOf;
+
+  @override
+  int get hashCode => pathOf.hashCode;
+
+  @override
+  String toString() => 'GlassPathBorder($pathOf)';
+}
+
 /// Package-internal members of [GlassOutline].
 @internal
 extension GlassOutlineInternal on GlassOutline {
