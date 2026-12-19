@@ -1234,6 +1234,65 @@ void main() {
     expect(find.text('Copy'), findsNothing);
   });
 
+  testWidgets("the highlight on a card's chosen row fades with the card's "
+      'rows as the menu closes', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    await tester.pumpWidget(
+      _app(
+        GlassMenuAnchor(
+          menuChildren: [
+            GlassSubmenu(
+              title: 'Sort By',
+              children: [
+                GlassMenuItem(title: 'Name', onPressed: () {}),
+                GlassMenuItem(title: 'Date', onPressed: () {}),
+              ],
+            ),
+          ],
+          builder: (context, controller, child) => GlassButton(
+            key: const Key('button'),
+            onPressed: controller.open,
+            child: const Text('More'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(_source);
+    await tester.settleMotion();
+    await tester.tapAt(tester.getCenter(find.text('Sort By')));
+    await tester.settleMotion();
+    double opacityOf(Finder finder) {
+      var opacity = 1.0;
+      for (
+        RenderObject? at = tester.renderObject(finder);
+        at != null;
+        at = at.parent
+      ) {
+        if (at is RenderOpacity) opacity *= at.opacity;
+      }
+      return opacity;
+    }
+
+    final row = find.text('Date');
+    final highlight = find.byType(GlassMenuHighlight).last;
+    await tester.tapAt(tester.getCenter(row));
+    final fades = <double>[];
+    while (row.evaluate().isNotEmpty) {
+      final rrect = tester
+          .widget<GlassMenuHighlight>(highlight)
+          .details
+          .rrect
+          .value;
+      if (rrect != null) {
+        expect(opacityOf(highlight), opacityOf(row));
+        fades.add(opacityOf(highlight));
+      }
+      await tester.pump(glassPumpStep);
+    }
+    expect(fades.first, 1);
+    expect(fades.last, 0);
+  });
+
   testWidgets('a prominent button keeps its color on the glass at both '
       'hand-offs and crosses it into the menu glass as its label fades', (
     tester,

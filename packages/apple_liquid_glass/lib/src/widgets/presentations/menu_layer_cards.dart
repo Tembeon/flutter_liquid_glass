@@ -215,11 +215,16 @@ class MenuLayerCards(
                   child: Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      highlight.of(layout, style, index),
-                      _driven((_) {
-                        final now = card();
-                        return Opacity(opacity: now.shownRowsOpacity);
-                      }, child: _rowsOf(index, layout, style)),
+                      _driven(
+                        (_) => Opacity(opacity: card().shownRowsOpacity),
+                        child: Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            highlight.of(layout, style, index),
+                            _rowsOf(index, layout, style),
+                          ],
+                        ),
+                      ),
                       if (header != null)
                         _driven(
                           (_) {
