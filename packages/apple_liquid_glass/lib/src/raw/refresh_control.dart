@@ -416,15 +416,18 @@ class _RawGlassSliverRefreshControlState()
       child: Semantics(
         label: refreshing ? GlassLocalizations.of(context).loadingLabel : null,
         liveRegion: refreshing,
-        // A layer of its own: glass over the list holds what it drew while
-        // the control spins clear of it.
-        child: RepaintBoundary(
-          child: widget.builder(
-            context,
-            GlassRefreshDetails(
-              reveal: _reveal,
-              spin: _spin,
-              refreshing: refreshing,
+        // Its layer lets glass over the list hold what it drew while the
+        // control spins clear of it.
+        child: VisibleTickerMode(
+          child: MotionScope(
+            motion: _motion,
+            child: widget.builder(
+              context,
+              GlassRefreshDetails(
+                reveal: _reveal,
+                spin: _spin,
+                refreshing: refreshing,
+              ),
             ),
           ),
         ),

@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/animation/clock.dart'
     show MotionClockInternal;
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/wasted_frames.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -61,7 +62,12 @@ mixin ControlledValue<T extends StatefulWidget> on State<T> {
   /// ignored once unmounted.
   @protected
   void runOutsideBuild(VoidCallback callback) => valueClock.runOutsideBuild(() {
-    if (mounted) callback();
+    if (!mounted) return;
+    assert(() {
+      DebugRebuilds.told(this);
+      return true;
+    }(), 'counts what a change builds in debug only');
+    callback();
   });
 
   /// Builds the control widget.

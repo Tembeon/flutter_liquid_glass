@@ -357,6 +357,53 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    testWidgets('a muted TickerMode stops it though a painter hears it, and '
+        'the painter still hears a command', (tester) async {
+      final card = _Card();
+      final x = card.select((card) => card.x.value);
+      final heard = <double>[];
+      void hear() => heard.add(x.value);
+      x.addListener(hear);
+      addTearDown(() => x.removeListener(hear));
+      Widget scope({required bool enabled, Key? key}) => TickerMode(
+        key: key,
+        enabled: enabled,
+        child: MotionScope(motion: card, child: const SizedBox()),
+      );
+      await tester.pumpWidget(scope(enabled: false));
+      card.show(MotionClock.instance.now);
+      await tester.pump(frame);
+      heard.clear();
+      final muted = card.now;
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(card.now, muted);
+      expect(heard, isEmpty);
+      expect(tester.binding.hasScheduledFrame, isFalse);
+
+      card.x.snap(card.now, 7);
+      await tester.pump(frame);
+      expect(heard, [7]);
+
+      await tester.pumpWidget(scope(enabled: true));
+      await tester.pump(frame);
+      expect(card.now, greaterThan(muted));
+
+      await tester.pumpWidget(
+        Column(
+          children: [
+            scope(enabled: true, key: const ValueKey('shown')),
+            scope(enabled: false, key: const ValueKey('hidden')),
+          ],
+        ),
+      );
+      final shown = card.now;
+      card.show(MotionClock.instance.now);
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(card.now, greaterThan(shown), reason: 'a scope still holds it');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('gives the motion the traits of its place', (tester) async {
       final card = _Card();
       await tester.pumpWidget(

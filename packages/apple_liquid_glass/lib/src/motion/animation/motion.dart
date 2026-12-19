@@ -36,10 +36,11 @@ import 'package:flutter/foundation.dart';
 /// the others moving.
 ///
 /// On screen the clock steps the root of the tree while something looks at
-/// it (a selection made with [MotionSelect.select] has listeners, or a
-/// `MotionScope` holds it): every frame it advances the root to the frame's
-/// time and, once the root [isSettled], settles it and stops stepping it
-/// until a command or a reaction moves it again.
+/// it: a `MotionScope` holds it, or a selection made with
+/// [MotionSelect.select] has listeners and no scope mutes it. Every frame it
+/// advances the root to the frame's time and, once the root [isSettled],
+/// settles it and stops stepping it until a command or a reaction moves it
+/// again.
 ///
 /// UIKit: the animations of one transition held as one object, as a
 /// `UIViewPropertyAnimator` holds its blocks. Flutter: an
@@ -61,6 +62,7 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   late final _RootStepper _stepper = _RootStepper(this);
   MotionTraits? _traits;
   int _retains = 0;
+  int _mutes = 0;
   // The kernel's own time: the Motion's cursor, which its parts read.
   double _now = 0;
   bool _advancing = false;
@@ -113,7 +115,7 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
     _partChanged();
   }
 
-  bool get _attached => _retains > 0 || _stepper.hasListeners;
+  bool get _attached => _retains > 0 || (_mutes == 0 && _stepper.hasListeners);
 
   void _wake() {
     if (_attached) clock.startStepping(_stepper);
@@ -410,6 +412,21 @@ extension MotionInternal on Motion {
     final root = _root;
     root._retains--;
     if (!root._attached) root.clock.stopStepping(root._stepper);
+  }
+
+  /// Takes the root off the clock, whoever listens to it, unless it is
+  /// retained: a `MotionScope` under a muted `TickerMode`.
+  void mute() {
+    final root = _root;
+    root._mutes++;
+    if (!root._attached) root.clock.stopStepping(root._stepper);
+  }
+
+  /// Ends a mute.
+  void unmute() {
+    final root = _root;
+    root._mutes--;
+    root._wake();
   }
 
   /// Keeps the root on the clock while [listener] hears each step it

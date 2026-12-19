@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/src/motion/widgets/input_target.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/wasted_frames.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -89,6 +90,15 @@ mixin ControlStates<T extends StatefulWidget> on State<T> {
     valueListenable: widgetStates,
     builder: (context, states, _) => builder(context, {...states}),
   );
+
+  @override
+  void didUpdateWidget(covariant T oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    assert(() {
+      DebugRebuilds.built(this);
+      return true;
+    }(), 'counts what a change builds in debug only');
+  }
 
   @override
   void dispose() {

@@ -22,16 +22,19 @@
 /// text in a style that moves, `MotionNumericText` with its
 /// `NumericTextTransition`, which rolls a changing number, and
 /// `MotionSymbol`, which plays a symbol's effects; `MotionVisibility`,
-/// which shows and hides; `MotionHitPolicy` and `MotionSemanticsPolicy`,
-/// where a moving box takes touches and how it is read; `MotionHaptic` and
-/// `MotionHapticScope`, a control's haptics; `ControlledValue`, the state
-/// of a control whose parent owns its value; `AdjustRange` and the intents
-/// a control's keys send; `MotionFollow` and `RenderMotionFollowMixin`, how
-/// a render object follows motion, `MotionResolveHost`, where it places
-/// what was just laid out, and `RenderLastPresented`, where it was drawn at
-/// its last paint; `MotionPlatformTraits`, the motion preferences of the
-/// platform that Flutter does not report; and `InheritedThemeChain`, which
-/// carries every nested scope of a kind into a presentation.
+/// which shows and hides; `VisibleTickerMode`, which stops an endless
+/// animation while it is off the screen, and `debugWarnWastedFrames`, the
+/// hints a debug build prints about frames no one sees; `MotionHitPolicy` and
+/// `MotionSemanticsPolicy`, where a moving box takes touches and how it is
+/// read; `MotionHaptic` and `MotionHapticScope`, a control's haptics;
+/// `ControlledValue`, the state of a control whose parent owns its value;
+/// `AdjustRange` and the intents a control's keys send; `MotionFollow` and
+/// `RenderMotionFollowMixin`, how a render object follows motion,
+/// `MotionResolveHost`, where it places what was just laid out, and
+/// `RenderLastPresented`, where it was drawn at its last paint;
+/// `MotionPlatformTraits`, the motion preferences of the platform that
+/// Flutter does not report; and `InheritedThemeChain`, which carries every
+/// nested scope of a kind into a presentation.
 ///
 /// It promises that `InputRegion` gives an interactive widget touch, mouse,
 /// focus, keyboard activation and the semantics of a press in one place,
@@ -124,3 +127,5 @@ export '../src/motion/widgets/transformed.dart'
     show RectVelocity, RectVelocityTransform, SourceGeometryTransform;
 export '../src/motion/widgets/transition.dart' show MotionTransition;
 export '../src/motion/widgets/visibility.dart' show MotionVisibility;
+export '../src/motion/widgets/visible_ticker_mode.dart' show VisibleTickerMode;
+export '../src/motion/widgets/wasted_frames.dart' show debugWarnWastedFrames;

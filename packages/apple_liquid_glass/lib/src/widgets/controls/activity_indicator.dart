@@ -239,9 +239,11 @@ class _GlassActivityIndicatorState() extends State<GlassActivityIndicator> {
           details: details,
           color: GlassDynamicColor.resolve(look.color!, context),
         );
-    // A layer of its own: glass that reads the page holds what it drew while
-    // the spokes turn somewhere else on it.
-    final turning = RepaintBoundary(child: spokes);
+    // Its layer lets glass that reads the page hold what it drew while the
+    // spokes turn somewhere else on it.
+    final turning = VisibleTickerMode(
+      child: MotionScope(motion: _spin, child: spokes),
+    );
     final indicator = shown
         ? Semantics(
             label:

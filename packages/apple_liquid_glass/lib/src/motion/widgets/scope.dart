@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/animation/motion.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/inherited_theme_chain.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/wasted_frames.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -11,10 +12,11 @@ export 'package:apple_liquid_glass/motion/animation.dart' show Motion;
 /// clock steps it whenever it moves, and gives it the motion preferences
 /// of its place ([MotionTraitsOverride.of]).
 ///
-/// Under a muted `TickerMode` the scope lets go of the motion; the clock
-/// still steps it while a selection of it has listeners. Nothing is lost,
-/// because a motion is a function of its commands: shown again, it reads
-/// where it would be.
+/// Under a muted `TickerMode` the scope mutes the motion, as the ticker of
+/// an `AnimationController` is muted: the clock no longer steps it, whoever
+/// listens to it, unless another scope holds it. What a command moves it to
+/// its listeners still hear. Nothing is lost, because a motion is a function
+/// of its commands: shown again, it reads where it would be.
 ///
 /// See also:
 ///
@@ -43,7 +45,9 @@ class const MotionScope({
 }
 
 class _MotionScopeState() extends State<MotionScope> {
-  Motion? _held;
+  Motion? _motion;
+  bool _follows = true;
+  DebugUnseenSteps? _debugSteps;
 
   @override
   void didChangeDependencies() {
@@ -60,16 +64,33 @@ class _MotionScopeState() extends State<MotionScope> {
   void _sync() {
     final motion = widget.motion;
     motion.traits = MotionTraitsOverride.of(context);
-    final next = followsMotion(context) ? motion : null;
-    if (identical(next, _held)) return;
-    _held?.unretain();
-    next?.retain();
-    _held = next;
+    final follows = followsMotion(context);
+    if (identical(motion, _motion) && follows == _follows) return;
+    _letGo();
+    _motion = motion;
+    _follows = follows;
+    follows ? motion.retain() : motion.mute();
+    assert(() {
+      if (follows) {
+        _debugSteps = DebugUnseenSteps(context, motion);
+        motion.hold(_debugSteps!.stepped);
+      }
+      return true;
+    }(), 'hears the steps in debug only');
+  }
+
+  void _letGo() {
+    assert(() {
+      if (_debugSteps case final steps?) _motion!.release(steps.stepped);
+      _debugSteps = null;
+      return true;
+    }(), 'hears the steps in debug only');
+    _follows ? _motion?.unretain() : _motion?.unmute();
   }
 
   @override
   void dispose() {
-    _held?.unretain();
+    _letGo();
     super.dispose();
   }
 

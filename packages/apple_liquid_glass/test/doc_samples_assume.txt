@@ -199,6 +199,11 @@ final class CardMotion extends Motion {
   void place(SourceGeometry? local) {}
 }
 
+# lib/src/motion/widgets/visible_ticker_mode.dart
+class PulsingDot extends _AppPage {
+  const PulsingDot();
+}
+
 # lib/src/motion_laws/island_motion.dart
 late List<Widget> items;
 

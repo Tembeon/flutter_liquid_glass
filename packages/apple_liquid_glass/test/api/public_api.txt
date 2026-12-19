@@ -8037,7 +8037,12 @@ enum ValueCommand
   decreaseLarge,
   toMinimum,
   toMaximum,
+class VisibleTickerMode extends StatefulWidget
+  const VisibleTickerMode({required Widget child, Key? key})
+  final Widget child
+  overrides: createState
 bool debugIsGlassBarItem(Widget widget, LocalKey key)
+bool debugWarnWastedFrames
 PresentationRoute<GlassAlertAction> glassActionSheetRoute({
   required BuildContext context,
   Widget? title,
@@ -8442,7 +8447,7 @@ mixin ControlStates<T extends StatefulWidget> on State<T>
   @protected Widget withStates(
     Widget Function(BuildContext, Set<WidgetState>) builder,
   )
-  overrides: dispose
+  overrides: didUpdateWidget, dispose
 mixin ControlledValue<T extends StatefulWidget> on State<T>
   @protected abstract Widget buildControl(BuildContext context)
   @protected void notifyChanged(void Function() notify)
@@ -10034,10 +10039,12 @@ final class TravelLimit
   static const TravelLimit touchSlop
   overrides: ==, hashCode, toString
 enum ValueCommand (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class VisibleTickerMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class WiggleSymbolEffect extends SymbolEffect
   const WiggleSymbolEffect({bool horizontal = ...})
   final bool horizontal
   overrides: ==, cycleDuration, hashCode, toString
+variable debugWarnWastedFrames (see package:apple_liquid_glass/apple_liquid_glass.dart)
 bool followsMotion(BuildContext context)
 Offset scrollOffsetOf(RenderObject node, {RenderObject? ancestor})
 Future<T?> showPresentation<T>(
@@ -10313,6 +10320,8 @@ class SourceGeometry (see package:apple_liquid_glass/motion.dart)
 extension SourceGeometryTransform (see package:apple_liquid_glass/motion.dart)
 class SymbolEffectMotion (see package:apple_liquid_glass/motion.dart)
 enum ValueCommand (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class VisibleTickerMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
+variable debugWarnWastedFrames (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function followsMotion (see package:apple_liquid_glass/motion.dart)
 function scrollOffsetOf (see package:apple_liquid_glass/motion.dart)
 

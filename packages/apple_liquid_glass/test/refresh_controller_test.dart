@@ -44,8 +44,9 @@ Widget _app(Widget control, {Widget? below}) => MediaQuery(
 ScrollPosition _position(WidgetTester tester) =>
     tester.state<ScrollableState>(find.byType(Scrollable)).position;
 
-RenderSliver _sliver(WidgetTester tester) =>
-    tester.renderObject<RenderSliver>(find.byType(GlassSliverRefreshControl));
+RenderSliver _sliver(WidgetTester tester) => tester.renderObject<RenderSliver>(
+  find.byType(RawGlassSliverRefreshControl, skipOffstage: false),
+);
 
 // The angle of the first tick the control draws.
 double _tickAngle(WidgetTester tester) {
@@ -110,12 +111,54 @@ void main() {
     _position(tester).jumpTo(0);
     await tester.pump();
     expect(firstRowTop(tester), 62 + 60);
+    await tester.pumpMotionFrames(2);
     final angle = _tickAngle(tester);
     await tester.pump(const Duration(milliseconds: 125));
     expect(_tickAngle(tester), isNot(moreOrLessEquals(angle)));
     expect(refreshes, 0);
     expect(heard, hasLength(1));
   });
+
+  for (final (name, control) in [
+    (
+      'the ticks of iOS',
+      () => GlassSliverRefreshControl(controller: controller),
+    ),
+    (
+      "an app's own look",
+      () => RawGlassSliverRefreshControl(
+        extent: 60,
+        controller: controller,
+        builder: (context, details) => CustomPaint(
+          painter: _Repaints(details.spin),
+          size: const Size(20, 60),
+        ),
+      ),
+    ),
+  ]) {
+    testWidgets('refreshing above what shows, $name ask for no frames, and '
+        'an end there gives the height back', (tester) async {
+      iPhoneWithoutSafeArea.apply(tester);
+      await tester.pumpWidget(_app(control()));
+      controller.beginRefreshing();
+      await tester.expectFramesRest();
+      expect(_sliver(tester).geometry!.scrollExtent, 62 + 60);
+
+      _position(tester).jumpTo(0);
+      await tester.pump();
+      await expectLater(
+        tester.expectFramesRest(within: const Duration(seconds: 3)),
+        throwsA(isA<TestFailure>()),
+        reason: 'it spins again where it shows',
+      );
+
+      _position(tester).jumpTo(500);
+      await tester.expectFramesRest();
+      controller.endRefreshing();
+      await tester.expectFramesRest();
+      expect(_sliver(tester).geometry!.scrollExtent, 62);
+    });
+  }
 
   testWidgets('spinning asks for the frames of its steps alone and leaves the '
       'list as it was painted', (tester) async {
@@ -442,4 +485,14 @@ void main() {
       throwsAssertionError,
     );
   });
+}
+
+class _Repaints(Listenable repaint) extends CustomPainter {
+  this : super(repaint: repaint);
+
+  @override
+  void paint(Canvas canvas, Size size) {}
+
+  @override
+  bool shouldRepaint(_Repaints oldDelegate) => false;
 }

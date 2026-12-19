@@ -809,12 +809,14 @@ TouchGlowMotion
 TouchInput
 TravelLimit
 ValueCommand
+VisibleTickerMode
 WiggleSymbolEffect
 ZoomPageMotion
 ZoomPlacement
 debugDrawnClocks
 debugIsGlassBarItem
 debugPrintLiquidGlassFrameReports
+debugWarnWastedFrames
 followsMotion
 glassActionSheetRoute
 glassAlertRoute

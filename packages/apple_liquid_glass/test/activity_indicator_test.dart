@@ -262,4 +262,77 @@ void main() {
     }
     expect(painted, 0);
   });
+
+  testWidgets('scrolled out of a list it asks for no frames, whoever draws '
+      'it, and two frames after it is back it shows the step of one that '
+      'never left', (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    final drawn = <String, int>{};
+    GlassActivityIndicator indicator(String name) => GlassActivityIndicator(
+      style: GlassActivityIndicatorStyle(
+        builder: (context, details) => CustomPaint(
+          painter: _ImageProbe(
+            details.image,
+            (image) => drawn[name] = image,
+          ),
+          size: const Size.square(20),
+        ),
+      ),
+    );
+    Widget app(Widget listed, {Widget? beside}) => _app(
+      Column(
+        children: [
+          SizedBox(
+            height: 300,
+            child: ListView(
+              controller: controller,
+              children: [
+                SizedBox(height: 40, child: listed),
+                const SizedBox(height: 3000),
+              ],
+            ),
+          ),
+          ?beside,
+        ],
+      ),
+    );
+    await tester.pumpWidget(
+      app(indicator('listed'), beside: indicator('beside')),
+    );
+    await tester.pump(glassPumpStep);
+    controller.jumpTo(100);
+    await tester.pumpMotionFrames(25);
+    final left = drawn['listed'];
+    controller.jumpTo(0);
+    await tester.pumpMotionFrames(3);
+    expect(drawn['beside'], isNot(left));
+    expect(drawn['listed'], drawn['beside']);
+
+    controller.jumpTo(100);
+    for (final listed in [
+      indicator('listed'),
+      const GlassActivityIndicator(),
+    ]) {
+      await tester.pumpWidget(app(listed));
+      await tester.expectFramesRest();
+      expect(
+        find.byType(GlassActivityIndicator, skipOffstage: false),
+        findsOneWidget,
+      );
+    }
+  });
+}
+
+class _ImageProbe(
+  final ValueListenable<int> image,
+  final ValueChanged<int> onPaint,
+) extends CustomPainter {
+  this : super(repaint: image);
+
+  @override
+  void paint(Canvas canvas, Size size) => onPaint(image.value);
+
+  @override
+  bool shouldRepaint(_ImageProbe oldDelegate) => false;
 }

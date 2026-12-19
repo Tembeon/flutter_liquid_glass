@@ -47,8 +47,9 @@
 ///  * `motion.dart`, with its parts under `motion/`: the motion, input and
 ///    overlays every widget moves by, on Flutter alone. This library shows
 ///    the app's part: springs, `MotionValue` and `withSpring`,
-///    `MotionTransition` and `MotionLayout`, the presentation routes and
-///    `MotionHapticScope`. The rest is imported by name.
+///    `MotionTransition` and `MotionLayout`, `VisibleTickerMode`, the
+///    presentation routes and `MotionHapticScope`. The rest is imported by
+///    name.
 ///  * `foundation.dart`: the iOS design language as values: colours, type,
 ///    the theme, the traits and the environment, the values that describe a
 ///    body of glass, and the values an app hands the controls (a sheet's
@@ -99,6 +100,8 @@ export 'motion.dart'
         RenderMotionFollowMixin,
         Spring,
         ValueCommand,
+        VisibleTickerMode,
+        debugWarnWastedFrames,
         withAnimation,
         withSpring,
         withoutAnimation;

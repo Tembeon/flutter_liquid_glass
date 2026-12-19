@@ -43,7 +43,11 @@ Windows and Linux, with fake glass on the web.
 - **Motion** (`motion.dart`), what every widget moves by: springs that
   keep their velocity when interrupted, `MotionValue`, `withSpring`,
   gestures as pure logic in `InputRegion`, `Matched` geometry, and the
-  presentations.
+  presentations. `VisibleTickerMode` stops an endless animation while it is
+  off the screen.
+- **Hints in a debug build** (`debugWarnWastedFrames`): a drag that builds
+  the whole page in every frame, and a motion that runs where no one sees
+  it, are printed once, with what to change.
 - **Theming:** `GlassThemeData` with a `GlassTextTheme`, a
   `GlassColorScheme` and a `*Style` per widget, `GlassColors` and
   `GlassDynamicColor`. `GlassTraitsOverride` makes a page and its bars light
