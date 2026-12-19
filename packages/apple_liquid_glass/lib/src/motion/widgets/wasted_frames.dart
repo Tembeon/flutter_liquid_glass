@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/src/motion/animation/motion.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/visible_ticker_mode.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
@@ -12,16 +13,22 @@ import 'package:flutter/widgets.dart';
 ///  * A control whose value changes under a finger, such as a slider, where
 ///    each change builds many other controls again: the `setState` in its
 ///    `onChanged` stands far above what shows the value.
-///  * A motion a `MotionScope` holds that runs on where nothing of it is on
-///    the screen, such as a loop in a row a list keeps past its edge.
+///  * A motion a `MotionScope` holds that runs on by itself where nothing of
+///    it is on the screen, such as a loop in a row a list keeps past its
+///    edge.
 ///
 /// `GlassFrameWorkTester` of `apple_liquid_glass_test` finds both in a widget
 /// test, and the animations of Flutter that run unseen too.
 bool debugWarnWastedFrames = true;
 
-/// How many of its frames a cause is seen in before it is named.
+/// How many frames a control builds too much in before it is named.
 @internal
 const wastedFramesWarned = 60;
+
+/// How long, in seconds of its clock, a motion runs on unseen before it is
+/// named: longer than a spring that leaves the screen takes to rest.
+@internal
+const wastedSeconds = 3;
 
 /// How many other controls a change builds again before it counts as built
 /// from too far above.
@@ -93,39 +100,53 @@ abstract final class DebugRebuilds() {
 }
 
 /// Hears the steps of a motion the `MotionScope` of a context holds, and names
-/// one that steps on while nothing of the scope is on the screen.
+/// one that steps on by itself for [wastedSeconds] while nothing of the scope
+/// is on the screen.
 @internal
 final class DebugUnseenSteps(
   final BuildContext _context,
-  final Object _motion,
+  final Motion _motion,
 ) {
-  int _steps = 0;
-  int _unseen = 0;
+  int _commands = 0;
+  double? _unseenFrom;
+  bool _looks = false;
+  bool _warned = false;
 
   /// The motion stepped or took a command.
   void stepped() {
-    if (!debugWarnWastedFrames || ++_steps < wastedFramesWarned) return;
-    _steps = 0;
+    if (!debugWarnWastedFrames || _looks || _warned) return;
+    _looks = true;
     // After the frame: a motion steps in any phase of one, and what shows is
     // known once its scene is composed.
-    SchedulerBinding.instance.addPostFrameCallback((_) => _look());
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      _looks = false;
+      if (_context.mounted) _look();
+    });
   }
 
   void _look() {
-    if (!_context.mounted) return;
+    // What a finger or another motion drives stops with it, and a motion at
+    // rest asks for nothing.
+    final commands = _motion.debugCommands;
+    final driven = commands != _commands;
+    _commands = commands;
     final shows = _context.findRenderObject();
-    if (shows == null || debugIsOnScreen(shows)) {
-      _unseen = 0;
+    if (driven ||
+        shows == null ||
+        _motion.isSettled ||
+        debugIsOnScreen(shows)) {
+      _unseenFrom = null;
       return;
     }
-    // Two stretches in a row, so a motion that runs out as it leaves passes.
-    if (++_unseen != 2) return;
+    final now = _motion.clock.now;
+    final from = _unseenFrom ??= now;
+    if (now - from < wastedSeconds) return;
+    _warned = true;
     debugPrint(
       'apple_liquid_glass: the ${_motion.runtimeType} of '
-      '${_chainOf(_context)} has run for ${2 * wastedFramesWarned} frames '
-      'while nothing of it was on the screen, and each asked for a frame of '
-      'the whole app. Put the widget that holds it in a VisibleTickerMode. '
-      '$_silence',
+      '${_chainOf(_context)} has run for $wastedSeconds s while nothing of it '
+      'was on the screen, and each of its steps asked for a frame of the whole '
+      'app. Put the widget that holds it in a VisibleTickerMode. $_silence',
     );
   }
 }

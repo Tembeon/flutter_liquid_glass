@@ -63,6 +63,7 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
   MotionTraits? _traits;
   int _retains = 0;
   int _mutes = 0;
+  int _debugCommands = 0;
   // The kernel's own time: the Motion's cursor, which its parts read.
   double _now = 0;
   bool _advancing = false;
@@ -98,6 +99,10 @@ abstract base class Motion({final MotionClock? _clock}) extends MotionPart {
 
   void _partChanged() {
     final root = _root;
+    assert(() {
+      if (!root._advancing) root._debugCommands++;
+      return true;
+    }(), 'counts commands in debug only');
     root._wake();
     root._stepper.invalidate();
   }
@@ -413,6 +418,10 @@ extension MotionInternal on Motion {
     root._retains--;
     if (!root._attached) root.clock.stopStepping(root._stepper);
   }
+
+  /// How many times something outside the root moved it, in debug builds: a
+  /// motion whose count stands runs on its own.
+  int get debugCommands => _root._debugCommands;
 
   /// Takes the root off the clock, whoever listens to it, unless it is
   /// retained: a `MotionScope` under a muted `TickerMode`.

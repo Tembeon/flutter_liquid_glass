@@ -5,6 +5,9 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+// Frames past [wastedSeconds] twice over.
+const _long = 2 * wastedSeconds * 60;
+
 void main() {
   setUp(MotionClock.debugReset);
 
@@ -121,12 +124,10 @@ void main() {
           ),
         ),
       );
-      final seen = await printed(
-        () => tester.pumpMotionFrames(3 * wastedFramesWarned),
-      );
+      final seen = await printed(() => tester.pumpMotionFrames(_long));
       expect(seen, isEmpty, reason: 'on the screen');
       scroll.jumpTo(100);
-      return printed(() => tester.pumpMotionFrames(4 * wastedFramesWarned));
+      return printed(() => tester.pumpMotionFrames(_long));
     }
 
     testWidgets('past the edge of a list is named once', (tester) async {
@@ -143,6 +144,70 @@ void main() {
       );
     });
 
+    testWidgets('a command moves in every frame says nothing', (tester) async {
+      final moved = _Moved();
+      await tester.pumpWidget(
+        Align(
+          alignment: const Alignment(4, 0),
+          child: RepaintBoundary(
+            child: MotionScope(
+              motion: moved,
+              child: const SizedBox(width: 40, height: 40),
+            ),
+          ),
+        ),
+      );
+      final lines = await printed(() async {
+        for (var i = 0; i < _long; i++) {
+          moved.follow(i.toDouble());
+          await tester.pump(const Duration(milliseconds: 16));
+        }
+      });
+      expect(lines, isEmpty);
+    });
+
+    testWidgets('that comes to rest there says nothing', (tester) async {
+      final moved = _Moved();
+      await tester.pumpWidget(
+        Align(
+          alignment: const Alignment(4, 0),
+          child: RepaintBoundary(
+            child: MotionScope(
+              motion: moved,
+              child: const SizedBox(width: 40, height: 40),
+            ),
+          ),
+        ),
+      );
+      moved.spring();
+      expect(
+        await printed(() => tester.pumpMotionFrames(_long)),
+        isEmpty,
+      );
+    });
+
+    testWidgets('is named after $wastedSeconds s, not before', (tester) async {
+      await tester.pumpWidget(
+        Align(
+          alignment: const Alignment(4, 0),
+          child: RepaintBoundary(
+            child: MotionScope(
+              motion: _Turning(),
+              child: const SizedBox(width: 40, height: 40),
+            ),
+          ),
+        ),
+      );
+      expect(
+        await printed(() => tester.pumpMotionFrames(wastedSeconds * 60 - 30)),
+        isEmpty,
+      );
+      expect(
+        await printed(() => tester.pumpMotionFrames(60)),
+        hasLength(1),
+      );
+    });
+
     testWidgets('in the far corner of a bare view says nothing', (
       tester,
     ) async {
@@ -156,7 +221,7 @@ void main() {
         ),
       );
       expect(
-        await printed(() => tester.pumpMotionFrames(4 * wastedFramesWarned)),
+        await printed(() => tester.pumpMotionFrames(_long)),
         isEmpty,
       );
     });
@@ -196,6 +261,14 @@ final class _Turning() extends Motion {
   this {
     own(_Turns()).wake(clock.now);
   }
+}
+
+final class _Moved() extends Motion {
+  late final _at = own(MotionValue<double>(0));
+
+  void follow(double to) => _at.retarget(clock.now, to);
+
+  void spring() => _at.retarget(clock.now, 100);
 }
 
 final class _Turns() extends MotionLoop {
