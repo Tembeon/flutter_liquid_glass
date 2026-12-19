@@ -363,6 +363,9 @@ class _LiquidSurfaceState() extends State<_LiquidSurface> {
 /// the frame's content blur, compositing nothing while there is none, and
 /// clipped to the frame's outline while it has one.
 ///
+/// The glass centers its child on the body it draws, an outline's bounds;
+/// the content of an outlined body goes back to where [GlassBody] has it.
+///
 /// A member of a group blurs its content by its body's blur too: its glass
 /// stays sharp on the group's layer, where a blur of its own would cost a
 /// backdrop read of its own (a lone surface's layer blurs its glass and
@@ -461,12 +464,26 @@ class _RenderFramedContent(
   @override
   bool get alwaysNeedsCompositing => _sigma > 0;
 
+  Offset get _shift {
+    if (_outline == null) return Offset.zero;
+    final body = GlassBody.of(_frame.value, size);
+    return body.childOffset -
+        LiquidGlassBody(size, rect: body.rect).childOffset;
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    super.applyPaintTransform(child, transform);
+    final shift = _shift;
+    transform.translateByDouble(shift.dx, shift.dy, 0, 1);
+  }
+
   @override
   void paint(PaintingContext context, Offset offset) {
     if (_outline case final outline?) {
       _clip.layer = context.pushClipPath(
         needsCompositing,
-        offset,
+        offset + _shift,
         Offset.zero & size,
         outline.path,
         _paintBlurred,

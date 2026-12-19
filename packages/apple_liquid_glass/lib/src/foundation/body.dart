@@ -19,7 +19,8 @@ export 'package:liquid_glass_renderer/painting.dart'
 /// live glass draws it ([LiquidGlassBody]), and the shape it draws there.
 ///
 /// What is drawn on the body (its fill, rim, ring, clip and glow) is drawn
-/// in the body's own coordinates under [toBox] ([paintIn]).
+/// in the body's own coordinates under [toBox] ([paintIn]). The content is
+/// centered on the body, or stays where it was laid out under an [outline].
 ///
 /// See also:
 ///
@@ -63,6 +64,13 @@ final class const GlassBody._(
     final outline? => outline.path.shift(-rect.topLeft),
     null => shape.getOuterPath(bounds),
   };
+
+  // An outline is drawn in the box's coordinates, and so is what it cuts.
+  @override
+  Offset get childOffset => outline == null ? super.childOffset : -rect.topLeft;
+
+  @override
+  Matrix4? get childToBox => outline == null ? super.childToBox : null;
 
   /// What the body fills and casts its shadows by, in its own coordinates.
   LiquidGlassSilhouette get silhouette => outline == null

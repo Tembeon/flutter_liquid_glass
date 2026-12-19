@@ -27,6 +27,14 @@ Path _kite(Size size) => Path()
   ..lineTo(0, size.height / 2)
   ..close();
 
+// Stands in the top of its box, its curve's control point left of the box.
+Path _sail(Size size) => Path()
+  ..moveTo(size.width * 0.8, 0)
+  ..lineTo(size.width * 0.8, size.height * 0.6)
+  ..lineTo(size.width * 0.2, size.height * 0.6)
+  ..quadraticBezierTo(-size.width * 0.2, 0, size.width * 0.8, 0)
+  ..close();
+
 LiquidGlassField? _field(WidgetTester tester) => tester
     .widget<LiquidGlassLayer>(find.byType(LiquidGlassLayer))
     .frame!
@@ -119,6 +127,62 @@ void main() {
         lessThan(20),
         reason: 'no glass in the corner of the box',
       );
+    });
+  }
+
+  for (final renderer in _renderers) {
+    testWidgets('content stands where it was laid out under an outline off '
+        'the middle of its box, on $renderer', (tester) async {
+      final view = CapturingView(
+        tester,
+        logicalSize: const Size(140, 140),
+        pixelRatio: 1,
+      );
+      const content = Key('content');
+      await tester.pumpWidget(
+        View(
+          view: view,
+          child: _app(
+            renderer,
+            const Padding(
+              padding: EdgeInsets.all(20),
+              child: GlassSurface(
+                outline: GlassPathBorder(_sail),
+                child: SizedBox.square(
+                  key: content,
+                  dimension: 100,
+                  child: Align(
+                    alignment: Alignment.bottomCenter,
+                    child: ColoredBox(
+                      color: Color(0xFFFF0000),
+                      child: SizedBox(width: 100, height: 60),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+        wrapWithView: false,
+      );
+      await loadGlass(tester);
+      await pacedFrame(tester);
+      expect(
+        tester.getRect(find.byKey(content)),
+        rectMoreOrLessEquals(const Rect.fromLTWH(20, 20, 100, 100)),
+      );
+      final pixels = await view.pixels();
+      bool red(double x, double y) {
+        final (:r, :g, :b, a: _) = pixels.at(Offset(20 + x, 20 + y));
+        return r > 200 && g < 60 && b < 60;
+      }
+
+      expect(red(50, 43), isTrue, reason: 'under the top of the fill');
+      expect(red(50, 37), isFalse, reason: 'over the top of the fill');
+      expect(red(77, 50), isTrue, reason: 'inside the right edge');
+      expect(red(83, 50), isFalse, reason: 'outside the right edge');
+      expect(red(50, 57), isTrue, reason: 'inside the bottom edge');
+      expect(red(50, 63), isFalse, reason: 'outside the bottom edge');
     });
   }
 

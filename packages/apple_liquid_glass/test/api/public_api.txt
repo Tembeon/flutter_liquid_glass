@@ -709,7 +709,7 @@ final class GlassBody extends LiquidGlassBody
   double get radius
   final LiquidShape shape
   LiquidGlassSilhouette get silhouette
-  overrides: ==, hashCode, toString
+  overrides: ==, childOffset, childToBox, hashCode, toString
 class GlassButton extends StatelessWidget
   const GlassButton.clear({
     required void Function()? onPressed,

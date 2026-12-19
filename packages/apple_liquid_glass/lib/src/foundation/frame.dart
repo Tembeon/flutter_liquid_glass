@@ -78,7 +78,8 @@ final class const GlassFrame({
   ///
   /// With an outline, [shape] still rounds the corners of the box the outline
   /// spans for what a renderer cannot draw from the outline, and [rect],
-  /// [scaleX] and [scaleY] keep their defaults.
+  /// [scaleX] and [scaleY] keep their defaults. The content stays where the
+  /// surface laid it out, cut to the outline.
   final GlassOutline? outline,
 
   /// Whether the body draws as a group of its own: it fuses with no other

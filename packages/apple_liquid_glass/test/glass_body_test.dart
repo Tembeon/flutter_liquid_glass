@@ -90,6 +90,12 @@ void main() {
     });
   }
 
+  test('the content of an outlined body stays where it was laid out', () {
+    final body = GlassBody.of(GlassFrame(outline: _outline), _box);
+    expect(body.childToBox, isNull);
+    expect(body.childOffset, -body.rect.topLeft);
+  });
+
   test('corners scale with the body', () {
     const frame = GlassFrame(
       shape: LiquidRoundedRectangle(radius: 8),
