@@ -917,6 +917,10 @@ looks iOS never draws.
   it.
 - Without the composer, glass under a fade that paints more than that glass
   reads an empty pass (see [Visibility](#visibility)).
+- Glass that reads its backdrop itself, as all glass does without the
+  composer, blurs it but leaves out the milky fill, the wide soft color of
+  what lies around the glass, which needs a copy. Over a backdrop of strong
+  contrast it shows more of what lies right under it than iOS 27's does.
 - In a Linux virtual machine under Parallels Desktop, whose OpenGL is virgl
   (the Mac's GPU, passed through), some glass draws only in a few
   rectangles and shows nothing elsewhere: after a pass into a texture of
