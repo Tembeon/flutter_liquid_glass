@@ -104,6 +104,10 @@ flat.
 - Reduce Motion, Reduce Transparency, Increase Contrast, Bold Text and text
   scale reach every widget through `GlassTraits`. Don't read them yourself to
   restyle a package widget.
+- Size classes come from the app's window. A `MediaQuery` with another size
+  changes none of them. To draw a phone inside a larger window, as a preview
+  does, wrap it in a `GlassEnvironmentOverride` that sets `formFactor`,
+  `horizontalSizeClass` and `verticalSizeClass`.
 - Colors are `GlassColors`, the iOS palette, and `GlassDynamicColor` for
   light, dark and high contrast. Text styles come from
   `GlassTheme.textStyleOf(context, role)`, which scales by the role's Dynamic
