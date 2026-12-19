@@ -5,9 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/src/composer/backdrop_filter_ask.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_frost.dart';
+import 'package:liquid_glass_renderer/src/composer/site_placement.dart';
 import 'package:liquid_glass_renderer/src/painting/frost_dissolve.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
-import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/plan/band_look.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 
@@ -16,22 +16,13 @@ import 'shared.dart';
 void main() {
   test('a backdrop filter no copy can replay asks for the backdrop alone, '
       'scaled or turned', () {
-    for (final (place, toScreen, cause) in [
-      (
-        const Scaled(2, 2),
-        Matrix4.diagonal3Values(2, 2, 1),
-        LiquidGlassBackdropCause.scaled,
-      ),
-      (
-        const Turned(),
-        Matrix4.rotationZ(0.3),
-        LiquidGlassBackdropCause.turned,
-      ),
+    for (final (toScreen, cause) in [
+      (Matrix4.diagonal3Values(2, 2, 1), LiquidGlassBackdropCause.scaled),
+      (Matrix4.rotationZ(0.3), LiquidGlassBackdropCause.turned),
     ]) {
       final ask = backdropFilterAsk(
         clip: const Rect.fromLTWH(0, 0, 100, 40),
-        place: place,
-        toScreen: toScreen,
+        at: SitePlacement(toScreen),
         filter: (
           filter: ui.ImageFilter.blur(sigmaX: 4, sigmaY: 4),
           frost: null,
@@ -41,12 +32,11 @@ void main() {
         devicePixelRatio: 3,
         blendMode: BlendMode.srcOver,
       );
-      expect(ask.backdropOnly, cause, reason: '$place');
+      expect(ask.backdropOnly, cause, reason: '$cause');
     }
     final shifted = backdropFilterAsk(
       clip: const Rect.fromLTWH(0, 0, 100, 40),
-      place: const Shifted(Offset(10, 20)),
-      toScreen: Matrix4.identity(),
+      at: SitePlacement(Matrix4.translationValues(10, 20, 0)),
       filter: (
         filter: ui.ImageFilter.blur(sigmaX: 4, sigmaY: 4),
         frost: null,
@@ -70,8 +60,9 @@ void main() {
     const filter = (filter: color, frost: null, color: color, reach: 0.0);
     final scaled = backdropFilterAsk(
       clip: const Rect.fromLTWH(0, 0, 100, 40),
-      place: const Scaled(2, 2),
-      toScreen: Matrix4.diagonal3Values(2, 2, 1)..setTranslationRaw(10, 20, 0),
+      at: SitePlacement(
+        Matrix4.diagonal3Values(2, 2, 1)..setTranslationRaw(10, 20, 0),
+      ),
       filter: filter,
       devicePixelRatio: 3,
       blendMode: BlendMode.srcOver,
@@ -81,8 +72,7 @@ void main() {
     expect(scaled.reads, scaled.drawn);
     final turned = backdropFilterAsk(
       clip: const Rect.fromLTWH(0, 0, 100, 40),
-      place: const Turned(),
-      toScreen: Matrix4.rotationZ(0.3),
+      at: SitePlacement(Matrix4.rotationZ(0.3)),
       filter: filter,
       devicePixelRatio: 3,
       blendMode: BlendMode.srcOver,
@@ -106,36 +96,34 @@ void main() {
       fadeColor: Color(0x40FFFFFF),
       fadeStart: 0.5,
     );
-    SiteAsk ask(ScreenPlace place, Matrix4 toScreen, {bool asBand = false}) =>
-        backdropFilterAsk(
-          clip: const Rect.fromLTWH(0, 0, 100, 40),
-          place: place,
-          toScreen: toScreen,
-          filter: filter,
-          devicePixelRatio: 3,
-          blendMode: BlendMode.srcOver,
-          band: asBand
-              ? (shown, scale) => BandLook(
-                  band: band.scaledBy(scale),
-                  dissolve: FrostDissolve.none,
-                  shown: shown,
-                  devicePixelRatio: 3,
-                )
-              : null,
-        );
+    SiteAsk ask(Matrix4 toScreen, {bool asBand = false}) => backdropFilterAsk(
+      clip: const Rect.fromLTWH(0, 0, 100, 40),
+      at: SitePlacement(toScreen),
+      filter: filter,
+      devicePixelRatio: 3,
+      blendMode: BlendMode.srcOver,
+      band: asBand
+          ? (shown, scale) => BandLook(
+              band: band.scaledBy(scale),
+              dissolve: FrostDissolve.none,
+              shown: shown,
+              devicePixelRatio: 3,
+            )
+          : null,
+    );
     final toScreen = Matrix4.diagonal3Values(2, 2, 1)
       ..setTranslationRaw(10, 20, 0);
-    final scaled = ask(const Scaled(2, 2), toScreen);
+    final scaled = ask(toScreen);
     final wide = frostNeed(8, devicePixelRatio: 3)!;
     expect(scaled.backdropOnly, isNull);
     expect(scaled.drawn, const Rect.fromLTWH(10, 20, 200, 80));
     expect(scaled.look.need, wide);
     expect(scaled.reads, scaled.drawn.inflate(wide.reachAt(3)));
     expect(
-      ask(const Scaled(2, 1), Matrix4.diagonal3Values(2, 1, 1)).backdropOnly,
+      ask(Matrix4.diagonal3Values(2, 1, 1)).backdropOnly,
       LiquidGlassBackdropCause.scaled,
     );
-    final scaledBand = ask(const Scaled(2, 2), toScreen, asBand: true);
+    final scaledBand = ask(toScreen, asBand: true);
     final role = scaledBand.role! as BandSiteRole;
     expect(role.look.band.sigma, 8);
     expect(role.look.shown, scaledBand.drawn);
@@ -145,7 +133,6 @@ void main() {
     );
     expect(
       ask(
-        const Scaled(2, 1),
         Matrix4.diagonal3Values(2, 1, 1),
         asBand: true,
       ).backdropOnly,
@@ -155,17 +142,14 @@ void main() {
 
   test('an app shader asks for the backdrop alone under a scale or a turn, '
       'or composited otherwise than over, and says which', () {
-    SiteAsk ask(ScreenPlace place, Matrix4 toScreen, BlendMode blendMode) =>
-        shaderFilterAsk(
-          clip: const Rect.fromLTWH(0, 0, 100, 40),
-          place: place,
-          toScreen: toScreen,
-          reach: 4,
-          blendMode: blendMode,
-        );
+    SiteAsk ask(Matrix4 toScreen, BlendMode blendMode) => shaderFilterAsk(
+      clip: const Rect.fromLTWH(0, 0, 100, 40),
+      at: SitePlacement(toScreen),
+      reach: 4,
+      blendMode: blendMode,
+    );
     expect(
       ask(
-        const Shifted(Offset(10, 20)),
         Matrix4.translationValues(10, 20, 0),
         BlendMode.srcOver,
       ).backdropOnly,
@@ -173,7 +157,6 @@ void main() {
     );
     expect(
       ask(
-        const Shifted(Offset(10, 20)),
         Matrix4.translationValues(10, 20, 0),
         BlendMode.multiply,
       ).backdropOnly,
@@ -181,7 +164,6 @@ void main() {
     );
     expect(
       ask(
-        const Scaled(2, 2),
         Matrix4.diagonal3Values(2, 2, 1),
         BlendMode.srcOver,
       ).backdropOnly,
@@ -189,7 +171,6 @@ void main() {
     );
     expect(
       ask(
-        const Turned(),
         Matrix4.rotationZ(0.3),
         BlendMode.srcOver,
       ).backdropOnly,

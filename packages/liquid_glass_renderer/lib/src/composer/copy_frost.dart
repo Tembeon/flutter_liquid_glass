@@ -166,14 +166,14 @@ final class ImageFilterRecorder {
   }
 
   /// The part [shown] of [copy], in screen coordinates, drawn into
-  /// coordinates that [origin] shifts to the screen's, through the filter
+  /// coordinates that [screenToLocal] takes the screen's to, through the filter
   /// [filterFor] makes for where [shown] lies in the fragments it filters:
   /// the copy's own pixels, counted from its corner. The copy is filtered
   /// once into an image of its own, which the picture draws.
   ui.Picture recordShaded(
     ImageCopy copy,
     Rect shown,
-    Offset origin,
+    Matrix4 screenToLocal,
     ui.ImageFilter Function(Rect shown) filterFor,
   ) {
     final source = copy.readOf(copy.rect).source;
@@ -192,13 +192,9 @@ final class ImageFilterRecorder {
     if (!kReleaseMode) GlassWork.pictures++;
     final drawn = ui.PictureRecorder();
     Canvas(drawn)
-      ..clipRect(shown.shift(-origin), doAntiAlias: false)
-      ..drawImageRect(
-        image,
-        Offset.zero & size,
-        copy.rect.shift(-origin),
-        _asIs,
-      );
+      ..transform(screenToLocal.storage)
+      ..clipRect(shown, doAntiAlias: false)
+      ..drawImageRect(image, Offset.zero & size, copy.rect, _asIs);
     image.dispose();
     return drawn.endRecording();
   }

@@ -6,8 +6,9 @@ import 'package:liquid_glass_renderer/src/composer/copy_frost.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_read.dart';
 import 'package:liquid_glass_renderer/src/composer/finished_glass.dart';
 import 'package:liquid_glass_renderer/src/composer/site.dart';
+import 'package:liquid_glass_renderer/src/composer/site_placement.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
-import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 import 'package:liquid_glass_renderer/src/plan/work.dart';
@@ -140,7 +141,7 @@ final class FakeRigFill extends RigFill {
   FakeBackdropRig get _fake => rig as FakeBackdropRig;
 
   final _images = ImageFilterRecorder();
-  Offset? _origin;
+  late SitePlacement _at;
   bool _frosts = false;
   double _devicePixelRatio = 1;
 
@@ -166,13 +167,10 @@ final class FakeRigFill extends RigFill {
       return SiteAsk.none;
     }
     final dpr = _devicePixelRatio = view.devicePixelRatio;
-    final screen = siteToScreen(anchor, dpr);
-    final place = ScreenPlace.of(screen);
-    _origin = place is Shifted ? place.offset : null;
+    final at = _at = SitePlacement(siteToScreen(anchor, dpr));
     final ask = backdropFilterAsk(
       clip: painted.clip,
-      place: place,
-      toScreen: screen,
+      at: at,
       filter: painted.filter,
       blendMode: BlendMode.src,
       imageOnly: true,
@@ -186,17 +184,17 @@ final class FakeRigFill extends RigFill {
   void showImage(ImageCopy copy) {
     final painted = _fake.painted!;
     final outline = _fake.clipPathLayer!.clipPath!;
-    final origin = _origin!;
-    final frost = _frosts ? painted.filter.frost : null;
-    final shown = painted.clip.shift(origin).intersect(copy.rect);
+    final at = _at;
+    final frost = _frosts ? painted.filter.frost!.scaledBy(at.scale!) : null;
+    final shown = at.shown(painted.clip).intersect(copy.rect);
     show(
       imagePicture(
-        (copy.image, copy.placement, shown, origin, outline, frost),
+        (copy.image, copy.placement, shown, at, outline, frost),
         painted.clip,
         () => _images.record(
           copy,
           shown,
-          Matrix4.translationValues(-origin.dx, -origin.dy, 0),
+          at.toLocal(),
           frost: frost,
           outline: outline,
         ),

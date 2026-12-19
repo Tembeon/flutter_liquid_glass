@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_frost.dart';
+import 'package:liquid_glass_renderer/src/composer/site_placement.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_cause.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
@@ -12,10 +13,9 @@ import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 import 'package:meta/meta.dart';
 
 /// The ask of a backdrop filter drawn in [clip] with [blendMode], in the
-/// coordinates of a layer at [place] on the screen, which [toScreen] maps
-/// where the place is not [Shifted]: [filter]'s image filter reads as far
-/// past the clip as its reach, or as its frost blurs, and a shader may draw
-/// that frost over a copy instead.
+/// coordinates of a layer placed [at] on the screen: [filter]'s image filter
+/// reads as far past the clip as its reach, or as its frost blurs, and a
+/// shader may draw that frost over a copy instead.
 ///
 /// A frosted read of a filter that draws over its backdrop comes from a
 /// copy in the frame, which the shader frosts as it draws it; one that draws
@@ -35,8 +35,7 @@ import 'package:meta/meta.dart';
 @internal
 SiteAsk backdropFilterAsk({
   required Rect clip,
-  required ScreenPlace place,
-  required Matrix4 toScreen,
+  required SitePlacement at,
   required ResolvedBackdropFilter filter,
   required double devicePixelRatio,
   required BlendMode blendMode,
@@ -50,15 +49,10 @@ SiteAsk backdropFilterAsk({
     final frost? => ImpellerBlur.reach(frost.sigma, dpr),
     null => filter.reach,
   };
-  final shown = switch (place) {
-    Shifted(:final offset) => clip.shift(offset),
-    Scaled() => MatrixUtils.transformRect(toScreen, clip),
-    Turned() => null,
-  };
-  if (shown == null) {
+  final shown = at.shown(clip);
+  if (at.place is Turned) {
     return _backdropOnly(
-      clip,
-      toScreen,
+      shown,
       reach,
       paints,
       LiquidGlassBackdropCause.turned,
@@ -74,11 +68,7 @@ SiteAsk backdropFilterAsk({
     );
   }
   final over = blendMode == BlendMode.srcOver;
-  final scale = switch (place) {
-    Shifted() => 1.0,
-    Scaled(:final uniform) => uniform,
-    Turned() => null,
-  };
+  final scale = at.scale;
   final bandLook = over && frost != null && scale != null
       ? band?.call(shown, scale)
       : null;
@@ -90,10 +80,9 @@ SiteAsk backdropFilterAsk({
     ),
     _ => null,
   };
-  if (need == null && place is! Shifted) {
+  if (need == null && at.place is! Shifted) {
     return _backdropOnly(
-      clip,
-      toScreen,
+      shown,
       reach,
       paints,
       LiquidGlassBackdropCause.scaled,
@@ -131,8 +120,8 @@ SiteAsk backdropFilterAsk({
 }
 
 /// The ask of an app's shader drawn in [clip] with [blendMode], which reads
-/// [reach] logical pixels past it, in the coordinates of a layer at [place]
-/// on the screen, which [toScreen] maps where the place is not [Shifted].
+/// [reach] logical pixels past it, in the coordinates of a layer placed [at]
+/// on the screen.
 ///
 /// Its own copy is never reduced, and the copy of glass over it that draws
 /// it again lies at the screen's pixels too, so its fragments are always the
@@ -142,14 +131,13 @@ SiteAsk backdropFilterAsk({
 @internal
 SiteAsk shaderFilterAsk({
   required Rect clip,
-  required ScreenPlace place,
-  required Matrix4 toScreen,
+  required SitePlacement at,
   required double reach,
   required BlendMode blendMode,
   Object? paints,
 }) {
-  if (place case Shifted(:final offset) when blendMode == BlendMode.srcOver) {
-    final shown = clip.shift(offset);
+  final shown = at.shown(clip);
+  if (at.place is Shifted && blendMode == BlendMode.srcOver) {
     return SiteAsk(
       drawn: shown,
       reads: shown.inflate(reach),
@@ -157,7 +145,7 @@ SiteAsk shaderFilterAsk({
       paints: paints,
     );
   }
-  return _backdropOnly(clip, toScreen, reach, paints, switch (place) {
+  return _backdropOnly(shown, reach, paints, switch (at.place) {
     Turned() => LiquidGlassBackdropCause.turned,
     Scaled() => LiquidGlassBackdropCause.scaled,
     Shifted() => LiquidGlassBackdropCause.blendMode,
@@ -176,15 +164,13 @@ ui.ColorFilter? colorOverCopy(
 }) => blendMode == BlendMode.srcOver && !imageOnly ? filter.color : null;
 
 // The ask of a filter that reads its backdrop alone for [cause]: drawn in
-// [clip], which [toScreen] maps, and reading [reach] logical pixels past it.
+// [drawn] of the screen, and reading [reach] logical pixels past it.
 SiteAsk _backdropOnly(
-  Rect clip,
-  Matrix4 toScreen,
+  Rect drawn,
   double reach,
   Object? paints,
   LiquidGlassBackdropCause cause,
 ) {
-  final drawn = MatrixUtils.transformRect(toScreen, clip);
   return SiteAsk(
     drawn: drawn,
     reads: drawn.inflate(reach),
