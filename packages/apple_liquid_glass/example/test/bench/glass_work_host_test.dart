@@ -8,6 +8,12 @@
 // glass_work.txt before it reaches the phone. After reading the diff:
 // flutter test --enable-impeller --enable-flutter-gpu
 //   --dart-define=UPDATE_GLASS_WORK=true test/bench/glass_work_host_test.dart
+//
+// The steps run in one process, which ends with over 5 GB of textures and
+// keeps them while its coverage is read: the coverage run leaves it out.
+@Tags(['no_coverage'])
+library;
+
 import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;

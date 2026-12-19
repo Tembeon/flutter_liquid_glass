@@ -65,10 +65,11 @@ scripts:
 
   coverage:select:
     # Coverage runs on Linux in CI (full.yaml), where the goldens and the
-    # macOS pixel tests do not hold.
+    # macOS pixel tests do not hold. A `no_coverage` test takes more memory
+    # than its runner has while coverage is read; the test runs hold it.
     run: >-
       flutter test --coverage --enable-impeller --enable-flutter-gpu
-      --exclude-tags=golden,macos_pixels
+      --exclude-tags=golden,macos_pixels,no_coverage
       --dart-define=LIQUID_GLASS_EXAMPLE_TEST_BACKGROUND=true
       --dart-define=LIQUID_GLASS_EXAMPLE_TEST_BLUR=5
     exec:
