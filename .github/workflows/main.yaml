@@ -6,7 +6,7 @@ name: CI
 #
 # | tier | workflow     | runs                                        | proves                                                                                             |
 # |------|--------------|---------------------------------------------|----------------------------------------------------------------------------------------------------|
-# | 2    | main.yaml    | every push to main and every PR             | analysis on the pinned Flutter and on 3.47 (the floor), formatting, dart fix data, the tests, generated code, web builds |
+# | 2    | main.yaml    | every push to main and every PR             | analysis on the pinned Flutter and on 3.47 (the floor), formatting, dart fix data, the agent skills, the tests, generated code, web builds |
 # | 3    | full.yaml    | nightly, weekly, by hand, `full-ci` label   | every package's tests on 3.47 and latest stable, coverage, the renderer without the composer, the OpenGL ES tour, the renderer's macOS device tests |
 # | 4    | goldens.yaml | every push to main, `goldens` label         | goldens and the macOS pixel tests on macOS 27, the renderer without the composer there             |
 #
@@ -44,7 +44,8 @@ jobs:
 
   analyze:
     name: Analyze
-    # Analysis, formatting and dart fix data on the Flutter .fvmrc pins.
+    # Analysis, formatting, dart fix data and the agent skills on the
+    # Flutter .fvmrc pins.
     needs: changes
     if: needs.changes.outputs.packages != ''
     runs-on: ubuntu-latest
@@ -77,6 +78,9 @@ jobs:
         env:
           MELOS_PACKAGES: ${{ needs.changes.outputs.packages }}
         run: melos run fix-data
+
+      - name: Check the agent skills
+        run: melos run skills:check
 
   analyze_oldest:
     name: Analyze on Flutter 3.47

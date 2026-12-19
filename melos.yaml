@@ -38,6 +38,10 @@ scripts:
       dirExists: test_fixes
     description: Check that `dart fix` turns each test_fixes/*.dart into its .expect file.
 
+  skills:check:
+    run: dart run skills_lint --quiet
+    description: Check the agent skills the packages ship (skills_lint.yaml).
+
   version-all:
     run: melos version --no-git-tag-version --yes
 
