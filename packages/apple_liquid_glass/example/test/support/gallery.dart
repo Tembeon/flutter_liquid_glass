@@ -100,8 +100,15 @@ String componentName(WidgetTester tester) =>
 
 /// What scrolls on the open component's page: the page itself, or the panel
 /// of a bench.
-Finder get componentScroll =>
-    find.descendant(of: componentPage, matching: find.byType(Scrollable)).first;
+Finder get componentScroll {
+  final panel = find.byKey(BenchPage.panelKey);
+  return find
+      .descendant(
+        of: panel.evaluate().isEmpty ? componentPage : panel,
+        matching: find.byType(Scrollable),
+      )
+      .first;
+}
 
 /// Brings [target] on the open component's page into view. A bench's panel
 /// starts halfway down the window, so it jumps where the page is dragged.

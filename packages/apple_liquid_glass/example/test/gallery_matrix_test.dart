@@ -35,15 +35,7 @@ void main() {
           await openComponent(tester, title);
           expect(componentPage, findsOneWidget, reason: cell);
           await _rest(tester, cell, moves: moves);
-          await _walk(
-            tester,
-            find.descendant(
-              of: componentPage,
-              matching: find.byType(Scrollable),
-            ),
-            cell,
-            moves: moves,
-          );
+          await _walk(tester, componentScroll, cell, moves: moves);
           if (tester.widget(componentPage) case final BenchPage bench) {
             await _walkLevels(tester, bench, cell);
           }

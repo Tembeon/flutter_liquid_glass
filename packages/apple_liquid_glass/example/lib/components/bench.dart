@@ -343,6 +343,9 @@ class const BenchPage<L extends BenchLevel>({
   /// The band the control stands in.
   static const stageKey = ValueKey<String>('bench stage');
 
+  /// What scrolls the panel.
+  static const panelKey = ValueKey<String>('bench panel');
+
   @override
   State<BenchPage<L>> createState() => _BenchPageState<L>();
 }
@@ -465,6 +468,7 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
       navigationBar: _BenchScope.of(context)._bar(),
       child: GlassContentScroll(
         child: CustomScrollView(
+          key: BenchPage.panelKey,
           controller: GlassSheet.scrollControllerOf(context),
           slivers: [
             SliverSafeArea(
@@ -570,6 +574,7 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
             color: _color(context, GlassColors.systemGroupedBackground),
             child: GlassContentScroll(
               child: CustomScrollView(
+                key: BenchPage.panelKey,
                 slivers: [
                   SliverSafeArea(
                     sliver: SliverMainAxisGroup(

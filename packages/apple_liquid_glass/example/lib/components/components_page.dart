@@ -1,18 +1,21 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/components/bars.dart';
 import 'package:apple_liquid_glass_example/components/button_page.dart';
-import 'package:apple_liquid_glass_example/components/controls.dart';
 import 'package:apple_liquid_glass_example/components/indicators.dart';
 import 'package:apple_liquid_glass_example/components/keyboard_page.dart';
 import 'package:apple_liquid_glass_example/components/lists.dart';
 import 'package:apple_liquid_glass_example/components/menus.dart';
+import 'package:apple_liquid_glass_example/components/page_control_page.dart';
+import 'package:apple_liquid_glass_example/components/picker_page.dart';
 import 'package:apple_liquid_glass_example/components/pickers.dart';
 import 'package:apple_liquid_glass_example/components/presentations.dart';
 import 'package:apple_liquid_glass_example/components/segmented_page.dart';
 import 'package:apple_liquid_glass_example/components/slider_page.dart';
+import 'package:apple_liquid_glass_example/components/stepper_page.dart';
 import 'package:apple_liquid_glass_example/components/surfaces.dart';
 import 'package:apple_liquid_glass_example/components/switch_page.dart';
 import 'package:apple_liquid_glass_example/gallery_bar.dart';
+import 'package:apple_liquid_glass_example/greenhouse/greenhouse_card.dart';
 import 'package:apple_liquid_glass_example/widgets.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
@@ -288,6 +291,14 @@ class const ComponentsPage({super.key}) extends StatelessWidget {
                   height: 1.3,
                 ),
               ),
+            ),
+          ),
+          const SafeArea(
+            top: false,
+            bottom: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: GreenhouseCard(),
             ),
           ),
           for (final (header, components) in sections)

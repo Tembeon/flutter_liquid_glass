@@ -5,7 +5,6 @@ import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/components/bench.dart';
 import 'package:apple_liquid_glass_example/components/component_page.dart';
 import 'package:apple_liquid_glass_example/components/components_page.dart';
-import 'package:apple_liquid_glass_example/components/controls.dart';
 import 'package:apple_liquid_glass_example/glass/glass_page.dart';
 import 'package:apple_liquid_glass_example/motion/motion_page.dart';
 import 'package:apple_liquid_glass_example/scenes/lava_page.dart';
@@ -183,11 +182,8 @@ void galleryTests({bool onDevice = false}) {
         reason: title,
       );
       // To the end of the page and back out.
-      final scroll = find
-          .descendant(of: page, matching: find.byType(Scrollable))
-          .first;
       for (var i = 0; i < 4; i++) {
-        await tester.drag(scroll, const Offset(0, -500));
+        await tester.drag(componentScroll, const Offset(0, -500));
         await frames(tester, 30);
         expect(tester.takeException(), isNull, reason: title);
       }
@@ -343,7 +339,7 @@ void galleryTests({bool onDevice = false}) {
     await tester.tapAt(dots.bottomCenter - const Offset(0, 6));
     await frames(tester);
     expect(tester.widget<GlassPageControl>(side).page, 1);
-    await flip('Side pager turns by itself');
+    await flip('The stories turn by themselves');
     await bringOnPage(tester, side);
     // A page lasts 2.5 s, and frames on a slow device engine are far apart,
     // so no fixed count of frames holds exactly one turn there. From the
@@ -357,7 +353,7 @@ void galleryTests({bool onDevice = false}) {
       tester.widget<GlassPageControl>(side).page,
       from == 3 ? lessThan(3) : from + 1,
     );
-    await flip('Side pager turns by itself');
+    await flip('The stories turn by themselves');
     await closeComponent(tester);
 
     await openComponent(tester, 'Stepper');
@@ -462,7 +458,7 @@ void galleryTests({bool onDevice = false}) {
           'Chevrons for minus and plus',
         ],
       ),
-      ('Page control', ['Hidden with one page', 'Scrubs under a finger']),
+      ('Page control', ['Scrubs under a finger']),
       ('List', ['Separators', 'Separators edge to edge', 'Roomy rows']),
       (
         'Text field',

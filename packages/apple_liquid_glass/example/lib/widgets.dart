@@ -34,12 +34,13 @@ class const PhotoText(
   final String text, {
   final double size = 15,
   final FontWeight? weight,
+  final TextAlign align = TextAlign.center,
   super.key,
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
     text,
-    textAlign: TextAlign.center,
+    textAlign: align,
     style: TextStyle(
       color: const Color(0xFFFFFFFF),
       fontSize: size,

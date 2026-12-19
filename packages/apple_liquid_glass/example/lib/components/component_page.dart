@@ -6,6 +6,18 @@ import 'package:flutter/widgets.dart';
 
 export 'package:apple_liquid_glass_example/components/stage.dart';
 
+/// The looks the pages restyle a control in, to show how far a style goes.
+enum Brand(final String title, final Color? color) {
+  system('System', null),
+  mint('Mint', Color(0xFF1FB58F)),
+  coral('Coral', Color(0xFFFF6B5E)),
+  ink('Ink', Color(0xFF2B2F4A));
+
+  static Map<Brand, String> get names => {
+    for (final brand in values) brand: brand.title,
+  };
+}
+
 /// The page of one component, the same for every one of them: what it is
 /// in a line, the component itself on a stage, the knobs that turn its own
 /// parameters, and a few things to make with it.
