@@ -43,9 +43,10 @@ description: >-
 - Run a screen under every Dynamic Type size and accessibility trait with
   `GlassAccessibilitySettings.all`.
 - Take goldens with `await tester.expectGlassGolden(finder, 'goldens/x.png')`.
-  `matchesGoldenFile` captures a widget without what lies under it, so it
-  shows glass over nothing. Under `GlassTestApp` the glass is flat, so a
-  golden draws the same on every machine. A file that pumps liquid glass
+  It waits for the glass to load and the motion to rest. `matchesGoldenFile`
+  captures a widget without what lies under it, so it shows glass over
+  nothing. Under `GlassTestApp` the glass is flat, so a golden draws the same
+  on every machine. A file that pumps liquid glass
   awaits `precacheGlass()` in `setUpAll`.
 - Run a test of liquid glass (a `GlassScope` of its own, not `GlassTestApp`)
   with `flutter test --enable-impeller --enable-flutter-gpu`. Without the

@@ -38,7 +38,7 @@ on top, such as `apple_liquid_glass`.
   `Stack`, the content first.
 - A glass's `child` paints on top of the glass, clipped to the shape, and is
   never refracted. Content that should show through the glass goes under it.
-- A layer is one glass. Its `settings` are the whole look. A shape picks only
+- A layer is one glass. Its `settings` are the whole glass. A shape picks only
   its outline and its `tint`. Glass of another kind, such as clear next to
   regular, goes on a layer of its own.
 - Put sibling shapes in one layer, which pays its per-layer work once. Keep
@@ -60,8 +60,9 @@ on top, such as `apple_liquid_glass`.
   holds the path, as the star example below does. Use a field only where no
   shape or blend group draws the body.
   - The path is in the layer's coordinates, not the shape's.
-  - The shape under the field still gives the tint, the bounds and the clip of
-    its `child`. Clip the content to the path yourself with a `ClipPath`.
+  - The shape under the field still gives the look, the tint, the bounds and
+    the clip of its `child`. Clip the content to the path yourself with a
+    `ClipPath`.
   - A layer shades one field, so each custom body needs a layer of its own.
   - `fromPath` takes about 90 ms in a debug build for a 300 by 200 body at the
     default `step` of 2. Compute the field when the path changes and keep it
