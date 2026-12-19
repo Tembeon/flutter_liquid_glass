@@ -206,7 +206,13 @@ void runFinishedGlassTests(SubmittedSceneCapture binding) {
         for (final (index, frame) in shown.indexed)
           largestDifference(frame, shaded[index]),
       ];
-      expect(apart, everyElement(lessThanOrEqualTo(1)), reason: '$apart');
+      // NEAR: Metal rounds a fragment's place apart in the glass's own image,
+      // which moves a few pixels of its rim by up to 6 levels.
+      expect(
+        apart,
+        everyElement(lessThanOrEqualTo(binding.isFlutterTester ? 1 : 8)),
+        reason: '$apart',
+      );
     }, skip: skipProperGlassTests);
   }
 

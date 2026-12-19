@@ -153,7 +153,14 @@ Widget _scene(
   ),
 );
 
-typedef _Drawn = ({Uint8List bytes, int width, LiquidGlassFrameReport report});
+// The pixels a scene comes to show, the report of its last frame, and the
+// most passes a frame of it took: on a device the last may draw held images.
+typedef _Drawn = ({
+  Uint8List bytes,
+  int width,
+  LiquidGlassFrameReport report,
+  int passes,
+});
 
 Future<_Drawn> _drawn(
   WidgetTester tester,
@@ -172,7 +179,12 @@ Future<_Drawn> _drawn(
       : const PlanPolicy();
   addTearDown(() => debugGlassPolicy = const PlanPolicy());
   LiquidGlassFrameReport? report;
-  void hear(LiquidGlassFrameReport heard) => report = heard;
+  var passes = 0;
+  void hear(LiquidGlassFrameReport heard) {
+    report = heard;
+    passes = max(passes, heard.passes);
+  }
+
   LiquidGlassFrameReports.addListener(hear);
   addTearDown(() => LiquidGlassFrameReports.removeListener(hear));
   await tester.pumpWidget(const SizedBox());
@@ -187,7 +199,12 @@ Future<_Drawn> _drawn(
     }
   }
   final image = await boundaryImage(tester, find.byKey(_key), pixelRatio: dpr);
-  return (bytes: image.bytes, width: image.width, report: report!);
+  return (
+    bytes: image.bytes,
+    width: image.width,
+    report: report!,
+    passes: passes,
+  );
 }
 
 // How far the draw [a] lies from [b], each [width] pixels a row: the most
@@ -439,7 +456,7 @@ void runScaledBandTests() {
           expect(joined.report.reads, hasLength(1));
           final nested = await _drawn(tester, page, scale: scale, nested: true);
           expect(nested.report.reads, hasLength(2));
-          expect(joined.report.passes, lessThan(nested.report.passes));
+          expect(joined.passes, lessThan(nested.passes));
           final apart = _apart(joined.bytes, nested.bytes, joined.width);
           debugPrint('scaled by $scale over ${page.name}: $apart');
           expect(apart.most, lessThanOrEqualTo(22), reason: '$apart');
