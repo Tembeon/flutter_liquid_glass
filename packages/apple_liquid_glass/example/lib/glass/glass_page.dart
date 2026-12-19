@@ -108,11 +108,12 @@ class const _Bends() extends StatefulWidget {
 }
 
 class _BendsState() extends State<_Bends> with SingleTickerProviderStateMixin {
-  // The lens sweeps the page by itself until a finger takes it.
+  // The lens sweeps the page by itself, twice there and back, until a finger
+  // takes it: a page left alone comes to rest.
   late final _sweep = AnimationController(
     vsync: this,
     duration: const Duration(seconds: 5),
-  )..repeat(reverse: true);
+  )..repeat(reverse: true, count: 4);
   Alignment? _held;
 
   @override

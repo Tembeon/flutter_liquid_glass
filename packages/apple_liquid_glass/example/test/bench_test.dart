@@ -54,6 +54,35 @@ Future<void> _press(WidgetTester tester, IconData icon) async {
 }
 
 void main() {
+  testWidgets('a finger on the slider builds the slider and its previews '
+      'again, and nothing else of the page', (tester) async {
+    await _openSlider(tester);
+    final track = tester.getRect(_slider);
+    final value = tester.widget<GlassSlider>(_slider).value;
+    final gesture = await tester.startGesture(
+      Offset(track.left + track.width * value, track.center.dy),
+    );
+    await frames(tester, 30);
+    final built = <Type>[];
+    debugOnRebuildDirtyWidget = (element, _) =>
+        built.add(element.widget.runtimeType);
+    try {
+      for (var i = 0; i < 10; i++) {
+        await gesture.moveBy(const Offset(-6, 0));
+        await tester.pump(glassPumpStep);
+      }
+    } finally {
+      debugOnRebuildDirtyWidget = null;
+    }
+    await gesture.up();
+    await frames(tester);
+    expect(tester.widget<GlassSlider>(_slider).value, lessThan(value));
+    expect(built, contains(GlassSlider));
+    expect(built, isNot(contains(GlassButton)));
+    expect(built, isNot(contains(GlassNavigationBar)));
+    expect(built, isNot(contains(GlassPageScaffold)));
+  });
+
   testWidgets('on a phone the slider stands above a glass sheet that never '
       'covers it, at rest from the first frame', (tester) async {
     await _openSlider(tester);
