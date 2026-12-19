@@ -6,6 +6,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'paint_probe.dart';
+
 Widget _app(Widget child, {GlassThemeData theme = const GlassThemeData()}) =>
     Directionality(
       textDirection: TextDirection.ltr,
@@ -240,5 +242,24 @@ void main() {
     expect(drawn().debugNeedsPaint, isTrue);
     await tester.pump();
     expect(brightest(), 4);
+  });
+
+  testWidgets('turning paints the indicator alone, not the page it stands on', (
+    tester,
+  ) async {
+    var painted = 0;
+    await tester.pumpWidget(
+      _app(
+        CustomPaint(
+          painter: PaintProbe(() => painted++),
+          child: const GlassActivityIndicator(),
+        ),
+      ),
+    );
+    painted = 0;
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(glassPumpStep);
+    }
+    expect(painted, 0);
   });
 }

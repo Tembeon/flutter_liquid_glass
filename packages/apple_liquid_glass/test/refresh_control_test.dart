@@ -145,6 +145,7 @@ void main() {
     expect(firstRowTop(tester), moreOrLessEquals(62 + 60, epsilon: 0.5));
 
     done.complete();
+    await tester.idle();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 165));
     expect(firstRowTop(tester), inExclusiveRange(62, 122));

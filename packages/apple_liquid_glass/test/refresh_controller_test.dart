@@ -1,16 +1,18 @@
 import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass/motion_laws.dart' show RefreshMotion;
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'paint_probe.dart';
 import 'support/refresh.dart';
 import 'support/windows.dart';
 
-Widget _app(Widget control) => MediaQuery(
+Widget _app(Widget control, {Widget? below}) => MediaQuery(
   data: const MediaQueryData(
     size: Size(402, 874),
     padding: EdgeInsets.only(top: 62, bottom: 34),
@@ -24,6 +26,7 @@ Widget _app(Widget control) => MediaQuery(
         ),
         slivers: [
           control,
+          ?below,
           SliverList.builder(
             itemCount: 40,
             itemBuilder: (context, i) => SizedBox(
@@ -112,6 +115,40 @@ void main() {
     expect(_tickAngle(tester), isNot(moreOrLessEquals(angle)));
     expect(refreshes, 0);
     expect(heard, hasLength(1));
+  });
+
+  testWidgets('spinning asks for the frames of its steps alone and leaves the '
+      'list as it was painted', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    var painted = 0;
+    await tester.pumpWidget(
+      _app(
+        GlassSliverRefreshControl(controller: controller),
+        below: SliverToBoxAdapter(
+          child: CustomPaint(
+            painter: PaintProbe(() => painted++),
+            size: const Size.fromHeight(10),
+          ),
+        ),
+      ),
+    );
+    controller.beginRefreshing();
+    await tester.pump();
+    _position(tester).jumpTo(0);
+    await tester.pumpMotionFrames(180);
+    painted = 0;
+    var frames = 0;
+    for (var i = 0; i < 60; i++) {
+      await tester.binding.delayed(glassPumpStep);
+      if (!tester.binding.hasScheduledFrame) continue;
+      frames++;
+      await tester.pump();
+    }
+    expect(painted, 0);
+    expect(
+      frames,
+      inInclusiveRange(RefreshMotion.steps - 1, 2 * RefreshMotion.steps),
+    );
   });
 
   testWidgets('endRefreshing stops the refresh at once and runs the '

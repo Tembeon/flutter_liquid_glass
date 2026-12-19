@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/steps_apart.dart';
 import 'package:flutter/animation.dart';
 import 'package:meta/meta.dart';
 
@@ -169,7 +170,7 @@ extension RefreshMotionInternal on RefreshMotion {
   );
 }
 
-final class _SpinLoop() extends MotionLoop {
+final class _SpinLoop() extends MotionLoop with StepsApart {
   this : super(frameRate: RefreshMotion.steps / RefreshMotion.turn);
 
   double _start = 0;

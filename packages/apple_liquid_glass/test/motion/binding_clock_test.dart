@@ -204,6 +204,29 @@ void main() {
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
 
+  testWidgets('a wait that ends between two frames asks for the second '
+      'alone', (tester) async {
+    await tester.pumpWidget(const SizedBox());
+    const frame = Duration(microseconds: 16667);
+    final clock = MotionClock.instance;
+    final driver = _Stepped();
+    clock.startStepping(driver);
+    await tester.pump(frame);
+    driver.wake = driver.steps.single + 4.4 / 60;
+    await tester.pump(frame);
+    final asked = <int>[];
+    for (var i = 1; i <= 4; i++) {
+      await tester.binding.delayed(frame);
+      if (!tester.binding.hasScheduledFrame) continue;
+      asked.add(i);
+      await tester.pump();
+    }
+    expect(asked, [4]);
+    expect(driver.steps, hasLength(3));
+    clock.stopStepping(driver);
+    await tester.pump(frame);
+  });
+
   testWidgets('phases still queued when the frame draws, as on the web, '
       'run before it', (tester) async {
     await tester.pumpWidget(const SizedBox());

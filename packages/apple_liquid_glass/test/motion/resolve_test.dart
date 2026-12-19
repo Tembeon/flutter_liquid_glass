@@ -416,6 +416,35 @@ void main() {
     await tester.pump();
     expect(MotionTransaction.layoutWait(clock), 0);
   });
+
+  testWidgets('a clock that waits dozes through the frames a host resolves '
+      'in', (tester) async {
+    await tester.pumpWidget(const _ScreenPlaced());
+    const frame = Duration(milliseconds: 16);
+    final clock = MotionClock.instance;
+    var ran = 0;
+    clock.schedule(clock.now + 0.5, (_) => ran++);
+    await tester.pump(frame);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+
+    // Another part of the app draws a frame, and the clock sits it out.
+    tester.binding.scheduleFrame();
+    await tester.pump(frame);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+
+    // A change due sooner wakes it all the same.
+    clock.schedule(clock.now + 0.1, (_) => ran++);
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(frame);
+    }
+    expect(ran, 1);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(frame);
+    }
+    expect(ran, 2);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+  });
 }
 
 class const _Mover({required super.child})

@@ -1,5 +1,5 @@
 photos_still              no glass
-photos_scroll             frames 206  passes  7  copy 143k  levels 500k/1228k  glass 631k
+photos_scroll             frames 204  passes  7  copy 145k  levels 504k/1240k  glass 632k
 photos_drag               frames 377  passes  7  copy 144k  levels 502k/1237k  glass 634k
 photo_zoom                frames 179  passes 15  copy 812k  levels 2089k/3677k  glass 1449k
 controls_still            no glass

@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/steps_apart.dart';
 
 /// UIKit's activity indicator turning: [images] images a [turn] of 0.8 s, each
 /// a step of half a spoke for the brightest one, so it stands on a spoke and
@@ -71,10 +72,7 @@ final class ActivityMotion({super.clock}) extends Motion {
   }
 }
 
-// Between two images nothing moves: the loop rests until its next frame,
-// so the clock sleeps through the display's frames in between. A stopped
-// loop still runs that frame, which ends it.
-final class _ActivityLoop() extends MotionLoop {
+final class _ActivityLoop() extends MotionLoop with StepsApart {
   this : super(frameRate: ActivityMotion.images / ActivityMotion.turn);
 
   double start = 0;
@@ -89,13 +87,4 @@ final class _ActivityLoop() extends MotionLoop {
     image = (from + steps) % ActivityMotion.images;
     return true;
   }
-
-  @override
-  bool restsAt(double t, [double? tolerance]) =>
-      !isMoving ||
-      MotionLoop.wholeFrames(t, frameRate) <=
-          MotionLoop.wholeFrames(lastFrame, frameRate);
-
-  @override
-  double? dueAfter(double t) => isMoving ? lastFrame + framePeriod : null;
 }

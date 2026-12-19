@@ -220,6 +220,9 @@ sealed class MotionClock() {
   /// Makes sure the clock produces a frame for work that is now pending.
   void _wake();
 
+  // Whether a timer already wakes the clock for all that is pending.
+  bool get _dozesOn => false;
+
   /// Runs [action] at [time], in the scheduled-actions phase of the frame
   /// that reaches it, with that time; the returned callback cancels it.
   ///
@@ -308,7 +311,7 @@ sealed class MotionClock() {
           } else {
             clock._publishResolved();
           }
-          if (!clock.isIdle) clock._wake();
+          if (!clock.isIdle && !clock._dozesOn) clock._wake();
         }
         clocks.clear();
       }
@@ -676,6 +679,7 @@ final class _BindingClock() extends MotionClock {
   bool _phasesRan = false;
   int? _callbackId;
   Timer? _doze;
+  double _dozesUntil = 0;
 
   @override
   double get frameTime {
@@ -817,6 +821,17 @@ final class _BindingClock() extends MotionClock {
     _callbackId = null;
   }
 
+  // A frame resolves whether or not the clock moved anything in it. Woken by
+  // every one of them, a clock that waits would keep the frames coming: a
+  // turning activity indicator drew all of the display's frames for the 20 a
+  // second it changes in.
+  @override
+  bool get _dozesOn {
+    if (_doze == null) return false;
+    final until = _wakeTime;
+    return until != null && until >= _dozesUntil;
+  }
+
   void _endDozeTimer() {
     _doze?.cancel();
     _doze = null;
@@ -868,14 +883,21 @@ final class _BindingClock() extends MotionClock {
       _sleep();
       return;
     }
+    // A wait is counted in the display's frames: the change shows in the
+    // first one at or after it, and the timer ends half a frame before that
+    // one. Ended half a frame before the change itself, it would also ask for
+    // a frame just short of it, which shows nothing new. A wait of two frames
+    // or less keeps the frames: a timer that ran late would show the change
+    // late, and a finger is often what waits so short.
     final until = _wakeTime;
-    // A wait of two frames or less keeps the frames: dozing saves nothing.
-    if (until != null && until - _frames.time > 2 / frameRate) {
+    final frames = until == null
+        ? 1
+        : ((until - _frames.time) * frameRate - _frameSlack).ceil();
+    if (until != null && frames > 2) {
       _frames.dozed();
-      // Half a frame early, so the frame that shows the change is never
-      // missed.
-      final delay = (until - _frames.time - 0.5 / frameRate) * timeDilation;
+      final delay = (frames - 0.5) / frameRate * timeDilation;
       _cancel();
+      _dozesUntil = until;
       _doze = Timer(
         Duration(microseconds: (delay * 1e6).floor()),
         _endDoze,
@@ -884,6 +906,10 @@ final class _BindingClock() extends MotionClock {
     }
     _request();
   }
+
+  // A change this part of a frame after one shows in it: the stamps of a
+  // display's frames wander by microseconds.
+  static const _frameSlack = 0.01;
 
   void _endDoze() {
     _doze = null;
