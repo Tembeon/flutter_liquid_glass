@@ -798,6 +798,7 @@ void main() {
     await _pumps(tester, 120);
     expect(drawn(), containsAll(['filter', 'select']));
     expect(stage.write.geometry!.rect, rectMoreOrLessEquals(capsule));
+    debugOnProfilePaint = null;
     await tester.pumpWidget(const SizedBox());
   });
 }
