@@ -36,9 +36,11 @@ void main() {
           expect(componentPage, findsOneWidget, reason: cell);
           await _rest(tester, cell, moves: moves);
           await _walk(tester, componentScroll, cell, moves: moves);
-          if (tester.widget(componentPage) case final BenchPage bench) {
-            await _walkLevels(tester, bench, cell);
-          }
+          await _walkLevels(
+            tester,
+            tester.widget<BenchPage>(componentPage),
+            cell,
+          );
           await tester.popGlassPage();
           expect(componentPage, findsNothing, reason: cell);
           expect(tester.takeException(), isNull, reason: cell);

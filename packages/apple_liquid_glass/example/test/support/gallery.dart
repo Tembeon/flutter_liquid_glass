@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/components/bench.dart';
-import 'package:apple_liquid_glass_example/components/component_page.dart';
 import 'package:apple_liquid_glass_example/components/components_page.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
@@ -86,42 +85,30 @@ Future<void> openComponent(WidgetTester tester, String title) async {
   await frames(tester, 90);
 }
 
-/// The page of a component: its stage and knobs, or a bench.
-final componentPage = find.byWidgetPredicate(
-  (widget) => widget is ComponentPage || widget is BenchPage,
-);
+/// The page of a component.
+final componentPage = find.byWidgetPredicate((widget) => widget is BenchPage);
 
 /// The name the open component's page carries.
 String componentName(WidgetTester tester) =>
-    switch (tester.widget(componentPage)) {
-      ComponentPage(:final name) || BenchPage(:final name) => name,
-      final other => throw StateError('$other is no page of a component.'),
-    };
+    tester.widget<BenchPage>(componentPage).name;
 
-/// What scrolls on the open component's page: the page itself, or the panel
-/// of a bench.
-Finder get componentScroll {
-  final panel = find.byKey(BenchPage.panelKey);
-  return find
-      .descendant(
-        of: panel.evaluate().isEmpty ? componentPage : panel,
-        matching: find.byType(Scrollable),
-      )
-      .first;
-}
+/// What scrolls on the open component's page: its panel.
+final componentScroll = find
+    .descendant(
+      of: find.byKey(BenchPage.panelKey),
+      matching: find.byType(Scrollable),
+    )
+    .first;
 
-/// Brings [target] on the open component's page into view. A bench's panel
-/// starts halfway down the window, so it jumps where the page is dragged; its
-/// stage is in view as it is.
+/// Brings [target] on the open component's page into view: the stage is in
+/// view as it is, and the panel jumps, since it starts halfway down the
+/// window, where a drag has no room.
 Future<void> bringOnPage(WidgetTester tester, Finder target) async {
   final onStage = find.descendant(
     of: find.byKey(BenchPage.stageKey),
     matching: target,
   );
   if (onStage.evaluate().isNotEmpty) return;
-  if (tester.widget(componentPage) is! BenchPage) {
-    return bring(tester, target, componentScroll);
-  }
   final position = tester.state<ScrollableState>(componentScroll).position;
   if (target.evaluate().isEmpty) position.jumpTo(position.minScrollExtent);
   await tester.pump();
@@ -136,28 +123,22 @@ Future<void> bringOnPage(WidgetTester tester, Finder target) async {
   await frames(tester, 30);
 }
 
-/// The button of a bench that reads [label]: a level's card, a knob, a trait
-/// or a ground.
+/// The button of the open page that reads [label]: a level's card, a knob, a
+/// trait or a ground.
 Finder benchButton(String label) => find.byWidgetPredicate(
   (widget) => widget is GlassButton && widget.semanticLabel == label,
 );
 
-/// Turns the open page's knob [label]: a switch in a row, or a bench's round
-/// button.
+/// Turns the open page's knob [label].
 Future<void> turnKnob(WidgetTester tester, String label) async {
-  final knob = tester.widget(componentPage) is BenchPage
-      ? benchButton(label)
-      : find.descendant(
-          of: find.widgetWithText(GlassListRow, label),
-          matching: find.byType(GlassSwitch),
-        );
+  final knob = benchButton(label);
   await bringOnPage(tester, knob);
   await tester.tap(knob);
   await frames(tester, 30);
   expect(tester.takeException(), isNull, reason: label);
 }
 
-/// Builds the open bench's component as its level called [title], whose card
+/// Builds the open page's component as its level called [title], whose card
 /// may stand past the end of the row.
 Future<void> buildAs(WidgetTester tester, String title) async {
   final card = benchButton('Built as $title');
