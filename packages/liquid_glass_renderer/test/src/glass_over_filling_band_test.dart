@@ -268,7 +268,8 @@ void main() {
 
   // NEAR: the band's fill level is read as rows (LevelStrip.bandFillRows),
   // held in the layer's 8 bits a channel; the band and the glass lie at most
-  // 1 level from the fill read whole.
+  // 1 level from the fill read whole, and 2 in a copy that halves them, which
+  // rounds once more.
   for (final (name, button, nested) in [
     ('inside the band', _button, false),
     ('at its left edge', _button.translate(-140, 0), false),
@@ -277,8 +278,8 @@ void main() {
   ]) {
     for (final page in _Page.values) {
       testWidgets(
-        'a filling band with glass $name over ${page.name} rows draws within '
-        'a level of its fill read whole',
+        'a filling band with glass $name over ${page.name} rows draws near '
+        'its fill read whole',
         (tester) async {
           final rows = <int>[];
           GlassComposer.debugOnPlan = (_, plan) => rows.addAll([
@@ -305,7 +306,11 @@ void main() {
             nested: nested,
           );
           final apart = _apart(drawn.bytes, whole.bytes, drawn.width);
-          expect(apart.most, lessThanOrEqualTo(1), reason: '$apart');
+          expect(
+            apart.most,
+            lessThanOrEqualTo(nested ? 2 : 1),
+            reason: '$apart',
+          );
         },
         skip: !ui.ImageFilter.isShaderFilterSupported,
         tags: 'composer',

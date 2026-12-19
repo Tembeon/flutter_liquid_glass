@@ -59,12 +59,12 @@ abstract final class ImpellerLayers {
   /// (`ReadLayout.halvings`).
   static const int mostDrawnShare = 4;
 
-  /// The rows a layer keeps past the rows pinned in it. Impeller sometimes
-  /// sizes a layer drawn under a transform a hair off whole pixels, as a
-  /// pressed sheet's, a row short; without the spare row the copy's levels
-  /// lose their last row, the glass reads the copy unblurred there, and it
-  /// flickers from frame to frame.
-  static const int spareRows = 1;
+  /// The rows and columns a layer keeps past the pixels pinned in it. Impeller
+  /// sometimes sizes a layer drawn under a transform a hair off whole pixels,
+  /// as a pressed sheet's, a row short; without the spare row the copy's
+  /// levels lose their last row, the glass reads the copy unblurred there, and
+  /// it flickers from frame to frame.
+  static const int spare = 1;
 
   // Impeller draws a layer whole while a clip cuts off less than this part of
   // it along each axis, against the part left.

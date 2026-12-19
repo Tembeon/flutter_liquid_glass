@@ -3,7 +3,7 @@
 
 // A pass of the levels a copy carries beside it (LevelStrip in
 // read_layout.dart, read by copy_levels.glsl): the image filter of a layer
-// that holds the copy and the row of cells under it. A cell of blur level k
+// that holds the copy and the row of cells beside it. A cell of blur level k
 // averages 2^k x 2^k of the copy's pixels, a cell of a fill level a cell of
 // its own stride, each by a tent reaching kLevelReach of its strides either
 // side, so reads between its cells move smoothly with what it averages (a

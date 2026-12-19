@@ -182,6 +182,18 @@ final class GlassRead {
   CornerPlace? get inFrame =>
       lead.ask.look.imageOnly ? null : CornerPlace.inFrame(layout);
 
+  /// Whether it reads an image in every frame it can: its lead reads no
+  /// scene, or its copy in the frame has no room for its fill
+  /// ([CornerPlace.losesFill]).
+  bool get readsNoScene => lead.readsNoScene || (inFrame?.losesFill ?? false);
+
+  /// Whether an image of it blurs its copy where it lies
+  /// ([ReadLayout.imageBlursInPlace]), as its copy in the frame does.
+  bool get imageBlursInPlace => switch (inFrame) {
+    final place? => place.blursInPlace && !place.losesFill,
+    null => false,
+  };
+
   /// The passes it issues drawn in the scene: its filter's layer, the layers
   /// its copy passes through where it lies ([CornerPlace.passes]), what its
   /// copy draws apart of the screen, and all of that again for each read it

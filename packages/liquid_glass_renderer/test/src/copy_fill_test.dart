@@ -253,11 +253,18 @@ void main() {
       withRows(const Rect.fromLTRB(50, 112, 250, 160)),
     );
     // With the rows past the clip's bottom too, Impeller would cut the layer
-    // to the clip, rows and all: the layer holds none, and the copy carries
-    // no levels.
+    // to the clip, rows and all: the levels lie beside the copy, inside the
+    // clip.
     final cut = read(share: 1, clip: const Rect.fromLTRB(0, 113, 300, 160));
-    expect(cut.layer, whole.copyBox);
-    expect(CornerPlace.inFrame(cut).levels, isNull);
+    expect(cut.layer, const Rect.fromLTRB(50, 100, 320, 160));
+    expect(cut.levelSide, StripSide.right);
+    expect(CornerPlace.inFrame(cut).levels, isNotNull);
+    // A clip no larger than the copy leaves them no side: the layer holds
+    // none, and the copy carries no levels.
+    final shut = read(share: 1, clip: const Rect.fromLTRB(50, 113, 250, 160));
+    expect(shut.layer, whole.copyBox);
+    expect(CornerPlace.inFrame(shut).levels, isNull);
+    expect(CornerPlace.inFrame(shut).losesFill, isTrue);
     // With no clip, the screen bounds the layer as a clip would: rows that
     // end a little past its bottom are drawn whole...
     final rowsEnd = withRows(whole.copyBox.rect).bottom;
@@ -267,10 +274,12 @@ void main() {
     );
     expect(past.layer, withRows(whole.copyBox.rect));
     expect(CornerPlace.inFrame(past).levels, isNotNull);
-    // ...and rows under a copy that ends at the screen's bottom are cut off.
+    // ...and rows under a copy that ends at the screen's bottom would be cut
+    // off, so they lie over it.
     final atEdge = read(share: 1, screen: const Rect.fromLTRB(0, 0, 300, 160));
-    expect(atEdge.layer, whole.copyBox);
-    expect(CornerPlace.inFrame(atEdge).levels, isNull);
+    expect(atEdge.layer, const Rect.fromLTRB(50, 81, 250, 160));
+    expect(atEdge.levelSide, StripSide.above);
+    expect(CornerPlace.inFrame(atEdge).levels, isNotNull);
   });
 
   group('drawn into a copy', () {

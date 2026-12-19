@@ -550,7 +550,7 @@ int _chooseSources(
               layout,
               screen,
               held: read.inFrame?.held,
-              blursInPlace: read.inFrame?.blursInPlace ?? false,
+              blursInPlace: read.imageBlursInPlace,
             ))) {
       // A hold that ended before it paid makes the next wait longer, unless
       // the image was bought before it could pay or a test let go of it.
@@ -571,10 +571,7 @@ int _chooseSources(
     if (room != null) {
       read.source = const ImageRead(held: true);
     } else if (allowed &&
-        (read.lead.readsNoScene ||
-            force == ReadForce.image ||
-            paid ||
-            tinted)) {
+        (read.readsNoScene || force == ReadForce.image || paid || tinted)) {
       read.source = const ImageRead(held: false);
       room = _withRoom(read, tinted ? null : memo, rent, screen);
       boughtAt = frame;
@@ -590,7 +587,7 @@ int _chooseSources(
         room,
         screen,
         held: read.inFrame?.held,
-        blursInPlace: read.inFrame?.blursInPlace ?? false,
+        blursInPlace: read.imageBlursInPlace,
       );
     }
     next
@@ -652,8 +649,7 @@ List<List<GlassRead>> _imageGroups(
           first.lead.clip == read.lead.clip &&
           first.layout.share == read.layout.share &&
           first.layout.drawsLike(read.layout) &&
-          (first.inFrame?.blursInPlace ?? false) ==
-              (read.inFrame?.blursInPlace ?? false) &&
+          first.imageBlursInPlace == read.imageBlursInPlace &&
           _area(union.expandToInclude(shown)) <= 2 * (own + area);
     });
     if (at < 0) {
@@ -746,7 +742,7 @@ int _chooseShared(
     devicePixelRatio: basis.devicePixelRatio,
     passes: spared,
   );
-  final blursInPlace = first.inFrame?.blursInPlace ?? false;
+  final blursInPlace = first.imageBlursInPlace;
   final serves =
       !changed &&
       (last?.layout?.servesAsImage(
@@ -778,7 +774,7 @@ int _chooseShared(
       !serves &&
       (frame - changedAt >= need ||
           need == 1 ||
-          group.any((read) => read.lead.readsNoScene));
+          group.any((read) => read.readsNoScene));
   final clip = first.lead.clip;
   final cut = clip == null ? screen : clip.intersect(screen);
   final room = serves
@@ -869,7 +865,7 @@ int _keepBudget(
         _withRoom(read, ledger.reads[id], rent, screen),
         screen,
         held: read.inFrame?.held,
-        blursInPlace: read.inFrame?.blursInPlace ?? false,
+        blursInPlace: read.imageBlursInPlace,
       );
     edits.writes[id]!
       ..layout = read.layout

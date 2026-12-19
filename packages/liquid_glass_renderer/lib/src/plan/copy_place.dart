@@ -4,6 +4,7 @@ import 'dart:ui';
 import 'package:liquid_glass_renderer/src/painting/frost_dissolve.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
 import 'package:liquid_glass_renderer/src/painting/rect_scaling.dart';
+import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/impeller.dart';
 import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
@@ -138,7 +139,11 @@ sealed class CopyPlace {
     null => layout.levels?.blurs ?? false,
   };
 
-  LevelStrip _stripOf(CopyLevels levels, Size copy) {
+  LevelStrip _stripOf(
+    CopyLevels levels,
+    Size copy, {
+    StripSide side = StripSide.below,
+  }) {
     final grid = _onScreen(zero) + levelAt;
     return LevelStrip(
       levels,
@@ -150,6 +155,7 @@ sealed class CopyPlace {
         final band? => _inCopy(band, grid),
         null => null,
       },
+      side: side,
     );
   }
 
@@ -303,7 +309,7 @@ final class CornerPlace extends CopyPlace {
         1,
         layout.bound,
         layout.layer,
-        inset: _insetUnder(layout),
+        inset: _insetUnder(layout.clip, layout.layer, layout, 1),
       );
       if (!place.blursInPlace) return place;
       final lead = place._leadPastCut;
@@ -343,18 +349,23 @@ final class CornerPlace extends CopyPlace {
     );
   }
 
-  // The layer's whole pixels before the clip it is drawn under, which starts
-  // inside the layer's first copy pixel (ReadLayout.layer). The engine culls
-  // a picture of the copy that lies wholly in them, against the clip, though
-  // at the copy's scale it holds the screen inside the clip: the copy starts
-  // past them.
-  static Offset _insetUnder(ReadLayout layout) {
-    final clip = layout.clip;
-    if (clip == null || layout.share == 1) return Offset.zero;
+  // The whole pixels of the target, each [targetShare] of [device]'s, the
+  // layer holds before the [clip] it is drawn under, which starts inside the
+  // layer's first copy pixel (ReadLayout.layer). The engine culls a picture
+  // of a copy coarser than the target that lies wholly in them, against the
+  // clip, though at the copy's scale it holds the screen inside the clip:
+  // the copy starts past them.
+  static Offset _insetUnder(
+    Rect? clip,
+    DeviceBox device,
+    ReadLayout layout,
+    int targetShare,
+  ) {
+    if (clip == null || layout.share <= targetShare) return Offset.zero;
     final under = clip.scaled(layout.view.devicePixelRatio);
-    final device = layout.layer;
     double past(double edge, double start) =>
-        max(edge - start - _pixelSlack, 0).ceilToDouble();
+        (max(edge - start - _pixelSlack, 0) / targetShare).ceilToDouble() *
+        targetShare;
     return Offset(
       past(under.left, device.left),
       past(under.top, device.top),
@@ -380,23 +391,40 @@ final class CornerPlace extends CopyPlace {
   /// blurring by 2 lay 16 to 21 levels off its image that way, and the sheet
   /// stepped by as much whenever the glass switched between its image and
   /// the scene (nested_share_switch_test).
+  ///
+  /// A copy drawn at its own pixels fills its layer, with no room for what
+  /// the glass reads past its clip, nor always for its levels: a button near
+  /// the edge of the card that clips it showed the sheet over it without its
+  /// fill, 25 levels off its image. There the layer is drawn at twice those
+  /// pixels, and the copy lies in its corner as it does in the frame
+  /// (filled_glass_under_clip_test).
   static CornerPlace? nestedIn(ReadLayout layout, ReadLayout outer) {
     final cut = layout
         .nestedIn(CornerPlace.inFrame(outer).heldInFrame)
         .intersect(layout.layerRect);
     if (cut.isEmpty) return null;
     final footprint = outer.copyBounds;
-    final targetShare = layout.levels == null
-        ? outer.share
-        : min(layout.share, outer.share);
-    return CornerPlace._(
+    final under = layout.clip?.intersect(footprint) ?? footprint;
+    final device = layout.view.cover(
+      cut,
+      share: max(layout.share, outer.share),
+    );
+    CornerPlace at(int targetShare) => CornerPlace._(
       layout,
       cut,
       targetShare,
-      layout.clip?.intersect(footprint) ?? footprint,
-      layout.view.cover(cut, share: max(layout.share, outer.share)),
+      under,
+      device,
       layerHalvings: (outer.share ~/ targetShare).bitLength - 1,
+      inset: _insetUnder(under, device, layout, targetShare),
     );
+    if (layout.levels == null) return at(outer.share);
+    final place = at(min(layout.share, outer.share));
+    final roomier = min(place.targetShare, max(layout.share ~/ 2, 1));
+    final holdsAll =
+        place.levels != null &&
+        encloses(layout.layer.rect, layout.copyBox.rect);
+    return holdsAll || roomier == place.targetShare ? place : at(roomier);
   }
 
   /// The part of the copy's layer read, in the screen's logical pixels.
@@ -436,7 +464,7 @@ final class CornerPlace extends CopyPlace {
 
   /// Where the fragments a shader over the layer counts from [zero] start,
   /// in the fragments the engine counts from the layer's top left.
-  Offset get fragmentOrigin => zero - device.topLeft;
+  Offset get fragmentOrigin => (zero - device.topLeft) / targetShare.toDouble();
 
   @override
   int get fragmentsPerTexel => share ~/ targetShare;
@@ -575,8 +603,8 @@ final class CornerPlace extends CopyPlace {
   /// Where what the layer is drawn under would cut the levels' rows off
   /// ([under], [ImpellerLayers.keepsPinnedWhole]), as a coarser copy's
   /// footprint cuts glass it holds near its bottom, the copy carries none,
-  /// nor where it holds pixels before the cut ([lead]), which it does only
-  /// then.
+  /// nor where the footprint leaves out the side they lie at, nor where the
+  /// copy holds pixels before the cut ([lead]), which it does only then.
   @override
   late final LevelStrip? levels = () {
     final levels = layout.levels;
@@ -585,13 +613,26 @@ final class CornerPlace extends CopyPlace {
     final strip = _stripOf(
       levels,
       Size(copy.width.ceilToDouble(), copy.height.ceilToDouble()),
+      side: layout.levelSide,
     );
-    return _keepsWhole(_levelSize(strip)) ? strip : null;
+    final start = levelAt.translate(strip.left, strip.top);
+    return start.dx >= 0 && start.dy >= 0 && _keepsWhole(_levelSize(strip))
+        ? strip
+        : null;
   }();
 
   /// Where the layer has no room for the copy's levels.
   @override
   bool get blursInPlace => levels == null && (layout.levels?.blurs ?? false);
+
+  /// Whether the layer has no room for the levels a fill is mixed in from:
+  /// what reads the copy here shows none of it.
+  bool get losesFill =>
+      levels == null &&
+      switch (layout.levels) {
+        final wanted? => wanted.fills || wanted.bandFill > 0,
+        null => false,
+      };
 
   /// The layers the copy passes through where it lies, each a pass of the
   /// frame: the frost drawn into it at its own pixels, then its levels'
@@ -613,7 +654,7 @@ final class CornerPlace extends CopyPlace {
   Offset get levelAt => copyRect.topLeft / targetShare.toDouble();
 
   /// The part of the layer, from its corner, the passes of its [levels]
-  /// draw: the copy and its levels under it, in the layer's coordinates;
+  /// draw: the copy and its levels beside it, in the layer's coordinates;
   /// nothing where it carries none.
   Size get levelsSize => switch (levels) {
     final strip? => _levelSize(strip),
@@ -621,7 +662,7 @@ final class CornerPlace extends CopyPlace {
   };
 
   /// The layer's size in device pixels: the part of the screen it covers,
-  /// and under it the rows of its levels where the layer has none for them.
+  /// and past it the room of its levels where the layer has none for them.
   Size get layerSize => _sizeWith(levelsSize);
 
   Size _levelSize(LevelStrip strip) {

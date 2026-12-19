@@ -5,7 +5,7 @@
 // written by copy_levels.frag): blur level k averages 2^k x 2^k of the
 // copy's pixels, and the fill level a cell of its own stride, each by a tent
 // reaching kLevelReach of its strides, on a grid anchored at the screen.
-// They lie in one row under the copy, the fill level first, then the blur
+// They lie in one row beside the copy, the fill level first, then the blur
 // levels from the finest, each inside a ring of kLevelRing texels that
 // repeats its edge, so a read anywhere over the copy needs no clamp.
 

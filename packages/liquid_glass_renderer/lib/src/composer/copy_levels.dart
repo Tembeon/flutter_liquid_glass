@@ -90,7 +90,7 @@ List<double> copyLanes({
     CopyLane.levelGrid: [grid.dx, grid.dy],
     CopyLane.levelCopyAt: [at.dx, at.dy],
     CopyLane.levelRow: [at.dy + strip.cellsTop],
-    CopyLane.levelBlurAt: [at.dx + strip.columnOf(strip.first)],
+    CopyLane.levelBlurAt: [at.dx + strip.left + strip.columnOf(strip.first)],
     CopyLane.levelWidth: [strip.width.toDouble()],
     CopyLane.levelShare: [share.toDouble()],
     CopyLane.levelFinest: [strip.first.toDouble()],
@@ -251,10 +251,10 @@ final class CopyLevelPasses extends PinnedPasses {
     if (shaders.containsValue(null)) return null;
     if (_cached.length >= _mostHeld) _cached.clear();
 
-    final top = at.dy + strip.top;
+    final corner = at.translate(strip.left, strip.top);
     final grid = strip.grid;
     final within = strip.band ?? Offset.zero & strip.copy;
-    final rowsAt = at.dx + strip.rowsAt;
+    final rowsAt = corner.dx + strip.rowsAt;
     final readsRows = (strip.fillRows || strip.bandFillRows) && !whole;
     final outer = switch ((readsRows, strip.covers)) {
       (false, false) => ShaderProgram.copyLevels,
@@ -273,8 +273,8 @@ final class CopyLevelPasses extends PinnedPasses {
     }) {
       final shader = shaders[program]!;
       putUniform(shader, 'uStrip', [
-        at.dx,
-        top,
+        corner.dx,
+        corner.dy,
         strip.fillColumns.toDouble(),
         strip.fillStride.toDouble(),
       ]);
@@ -347,7 +347,10 @@ final class CopyLevelPasses extends PinnedPasses {
     }
     const source = coarseSourceLevel;
     const stride = 1 << source;
-    final base = at + Offset(strip.columnOf(source).toDouble(), strip.cellsTop);
+    final base = Offset(
+      corner.dx + strip.columnOf(source),
+      at.dy + strip.cellsTop,
+    );
     final sourceAt = Offset(
       stride * ((grid.dx / stride).floor() - base.dx),
       stride * ((grid.dy / stride).floor() - base.dy),
@@ -374,7 +377,7 @@ final class CopyLevelPasses extends PinnedPasses {
     final rowing = shaders[ShaderProgram.copyLevelsRows]!;
     putUniform(rowing, 'uRows', [
       rowsAt,
-      top,
+      corner.dy,
       strip.fillRowColumns.toDouble(),
       strip.fillStride.toDouble(),
     ]);

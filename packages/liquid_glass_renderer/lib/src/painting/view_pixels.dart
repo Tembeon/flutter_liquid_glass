@@ -59,11 +59,9 @@ extension type const DeviceBox._(Rect rect) {
   (int, int) pixelsOn(int share) =>
       ((width / share).round(), (height / share).round());
 
-  /// The box grown down to [bottom], a whole device pixel, or itself where
-  /// it already reaches it.
-  DeviceBox downTo(double bottom) => bottom <= this.bottom
-      ? this
-      : DeviceBox._(Rect.fromLTRB(left, top, right, bottom));
+  /// The box grown to hold [pixels], a rect whose edges lie on whole device
+  /// pixels.
+  DeviceBox holding(Rect pixels) => DeviceBox._(rect.expandToInclude(pixels));
 }
 
 // Impeller reuses an offscreen target only at exactly the same size, and

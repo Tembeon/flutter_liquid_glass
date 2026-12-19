@@ -116,24 +116,26 @@ void runNestedLevelBoundTests(SubmittedSceneCapture binding) {
   // it is halved: an image of the copy no larger than the copy cut it
   // there, and the bar read half of what it held, 78 levels off. From 315
   // down the bar's levels hang past the copy by Impeller's bound or more on
-  // some rows and not others, and its copy blurs in place there.
+  // some rows and not others, and there the bar is drawn at the screen's
+  // pixels, whose layer has a corner to spare for them.
   testWidgets('glass held at finer pixels than a coarse copy draws the same '
       'from an image of the copy as in the frame', (tester) async {
-    final keptLevels = await _expectImageAsFrame(
+    final targetShares = await _expectImageAsFrame(
       tester,
       binding,
       barFrost: 3,
       barShare: 2,
       tops: [252, for (var top = 314.0; top <= 332; top++) top],
     );
-    expect(keptLevels, {true, false});
+    expect(targetShares, {1, 2});
   }, skip: skipProperGlassTests);
 }
 
 // Expects the bar from each of [tops] to look the same whether the sheet
-// reads an image of its copy or the copy in the frame. Returns whether the
-// bar kept its levels in the sheet's copy, at each of [tops].
-Future<Set<bool>> _expectImageAsFrame(
+// reads an image of its copy or the copy in the frame, and to keep its levels
+// in the sheet's copy. Returns how many device pixels a pixel of what the bar
+// is drawn into there stands for, at each of [tops].
+Future<Set<int>> _expectImageAsFrame(
   WidgetTester tester,
   SubmittedSceneCapture binding, {
   required double barFrost,
@@ -143,7 +145,7 @@ Future<Set<bool>> _expectImageAsFrame(
   binding.captureView(tester, _physicalSize, devicePixelRatio: 3);
   GlassPlan? plan;
   GlassComposer.debugOnPlan = (_, next) => plan = next;
-  final keptLevels = <bool>{};
+  final targetShares = <int>{};
 
   Future<Uint8List> drawn(double top, {required bool image}) async {
     debugGlassPolicy = PlanPolicy(maxPasses: image ? 6 : 64);
@@ -159,9 +161,9 @@ Future<Set<bool>> _expectImageAsFrame(
     expect(bar.layout.share, barShare);
     expect(bar.source, isA<SceneRead>());
     expect(sheet.source, image ? isA<ImageRead>() : isA<SceneRead>());
-    keptLevels.add(
-      CornerPlace.nestedIn(bar.layout, sheet.layout)!.levels != null,
-    );
+    final place = CornerPlace.nestedIn(bar.layout, sheet.layout)!;
+    expect(place.levels, isNotNull, reason: 'bar from $top');
+    targetShares.add(place.targetShare);
     return bytes;
   }
 
@@ -174,5 +176,5 @@ Future<Set<bool>> _expectImageAsFrame(
       reason: 'bar from $top',
     );
   }
-  return keptLevels;
+  return targetShares;
 }

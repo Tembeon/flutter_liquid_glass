@@ -20,6 +20,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/gallery.dart';
 import 'support/steady_glass.dart';
 
+// A sheet shows the rim of glass under it drawn at the pixels of its own copy,
+// four of the screen's, from an image, and at finer ones in the frame: over
+// the top of a button's rim the two stand 4 levels apart
+// (nested_share_switch_test in the renderer).
+const _underSheetBound = 4;
+
 void main() {
   SceneCaptureBinding();
   setUpAll(precacheGlass);
@@ -52,7 +58,7 @@ void main() {
           await frame();
         }
       }
-    });
+    }, bound: _underSheetBound);
     expect(flickers, isEmpty, reason: flickers.join('\n'));
   }, skip: !ui.ImageFilter.isShaderFilterSupported);
 
