@@ -92,18 +92,22 @@ void journeysTests({required bool onDevice}) {
   );
 
   testWidgets('switching tabs shows the other tab, and switching back finds '
-      'the component left open there', (tester) async {
+      'the catalog where it was left', (tester) async {
     await launchGallery(tester, renderer: renderer);
-    await openComponent(tester, 'List');
-    expect(componentPage, findsOneWidget);
+    final row = find.descendant(
+      of: find.byType(ComponentsPage),
+      matching: find.text('Sheet'),
+    );
+    await bring(tester, row, scrollOf(ComponentsPage).first);
+    final top = tester.getTopLeft(row).dy;
 
     await tester.selectGlassTab(GalleryTab.motion.name);
     expect(find.byType(MotionPage), findsOneWidget);
-    expect(componentPage, findsNothing);
+    expect(row, findsNothing);
 
     await tester.selectGlassTab(GalleryTab.components.name);
     expect(find.byType(MotionPage), findsNothing);
-    expect(componentPage, findsOneWidget);
+    expect(tester.getTopLeft(row).dy, top);
     expect(tester.takeException(), isNull);
   });
 
@@ -143,11 +147,14 @@ Future<void> _chooseKnob(
   String option,
 ) async {
   final knob = find.descendant(
-    of: find.widgetWithText(GlassListRow, label),
+    of: find
+        .ancestor(of: find.text(label), matching: find.byType(Column))
+        .first,
     matching: find.byWidgetPredicate(
       (widget) => widget is GlassSegmentedControl,
     ),
   );
+  await bringOnPage(tester, find.text(label));
   await bringOnPage(tester, knob);
   final segment = tester
       .widget<GlassSegmentedControl<Object?>>(knob)

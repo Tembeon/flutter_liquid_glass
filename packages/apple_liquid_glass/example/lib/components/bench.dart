@@ -336,6 +336,10 @@ class const BenchPage<L extends BenchLevel>({
   /// The height of the band the control stands in on a phone.
   final double stageHeight = 180,
 
+  /// Whether the component runs from side to side of the stage, as a list and
+  /// a bar do, rather than standing in from its edges.
+  final bool flush = false,
+
   /// Sets the page's own knobs back, when the bar's Reset sets the bench's.
   final VoidCallback? onReset,
   super.key,
@@ -431,7 +435,7 @@ class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
 
   Widget _control() => Center(
     child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 28),
+      padding: EdgeInsets.symmetric(horizontal: widget.flush ? 0 : 28),
       child: KeyedSubtree(
         key: BenchPage.stageKey,
         child: _XrayScope(

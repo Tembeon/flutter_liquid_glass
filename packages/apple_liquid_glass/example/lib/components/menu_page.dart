@@ -1,18 +1,46 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/backdrop.dart';
-import 'package:apple_liquid_glass_example/components/component_page.dart';
+import 'package:apple_liquid_glass_example/components/bench.dart';
+import 'package:apple_liquid_glass_example/components/stage.dart';
+import 'package:apple_liquid_glass_example/looks/leaf_menu.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
 GlassMenuItemState _on(bool on) =>
     on ? GlassMenuItemState.on : GlassMenuItemState.off;
 
+/// Glass menus on the bench, out of a button.
 class const MenuPage({super.key}) extends StatefulWidget {
   @override
   State<MenuPage> createState() => _MenuPageState();
 }
 
+enum _Level(@override final String title, @override final String note)
+    implements BenchLevel {
+  ios('iOS', 'A GlassMenuAnchor and its GlassMenuItems, as they ship.'),
+  style(
+    'Style',
+    'GlassMenuStyle: the text, the highlight, the separators and the '
+        'destructive color.',
+  ),
+  parts(
+    'Parts',
+    'GlassMenuStyle.rowBuilder and highlightBuilder: seeds under the icons '
+        'and a leaf that slides under your finger.',
+  ),
+  size(
+    'Size',
+    'GlassMenuMetrics: a narrow menu with short rows, for a pointer.',
+  ),
+}
+
 class _MenuPageState() extends State<MenuPage> {
+  static const _plum = GlassDynamicColor.withBrightness(
+    color: Color(0xFF4A1D8C),
+    darkColor: Color(0xFFD9C2FF),
+  );
+  static const _lilac = Color(0xFF8E5BD0);
+
   var _size = GlassMenuElementSize.large;
   var _icons = true;
   var _sections = true;
@@ -21,6 +49,33 @@ class _MenuPageState() extends State<MenuPage> {
   var _more = false;
   var _water = 'Every week';
   var _light = 'Bright';
+  var _mist = 0.4;
+
+  static GlassMenuStyle? _styleOf(_Level level) => switch (level) {
+    _Level.ios => null,
+    _Level.style => GlassMenuStyle(
+      textStyle: const TextStyle(
+        color: _plum,
+        fontSize: 17,
+        fontWeight: FontWeight.w600,
+      ),
+      highlightColor: _lilac.withValues(alpha: 0.35),
+      separatorColor: _lilac.withValues(alpha: 0.6),
+      destructiveColor: const Color(0xFFD6336C),
+    ),
+    _Level.parts => LeafMenu.style,
+    _Level.size => const GlassMenuStyle(
+      textStyle: TextStyle(fontSize: 15),
+      metrics: GlassMenuMetrics(
+        width: 190,
+        rowHeight: 32,
+        imageCenter: 32,
+        titleStart: 52,
+        titleEnd: 172,
+        chevronCenter: 168,
+      ),
+    ),
+  };
 
   List<GlassMenuEntry> _actions() => [
     for (final (title, icon) in const [
@@ -64,34 +119,48 @@ class _MenuPageState() extends State<MenuPage> {
     ),
   ];
 
-  @override
-  Widget build(BuildContext context) => ComponentPage(
-    name: 'GlassMenuItem',
-    summary:
-        'A menu that grows out of the glass of what opened it: a control '
-        'in a GlassMenuAnchor, a bar item, or anything under a '
-        'GlassContextMenu.',
-    backdrop: Wallpaper.city,
-    stageHeight: 130,
-    stage: GlassMenuAnchor(
-      menuChildren: _menu(),
-      builder: (context, controller, child) => GlassButton(
-        onPressed: controller.open,
-        child: const Text('Open the menu'),
-      ),
+  Widget _build(BuildContext context, _Level level) => GlassMenuAnchor(
+    style: _styleOf(level),
+    menuChildren: _menu(),
+    builder: (context, controller, child) => GlassButton(
+      onPressed: controller.open,
+      child: const Text('Open the menu'),
     ),
+  );
+
+  Widget _preview(BuildContext context, _Level level) {
+    final label = GlassDynamicColor.resolve(GlassColors.label, context);
+    final ink = level == _Level.style
+        ? GlassDynamicColor.resolve(_plum, context)
+        : label;
+    return GlassSurface(
+      shape: const LiquidRoundedSuperellipse(radius: 12),
+      child: SizedBox(
+        width: level == _Level.size ? 56 : 74,
+        height: level == _Level.size ? 40 : 52,
+        child: CustomPaint(painter: _MenuPicture(level, ink)),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => BenchPage(
+    name: 'GlassMenuAnchor',
+    summary:
+        'A menu that grows out of the glass of what opened it: a control, a '
+        'bar item, or anything under a GlassContextMenu.',
+    ground: BenchGround.alpine,
+    stageHeight: 130,
+    levels: _Level.values,
+    builder: _build,
+    preview: _preview,
+    onReset: () => setState(() {
+      _size = GlassMenuElementSize.large;
+      _icons = true;
+      _sections = true;
+    }),
     knobs: [
-      ToggleKnob(
-        'Icons',
-        value: _icons,
-        onChanged: (on) => setState(() => _icons = on),
-      ),
-      ToggleKnob(
-        'Actions in a section',
-        value: _sections,
-        onChanged: (on) => setState(() => _sections = on),
-      ),
-      ChoiceKnob<GlassMenuElementSize>(
+      BenchChoice<GlassMenuElementSize>(
         "The section's size",
         value: _size,
         options: const {
@@ -101,13 +170,40 @@ class _MenuPageState() extends State<MenuPage> {
         },
         onChanged: (size) => setState(() => _size = size),
       ),
+      BenchToggle(
+        'Icons',
+        icon: CupertinoIcons.drop_fill,
+        value: _icons,
+        onChanged: (on) => setState(() => _icons = on),
+      ),
+      BenchToggle(
+        'Section',
+        semanticLabel: 'Actions in a section',
+        icon: CupertinoIcons.rectangle_split_3x1_fill,
+        value: _sections,
+        onChanged: (on) => setState(() => _sections = on),
+      ),
     ],
-    ideas: [
-      Idea(
+    notes: const [
+      BenchNote(
+        'One finger does it all',
+        icon: CupertinoIcons.hand_draw_fill,
+        'Hold the button, slide to a row and let go: the menu opens under '
+            'the finger and the release picks.',
+      ),
+      BenchNote(
+        'The glass is the same glass',
+        icon: CupertinoIcons.drop_fill,
+        'The button does not fade into a menu: its glass grows into it and '
+            'runs back on the way home.',
+      ),
+    ],
+    uses: [
+      BenchUse(
         'A menu that changes while open',
-        'A row with keepsMenuOpen runs its action and stays: here it '
-            'shows more rows, and the menu grows on a spring. A '
-            'GlassSubmenu unfolds in place.',
+        'A row with keepsMenuOpen runs its action and stays: here it shows '
+            'more rows, and the menu grows on a spring. A GlassSubmenu '
+            'unfolds in place.',
         child: Stage(
           backdrop: Wallpaper.dunes,
           height: 96,
@@ -160,11 +256,10 @@ class _MenuPageState() extends State<MenuPage> {
           ),
         ),
       ),
-      Idea(
+      BenchUse(
         'Out of a row',
-        'The menu grows out of anything, glass or not: here the value of '
-            'a list row. Pick another, and the new value rides the closing '
-            'menu back into the row.',
+        'The menu grows out of anything, here the value of a list row. Pick '
+            'another, and it rides the closing menu back into the row.',
         flush: true,
         child: GlassListSection(
           children: [
@@ -188,11 +283,11 @@ class _MenuPageState() extends State<MenuPage> {
           ],
         ),
       ),
-      Idea(
+      BenchUse(
         'Hold anything',
-        'GlassContextMenu lifts its child out of the page under a long '
-            'press and grows the menu beside it. A tap on the lifted '
-            'picture opens it: the page grows out of it (onPreviewPressed).',
+        'GlassContextMenu lifts its child under a long press and grows the '
+            'menu beside it. A tap on the lifted picture opens a page that '
+            'grows out of it (onPreviewPressed).',
         child: Stage(
           height: null,
           child: Row(
@@ -254,8 +349,88 @@ class _MenuPageState() extends State<MenuPage> {
           ),
         ),
       ),
+      BenchUse(
+        'A control in a row',
+        'GlassMenuWidget puts any widget in a menu, here a slider for the '
+            'mist. The menu stays open while you drag.',
+        child: Stage(
+          backdrop: Wallpaper.coast,
+          height: 96,
+          child: GlassMenuAnchor(
+            menuChildren: [
+              GlassMenuItem(
+                title: 'Mist now',
+                icon: const Icon(CupertinoIcons.drop),
+                onPressed: () {},
+              ),
+              GlassMenuWidget(
+                id: #mist,
+                builder: (context) => GlassSlider(
+                  value: _mist,
+                  semanticLabel: 'Mist',
+                  onChanged: (mist) => setState(() => _mist = mist),
+                ),
+              ),
+            ],
+            builder: (context, controller, child) => GlassButton(
+              onPressed: controller.open,
+              child: Text('Mist ${(_mist * 100).round()} %'),
+            ),
+          ),
+        ),
+      ),
     ],
   );
+}
+
+class _MenuPicture(final _Level level, final Color ink) extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    const rows = 3;
+    final step = size.height / rows;
+    final line = Paint()
+      ..color = ink.withValues(alpha: 0.55)
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    for (var row = 0; row < rows; row++) {
+      final y = step * (row + 0.5);
+      final lit = level == _Level.parts && row == 1;
+      if (lit) {
+        const round = Radius.circular(8);
+        const tip = Radius.circular(2);
+        canvas.drawRRect(
+          RRect.fromLTRBAndCorners(
+            5,
+            y - 8,
+            size.width - 5,
+            y + 8,
+            topLeft: round,
+            bottomRight: round,
+            topRight: tip,
+            bottomLeft: tip,
+          ),
+          Paint()..color = const Color(0xFF2F9E62),
+        );
+      }
+      final paint = lit
+          ? (Paint()
+              ..color = const Color(0xFFFFFFFF)
+              ..strokeWidth = 3
+              ..strokeCap = StrokeCap.round)
+          : line;
+      canvas
+        ..drawCircle(Offset(15, y), 3.5, paint)
+        ..drawLine(
+          Offset(27, y),
+          Offset(size.width - 18.0 - 8 * row, y),
+          paint,
+        );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_MenuPicture oldDelegate) =>
+      level != oldDelegate.level || ink != oldDelegate.ink;
 }
 
 class const _PopUpRow({

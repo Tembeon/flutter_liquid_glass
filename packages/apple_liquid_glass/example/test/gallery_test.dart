@@ -436,7 +436,7 @@ void galleryTests({bool onDevice = false}) {
     await hold.up();
     await frames(tester);
     expect(find.text('Water Monstera'), findsOneWidget);
-    await tester.tapAt(const Offset(8, 8));
+    await tester.tapAt(const Offset(8, 130));
     await frames(tester);
     expect(find.text('Water Monstera'), findsNothing);
     await bringOnPage(tester, find.text('Plants from A to Z'));
