@@ -33,8 +33,11 @@ class _LensPageState() extends State<LensPage> {
     ValueNotifier(const Alignment(-0.25, -0.35)),
     ValueNotifier(const Alignment(0.4, 0.1)),
   ];
+
+  // Of its own, since a finger moves it every frame: the lenses and the
+  // slider alone build again, not the page.
+  final _size = ValueNotifier<double>(150);
   var _outline = _Outline.circle;
-  var _size = 150.0;
   var _tint = 0;
   var _clear = true;
   var _two = false;
@@ -44,18 +47,19 @@ class _LensPageState() extends State<LensPage> {
     for (final center in _centers) {
       center.dispose();
     }
+    _size.dispose();
     super.dispose();
   }
 
-  Size get _lensSize => switch (_outline) {
-    _Outline.capsule => Size(_size * 1.5, _size * 0.62),
-    _ => Size.square(_size),
+  Size _lensOf(double size) => switch (_outline) {
+    _Outline.capsule => Size(size * 1.5, size * 0.62),
+    _ => Size.square(size),
   };
 
-  LiquidShape get _shape => switch (_outline) {
+  LiquidShape _shapeOf(double size) => switch (_outline) {
     _Outline.circle => const LiquidOval(),
     _Outline.capsule => LiquidRoundedSuperellipse.capsule,
-    _Outline.squircle => LiquidRoundedSuperellipse(radius: _size * 0.28),
+    _Outline.squircle => LiquidRoundedSuperellipse(radius: size * 0.28),
   };
 
   @override
@@ -84,21 +88,24 @@ class _LensPageState() extends State<LensPage> {
                       // once and fuse where they meet.
                       GlassGroup(
                         merge: const GlassMerge.spacing(28),
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            for (final center
-                                in _two ? _centers : [_centers[0]])
-                              _Lens(
-                                center: center,
-                                area: constraints.biggest,
-                                size: _lensSize,
-                                shape: _shape,
-                                glass: _clear
-                                    ? Glass.clear(tint: _tints[_tint])
-                                    : Glass.regular(tint: _tints[_tint]),
-                              ),
-                          ],
+                        child: ValueListenableBuilder(
+                          valueListenable: _size,
+                          builder: (context, size, _) => Stack(
+                            fit: StackFit.expand,
+                            children: [
+                              for (final center
+                                  in _two ? _centers : [_centers[0]])
+                                _Lens(
+                                  center: center,
+                                  area: constraints.biggest,
+                                  size: _lensOf(size),
+                                  shape: _shapeOf(size),
+                                  glass: _clear
+                                      ? Glass.clear(tint: _tints[_tint])
+                                      : Glass.regular(tint: _tints[_tint]),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -132,12 +139,15 @@ class _LensPageState() extends State<LensPage> {
             const Icon(CupertinoIcons.circle, size: 16),
             const SizedBox(width: 10),
             Expanded(
-              child: GlassSlider(
-                value: _size,
-                min: 90,
-                max: 230,
-                semanticLabel: 'Size',
-                onChanged: (size) => setState(() => _size = size),
+              child: ValueListenableBuilder(
+                valueListenable: _size,
+                builder: (context, size, _) => GlassSlider(
+                  value: size,
+                  min: 90,
+                  max: 230,
+                  semanticLabel: 'Size',
+                  onChanged: (size) => _size.value = size,
+                ),
               ),
             ),
             const SizedBox(width: 10),

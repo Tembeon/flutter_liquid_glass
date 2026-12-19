@@ -29,7 +29,7 @@ class const GlassGalleryPage({super.key}) extends StatelessWidget {
               padding.bottom + 24,
             ),
             children: const [
-              _Bends(),
+              VisibleTickerMode(child: _Bends()),
               _Kinds(),
               _Outlines(),
               _Fuses(),

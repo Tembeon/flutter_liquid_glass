@@ -57,6 +57,9 @@ class _GreenhousePageState() extends State<GreenhousePage> {
   late final _percent = MotionSelection(
     () => (_level.value.clamp(0.0, 1.0) * 100).round(),
   );
+  // Of its own, since a finger moves it every frame: the slider alone
+  // builds again, not the page.
+  final _light = ValueNotifier(0.7);
   final _logSource = MotionSource();
   final _log = <_Entry>[
     (icon: CupertinoIcons.drop_fill, title: 'Watered 250 ml', when: 'Monday'),
@@ -66,11 +69,16 @@ class _GreenhousePageState() extends State<GreenhousePage> {
 
   _Care? _open;
   var _night = false;
-  var _light = 0.7;
   var _degrees = 21;
   var _breeze = 1;
   var _bed = 'South bed';
   var _before = 0.0;
+
+  @override
+  void dispose() {
+    _light.dispose();
+    super.dispose();
+  }
 
   void _pour(BuildContext context, {required bool held}) {
     if (held) {
@@ -376,7 +384,7 @@ class _GreenhousePageState() extends State<GreenhousePage> {
   ]).transform(((degrees - 12) / 18).clamp(0.0, 1.0))!;
 
   String _reading(_Care care) => switch (care) {
-    _Care.light => '${(_light * 100).round()}%',
+    _Care.light => '${(_light.value * 100).round()}%',
     _Care.heat => '$_degrees\u00b0',
     _Care.air => _breezes[_breeze].title,
   };
@@ -432,12 +440,15 @@ class _GreenhousePageState() extends State<GreenhousePage> {
           ),
         ],
       ),
-      GlassSlider(
-        value: _light,
-        semanticLabel: 'Brightness',
-        minimumValueLabel: const Icon(CupertinoIcons.sun_min_fill, size: 18),
-        maximumValueLabel: const Icon(CupertinoIcons.sun_max_fill, size: 20),
-        onChanged: (light) => setState(() => _light = light),
+      ValueListenableBuilder(
+        valueListenable: _light,
+        builder: (context, light, _) => GlassSlider(
+          value: light,
+          semanticLabel: 'Brightness',
+          minimumValueLabel: const Icon(CupertinoIcons.sun_min_fill, size: 18),
+          maximumValueLabel: const Icon(CupertinoIcons.sun_max_fill, size: 20),
+          onChanged: (light) => _light.value = light,
+        ),
       ),
     ],
   );
