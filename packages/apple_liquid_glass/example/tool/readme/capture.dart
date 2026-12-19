@@ -246,14 +246,19 @@ class _PhoneState() extends State<_Phone> {
           padding: _insets,
           viewPadding: _insets,
         ),
-        child: GallerySettingsScope(
-          notifier: _settings,
-          child: GlassToaster(
-            child: PresentationContext(
-              child: Navigator(
-                onGenerateRoute: (settings) => PageRouteBuilder<void>(
-                  settings: settings,
-                  pageBuilder: (context, _, _) => const GreenhousePage(),
+        child: GlassEnvironmentOverride(
+          formFactor: GlassFormFactor.phone,
+          horizontalSizeClass: GlassSizeClass.compact,
+          verticalSizeClass: GlassSizeClass.regular,
+          child: GallerySettingsScope(
+            notifier: _settings,
+            child: GlassToaster(
+              child: PresentationContext(
+                child: Navigator(
+                  onGenerateRoute: (settings) => PageRouteBuilder<void>(
+                    settings: settings,
+                    pageBuilder: (context, _, _) => const GreenhousePage(),
+                  ),
                 ),
               ),
             ),

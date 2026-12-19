@@ -17,6 +17,11 @@ import 'dart:io';
 const _fps = 30;
 const _quality = 80;
 
+/// The scenes whose whole surface fades. The encoder leaves a pixel as it was
+/// when it changes a little, so a slow fade stays behind in bands until the
+/// next key frame: these get one every few frames, at a quarter more bytes.
+const _fading = {'sheet', 'alert'};
+
 /// The view heights the retries take in turn; see recorder.dart.
 const _views = [1600, 1700, 1500, 1800, 1400, 1900, 1650, 1550];
 
@@ -78,6 +83,7 @@ Future<void> main(List<String> arguments) async {
     final encode = await Process.run('img2webp', [
       '-loop',
       '0',
+      if (_fading.contains(scene)) ...['-kmin', '4', '-kmax', '8'],
       '-lossy',
       '-q',
       '$_quality',

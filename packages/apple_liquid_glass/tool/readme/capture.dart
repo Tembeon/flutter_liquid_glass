@@ -58,8 +58,9 @@ final class const _Scene({
   required final List<Step> script,
   required final WidgetBuilder build,
 
-  /// Whether a cell is a piece of a phone screen, with its own navigator
-  /// that presentations stay inside, rather than a backdrop of stripes.
+  /// Whether a cell is a piece of an upright phone's screen, with its own
+  /// navigator that presentations stay inside, rather than a backdrop of
+  /// stripes.
   final bool screen = false,
 
   /// Whether a cell lies on a plain background, for a control without glass.
@@ -236,7 +237,7 @@ GlassSwipeActions(
 )''',
     screen: true,
     cell: const Size(402, 330),
-    seconds: 3.2,
+    seconds: 4,
     script: [
       Drag(
         0.4,
@@ -400,9 +401,7 @@ Offset _plus(Rect rect) => rect.centerRight - Offset(rect.width / 4, 0);
 
 Offset _minus(Rect rect) => rect.centerLeft + Offset(rect.width / 4, 0);
 
-Finder _arrows() => find.byWidgetPredicate(
-  (widget) => widget.runtimeType.toString() == '_Arrow',
-);
+Finder _arrows() => find.byType(GlassDatePickerArrowChevron);
 
 Finder _arrow(Finder cell) =>
     find.descendant(of: cell, matching: _arrows()).last;
@@ -541,20 +540,13 @@ class const _Cell({
             color: dark ? const Color(0xFFFFFFFF) : const Color(0xFF000000),
           ),
           child: scene.screen
-              ? MediaQuery(
-                  data: MediaQuery.of(context).copyWith(
-                    size: scene.cell,
-                    padding: const EdgeInsets.only(top: 12, bottom: 12),
-                    viewPadding: const EdgeInsets.only(top: 12, bottom: 12),
-                  ),
-                  child: PresentationContext(
-                    child: Navigator(
-                      onGenerateRoute: (settings) => PageRouteBuilder<void>(
-                        settings: settings,
-                        pageBuilder: (context, _, _) => KeyedSubtree(
-                          key: const ValueKey('anchor'),
-                          child: Builder(builder: scene.build),
-                        ),
+              ? PresentationContext(
+                  child: Navigator(
+                    onGenerateRoute: (settings) => PageRouteBuilder<void>(
+                      settings: settings,
+                      pageBuilder: (context, _, _) => KeyedSubtree(
+                        key: const ValueKey('anchor'),
+                        child: Builder(builder: scene.build),
                       ),
                     ),
                   ),
@@ -576,6 +568,21 @@ class const _Cell({
         ),
       ),
     );
+    final held = scene.screen
+        ? MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              size: scene.cell,
+              padding: const EdgeInsets.only(top: 12, bottom: 12),
+              viewPadding: const EdgeInsets.only(top: 12, bottom: 12),
+            ),
+            child: GlassEnvironmentOverride(
+              formFactor: GlassFormFactor.phone,
+              horizontalSizeClass: GlassSizeClass.compact,
+              verticalSizeClass: GlassSizeClass.regular,
+              child: body,
+            ),
+          )
+        : body;
     final radius = BorderRadius.circular(scene.screen ? 34 : 20);
     return SizedBox.fromSize(
       size: scene.cell,
@@ -587,7 +594,7 @@ class const _Cell({
               ? Border.all(color: const Color(0x24000000))
               : null,
         ),
-        child: ClipRRect(borderRadius: radius, child: body),
+        child: ClipRRect(borderRadius: radius, child: held),
       ),
     );
   }
