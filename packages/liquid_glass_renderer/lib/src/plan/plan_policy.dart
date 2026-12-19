@@ -10,7 +10,7 @@ import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
 /// pick ([PlanPolicy.forceSource]).
 enum ReadForce {
   /// The scene: the read lets go of its image and buys none, unless it can
-  /// read no scene or a copy tinted pixel by pixel holds its glass.
+  /// read no scene, or a copy that shows what it cuts off holds its glass.
   scene,
 
   /// An image: the read buys one where it holds none.

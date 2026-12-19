@@ -22,8 +22,8 @@ final class ReadMemo {
   int? boughtAt;
 
   /// Whether its image was bought before the read held still long enough to
-  /// pay for it, by the pass budget or for a tinted copy holding its glass:
-  /// losing that image is no miss.
+  /// pay for it, by the pass budget or for a copy that shows what it cuts off
+  /// its glass: losing that image is no miss.
   bool boughtEarly = false;
 
   /// Where its copy's pixels lay: its image's, if it has one.

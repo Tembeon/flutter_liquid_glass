@@ -6,6 +6,7 @@ import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_cause.d
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
+import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
 import 'package:liquid_glass_renderer/src/plan/ledger.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
@@ -485,15 +486,21 @@ int _chooseSources(
   // glass again over a cut of the glass's own copy, mirrored past the cut. A
   // copy tinted pixel by pixel hides none of that: 30 pt rows over clear
   // glass over 13 pt stripes stood up to 148 levels off (69 under 44 pt
-  // rows) while the glass read the scene. Glass such a copy holds reads an
-  // image, bought every frame it changes.
-  final underTint = Set<GlassRead>.identity();
+  // rows) while the glass read the scene. Nor does any copy hide a fill,
+  // which glass mixes in from all its copy holds: from a cut of it, a menu
+  // under a slider's lens stood 50 levels off (nested_fill_test). Glass a copy
+  // holds so reads an image, bought every frame it changes.
+  final fromImage = Set<GlassRead>.identity();
   for (final read in reads) {
-    if (read.lead.ask.pointwise) underTint.addAll(read.nested);
+    fromImage.addAll(
+      read.lead.ask.pointwise
+          ? read.nested
+          : read.nested.where((inner) => _cutsFill(read, inner)),
+    );
   }
   var dueAt = _never;
   final groupOf = Map<GlassRead, List<GlassRead>>.identity();
-  for (final group in _imageGroups(reads, underTint, basis, frame)) {
+  for (final group in _imageGroups(reads, fromImage, basis, frame)) {
     for (final read in group) {
       groupOf[read] = group;
     }
@@ -567,15 +574,15 @@ int _chooseSources(
     final need = rent << next.misses;
     final allowed = read.limit == ReadLimit.none;
     final paid = force == null && !changed && frame - next.changedAt >= need;
-    final tinted = !paid && underTint.contains(read);
+    final early = !paid && fromImage.contains(read);
     if (room != null) {
       read.source = const ImageRead(held: true);
     } else if (allowed &&
-        (read.readsNoScene || force == ReadForce.image || paid || tinted)) {
+        (read.readsNoScene || force == ReadForce.image || paid || early)) {
       read.source = const ImageRead(held: false);
-      room = _withRoom(read, tinted ? null : memo, rent, screen);
+      room = _withRoom(read, early ? null : memo, rent, screen);
       boughtAt = frame;
-      if (tinted) next.boughtEarly = true;
+      if (early) next.boughtEarly = true;
     } else if (allowed && force == ReadForce.scene) {
       read.source = const SceneRead();
     } else if (allowed) {
@@ -597,6 +604,16 @@ int _chooseSources(
   }
   return dueAt;
 }
+
+// Whether the copy of [read] holds only part of the copy the glass of [inner]
+// mixes a fill in from.
+bool _cutsFill(GlassRead read, GlassRead inner) =>
+    read.source is! BackdropRead &&
+    (inner.layout.levels?.fills ?? false) &&
+    !encloses(
+      CornerPlace.inFrame(read.layout).heldInFrame,
+      inner.layout.copyBounds,
+    );
 
 // What [read] shows of its copy, on the screen: a read whose filter maps each
 // pixel under it to the pixel it draws ([SiteAsk.pointwise]) shows nothing
@@ -625,7 +642,7 @@ bool _sameReads(List<GlassRead> a, List<GlassRead> b) {
 // rows, each filled by a filter of its own, as a list's card filled once.
 List<List<GlassRead>> _imageGroups(
   List<GlassRead> reads,
-  Set<GlassRead> underTint,
+  Set<GlassRead> fromImage,
   PlanBasis basis,
   int frame,
 ) {
@@ -634,7 +651,7 @@ List<List<GlassRead>> _imageGroups(
     if (read.source is BackdropRead ||
         !read.lead.ask.pointwise ||
         read.limit != ReadLimit.none ||
-        underTint.contains(read) ||
+        fromImage.contains(read) ||
         basis.policy.forceSource?.call(read, frame) != null) {
       continue;
     }

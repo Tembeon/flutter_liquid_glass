@@ -72,10 +72,10 @@ GlassSplitView.secondaryOnly pressed 3 1 3 2 2
 GlassSplitView.secondaryOnly rest 3 1 1 2 2
 GlassSplitView.sidebarButton pressed 3 1 3 2 3
 GlassSplitView.sidebarButton rest 3 1 3 2 3
-GlassSplitView.sidebarButtonBuilder pressed 3 2 3 2 5
-GlassSplitView.sidebarButtonBuilder rest 10 2 7 4 8
-GlassSplitView.stacked pressed 3 1 3 2 3
-GlassSplitView.stacked rest 3 1 3 2 3
+GlassSplitView.sidebarButtonBuilder pressed 3 2 3 2 4
+GlassSplitView.sidebarButtonBuilder rest 3 2 5 5 5
+GlassSplitView.stacked pressed 3 1 1 2 3
+GlassSplitView.stacked rest 3 1 1 2 3
 GlassSplitView.style pressed 0 0 0 0 0
 GlassSplitView.style rest 0 0 0 0 0
 GlassStepper pressed 0 0 0 0 0
@@ -86,13 +86,13 @@ GlassSwipeActions.row pressed 0 0 0 0 0
 GlassSwipeActions.row rest 0 0 0 0 0
 GlassSwitch pressed 3 1 3 0 2
 GlassSwitch rest 0 0 0 0 0
-GlassTabBar pressed 7 2 7 0 7
+GlassTabBar pressed 3 2 3 1 6
 GlassTabBar rest 3 1 3 2 1
-GlassTabBarAction pressed 7 2 5 2 7
+GlassTabBarAction pressed 3 2 3 2 6
 GlassTabBarAction rest 3 1 1 2 1
-GlassTabBarCustomTrailing pressed 7 2 3 2 7
+GlassTabBarCustomTrailing pressed 3 2 1 2 6
 GlassTabBarCustomTrailing rest 3 1 1 2 1
-GlassTabBarSearch pressed 13 3 10 0 12
+GlassTabBarSearch pressed 6 3 6 1 10
 GlassTabBarSearch rest 3 1 3 4 1
 GlassTabSidebar pressed 3 1 0 0 0
 GlassTabSidebar rest 3 1 3 2 1
@@ -198,14 +198,14 @@ scene.sheet own rows present 5 12 2 12 38
 scene.sheet own rows scrolled 0 13 0 12 0
 scene.split drag 6 2 4 2 51
 scene.split rest 6 2 6 4 9
-scene.split secondary only rest 3 1 1 2 3
+scene.split secondary only rest 3 1 3 2 3
 scene.split slide 6 2 6 4 51
 scene.split stacked rest 3 1 1 2 18
 scene.tab hidesTabBar push 6 2 1 3 58
 scene.tab minimized 12 3 8 4 46
-scene.tab search open 6 4 9 6 70
-scene.tab sidebar open 6 3 6 3 42
-scene.tab sidebar rail 13 3 12 2 57
+scene.tab search open 6 4 5 7 70
+scene.tab sidebar open 6 3 4 4 42
+scene.tab sidebar rail 6 3 8 3 37
 scene.toolbar hide 3 1 3 2 26
 scene.toolbar search focused 3 1 3 3 13
 scene.toolbar search rest 3 1 1 2 5

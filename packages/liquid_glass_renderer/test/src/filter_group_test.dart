@@ -7,8 +7,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
+import 'package:liquid_glass_renderer/src/composer/glass_composer.dart';
 import 'package:liquid_glass_renderer/src/composer/group_atlas.dart';
 import 'package:liquid_glass_renderer/src/composer/site.dart';
 import 'package:liquid_glass_renderer/src/ios27/ios27_looks.dart';
@@ -334,13 +334,19 @@ void main() {
     );
   }, skip: skipProperGlassTests);
 
+  // The button above holds part of the one below, which reads an image, in no
+  // layer of the scene's.
   testWidgets('glass that overlaps stays apart', (tester) async {
+    final reads = <int>{};
+    GlassComposer.debugOnPlan = (_, plan) => reads.add(plan.reads.length);
+    addTearDown(() => GlassComposer.debugOnPlan = null);
     await expectSame(
       tester,
       [glassButton(20, 20), glassButton(60, 30)],
-      layersOn: 2,
-      layersOff: 2,
+      layersOn: 1,
+      layersOff: 1,
     );
+    expect(reads.difference({0}), {2});
   }, skip: skipProperGlassTests);
 
   testWidgets('glass moving together renders its atlas once', (tester) async {

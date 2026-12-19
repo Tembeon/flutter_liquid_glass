@@ -81,4 +81,29 @@ void main() {
     });
     expect(flickers, isEmpty, reason: flickers.join('\n'));
   }, skip: !ui.ImageFilter.isShaderFilterSupported);
+
+  // The finger holds the lens rather than drags it: a test's clock counts
+  // from 1970, where a second's fraction rounds to a quarter of a
+  // microsecond, and a drag's speed made of it carries the lens a tenth of a
+  // point apart between the two runs.
+  testWidgets("a slider's lens in a menu over a sheet looks the same from the "
+      'frame and from images', (tester) async {
+    final flickers = await glassFlickers(tester, (frame) async {
+      await launchGallery(tester, renderer: GalleryRenderer.liquid);
+      await openComponent(tester, 'Menu');
+      final opener = find.textContaining('Mist ');
+      await bringOnPage(tester, opener);
+      await tester.tap(opener);
+      await frames(tester);
+      final track = tester.getRect(find.byType(GlassSlider).last);
+      final finger = await tester.startGesture(
+        Offset(track.left + track.width * 0.4, track.center.dy),
+      );
+      for (var i = 0; i < 30; i++) {
+        await frame();
+      }
+      await finger.up();
+    });
+    expect(flickers, isEmpty, reason: flickers.join('\n'));
+  }, skip: !ui.ImageFilter.isShaderFilterSupported);
 }
