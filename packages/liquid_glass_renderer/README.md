@@ -51,14 +51,14 @@ private material APIs.
 ## Requirements
 
 - The Flutter version `pubspec.yaml` names, or newer.
-- Impeller and Flutter GPU for full glass. Pass `--enable-flutter-gpu` to
-  `flutter run`, or turn it on in the app: `FLTEnableFlutterGPU` in
-  `Info.plist` (iOS, macOS) and the
+- Impeller and Flutter GPU for full glass. Impeller is on by default on
+  every platform but the web; Flutter GPU is off. Pass `--enable-flutter-gpu`
+  to `flutter run`, or turn it on in the app: `FLTEnableFlutterGPU` in
+  `Info.plist` (iOS, macOS), the
   `io.flutter.embedding.android.EnableFlutterGPU` meta-data in
-  `AndroidManifest.xml`. On Windows and Linux, Impeller is on by default
-  and the runner turns Flutter GPU on: `project.set_enable_flutter_gpu(true)`
-  in `windows/runner/main.cpp`, `fl_dart_project_set_enable_flutter_gpu`
-  in `linux/runner/my_application.cc`. The example app shows iOS, macOS and
+  `AndroidManifest.xml`, `project.set_enable_flutter_gpu(true)` in
+  `windows/runner/main.cpp` and `fl_dart_project_set_enable_flutter_gpu` in
+  `linux/runner/my_application.cc`. The example app shows iOS, macOS and
   Android.
 - iOS, Android and macOS are the platforms the renderer is tested on.
   Windows and Linux draw full glass: `apple_liquid_glass`'s gallery tour, on
