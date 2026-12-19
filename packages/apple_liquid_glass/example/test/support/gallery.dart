@@ -111,8 +111,14 @@ Finder get componentScroll {
 }
 
 /// Brings [target] on the open component's page into view. A bench's panel
-/// starts halfway down the window, so it jumps where the page is dragged.
+/// starts halfway down the window, so it jumps where the page is dragged; its
+/// stage is in view as it is.
 Future<void> bringOnPage(WidgetTester tester, Finder target) async {
+  final onStage = find.descendant(
+    of: find.byKey(BenchPage.stageKey),
+    matching: target,
+  );
+  if (onStage.evaluate().isNotEmpty) return;
   if (tester.widget(componentPage) is! BenchPage) {
     return bring(tester, target, componentScroll);
   }
@@ -151,12 +157,12 @@ Future<void> turnKnob(WidgetTester tester, String label) async {
   expect(tester.takeException(), isNull, reason: label);
 }
 
-/// Builds the open bench's component as its [level], whose card may stand
-/// past the end of the row.
-Future<void> buildAs(WidgetTester tester, BenchLevel level) async {
-  final card = benchButton('Built as ${level.title}');
+/// Builds the open bench's component as its level called [title], whose card
+/// may stand past the end of the row.
+Future<void> buildAs(WidgetTester tester, String title) async {
+  final card = benchButton('Built as $title');
   final cards = find.descendant(
-    of: componentPage,
+    of: find.byKey(BenchPage.panelKey),
     matching: find.byType(ListView),
   );
   await bringOnPage(tester, cards);
@@ -178,7 +184,7 @@ Future<void> buildAs(WidgetTester tester, BenchLevel level) async {
   await frames(tester, 10);
   await tester.tap(card);
   await frames(tester, 30);
-  expect(tester.takeException(), isNull, reason: level.title);
+  expect(tester.takeException(), isNull, reason: title);
 }
 
 /// Pops the component's page, which leaves the catalog on top.

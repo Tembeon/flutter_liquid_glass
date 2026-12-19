@@ -347,6 +347,11 @@ class const BenchPage<L extends BenchLevel>({
   /// The band the control stands in.
   static const stageKey = ValueKey<String>('bench stage');
 
+  /// The level the bench around [context] builds its component at, for what
+  /// the panel shows of it in [uses].
+  static L levelOf<L extends BenchLevel>(BuildContext context) =>
+      _BenchScope.of(context)._level as L;
+
   /// What scrolls the panel.
   static const panelKey = ValueKey<String>('bench panel');
 
@@ -369,6 +374,7 @@ enum BenchGround(final String title, final Wallpaper? wallpaper) {
   plain('Plain', null),
   alpine('Alpine', Wallpaper.alpine),
   coast('Coast', Wallpaper.coast),
+  dunes('Dunes', Wallpaper.dunes),
   bloom('Bloom', Wallpaper.bloom),
   aurora('Aurora', Wallpaper.aurora),
   city('City', Wallpaper.city),
@@ -1079,7 +1085,13 @@ class const _LevelCard({
             ),
           ),
           const SizedBox(height: 6),
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              title,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
         ],
       ),
     );

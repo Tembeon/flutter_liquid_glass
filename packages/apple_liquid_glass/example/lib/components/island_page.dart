@@ -1,25 +1,34 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass_example/backdrop.dart';
-import 'package:apple_liquid_glass_example/components/component_page.dart';
-import 'package:apple_liquid_glass_example/scenes/lava_page.dart';
-import 'package:apple_liquid_glass_example/scenes/lens_page.dart';
-import 'package:apple_liquid_glass_example/scenes/pads_page.dart';
+import 'package:apple_liquid_glass_example/components/bench.dart';
+import 'package:apple_liquid_glass_example/components/stage.dart';
+import 'package:apple_liquid_glass_example/looks/water_island.dart';
 import 'package:apple_liquid_glass_example/widgets.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
-enum _Outline() {
-  capsule,
-  squircle,
-  rounded,
-  oval,
+/// Islands of glass on the bench: pieces that morph by their id.
+class const IslandPage({super.key}) extends StatefulWidget {
+  @override
+  State<IslandPage> createState() => _IslandPageState();
 }
 
-enum _Law(final GlassContainerVariant variant) {
-  standard(GlassContainerVariant.standard),
-  toolbar(GlassContainerVariant.toolbar),
+enum _Level(@override final String title, @override final String note)
+    implements BenchLevel {
+  ios('iOS', 'GlassIslands in a GlassContainer, as they ship.'),
+  parts(
+    'Parts',
+    'One island that opens into the controls of a watering, each grown out '
+        'of it. Tap it.',
+  ),
+}
+
+enum _Law(final String title, final GlassContainerVariant variant) {
+  standard('Standard', GlassContainerVariant.standard),
+  toolbar('Toolbar', GlassContainerVariant.toolbar),
   bouncy(
+    'Bouncy',
     GlassContainerVariant(
       spring: Spring.response(
         0.8,
@@ -34,165 +43,11 @@ enum _Law(final GlassContainerVariant variant) {
   ),
 }
 
-class const SurfacePage({super.key}) extends StatefulWidget {
-  /// Pages built from surfaces alone, with no control of the package.
-  static const toys = <(IconData, Color, String, String, Widget Function())>[
-    (
-      CupertinoIcons.flame_fill,
-      Color(0xFFFF375F),
-      'Lava',
-      'GlassSurface.live in one GlassGroup',
-      LavaPage.new,
-    ),
-    (
-      CupertinoIcons.square_grid_3x2_fill,
-      Color(0xFF5E5CE6),
-      'Pads',
-      'Lift, glow and tint on a spring a finger',
-      PadsPage.new,
-    ),
-    (
-      CupertinoIcons.search,
-      GlassColors.systemGray,
-      'Lens',
-      'What glass does to the page under it',
-      LensPage.new,
-    ),
-  ];
-
-  @override
-  State<SurfacePage> createState() => _SurfacePageState();
-}
-
-class _SurfacePageState() extends State<SurfacePage> {
-  var _clear = false;
-  var _outline = _Outline.squircle;
-  var _brand = Brand.system;
-  var _fuses = true;
-  var _gap = 34.0;
-
-  Glass get _glass {
-    final tint = _brand.color?.withValues(alpha: 0.55);
-    return _clear ? Glass.clear(tint: tint) : Glass.regular(tint: tint);
-  }
-
-  @override
-  Widget build(BuildContext context) => ComponentPage(
-    name: 'GlassSurface',
-    summary:
-        'A piece of the material under any widget: what every control of '
-        'the package is made of. Surfaces in one GlassGroup fuse when '
-        'they come close, and a live one reads its frame from a motion '
-        'with no rebuild.',
-    backdrop: Wallpaper.coast,
-    stageHeight: 210,
-    stage: GlassGroup(
-      merge: _fuses ? const GlassMerge.spacing(30) : const GlassMerge.none(),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          GlassSurface(
-            shape: switch (_outline) {
-              _Outline.capsule => LiquidRoundedSuperellipse.capsule,
-              _Outline.squircle => const LiquidRoundedSuperellipse(
-                radius: 34,
-              ),
-              _Outline.rounded => const LiquidRoundedRectangle(
-                radius: 22,
-              ),
-              _Outline.oval => const LiquidOval(),
-            },
-            glass: _glass,
-            child: const SizedBox(
-              width: 150,
-              height: 96,
-              child: Center(
-                child: PhotoText('Glass', size: 20, weight: FontWeight.w600),
-              ),
-            ),
-          ),
-          SizedBox(width: _gap),
-          GlassSurface(
-            shape: const LiquidOval(),
-            glass: _glass,
-            child: const SizedBox.square(
-              dimension: 64,
-              child: Icon(
-                CupertinoIcons.drop_fill,
-                color: Color(0xFFFFFFFF),
-                size: 24,
-              ),
-            ),
-          ),
-        ],
-      ),
-    ),
-    knobs: [
-      ChoiceKnob<bool>(
-        'Glass',
-        value: _clear,
-        options: const {false: 'Regular', true: 'Clear'},
-        onChanged: (clear) => setState(() => _clear = clear),
-      ),
-      ChoiceKnob<_Outline>(
-        'Shape',
-        value: _outline,
-        options: const {
-          _Outline.capsule: 'Capsule',
-          _Outline.squircle: 'Squircle',
-          _Outline.rounded: 'Rounded',
-          _Outline.oval: 'Oval',
-        },
-        onChanged: (outline) => setState(() => _outline = outline),
-      ),
-      ChoiceKnob<Brand>(
-        'Tint',
-        value: _brand,
-        options: Brand.names,
-        onChanged: (brand) => setState(() => _brand = brand),
-      ),
-      ToggleKnob(
-        'The two fuse',
-        value: _fuses,
-        onChanged: (on) => setState(() => _fuses = on),
-      ),
-      AmountKnob(
-        'Gap',
-        value: _gap,
-        max: 60,
-        shows: (gap) => '${gap.round()}',
-        onChanged: (gap) => setState(() => _gap = gap),
-      ),
-    ],
-    ideas: [
-      Idea(
-        'Built from surfaces alone',
-        'Three toys with no control of the package in them: drops with '
-            'physics that fuse, pads that take every finger at once, and '
-            'a lens to drag over a page.',
-        flush: true,
-        child: GlassListSection(
-          children: [
-            for (final (icon, color, title, note, page) in SurfacePage.toys)
-              GlassListRow(
-                leading: SettingsIcon(icon: icon, color: color),
-                title: Text(title),
-                subtitle: Text(note),
-                accessories: const [GlassListAccessory.disclosureIndicator()],
-                onPressed: () => GlassTabStack.of(
-                  context,
-                ).push(GlassPage(title: title, child: page())),
-              ),
-          ],
-        ),
-      ),
-    ],
-  );
-}
-
-class const IslandPage({super.key}) extends StatefulWidget {
-  @override
-  State<IslandPage> createState() => _IslandPageState();
+enum _Tint(final String title, final Color? color) {
+  coral('Coral', Color(0xB3FF6B5E)),
+  mint('Mint', Color(0xB31FB58F)),
+  ink('Ink', Color(0xB32B2F4A)),
+  none('None', null),
 }
 
 class _IslandPageState() extends State<IslandPage> {
@@ -220,7 +75,7 @@ class _IslandPageState() extends State<IslandPage> {
   var _beside = false;
   var _overThird = false;
   var _ends = true;
-  var _tint = Brand.coral;
+  var _tint = _Tint.coral;
   var _tinted = true;
   var _thirdClear = false;
   var _outer = true;
@@ -255,13 +110,13 @@ class _IslandPageState() extends State<IslandPage> {
     child: child,
   );
 
-  Widget _idea(
+  Widget _use(
     String title,
     String note, {
     required Wallpaper backdrop,
     required Widget child,
-    List<Widget> knobs = const [],
-  }) => Idea(
+    List<Widget> rows = const [],
+  }) => BenchUse(
     title,
     note,
     flush: true,
@@ -272,9 +127,23 @@ class _IslandPageState() extends State<IslandPage> {
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
           child: Stage(backdrop: backdrop, height: 104, child: child),
         ),
-        if (knobs.isNotEmpty) GlassListSection(children: knobs),
+        if (rows.isNotEmpty) GlassListSection(children: rows),
       ],
     ),
+  );
+
+  Widget _switch(
+    String label, {
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) => GlassListRow(
+    title: Text(label),
+    accessories: [
+      GlassListAccessory.custom(
+        GlassSwitch(value: value, semanticLabel: label, onChanged: onChanged),
+      ),
+    ],
+    onPressed: () => onChanged(!value),
   );
 
   Widget _growth() => Column(
@@ -315,11 +184,17 @@ class _IslandPageState() extends State<IslandPage> {
         ],
       ),
       const SizedBox(height: 10),
-      const PhotoText('A new island grows out of the nearest one', size: 13),
+      const SizedBox(
+        width: 296,
+        child: PhotoText(
+          'A new island grows out of the nearest one',
+          size: 13,
+        ),
+      ),
     ],
   );
 
-  Widget _flight() => _idea(
+  Widget _flight() => _use(
     'One id, two places',
     'The glass flies and reshapes; the content stays put.',
     backdrop: Wallpaper.dunes,
@@ -354,8 +229,8 @@ class _IslandPageState() extends State<IslandPage> {
         ),
       ),
     ),
-    knobs: [
-      ToggleKnob(
+    rows: [
+      _switch(
         'Move it across',
         value: _across,
         onChanged: (on) => setState(() => _across = on),
@@ -363,7 +238,7 @@ class _IslandPageState() extends State<IslandPage> {
     ],
   );
 
-  Widget _tie() => _idea(
+  Widget _tie() => _use(
     'Equal gaps',
     'From spacing 16, the new island takes the leading one.',
     backdrop: Wallpaper.alpine,
@@ -383,8 +258,8 @@ class _IslandPageState() extends State<IslandPage> {
         ],
       ),
     ),
-    knobs: [
-      ToggleKnob(
+    rows: [
+      _switch(
         'Insert between the two',
         value: _between,
         onChanged: (on) => setState(() => _between = on),
@@ -392,7 +267,7 @@ class _IslandPageState() extends State<IslandPage> {
     ],
   );
 
-  Widget _areas() => _idea(
+  Widget _areas() => _use(
     'A neighbour too small',
     'From spacing 22, it skips a drop under a third of it.',
     backdrop: Wallpaper.city,
@@ -433,13 +308,13 @@ class _IslandPageState() extends State<IslandPage> {
         ],
       ),
     ),
-    knobs: [
-      ToggleKnob(
+    rows: [
+      _switch(
         'Insert beside the drop',
         value: _beside,
         onChanged: (on) => setState(() => _beside = on),
       ),
-      ToggleKnob(
+      _switch(
         'A drop over a third',
         value: _overThird,
         onChanged: (on) => setState(() => _overThird = on),
@@ -447,7 +322,7 @@ class _IslandPageState() extends State<IslandPage> {
     ],
   );
 
-  Widget _pair() => _idea(
+  Widget _pair() => _use(
     'Two leave at once',
     'Both ends leave in one change, into the middle one.',
     backdrop: Wallpaper.bloom,
@@ -491,7 +366,7 @@ class _IslandPageState() extends State<IslandPage> {
     ),
   );
 
-  Widget _tints() => _idea(
+  Widget _tints() => _use(
     'Tint',
     'It ramps in and out, and mixes into the next color.',
     backdrop: Wallpaper.aurora,
@@ -508,9 +383,7 @@ class _IslandPageState() extends State<IslandPage> {
                 ? _island(
                     #tinted,
                     size: const Size(120, 48),
-                    glass: Glass.regular(
-                      tint: _tint.color?.withValues(alpha: 0.7),
-                    ),
+                    glass: Glass.regular(tint: _tint.color),
                     child: const PhotoText('Tinted'),
                   )
                 : null,
@@ -518,14 +391,19 @@ class _IslandPageState() extends State<IslandPage> {
         ],
       ),
     ),
-    knobs: [
-      ChoiceKnob<Brand>(
-        'Color of the tint',
-        value: _tint,
-        options: {...Brand.names, Brand.system: 'None'},
-        onChanged: (tint) => setState(() => _tint = tint),
+    rows: [
+      GlassListRow(
+        child: GlassSegmentedControl<_Tint>(
+          semanticLabel: 'Color of the tint',
+          groupValue: _tint,
+          segments: [
+            for (final tint in _Tint.values)
+              GlassSegment(value: tint, label: Text(tint.title)),
+          ],
+          onChanged: (tint) => setState(() => _tint = tint),
+        ),
       ),
-      ToggleKnob(
+      _switch(
         'The tinted island',
         value: _tinted,
         onChanged: (on) => setState(() => _tinted = on),
@@ -542,7 +420,7 @@ class _IslandPageState() extends State<IslandPage> {
     );
     Widget place(Widget? island) =>
         SizedBox(width: 64, height: 44, child: island);
-    return _idea(
+    return _use(
       'Clear and regular',
       'Watch where the two meet as the third turns clear.',
       backdrop: Wallpaper.coast,
@@ -558,13 +436,13 @@ class _IslandPageState() extends State<IslandPage> {
           ],
         ),
       ),
-      knobs: [
-        ToggleKnob(
+      rows: [
+        _switch(
           'Turn the third one clear',
           value: _thirdClear,
           onChanged: (on) => setState(() => _thirdClear = on),
         ),
-        ToggleKnob(
+        _switch(
           'The outer two',
           value: _outer,
           onChanged: (on) => setState(() => _outer = on),
@@ -573,7 +451,7 @@ class _IslandPageState() extends State<IslandPage> {
     );
   }
 
-  Widget _union() => _idea(
+  Widget _union() => _use(
     'A union',
     'One body for all its members, resized with no morph.',
     backdrop: Wallpaper.dunes,
@@ -596,8 +474,8 @@ class _IslandPageState() extends State<IslandPage> {
         ],
       ),
     ),
-    knobs: [
-      ToggleKnob(
+    rows: [
+      _switch(
         'A fourth member',
         value: _fourth,
         onChanged: (on) => setState(() => _fourth = on),
@@ -605,7 +483,7 @@ class _IslandPageState() extends State<IslandPage> {
     ],
   );
 
-  Widget _fromOutside() => _idea(
+  Widget _fromOutside() => _use(
     'A press from a region of your own',
     'The island takes no touch itself: its controller lifts it from the '
         'plain region beside it.',
@@ -641,28 +519,48 @@ class _IslandPageState() extends State<IslandPage> {
     ),
   );
 
+  void _reset() => setState(() {
+    _law = _Law.standard;
+    _transition = GlassIslandTransition.matched;
+    _spacing = 24;
+    _grown = 3;
+  });
+
   @override
-  Widget build(BuildContext context) => ComponentPage(
+  Widget build(BuildContext context) => BenchPage<_Level>(
     name: 'GlassIsland',
     summary:
-        'Glass that morphs by id in a GlassContainer. The knobs below hold '
-        'for every container on this page; Bouncy is a container variant '
-        "of the app's own, a slower spring that overshoots and a longer hold.",
-    backdrop: Wallpaper.coast,
+        'Glass that morphs by id: in a GlassContainer an island grows out of '
+        'its neighbour, flies to a new place and runs back.',
+    ground: BenchGround.coast,
     stageHeight: 250,
-    stage: _growth(),
+    onReset: _reset,
+    levels: _Level.values,
+    preview: (context, level) => SizedBox(
+      width: 84,
+      height: 40,
+      child: CustomPaint(
+        painter: _IslandPicture(
+          level,
+          GlassDynamicColor.resolve(GlassColors.secondaryLabel, context),
+        ),
+      ),
+    ),
+    builder: (context, level) => switch (level) {
+      _Level.ios => FittedBox(fit: BoxFit.scaleDown, child: _growth()),
+      _Level.parts => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: WaterIsland(variant: _law.variant),
+      ),
+    },
     knobs: [
-      ChoiceKnob<_Law>(
+      BenchChoice<_Law>(
         'How islands join and leave',
         value: _law,
-        options: const {
-          _Law.standard: 'Standard',
-          _Law.toolbar: 'Toolbar',
-          _Law.bouncy: 'Bouncy',
-        },
+        options: {for (final law in _Law.values) law: law.title},
         onChanged: (law) => setState(() => _law = law),
       ),
-      ChoiceKnob<GlassIslandTransition>(
+      BenchChoice<GlassIslandTransition>(
         'An island that comes or goes alone',
         value: _transition,
         options: const {
@@ -672,22 +570,66 @@ class _IslandPageState() extends State<IslandPage> {
         },
         onChanged: (transition) => setState(() => _transition = transition),
       ),
-      AmountKnob(
+      BenchAmount(
         'Spacing',
         value: _spacing,
         max: 40,
+        shows: (spacing) => '${spacing.round()} pt',
         onChanged: (spacing) => setState(() => _spacing = spacing),
       ),
     ],
-    yours: [_fromOutside()],
-    laws: [
+    notes: const [
+      BenchNote(
+        'The knobs reach the whole page',
+        'They hold for every container below as well. Bouncy is a '
+            "GlassContainerVariant of the app's own: a slower spring that "
+            'overshoots, and a longer hold.',
+        icon: CupertinoIcons.slider_horizontal_3,
+      ),
+    ],
+    uses: [
       _flight(),
+      _union(),
+      _tints(),
+      _pair(),
+      _kinds(),
       _tie(),
       _areas(),
-      _pair(),
-      _tints(),
-      _kinds(),
-      _union(),
+      _fromOutside(),
     ],
   );
+}
+
+class const _IslandPicture(final _Level level, final Color color)
+    extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color.withValues(alpha: 0.6);
+    final middle = size.height / 2;
+    switch (level) {
+      case _Level.ios:
+        for (final x in const [14.0, 42.0, 70.0]) {
+          canvas.drawCircle(Offset(x, middle), 11, paint);
+        }
+      case _Level.parts:
+        canvas
+          ..drawCircle(Offset(10, middle), 9, paint)
+          ..drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromCenter(
+                center: Offset(42, middle),
+                width: 38,
+                height: 22,
+              ),
+              const Radius.circular(11),
+            ),
+            paint,
+          )
+          ..drawCircle(Offset(74, middle), 9, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_IslandPicture oldDelegate) =>
+      level != oldDelegate.level || color != oldDelegate.color;
 }

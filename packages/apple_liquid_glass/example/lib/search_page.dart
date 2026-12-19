@@ -1,6 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/components/components_page.dart';
-import 'package:apple_liquid_glass_example/components/surfaces.dart';
+import 'package:apple_liquid_glass_example/components/surface_page.dart';
 import 'package:apple_liquid_glass_example/home.dart';
 import 'package:apple_liquid_glass_example/widgets.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;

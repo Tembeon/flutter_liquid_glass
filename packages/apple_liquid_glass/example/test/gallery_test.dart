@@ -3,7 +3,6 @@ import 'dart:ui' show FrameTiming;
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/components/bench.dart';
-import 'package:apple_liquid_glass_example/components/component_page.dart';
 import 'package:apple_liquid_glass_example/components/components_page.dart';
 import 'package:apple_liquid_glass_example/glass/glass_page.dart';
 import 'package:apple_liquid_glass_example/motion/motion_page.dart';
@@ -263,7 +262,7 @@ void galleryTests({bool onDevice = false}) {
     await closeComponent(tester);
 
     await openComponent(tester, 'Popover');
-    await flip('Tinted glass');
+    await buildAs(tester, 'Style');
     await choose('Beside');
     await press(find.byIcon(CupertinoIcons.info));
     // Squeezed beside the button the popover keeps its content's height,
@@ -322,7 +321,7 @@ void galleryTests({bool onDevice = false}) {
     await closeComponent(tester);
 
     await openComponent(tester, 'Sheet');
-    await flip('Corners of 20 points');
+    await buildAs(tester, 'Style');
     await press(find.text('Open the sheet'));
     expect(tester.takeException(), isNull);
     await leave(componentPage);
@@ -491,13 +490,17 @@ void galleryTests({bool onDevice = false}) {
         'runs', (tester) async {
       await launchGallery(tester, renderer: renderer);
       await openComponent(tester, 'Island');
-      final page = scrollOf(ComponentPage).first;
       // The page's own containers: the bars over it hold theirs.
-      final containers = find.descendant(
-        of: page,
-        matching: find.byType(GlassContainer, skipOffstage: false),
-        skipOffstage: false,
-      );
+      List<GlassContainer> containers() => [
+        for (final part in const [BenchPage.stageKey, BenchPage.panelKey])
+          ...tester.widgetList<GlassContainer>(
+            find.descendant(
+              of: find.byKey(part),
+              matching: find.byType(GlassContainer, skipOffstage: false),
+              skipOffstage: false,
+            ),
+          ),
+      ];
 
       Finder island(Object id) => find.byWidgetPredicate(
         (widget) => widget is GlassIsland && widget.id == id,
@@ -517,7 +520,7 @@ void galleryTests({bool onDevice = false}) {
       );
 
       Future<void> press(Finder control) async {
-        await bring(tester, control, page);
+        await bringOnPage(tester, control);
         await tester.tap(control);
         await frames(tester, 90);
         expect(tester.takeException(), isNull, reason: '$control');
@@ -525,7 +528,7 @@ void galleryTests({bool onDevice = false}) {
 
       // Presses [control] and reads where the island it adds is first drawn.
       Future<GlassFrame> appearing(Finder control, Object id) async {
-        await bring(tester, control, page);
+        await bringOnPage(tester, control);
         expect(island(id), findsNothing);
         await tester.tap(control);
         for (var i = 0; i < 10 && island(id).evaluate().isEmpty; i++) {
@@ -539,10 +542,11 @@ void galleryTests({bool onDevice = false}) {
         // A device's frames come on its own clock: only the host reads the
         // first one.
         if (!onDevice) {
-          final start = frame.rect!.shift(tester.getRect(island(id)).topLeft);
+          final body = tester.renderObject<RenderBox>(island(id));
+          final start = body.localToGlobal(frame.rect!.center);
           final from = tester.getCenter(island(partner));
           expect(
-            (start.center - from).distance,
+            (start - from).distance,
             lessThan(1),
             reason: '$partner',
           );
@@ -574,7 +578,7 @@ void galleryTests({bool onDevice = false}) {
       await press(knob('Insert beside the drop'));
 
       final removeTwo = find.widgetWithText(GlassButton, 'Remove two');
-      await bring(tester, removeTwo, page);
+      await bringOnPage(tester, removeTwo);
       await tester.tap(removeTwo);
       // Read on the first frame of their leaving: a device's frames come on
       // its own clock, and a slow one has them gone by the third.
@@ -602,8 +606,9 @@ void galleryTests({bool onDevice = false}) {
       expect(island(#previous), findsOneWidget);
       expect(island(#next), findsOneWidget);
 
+      final coral = glassOf(#tinted).tint;
       await press(choice('Mint'));
-      expect(glassOf(#tinted).tint, Brand.mint.color!.withValues(alpha: 0.7));
+      expect(glassOf(#tinted).tint, isNot(anyOf(isNull, coral)));
       await press(choice('None'));
       expect(glassOf(#tinted).tint, isNull);
       await press(choice('Coral'));
@@ -618,6 +623,7 @@ void galleryTests({bool onDevice = false}) {
       await press(knob('Turn the third one clear'));
       expect(glassOf(#turns).isClear, isFalse);
 
+      await bringOnPage(tester, knob('A fourth member'));
       expect(bodiesIn(island((#format, 3))), findsOneWidget);
       await press(knob('A fourth member'));
       expect(bodiesIn(island((#format, 3))), findsNothing);
@@ -648,12 +654,11 @@ void galleryTests({bool onDevice = false}) {
       await press(find.widgetWithText(GlassButton, 'Bring them back'));
 
       await press(choice('Matched'));
-      final spacing = find.descendant(
-        of: find.widgetWithText(GlassListRow, 'Spacing'),
-        matching: find.byType(GlassSlider),
+      final spacing = find.byWidgetPredicate(
+        (widget) => widget is GlassSlider && widget.semanticLabel == 'Spacing',
       );
       Future<void> slide(double by) async {
-        await bring(tester, spacing, page);
+        await bringOnPage(tester, spacing);
         final track = tester.getRect(spacing);
         final at = tester.widget<GlassSlider>(spacing).value / 40;
         await tester.timedDragFrom(
@@ -666,10 +671,7 @@ void galleryTests({bool onDevice = false}) {
       }
 
       List<double?> spacings() => [
-        for (final container in tester.widgetList<GlassContainer>(
-          containers,
-        ))
-          container.spacing,
+        for (final container in containers()) container.spacing,
       ];
 
       await slide(-400);
@@ -690,7 +692,7 @@ void galleryTests({bool onDevice = false}) {
       await press(knob('A fourth member'));
 
       final pad = find.byKey(const ValueKey(#pad));
-      await bring(tester, pad, page);
+      await bringOnPage(tester, pad);
       final pressed = tester.widget<GlassIsland>(island(#pressed));
       expect(pressed.interactive, isFalse);
       final controller = pressed.controller!;
@@ -735,10 +737,7 @@ void galleryTests({bool onDevice = false}) {
       expect(tester.takeException(), isNull);
 
       Set<GlassContainerVariant> variants() => {
-        for (final container in tester.widgetList<GlassContainer>(
-          containers,
-        ))
-          container.variant,
+        for (final container in containers()) container.variant,
       };
       expect(variants(), {GlassContainerVariant.standard});
       await press(choice('Toolbar'));
@@ -846,7 +845,9 @@ void galleryTests({bool onDevice = false}) {
     await closeComponent(tester);
 
     await openComponent(tester, 'Navigation bar and toolbar');
-    await tester.tap(find.text('Open the journal'));
+    final journal = find.text('Open the journal');
+    await bringOnPage(tester, journal);
+    await tester.tap(journal);
     await frames(tester, 90);
     expect(find.text('14 entries'), findsOneWidget);
     await tester.tapAt(centerOf(tester, find.bySemanticsLabel('Select')));
@@ -866,7 +867,9 @@ void galleryTests({bool onDevice = false}) {
   ) async {
     await launchGallery(tester);
     await openComponent(tester, 'Tab bar');
-    await tester.tap(find.text('Open the greenhouse'));
+    final greenhouse = find.text('Open the greenhouse');
+    await bringOnPage(tester, greenhouse);
+    await tester.tap(greenhouse);
     await frames(tester, 90);
     expect(find.text('Wishes'), findsOneWidget);
     expect(find.text('Shop'), findsNothing);

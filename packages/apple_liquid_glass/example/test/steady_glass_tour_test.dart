@@ -8,10 +8,13 @@
 @Tags(['macos_pixels'])
 library;
 
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_example/components/components_page.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/gallery.dart';
@@ -25,8 +28,14 @@ void main() {
       'it scrolls', (tester) async {
     final flickers = await glassFlickers(tester, (frame) async {
       await launchGallery(tester, renderer: GalleryRenderer.liquid);
-      await openComponent(tester, 'Sheet');
-      await tester.tap(find.text('Open the sheet'));
+      unawaited(
+        showGlassSheet<void>(
+          context: tester.element(find.byType(ComponentsPage)),
+          detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+          largestUndimmedDetent: GlassSheetDetent.medium,
+          builder: (context) => const SizedBox.expand(),
+        ),
+      );
       await frames(tester, 120);
       for (final (start, step) in const [
         (Offset(201, 260), Offset(0, -9)),

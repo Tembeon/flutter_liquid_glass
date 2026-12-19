@@ -31,6 +31,7 @@ class const LeafGauge({
   required final MotionValue<double> level,
   required final Size size,
   required final Widget child,
+  final Glass glass = const Glass.clear(),
   super.key,
 }) extends StatefulWidget {
   static const water = Color(0xFF1E9BF0);
@@ -69,7 +70,7 @@ class _LeafGaugeState() extends State<LeafGauge> {
     size: widget.size,
     child: GlassSurface.written(
       frame: _frame,
-      glass: const Glass.clear(),
+      glass: widget.glass,
       child: CustomPaint(
         painter: _LeafPainter(widget.level),
         child: Center(child: widget.child),

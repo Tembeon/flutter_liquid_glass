@@ -98,7 +98,7 @@ Future<void> _walkLevels(
       await frames(tester, 10);
     }
     for (final level in bench.levels) {
-      if (bench.levels.length > 1) await buildAs(tester, level);
+      if (bench.levels.length > 1) await buildAs(tester, level.title);
       expect(
         tester.takeException(),
         isNull,
