@@ -161,7 +161,10 @@ Future<Set<int>> _expectImageAsFrame(
     expect(bar.layout.share, barShare);
     expect(bar.source, isA<SceneRead>());
     expect(sheet.source, image ? isA<ImageRead>() : isA<SceneRead>());
-    final place = CornerPlace.nestedIn(bar.layout, sheet.layout)!;
+    final place = CornerPlace.nestedIn(
+      bar.layout,
+      CornerPlace.inFrame(sheet.layout),
+    )!;
     expect(place.levels, isNotNull, reason: 'bar from $top');
     targetShares.add(place.targetShare);
     return bytes;

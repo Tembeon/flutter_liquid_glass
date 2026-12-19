@@ -14,6 +14,7 @@ import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
 import 'package:liquid_glass_renderer/src/plan/impeller.dart';
+import 'package:liquid_glass_renderer/src/plan/plan_result.dart';
 import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
 import 'package:liquid_glass_renderer/src/plan/work.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
@@ -237,6 +238,14 @@ final class CornerRead extends PlacedCopy {
 
   @override
   final CornerPlace place;
+
+  /// The copy of [inner], whose glass this copy holds, where it lies inside
+  /// this one, or null where none of it does.
+  CornerRead? cornerOf(GlassRead inner) =>
+      switch (CornerPlace.nestedIn(inner.layout, place)) {
+        final held? => CornerRead(_copy.of(inner), held),
+        null => null,
+      };
 
   @override
   double get _baked => inPlace.sigma;

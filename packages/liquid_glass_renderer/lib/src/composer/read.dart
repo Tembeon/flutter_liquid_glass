@@ -41,15 +41,8 @@ final class ReplayedCopy {
 
   final GlassForm _form;
 
-  /// Where the copy of [inner], whose glass this copy holds, lies inside this
-  /// one, or null where none of it does.
-  CornerRead? cornerOf(GlassRead inner) => switch (CornerPlace.nestedIn(
-    inner.layout,
-    read.layout,
-  )) {
-    final place? => CornerRead(ReplayedCopy(inner, _form), place),
-    null => null,
-  };
+  /// The copy of [inner], which this one holds.
+  ReplayedCopy of(GlassRead inner) => ReplayedCopy(inner, _form);
 
   /// Adds the copy at [place]'s corner, inside [within]. What holds between
   /// scenes is kept in [retained], the layers of the reader [builder]'s part
@@ -65,11 +58,11 @@ final class ReplayedCopy {
     builder.pop();
   }
 
-  // Adds the glass of [site] if this copy holds its read.
-  void _addRetainedSite(PlanSite site, SceneOut out) {
+  // Adds the glass of [site] if this copy, drawn at [at], holds its read.
+  void _addRetainedSite(PlanSite site, SceneOut out, CornerRead at) {
     if (site.fate case LeadFate(read: final led)
         when read.nested.contains(led)) {
-      site.addOutput(out, this);
+      site.addOutput(out, at);
     }
   }
 
@@ -100,7 +93,15 @@ final class ReplayedCopy {
     );
     final rect = place.layout.view.logical(place.replayed);
     final top = _form.top;
-    if (top is OpenNode) _Replay(out, this, rect).from(top);
+    if (top is OpenNode) {
+      // An image holds what the copy in the frame does, and has room for it
+      // (_Tile.reach).
+      final at = switch (place) {
+        final CornerPlace corner => CornerRead(this, corner),
+        ImagePlace() => CornerRead.inFrame(this),
+      };
+      _Replay(out, this, at, rect).from(top);
+    }
     out.finish();
     for (var i = 0; i < halvings; i++) {
       builder.pop();
@@ -112,10 +113,13 @@ final class ReplayedCopy {
 // Adds what lies before a read's stop in a rect of the screen: past it,
 // nothing of the frame lies under the glass.
 final class _Replay {
-  _Replay(this.out, this.copy, this.rect) : stop = copy.read.stop;
+  _Replay(this.out, this.copy, this.at, this.rect) : stop = copy.read.stop;
 
   final SceneOut out;
   final ReplayedCopy copy;
+
+  // The copy where it is drawn, for the glass it holds.
+  final CornerRead at;
   final Rect rect;
   final int stop;
 
@@ -146,7 +150,7 @@ final class _Replay {
           if (!kReleaseMode) GlassWork.replayed++;
           out.picture(layer.picture!);
         case OutputNode(:final site?):
-          copy._addRetainedSite(site, out);
+          copy._addRetainedSite(site, out, at);
         case OutputNode():
           break;
         case VolatileNode(
@@ -165,7 +169,9 @@ final class _Replay {
           }
           out.mark();
           site.enter(out, rect);
-          if (site.site.outputsInPlace) copy._addRetainedSite(site.site, out);
+          if (site.site.outputsInPlace) {
+            copy._addRetainedSite(site.site, out, at);
+          }
           final through = site.site.drawsChildren
               ? children(site)
               : site.end <= stop;
@@ -284,7 +290,10 @@ final class _Tile {
     var reach = offset + bounds.size.bottomRight(Offset.zero) * drawn;
     for (final inner in copy.read.nested) {
       if (inner.source is! SceneRead) continue;
-      final corner = CornerPlace.nestedIn(inner.layout, layout);
+      final corner = CornerPlace.nestedIn(
+        inner.layout,
+        CornerPlace.inFrame(layout),
+      );
       if (corner == null || corner.layerHalvings == 0) continue;
       final finer = (1 << corner.layerHalvings).toDouble();
       final end =

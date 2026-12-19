@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:liquid_glass_renderer/src/composer/read.dart';
+import 'package:liquid_glass_renderer/src/composer/copy_read.dart';
 import 'package:liquid_glass_renderer/src/composer/rig_fill.dart';
 import 'package:liquid_glass_renderer/src/composer/scene_out.dart';
 import 'package:liquid_glass_renderer/src/composer/site.dart';
@@ -53,7 +53,7 @@ final class FakeGlassPlanSite extends TrackedPlanSite {
   }
 
   @override
-  void addAttachedOutput(SceneOut out, ReplayedCopy outer) {
+  void addAttachedOutput(SceneOut out, CornerRead outer) {
     if (fate case LeadFate(read: GlassRead(source: ImageRead()))) {
       if (_rig.imageShown case final picture?) out.picture(picture);
     }

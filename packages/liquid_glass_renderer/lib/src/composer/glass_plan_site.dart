@@ -7,7 +7,6 @@ import 'package:liquid_glass_renderer/src/composer/copy_frost.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_levels.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_read.dart';
 import 'package:liquid_glass_renderer/src/composer/group_atlas.dart';
-import 'package:liquid_glass_renderer/src/composer/read.dart';
 import 'package:liquid_glass_renderer/src/composer/rig_fill.dart';
 import 'package:liquid_glass_renderer/src/composer/scene_out.dart';
 import 'package:liquid_glass_renderer/src/composer/site.dart';
@@ -399,7 +398,7 @@ final class GlassPlanSite extends TrackedPlanSite {
       _rigFill.standingWork;
 
   @override
-  void addAttachedOutput(SceneOut out, ReplayedCopy outer) {
+  void addAttachedOutput(SceneOut out, CornerRead outer) {
     if (fate case LeadFate(:final read)) _painter.addOutput(out, outer, read);
   }
 
@@ -835,7 +834,7 @@ final class GlassPainter implements ReadPainter {
   }
 
   /// Adds [read] to [out], inside a copy of what lies under glass over it.
-  void addOutput(SceneOut out, ReplayedCopy outer, GlassRead read) {
+  void addOutput(SceneOut out, CornerRead outer, GlassRead read) {
     if (owner._shadowsUnder?.picture case final shadow?) {
       out.picture(shadow);
     }

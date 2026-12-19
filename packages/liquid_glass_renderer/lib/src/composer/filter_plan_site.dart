@@ -5,7 +5,6 @@ import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/composer/backdrop_filter_ask.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_frost.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_read.dart';
-import 'package:liquid_glass_renderer/src/composer/read.dart';
 import 'package:liquid_glass_renderer/src/composer/scene_out.dart';
 import 'package:liquid_glass_renderer/src/composer/site.dart';
 import 'package:liquid_glass_renderer/src/painting/frost_dissolve.dart';
@@ -441,7 +440,7 @@ final class FilterPlanSite implements PlanSite, SceneStandIn {
   }
 
   @override
-  void addOutput(SceneOut out, ReplayedCopy outer) {
+  void addOutput(SceneOut out, CornerRead outer) {
     final fate = _fate;
     if (fate is! LeadFate) return;
     final read = fate.read;

@@ -2,7 +2,6 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_read.dart';
-import 'package:liquid_glass_renderer/src/composer/read.dart';
 import 'package:liquid_glass_renderer/src/composer/scene_out.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
@@ -36,7 +35,7 @@ abstract interface class PlanSite {
 
   /// Adds the read this site leads to [out], inside a copy of what lies under
   /// glass over it.
-  void addOutput(SceneOut out, ReplayedCopy outer);
+  void addOutput(SceneOut out, CornerRead outer);
 
   /// Whether a replay goes into the site's layer for what it holds: false
   /// while this frame's read draws it.

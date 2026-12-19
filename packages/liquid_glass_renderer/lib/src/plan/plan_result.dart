@@ -212,8 +212,8 @@ final class GlassRead {
     var total = 1 + passesUnder + passesOf(place);
     for (final inner in nested) {
       if (inner.source is ImageRead) continue;
-      if (CornerPlace.nestedIn(inner.layout, layout) case final place?) {
-        total += inner._drawnIn(place, passesOf);
+      if (CornerPlace.nestedIn(inner.layout, place) case final held?) {
+        total += inner._drawnIn(held, passesOf);
       }
     }
     return total;

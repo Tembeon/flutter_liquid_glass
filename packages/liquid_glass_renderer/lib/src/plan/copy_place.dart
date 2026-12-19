@@ -379,8 +379,14 @@ final class CornerPlace extends CopyPlace {
   // A plan kept over a scroll keeps its layouts, and so their places.
   static final _inFrame = Expando<CornerPlace>();
 
-  /// The copy of [layout] where it lies inside the copy of [outer], which
+  /// The copy of [layout] where it lies inside the copy at [outer], which
   /// holds its glass, or null where none of it does.
+  ///
+  /// [outer] is the copy where it is drawn, not where it lies in the frame:
+  /// a copy held by another in turn holds no more of the screen than that one
+  /// does, at its pixels or coarser. Placed against the whole of the copy
+  /// around it, the sheet under a menu under a lens lay 164 levels off its
+  /// backdrop in the lens (nested_deep_test).
   ///
   /// It is drawn at the outer copy's pixels. Glass that blurs its own copy
   /// from its levels and is finer than the outer copy is drawn at its own
@@ -398,13 +404,11 @@ final class CornerPlace extends CopyPlace {
   /// fill, 25 levels off its image. There the layer is drawn at twice those
   /// pixels, and the copy lies in its corner as it does in the frame
   /// (filled_glass_under_clip_test).
-  static CornerPlace? nestedIn(ReadLayout layout, ReadLayout outer) {
-    final cut = layout
-        .nestedIn(CornerPlace.inFrame(outer).heldInFrame)
-        .intersect(layout.layerRect);
+  static CornerPlace? nestedIn(ReadLayout layout, CornerPlace outer) {
+    final held = outer.heldInFrame;
+    final cut = layout.nestedIn(held).intersect(layout.layerRect);
     if (cut.isEmpty) return null;
-    final footprint = outer.copyBounds;
-    final under = layout.clip?.intersect(footprint) ?? footprint;
+    final under = layout.clip?.intersect(held) ?? held;
     final device = layout.view.cover(
       cut,
       share: max(layout.share, outer.share),
@@ -419,8 +423,12 @@ final class CornerPlace extends CopyPlace {
       inset: _insetUnder(under, device, layout, targetShare),
     );
     if (layout.levels == null) return at(outer.share);
-    final place = at(min(layout.share, outer.share));
-    final roomier = min(place.targetShare, max(layout.share ~/ 2, 1));
+    final finest = outer.targetShare;
+    final place = at(max(min(layout.share, outer.share), finest));
+    final roomier = max(
+      min(place.targetShare, max(layout.share ~/ 2, 1)),
+      finest,
+    );
     final holdsAll =
         place.levels != null &&
         encloses(layout.layer.rect, layout.copyBox.rect);
@@ -515,7 +523,7 @@ final class CornerPlace extends CopyPlace {
   /// The part of the screen [copyRect] holds, in device pixels.
   Rect get held {
     final rect = copyRect;
-    final texel = layout.share.toDouble();
+    final texel = fragmentsPerTexel.toDouble();
     final zero = this.zero;
     return Rect.fromLTRB(
       zero.dx + rect.left * texel,
@@ -540,10 +548,9 @@ final class CornerPlace extends CopyPlace {
     final inCopy = held
         .scaled(1 / view.devicePixelRatio)
         .intersect(layout.copyBounds);
-    final clip = layout.clip;
-    return clip == null || ImpellerLayers.keepsWholeOn(layout.layer, clip, view)
+    return ImpellerLayers.keepsWholeOn(device, under, view)
         ? inCopy
-        : inCopy.intersect(clip);
+        : inCopy.intersect(under);
   }
 
   /// The rect the copy fills in the layer, in the layer's own pixels.
