@@ -14,6 +14,9 @@
   `holdAndSlideGlassMenu`, `pickGlassIndexTitle`, `showGlassTooltip`;
   `glassPumpStep`, the step of its pumps; `pumpMotionFrames`, a count of frames;
   `expectGlassGolden`, a golden of a widget once its glass has loaded and its motion rested.
+- `GlassFrameWorkTester` on `WidgetTester`: `expectFramesRest`, which fails a screen that keeps
+  drawing with nothing moving on it, and `watchFrameWork`, the widgets built and the layers
+  painted again in a stretch of frames, as a `GlassFrameWork`.
 - `GlassFinders` on `CommonFinders`: `find.glassBarItem(key)`, `find.glassTab(tab)`,
   `find.glassListRow(row)`, `find.glassSidebarButton()`.
 - `GlassSemanticsFinders` on `CommonSemanticsFinders`: `find.semantics.glassMenuItem(title)`.

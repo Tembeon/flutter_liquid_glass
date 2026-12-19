@@ -5,6 +5,8 @@ GlassContainerBodyKind
 GlassContainerProbe
 GlassContainerProbing
 GlassFinders
+GlassFrameWork
+GlassFrameWorkTester
 GlassKeyboardTester
 GlassSemanticsFinders
 GlassTestApp

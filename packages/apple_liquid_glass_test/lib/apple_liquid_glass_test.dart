@@ -9,6 +9,9 @@
 ///   read mid-flight; `GlassTester.expectGlassGolden` compares what the
 ///   view shows of a widget with a golden file once the glass has loaded
 ///   and the motion rested.
+/// - `GlassFrameWorkTester`: checks that a screen left alone stops drawing
+///   (`GlassFrameWorkTester.expectFramesRest`) and counts what a gesture's
+///   frames build and paint, as a `GlassFrameWork`.
 /// - `GlassFinders` and `GlassSemanticsFinders`: finders for what the
 ///   widgets draw and read to assistive technology.
 /// - `MotionClockTester`: frames of a `ManualMotionClock` a tree moves on,
@@ -58,6 +61,7 @@ export 'src/accessibility.dart'
     show GlassAccessibilitySetting, GlassAccessibilitySettings;
 export 'src/app.dart' show GlassTestApp;
 export 'src/finders.dart' show GlassFinders, GlassSemanticsFinders;
+export 'src/frame_work.dart' show GlassFrameWork, GlassFrameWorkTester;
 export 'src/island_probe.dart'
     show
         GlassContainerBody,

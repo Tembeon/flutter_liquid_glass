@@ -4,8 +4,9 @@ description: >-
   Use when writing or fixing widget tests or goldens for an app built on
   apple_liquid_glass with the apple_liquid_glass_test package (GlassTestApp,
   GlassTester actions such as toggleGlassSwitch or pickGlassMenuItem,
-  settleMotion, expectGlassGolden, GlassTestWindows,
-  GlassAccessibilitySettings, MotionClockTester).
+  settleMotion, expectFramesRest, expectGlassGolden, GlassTestWindows,
+  GlassAccessibilitySettings, MotionClockTester), or when an app draws frames
+  or builds widgets it has no need to.
 ---
 
 # Widget tests for apps on apple_liquid_glass
@@ -33,6 +34,14 @@ description: >-
 - `settleMotion` waits only for a `MotionValue` that something listens to.
   Test a value through the widget that shows it, or listen to it before you
   settle.
+- Test that a screen stops drawing once nothing moves on it with
+  `await tester.expectFramesRest()`. A screen that keeps drawing looks right and
+  passes every other test. The failure names what built and painted. A screen
+  that moves on purpose passes its rate: `framesPerSecond: 20` for a
+  `GlassActivityIndicator`.
+- Hold what a drag builds with `tester.watchFrameWork(...)` and its
+  `mostRebuilt`. A control builds some tens of widgets a frame, and a page that
+  builds itself again builds hundreds.
 - Find what the glass widgets draw with `find.glassBarItem(key)`,
   `find.glassTab(tab)`, `find.glassListRow(row)` and
   `find.semantics.glassMenuItem(title)`. These finders tell the widget's text
@@ -77,6 +86,26 @@ void main() {
     await tester.pickGlassContextMenuItem(find.text('7:00'), 'Delete');
     await tester.pickGlassAlertAction('Delete Alarm');
     expect(find.text('7:00'), findsNothing);
+  });
+}
+```
+
+What the screen costs at rest and under a finger:
+
+```dart
+void main() {
+  setUp(MotionClock.debugReset);
+
+  testWidgets('the alarms rest, and a drag builds the slider alone', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const GlassTestApp(home: AlarmPage()));
+    await tester.expectFramesRest();
+
+    final work = await tester.watchFrameWork(
+      () => tester.setGlassSlider(find.byType(GlassSlider), 0.8),
+    );
+    expect(work.mostRebuilt, lessThan(100), reason: '$work');
   });
 }
 ```

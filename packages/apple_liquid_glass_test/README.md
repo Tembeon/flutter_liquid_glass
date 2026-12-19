@@ -43,6 +43,8 @@ What it gives a test, by group (the API docs list every member):
   `expectOnMotionClock` fails when the tree moves on another clock.
 - `probeGlassContainer()`: the glass bodies a `GlassContainer` draws now, its islands', its
   unions' and those of islands leaving.
+- `expectFramesRest()` and `watchFrameWork()`: whether a screen stops drawing once nothing moves
+  on it, and what each frame of a drag builds and paints again, as a `GlassFrameWork`.
 - `GlassTestScope`, a `GlassScope` on the flat renderer, so goldens draw the same on every
   machine: liquid glass reads the GPU, the flat renderer does not.
 

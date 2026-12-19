@@ -54,6 +54,25 @@ extension GlassFinders on CommonFinders
   Finder glassListRow(Object row, {bool skipOffstage = ...})
   Finder glassSidebarButton({bool skipOffstage = ...})
   Finder glassTab(Object tab, {bool skipOffstage = ...})
+final class GlassFrameWork
+  const GlassFrameWork({
+    required int frames,
+    required int mostRebuilt,
+    required Map<String, int> rebuiltFrom,
+    required Map<String, int> repainted,
+  })
+  final int frames
+  final int mostRebuilt
+  final Map<String, int> rebuiltFrom
+  final Map<String, int> repainted
+  overrides: toString
+extension GlassFrameWorkTester on WidgetTester
+  Future<void> expectFramesRest({
+    int framesPerSecond = ...,
+    Duration watch = ...,
+    Duration within = ...,
+  })
+  Future<GlassFrameWork> watchFrameWork(Future<void> Function() action)
 extension GlassKeyboardTester on WidgetTester
   Future<void> dragGlassKeyboard(
     GlassTestKeyboard keyboard,
