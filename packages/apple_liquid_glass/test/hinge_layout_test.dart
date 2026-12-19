@@ -8,7 +8,6 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-// glass-lab spec/fold.md
 final _crease = GlassTestWindows.duoInnerHalfOpen.displayFeatures.single;
 
 // The same, without the safe area, for the paddings a column takes from the

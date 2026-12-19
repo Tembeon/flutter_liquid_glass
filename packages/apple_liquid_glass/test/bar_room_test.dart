@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'support/bar_items.dart';
 
 // The Duo's status cluster as UIKit reports it: in its column, and in the
-// top row without the column (duo report, glass-lab spec/fold.md).
+// top row without the column.
 const _coverColumnCluster = Rect.fromLTWH(382, 0, 84, 174);
 const _innerColumnCluster = Rect.fromLTWH(867, 0, 84, 124);
 const _coverClassicCluster = Rect.fromLTWH(266, 0, 200, 82);

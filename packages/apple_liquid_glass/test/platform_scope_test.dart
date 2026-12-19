@@ -16,7 +16,7 @@ const _duo = GlassTestWindows.duoInnerHalfOpen;
 final _band = _duo.displayFeatures.single.bounds;
 const _statusCluster = Rect.fromLTWH(867, 0, 84, 124);
 
-// An iPad window under the status bar (glass-lab spec/ipad-window.md).
+// An iPad window under the status bar.
 const _window = Size(667, 700);
 
 GlassPlatformReport _innerReport({

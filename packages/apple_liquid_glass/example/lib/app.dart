@@ -76,8 +76,7 @@ class _GalleryAppState() extends State<GalleryApp> {
 
 /// The window as [pose] says, for every route of the app: the iPhone Duo's
 /// column and status cluster on the right, a fold half open down the
-/// middle, an iPad window's buttons or a desktop window's (glass-lab
-/// spec/fold.md and spec/ipad-window.md).
+/// middle, an iPad window's buttons or a desktop window's.
 class const _Posed({
   required final GalleryPose pose,
   required final Widget child,
