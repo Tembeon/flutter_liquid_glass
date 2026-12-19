@@ -1,39 +1,22 @@
 // Records the README animations: each scene plays a short script of touches
 // on a widget in light and dark, under the code that builds it, with the
-// liquid renderer, and writes one PNG per frame. tool/readme/render.dart runs
-// it and encodes the frames; run that instead of this file.
-//
-// The clock of a widget test only moves when the test pumps, so a scene
-// plays the same way on every run. That lets render.dart start again from
-// the first missing frame after the tester process dies, which it sometimes
-// does while it reads back a frame.
+// liquid renderer. tool/readme/render.dart runs it through recorder.dart and
+// encodes the frames; run that instead of this file.
 //
 // fonts/ holds Inter (SIL Open Font License, Inter-OFL.txt), Roboto Mono
 // (Apache 2.0) and CupertinoIcons (MIT, CupertinoIcons-LICENSE.txt), each cut
 // down to the glyphs the scenes draw.
 
-import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _out = String.fromEnvironment('README_FRAMES');
-const _only = String.fromEnvironment('README_SCENE');
-const _from = int.fromEnvironment('README_FROM');
-const _fonts = String.fromEnvironment('README_FONTS');
-const _fps = int.fromEnvironment('README_FPS', defaultValue: 30);
-
-/// The view's height. The tester crashes reading some scenes back at one
-/// height and not at another, so render.dart changes it between retries;
-/// the canvas sits at the top and the frames are cut to it either way.
-const _viewHeight = int.fromEnvironment('README_VIEW', defaultValue: 1600);
+import 'recorder.dart';
 
 const _font = 'ReadmeSans';
 const _mono = 'ReadmeMono';
@@ -43,75 +26,24 @@ const _mono = 'ReadmeMono';
 const _ratio = 1.5;
 const _pad = 24.0;
 const _gap = 12.0;
-const _tick = Duration(milliseconds: 16);
-
-/// How long the capture waits after a frame before reading it back, so the
-/// host's software Vulkan finishes drawing the frame first. Reading back
-/// while it still draws crashed the tester in a pipeline the frame used.
-const _drain = Duration(milliseconds: 40);
 
 void main() {
+  setUpAll(() async {
+    await loadReadmeFont(_font, 'Inter.ttf');
+    await loadReadmeFont(_mono, 'RobotoMono-Regular.ttf');
+    await loadReadmeFont(
+      'packages/cupertino_icons/CupertinoIcons',
+      'CupertinoIcons.ttf',
+    );
+  });
   for (final scene in _scenes) {
-    if (_only.isNotEmpty && _only != scene.name) continue;
-    testWidgets(scene.name, (tester) async {
-      await _loadFonts(tester);
-      tester.view.physicalSize =
-          Size(scene.width, _viewHeight.toDouble()) * _ratio;
-      tester.view.devicePixelRatio = _ratio;
-      addTearDown(tester.view.reset);
-
-      await tester.pumpWidget(_Canvas(scene: scene));
-      for (var i = 0; i < 20; i++) {
-        await tester.pump(_tick);
-      }
-
-      final frames = (scene.seconds * _fps).round();
-      final dir = Directory('$_out/${scene.name}');
-      dir.createSync(recursive: true);
-      File('${dir.path}/count').writeAsStringSync('$frames');
-      final size = tester.getSize(find.byKey(const ValueKey('canvas')));
-      final layer = tester.binding.renderViews.first.debugLayer! as OffsetLayer;
-      const step = Duration(microseconds: 1000000 ~/ _fps);
-      final cues = [
-        for (var cell = 0; cell < 2; cell++)
-          _Cue(find.byKey(ValueKey(('cell', cell)))),
-      ];
-
-      for (var frame = 0; frame < frames; frame++) {
-        for (final cue in cues) {
-          for (final action in scene.script) {
-            await action.play(tester, cue, frame);
-          }
-        }
-        await tester.pump(step);
-        if (frame < _from) continue;
-        await tester.runAsync(() => Future<void>.delayed(_drain));
-        final image = (await tester.runAsync(
-          () => layer.toImage(Offset.zero & size * _ratio),
-        ))!;
-        final bytes = (await tester.runAsync(
-          () => image.toByteData(format: ui.ImageByteFormat.png),
-        ))!;
-        image.dispose();
-        File(
-          '${dir.path}/${frame.toString().padLeft(4, '0')}.png',
-        ).writeAsBytesSync(Uint8List.sublistView(bytes));
-      }
-    }, skip: !ui.ImageFilter.isShaderFilterSupported);
-  }
-}
-
-Future<void> _loadFonts(WidgetTester tester) async {
-  for (final (family, path) in [
-    (_font, '$_fonts/Inter.ttf'),
-    (_mono, '$_fonts/RobotoMono-Regular.ttf'),
-    ('packages/cupertino_icons/CupertinoIcons', '$_fonts/CupertinoIcons.ttf'),
-  ]) {
-    final file = File(path);
-    if (!file.existsSync()) continue;
-    final bytes = file.readAsBytesSync();
-    await tester.runAsync(
-      () => ui.loadFontFromList(bytes, fontFamily: family),
+    recordScene(
+      name: scene.name,
+      canvas: _Canvas(scene: scene),
+      width: scene.width,
+      seconds: scene.seconds,
+      ratio: _ratio,
+      scripts: [scene.script, scene.script],
     );
   }
 }
@@ -123,7 +55,7 @@ final class const _Scene({
   required final String code,
   required final Size cell,
   required final double seconds,
-  required final List<_Action> script,
+  required final List<Step> script,
   required final WidgetBuilder build,
 
   /// Whether a cell is a piece of a phone screen, with its own navigator
@@ -135,104 +67,6 @@ final class const _Scene({
 }) {
   double get width => _pad * 2 + cell.width * 2 + _gap;
 }
-
-/// The touches of one cell.
-final class _Cue(final Finder cell) {
-  final Map<_Action, (TestGesture, Offset, Offset)> held = {};
-  static var _pointer = 1;
-
-  int nextPointer() => _pointer++;
-
-  Finder within(Finder what) => find.descendant(of: cell, matching: what).first;
-
-  BuildContext anchor(WidgetTester tester) =>
-      tester.element(within(find.byKey(const ValueKey('anchor'))));
-}
-
-/// A step of a scene's script, from [start] to [end] seconds.
-sealed class const _Action(final double start, final double end) {
-  /// Plays the part of the action that falls on [frame].
-  Future<void> play(WidgetTester tester, _Cue cue, int frame);
-}
-
-int _frameAt(double seconds) => (seconds * _fps).round();
-
-/// Puts a finger down on [target] at [start], moves it by [by], or onto
-/// the center of [to], from [lift] seconds after that until [end] with an
-/// ease, and lifts it at [end].
-final class const _Drag(
-  super.start,
-  super.end,
-  final _Target target, {
-  final Offset by = Offset.zero,
-  final _Target? to,
-
-  /// Where on the target the finger lands, from its rect; its center when
-  /// null.
-  final Offset Function(Rect rect)? at,
-  final double lift = 0.15,
-
-  /// How the finger moves; one that ends fast lets go in a flick.
-  final Curve curve = Curves.easeInOut,
-}) extends _Action {
-  @override
-  Future<void> play(WidgetTester tester, _Cue cue, int frame) async {
-    if (frame == _frameAt(start)) {
-      final rect = tester.getRect(target(cue.cell));
-      final from = at?.call(rect) ?? rect.center;
-      final onto = to;
-      final path = onto == null ? by : tester.getCenter(onto(cue.cell)) - from;
-      final gesture = await tester.startGesture(
-        from,
-        pointer: cue.nextPointer(),
-      );
-      cue.held[this] = (gesture, from, path);
-    }
-    final held = cue.held[this];
-    if (held == null) return;
-    final (gesture, from, path) = held;
-    final moveStart = _frameAt(start + lift);
-    final last = _frameAt(end);
-    if (frame > moveStart && path != Offset.zero) {
-      final p = ((frame - moveStart) / (last - moveStart)).clamp(0.0, 1.0);
-      final eased = curve.transform(p);
-      await gesture.moveTo(from + path * eased);
-    }
-    if (frame == last) {
-      await gesture.up();
-      cue.held.remove(this);
-    }
-  }
-}
-
-/// A quick tap on [target] at [start].
-final class const _Tap(double start, _Target target, {super.at}) extends _Drag {
-  this : super(start, start + 0.1, target, lift: 0.1);
-}
-
-/// Runs [run] once at [start].
-final class const _Do(
-  double start,
-  final void Function(WidgetTester tester, _Cue cue) run,
-) extends _Action {
-  this : super(start, start);
-
-  @override
-  Future<void> play(WidgetTester tester, _Cue cue, int frame) async {
-    if (frame == _frameAt(start)) run(tester, cue);
-  }
-}
-
-/// Finds what a step acts on inside one cell.
-typedef _Target = Finder Function(Finder cell);
-
-Finder _first(Finder cell, Finder what) =>
-    find.descendant(of: cell, matching: what).first;
-
-_Target _text(String text) =>
-    (cell) => _first(cell, find.text(text));
-
-Finder _type<T>(Finder cell) => _first(cell, find.byType(T));
 
 final _scenes = <_Scene>[
   _Scene(
@@ -248,14 +82,14 @@ GlassSwitch(
     cell: const Size(300, 150),
     seconds: 3.4,
     script: [
-      _Drag(
+      Drag(
         0.4,
         1.3,
-        _type<GlassSwitch>,
+        type<GlassSwitch>,
         at: (rect) => rect.centerLeft + Offset(rect.height / 2, 0),
         by: const Offset(24, 0),
       ),
-      const _Tap(2.2, _type<GlassSwitch>),
+      const Tap(2.2, type<GlassSwitch>),
     ],
     build: (context) => const _Toggle(),
   ),
@@ -267,8 +101,8 @@ GlassButton.prominent(onPressed: water, child: Text('Water'))''',
     cell: const Size(300, 150),
     seconds: 3.4,
     script: [
-      _Drag(0.4, 1.3, _text('Later'), by: const Offset(14, 4)),
-      _Drag(1.8, 2.7, _text('Water'), by: const Offset(-14, 4)),
+      Drag(0.4, 1.3, text('Later'), by: const Offset(14, 4)),
+      Drag(1.8, 2.7, text('Water'), by: const Offset(-14, 4)),
     ],
     build: (context) => Row(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -292,17 +126,17 @@ GlassSlider(
     cell: const Size(300, 150),
     seconds: 3.6,
     script: [
-      _Drag(
+      Drag(
         0.4,
         1.5,
-        _type<GlassSlider>,
+        type<GlassSlider>,
         at: (rect) => rect.centerLeft + Offset(rect.width * 0.3, 0),
         by: const Offset(110, 0),
       ),
-      _Drag(
+      Drag(
         2,
         3,
-        _type<GlassSlider>,
+        type<GlassSlider>,
         at: (rect) => rect.centerLeft + Offset(rect.width * 0.75, 0),
         by: const Offset(-110, 0),
       ),
@@ -321,9 +155,9 @@ GlassStepper(
     seconds: 3.6,
     script: [
       for (final start in [0.4, 0.8, 1.2])
-        _Tap(start, _type<GlassStepper>, at: _plus),
+        Tap(start, type<GlassStepper>, at: _plus),
       for (final start in [2.0, 2.4, 2.8])
-        _Tap(start, _type<GlassStepper>, at: _minus),
+        Tap(start, type<GlassStepper>, at: _minus),
     ],
     build: (context) => const _Counter(),
   ),
@@ -341,15 +175,15 @@ GlassSegmentedControl<Light>(
     cell: const Size(300, 150),
     seconds: 3.6,
     script: [
-      _Drag(
+      Drag(
         0.4,
         1.6,
-        _type<GlassSegmentedControl<int>>,
+        type<GlassSegmentedControl<int>>,
         at: (rect) => rect.centerLeft + Offset(rect.width / 6, 0),
-        to: _text('Sun'),
+        to: text('Sun'),
         lift: 0.3,
       ),
-      _Tap(2.4, _text('Shade')),
+      Tap(2.4, text('Shade')),
     ],
     build: (context) => const _Segments(),
   ),
@@ -364,11 +198,11 @@ GlassSearchField(
     seconds: 3.2,
     script: [
       for (final (index, start) in [0.5, 0.65, 0.8, 0.95].indexed)
-        _Do(
+        Do(
           start,
           (tester, cue) => _query(tester, cue, 'Fern'.substring(0, index + 1)),
         ),
-      _Do(2.2, (tester, cue) => _query(tester, cue, '')),
+      Do(2.2, (tester, cue) => _query(tester, cue, '')),
     ],
     build: (context) => const SizedBox(width: 260, child: _Search()),
   ),
@@ -383,10 +217,10 @@ GlassDatePicker(
     plain: true,
     seconds: 4.4,
     script: [
-      _Tap(0.4, _text('20')),
-      _Tap(1.2, _arrow, at: (rect) => rect.center),
-      _Tap(2.4, _arrowBack, at: (rect) => rect.center),
-      _Tap(3.2, _text('13')),
+      Tap(0.4, text('20')),
+      Tap(1.2, _arrow, at: (rect) => rect.center),
+      Tap(2.4, _arrowBack, at: (rect) => rect.center),
+      Tap(3.2, text('13')),
     ],
     build: (context) => const _Calendar(),
   ),
@@ -404,17 +238,17 @@ GlassSwipeActions(
     cell: const Size(402, 330),
     seconds: 3.2,
     script: [
-      _Drag(
+      Drag(
         0.4,
         1,
-        _text('Fern'),
+        text('Fern'),
         by: const Offset(-150, 0),
         lift: 0.05,
       ),
-      _Drag(
+      Drag(
         2,
         2.5,
-        _text('Monstera'),
+        text('Monstera'),
         at: (rect) => rect.center - const Offset(0, 55),
         by: const Offset(150, 0),
         lift: 0.05,
@@ -437,17 +271,17 @@ GlassPageScaffold(
     cell: const Size(402, 520),
     seconds: 4,
     script: [
-      _Drag(
+      Drag(
         0.4,
         1.2,
-        _text('Pothos'),
+        text('Pothos'),
         by: const Offset(0, -260),
         lift: 0.05,
       ),
-      _Drag(
+      Drag(
         2.2,
         3,
-        _text('Peace lily'),
+        text('Peace lily'),
         by: const Offset(0, 300),
         lift: 0.05,
       ),
@@ -470,8 +304,8 @@ GlassTabBar(
     cell: const Size(402, 400),
     seconds: 4,
     script: [
-      const _Drag(0.4, 1.8, _tabPlants, to: _tabLight, lift: 0.3),
-      const _Tap(2.8, _tabPlants),
+      const Drag(0.4, 1.8, _tabPlants, to: _tabLight, lift: 0.3),
+      const Tap(2.8, _tabPlants),
     ],
     build: (context) => const _TabScreen(),
   ),
@@ -491,9 +325,9 @@ GlassMenuAnchor(
     cell: const Size(402, 600),
     seconds: 4.4,
     script: [
-      _Tap(0.4, _text('Options')),
-      _Tap(1.6, _text('Sort by')),
-      _Tap(3.2, _text('Plants'), at: (rect) => rect.topLeft),
+      Tap(0.4, text('Options')),
+      Tap(1.6, text('Sort by')),
+      Tap(3.2, text('Plants'), at: (rect) => rect.topLeft),
     ],
     build: (context) => const _MenuScreen(),
   ),
@@ -510,15 +344,15 @@ showGlassSheet(
     cell: const Size(402, 720),
     seconds: 5,
     script: [
-      const _Do(0.3, _openSheet),
-      const _Drag(
+      const Do(0.3, _openSheet),
+      const Drag(
         1.5,
         2.1,
         _dragHandle,
         by: Offset(0, -300),
         lift: 0.05,
       ),
-      const _Drag(
+      const Drag(
         2.8,
         3.1,
         _dragHandle,
@@ -526,7 +360,7 @@ showGlassSheet(
         lift: 0.05,
         curve: Curves.easeIn,
       ),
-      const _Drag(
+      const Drag(
         3.7,
         4,
         _dragHandle,
@@ -553,10 +387,10 @@ showGlassAlert(
     cell: const Size(402, 640),
     seconds: 5,
     script: [
-      const _Do(0.3, _openAlert),
-      _Drag(1.3, 1.9, _text('Keep'), by: const Offset(-8, 0)),
-      _Do(2.5, (tester, cue) => _openAlert(tester, cue, sheet: true)),
-      _Tap(3.8, _text('Cancel')),
+      const Do(0.3, _openAlert),
+      Drag(1.3, 1.9, text('Keep'), by: const Offset(-8, 0)),
+      Do(2.5, (tester, cue) => _openAlert(tester, cue, sheet: true)),
+      Tap(3.8, text('Cancel')),
     ],
     build: (context) => const _PlantsScreen(),
   ),
@@ -573,16 +407,16 @@ Finder _arrows() => find.byWidgetPredicate(
 Finder _arrow(Finder cell) =>
     find.descendant(of: cell, matching: _arrows()).last;
 
-Finder _arrowBack(Finder cell) => _first(cell, _arrows());
+Finder _arrowBack(Finder cell) => firstIn(cell, _arrows());
 
 Finder _tab(String name) =>
     find.descendant(of: find.byType(GlassTabBar), matching: find.text(name));
 
-Finder _tabPlants(Finder cell) => _first(cell, _tab('Plants'));
+Finder _tabPlants(Finder cell) => firstIn(cell, _tab('Plants'));
 
-Finder _tabLight(Finder cell) => _first(cell, _tab('Light'));
+Finder _tabLight(Finder cell) => firstIn(cell, _tab('Light'));
 
-Finder _dragHandle(Finder cell) => _first(
+Finder _dragHandle(Finder cell) => firstIn(
   cell,
   find.byWidgetPredicate(
     (widget) =>
@@ -590,12 +424,12 @@ Finder _dragHandle(Finder cell) => _first(
   ),
 );
 
-void _query(WidgetTester tester, _Cue cue, String text) {
+void _query(WidgetTester tester, Cue cue, String text) {
   tester.state<_SearchState>(cue.within(find.byType(_Search))).query.text =
       text;
 }
 
-void _openSheet(WidgetTester tester, _Cue cue) {
+void _openSheet(WidgetTester tester, Cue cue) {
   showGlassSheet<void>(
     context: cue.anchor(tester),
     detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
@@ -604,7 +438,7 @@ void _openSheet(WidgetTester tester, _Cue cue) {
   );
 }
 
-void _openAlert(WidgetTester tester, _Cue cue, {bool sheet = false}) {
+void _openAlert(WidgetTester tester, Cue cue, {bool sheet = false}) {
   final context = cue.anchor(tester);
   const title = Text('The fern has dried out');
   const message = Text('It has had no water for three weeks.');
@@ -653,7 +487,7 @@ class const _Canvas({required final _Scene scene}) extends StatelessWidget {
         child: Align(
           alignment: Alignment.topLeft,
           child: Padding(
-            key: const ValueKey('canvas'),
+            key: canvasKey,
             padding: const EdgeInsets.all(_pad),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -667,13 +501,13 @@ class const _Canvas({required final _Scene scene}) extends StatelessWidget {
                 Row(
                   children: [
                     _Cell(
-                      key: const ValueKey(('cell', 0)),
+                      key: cellKey(0),
                       scene: scene,
                       brightness: Brightness.light,
                     ),
                     const SizedBox(width: _gap),
                     _Cell(
-                      key: const ValueKey(('cell', 1)),
+                      key: cellKey(1),
                       scene: scene,
                       brightness: Brightness.dark,
                     ),
@@ -1112,7 +946,7 @@ class const _Swatch(final String name) extends StatelessWidget {
 /// Dart code, colored the way Xcode colors Swift.
 class const _Code(final String code) extends StatelessWidget {
   static const _plain = Color(0xFF1F1F24);
-  static const _type = Color(0xFF0B4F79);
+  static const type = Color(0xFF0B4F79);
   static const _name = Color(0xFF326D74);
   static const _string = Color(0xFFC41A16);
   static const _keyword = Color(0xFF9B2393);
@@ -1130,7 +964,7 @@ class const _Code(final String code) extends StatelessWidget {
     final color = switch (text) {
       _ when text.startsWith("'") => _string,
       _ when _keywords.contains(text) => _keyword,
-      _ when _upper.hasMatch(text) => _type,
+      _ when _upper.hasMatch(text) => type,
       _
           when _lower.hasMatch(text) &&
               (rest.startsWith(':') || rest.startsWith('(')) =>

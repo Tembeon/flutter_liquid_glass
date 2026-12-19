@@ -1,10 +1,27 @@
 # apple_liquid_glass
 
-iOS 27 Liquid Glass controls, bars and presentations for Flutter, moving by
-UIKit's measured motion. Every widget draws with one of three renderers:
-liquid glass, fake glass or flat.
+iOS 27 Liquid Glass for Flutter: controls, bars, menus and sheets that move by
+UIKit's measured motion, and the parts they are made of for building your own.
+Every widget draws with one of three renderers: liquid glass, fake glass or
+flat.
 
-![A finger drags the tab bar's lens from Plants to Light, in light and dark](doc/readme/tab_bar.webp)
+![Greenhouse on two phones. By day a held button fills a leaf of glass with water, a pill grows into a card and its switch turns the page to night. At night a lens is dragged between modes, a menu opens into a submenu and a sheet grows out of its button](doc/readme/greenhouse.webp)
+
+This is [Greenhouse](example/lib/greenhouse/greenhouse_page.dart), a screen of
+the [example](#example). It uses nothing but this package's public API:
+
+- The leaf is a `GlassSurface` with a `GlassOutline`: glass takes the shape of
+  any path, and the water is painted inside it.
+- The button pours while it is held. One `withAnimation` raises a
+  `MotionValue`, and on release a spring takes over at the speed the water
+  had.
+- The pills are `GlassIsland`s. A `setState` inside
+  `withGlassContainerAnimation` lays them out anew, and the glass flows from
+  one layout to the other.
+- The switch turns a `GlassTraitsOverride` dark, and everything on the page
+  follows.
+- The sheet and the menu grow out of the buttons that open them and go back
+  into them (`GlassZoomSource`, `GlassMenuAnchor`).
 
 ## Status
 
@@ -289,13 +306,46 @@ GlassRendererScope(renderer: const FakeGlassRenderer(), child: panel)
 
 An app's own renderer extends `GlassRenderer`, using public API only.
 
+## Make it your own
+
+Take a control as far from iOS as your design needs. Its touch, keys,
+semantics and motion stay the same at every step:
+
+![A slider, a switch, a segmented control and a button, each as iOS draws it, restyled, redrawn in part and built from scratch, played by the same finger](doc/readme/levels.webp)
+
+1. **As iOS draws it.** `GlassSlider(value: v, onChanged: set)`.
+2. **Restyled.** `GlassSlider.styleFrom(activeTrackColor: mint)` on one slider,
+   or in the theme for all of them.
+3. **Redrawn in part.** A style's `builder` draws the control from its public
+   parts. Keep the ones you like:
+
+   ```dart
+   GlassSwitch(
+     value: day,
+     onChanged: turn,
+     style: GlassSwitchStyle(
+       builder: (context, details) => Stack(
+         children: [
+           Positioned.fill(child: SkyTrack(details: details)),
+           GlassSwitchThumb(details: details),
+         ],
+       ),
+     ),
+   )
+   ```
+
+4. **Built from scratch.** A raw control (`RawGlassSwitch`, `RawGlassSlider`,
+   `RawGlassSelector`, `RawGlassButton` and more) has the behavior and no
+   look. Your builder draws it.
+
+The custom looks above are in [`example/lib/looks`](example/lib/looks), and
+the example's component pages switch a live control between these levels.
+
 ## Widgets in motion
 
 Each animation shows a widget's code and a finger using it, in light and
-dark, drawn by `LiquidGlassRenderer`. They're recorded in a widget test with
-Impeller, so they show the same frames a device draws. To record them again
-after a change, run `dart run tool/readme/render.dart`; it needs `img2webp`
-from libwebp.
+dark. They're recorded in a widget test with Impeller, so they show the
+frames a device draws.
 
 ### Controls
 
@@ -309,6 +359,7 @@ from libwebp.
 
 ### Lists and bars
 
+![A finger drags the tab bar's lens from Plants to Light](doc/readme/tab_bar.webp)
 ![A list row swiped open to its actions](doc/readme/list.webp)
 ![A large title folding into the navigation bar as the list scrolls](doc/readme/navigation_bar.webp)
 
@@ -825,8 +876,9 @@ false)` from `package:liquid_glass_renderer/composer.dart` before `runApp`.
 
 ## Example
 
-The gallery in [`example`](example) shows every control, menu and
-presentation, with the renderer switchable live:
+The gallery in [`example`](example) opens every control, menu and
+presentation live, with its parameters to turn and the renderer switchable
+from any page. Greenhouse is at the top of its catalog:
 
 ```sh
 cd packages/apple_liquid_glass/example
@@ -834,6 +886,9 @@ flutter run --release -t lib/gallery_main.dart
 ```
 
 Its `lib/main.dart` is a short app of two tabs to copy from.
+
+The animations in this README come from `dart run tool/readme/render.dart`,
+which needs `img2webp` from libwebp.
 
 ## License
 

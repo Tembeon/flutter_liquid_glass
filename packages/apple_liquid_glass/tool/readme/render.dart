@@ -5,9 +5,11 @@
 //   dart run tool/readme/render.dart --encode     encode the frames on disk
 //                                                 again, without recording
 //
-// Each scene runs as a widget test with Impeller (tool/readme/capture.dart),
-// which writes its frames to build/readme/<scene>/. When the tester process
-// dies partway, the scene starts again from the first missing frame.
+// Each scene runs as a widget test with Impeller, from tool/readme/capture.dart
+// or, for what is built in the example app, the example's
+// tool/readme/capture.dart. It writes its frames to build/readme/<scene>/.
+// When the tester process dies partway, the scene starts again from the
+// first missing frame.
 // img2webp from libwebp (`brew install webp`) joins the frames into an
 // animated WebP.
 import 'dart:io';
@@ -15,28 +17,31 @@ import 'dart:io';
 const _fps = 30;
 const _quality = 80;
 
-/// The view heights the retries take in turn; see capture.dart.
+/// The view heights the retries take in turn; see recorder.dart.
 const _views = [1600, 1700, 1500, 1800, 1400, 1900, 1650, 1550];
 
 Future<void> main(List<String> arguments) async {
   final root = File.fromUri(Platform.script).parent.parent.parent;
-  final capture = File('${root.path}/tool/readme/capture.dart');
-  final scenes = [
-    for (final match in RegExp(
-      r"^    name: '(\w+)',$",
-      multiLine: true,
-    ).allMatches(capture.readAsStringSync()))
-      match[1]!,
-  ];
+  final name = RegExp(r"^    name: '(\w+)',$", multiLine: true);
+  final scenes = {
+    for (final (package, file) in [
+      ('${root.path}/example', 'tool/readme/capture.dart'),
+      (root.path, 'tool/readme/capture.dart'),
+    ])
+      for (final match in name.allMatches(
+        File('$package/$file').readAsStringSync(),
+      ))
+        match[1]!: (package: package, file: file),
+  };
   final encodeOnly = arguments.contains('--encode');
   final names = [
     for (final argument in arguments)
       if (argument != '--encode') argument,
   ];
-  final unknown = names.where((name) => !scenes.contains(name)).toList();
+  final unknown = names.where((name) => !scenes.containsKey(name)).toList();
   if (unknown.isNotEmpty) {
     stderr.writeln('unknown scenes: ${unknown.join(', ')}');
-    stderr.writeln('scenes: ${scenes.join(', ')}');
+    stderr.writeln('scenes: ${scenes.keys.join(', ')}');
     exitCode = 64;
     return;
   }
@@ -49,7 +54,7 @@ Future<void> main(List<String> arguments) async {
   final frames = Directory('${root.path}/build/readme');
   final output = Directory('${root.path}/doc/readme');
   output.createSync(recursive: true);
-  for (final scene in names.isEmpty ? scenes : names) {
+  for (final scene in names.isEmpty ? scenes.keys : names) {
     final dir = Directory('${frames.path}/$scene');
     if (encodeOnly) {
       if (!dir.existsSync()) {
@@ -59,7 +64,7 @@ Future<void> main(List<String> arguments) async {
       }
     } else {
       if (dir.existsSync()) dir.deleteSync(recursive: true);
-      if (!await _record(root, scene, frames, dir)) {
+      if (!await _record(root, scene, scenes[scene]!, frames, dir)) {
         exitCode = 1;
         continue;
       }
@@ -99,6 +104,7 @@ Future<void> main(List<String> arguments) async {
 Future<bool> _record(
   Directory root,
   String scene,
+  ({String package, String file}) source,
   Directory frames,
   Directory dir,
 ) async {
@@ -114,8 +120,8 @@ Future<bool> _record(
       '--dart-define=README_FROM=$from',
       '--dart-define=README_FPS=$_fps',
       '--dart-define=README_VIEW=$view',
-      'tool/readme/capture.dart',
-    ], workingDirectory: root.path);
+      source.file,
+    ], workingDirectory: source.package);
     final count = File('${dir.path}/count');
     if (!count.existsSync()) {
       stderr.write(run.stdout);
@@ -127,7 +133,7 @@ Future<bool> _record(
       next++;
     }
     if (next >= total) return true;
-    if (run.exitCode == 0) {
+    if (run.exitCode == 0 || '${run.stdout}'.contains('EXCEPTION CAUGHT')) {
       stderr.write(run.stdout);
       return false;
     }
