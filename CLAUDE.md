@@ -250,6 +250,11 @@ flutter drive --driver=test_driver/backdrop_seed_driver.dart \
   --enable-impeller --enable-flutter-gpu
 ```
 
+They run behind the apps in use: a build from `integration_test/` never comes to the front
+and draws with its window unseen (`RUNS_UNSEEN` in `macos/Runner/Configs/AppInfo.xcconfig`),
+so `Failed to foreground app` in their log is expected. The benchmark's window stays on the
+screen.
+
 ### What CI runs, and what it leaves to this Mac
 
 - Every package's host tests, the accessibility matrix and the motion libraries' tests (with their own
