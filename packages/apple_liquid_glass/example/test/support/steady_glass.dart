@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:apple_liquid_glass/motion.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/composer.dart';
@@ -99,9 +100,11 @@ typedef GlassScript = Future<void> Function(Future<void> Function() frame);
 ///
 /// The script runs twice from an empty screen, reads drawn from the scene
 /// the first time and as the plan decides the second, and each frame it
-/// counts is 1/120 s. Both runs must draw the same frames, and the second
-/// must draw some read from an image; a difference out of every read's
-/// footprint fails the test. The test's binding is a
+/// counts is 1/120 s. Each run starts a fresh [MotionClock]: one shared by
+/// both moves its frames by up to a microsecond in the second, enough to
+/// lay text on the next pixel. Both runs must draw the same frames, and the
+/// second must draw some read from an image; a difference out of every
+/// read's footprint fails the test. The test's binding is a
 /// [SceneCaptureBinding].
 Future<List<GlassFlicker>> glassFlickers(
   WidgetTester tester,
@@ -207,6 +210,7 @@ Future<void> _record(
   void Function(Uint8List blocks) onFrame,
 ) async {
   await tester.pumpWidget(const SizedBox());
+  MotionClock.debugReset();
   ui.Image? shown;
   binding.onScene = (scene) {
     final size = tester.view.physicalSize;
