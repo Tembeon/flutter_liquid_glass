@@ -1,7 +1,7 @@
 photos_still              no glass
 photos_scroll             frames 204  passes  7  copy 145k  levels 504k/1240k  glass 632k
 photos_drag               frames 377  passes  7  copy 144k  levels 502k/1237k  glass 634k
-photo_zoom                frames 179  passes 15  copy 812k  levels 2089k/3677k  glass 1449k
+photo_zoom                frames 179  passes  7  copy 568k  levels 1409k/2395k  glass 1103k
 controls_still            no glass
 controls_scroll           frames 263  passes  8  copy 359k  levels 711k/1556k  halving 2k  glass 1253k
 controls_slider           frames 229  passes  0  copy 4k  levels 10k/24k  glass 652k
@@ -33,6 +33,6 @@ sheet_liquid_zoom         frames 214  passes  1  copy 249k  levels 158k/602k  gl
 component_still           no glass
 component_slider          frames 171  passes  1  copy 40k  levels 31k/183k  glass 1882k
 component_slider_low      frames 171  passes  1  copy 37k  levels 26k/172k  glass 795k
-component_panel           frames 171  passes 15  copy 307k  levels 1107k/2087k  glass 2803k
+component_panel           frames 171  passes  5  copy 85k  levels 244k/775k  glass 2368k
 spinners_still            frames  11  passes  0  glass 1643k
 lava_still                frames  30  passes  7  copy 1879k  levels 241k/387k  glass 2161k

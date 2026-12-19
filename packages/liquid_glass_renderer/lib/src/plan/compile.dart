@@ -85,6 +85,7 @@ bool _lookFits(GlassRead read, SiteFacts site, Rect screen) {
 // read off one of these.
 enum _Apart {
   noJoin,
+  scaled,
   backdropOnly,
   copiesOff,
   overBackdropGlass,
@@ -105,16 +106,28 @@ enum _Apart {
 // Why [site], over content that leaves its read [limit] for the reason
 // [limited], never joins a read, or null where it may.
 _Apart? _alone(SiteFacts site, ReadLimit limit, _Apart? limited) {
-  if (site.ask.noJoin != null) return _Apart.noJoin;
+  final own = site.ask.noJoin;
+  if (own != null && own != NoJoin.scaled) return _Apart.noJoin;
   if (limit == ReadLimit.backdropOnly) return limited;
   if (site.ask.look.imageOnly) return _Apart.imageOnly;
   return null;
+}
+
+// Whether scaled glass keeps [site] out of [read]: its shapes lie in no atlas
+// other glass shares, so it joins a band alone, and no glass joins it there.
+bool _apartByScale(GlassRead read, SiteFacts site) {
+  bool scaled(SiteFacts facts) => facts.ask.noJoin == NoJoin.scaled;
+  return switch (read.bandPainter) {
+    final painter? => scaled(painter) || scaled(site),
+    null => scaled(site) && !read.lead.isBand,
+  };
 }
 
 // Why [site] does not join [read], or null where it joins.
 _Apart? _apart(GlassRead read, SiteFacts site, PlanBasis basis) {
   final bandLeads = read.lead.isBand;
   if (read.lead.ask.noJoin != null) return _Apart.leadNoJoin;
+  if (_apartByScale(read, site)) return _Apart.scaled;
   if (read.lead.ask.look.imageOnly) return _Apart.leadImageOnly;
   if (read.source is BackdropRead) return _Apart.leadBackdrop;
   if (read.lead.order < site.floor) return _Apart.paintedOver;
@@ -146,6 +159,7 @@ String _note(
 ) {
   final text = switch (why) {
     _Apart.noJoin => 'never joins: ${site.ask.noJoin!.name}',
+    _Apart.scaled => 'scaled glass shares no atlas',
     _Apart.backdropOnly => 'never joins: reads the backdrop alone',
     _Apart.copiesOff => 'never joins: copies are off',
     _Apart.overBackdropGlass =>

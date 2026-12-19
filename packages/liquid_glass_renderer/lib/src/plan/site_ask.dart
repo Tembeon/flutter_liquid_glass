@@ -379,7 +379,8 @@ enum NoJoin {
   /// It has no geometry yet, or draws through no filter it could share.
   noGeometry,
 
-  /// Scaled, so its shapes lie in no atlas the others share.
+  /// Scaled, so its shapes lie in no atlas the others share: it joins only
+  /// a band, as the one glass that draws it.
   scaled,
 }
 

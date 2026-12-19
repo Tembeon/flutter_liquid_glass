@@ -476,6 +476,56 @@ void main() {
       );
     });
 
+    test('scaled glass joins a band alone, and no other glass', () {
+      final band = _site(0, const Rect.fromLTWH(0, 0, 411, 79));
+      band.takeAsk(
+        SiteAsk(
+          drawn: band.ask.drawn,
+          reads: band.ask.reads,
+          look: const FilterLook(
+            key: null,
+            need: LevelNeed(
+              CopyLevels(least: 1, most: 3.8, margin: 0),
+              share: 2,
+            ),
+          ),
+          role: const BandSiteRole(_bandLook),
+        ),
+      );
+      WritableSiteFacts glass(int order, double left, {bool scaled = false}) {
+        final site = _site(order, Rect.fromLTWH(left, 20, 52, 52));
+        return site..takeAsk(
+          site._with(
+            look: const FilterLook(
+              key: 'a',
+              need: LevelNeed(CopyLevels(fill: 15.5), share: 2),
+              glass: GlassLook(drawsBand: true),
+            ),
+            noJoin: scaled ? NoJoin.scaled : null,
+          ),
+        );
+      }
+
+      List<int> members(List<WritableSiteFacts> sites) => [
+        for (final read in _plan(_Scene(sites)).reads) read.members.length,
+      ];
+      expect(members([band, glass(2, 8, scaled: true)]), [2]);
+      expect(members([band, glass(2, 8), glass(4, 348)]), [3]);
+      expect(
+        members([band, glass(2, 8, scaled: true), glass(4, 348)]),
+        [2, 1],
+      );
+      expect(
+        members([band, glass(2, 8), glass(4, 348, scaled: true)]),
+        [2, 1],
+      );
+      expect(
+        members([glass(2, 8), glass(4, 68, scaled: true)]),
+        [1, 1],
+        reason: 'without a band there is nothing it could join',
+      );
+    });
+
     test('glass stays over the glass it overlaps', () {
       final low = _site(0, const Rect.fromLTWH(0, 0, 100, 100));
       final other = _site(2, const Rect.fromLTWH(200, 0, 100, 100));

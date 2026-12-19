@@ -114,9 +114,19 @@ class _Content extends CustomPainter {
   bool shouldRepaint(_Content old) => old.page != page || old.shift != shift;
 }
 
-Widget _scene(_Page page, Rect button, double shift, double dpr) =>
-    RepaintBoundary(
-      key: _key,
+Widget _scene(
+  _Page page,
+  Rect button,
+  double shift,
+  double dpr,
+  double scale,
+) => RepaintBoundary(
+  key: _key,
+  child: CustomPaint(
+    painter: _Content(page, shift),
+    child: Transform.scale(
+      scale: scale,
+      alignment: Alignment.topLeft,
       child: Stack(
         textDirection: TextDirection.ltr,
         children: [
@@ -139,7 +149,9 @@ Widget _scene(_Page page, Rect button, double shift, double dpr) =>
           ),
         ],
       ),
-    );
+    ),
+  ),
+);
 
 typedef _Drawn = ({Uint8List bytes, int width, LiquidGlassFrameReport report});
 
@@ -150,6 +162,7 @@ Future<_Drawn> _drawn(
   bool nested = false,
   double dpr = _dpr,
   double shift = 0,
+  double scale = 1,
   Rect? movedTo,
 }) async {
   useView(tester, _view * dpr, pixelRatio: dpr);
@@ -163,12 +176,12 @@ Future<_Drawn> _drawn(
   LiquidGlassFrameReports.addListener(hear);
   addTearDown(() => LiquidGlassFrameReports.removeListener(hear));
   await tester.pumpWidget(const SizedBox());
-  await tester.pumpWidget(_scene(page, button, shift, dpr));
+  await tester.pumpWidget(_scene(page, button, shift, dpr, scale));
   for (var i = 0; i < 3; i++) {
     await tester.pump(const Duration(milliseconds: 16));
   }
   if (movedTo != null) {
-    await tester.pumpWidget(_scene(page, movedTo, shift, dpr));
+    await tester.pumpWidget(_scene(page, movedTo, shift, dpr, scale));
     for (var i = 0; i < 3; i++) {
       await tester.pump(const Duration(milliseconds: 16));
     }
@@ -361,6 +374,30 @@ void main() {
     skip: !ui.ImageFilter.isShaderFilterSupported,
     tags: 'composer',
   );
+
+  // A sheet at its middle detent stands a few percent smaller than its
+  // layout, its navigation bar with it.
+  for (final scale in [0.964, 1.02]) {
+    for (final page in _Page.values) {
+      testWidgets(
+        'scaled by $scale, glass inside a filling band shares its read over '
+        '${page.name} rows',
+        (tester) async {
+          final joined = await _drawn(tester, page, scale: scale);
+          expect(joined.report.reads, hasLength(1));
+          final nested = await _drawn(tester, page, scale: scale, nested: true);
+          expect(nested.report.reads, hasLength(2));
+          expect(joined.report.passes, lessThan(nested.report.passes));
+          final apart = _apart(joined.bytes, nested.bytes, joined.width);
+          debugPrint('scaled by $scale over ${page.name}: $apart');
+          expect(apart.most, lessThanOrEqualTo(22), reason: '$apart');
+          expect(apart.broad, lessThanOrEqualTo(5), reason: '$apart');
+        },
+        skip: !ui.ImageFilter.isShaderFilterSupported,
+        tags: 'composer',
+      );
+    }
+  }
 
   testWidgets(
     'glass that fills of its own partly outside a filling band reads apart',
