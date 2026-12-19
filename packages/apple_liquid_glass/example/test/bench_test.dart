@@ -3,18 +3,13 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/components/bench.dart';
 import 'package:apple_liquid_glass_example/components/components_page.dart';
-import 'package:apple_liquid_glass_example/components/controls.dart';
+import 'package:apple_liquid_glass_example/components/slider_page.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _frame = Duration(milliseconds: 16);
-
-Future<void> _frames(WidgetTester tester, [int count = 60]) async {
-  for (var i = 0; i < count; i++) {
-    await tester.pump(_frame);
-  }
-}
+import 'support/gallery.dart';
 
 // The slider's bench pushed over the catalog on an iPhone 17 Pro in
 // portrait, or an 11 inch iPad Pro for [iPad].
@@ -28,11 +23,11 @@ Future<void> _openSlider(WidgetTester tester, {bool iPad = false}) async {
       : const FakeViewPadding(top: 62 * 3, bottom: 34 * 3);
   addTearDown(tester.view.reset);
   await tester.pumpWidget(const GalleryApp());
-  await _frames(tester, 30);
+  await frames(tester, 30);
   GlassTabStack.of(
     tester.element(find.byType(ComponentsPage)),
   ).push(const GlassPage(title: 'Slider', child: SliderPage()));
-  await _frames(tester, 90);
+  await frames(tester, 90);
 }
 
 final _slider = find.descendant(
@@ -42,40 +37,18 @@ final _slider = find.descendant(
 
 final _panel = find.descendant(
   of: find.descendant(
-    of: find.byType(BenchPage),
+    of: componentPage,
     matching: find.byType(PresentationContext),
   ),
   matching: find.byType(CustomScrollView),
 );
-
-// Scrolls the panel down until [target] is built, then brings it to the
-// middle of the panel.
-Future<void> _reveal(WidgetTester tester, Finder target) async {
-  final scroll = tester.state<ScrollableState>(
-    find
-        .descendant(
-          of: find.byType(BenchPage),
-          matching: find.byType(Scrollable),
-        )
-        .first,
-  );
-  for (var i = 0; i < 30 && target.evaluate().isEmpty; i++) {
-    final position = scroll.position;
-    position.jumpTo(
-      (position.pixels + 200).clamp(0, position.maxScrollExtent),
-    );
-    await tester.pump();
-  }
-  await Scrollable.ensureVisible(tester.element(target), alignment: 0.5);
-  await _frames(tester, 30);
-}
 
 Future<void> _press(WidgetTester tester, IconData icon) async {
   final knob = find.ancestor(
     of: find.byIcon(icon),
     matching: find.byType(GlassButton),
   );
-  await _reveal(tester, knob);
+  await bringOnPage(tester, knob);
   await tester.tap(knob);
   await tester.pump();
 }
@@ -87,12 +60,12 @@ void main() {
     final sheet = GlassSheet.of(tester.element(_panel));
     expect(sheet.detent, GlassSheetDetent.medium);
     final resting = tester.getRect(_panel).top;
-    await tester.pump(_frame);
+    await tester.pump(glassPumpStep);
     expect(tester.getRect(_panel).top, resting);
 
     for (final detent in sheet.detents) {
       sheet.animateTo(detent);
-      await _frames(tester);
+      await frames(tester);
       expect(
         tester.getRect(_panel).top,
         greaterThanOrEqualTo(tester.getRect(_slider).bottom),
@@ -107,7 +80,7 @@ void main() {
     await _openSlider(tester);
     final sheet = GlassSheet.of(tester.element(_panel));
     sheet.animateTo(sheet.detents.last);
-    await _frames(tester);
+    await frames(tester);
 
     final before = tester.widget<GlassSlider>(_slider).value;
     final track = tester.getRect(_slider);
@@ -115,14 +88,14 @@ void main() {
       Offset(track.left + track.width * before, track.center.dy),
       const Offset(-120, 0),
     );
-    await _frames(tester);
+    await frames(tester);
     expect(tester.widget<GlassSlider>(_slider).value, lessThan(before));
 
     expect(tester.widget<GlassSlider>(_slider).minimumValueLabel, isNull);
     await _press(tester, CupertinoIcons.speaker_2_fill);
     expect(tester.widget<GlassSlider>(_slider).minimumValueLabel, isNotNull);
 
-    await _reveal(tester, find.text('Five stops'));
+    await bringOnPage(tester, find.text('Five stops'));
     await tester.tap(find.text('Five stops'));
     await tester.pump();
     expect(tester.widget<GlassSlider>(_slider).ticks, 5);
@@ -135,8 +108,8 @@ void main() {
     final semantics = tester.ensureSemantics();
     await _openSlider(tester);
     tester.semantics.tap(find.semantics.byLabel('Back'));
-    await _frames(tester, 90);
-    expect(find.byType(BenchPage), findsNothing);
+    await frames(tester, 90);
+    expect(componentPage, findsNothing);
     expect(find.byType(ComponentsPage), findsOneWidget);
     expect(tester.takeException(), isNull);
     semantics.dispose();
@@ -145,7 +118,7 @@ void main() {
   testWidgets('on an iPad the panel is a column at the trailing side, the '
       'slider beside it', (tester) async {
     await _openSlider(tester, iPad: true);
-    final page = tester.getRect(find.byType(BenchPage));
+    final page = tester.getRect(componentPage);
     final panel = tester.getRect(_panel);
     expect(panel.right, moreOrLessEquals(page.right - 25, epsilon: 0.5));
     expect(panel.width, moreOrLessEquals(580, epsilon: 0.5));

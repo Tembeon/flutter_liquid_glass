@@ -1,5 +1,4 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass_example/components/component_page.dart';
 import 'package:apple_liquid_glass_example/components/components_page.dart';
 import 'package:apple_liquid_glass_example/home.dart';
 import 'package:apple_liquid_glass_example/motion/motion_page.dart';
@@ -95,7 +94,7 @@ void journeysTests({required bool onDevice}) {
   testWidgets('switching tabs shows the other tab, and switching back finds '
       'the component left open there', (tester) async {
     await launchGallery(tester, renderer: renderer);
-    await openComponent(tester, 'Button');
+    await openComponent(tester, 'List');
     expect(componentPage, findsOneWidget);
 
     await tester.selectGlassTab(GalleryTab.motion.name);
@@ -149,7 +148,7 @@ Future<void> _chooseKnob(
       (widget) => widget is GlassSegmentedControl,
     ),
   );
-  await bring(tester, knob, scrollOf(ComponentPage).first);
+  await bringOnPage(tester, knob);
   final segment = tester
       .widget<GlassSegmentedControl<Object?>>(knob)
       .segments
@@ -186,9 +185,5 @@ Future<void> _editTasks(WidgetTester tester, GalleryRenderer renderer) async {
   await launchGallery(tester, renderer: renderer);
   await openComponent(tester, 'List');
   await _chooseKnob(tester, 'Editing', 'Delete');
-  await bring(
-    tester,
-    find.glassListRow(_tasks[1]),
-    scrollOf(ComponentPage).first,
-  );
+  await bringOnPage(tester, find.glassListRow(_tasks[1]));
 }

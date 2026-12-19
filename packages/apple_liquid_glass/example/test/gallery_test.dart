@@ -50,7 +50,7 @@ void galleryTests({bool onDevice = false}) {
     await openComponent(tester, 'Button');
     expect(find.byType(ComponentsPage), findsOneWidget);
     expect(find.text('Choose a component'), findsNothing);
-    final page = tester.getRect(find.byType(ComponentPage));
+    final page = tester.getRect(componentPage);
     expect(page.left, greaterThanOrEqualTo(catalog.right));
     expect(page.right, 1032);
 
@@ -61,17 +61,14 @@ void galleryTests({bool onDevice = false}) {
     await tester.tap(find.text('Stepper'));
     await frames(tester, 90);
     expect(find.byType(ComponentsPage), findsOneWidget);
+    expect(componentName(tester), 'GlassStepper');
     expect(
-      tester.widget<ComponentPage>(find.byType(ComponentPage)).name,
-      'GlassStepper',
-    );
-    expect(
-      tester.getRect(find.byType(ComponentPage)).left,
+      tester.getRect(componentPage).left,
       greaterThanOrEqualTo(catalog.right),
     );
 
     await openComponent(tester, 'Surface');
-    await bring(tester, find.text('Lava'), scrollOf(ComponentPage).first);
+    await bringOnPage(tester, find.text('Lava'));
     await tester.tap(find.text('Lava'));
     await frames(tester, 90);
     expect(
@@ -80,10 +77,7 @@ void galleryTests({bool onDevice = false}) {
     );
     await openComponent(tester, 'Button');
     expect(find.byType(LavaPage), findsNothing);
-    expect(
-      tester.widget<ComponentPage>(find.byType(ComponentPage)).name,
-      'GlassButton',
-    );
+    expect(componentName(tester), 'GlassButton');
   });
 
   testWidgets('beside the sidebar of an iPad in landscape the catalog and '
@@ -119,11 +113,7 @@ void galleryTests({bool onDevice = false}) {
       expect(at('Draw in glass'), renderer, reason: component);
       expect(at('Settings'), settings, reason: component);
       if (component == 'Surface') {
-        await bring(
-          tester,
-          find.text('Lava'),
-          scrollOf(ComponentPage).first,
-        );
+        await bringOnPage(tester, find.text('Lava'));
         await tester.tap(find.text('Lava'));
         await frames(tester, 90);
         expect(at('Draw in glass'), renderer, reason: 'Lava');
@@ -187,8 +177,8 @@ void galleryTests({bool onDevice = false}) {
       final page = componentPage;
       expect(page, findsOneWidget, reason: title);
       expect(
-        find.text('Try it').evaluate().isNotEmpty ||
-            find.byType(BenchPage).evaluate().isNotEmpty,
+        tester.widget(page) is BenchPage ||
+            find.text('Try it').evaluate().isNotEmpty,
         isTrue,
         reason: title,
       );
@@ -209,31 +199,21 @@ void galleryTests({bool onDevice = false}) {
   testWidgets("the new widgets' knobs work: each turned once, the pages "
       'they open used and left', (tester) async {
     await launchGallery(tester);
-    final page = scrollOf(ComponentPage).first;
-    Future<void> flip(String label) async {
-      final knob = find.descendant(
-        of: find.widgetWithText(GlassListRow, label),
-        matching: find.byType(GlassSwitch),
-      );
-      await bring(tester, knob, page);
-      await tester.tap(knob);
-      await frames(tester, 30);
-      expect(tester.takeException(), isNull, reason: label);
-    }
+    Future<void> flip(String label) => turnKnob(tester, label);
 
     Future<void> choose(String name) async {
       final option = find.descendant(
         of: find.byWidgetPredicate((widget) => widget is GlassSegmentedControl),
         matching: find.text(name),
       );
-      await bring(tester, option, page);
+      await bringOnPage(tester, option);
       await tester.tap(option);
       await frames(tester, 30);
       expect(tester.takeException(), isNull, reason: name);
     }
 
     Future<void> press(Finder target) async {
-      await bring(tester, target, page);
+      await bringOnPage(tester, target);
       await tester.tap(target);
       await frames(tester, 90);
     }
@@ -336,7 +316,7 @@ void galleryTests({bool onDevice = false}) {
     await flip('Loading');
     await flip('Corners of 10 points');
     expect(find.byType(GlassActivityIndicator), findsWidgets);
-    await bring(tester, find.text('A pop-up button'), page);
+    await bringOnPage(tester, find.text('A pop-up button'));
     await tester.tap(find.text('Kitchen').first);
     await frames(tester, 90);
     expect(find.text('Balcony'), findsOneWidget);
@@ -349,7 +329,7 @@ void galleryTests({bool onDevice = false}) {
     await flip('Corners of 20 points');
     await press(find.text('Open the sheet'));
     expect(tester.takeException(), isNull);
-    await leave(find.byType(ComponentPage));
+    await leave(componentPage);
     await closeComponent(tester);
 
     await openComponent(tester, 'Page control');
@@ -357,14 +337,14 @@ void galleryTests({bool onDevice = false}) {
       (widget) =>
           widget is GlassPageControl && widget.direction == AxisDirection.down,
     );
-    await bring(tester, side, page);
+    await bringOnPage(tester, side);
     final dots = tester.getRect(side);
     expect(dots.height, greaterThan(dots.width));
     await tester.tapAt(dots.bottomCenter - const Offset(0, 6));
     await frames(tester);
     expect(tester.widget<GlassPageControl>(side).page, 1);
     await flip('Side pager turns by itself');
-    await bring(tester, side, page);
+    await bringOnPage(tester, side);
     // A page lasts 2.5 s, and frames on a slow device engine are far apart,
     // so no fixed count of frames holds exactly one turn there. From the
     // last page the timer goes back to the first, past the pages between.
@@ -381,7 +361,7 @@ void galleryTests({bool onDevice = false}) {
     await closeComponent(tester);
 
     await openComponent(tester, 'Stepper');
-    await bring(tester, find.text('Pot size'), page);
+    await bringOnPage(tester, find.text('Pot size'));
     final sizes = find.descendant(
       of: find.widgetWithText(GlassListRow, 'Pot size'),
       matching: find.byType(GlassStepper),
@@ -394,14 +374,14 @@ void galleryTests({bool onDevice = false}) {
     await closeComponent(tester);
 
     await openComponent(tester, 'Segmented control');
-    await bring(tester, find.text('More'), page);
+    await bringOnPage(tester, find.text('More'));
     await tester.tap(find.text('More'));
     await frames(tester, 30);
     expect(find.text('300 ml'), findsOneWidget);
     await closeComponent(tester);
 
     await openComponent(tester, 'Progress view');
-    await bring(tester, find.text('Steep'), page);
+    await bringOnPage(tester, find.text('Steep'));
     await tester.tap(find.text('Steep'));
     await frames(tester, 30);
     expect(
@@ -414,7 +394,7 @@ void galleryTests({bool onDevice = false}) {
 
     await openComponent(tester, 'List');
     await choose('Plain');
-    await bring(tester, find.text('Monstera'), page);
+    await bringOnPage(tester, find.text('Monstera'));
     expect(
       tester
           .widget<GlassListSection>(
@@ -428,7 +408,7 @@ void galleryTests({bool onDevice = false}) {
     );
     await choose('Grouped');
     await choose('Select');
-    await bring(tester, find.text('Monstera'), page);
+    await bringOnPage(tester, find.text('Monstera'));
     await tester.tap(find.text('Monstera'));
     await frames(tester, 30);
     expect(
@@ -443,7 +423,7 @@ void galleryTests({bool onDevice = false}) {
           ?.value,
       {'Monstera'},
     );
-    await bring(tester, find.text('Water the monstera'), page);
+    await bringOnPage(tester, find.text('Water the monstera'));
     expect(
       find.descendant(
         of: find.widgetWithText(GlassListRow, 'Water the monstera'),
@@ -452,7 +432,7 @@ void galleryTests({bool onDevice = false}) {
       findsOneWidget,
     );
     await choose('Off');
-    await bring(tester, find.text('Monstera'), page);
+    await bringOnPage(tester, find.text('Monstera'));
     final hold = await tester.startGesture(
       tester.getCenter(find.text('Monstera')),
     );
@@ -463,7 +443,7 @@ void galleryTests({bool onDevice = false}) {
     await tester.tapAt(const Offset(8, 8));
     await frames(tester);
     expect(find.text('Water Monstera'), findsNothing);
-    await bring(tester, find.text('Plants from A to Z'), page);
+    await bringOnPage(tester, find.text('Plants from A to Z'));
     await tester.tap(find.text('Plants from A to Z'));
     await frames(tester, 90);
     expect(find.text('Snake plant'), findsNothing);
@@ -786,17 +766,11 @@ void galleryTests({bool onDevice = false}) {
     await launchGallery(tester);
     await openComponent(tester, 'Button');
     final stage = find.descendant(
-      of: find.byType(Stage).first,
+      of: find.byKey(BenchPage.stageKey),
       matching: find.byType(GlassButton),
     );
     expect(tester.widget<GlassButton>(stage).onPressed, isNotNull);
-    final enabled = find.descendant(
-      of: find.widgetWithText(GlassListRow, 'Enabled'),
-      matching: find.byType(GlassSwitch),
-    );
-    await bring(tester, enabled, scrollOf(ButtonPage).first);
-    await tester.tap(enabled);
-    await frames(tester);
+    await turnKnob(tester, 'Enabled');
     expect(tester.widget<GlassButton>(stage).onPressed, isNull);
   });
 
@@ -850,7 +824,7 @@ void galleryTests({bool onDevice = false}) {
     await frames(tester, 90);
     expect(find.text('Plants'), findsNothing);
     final cover = find.text('Cover the screen');
-    await bring(tester, cover, scrollOf(ComponentPage).first);
+    await bringOnPage(tester, cover);
     await tester.tap(cover);
     await frames(tester, 90);
     expect(find.text('Greenhouse'), findsOneWidget);
@@ -859,7 +833,7 @@ void galleryTests({bool onDevice = false}) {
     await frames(tester, 90);
     expect(find.text('Greenhouse'), findsNothing);
     final greenhouse = find.bySemanticsLabel('Open the greenhouse');
-    await bring(tester, greenhouse, scrollOf(ComponentPage).first);
+    await bringOnPage(tester, greenhouse);
     await tester.tap(greenhouse);
     await frames(tester, 90);
     expect(find.text('Monstera'), findsOneWidget);
@@ -867,7 +841,7 @@ void galleryTests({bool onDevice = false}) {
     await frames(tester, 90);
     expect(find.text('Monstera'), findsNothing);
     final conservatory = find.bySemanticsLabel('Open the conservatory');
-    await bring(tester, conservatory, scrollOf(ComponentPage).first);
+    await bringOnPage(tester, conservatory);
     await tester.tap(conservatory);
     await frames(tester, 90);
     expect(find.text('Conservatory'), findsOneWidget);

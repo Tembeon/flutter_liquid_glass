@@ -2,21 +2,124 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass_example/backdrop.dart';
 import 'package:apple_liquid_glass_example/gallery_bar.dart';
+import 'package:apple_liquid_glass_example/widgets.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-/// One level a control is built at on a [BenchPage]: its name and what
-/// of the library it takes there.
-@immutable
-final class const BenchLevel(final String name, final String note) {}
+/// One level of the library a component is built at on a [BenchPage]. A page
+/// lists its own as an enum, so its builder answers for every one of them.
+abstract interface class BenchLevel() {
+  /// The level in a word, on its card.
+  String get title;
 
-/// What a [BenchPage] builds its control with: the level, and whether
-/// X-ray outlines the control's parts.
-typedef BenchBuilder = Widget Function(
-  BuildContext context,
-  BenchLevel level,
-  bool xray,
-);
+  /// What of the library the component takes there.
+  String get note;
+}
+
+/// One part of a component, as X-ray outlines it and the panel's legend
+/// names it. A page lists its own as an enum.
+abstract interface class BenchPart() {
+  /// The color of its outline.
+  Color get color;
+
+  /// The part in a word, beside its outline.
+  String get tag;
+
+  /// The class an app names it by.
+  String get title;
+
+  /// Where an app replaces it.
+  String get replaced;
+}
+
+/// Where a part's tag stands against its outline: clear of another part's,
+/// or nowhere for a part outlined many times.
+enum XrayTag() {
+  above,
+  below,
+  none,
+}
+
+/// Outlines [child], a [part] of the component on the stage, while the
+/// page's X-ray is on.
+class const XrayPart({
+  required final BenchPart part,
+  required final Widget child,
+
+  /// The frames that place the part in [child]'s box, or null for a part
+  /// that fills it.
+  final ValueListenable<GlassFrame>? frame,
+
+  /// Where the part's tag stands.
+  final XrayTag tagAt = XrayTag.above,
+  super.key,
+}) extends StatelessWidget {
+  /// Whether the component being built stands under X-ray.
+  static bool isOn(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_XrayScope>()?.on ?? false;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    foregroundPainter: isOn(context) ? _XrayPainter(part, frame, tagAt) : null,
+    child: child,
+  );
+}
+
+class const _XrayScope({required final bool on, required super.child})
+    extends InheritedWidget {
+  @override
+  bool updateShouldNotify(_XrayScope oldWidget) => oldWidget.on != on;
+}
+
+class _XrayPainter(
+  final BenchPart part,
+  final ValueListenable<GlassFrame>? frame,
+  final XrayTag tagAt,
+) extends CustomPainter {
+  this : super(repaint: frame);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = frame?.value.rect ?? Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..color = part.color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5,
+    );
+    if (tagAt == XrayTag.none) return;
+    final tag = TextPainter(
+      text: TextSpan(
+        text: part.tag,
+        style: TextStyle(
+          color: part.color,
+          fontSize: 10,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    tag
+      ..paint(
+        canvas,
+        tagAt == XrayTag.below
+            ? rect.bottomLeft.translate(0, 1)
+            : rect.topLeft.translate(0, -tag.height - 1),
+      )
+      ..dispose();
+  }
+
+  @override
+  bool? hitTest(Offset position) => false;
+
+  @override
+  bool shouldRepaint(_XrayPainter oldDelegate) =>
+      part != oldDelegate.part ||
+      frame != oldDelegate.frame ||
+      tagAt != oldDelegate.tagAt;
+}
 
 /// A parameter of a [BenchPage]'s control that the panel sets.
 sealed class const BenchKnob(
@@ -53,6 +156,80 @@ final class const BenchChoice<T extends Object>(
         GlassSegment(value: key, label: Text(name)),
     ],
     onChanged: onChanged,
+  );
+}
+
+/// A knob that sets an amount on a slider.
+final class const BenchAmount(
+  super.label, {
+  required final double value,
+  required final ValueChanged<double> onChanged,
+
+  /// The amount as the panel reads it.
+  required final String Function(double value) shows,
+  final double min = 0,
+  final double max = 1,
+  final int ticks = 0,
+}) extends BenchKnob {
+  Widget _build() => GlassSlider(
+    value: value,
+    min: min,
+    max: max,
+    ticks: ticks,
+    semanticLabel: label,
+    onChanged: onChanged,
+  );
+}
+
+/// The component at work in an app: what it does there, in a line, and the
+/// thing itself.
+class const BenchUse(
+  final String title,
+  final String note, {
+  required final Widget child,
+
+  /// Whether [child] brings its own side margins, as a list section does.
+  final bool flush = false,
+  super.key,
+}) extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: TextStyle(
+                color: _color(context, GlassColors.label),
+                fontSize: 17,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              note,
+              style: TextStyle(
+                color: _color(context, GlassColors.secondaryLabel),
+                fontSize: 15,
+                height: 1.3,
+              ),
+            ),
+          ],
+        ),
+      ),
+      SizedBox(height: flush ? 0 : 10),
+      if (flush)
+        child
+      else
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: child,
+        ),
+    ],
   );
 }
 
@@ -122,24 +299,39 @@ class const BenchNote(
 /// control at once.
 ///
 /// The panel holds what the component is, the level of the library it is
-/// built at (each a live preview of the control), the page's own [knobs],
-/// the parts under X-ray, its measured laws ([notes]), the ground it stands
-/// on, and the system's traits, which the bench sets on the control alone.
-class const BenchPage({
+/// built at (each a live preview), the page's own [knobs], the parts under
+/// X-ray, its measured laws ([notes]), the component at work in an app
+/// ([uses]), the ground it stands on, and the system's traits, which the
+/// bench sets on the control alone.
+class const BenchPage<L extends BenchLevel>({
   /// The class the page is about, as an app writes it.
   required final String name,
 
   /// What the component is, in a sentence.
   required final String summary,
-  required final List<BenchLevel> levels,
-  required final BenchBuilder builder,
+
+  /// The levels the component is built at; the panel offers them from two.
+  required final List<L> levels,
+
+  /// Builds the component at a level, for the stage.
+  required final Widget Function(BuildContext context, L level) builder,
+
+  /// Builds a level's card, 112 by 52 points, where the component itself
+  /// says too little in that space; null shows what [builder] builds.
+  final Widget Function(BuildContext context, L level)? preview,
   final List<BenchKnob> knobs = const [],
 
   /// The control's measured laws, each a [BenchNote].
   final List<Widget> notes = const [],
 
-  /// The parts X-ray names, as (color, class, what replaces it).
-  final List<(Color, String, String)> legend = const [],
+  /// The parts X-ray outlines ([XrayPart]); a page with none has no X-ray.
+  final List<BenchPart> parts = const [],
+
+  /// The component at work in an app, each a [BenchUse].
+  final List<Widget> uses = const [],
+
+  /// What the component stands on at first.
+  final BenchGround ground = BenchGround.plain,
 
   /// The height of the band the control stands in on a phone.
   final double stageHeight = 180,
@@ -152,7 +344,7 @@ class const BenchPage({
   static const stageKey = ValueKey<String>('bench stage');
 
   @override
-  State<BenchPage> createState() => _BenchPageState();
+  State<BenchPage<L>> createState() => _BenchPageState<L>();
 }
 
 enum _Trait(final String title, final IconData icon) {
@@ -164,9 +356,13 @@ enum _Trait(final String title, final IconData icon) {
   rtl('Right to left', CupertinoIcons.text_alignright),
 }
 
-enum _Ground(final String title, final Wallpaper? wallpaper) {
+/// What a component stands on: the page's plain ground, or a photo for glass
+/// to have something under it.
+enum BenchGround(final String title, final Wallpaper? wallpaper) {
   plain('Plain', null),
   alpine('Alpine', Wallpaper.alpine),
+  coast('Coast', Wallpaper.coast),
+  bloom('Bloom', Wallpaper.bloom),
   aurora('Aurora', Wallpaper.aurora),
   city('City', Wallpaper.city),
 }
@@ -179,10 +375,10 @@ Color _accent(BuildContext context) => GlassDynamicColor.resolve(
   context,
 );
 
-class _BenchPageState() extends State<BenchPage> {
-  late BenchLevel _level = widget.levels.first;
+class _BenchPageState<L extends BenchLevel>() extends State<BenchPage<L>> {
+  late L _level = widget.levels.first;
   bool _xray = false;
-  _Ground _ground = _Ground.plain;
+  late BenchGround _ground = widget.ground;
   final Set<_Trait> _traits = {};
 
   // The tallest the sheet stands: up to the band the control stands in.
@@ -195,7 +391,7 @@ class _BenchPageState() extends State<BenchPage> {
     setState(() {
       _level = widget.levels.first;
       _xray = false;
-      _ground = _Ground.plain;
+      _ground = widget.ground;
       _traits.clear();
     });
     widget.onReset?.call();
@@ -235,12 +431,19 @@ class _BenchPageState() extends State<BenchPage> {
       padding: const EdgeInsets.symmetric(horizontal: 28),
       child: KeyedSubtree(
         key: BenchPage.stageKey,
-        child: Builder(
-          builder: (context) => widget.builder(context, _level, _xray),
+        child: _XrayScope(
+          on: _xray,
+          child: Builder(builder: (context) => widget.builder(context, _level)),
         ),
       ),
     ),
   );
+
+  // Whether the stage's band reaches past the top half of the window, where
+  // a sheet at the medium detent would cover it.
+  bool _standsTall(BuildContext context) =>
+      MediaQuery.paddingOf(context).top + widget.stageHeight >
+      MediaQuery.sizeOf(context).height / 2;
 
   Route<void> _sheet(BuildContext context) => glassSheetRoute<void>(
     context: context,
@@ -250,10 +453,10 @@ class _BenchPageState() extends State<BenchPage> {
       // The bar's 44 point buttons in the middle of the capsule, 16 points
       // clear above and below, its corners concentric with theirs.
       const GlassSheetDetent.height(16 + 44 + 16),
-      GlassSheetDetent.medium,
+      if (!_standsTall(context)) GlassSheetDetent.medium,
       _belowStage,
     ],
-    initialDetent: GlassSheetDetent.medium,
+    initialDetent: _standsTall(context) ? _belowStage : GlassSheetDetent.medium,
     largestUndimmedDetent: _belowStage,
     showDragHandle: true,
     isDismissible: false,
@@ -286,30 +489,48 @@ class _BenchPageState() extends State<BenchPage> {
       ),
     ],
     trailing: [
-      GlassBarButton(
-        icon: const Icon(CupertinoIcons.viewfinder),
-        semanticLabel: 'X-ray',
-        selected: _xray,
-        onPressed: _toggleXray,
-      ),
+      if (widget.parts.isNotEmpty)
+        GlassBarButton(
+          icon: const Icon(CupertinoIcons.viewfinder),
+          semanticLabel: 'X-ray',
+          selected: _xray,
+          onPressed: _toggleXray,
+        ),
     ],
   );
+
+  // Beside the catalog on an iPad the tab bar stays, for the way to the other
+  // tabs, and the sheet stands over it.
+  Widget _aboveTabBar(BuildContext context, {required Widget child}) {
+    if (!GlassEnvironment.of(context).isRegularWidth) return child;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+      child: MediaQuery.removePadding(
+        context: context,
+        removeBottom: true,
+        child: child,
+      ),
+    );
+  }
 
   Widget _narrow(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
       _traited(context, Builder(builder: _groundOf)),
-      PresentationContext(
-        child: Navigator(
-          onGenerateInitialRoutes: (navigator, name) => [
-            PageRouteBuilder<void>(
-              opaque: false,
-              transitionDuration: Duration.zero,
-              pageBuilder: (context, animation, secondary) =>
-                  const _StageBand(),
-            ),
-            _sheet(context),
-          ],
+      _aboveTabBar(
+        context,
+        child: PresentationContext(
+          child: Navigator(
+            onGenerateInitialRoutes: (navigator, name) => [
+              PageRouteBuilder<void>(
+                opaque: false,
+                transitionDuration: Duration.zero,
+                pageBuilder: (context, animation, secondary) =>
+                    const _StageBand(),
+              ),
+              _sheet(context),
+            ],
+          ),
         ),
       ),
     ],
@@ -377,19 +598,21 @@ class _BenchPageState() extends State<BenchPage> {
           semanticLabel: 'Reset',
           child: const Icon(CupertinoIcons.arrow_counterclockwise),
         ),
-        const SizedBox(width: 8),
-        if (_xray)
-          GlassButton.prominent(
-            onPressed: _toggleXray,
-            semanticLabel: 'X-ray',
-            child: const Icon(CupertinoIcons.viewfinder),
-          )
-        else
-          GlassButton(
-            onPressed: _toggleXray,
-            semanticLabel: 'X-ray',
-            child: const Icon(CupertinoIcons.viewfinder),
-          ),
+        if (widget.parts.isNotEmpty) ...[
+          const SizedBox(width: 8),
+          if (_xray)
+            GlassButton.prominent(
+              onPressed: _toggleXray,
+              semanticLabel: 'X-ray',
+              child: const Icon(CupertinoIcons.viewfinder),
+            )
+          else
+            GlassButton(
+              onPressed: _toggleXray,
+              semanticLabel: 'X-ray',
+              child: const Icon(CupertinoIcons.viewfinder),
+            ),
+        ],
       ],
     ),
   );
@@ -415,10 +638,20 @@ class _BenchPageState() extends State<BenchPage> {
     child: Wrap(runSpacing: 14, children: children),
   );
 
+  // What a knob that takes the panel's width reads, over its control.
+  static (String, Widget)? _wideKnob(BenchKnob knob) => switch (knob) {
+    BenchChoice() => (knob.label, knob._build()),
+    BenchAmount() => (
+      '${knob.label}, ${knob.shows(knob.value)}',
+      knob._build(),
+    ),
+    BenchToggle() => null,
+  };
+
   List<Widget> _panel(BuildContext context) {
     final secondary = _color(context, GlassColors.secondaryLabel);
-    final choices = widget.knobs.whereType<BenchChoice<Object>>();
     final toggles = widget.knobs.whereType<BenchToggle>();
+    final preview = widget.preview ?? widget.builder;
     return [
       SliverToBoxAdapter(
         child: Padding(
@@ -429,59 +662,62 @@ class _BenchPageState() extends State<BenchPage> {
           ),
         ),
       ),
-      SliverToBoxAdapter(child: _section(context, 'Built as')),
-      SliverToBoxAdapter(
-        child: SizedBox(
-          height: 112,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            itemCount: widget.levels.length,
-            separatorBuilder: (context, index) => const SizedBox(width: 10),
-            itemBuilder: (context, index) {
-              final level = widget.levels[index];
-              return _LevelCard(
-                name: level.name,
-                selected: level == _level,
-                onPressed: () => setState(() => _level = level),
-                preview: Builder(
-                  builder: (context) => widget.builder(context, level, false),
-                ),
-              );
-            },
-          ),
-        ),
-      ),
-      SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
-          child: Text(
-            _level.note,
-            style: TextStyle(color: secondary, fontSize: 14, height: 1.3),
-          ),
-        ),
-      ),
-      if (widget.knobs.isNotEmpty) ...[
-        SliverToBoxAdapter(child: _section(context, 'Try it')),
-        for (final choice in choices)
-          SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4, bottom: 6),
-                    child: Text(
-                      choice.label,
-                      style: TextStyle(color: secondary, fontSize: 13),
-                    ),
+      if (widget.levels.length > 1) ...[
+        SliverToBoxAdapter(child: _section(context, 'Built as')),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: 112,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: widget.levels.length,
+              separatorBuilder: (context, index) => const SizedBox(width: 10),
+              itemBuilder: (context, index) {
+                final level = widget.levels[index];
+                return _LevelCard(
+                  title: level.title,
+                  selected: level == _level,
+                  onPressed: () => setState(() => _level = level),
+                  preview: Builder(
+                    builder: (context) => preview(context, level),
                   ),
-                  choice._build(),
-                ],
-              ),
+                );
+              },
             ),
           ),
+        ),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
+            child: Text(
+              _level.note,
+              style: TextStyle(color: secondary, fontSize: 14, height: 1.3),
+            ),
+          ),
+        ),
+      ],
+      if (widget.knobs.isNotEmpty) ...[
+        SliverToBoxAdapter(child: _section(context, 'Try it')),
+        for (final knob in widget.knobs)
+          if (_wideKnob(knob) case (final reading, final control)?)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(left: 4, bottom: 6),
+                      child: Text(
+                        reading,
+                        style: TextStyle(color: secondary, fontSize: 13),
+                      ),
+                    ),
+                    control,
+                  ],
+                ),
+              ),
+            ),
         if (toggles.isNotEmpty)
           SliverToBoxAdapter(
             child: _rounds([
@@ -496,14 +732,13 @@ class _BenchPageState() extends State<BenchPage> {
             ]),
           ),
       ],
-      if (_xray && widget.legend.isNotEmpty) ...[
+      if (_xray && widget.parts.isNotEmpty) ...[
         SliverToBoxAdapter(child: _section(context, 'Parts')),
         SliverToBoxAdapter(
           child: _Card(
             child: Column(
               children: [
-                for (final (index, (color, part, replaced))
-                    in widget.legend.indexed)
+                for (final (index, part) in widget.parts.indexed)
                   Padding(
                     padding: EdgeInsets.only(top: index == 0 ? 0 : 12),
                     child: Row(
@@ -515,7 +750,7 @@ class _BenchPageState() extends State<BenchPage> {
                             dimension: 14,
                             child: DecoratedBox(
                               decoration: BoxDecoration(
-                                border: Border.all(color: color, width: 2),
+                                border: Border.all(color: part.color, width: 2),
                                 borderRadius: BorderRadius.circular(3),
                               ),
                             ),
@@ -527,7 +762,7 @@ class _BenchPageState() extends State<BenchPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                part,
+                                part.title,
                                 style: TextStyle(
                                   color: _color(context, GlassColors.label),
                                   fontSize: 15,
@@ -535,7 +770,7 @@ class _BenchPageState() extends State<BenchPage> {
                                 ),
                               ),
                               Text(
-                                replaced,
+                                part.replaced,
                                 style: TextStyle(
                                   color: secondary,
                                   fontSize: 14,
@@ -562,10 +797,20 @@ class _BenchPageState() extends State<BenchPage> {
             ),
           ),
       ],
+      if (widget.uses.isNotEmpty) ...[
+        SliverToBoxAdapter(child: _section(context, 'In an app')),
+        for (final use in widget.uses)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 22),
+              child: use,
+            ),
+          ),
+      ],
       SliverToBoxAdapter(child: _section(context, 'Ground')),
       SliverToBoxAdapter(
         child: _rounds([
-          for (final ground in _Ground.values)
+          for (final ground in BenchGround.values)
             _Round(
               label: ground.title,
               semanticLabel: '${ground.title} ground',
@@ -618,9 +863,11 @@ class _BenchPageState() extends State<BenchPage> {
     final sheet = environment.isRegularHeight;
     return GlassPageScaffold(
       backgroundColor: GlassColors.systemGroupedBackground,
-      hidesTabBar: sheet,
+      hidesTabBar: sheet && !environment.isRegularWidth,
       navigationBar: GlassNavigationBar(
-        title: Text(widget.name),
+        title: _ground.wallpaper == null
+            ? Text(widget.name)
+            : PhotoText(widget.name, size: 17, weight: FontWeight.w600),
         previousPageTitle: 'Components',
         backButtonDisplayMode: GlassBackButtonDisplayMode.minimal,
         trailing: galleryItems(context),
@@ -795,9 +1042,9 @@ class const _Round({
 }
 
 // A level the control is built at: a live preview of it at that level and
-// its name, tinted while chosen.
+// its title, tinted while chosen.
 class const _LevelCard({
-  required final String name,
+  required final String title,
   required final bool selected,
   required final VoidCallback onPressed,
   required final Widget preview,
@@ -823,7 +1070,7 @@ class const _LevelCard({
             ),
           ),
           const SizedBox(height: 6),
-          Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
         ],
       ),
     );
@@ -833,13 +1080,13 @@ class const _LevelCard({
           ? GlassButton.tinted(
               onPressed: onPressed,
               style: _style,
-              semanticLabel: 'Built as $name',
+              semanticLabel: 'Built as $title',
               child: content,
             )
           : GlassButton.gray(
               onPressed: onPressed,
               style: _style,
-              semanticLabel: 'Built as $name',
+              semanticLabel: 'Built as $title',
               child: content,
             ),
     );

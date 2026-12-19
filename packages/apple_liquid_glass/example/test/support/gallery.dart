@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+
+import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_example/app.dart';
 import 'package:apple_liquid_glass_example/components/bench.dart';
 import 'package:apple_liquid_glass_example/components/component_page.dart';
@@ -87,6 +90,89 @@ Future<void> openComponent(WidgetTester tester, String title) async {
 final componentPage = find.byWidgetPredicate(
   (widget) => widget is ComponentPage || widget is BenchPage,
 );
+
+/// The name the open component's page carries.
+String componentName(WidgetTester tester) =>
+    switch (tester.widget(componentPage)) {
+      ComponentPage(:final name) || BenchPage(:final name) => name,
+      final other => throw StateError('$other is no page of a component.'),
+    };
+
+/// What scrolls on the open component's page: the page itself, or the panel
+/// of a bench.
+Finder get componentScroll =>
+    find.descendant(of: componentPage, matching: find.byType(Scrollable)).first;
+
+/// Brings [target] on the open component's page into view. A bench's panel
+/// starts halfway down the window, so it jumps where the page is dragged.
+Future<void> bringOnPage(WidgetTester tester, Finder target) async {
+  if (tester.widget(componentPage) is! BenchPage) {
+    return bring(tester, target, componentScroll);
+  }
+  final position = tester.state<ScrollableState>(componentScroll).position;
+  if (target.evaluate().isEmpty) position.jumpTo(position.minScrollExtent);
+  await tester.pump();
+  while (target.evaluate().isEmpty &&
+      position.pixels < position.maxScrollExtent) {
+    position.jumpTo(
+      math.min(position.pixels + 200, position.maxScrollExtent),
+    );
+    await tester.pump();
+  }
+  await Scrollable.ensureVisible(tester.element(target), alignment: 0.5);
+  await frames(tester, 30);
+}
+
+/// The button of a bench that reads [label]: a level's card, a knob, a trait
+/// or a ground.
+Finder benchButton(String label) => find.byWidgetPredicate(
+  (widget) => widget is GlassButton && widget.semanticLabel == label,
+);
+
+/// Turns the open page's knob [label]: a switch in a row, or a bench's round
+/// button.
+Future<void> turnKnob(WidgetTester tester, String label) async {
+  final knob = tester.widget(componentPage) is BenchPage
+      ? benchButton(label)
+      : find.descendant(
+          of: find.widgetWithText(GlassListRow, label),
+          matching: find.byType(GlassSwitch),
+        );
+  await bringOnPage(tester, knob);
+  await tester.tap(knob);
+  await frames(tester, 30);
+  expect(tester.takeException(), isNull, reason: label);
+}
+
+/// Builds the open bench's component as its [level], whose card may stand
+/// past the end of the row.
+Future<void> buildAs(WidgetTester tester, BenchLevel level) async {
+  final card = benchButton('Built as ${level.title}');
+  final cards = find.descendant(
+    of: componentPage,
+    matching: find.byType(ListView),
+  );
+  await bringOnPage(tester, cards);
+  final position = tester
+      .state<ScrollableState>(
+        find.descendant(of: cards, matching: find.byType(Scrollable)).first,
+      )
+      .position;
+  if (card.evaluate().isEmpty) position.jumpTo(position.minScrollExtent);
+  await tester.pump();
+  while (card.evaluate().isEmpty &&
+      position.pixels < position.maxScrollExtent) {
+    position.jumpTo(
+      math.min(position.pixels + 100, position.maxScrollExtent),
+    );
+    await tester.pump();
+  }
+  await Scrollable.ensureVisible(tester.element(card), alignment: 0.5);
+  await frames(tester, 10);
+  await tester.tap(card);
+  await frames(tester, 30);
+  expect(tester.takeException(), isNull, reason: level.title);
+}
 
 /// Pops the component's page, which leaves the catalog on top.
 Future<void> closeComponent(WidgetTester tester) async {

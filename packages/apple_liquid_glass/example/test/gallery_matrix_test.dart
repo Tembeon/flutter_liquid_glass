@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:apple_liquid_glass_example/components/bench.dart';
 import 'package:apple_liquid_glass_example/components/components_page.dart';
 import 'package:apple_liquid_glass_example/home.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
@@ -43,6 +44,9 @@ void main() {
             cell,
             moves: moves,
           );
+          if (tester.widget(componentPage) case final BenchPage bench) {
+            await _walkLevels(tester, bench, cell);
+          }
           await tester.popGlassPage();
           expect(componentPage, findsNothing, reason: cell);
           expect(tester.takeException(), isNull, reason: cell);
@@ -81,6 +85,35 @@ Future<void> _rest(
     await tester.settleMotion();
   }
   expect(tester.takeException(), isNull, reason: cell);
+}
+
+// Builds the component as each level of its [bench], as it stands and then
+// taken apart, read right to left, with the largest text and no motion.
+Future<void> _walkLevels(
+  WidgetTester tester,
+  BenchPage bench,
+  String cell,
+) async {
+  for (final worn in const [
+    <String>[],
+    ['Right to left', 'Largest text', 'Reduce Motion'],
+  ]) {
+    for (final trait in worn) {
+      await turnKnob(tester, trait);
+    }
+    if (worn.isNotEmpty && bench.parts.isNotEmpty) {
+      tester.semantics.tap(find.semantics.byLabel('X-ray'));
+      await frames(tester, 10);
+    }
+    for (final level in bench.levels) {
+      if (bench.levels.length > 1) await buildAs(tester, level);
+      expect(
+        tester.takeException(),
+        isNull,
+        reason: '$cell as ${level.title}, ${worn.join(', ')}',
+      );
+    }
+  }
 }
 
 // Jumps [scrollables]' first, the page's own scroll, down a viewport at a
