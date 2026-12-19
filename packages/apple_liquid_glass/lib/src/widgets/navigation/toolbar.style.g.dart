@@ -10,6 +10,7 @@ mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
     final self = _self;
     if (other == null) return self;
     return GlassToolbarStyle(
+      brightness: self.brightness ?? other.brightness,
       itemStyle: self.itemStyle?.merge(other.itemStyle) ?? other.itemStyle,
       metrics: self.metrics ?? other.metrics,
       glass: self.glass ?? other.glass,
@@ -18,12 +19,14 @@ mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
 
   /// A copy of this style with the given fields replaced.
   GlassToolbarStyle copyWith({
+    Brightness? brightness,
     GlassBarItemStyle? itemStyle,
     GlassBarMetrics? metrics,
     Glass? glass,
   }) {
     final self = _self;
     return GlassToolbarStyle(
+      brightness: brightness ?? self.brightness,
       itemStyle: itemStyle ?? self.itemStyle,
       metrics: metrics ?? self.metrics,
       glass: glass ?? self.glass,
@@ -35,6 +38,7 @@ mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
     final self = _self;
     if (other == null || self == other) return self;
     return GlassToolbarStyle(
+      brightness: t < 0.5 ? self.brightness : other.brightness,
       itemStyle: GlassBarItemStyle.lerp(self.itemStyle, other.itemStyle, t),
       metrics: GlassStyle.lerpNullable(GlassBarMetrics.lerp)(
         self.metrics,
@@ -50,6 +54,7 @@ mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassToolbarStyle &&
+        other.brightness == self.brightness &&
         other.itemStyle == self.itemStyle &&
         other.metrics == self.metrics &&
         other.glass == self.glass;
@@ -58,13 +63,25 @@ mixin _$GlassToolbarStyle on GlassStyle<GlassToolbarStyle> {
   @override
   int get hashCode {
     final self = _self;
-    return Object.hash(self.itemStyle, self.metrics, self.glass);
+    return Object.hash(
+      self.brightness,
+      self.itemStyle,
+      self.metrics,
+      self.glass,
+    );
   }
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     final self = _self;
+    properties.add(
+      DiagnosticsProperty<Brightness>(
+        'brightness',
+        self.brightness,
+        defaultValue: null,
+      ),
+    );
     properties.add(
       DiagnosticsProperty<GlassBarItemStyle>(
         'itemStyle',

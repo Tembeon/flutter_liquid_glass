@@ -19,7 +19,7 @@ the [example](#example). It uses nothing but this package's public API:
   `withGlassContainerAnimation` lays them out anew, and the glass flows from
   one layout to the other.
 - The switch turns a `GlassTraitsOverride` dark, and everything on the page
-  follows.
+  follows, its navigation bar included.
 - The sheet and the menu grow out of the buttons that open them and go back
   into them (`GlassZoomSource`, `GlassMenuAnchor`).
 
@@ -497,9 +497,11 @@ once under Reduce Motion.
   of what a modal covers; `GlassTintAdjustment` sets the mode for a subtree.
 - Light and dark are traits, not theme: `GlassScope(traits:
   GlassTraitsOverrideData(brightness: Brightness.dark))` sets dark for the
-  app and a `GlassTraitsOverride` for a subtree. Flutter's own widgets, the
-  renderer's glass and the default text below follow it, as they follow
-  the platform's appearance. Three doors set traits over the same carriers:
+  app and a `GlassTraitsOverride` for a subtree, a page with its bars among
+  them. Flutter's own widgets, the renderer's glass and the default text below
+  follow it, as they follow the platform's appearance. A bar unlike its page
+  takes `GlassNavigationBarStyle(brightness: ...)` or the same field of
+  `GlassToolbarStyle`. Three doors set traits over the same carriers:
   `MediaQuery` for Flutter's own fields, `MotionTraitsOverride`
   for Reduce Motion, and `GlassTraitsOverride` for all of them at once.
 - Every control has a `*Style` (`GlassButtonStyle`, `GlassSwitchStyle`,

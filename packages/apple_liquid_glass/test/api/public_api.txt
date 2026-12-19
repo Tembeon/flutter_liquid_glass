@@ -2892,6 +2892,7 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
   static double sideInsetOf(BuildContext context)
   final GlassNavigationBarStyle? style
   static GlassNavigationBarStyle styleFrom({
+    Brightness? brightness,
     Color? backgroundColor,
     Color? foregroundColor,
     Color? disabledForegroundColor,
@@ -2911,6 +2912,7 @@ class GlassNavigationBar extends StatefulWidget implements GlassScaffoldBar
   overrides: createState, edge, extentOf, preferredSize, scrolledUnderAfterOf
 class GlassNavigationBarStyle extends GlassStyle<GlassNavigationBarStyle>
   const GlassNavigationBarStyle({
+    Brightness? brightness,
     Color? backgroundColor,
     Color? foregroundColor,
     TextStyle? titleTextStyle,
@@ -2920,7 +2922,9 @@ class GlassNavigationBarStyle extends GlassStyle<GlassNavigationBarStyle>
     Glass? glass,
   })
   final Color? backgroundColor
+  final Brightness? brightness
   GlassNavigationBarStyle copyWith({
+    Brightness? brightness,
     Color? backgroundColor,
     Color? foregroundColor,
     TextStyle? titleTextStyle,
@@ -6321,6 +6325,7 @@ class GlassToolbar extends StatefulWidget implements GlassScaffoldBar
   static double sideInsetOf(BuildContext context)
   final GlassToolbarStyle? style
   static GlassToolbarStyle styleFrom({
+    Brightness? brightness,
     Color? foregroundColor,
     Color? disabledForegroundColor,
     Color? prominentColor,
@@ -6332,11 +6337,14 @@ class GlassToolbar extends StatefulWidget implements GlassScaffoldBar
   overrides: createState, edge, extentOf, preferredSize, scrolledUnderAfterOf
 class GlassToolbarStyle extends GlassStyle<GlassToolbarStyle>
   const GlassToolbarStyle({
+    Brightness? brightness,
     GlassBarItemStyle? itemStyle,
     GlassBarMetrics? metrics,
     Glass? glass,
   })
+  final Brightness? brightness
   GlassToolbarStyle copyWith({
+    Brightness? brightness,
     GlassBarItemStyle? itemStyle,
     GlassBarMetrics? metrics,
     Glass? glass,

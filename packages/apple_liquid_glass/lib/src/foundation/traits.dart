@@ -301,13 +301,13 @@ final class const GlassTraitsOverrideData({
       ) ??
       this;
 
-  MediaQueryData? _mediaAt(BuildContext context) {
-    if (brightness == null &&
-        highContrast == null &&
-        boldText == null &&
-        onOffSwitchLabels == null) {
-      return null;
-    }
+  bool get _setsMedia =>
+      brightness != null ||
+      highContrast != null ||
+      boldText != null ||
+      onOffSwitchLabels != null;
+
+  MediaQueryData _mediaAt(BuildContext context) {
     final media =
         MediaQuery.maybeOf(context) ??
         MediaQueryData.fromView(View.of(context));
@@ -437,7 +437,8 @@ final class const GlassTraitsOverrideData({
 /// subtree forced dark therefore also answers
 /// `MediaQuery.platformBrightnessOf` with dark, as UIKit's
 /// `userInterfaceStyle` does, and its default text takes the label
-/// color of its traits.
+/// color of its traits. Around a page, it reaches the bars the page shares
+/// with its navigator's others, while they show that page.
 ///
 /// Three doors set traits, each over the same carriers: `MediaQuery`
 /// (Flutter's, for its own fields), `MotionTraitsOverride` (for
@@ -481,21 +482,100 @@ class _GlassTraitsOverrideState() extends State<GlassTraitsOverride> {
   @override
   Widget build(BuildContext context) {
     final data = widget.data;
-    Widget child = KeyedSubtree(key: _child, child: widget.child);
-    if (data._setsColors) child = GlassAmbientStyle(child: child);
-    if (context.getInheritedWidgetOfExactType<GlassTraitsCarrier>()
-        case final carrier?) {
-      child = carrier.carry(data, child);
-    }
-    if (data._setsMotion) {
-      child = MotionTraitsOverride(
-        reduceMotion: data.reduceMotion,
-        prefersCrossFade: data.prefersCrossFade,
-        child: child,
-      );
-    }
-    return _traitsAt(context, this, data, child);
+    final child = KeyedSubtree(key: _child, child: widget.child);
+    return _overriddenAt(
+      context,
+      this,
+      data,
+      data._setsColors ? GlassAmbientStyle(child: child) : child,
+    );
   }
+}
+
+// [child] under every carrier [data] writes to, or under all of them where
+// the child is to keep its place in the tree as [data] changes.
+Widget _overriddenAt(
+  BuildContext context,
+  State owner,
+  GlassTraitsOverrideData data,
+  Widget child, {
+  bool keepsPlace = false,
+}) {
+  final carrier = context.getInheritedWidgetOfExactType<GlassTraitsCarrier>();
+  final carried = carrier?.carry(data, child, keepsPlace: keepsPlace) ?? child;
+  return _traitsAt(
+    context,
+    owner,
+    data,
+    keepsPlace: keepsPlace,
+    keepsPlace || data._setsMotion
+        ? MotionTraitsOverride(
+            reduceMotion: data.reduceMotion,
+            prefersCrossFade: data.prefersCrossFade,
+            child: carried,
+          )
+        : carried,
+  );
+}
+
+/// [child] in [traits], the traits of another place: what a control draws
+/// away from where its app put it, as a navigator's bar draws the items its
+/// pages declare.
+///
+/// [child] keeps its place in the tree as [traits] change. It is set only
+/// the traits that differ from those here, so a presentation shown from under
+/// it keeps those and follows the rest as they change, and its default text
+/// and icons keep the color around them while the traits that color label
+/// text are the same here.
+@internal
+class const GlassTraitsPlace({
+  /// The traits of the other place.
+  required final GlassTraits traits,
+
+  /// What is drawn here.
+  required final Widget child,
+  super.key,
+}) extends StatefulWidget {
+  @override
+  State<GlassTraitsPlace> createState() => _GlassTraitsPlaceState();
+}
+
+class _GlassTraitsPlaceState() extends State<GlassTraitsPlace> {
+  @override
+  Widget build(BuildContext context) {
+    final data = _apart(widget.traits, from: GlassTraits.of(context));
+    return _overriddenAt(
+      context,
+      this,
+      data,
+      keepsPlace: true,
+      GlassAmbientStyle(colored: data._setsColors, child: widget.child),
+    );
+  }
+}
+
+GlassTraitsOverrideData _apart(
+  GlassTraits traits, {
+  required GlassTraits from,
+}) {
+  T? apart<T>(T Function(GlassTraits) of) =>
+      of(traits) == of(from) ? null : of(traits);
+  // Prefer Cross-Fade reads off without Reduce Motion, so the two go together.
+  final motion = apart((at) => (at.reduceMotion, at.prefersCrossFade));
+  return GlassTraitsOverrideData(
+    brightness: apart((at) => at.brightness),
+    interfaceLevel: apart((at) => at.interfaceLevel),
+    highContrast: apart((at) => at.highContrast),
+    boldText: apart((at) => at.boldText),
+    onOffSwitchLabels: apart((at) => at.onOffSwitchLabels),
+    reduceMotion: motion?.$1,
+    prefersCrossFade: motion?.$2,
+    reduceTransparency: apart((at) => at.reduceTransparency),
+    showBorders: apart((at) => at.showBorders),
+    reduceHighlighting: apart((at) => at.reduceHighlighting),
+    glassSliderPosition: apart((at) => at.glassSliderPosition),
+    prefersReducedResourceUsage: apart((at) => at.prefersReducedResourceUsage),
+  );
 }
 
 // The door again where a presentation shown from under it builds: only the
@@ -526,8 +606,9 @@ Widget _traitsAt(
   BuildContext context,
   State owner,
   GlassTraitsOverrideData data,
-  Widget child,
-) {
+  Widget child, {
+  bool keepsPlace = false,
+}) {
   final outer = context.dependOnInheritedWidgetOfExactType<_GlassTraitsScope>();
   final scoped = _GlassTraitsScope(
     chain: InheritedThemeChain(owner: owner, value: data, outer: outer?.chain),
@@ -535,9 +616,8 @@ Widget _traitsAt(
     settings: data._settings.merge(outer?.settings),
     child: child,
   );
-  final media = data._mediaAt(context);
-  if (media == null) return scoped;
-  return MediaQuery(data: media, child: scoped);
+  if (!keepsPlace && !data._setsMedia) return scoped;
+  return MediaQuery(data: data._mediaAt(context), child: scoped);
 }
 
 class const _GlassTraitsScope({
@@ -568,8 +648,12 @@ class const _GlassTraitsScope({
 @internal
 class const GlassTraitsCarrier({
   /// A child under the traits an override sets, written where the host
-  /// reads them.
-  required final Widget Function(GlassTraitsOverrideData data, Widget child)
+  /// reads them; with `keepsPlace` in the same widgets whatever it sets.
+  required final Widget Function(
+    GlassTraitsOverrideData data,
+    Widget child, {
+    bool keepsPlace,
+  })
   carry,
   required super.child,
   super.key,

@@ -16,6 +16,18 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_style.sty
 ///  * `GlassToolbarStyle`, the style of the toolbar.
 @immutable
 class const GlassNavigationBarStyle({
+  /// Whether the bar draws as it does in light or in dark, whatever its page
+  /// does: its titles, its items and their glass, its search field and its
+  /// menus (SwiftUI `toolbarColorScheme`); the page's by default.
+  ///
+  /// It leaves the color of the status bar's text, which
+  /// `CupertinoNavigationBar.brightness` sets, to the app
+  /// (`SystemUiOverlayStyle`).
+  ///
+  /// The titles draw in it too, so a dark bar over a light page needs a
+  /// [backgroundColor] for its large title to stand out from the page.
+  final Brightness? brightness,
+
   /// A fill behind the bar (UIKit `backgroundColor` of the bar's
   /// appearance); none by default, as iOS 27's bar shows the content under
   /// it through its edge effect.

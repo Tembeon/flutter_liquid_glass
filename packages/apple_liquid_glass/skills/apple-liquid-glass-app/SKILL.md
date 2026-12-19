@@ -100,7 +100,9 @@ flat.
   `styleFrom`. A nested `GlassTheme` merges into the one above it.
 - Light and dark are traits, not theme. Follow the platform, set
   `GlassScope(traits: GlassTraitsOverrideData(brightness: ...))`, or wrap a
-  subtree in a `GlassTraitsOverride`.
+  subtree in a `GlassTraitsOverride`. Around a page it reaches the page's
+  bars too. A bar unlike its page takes
+  `GlassNavigationBarStyle(brightness: ...)` or `GlassToolbarStyle`'s.
 - Reduce Motion, Reduce Transparency, Increase Contrast, Bold Text and text
   scale reach every widget through `GlassTraits`. Don't read them yourself to
   restyle a package widget.

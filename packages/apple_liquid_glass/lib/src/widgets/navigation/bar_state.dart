@@ -171,7 +171,14 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         );
   }
 
-  final Map<String, double> _backTitleWidths = {};
+  final Map<(String, TextStyle?, bool), double> _backTitleWidths = {};
+
+  // A back title is as wide as its page's bar draws it.
+  static (String, TextStyle?, bool) _backTitleIn(
+    GlassBarLook? look,
+    String title,
+  ) => (title, look?.itemStyle?.textStyle, look?.traits.boldText ?? false);
+
   // The buttons the bar knows, by identity; a leaving one keeps its last.
   final Map<Object, _Button> buttons = {};
   // Whether each prominent capsule's button has an action, by the
@@ -656,7 +663,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     this.widths.addAll(widths);
     if (widths[_backId] case final backWidth?) {
       if (buttons[_backId]?.back?.shown case final shown?) {
-        _backTitleWidths[shown] = backWidth;
+        _backTitleWidths[_backTitleIn(look, shown)] = backWidth;
       }
     }
     final pages = host._measured(this).toList();
@@ -1121,7 +1128,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
               GlassBarButtonSpec(
                 id,
                 button.kind == GlassBarButtonKind.back
-                    ? _backLabelWidth(widths[id] ?? 0, button.back!)
+                    ? _backLabelWidth(page, widths[id] ?? 0, button.back!)
                     : widths[id] ?? 0,
                 button.kind,
               ),
@@ -1274,10 +1281,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     );
   }
 
-  double _backLabelWidth(double built, _Back back) {
+  double _backLabelWidth(GlassPageBarLink page, double built, _Back back) {
     final shown = back.shown;
     if (shown == null) return 0;
-    final width = _backTitleWidths[shown] ?? built;
+    final width = _backTitleWidths[_backTitleIn(_lookOf(page), shown)] ?? built;
     return math.max(
       0,
       width -

@@ -10,6 +10,7 @@ mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
     final self = _self;
     if (other == null) return self;
     return GlassNavigationBarStyle(
+      brightness: self.brightness ?? other.brightness,
       backgroundColor: self.backgroundColor ?? other.backgroundColor,
       foregroundColor: self.foregroundColor ?? other.foregroundColor,
       titleTextStyle:
@@ -26,6 +27,7 @@ mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
 
   /// A copy of this style with the given fields replaced.
   GlassNavigationBarStyle copyWith({
+    Brightness? brightness,
     Color? backgroundColor,
     Color? foregroundColor,
     TextStyle? titleTextStyle,
@@ -36,6 +38,7 @@ mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
   }) {
     final self = _self;
     return GlassNavigationBarStyle(
+      brightness: brightness ?? self.brightness,
       backgroundColor: backgroundColor ?? self.backgroundColor,
       foregroundColor: foregroundColor ?? self.foregroundColor,
       titleTextStyle: titleTextStyle ?? self.titleTextStyle,
@@ -51,6 +54,7 @@ mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
     final self = _self;
     if (other == null || self == other) return self;
     return GlassNavigationBarStyle(
+      brightness: t < 0.5 ? self.brightness : other.brightness,
       backgroundColor: GlassDynamicColor.lerp(
         self.backgroundColor,
         other.backgroundColor,
@@ -86,6 +90,7 @@ mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassNavigationBarStyle &&
+        other.brightness == self.brightness &&
         other.backgroundColor == self.backgroundColor &&
         other.foregroundColor == self.foregroundColor &&
         other.titleTextStyle == self.titleTextStyle &&
@@ -99,6 +104,7 @@ mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
   int get hashCode {
     final self = _self;
     return Object.hash(
+      self.brightness,
       self.backgroundColor,
       self.foregroundColor,
       self.titleTextStyle,
@@ -113,6 +119,13 @@ mixin _$GlassNavigationBarStyle on GlassStyle<GlassNavigationBarStyle> {
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     final self = _self;
+    properties.add(
+      DiagnosticsProperty<Brightness>(
+        'brightness',
+        self.brightness,
+        defaultValue: null,
+      ),
+    );
     properties.add(
       DiagnosticsProperty<Color>(
         'backgroundColor',

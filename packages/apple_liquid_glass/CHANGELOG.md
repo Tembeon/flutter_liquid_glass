@@ -46,7 +46,8 @@ Windows and Linux, with fake glass on the web.
   presentations.
 - **Theming:** `GlassThemeData` with a `GlassTextTheme`, a
   `GlassColorScheme` and a `*Style` per widget, `GlassColors` and
-  `GlassDynamicColor`.
+  `GlassDynamicColor`. `GlassTraitsOverride` makes a page and its bars light
+  or dark, and a bar's style takes a `brightness` of its own.
 - Agent skills (`dart run skills@ get`): building an app, and motion.
 
 ## 1.0.0-dev.3

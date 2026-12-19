@@ -114,6 +114,12 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 /// removes it. Elsewhere, the bar draws its capsules for its page
 /// alone.
 ///
+/// The bar draws in its page's traits: light or dark, contrast and the rest
+/// as a `GlassTraitsOverride` or a `MediaQuery` around the page sets them. The
+/// shared bar takes those of the page a push or a pop heads to as it starts.
+/// [GlassNavigationBarStyle.brightness] gives the bar an appearance of its
+/// own.
+///
 /// Fidelity. Measured on iOS 27: the row's layout, which matches within 1 point
 /// (bars passport, "Metrics"). Fitted to iPhone 16 Pro frames: the inline
 /// title's timing and the capsules' change on a push and a pop (bars passport,
@@ -303,6 +309,7 @@ class const GlassNavigationBar({
   /// items with an action, as an app bar's does; the other item values go
   /// to [GlassBarItem.styleFrom].
   static GlassNavigationBarStyle styleFrom({
+    Brightness? brightness,
     Color? backgroundColor,
     Color? foregroundColor,
     Color? disabledForegroundColor,
@@ -314,6 +321,7 @@ class const GlassNavigationBar({
     Glass? glass,
     GlassBarMetrics? metrics,
   }) => GlassNavigationBarStyle(
+    brightness: brightness,
     backgroundColor: backgroundColor,
     foregroundColor: foregroundColor,
     titleTextStyle: titleTextStyle,
@@ -763,7 +771,14 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => GlassTraitsOverride(
+    data: GlassTraitsOverrideData(
+      brightness: GlassTheme.givenStyle(context, widget.style)?.brightness,
+    ),
+    child: Builder(builder: _build),
+  );
+
+  Widget _build(BuildContext context) {
     final field = _field = widget._fieldOf(context);
     final size = BarRoom.navigationSizeOf(context);
     final look = GlassTheme.resolveStyle(

@@ -52,8 +52,10 @@ Widget carryTraitsToLiquidGlass(
   GlassTraitsOverrideData data,
   Widget child, {
   LiquidGlassFallback? fallback,
+  bool keepsPlace = false,
 }) {
-  if (data.glassSliderPosition == null &&
+  if (!keepsPlace &&
+      data.glassSliderPosition == null &&
       data.reduceTransparency == null &&
       data.reduceMotion == null &&
       data.prefersReducedResourceUsage == null &&

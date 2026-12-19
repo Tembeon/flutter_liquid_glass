@@ -49,6 +49,7 @@ class const _Bars({
   final bool search = false,
   final bool toolbar = true,
   final bool tinted = false,
+  final bool dark = false,
   final bool beside = false,
   final _Items items = _Items.icons,
   final GlassBackButtonDisplayMode back = GlassBackButtonDisplayMode.title,
@@ -66,6 +67,7 @@ class const _Bars({
     bool? search,
     bool? toolbar,
     bool? tinted,
+    bool? dark,
     bool? beside,
     _Items? items,
     GlassBackButtonDisplayMode? back,
@@ -82,6 +84,7 @@ class const _Bars({
     search: search ?? this.search,
     toolbar: toolbar ?? this.toolbar,
     tinted: tinted ?? this.tinted,
+    dark: dark ?? this.dark,
     beside: beside ?? this.beside,
     items: items ?? this.items,
     back: back ?? this.back,
@@ -243,6 +246,13 @@ class _NavigationBarPageState() extends State<NavigationBarPage> {
         value: _bars.tinted,
         onChanged: (on) => _set(_bars.copyWith(tinted: on)),
       ),
+      BenchToggle(
+        'Dark bars',
+        icon: CupertinoIcons.moon,
+        semanticLabel: 'Bars dark over the page',
+        value: _bars.dark,
+        onChanged: (on) => _set(_bars.copyWith(dark: on)),
+      ),
     ],
     notes: const [
       BenchNote(
@@ -345,6 +355,8 @@ class _JournalState() extends State<_Journal> {
     prominentColor: Color(0xFF8E44AD),
   );
 
+  bool get _styled => widget.level == _Level.style;
+
   GlassBarItemBuilder? get _itemBuilder => widget.level == _Level.parts
       ? (context, details) => BloomItem(details: details)
       : null;
@@ -432,14 +444,18 @@ class _JournalState() extends State<_Journal> {
     ),
   );
 
+  Brightness? get _brightness => widget.bars.dark ? Brightness.dark : null;
+
   GlassToolbar _toolbar() => GlassToolbar(
-    style: widget.bars.tinted
-        ? GlassToolbar.styleFrom(
-            glass: const Glass.regular(tint: Color(0x3334C759)),
-          )
-        : widget.level == _Level.style
-        ? const GlassToolbarStyle(itemStyle: _plum, glass: _lilac)
-        : null,
+    style: GlassToolbarStyle(
+      brightness: _brightness,
+      itemStyle: !widget.bars.tinted && _styled ? _plum : null,
+      glass: widget.bars.tinted
+          ? const Glass.regular(tint: Color(0x3334C759))
+          : _styled
+          ? _lilac
+          : null,
+    ),
     itemBuilder: _itemBuilder,
     items: _selecting
         ? [
@@ -499,11 +515,12 @@ class _JournalState() extends State<_Journal> {
   @override
   Widget build(BuildContext context) => GlassPageScaffold(
     navigationBar: GlassNavigationBar(
-      style: widget.level == _Level.style
-          ? const GlassNavigationBarStyle(
+      style: _styled
+          ? GlassNavigationBarStyle(
+              brightness: _brightness,
               foregroundColor: _ink,
-              titleTextStyle: TextStyle(fontWeight: FontWeight.w800),
-              largeTitleTextStyle: TextStyle(
+              titleTextStyle: const TextStyle(fontWeight: FontWeight.w800),
+              largeTitleTextStyle: const TextStyle(
                 fontSize: 30,
                 fontWeight: FontWeight.w300,
                 letterSpacing: 1.2,
@@ -511,7 +528,7 @@ class _JournalState() extends State<_Journal> {
               itemStyle: _plum,
               glass: _lilac,
             )
-          : null,
+          : GlassNavigationBarStyle(brightness: _brightness),
       itemBuilder: _itemBuilder,
       title: widget.bars.large ? null : const Text('Journal'),
       largeTitle: widget.bars.large ? const Text('Journal') : null,

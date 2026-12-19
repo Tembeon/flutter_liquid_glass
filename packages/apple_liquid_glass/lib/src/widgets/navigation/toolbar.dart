@@ -23,6 +23,11 @@ part 'package:apple_liquid_glass/src/widgets/navigation/toolbar.style.g.dart';
 ///  * `GlassNavigationBarStyle`, the style of the navigation bar.
 @immutable
 class const GlassToolbarStyle({
+  /// Whether the toolbar draws as it does in light or in dark, whatever its
+  /// page does: its items and their glass, its search field and its menus
+  /// (SwiftUI `toolbarColorScheme`); the page's by default.
+  final Brightness? brightness,
+
   /// The look of the toolbar's items and of its search's close button.
   final GlassBarItemStyle? itemStyle,
 
@@ -62,7 +67,8 @@ class const GlassToolbarStyle({
 /// [GlassPageScaffold]'s toolbar. The glass pages of a navigator share one
 /// toolbar, as UIKit's navigation controller does: when a page's items change,
 /// or another page comes, its capsules change as `setToolbarItems(_:animated:)`
-/// changes them.
+/// changes them. It draws in its page's traits, light or dark among them, or in
+/// the [GlassToolbarStyle.brightness] of its own.
 ///
 /// A [GlassBarItem.search] makes it iOS 27's bottom search bar
 /// (`UISearchController` in the toolbar): the field is one of the bar's
@@ -122,10 +128,11 @@ class const GlassToolbar({
   /// Creates a toolbar of [items].
   this;
 
-  /// A style from plain values: the items' colors and text as
-  /// [GlassBarItem.styleFrom] takes them, the capsules'
-  /// [GlassToolbarStyle.glass] and the [GlassToolbarStyle.metrics].
+  /// A style from plain values: the toolbar's [GlassToolbarStyle.brightness],
+  /// the items' colors and text as [GlassBarItem.styleFrom] takes them, the
+  /// capsules' [GlassToolbarStyle.glass] and the [GlassToolbarStyle.metrics].
   static GlassToolbarStyle styleFrom({
+    Brightness? brightness,
     Color? foregroundColor,
     Color? disabledForegroundColor,
     Color? prominentColor,
@@ -134,6 +141,7 @@ class const GlassToolbar({
     Glass? glass,
     GlassBarMetrics? metrics,
   }) => GlassToolbarStyle(
+    brightness: brightness,
     itemStyle: GlassBarItem.styleFrom(
       foregroundColor: foregroundColor,
       disabledForegroundColor: disabledForegroundColor,
@@ -236,7 +244,14 @@ class _GlassToolbarState() extends State<GlassToolbar> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => GlassTraitsOverride(
+    data: GlassTraitsOverrideData(
+      brightness: GlassTheme.givenStyle(context, widget.style)?.brightness,
+    ),
+    child: Builder(builder: _build),
+  );
+
+  Widget _build(BuildContext context) {
     final items = widget.items;
     final link = _bar.target;
     final style = widget._lookAt(context);

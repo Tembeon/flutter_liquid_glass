@@ -7,13 +7,17 @@ import 'package:meta/meta.dart';
 /// [child] with its default text and icons in the label color of its
 /// traits: `Text` and `Icon` resolve no dynamic color, so a subtree whose
 /// brightness, contrast or level differs from its parent's would draw the
-/// parent's label without it.
+/// parent's label without it. Where [colored] is false the text and icons
+/// keep the color around them.
 @internal
-class const GlassAmbientStyle({required final Widget child, super.key})
-    extends StatelessWidget {
+class const GlassAmbientStyle({
+  required final Widget child,
+  final bool colored = true,
+  super.key,
+}) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final label = GlassTheme.colorsOf(context).label;
+    final label = colored ? GlassTheme.colorsOf(context).label : null;
     return IconTheme.merge(
       data: IconThemeData(color: label),
       child: DefaultTextStyle.merge(

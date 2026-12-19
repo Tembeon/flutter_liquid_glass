@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/ambient.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/foundation/traits.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_frames.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_transition.dart';
@@ -99,10 +100,11 @@ Widget? _glyphOfItem(GlassBarItem? item) => switch (item) {
 };
 
 /// What a page's bar wears: the bar widget's style over the theme's,
-/// resolved at the page. The bar its pages share draws each page's items
-/// with the page's own.
+/// resolved at the page, and the page's traits. The bar its pages share
+/// draws each page's items with the page's own.
 @internal
 typedef GlassBarLook = ({
+  GlassTraits traits,
   GlassBarItemStyle? itemStyle,
   Color tint,
   Color disabledTint,
@@ -122,6 +124,7 @@ GlassBarLook glassBarLookAt(
   Glass? glass,
   GlassBarItemBuilder? itemBuilder,
 }) => (
+  traits: GlassTraits.of(context),
   itemStyle: itemStyle,
   tint: GlassTheme.tintOf(context, color: itemStyle?.prominentColor),
   disabledTint: GlassDynamicColor.resolve(GlassColors.systemGray4, context),
@@ -994,6 +997,7 @@ final class GlassBarHost {
   // which the bar shows at once, as it does a new width.
   static bool _movesGlass(GlassBarLook before, GlassBarLook after) =>
       before.metrics != after.metrics ||
+      before.traits != after.traits ||
       before.tint != after.tint ||
       before.disabledTint != after.disabledTint ||
       before.glass != after.glass;

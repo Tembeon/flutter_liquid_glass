@@ -476,13 +476,16 @@ class _BandState() extends State<_Band> {
         fit: StackFit.expand,
         children: [_islands, items],
       );
-      final view = MotionScope(
-        motion: bar.motion,
-        child: RepaintBoundary(
-          child: switch (bar.fade) {
-            final fade? => MotionTransition(opacity: fade, child: band),
-            null => band,
-          },
+      final view = GlassTraitsPlace(
+        traits: bar.look?.traits ?? GlassTraits.of(context),
+        child: MotionScope(
+          motion: bar.motion,
+          child: RepaintBoundary(
+            child: switch (bar.fade) {
+              final fade? => MotionTransition(opacity: fade, child: band),
+              null => band,
+            },
+          ),
         ),
       );
       if (bar.kind != GlassBarKind.toolbar) return view;
@@ -864,7 +867,14 @@ class const _BarItem({
     if (item case GlassBarButton(zoomSource: final zoom?)) {
       giveZoomLook(
         zoom,
-        _capsuleLook(context, id, glass: bar.capsuleGlassOf(context, id)),
+        GlassTraitsPlace(
+          traits: GlassTraits.of(context),
+          child: _capsuleLook(
+            context,
+            id,
+            glass: bar.capsuleGlassOf(context, id),
+          ),
+        ),
       );
     }
     final action = _actionOf(button);
