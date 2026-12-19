@@ -322,6 +322,32 @@ void main() {
   });
 
   group('traits', () {
+    testWidgets('setting and unsetting a trait keeps the state below it', (
+      tester,
+    ) async {
+      Widget app(GlassTraitsOverrideData data) => Directionality(
+        textDirection: TextDirection.ltr,
+        child: GlassTestScope(
+          child: GlassTraitsOverride(
+            data: data,
+            child: StatefulBuilder(builder: (_, _) => const SizedBox()),
+          ),
+        ),
+      );
+      await tester.pumpWidget(app(const GlassTraitsOverrideData()));
+      final state = tester.state(find.byType(StatefulBuilder));
+      for (final data in const [
+        GlassTraitsOverrideData(brightness: .dark),
+        GlassTraitsOverrideData(reduceMotion: true),
+        GlassTraitsOverrideData(glassSliderPosition: 0.5),
+        GlassTraitsOverrideData(boldText: true),
+        GlassTraitsOverrideData(),
+      ]) {
+        await tester.pumpWidget(app(data));
+        expect(tester.state(find.byType(StatefulBuilder)), same(state));
+      }
+    });
+
     testWidgets('nested overrides that set other traits all apply, over the '
         "platform's contrast and Reduce Motion", (tester) async {
       late GlassTraits traits;

@@ -474,10 +474,14 @@ class const GlassTraitsOverride({
 }
 
 class _GlassTraitsOverrideState() extends State<GlassTraitsOverride> {
+  // A field set or unset adds or takes away a carrier around the child,
+  // which keeps its state by the key.
+  final _child = GlobalKey();
+
   @override
   Widget build(BuildContext context) {
     final data = widget.data;
-    var child = widget.child;
+    Widget child = KeyedSubtree(key: _child, child: widget.child);
     if (data._setsColors) child = GlassAmbientStyle(child: child);
     if (context.getInheritedWidgetOfExactType<GlassTraitsCarrier>()
         case final carrier?) {
@@ -507,9 +511,15 @@ class const _CarriedTraits({
 }
 
 class _CarriedTraitsState() extends State<_CarriedTraits> {
+  final _child = GlobalKey();
+
   @override
-  Widget build(BuildContext context) =>
-      _traitsAt(context, this, widget.data, widget.child);
+  Widget build(BuildContext context) => _traitsAt(
+    context,
+    this,
+    widget.data,
+    KeyedSubtree(key: _child, child: widget.child),
+  );
 }
 
 Widget _traitsAt(
