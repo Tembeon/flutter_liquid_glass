@@ -446,6 +446,8 @@ class _JournalState() extends State<_Journal> {
 
   Brightness? get _brightness => widget.bars.dark ? Brightness.dark : null;
 
+  Color? get _barColor => widget.bars.dark ? const Color(0xFF22313F) : null;
+
   GlassToolbar _toolbar() => GlassToolbar(
     style: GlassToolbarStyle(
       brightness: _brightness,
@@ -518,6 +520,7 @@ class _JournalState() extends State<_Journal> {
       style: _styled
           ? GlassNavigationBarStyle(
               brightness: _brightness,
+              backgroundColor: _barColor,
               foregroundColor: _ink,
               titleTextStyle: const TextStyle(fontWeight: FontWeight.w800),
               largeTitleTextStyle: const TextStyle(
@@ -528,7 +531,10 @@ class _JournalState() extends State<_Journal> {
               itemStyle: _plum,
               glass: _lilac,
             )
-          : GlassNavigationBarStyle(brightness: _brightness),
+          : GlassNavigationBarStyle(
+              brightness: _brightness,
+              backgroundColor: _barColor,
+            ),
       itemBuilder: _itemBuilder,
       title: widget.bars.large ? null : const Text('Journal'),
       largeTitle: widget.bars.large ? const Text('Journal') : null,

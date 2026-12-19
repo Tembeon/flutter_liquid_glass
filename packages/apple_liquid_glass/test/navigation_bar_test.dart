@@ -55,6 +55,53 @@ MotionPose _titleLook(WidgetTester tester) => tester
 double _titleOpacity(WidgetTester tester) => _titleLook(tester).opacity;
 
 void main() {
+  testWidgets("a bar's background fills the page from its top, under the "
+      'status bar, down to the end of the bar (bars-api passport)', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    const orange = Color(0xFFFF8D28);
+    const style = GlassNavigationBarStyle(backgroundColor: orange);
+    Finder fill() => find
+        .ancestor(
+          of: find.text('A'),
+          matching: find.byWidgetPredicate(
+            (widget) => widget is CustomPaint && widget.painter != null,
+          ),
+        )
+        .first;
+    await tester.pumpWidget(
+      _app(
+        const GlassPageScaffold(
+          navigationBar: GlassNavigationBar(title: Text('A'), style: style),
+          child: SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(
+      fill(),
+      paints..rect(
+        rect: const Rect.fromLTRB(0, -62, 402, 54),
+        color: orange,
+      ),
+    );
+
+    await tester.pumpWidget(
+      _app(
+        const Align(
+          alignment: Alignment.topCenter,
+          child: GlassNavigationBar(title: Text('A'), style: style),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(
+      fill(),
+      paints..rect(rect: const Rect.fromLTRB(0, 0, 402, 54), color: orange),
+    );
+  });
+
   testWidgets('a title of text lets a hit through to what lies under the '
       'bar, and a title that takes input keeps it', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

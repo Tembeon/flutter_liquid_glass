@@ -925,13 +925,19 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     final filled = background == null
         ? null
         : GlassDynamicColor.resolve(background, context);
-    Widget fill(Widget child) =>
-        filled == null ? child : ColoredBox(color: filled, child: child);
+    Widget fill(Widget child, {double above = 0}) => CustomPaint(
+      painter: filled == null ? null : _Fill(filled, above: above),
+      child: child,
+    );
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        MotionTransition(translateY: _rowRise, child: fill(row)),
+        MotionTransition(
+          translateY: _rowRise,
+          // In a page, the row stands under the status bar.
+          child: fill(row, above: lift == null ? 0 : rowTop),
+        ),
         if (largeTitle != null || field != null)
           MotionTransition(
             translateY: lift,
@@ -1010,6 +1016,20 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
       ],
     );
   }
+}
+
+// The bar's background: [color] over its box and [above] it.
+class const _Fill(final Color color, {required final double above})
+    extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) => canvas.drawRect(
+    Rect.fromLTRB(0, -above, size.width, size.height),
+    Paint()..color = color,
+  );
+
+  @override
+  bool shouldRepaint(_Fill oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.above != above;
 }
 
 abstract final class _Metrics() {

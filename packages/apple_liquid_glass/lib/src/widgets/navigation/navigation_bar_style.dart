@@ -29,8 +29,9 @@ class const GlassNavigationBarStyle({
   final Brightness? brightness,
 
   /// A fill behind the bar (UIKit `backgroundColor` of the bar's
-  /// appearance); none by default, as iOS 27's bar shows the content under
-  /// it through its edge effect.
+  /// appearance), which in a `GlassPageScaffold` reaches the top of the page,
+  /// under the status bar; none by default, as iOS 27's bar shows the content
+  /// under it through its edge effect.
   final Color? backgroundColor,
 
   /// The color of the titles; the label of [GlassTheme.colorsOf] by default.
