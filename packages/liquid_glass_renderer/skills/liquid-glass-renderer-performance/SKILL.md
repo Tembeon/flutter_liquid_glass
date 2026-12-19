@@ -26,7 +26,8 @@ description: >-
   is kept while what it shows does not change. `apple_liquid_glass` installs
   the composer itself.
 - Keep the page under the glass still. The composer holds a copy only while
-  nothing under it repaints. Give what repaints on its own a
+  nothing under it repaints, and glass that rests over a held copy is shaded
+  once and then shown as an image. Give what repaints on its own a
   `RepaintBoundary`, or its repaint is the page's and the glass reads the page
   again. Stop an endless animation that has scrolled out of view: each of its
   steps draws the whole frame, glass included.

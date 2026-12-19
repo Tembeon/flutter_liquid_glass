@@ -429,6 +429,7 @@ enum LiquidGlassPassKind
   blur,
   halving,
   glass,
+  finished,
   backdrop,
 final class LiquidGlassPassWork
   const LiquidGlassPassWork({

@@ -4,6 +4,7 @@ import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/composer/backdrop_filter_ask.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_frost.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_read.dart';
+import 'package:liquid_glass_renderer/src/composer/finished_glass.dart';
 import 'package:liquid_glass_renderer/src/composer/site.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
@@ -27,6 +28,9 @@ class RigFill {
   final _read = LayerHandle<ReadLayer>();
   final _imageLayer = LayerHandle<PictureLayer>();
   Object? _imageKey;
+
+  /// The glass the picture of an image draws, once it is finished.
+  final finished = FinishedGlass();
   Map<LiquidGlassPassKind, LiquidGlassPassWork> _imageWork = const {};
   Map<LiquidGlassPassKind, LiquidGlassPassWork> _backdropWork = const {};
   Map<LiquidGlassPassKind, LiquidGlassPassWork> _standing = const {};
@@ -58,6 +62,7 @@ class RigFill {
   void _dropImage() {
     _imageLayer.layer = null;
     _imageKey = null;
+    finished.drop();
   }
 
   /// The picture [imagePicture] last drew.
@@ -78,13 +83,15 @@ class RigFill {
   /// without [served].
   void show(Layer? served, {Layer? under}) {
     assert(under == null || served != null, 'Only a copy covers [under].');
-    if (!identical(served, _imageLayer.layer)) _dropImage();
+    final finishes = served != null && identical(served, finished.layer);
+    if (!finishes && !identical(served, _imageLayer.layer)) _dropImage();
     final slot = rig.slot;
     final child = served ?? rig.clip;
     _standing = switch (served) {
       _ when slot == null || child == null => const {},
       null => _backdropWork,
       final ReadLayer read => read.standingWork,
+      _ when finishes => finished.work,
       _ => _imageWork,
     };
     if (slot == null) return;
@@ -117,7 +124,7 @@ class RigFill {
 
   /// Releases every layer.
   void dispose() {
-    _imageLayer.layer = null;
+    _dropImage();
     _read.layer = null;
   }
 }

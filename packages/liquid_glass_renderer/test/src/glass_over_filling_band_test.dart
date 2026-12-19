@@ -375,29 +375,7 @@ void main() {
     tags: 'composer',
   );
 
-  // A sheet at its middle detent stands a few percent smaller than its
-  // layout, its navigation bar with it.
-  for (final scale in [0.964, 1.02]) {
-    for (final page in _Page.values) {
-      testWidgets(
-        'scaled by $scale, glass inside a filling band shares its read over '
-        '${page.name} rows',
-        (tester) async {
-          final joined = await _drawn(tester, page, scale: scale);
-          expect(joined.report.reads, hasLength(1));
-          final nested = await _drawn(tester, page, scale: scale, nested: true);
-          expect(nested.report.reads, hasLength(2));
-          expect(joined.report.passes, lessThan(nested.report.passes));
-          final apart = _apart(joined.bytes, nested.bytes, joined.width);
-          debugPrint('scaled by $scale over ${page.name}: $apart');
-          expect(apart.most, lessThanOrEqualTo(22), reason: '$apart');
-          expect(apart.broad, lessThanOrEqualTo(5), reason: '$apart');
-        },
-        skip: !ui.ImageFilter.isShaderFilterSupported,
-        tags: 'composer',
-      );
-    }
-  }
+  runScaledBandTests();
 
   testWidgets(
     'glass that fills of its own partly outside a filling band reads apart',
@@ -443,6 +421,33 @@ void main() {
           tags: 'composer',
         );
       }
+    }
+  }
+}
+
+/// Shared host/device workload: scaled glass that draws the band it joins.
+void runScaledBandTests() {
+  // A sheet at its middle detent stands a few percent smaller than its
+  // layout, its navigation bar with it.
+  for (final scale in [0.964, 1.02]) {
+    for (final page in _Page.values) {
+      testWidgets(
+        'scaled by $scale, glass inside a filling band shares its read over '
+        '${page.name} rows',
+        (tester) async {
+          final joined = await _drawn(tester, page, scale: scale);
+          expect(joined.report.reads, hasLength(1));
+          final nested = await _drawn(tester, page, scale: scale, nested: true);
+          expect(nested.report.reads, hasLength(2));
+          expect(joined.report.passes, lessThan(nested.report.passes));
+          final apart = _apart(joined.bytes, nested.bytes, joined.width);
+          debugPrint('scaled by $scale over ${page.name}: $apart');
+          expect(apart.most, lessThanOrEqualTo(22), reason: '$apart');
+          expect(apart.broad, lessThanOrEqualTo(5), reason: '$apart');
+        },
+        skip: !ui.ImageFilter.isShaderFilterSupported,
+        tags: 'composer',
+      );
     }
   }
 }

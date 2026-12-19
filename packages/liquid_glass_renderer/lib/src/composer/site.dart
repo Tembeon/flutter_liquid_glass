@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_read.dart';
+import 'package:liquid_glass_renderer/src/composer/finished_glass.dart';
 import 'package:liquid_glass_renderer/src/composer/scene_out.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_pass_work.dart';
@@ -74,10 +75,13 @@ final class ScenePixels extends ReadPixels {
 @internal
 final class ImagePixels extends ReadPixels {
   /// Creates the pixels.
-  const ImagePixels(this.copy);
+  const ImagePixels(this.copy, this.finisher);
 
   /// Where the read's copy lies in its image.
   final ImageCopy copy;
+
+  /// What finishes the glass the read draws once it draws the same.
+  final GlassFinisher finisher;
 }
 
 /// A [BackdropRead]: the backdrop itself.

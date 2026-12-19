@@ -33,6 +33,9 @@ final class PlanPolicy {
     this.deadWeight = 3 / 7,
     this.imagePasses = 7.438,
     this.clipDeadRatio = 1.3,
+    this.glassWeight = 4,
+    this.finishedShare = 1,
+    this.finishAfter = 8,
     this.forceSource,
   });
 
@@ -135,6 +138,21 @@ final class PlanPolicy {
   /// time over twelve buttons on the Pixel 6a.
   final double clipDeadRatio;
 
+  /// How much a pixel the glass shader draws over an image weighs against a
+  /// copied one ([passPixels]), less what showing it finished takes: about
+  /// 1.4 to 1.6 GPU ms a million against 0.35 on the Pixel 6a.
+  final double glassWeight;
+
+  /// How many screens of pixels the finished glass of a view holds at most
+  /// ([finishRent]), at 4 bytes a pixel, or 8 on a wide gamut iPhone; 0
+  /// finishes none.
+  final double finishedShare;
+
+  /// How many frames glass draws the same at least before it is finished
+  /// ([finishRent]): less is a finger that holds still for a moment in a drag,
+  /// and the image of a whole sheet would be let go of in the next frame.
+  final int finishAfter;
+
   /// What [ReadForce] a read keeps to in a frame, where it returns one; the
   /// plan decides the rest as it would. A read let go of or bought by force
   /// waits no longer for its next image, and a read forced to the scene is
@@ -144,6 +162,10 @@ final class PlanPolicy {
   /// The device pixels a quad cut to its glass keeps around each glass
   /// ([clipDeadRatio]), for its antialiased edge.
   static const double clipApron = 2;
+
+  /// The most times a wait doubles after holds that ended before what they
+  /// bought paid ([imageRent], [finishRent]): at most 64 times its rent.
+  static const int maxWaitDoublings = 6;
 
   /// The pairs a fill level's tent reads for each of its cells
   /// (`LevelStrip.pairsOf`) from which the level is read as rows
@@ -167,6 +189,9 @@ final class PlanPolicy {
     double? deadWeight,
     double? imagePasses,
     double? clipDeadRatio,
+    double? glassWeight,
+    double? finishedShare,
+    int? finishAfter,
     ReadForce? Function(GlassRead read, int frame)? forceSource,
   }) => PlanPolicy(
     maxPasses: maxPasses ?? this.maxPasses,
@@ -178,6 +203,9 @@ final class PlanPolicy {
     deadWeight: deadWeight ?? this.deadWeight,
     imagePasses: imagePasses ?? this.imagePasses,
     clipDeadRatio: clipDeadRatio ?? this.clipDeadRatio,
+    glassWeight: glassWeight ?? this.glassWeight,
+    finishedShare: finishedShare ?? this.finishedShare,
+    finishAfter: finishAfter ?? this.finishAfter,
     forceSource: forceSource ?? this.forceSource,
   );
 
@@ -193,6 +221,9 @@ final class PlanPolicy {
       other.deadWeight == deadWeight &&
       other.imagePasses == imagePasses &&
       other.clipDeadRatio == clipDeadRatio &&
+      other.glassWeight == glassWeight &&
+      other.finishedShare == finishedShare &&
+      other.finishAfter == finishAfter &&
       other.forceSource == forceSource;
 
   @override
@@ -206,6 +237,9 @@ final class PlanPolicy {
     deadWeight,
     imagePasses,
     clipDeadRatio,
+    glassWeight,
+    finishedShare,
+    finishAfter,
     forceSource,
   );
 
@@ -237,6 +271,15 @@ final class PlanPolicy {
             (passes +
                 copyPixels(footprint, share, devicePixelRatio) / passPixels))
         .ceil(),
+  );
+
+  /// How many frames glass over an image must draw the same before [pixels]
+  /// of it are finished into an image of their own: what that image costs,
+  /// [imagePasses] as any, over what the shader takes in a frame
+  /// ([glassWeight]), and no fewer than [finishAfter].
+  int finishRent(double pixels) => math.max(
+    finishAfter,
+    (imagePasses * passPixels / (glassWeight * pixels)).ceil(),
   );
 }
 

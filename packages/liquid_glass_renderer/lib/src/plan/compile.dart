@@ -14,10 +14,6 @@ import 'package:liquid_glass_renderer/src/plan/read_layout.dart';
 import 'package:liquid_glass_renderer/src/plan/scenery.dart';
 import 'package:liquid_glass_renderer/src/plan/site_ask.dart';
 
-/// The most times a read's wait for an image doubles after holds that ended
-/// before the image paid: at most 64 times its rent.
-const int _maxWaitDoublings = 6;
-
 /// The device pixels drawing [site] with [read] copies and leaves dead,
 /// against those of the two apart, less what one read is worth
 /// ([PlanPolicy.passPixels]). Below zero, sharing pays.
@@ -579,7 +575,10 @@ int _chooseSources(
       if (held >= rent) {
         next.misses = 0;
       } else if (!next.boughtEarly && force == null) {
-        next.misses = math.min(next.misses + 1, _maxWaitDoublings);
+        next.misses = math.min(
+          next.misses + 1,
+          PlanPolicy.maxWaitDoublings,
+        );
       }
       next.boughtEarly = false;
       room = null;
@@ -787,7 +786,7 @@ int _chooseShared(
   if (last != null && !serves) {
     misses = frame - last.boughtAt! >= rent
         ? 0
-        : math.min(misses + 1, _maxWaitDoublings);
+        : math.min(misses + 1, PlanPolicy.maxWaitDoublings);
   }
   var changedAt = frame;
   if (!changed) {

@@ -857,6 +857,14 @@ class _Journey() {
       return s[math.min(s.length - 1, (s.length * p).floor())];
     }
 
+    final budget =
+        1000 /
+        WidgetsBinding
+            .instance
+            .platformDispatcher
+            .implicitView!
+            .display
+            .refreshRate;
     final lines = <Map<String, Object?>>[];
     for (final w in _windows) {
       final seconds = w.end - w.start;
@@ -869,6 +877,8 @@ class _Journey() {
         'frames': w.raster.length,
         'raster_p50': pct(w.raster, 0.5),
         'raster_p90': pct(w.raster, 0.9),
+        'raster_max': pct(w.raster, 1),
+        'raster_late': w.raster.where((ms) => ms > budget).length,
         'build_p50': pct(w.build, 0.5),
         if (_census) 'images_per_s': w.images / seconds,
       };

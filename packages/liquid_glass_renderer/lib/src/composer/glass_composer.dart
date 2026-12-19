@@ -71,8 +71,8 @@ final class GlassComposer implements GlassPlanner {
     final stands = last != null && planStands(last, form, basis, form.frame);
     if (stands) standPlan(last);
     // A paint empties the slots it fills, so a plan that stands is shown
-    // again.
-    final shows = !stands || painted();
+    // again, as it is where glass that drew the same since is finished.
+    final shows = !stands || painted() || form.frame >= _emit.dueAt;
     final kept = !stands && last != null
         ? keepPlan(last, form, _ledger, basis, form.frame)
         : null;

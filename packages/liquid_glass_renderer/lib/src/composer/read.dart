@@ -7,6 +7,7 @@ import 'package:liquid_glass_renderer/src/composer/copy_frost.dart'
     show InPlaceFrost, frostInPlace;
 import 'package:liquid_glass_renderer/src/composer/copy_levels.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_read.dart';
+import 'package:liquid_glass_renderer/src/composer/finished_glass.dart';
 import 'package:liquid_glass_renderer/src/composer/glass_form.dart';
 import 'package:liquid_glass_renderer/src/composer/scene_out.dart';
 import 'package:liquid_glass_renderer/src/composer/site.dart';
@@ -595,6 +596,10 @@ final class _ImageCopies {
 @internal
 final class GlassEmit {
   final _imageCopies = _ImageCopies();
+  final _finisher = GlassFinisher();
+
+  /// The first frame that shows glass otherwise under a plan that stands.
+  int get dueAt => _finisher.dueAt;
 
   final _backdropKeys = <BackdropKey>[];
 
@@ -615,6 +620,7 @@ final class GlassEmit {
   /// nests is drawn by then.
   ///
   void emit(GlassPlan plan, GlassForm form) {
+    _finisher.begin(form.frame, plan.basis);
     final reads = plan.reads;
     var mostNesting = 0;
     final keep = Set<Object>.identity();
@@ -656,7 +662,7 @@ final class GlassEmit {
           SceneRead() => ScenePixels(
             CornerRead.inFrame(ReplayedCopy(read, form)),
           ),
-          ImageRead() => ImagePixels(_imageCopies.held(read)!),
+          ImageRead() => ImagePixels(_imageCopies.held(read)!, _finisher),
           BackdropRead() => BackdropPixels(_backdropKeyOf(read)),
         });
       }

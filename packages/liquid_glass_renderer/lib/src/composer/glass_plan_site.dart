@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_frost.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_levels.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_read.dart';
+import 'package:liquid_glass_renderer/src/composer/finished_glass.dart';
 import 'package:liquid_glass_renderer/src/composer/group_atlas.dart';
 import 'package:liquid_glass_renderer/src/composer/rig_fill.dart';
 import 'package:liquid_glass_renderer/src/composer/scene_out.dart';
@@ -371,13 +372,13 @@ final class GlassPlanSite extends TrackedPlanSite {
           return;
         }
         _painter._showScene(read, frame, corner);
-      case ImagePixels(:final copy):
+      case ImagePixels(:final copy, :final finisher):
         final frame = _drawingFrame;
         if (frame == null) {
           _rigFill.hide();
           return;
         }
-        _painter._showImage(read, frame, copy);
+        _painter._showImage(read, frame, copy, finisher);
     }
   }
 
@@ -782,7 +783,33 @@ final class GlassPainter implements ReadPainter {
     );
   }
 
-  void _showImage(GlassRead read, _Frame frame, ImageCopy copy) {
+  // [body] over the shadows the glass of others casts [under] it.
+  static ui.Picture _overShadows(
+    List<(ui.Picture, Offset)> under,
+    ui.Picture body,
+  ) {
+    if (under.isEmpty) return body;
+    if (!kReleaseMode) GlassWork.pictures++;
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    for (final (shadow, offset) in under) {
+      canvas
+        ..save()
+        ..translate(offset.dx, offset.dy)
+        ..drawPicture(shadow)
+        ..restore();
+    }
+    canvas.drawPicture(body);
+    body.dispose();
+    return recorder.endRecording();
+  }
+
+  void _showImage(
+    GlassRead read,
+    _Frame frame,
+    ImageCopy copy,
+    GlassFinisher finisher,
+  ) {
     final glass = _glass;
     if (!kReleaseMode) owner._debugImageCopy = copy;
     final toCanvas = _screenToCanvas(frame);
@@ -806,31 +833,25 @@ final class GlassPainter implements ReadPainter {
       ]),
     );
     final rig = owner._rigFill;
-    rig.show(
-      rig.imagePicture(
-        key,
-        bounds,
-        work: {LiquidGlassPassKind.glass: passOver(drawn.$2.size)},
-        () {
-          final body = recordImage(read, copy, toCanvas);
-          if (under.isEmpty) return body;
-          if (!kReleaseMode) GlassWork.pictures++;
-          final recorder = ui.PictureRecorder();
-          final canvas = Canvas(recorder);
-          for (final (shadow, offset) in under) {
-            canvas
-              ..save()
-              ..translate(offset.dx, offset.dy)
-              ..drawPicture(shadow)
-              ..restore();
-          }
-          canvas.drawPicture(body);
-          body.dispose();
-          return recorder.endRecording();
-        },
-      ),
-      under: owner._shadowsUnder,
+    final shaded = rig.imagePicture(
+      key,
+      bounds,
+      work: {LiquidGlassPassKind.glass: passOver(drawn.$2.size)},
+      () => _overShadows(under, recordImage(read, copy, toCanvas)),
     );
+    final finished = rig.finished.of(
+      finisher,
+      key,
+      device: copy.place.paintedOver(quad),
+      bounds: bounds,
+      draw: (canvas) => glass.shading.paintRect(canvas, drawn.$2, drawn.$1),
+      show: (image) {
+        final recorder = ui.PictureRecorder();
+        image(Canvas(recorder)..transform(toCanvas.storage));
+        return _overShadows(under, recorder.endRecording());
+      },
+    );
+    rig.show(finished ?? shaded, under: owner._shadowsUnder);
   }
 
   /// Adds [read] to [out], inside a copy of what lies under glass over it.
