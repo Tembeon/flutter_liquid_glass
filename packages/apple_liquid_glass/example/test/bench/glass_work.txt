@@ -30,3 +30,9 @@ bar_hide                  frames 210  passes  3  copy 104k  levels 248k/391k  gl
 toolbar_search_focus      frames 307  passes  0  copy 23k  levels 52k/81k  glass 514k
 bars_scroll_under         frames 233  passes 15  copy 485k  levels 1839k/3395k  glass 1158k
 sheet_liquid_zoom         frames 214  passes  1  copy 249k  levels 158k/602k  glass 1274k  backdrop 775k
+component_still           no glass
+component_slider          frames 171  passes  1  copy 40k  levels 31k/183k  glass 1882k
+component_slider_low      frames 171  passes  1  copy 37k  levels 26k/172k  glass 795k
+component_panel           frames 171  passes 15  copy 307k  levels 1107k/2087k  glass 2803k
+spinners_still            frames  10  passes  0  glass 1643k
+lava_still                frames  30  passes  7  copy 1879k  levels 241k/387k  glass 2161k

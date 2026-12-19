@@ -27,6 +27,9 @@ import 'package:apple_liquid_glass_example/bench/stand/bars_page.dart';
 import 'package:apple_liquid_glass_example/bench/stand/sheet_source_page.dart';
 import 'package:apple_liquid_glass_example/bench/stand/stand_home.dart';
 import 'package:apple_liquid_glass_example/bench/stand/toolbar_search_page.dart';
+import 'package:apple_liquid_glass_example/components/bench.dart';
+import 'package:apple_liquid_glass_example/home.dart';
+import 'package:apple_liquid_glass_example/scenes/lava_page.dart';
 import 'package:apple_liquid_glass_example/settings.dart';
 import 'package:apple_liquid_glass_example/widgets.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
@@ -511,6 +514,35 @@ final _steps = <_Step>[
       }
     },
   ),
+  // A component's page as the gallery shows it: the component on its ground,
+  // over a glass sheet of its parameters that never leaves. The slider drags
+  // once more with the sheet down to its bar, so the pair prices the sheet.
+  _Step('component_still', enter: (j) => j.openComponent('Slider')),
+  _Step('component_slider', act: (j, open) => j.holdSlider(open)),
+  _Step(
+    'component_slider_low',
+    enter: (j) async {
+      await j.dragPanel(j.screen.height - 20);
+    },
+    act: (j, open) => j.holdSlider(open),
+  ),
+  _Step(
+    'component_panel',
+    enter: (j) async {
+      await j.dragPanel(j.topInset);
+      (j.panel.widget as CustomScrollView).controller!.jumpTo(160);
+    },
+    act: (j, open) async {
+      final panel = j.rect(j.panel);
+      final low = Offset(panel.center.dx, panel.top + panel.height * 0.75);
+      await j.hold(low, [low.translate(0, -160), low], open);
+    },
+  ),
+  _Step(
+    'spinners_still',
+    enter: (j) => j.openComponent('Activity indicator'),
+  ),
+  _Step('lava_still', enter: (j) => j.stand(const LavaPage())),
 ];
 
 /// The names of the bench's steps, in the order the journey runs them.
@@ -1127,6 +1159,43 @@ class _Journey() {
     await tapTab('Present');
     unawaited(_root.push(GlassPageRoute<void>(builder: (context) => page)));
     await wait(1500);
+  }
+
+  /// Opens the gallery over the app and in it the page of the component its
+  /// catalog lists as [title].
+  Future<void> openComponent(String title) async {
+    await stand(const GalleryHome());
+    await scrollToText(title);
+    await tap(center(findText(title)));
+    await wait(1500);
+    find<BenchPage>();
+  }
+
+  /// The parameters on a component's page, as tall as the sheet they fill.
+  Element get panel =>
+      _elements().lastWhere((e) => e.widget.key == BenchPage.panelKey);
+
+  /// Drags the sheet of a component's page by its top edge to [y] and lets it
+  /// rest at the detent it lands on.
+  Future<void> dragPanel(double y) async {
+    final from = rect(panel).topCenter.translate(0, 10);
+    await drag(from, Offset(from.dx, y), 600);
+    await wait(1200);
+  }
+
+  /// Holds the thumb of the slider on a component's page and carries it along
+  /// the track, until [open] says the window closed.
+  Future<void> holdSlider(bool Function() open) async {
+    final element = find<GlassSlider>();
+    final slider = element.widget as GlassSlider;
+    final track = rect(element);
+    Offset at(double part) =>
+        Offset(track.left + track.width * part, track.center.dy);
+    await hold(at(slider.value), [at(0.9), at(0.15)], open);
+    if (find<GlassSlider>().widget case GlassSlider(:final value)
+        when (value - slider.value).abs() > 0.1) {
+      throw StateError('app bench: the slider came back to $value');
+    }
   }
 
   /// Where a tap on the island's page sends the island into the capsule or
