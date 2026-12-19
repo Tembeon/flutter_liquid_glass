@@ -4,65 +4,63 @@ description: >-
   Use when animating anything in an app on apple_liquid_glass, or writing
   motion of its own on the package's motion libraries (MotionValue,
   withSpring, Spring, MotionTransition, InputRegion, DragInteraction,
-  Motion, Presentation, Matched, ManualMotionClock): springs that keep their velocity when
-  interrupted, gestures, custom presentations, Reduce Motion, and testing
-  motion frame by frame.
+  Motion, Presentation, Matched, ManualMotionClock), or when testing motion
+  frame by frame.
 ---
 
 # Motion
 
-Every widget of `apple_liquid_glass` moves on its motion libraries:
-`package:apple_liquid_glass/motion.dart`, built on Flutter alone. The main
-import exports the part an app needs; `motion/animation.dart`,
-`motion/input.dart`, `motion/widgets.dart`, `motion/presentation.dart` and
-`motion/testing.dart` import on their own.
+The main import exports the part of the package's motion libraries that an app
+needs. Import `package:apple_liquid_glass/motion.dart` for all of them, and
+`motion/testing.dart` in tests.
 
 ## Rules
 
-- A value that moves is a `MotionValue<T>`. Change it inside
-  `withSpring(spring, () => value.target = ...)` (or `withAnimation` with
-  any `MotionAnimation`) to animate; setting `target` outside one jumps,
-  which is what a value under a finger wants.
-- An interrupted motion continues from where it is, at the speed it has.
-  Never restart an animation from its start value or reset its velocity.
+- A value that moves is a `MotionValue<T>`. To animate it, change it inside
+  `withSpring(spring, () => value.target = ...)`, or inside `withAnimation`
+  with any `MotionAnimation`. Setting `target` outside them jumps. Set it that
+  way while a finger drives the value.
+- An interrupted spring continues from where it is, at the speed it has. A
+  plain `TimingCurve` drops the speed. Never restart an animation from its
+  start value or reset its velocity.
 - On release, hand the finger's velocity to the value
-  (`value.velocity = details.velocity`) before springing it home.
-- Draw moving values with `MotionTransition` (offset, scale, rotation,
-  opacity on one composited layer) or `MotionDriven`, not with `setState`
-  per frame: a frame of motion rebuilds no widget.
+  (`value.velocity = details.velocity`) before you spring it home.
+- Draw moving values with `MotionTransition` (offset, scale, rotation and
+  opacity on one composited layer) or with `MotionDriven`. Don't call
+  `setState` every frame.
 - `MotionValue<double>.asAnimation` hands a value to Flutter's transitions,
   such as `FadeTransition`.
-- Springs: `Spring(duration:, bounce:)` in SwiftUI's terms,
-  `Spring.response(response, dampingRatio:)` in UIKit's,
-  `Spring.mass(stiffness:, damping:)` physically, and the presets
-  `Spring.smooth`, `Spring.snappy`, `Spring.bouncy`, `Spring.interactive`.
-  `TimingCurve` for UIKit's curves.
-- Reduce Motion: give a motion its alternative (`Spring(reduced: ...)`); a
-  value moves on it while Reduce Motion is on. A `MotionValue` of its own
-  reads the platform's setting (Reduce Motion or disabled animations). A
-  `Motion` in a `MotionScope` reads the nearest `MotionTraitsOverride`
-  instead, which is how a subtree or a test turns it on. In a build, read it
-  with `MotionTraitsOverride.of(context).reduceMotion`.
+- `Spring(duration:, bounce:)` takes SwiftUI's terms and
+  `Spring.response(response, dampingRatio:)` takes UIKit's. `Spring.snappy`
+  and `Spring.interactive` are two of the presets. `TimingCurve` gives UIKit's
+  curves.
+- Give a motion its Reduce Motion alternative with `Spring(reduced: ...)`.
+  - A `MotionValue` on its own reads the platform's setting.
+  - A `Motion` in a `MotionScope` reads the nearest `MotionTraitsOverride`
+    instead. A subtree or a test turns Reduce Motion on that way.
+  - In a build, read it with `MotionTraitsOverride.of(context).reduceMotion`.
 - Gestures are interactions in an `InputRegion`: `PressInteraction`,
-  `TapInteraction`, `LongPressInteraction`, `DragInteraction`,
-  `FollowInteraction`, side by side, or combined with `exclusively` and
-  `sequenced`. Keyboard and accessibility commands arrive on the same path
+  `TapInteraction`, `LongPressInteraction`, `DragInteraction` and
+  `FollowInteraction`. They run side by side, or combined with `exclusively`
+  and `sequenced`. Keyboard and accessibility commands arrive on the same path
   as touches.
-- A motion of several values is a `Motion` subclass that `own`s its parts
-  (`Presence`, `MotionRect`, `MotionValue`, ...) and exposes reads through
-  `select`, each a `MotionSelection` for `MotionTransition` or for
-  `GlassSurface.live(frame: ...)`.
+- A motion of several values is a `Motion` subclass that registers its parts
+  with `own` (`Presence`, `MotionRect`, `MotionValue` and others). It exposes
+  reads through `select`. Each read is a `MotionSelection` for
+  `MotionTransition` or for `GlassSurface.live(frame: ...)`.
 - A custom overlay is a `Presentation` of a `Motion` that mixes in
-  `Presented`, shown with `showPresentation` on a `PresentationRoute`,
-  `PresentationPageRoute` or `PresentationPortal`. The shells handle focus,
-  Escape, Back and screen readers.
-- A widget that flies to its new place when the tree moves it is `Matched`
+  `Presented`. Show it with `showPresentation` on a `PresentationRoute`, a
+  `PresentationPageRoute` or a `PresentationPortal`. Each of them handles
+  focus, Escape, Back and screen readers.
+- A widget that flies to its new place when the tree moves it is `Matched`,
   with an `id` in a `MotionNamespace` (SwiftUI's `matchedGeometryEffect`).
   Glass that merges and splits is `GlassContainer` and `GlassIsland`.
-- Every value runs on one `MotionClock`. In tests drive it by hand with
-  `ManualMotionClock` (`motion/testing.dart`), or with
-  `apple_liquid_glass_test`'s `settleMotion` and `runMotionClock` in widget
-  tests.
+- Every value runs on one `MotionClock`. In tests, drive it by hand with
+  `ManualMotionClock` (`motion/testing.dart`). In widget tests, use
+  `settleMotion` and `runMotionClock` from `apple_liquid_glass_test`.
+- The clock steps a value only while something listens to it. A value nobody
+  listens to is worked out when it is read, and `settleMotion` pumps nothing
+  for it.
 
 ## Examples
 

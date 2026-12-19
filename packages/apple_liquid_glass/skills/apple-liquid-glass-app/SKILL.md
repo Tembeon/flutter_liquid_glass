@@ -4,16 +4,14 @@ description: >-
   Use when building, theming or changing screens of a Flutter app with the
   apple_liquid_glass package (GlassScope, GlassTabScaffold,
   GlassPageScaffold, GlassButton, GlassListSection, showGlassSheet,
-  GlassMenuAnchor, GlassSurface and the other Glass widgets): how to set up
-  an app, which widget stands for which iOS control, how presentations,
-  themes and renderers work, and how to make a control of your own.
+  GlassMenuAnchor, GlassSurface and the other Glass widgets), or when making
+  a control of your own on it.
 ---
 
 # Apps on apple_liquid_glass
 
-The package draws iOS 27 Liquid Glass controls, bars and presentations that
-move by motion measured on iOS. Every widget draws through one of three
-renderers: liquid glass, fake glass or flat.
+Every widget draws through one of three renderers: liquid glass, fake glass or
+flat.
 
 ## Setup
 
@@ -21,35 +19,41 @@ renderers: liquid glass, fake glass or flat.
   `FLTEnableFlutterGPU` in `Info.plist` (iOS, macOS), the
   `io.flutter.embedding.android.EnableFlutterGPU` meta-data in
   `AndroidManifest.xml`, `project.set_enable_flutter_gpu(true)` in
-  `windows/runner/main.cpp`, `fl_dart_project_set_enable_flutter_gpu` in
-  `linux/runner/my_application.cc`. Without it the app runs and draws fake
-  glass.
-- `await precacheGlass()` before `runApp`, so the first frame draws the
+  `windows/runner/main.cpp`, and `fl_dart_project_set_enable_flutter_gpu` in
+  `linux/runner/my_application.cc`. Without it the app draws fake glass.
+- Call `await precacheGlass()` before `runApp`, so the first frame draws the
   renderer's pick.
-- Put one `GlassScope` in `WidgetsApp.builder` (or the builder of
-  `MaterialApp` or `CupertinoApp`), above the navigator, so pushed pages and
-  presentations share its theme and renderer. Without a `GlassScope` or a
-  `GlassRendererScope` above, controls draw flat.
+- Put one `GlassScope` in `WidgetsApp.builder`, or in the builder of
+  `MaterialApp` or `CupertinoApp`, above the navigator. Controls with no
+  `GlassScope` or `GlassRendererScope` above them draw flat.
 - Route pages through `GlassPageRoute` (`pageRouteBuilder`).
-- The package installs the renderer's frame composer itself. Don't call
-  `installLiquidGlassComposer` again unless you change `readsCopies`.
+- The package installs the renderer's frame composer. An app that wants no
+  copies calls `installLiquidGlassComposer(readsCopies: false)` from
+  `package:liquid_glass_renderer/composer.dart` before `precacheGlass()`. A
+  later call changes nothing.
 
-## Rules
+## Pages and bars
 
-- Build pages from the scaffolds: `GlassTabScaffold` with `GlassTab`s at the
-  root, `GlassPageScaffold` per page with a `GlassNavigationBar` and an
-  optional `GlassToolbar`, and the page's scroll view inside a
-  `GlassContentScroll` so the bars follow it and draw their edge effect.
+- Build pages from the scaffolds. The root is a `GlassTabScaffold` of
+  `GlassTab`s. Each page is a `GlassPageScaffold` with a `GlassNavigationBar`
+  and an optional `GlassToolbar`. Put the page's scroll view inside a
+  `GlassContentScroll`, so the bars follow it and draw their edge effect.
 - Push inside a tab with `GlassTabStack.of(context).push(GlassPage(...))`.
-  Don't branch on the window's width: the scaffold's `layout` policy
-  (`GlassTabLayoutPolicy.automatic`, UIKit's) puts the tabs in a bar at the
-  bottom on a phone and in a sidebar on an iPad, and shows a tab with a
-  `detailPlaceholderBuilder` as its root page beside the page pushed on it
-  where the window is wide enough. Pages keep their state across a change
-  of layout.
-- Bar buttons are `GlassBarItem`s (`GlassBarButton`, `GlassBarButton.prominent`,
-  `GlassBarSearchItem`, `GlassBarCustomItem`), separated into capsules by
-  `GlassBarSpacer`. Give every item with only an icon a `semanticLabel`.
+- Don't branch on the window's width. The scaffold's `layout` policy,
+  `GlassTabLayoutPolicy.automatic`, puts the tabs in a bottom bar on a phone
+  and in a sidebar on an iPad. Where the window is wide enough, a tab with a
+  `detailPlaceholderBuilder` shows its root page beside the page pushed on it.
+  Pages keep their state when the layout changes.
+- Bar buttons are `GlassBarItem`s: `GlassBarButton`,
+  `GlassBarButton.prominent`, `GlassBarSearchItem` and `GlassBarCustomItem`. A
+  `GlassBarSpacer` splits them into capsules. Give every item that shows only
+  an icon a `semanticLabel`.
+- `GlassNavigationBar.preferredSize` is 54 points without a `searchField`, the
+  row of an iPhone and an iPad. On the iPhone Duo the row is 58. To lay out
+  against a bar, read `extentOf(context)`.
+
+## Controls
+
 - Use the package's widget for an iOS control, not a Material or Cupertino
   one, so it draws with the app's renderer:
 
@@ -67,52 +71,78 @@ renderers: liquid glass, fake glass or flat.
   | `UISplitViewController` | `GlassSplitView` |
   | SwiftUI `GlassEffectContainer`, `glassEffectID` | `GlassContainer`, `GlassIsland` |
 
+- The widgets draw UIKit's look and layout on every platform.
 - A list row's controls go in its `accessories`:
   `GlassListAccessory.custom(GlassSwitch(...))`,
-  `GlassListAccessory.disclosureIndicator()`, `GlassListAccessory.detail()`.
-- Presentations complete with their result: `await showGlassAlert(...)` gives
-  the `GlassAlertAction` chosen. `showGlassToast` needs a `GlassToaster`
-  above the navigator, under the `GlassScope`.
-- Theme once in `GlassScope(theme: GlassThemeData(...))`: `primaryColor` (the
-  accent), `fontFamily`, a `GlassTextTheme`, a `GlassColorScheme` and
-  `styles`, one `*Style` per widget class built with its `styleFrom`. One
-  widget's `style:` overrides the theme's. A nested `GlassTheme` merges into
-  the enclosing one.
-- Light and dark are traits, not theme: follow the platform, or set
-  `GlassScope(traits: GlassTraitsOverrideData(brightness: ...))`, or a
-  `GlassTraitsOverride` for a subtree.
-- Colors: `GlassColors` (`label`, `systemBlue`, `systemGroupedBackground`,
-  and the rest of the iOS palette) and `GlassDynamicColor` for light, dark
-  and high contrast. Text styles: `GlassTheme.textStyleOf(context, role)`,
-  which scales by the role's own Dynamic Type curve.
-- Renderers: `GlassScope` uses `AdaptiveGlassRenderer` (liquid glass where
-  the device draws it well, fake glass elsewhere and on the web).
-  `GlassRendererScope` changes it for a subtree; `FlatGlassRenderer` draws
-  no glass at all. Controls keep their state when the renderer changes.
-- A control of your own look, in order of effort: the widget's `style`, the
-  theme's `styles`, then the `Raw*` core of `raw.dart` (`RawGlassButton`,
-  `RawGlassSwitch`, `RawGlassSlider`, ...), which runs the control's motion,
-  input, focus, keys and semantics while your builder draws it.
-- Glass of your own is a `GlassSurface` (or `GlassSurface.live` for a body
-  that moves every frame), which follows the app's renderer. Don't put the
-  renderer's `LiquidGlassLayer` in an app on this package: it bypasses the
-  renderer the app picks.
-- A sheet or page that grows out of a control and lands back in it: wrap
-  the control in `GlassZoomSource(source: ...)` and pass the same
-  `MotionSource` to `showGlassSheet(source: ...)` or `GlassPage(source: ...)`.
-- Glass that grows out of, merges with and flies to other glass is a
-  `GlassContainer` of `GlassIsland`s with ids.
-- Motion of your own (springs, interactions, presentations) is the
-  `apple-liquid-glass-motion` skill. Tests are `apple_liquid_glass_test`'s.
+  `GlassListAccessory.disclosureIndicator()` and
+  `GlassListAccessory.detail()`.
+- A text field's edit menu is the platform's own. Don't draw one. Pass
+  `contextMenuBuilder` only where no menu shows, as on iOS before 16.
+- To give a control your own look, try the widget's `style` first, then the
+  theme's `styles`, then the `Raw*` core in `raw.dart` (`RawGlassButton`,
+  `RawGlassSwitch`, `RawGlassSlider` and others). A `Raw*` core runs the
+  control's motion, input, focus, keys and semantics, and your builder draws
+  it.
+
+## Presentations
+
+- `showGlassToast` needs a `GlassToaster` above the navigator and under the
+  `GlassScope`.
+- For a sheet or page that grows out of a control and lands back in it, wrap
+  the control in `GlassZoomSource(source: ...)`. Pass the same `MotionSource`
+  to `showGlassSheet(source: ...)` or `GlassPage(source: ...)`.
+
+## Theme and traits
+
+- Theme the app once with `GlassScope(theme: GlassThemeData(...))`.
+  `primaryColor` is the accent and `fontFamily` the font of every label.
+  `styles` holds one `*Style` per widget class, each built with that class's
+  `styleFrom`. A nested `GlassTheme` merges into the one above it.
+- Light and dark are traits, not theme. Follow the platform, set
+  `GlassScope(traits: GlassTraitsOverrideData(brightness: ...))`, or wrap a
+  subtree in a `GlassTraitsOverride`.
 - Reduce Motion, Reduce Transparency, Increase Contrast, Bold Text and text
-  scale reach every widget through `GlassTraits`; don't read them yourself
-  to restyle a package widget.
+  scale reach every widget through `GlassTraits`. Don't read them yourself to
+  restyle a package widget.
+- Colors are `GlassColors`, the iOS palette, and `GlassDynamicColor` for
+  light, dark and high contrast. Text styles come from
+  `GlassTheme.textStyleOf(context, role)`, which scales by the role's Dynamic
+  Type curve.
+
+## Renderers and glass of your own
+
+- `GlassScope` uses `AdaptiveGlassRenderer`. It draws liquid glass where the
+  device draws it well, and fake glass elsewhere and on the web.
+  `GlassRendererScope` changes the renderer for a subtree. `FlatGlassRenderer`
+  draws no glass.
+- Glass of your own is a `GlassSurface`, which follows the app's renderer. A
+  body that moves every frame is a `GlassSurface.live`. Don't use the
+  renderer's `LiquidGlassLayer` in an app on this package, because it ignores
+  the renderer the app picks.
+- Glass of any outline is a `GlassSurface.written` on a
+  `ValueNotifier<GlassFrame>` whose frame has a `GlassOutline`, as the star
+  example below shows. Its `field` is a `LiquidGlassField.fromPath`. The path
+  is in the surface's box.
+  - Keep the notifier in a `State`. Measuring the field takes about 90 ms in a
+    debug build for a 300 by 200 body.
+  - The surface clips its content to the path.
+  - Without a field, or inside a `GlassGroup` or `GlassContainer`, the body
+    draws flat.
+- Glass that grows out of, merges with and flies to other glass is a
+  `GlassContainer` of `GlassIsland`s with ids. Islands closer than the
+  container's spacing fuse into one body only on liquid glass.
+- Two things look like bugs and match iOS. A dragged lens's rim bends the text
+  it crosses into blobs with colored fringes. Under Reduce Transparency, glass
+  keeps a wide blur and a nearly flat face instead of turning opaque.
+- For motion of your own (springs, interactions, presentations), see the
+  `apple-liquid-glass-motion` skill. For tests, see the
+  `apple-liquid-glass-test-widget-tests` skill of `apple_liquid_glass_test`.
 
 ## Examples
 
 An app of two tabs. Every sample here imports the main library, Flutter's
-widgets and, for icons, `CupertinoIcons` from the `cupertino_ui` package
-(with `cupertino_icons` for its font):
+widgets and, for icons, `CupertinoIcons` from the `cupertino_ui` package (with
+`cupertino_icons` for its font):
 
 ```dart
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
@@ -223,8 +253,8 @@ class _PlantsPageState extends State<PlantsPage> {
 }
 ```
 
-A button whose glass grows into a menu, and an alert that completes with
-the action chosen:
+A button whose glass grows into a menu, and an alert that completes with the
+action chosen:
 
 ```dart
 Widget sortButton(BuildContext context) => GlassMenuAnchor(
@@ -313,6 +343,59 @@ const card = GlassSurface(
   role: GlassRole.panel,
   child: Padding(padding: EdgeInsets.all(20), child: Text('A glass card')),
 );
+```
+
+Glass in the shape of a star, its frame kept in a `State`:
+
+```dart
+import 'dart:math' as math;
+
+Path starPath(Size size) {
+  final center = size.center(Offset.zero);
+  final outer = size.shortestSide / 2;
+  final path = Path();
+  for (var i = 0; i < 10; i++) {
+    final radius = i.isEven ? outer : outer / 2;
+    final angle = -math.pi / 2 + i * math.pi / 5;
+    final point = center + Offset(math.cos(angle), math.sin(angle)) * radius;
+    i == 0 ? path.moveTo(point.dx, point.dy) : path.lineTo(point.dx, point.dy);
+  }
+  return path..close();
+}
+
+class StarSurface extends StatefulWidget {
+  const StarSurface({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  State<StarSurface> createState() => _StarSurfaceState();
+}
+
+class _StarSurfaceState extends State<StarSurface> {
+  static const _size = Size(160, 160);
+  late final Path _star = starPath(_size);
+  late final _frame = ValueNotifier(
+    GlassFrame(
+      outline: GlassOutline(
+        _star,
+        field: () => LiquidGlassField.fromPath(_star),
+      ),
+    ),
+  );
+
+  @override
+  void dispose() {
+    _frame.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => SizedBox.fromSize(
+    size: _size,
+    child: GlassSurface.written(frame: _frame, child: widget.child),
+  );
+}
 ```
 
 A button of your own look on the glass button's behavior:

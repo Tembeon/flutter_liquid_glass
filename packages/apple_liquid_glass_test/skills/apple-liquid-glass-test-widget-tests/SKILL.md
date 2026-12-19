@@ -5,59 +5,58 @@ description: >-
   apple_liquid_glass with the apple_liquid_glass_test package (GlassTestApp,
   GlassTester actions such as toggleGlassSwitch or pickGlassMenuItem,
   settleMotion, expectGlassGolden, GlassTestWindows,
-  GlassAccessibilitySettings, MotionClockTester): how to pump a screen, act
-  on glass widgets as a user does, wait for springs, and take goldens that
-  draw the same on every machine.
+  GlassAccessibilitySettings, MotionClockTester).
 ---
 
 # Widget tests for apps on apple_liquid_glass
 
 `apple_liquid_glass_test` goes in `dev_dependencies` beside `flutter_test`.
-It acts on the package's widgets as a user does and waits for their motion
-by its own rule.
 
 ## Rules
 
-- Reset the motion clock before each test: `setUp(MotionClock.debugReset)`.
-  The clock is the process's; without the reset, values still moving and
-  actions they scheduled (a toast's stay) carry over from the test before.
-- Pump a screen in `GlassTestApp(home: ...)`: a `WidgetsApp` that pushes
-  pages as `GlassPageRoute`s under a `GlassTestScope`, which draws glass
-  flat. Its `builder` wraps every page, presentations included. Pump the
-  app itself only to test its own routes, localizations or `GlassScope`.
-- Act through `GlassTester` (an extension on `WidgetTester`), not raw taps
-  and drags: `toggleGlassSwitch`, `setGlassSlider`, `selectGlassSegment`,
-  `enterGlassText`, `swipeGlassRow`, `deleteGlassRow`, `tapGlassBarItem`,
-  `selectGlassTab`, `popGlassPage`, `swipeGlassPageBack`,
-  `pickGlassMenuItem`, `pickGlassContextMenuItem`, `pickGlassAlertAction`,
-  `dismissGlassPresentation`, `dragGlassSheet`, and the rest. Each one
-  ends settled.
+- Reset the motion clock before each test with
+  `setUp(MotionClock.debugReset)`. The clock belongs to the process, so
+  without the reset a moving value or a toast's stay carries over from the
+  test before.
+- Pump a screen in `GlassTestApp(home: ...)`, which draws glass flat under a
+  `GlassTestScope`. Its `builder` wraps every page, presentations included.
+  Pump the app itself only to test its own routes, localizations or
+  `GlassScope`.
+- Act through `GlassTester`, an extension on `WidgetTester`, not with raw taps
+  and drags. It has an action for nearly every gesture, such as
+  `toggleGlassSwitch`, `enterGlassText`, `selectGlassTab`,
+  `pickGlassMenuItem`, `pickGlassAlertAction` and `dragGlassSheet`. Read the
+  extension before you write a raw gesture. Each action ends settled.
 - After a raw action, wait with `await tester.settleMotion()`, not
-  `pumpAndSettle`: it pumps until every motion value has rested, while
-  `pumpAndSettle` steps by 100 ms, which a spring crosses in large jumps.
-  `pumpMotionFrames(n)` steps exact frames.
+  `pumpAndSettle`. `pumpAndSettle` steps by 100 ms, which a spring crosses in
+  large jumps. `pumpMotionFrames(n)` steps exactly n frames.
+- `settleMotion` waits only for a `MotionValue` that something listens to.
+  Test a value through the widget that shows it, or listen to it before you
+  settle.
 - Find what the glass widgets draw with `find.glassBarItem(key)`,
   `find.glassTab(tab)`, `find.glassListRow(row)` and
-  `find.semantics.glassMenuItem(title)`, which keep apart the same text
-  drawn elsewhere.
-- Lay the view out as a device with a `GlassTestWindows` entry
-  (`GlassTestWindows.iPhone.apply(tester)`, iPads, the iPhone Duo's cover
-  and inner screens); it resets at the test's end.
+  `find.semantics.glassMenuItem(title)`. These finders tell the widget's text
+  apart from the same text drawn elsewhere.
+- Lay the view out as a device with a `GlassTestWindows` entry, such as
+  `GlassTestWindows.iPhone.apply(tester)`. Entries cover iPads and the iPhone
+  Duo's cover and inner screens. The size resets at the end of the test.
 - Run a screen under every Dynamic Type size and accessibility trait with
-  `GlassAccessibilitySettings.all`, each wrapped through its `wrap` in the
-  app's `builder`.
-- Goldens: `await tester.expectGlassGolden(finder, 'goldens/x.png')`. It
-  waits for shaders, for what glass loads off the frame and for motion to
-  rest, then compares the scene cut to the widget. Under `GlassTestApp` the
-  glass is flat, so a golden draws the same on every machine. A file that
-  pumps liquid glass awaits `precacheGlass()` in `setUpAll`.
-- A tree on its own `ManualMotionClock` under a `MotionClockScope` runs with
-  `runMotionClock(clock, duration)`; `expectOnMotionClock` fails when part
-  of it moves on another clock.
+  `GlassAccessibilitySettings.all`.
+- Take goldens with `await tester.expectGlassGolden(finder, 'goldens/x.png')`.
+  `matchesGoldenFile` captures a widget without what lies under it, so it
+  shows glass over nothing. Under `GlassTestApp` the glass is flat, so a
+  golden draws the same on every machine. A file that pumps liquid glass
+  awaits `precacheGlass()` in `setUpAll`.
+- Run a test of liquid glass (a `GlassScope` of its own, not `GlassTestApp`)
+  with `flutter test --enable-impeller --enable-flutter-gpu`. Without the
+  flags it draws fake glass, and nothing fails until a golden differs. Render
+  and compare its goldens on one OS version and GPU, such as one CI image.
+- Run a tree on its own `ManualMotionClock` under a `MotionClockScope` with
+  `runMotionClock(clock, duration)`. `expectOnMotionClock` fails when part of
+  the tree moves on another clock.
 - `probeGlassContainer()` reads the glass bodies a `GlassContainer` draws.
-- A keyboard is a `GlassTestKeyboard` passed as the app's
-  `keyboardReader`, moved with `raiseGlassKeyboard` and
-  `lowerGlassKeyboard`.
+- Pass a `GlassTestKeyboard` as the app's `keyboardReader` to test a keyboard.
+  Move it with `raiseGlassKeyboard` and `lowerGlassKeyboard`.
 
 ## Examples
 
@@ -77,23 +76,6 @@ void main() {
     await tester.pickGlassContextMenuItem(find.text('7:00'), 'Delete');
     await tester.pickGlassAlertAction('Delete Alarm');
     expect(find.text('7:00'), findsNothing);
-  });
-}
-```
-
-A golden on an iPhone's window:
-
-```dart
-void main() {
-  setUp(MotionClock.debugReset);
-
-  testWidgets('the alarms page', (tester) async {
-    GlassTestWindows.iPhone.apply(tester);
-    await tester.pumpWidget(const GlassTestApp(home: AlarmPage()));
-    await tester.expectGlassGolden(
-      find.byType(AlarmPage),
-      'goldens/alarms.png',
-    );
   });
 }
 ```
