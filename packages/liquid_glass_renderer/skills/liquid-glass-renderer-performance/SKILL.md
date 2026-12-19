@@ -25,6 +25,11 @@ description: >-
   the layers under them. Glass that lies together shares one copy, and a copy
   is kept while what it shows does not change. `apple_liquid_glass` installs
   the composer itself.
+- Keep the page under the glass still. The composer holds a copy only while
+  nothing under it repaints. Give what repaints on its own a
+  `RepaintBoundary`, or its repaint is the page's and the glass reads the page
+  again. Stop an endless animation that has scrolled out of view: each of its
+  steps draws the whole frame, glass included.
 - Put sibling shapes in one layer, and keep layers no larger than their glass.
 - Don't animate the shapes of a `LiquidGlassBlendGroup` apart every frame when
   a plain layer would do. Each such frame redraws the group's geometry. Moving
@@ -43,6 +48,9 @@ description: >-
   `LiquidGlassUnderlay.registerLayer`.
 - Judge cost on a physical device in profile mode, not in a debug build or in
   `flutter test`.
+- Heat with few passes in the report is CPU work. Look for a `setState` far
+  above what changed: on one Pixel 6a a page that built 1300 widgets again in
+  every frame of a drag took about 400 mW more than the same page building 190.
 
 ## Finding what a frame's glass took
 

@@ -58,6 +58,15 @@ needs. Import `package:apple_liquid_glass/motion.dart` for all of them, and
 - Every value runs on one `MotionClock`. In tests, drive it by hand with
   `ManualMotionClock` (`motion/testing.dart`). In widget tests, use
   `settleMotion` and `runMotionClock` from `apple_liquid_glass_test`.
+- An animation that never ends, such as a pulse or a `MotionLoop`, goes under
+  `VisibleTickerMode(child: ...)`, above the widget whose state holds its
+  controller or its `MotionScope`. Without it the animation runs on in a row
+  the list keeps past its edge, and each step draws the whole app again.
+  `GlassActivityIndicator` and `GlassSliverRefreshControl` hold one already.
+- A painter that repaints on its own (`repaint: value`) goes under a
+  `RepaintBoundary`, or it repaints the page around it and glass over the page
+  reads all of it again. `MotionTransition` and `VisibleTickerMode` are layers
+  of their own.
 - The clock steps a value only while something listens to it. A value nobody
   listens to is worked out when it is read, and `settleMotion` pumps nothing
   for it.

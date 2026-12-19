@@ -78,6 +78,12 @@ flat.
   `GlassListAccessory.detail()`.
 - A text field's edit menu is the platform's own. Don't draw one. Pass
   `contextMenuBuilder` only where no menu shows, as on iOS before 16.
+- Keep a value a finger drives out of the page's `setState`. A slider tells
+  its value in every frame of a drag, and a `setState` in the page's `State`
+  builds the whole page each time, which warms a phone. Hold the value in a
+  `ValueNotifier`, and put the slider and what shows the value each in a
+  `ValueListenableBuilder`. A debug build prints which control does this
+  (`debugWarnWastedFrames`).
 - To give a control your own look, try the widget's `style` first, then the
   theme's `styles`, then the `Raw*` core in `raw.dart` (`RawGlassButton`,
   `RawGlassSwitch`, `RawGlassSlider` and others). A `Raw*` core runs the
