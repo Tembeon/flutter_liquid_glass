@@ -71,6 +71,30 @@ void main() {
     expect(source.geometry, isNull);
   });
 
+  testWidgets('a box that measures its corners answers them in place of its '
+      'own, each time it is asked, and its own where it measures none', (
+    tester,
+  ) async {
+    final source = MotionSource();
+    BorderRadius? measured;
+    await tester.pumpWidget(
+      Center(
+        child: MotionSourceBox(
+          source: source,
+          borderRadius: BorderRadius.circular(4),
+          measureBorderRadius: (box) {
+            expect(box.size, const Size(80, 40));
+            return measured;
+          },
+          child: const SizedBox(width: 80, height: 40),
+        ),
+      ),
+    );
+    expect(source.geometry!.borderRadius, BorderRadius.circular(4));
+    measured = BorderRadius.circular(20);
+    expect(source.geometry!.borderRadius, measured);
+  });
+
   testWidgets('a box a global key moves in a build joins after the others: '
       'it answers where the source is', (tester) async {
     final source = MotionSource();

@@ -498,14 +498,21 @@ bool zoomsFromGlass(MotionSource source) => _glassBodyOf(source) != null;
   MotionSource source,
 ) {
   final state = _zoomSources[source]?.state;
-  if (state == null || !state.mounted) return null;
-  final body = describedUnder(state._body);
-  final content = contentUnder(state._body);
   final outer = source.geometry?.rect;
-  final inner = state._body.geometry?.rect;
-  if (body == null || content == null || outer == null || inner == null) {
-    return null;
-  }
+  if (state == null || !state.mounted || outer == null) return null;
+  return _glassBodyIn(state._body, outer);
+}
+
+// [_glassBodyOf] for the source that stands at [outer] on the screen, whose
+// glass control shows [shown].
+({GlassSource body, Element content, Rect outer, Rect inner})? _glassBodyIn(
+  MotionSource shown,
+  Rect outer,
+) {
+  final body = describedUnder(shown);
+  final content = contentUnder(shown);
+  final inner = shown.geometry?.rect;
+  if (body == null || content == null || inner == null) return null;
   if (!inner.contains(outer.center) ||
       inner.width * 2 < outer.width ||
       inner.height * 2 < outer.height) {
@@ -576,8 +583,8 @@ bool zoomsFromGlass(MotionSource source) => _glassBodyOf(source) != null;
 /// page.
 ///
 /// A glass control as [child], as a `GlassButton`, presses and lifts as it
-/// always does; a sheet shown from it grows out of its glass
-/// (`showGlassSheet`).
+/// always does. The zoom starts from its corners and lands in them, and a
+/// sheet shown from it grows out of its glass (`showGlassSheet`).
 ///
 /// See also:
 ///
@@ -592,7 +599,7 @@ class const GlassZoomSource({
   required final Widget child,
 
   /// The source's corners, which the zoom's corners turn from into the
-  /// display's.
+  /// display's; a glass control as [child] gives its own in their place.
   final BorderRadius borderRadius = BorderRadius.zero,
 
   /// Whether [child] is a context menu's lifted preview, which a page
@@ -615,12 +622,28 @@ class _GlassZoomSourceState() extends State<GlassZoomSource> {
   // The box of the glass body a glass control in the source describes.
   final _body = MotionSource(debugLabel: 'GlassZoomSource');
 
+  // The corners of the glass control the source is, at the source's size.
+  BorderRadius? _glassCorners(RenderBox box) {
+    final at = MatrixUtils.transformRect(
+      box.getTransformTo(null),
+      Offset.zero & box.size,
+    );
+    final glass = _glassBodyIn(_body, at)?.body.description;
+    if (glass == null) return null;
+    final radii = glassCornerRadii(glass.shape, box.size);
+    return BorderRadius.vertical(
+      top: Radius.circular(radii.top),
+      bottom: Radius.circular(radii.bottom),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     _zoomSources[widget.source] = (look: widget, state: this);
     return MotionSourceBox(
       source: widget.source,
       borderRadius: widget.borderRadius,
+      measureBorderRadius: _glassCorners,
       child: GlassSourceScope(
         source: _body,
         presses: false,

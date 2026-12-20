@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/rendering.dart' show ClipRRectLayer;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -481,6 +482,64 @@ void _cases() {
     await tester.settleMotion();
     expect(find.byKey(_page), findsNothing);
     expect(find.byKey(const Key('new')), findsOneWidget);
+  });
+
+  testWidgets('a page out of a glass button starts as its capsule and lands '
+      'in it', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final link = MotionSource();
+    late BuildContext home;
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        pageRouteBuilder: <T>(settings, builder) =>
+            GlassPageRoute<T>(builder: builder, settings: settings),
+        builder: (context, child) =>
+            GlassScope(renderer: _renderer, child: child!),
+        home: Builder(
+          builder: (context) {
+            home = context;
+            return Center(
+              child: GlassZoomSource(
+                source: link,
+                child: GlassButton(
+                  onPressed: () {},
+                  child: const SizedBox(width: 120, height: 20),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+    final button = link.geometry!.rect;
+    final half = button.height / 2;
+    expect(link.geometry!.borderRadius, BorderRadius.circular(half));
+
+    // The container the zoom clips the page to, where it is no larger than
+    // the button.
+    Iterable<RRect> landed() => tester.layers
+        .whereType<ClipRRectLayer>()
+        .map((layer) => layer.clipRRect!)
+        .where((clip) => clip.width < button.width + 1);
+    final navigator = Navigator.of(home);
+    unawaited(navigator.push(_route(link)));
+    await tester.pump();
+    expect(landed().single.tlRadiusX, moreOrLessEquals(half, epsilon: 0.5));
+    await tester.settleMotion();
+    expect(landed(), isEmpty);
+
+    navigator.pop();
+    var frames = 0;
+    while (link.isHidden) {
+      await tester.pump(glassPumpStep);
+      for (final clip in landed()) {
+        frames++;
+        expect(clip.tlRadiusX, moreOrLessEquals(half, epsilon: 1));
+        expect(clip.brRadiusX, moreOrLessEquals(half, epsilon: 1));
+      }
+    }
+    expect(frames, greaterThan(3));
   });
 
   testWidgets("a bar button zooms the page out of its capsule and back into "

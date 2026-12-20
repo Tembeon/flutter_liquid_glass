@@ -22,6 +22,7 @@ SheetMotion _sheet({
   Rect source = _button,
   ZoomGlass? glass = const ZoomGlass(),
   GlassSheetDetent detent = GlassSheetDetent.medium,
+  List<GlassSheetDetent>? detents,
 }) {
   final motion = SheetMotion.presented(
     clock: ManualMotionClock(frameRate: 120),
@@ -32,7 +33,7 @@ SheetMotion _sheet({
     0,
     SheetLayout(
       size: _screen,
-      detents: [detent],
+      detents: detents ?? [detent],
       selected: detent,
       padding: const EdgeInsets.only(top: 62, bottom: 34),
     ),
@@ -432,12 +433,106 @@ void main() {
     expect(last, _rectNear(motion.visibleRect(_screen.height), 1));
   });
 
-  test('a source of no glass, or a sheet that docks to its fill, zooms as '
-      'a card', () {
+  test('a source of no glass zooms as a card', () {
     expect(_sheet(glass: null).liquid, isNull);
     expect(_sheet(glass: null).zoom, isNotNull);
-    final large = _sheet(detent: GlassSheetDetent.large);
-    expect(large.liquid, isNull);
-    expect(large.zoom, isNotNull);
+  });
+
+  test('the glass of a sheet that docks turns to its fill as it grows, and '
+      'the fill gives way to glass before the sheet lands in its source', () {
+    for (final detents in const [
+      [GlassSheetDetent.large],
+      [GlassSheetDetent.medium, GlassSheetDetent.large],
+    ]) {
+      final motion = _sheet(detent: GlassSheetDetent.large, detents: detents);
+      expect(motion.fill, 0);
+      var t = 0.0;
+      var last = 0.0;
+      while (motion.liquid != null) {
+        t += _period;
+        motion.advance(t);
+        expect(motion.fill, greaterThanOrEqualTo(last));
+        expect(motion.fill - last, lessThan(0.1), reason: '$t');
+        last = motion.fill;
+      }
+      expect(t, lessThan(2));
+      expect(motion.fill, 1);
+
+      motion.advance(3);
+      t = 3;
+      motion.dismiss(t);
+      expect(motion.liquid, isNotNull);
+      while (!motion.isDismissed) {
+        if (motion.liquid!.rect.width < 60) {
+          expect(motion.fill, lessThan(0.02), reason: '$t');
+        }
+        t += _period;
+        motion.advance(t);
+        expect(motion.fill, lessThanOrEqualTo(last));
+        expect(last - motion.fill, lessThan(0.1), reason: '$t');
+        last = motion.fill;
+        expect(t, lessThan(6));
+      }
+      expect(motion.fill, 0);
+    }
+  });
+
+  test('a docked sheet presented again, or laid out again, as it closes '
+      'keeps its fill on its way: back to the fill, and on to glass', () {
+    final again = _sheet(detent: GlassSheetDetent.large);
+    again.advance(3);
+    again.dismiss(3);
+    again.advance(3.15);
+    final held = again.fill;
+    expect(held, inExclusiveRange(0, 1));
+    again.present(3.15);
+    expect(again.fill, held);
+    again.advance(6);
+    expect(again.fill, 1);
+
+    final turned = _sheet(detent: GlassSheetDetent.large);
+    turned.advance(3);
+    turned.dismiss(3);
+    turned.advance(3.1);
+    turned.relayout(3.1, turned.heights, _screen.width);
+    turned.advance(6);
+    expect(turned.fill, 0);
+  });
+
+  test('a sheet dragged down from its large detent past its smallest one '
+      'shrinks into the glass of its source, however fast the finger', () {
+    const start = 80.0;
+    const pull = 520.0;
+    for (final seconds in [0.1, 0.4, 1.5, 3.0]) {
+      final motion = _sheet(
+        detent: GlassSheetDetent.large,
+        detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+      );
+      motion.advance(3);
+      motion.press(3);
+      motion.dragStart(3, start, at: const Offset(200, start));
+      final frames = (seconds / _period).round();
+      var t = 3.0;
+      for (var i = 1; i <= frames; i++) {
+        t += _period;
+        motion.dragUpdate(t, start + pull * i / frames);
+        if (motion.zoom != null) {
+          expect(motion.liquid, isNotNull, reason: '$seconds s at $t');
+        }
+      }
+      motion.dragEnd(t, pull / seconds);
+      expect(motion.isDismissing, isTrue);
+      LiquidZoom? last;
+      while (!motion.isDismissed) {
+        last = motion.liquid;
+        expect(last, isNotNull, reason: '$seconds s at $t');
+        t += _period;
+        motion.advance(t);
+        expect(t, lessThan(9));
+      }
+      expect(last!.drop.outerRect, _rectNear(_button, 0.5));
+      expect(last.drop.tlRadiusX, moreOrLessEquals(22, epsilon: 0.5));
+      expect(motion.fill, 0);
+    }
   });
 }

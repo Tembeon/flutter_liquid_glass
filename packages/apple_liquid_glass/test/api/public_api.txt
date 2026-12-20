@@ -6779,10 +6779,12 @@ class MotionSourceBox extends SingleChildRenderObjectWidget
   const MotionSourceBox({
     required MotionSource source,
     BorderRadius borderRadius = ...,
+    BorderRadius? Function(RenderBox)? measureBorderRadius,
     Widget? child,
     Key? key,
   })
   final BorderRadius borderRadius
+  final BorderRadius? Function(RenderBox)? measureBorderRadius
   final MotionSource source
   overrides: createRenderObject, debugFillProperties, updateRenderObject
 final class MotionTraits

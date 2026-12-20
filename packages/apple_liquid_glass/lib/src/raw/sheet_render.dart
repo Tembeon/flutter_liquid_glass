@@ -1,8 +1,8 @@
 part of 'sheet.dart';
 
 /// Lays the sheet out as tall as its frame and draws it moved, scaled and
-/// clipped to its body by the frame, laying out again only when its height
-/// changes.
+/// clipped to its body and its glass by the frame, laying out again only when
+/// its height changes.
 class const _SheetBox({
   required final ValueListenable<_Frame> frame,
   required super.child,
@@ -20,6 +20,7 @@ class _RenderSheetBox(
   Matrix4? _placed;
   final _transform = LayerHandle<TransformLayer>();
   final _clip = LayerHandle<ClipRSuperellipseLayer>();
+  final _glassClip = LayerHandle<ClipPathLayer>();
 
   void _changed() {
     final frame = _frame.value;
@@ -52,6 +53,7 @@ class _RenderSheetBox(
   void dispose() {
     _transform.layer = null;
     _clip.layer = null;
+    _glassClip.layer = null;
     super.dispose();
   }
 
@@ -102,8 +104,30 @@ class _RenderSheetBox(
     if (frame.hidden) {
       _transform.layer = null;
       _clip.layer = null;
+      _glassClip.layer = null;
       return;
     }
+    if (frame.glassEdge case final edge?) {
+      _glassClip.layer = context.pushClipPath(
+        needsCompositing,
+        offset,
+        edge.getBounds(),
+        edge,
+        (context, offset) => _paintSheet(context, offset, child, frame),
+        oldLayer: _glassClip.layer,
+      );
+    } else {
+      _glassClip.layer = null;
+      _paintSheet(context, offset, child, frame);
+    }
+  }
+
+  void _paintSheet(
+    PaintingContext context,
+    Offset offset,
+    RenderBox child,
+    _Frame frame,
+  ) {
     _transform.layer = context.pushTransform(
       needsCompositing,
       offset,
@@ -416,8 +440,8 @@ class _RenderShown(
   }
 }
 
-// The fill of a sheet's glass in a liquid zoom: none, as only a sheet on
-// glass zooms so.
+// The fill of the fused glass of a liquid zoom: none, as the sheet draws its
+// docked fill itself, over that glass.
 final class const _NoFill() implements ValueListenable<double> {
   @override
   double get value => 0;

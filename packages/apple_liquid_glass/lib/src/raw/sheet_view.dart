@@ -108,8 +108,15 @@ class _SheetViewState()
   late final MotionSelection<bool> _liquid = widget.sheet.motion.select(
     (m) => m.liquid != null,
   );
-  late final MotionSelection<bool> _ownGlass = widget.sheet.motion.select(
-    (m) => m.liquid == null,
+  // Whether that fused glass draws: not where the sheet's docked fill, whole,
+  // covers it.
+  late final MotionSelection<bool> _fusedGlass = widget.sheet.motion.select(
+    (m) => m.liquid != null && m.fill < 1,
+  );
+  // Whether the sheet draws its own background: in a liquid zoom only its
+  // docked fill, over the fused glass ([_glassFrame]).
+  late final MotionSelection<bool> _ownBackground = widget.sheet.motion.select(
+    (m) => m.liquid == null || m.fill > 0,
   );
   // How far the sheet's content shows through a liquid zoom.
   late final MotionSelection<double> _shown = widget.sheet.motion.select(
@@ -124,15 +131,17 @@ class _SheetViewState()
         if (liquid == null) return const GlassFrame();
         final tint = liquid.glass.tint;
         return GlassFrame(
-          outline: liquid.outline(
-            m.topRadiusFor(_topRadius),
-            m.bottomRadius,
-          ),
+          outline: _fusedOutline(m),
           tint: tint?.withValues(alpha: tint.a * liquid.look),
         );
       });
+  GlassOutline? _fusedOutline(SheetMotion motion) => motion.liquid?.outline(
+    motion.topRadiusFor(_topRadius),
+    motion.bottomRadius,
+  );
   // The glass's outline: the top corners' radius and the bottom corners'
-  // of the moment, one shape, so its rim runs round the bottom corners.
+  // of the moment, one shape, so its rim runs round the bottom corners. It
+  // hides while a liquid zoom draws the glass ([_liquidFrame]).
   late final MotionSelection<GlassFrame> _glassFrame = widget.sheet.motion
       .select((m) {
         if (!m.isLaidOut) {
@@ -152,6 +161,7 @@ class _SheetViewState()
             bottom: (zoomed?.bottom ?? bottom).x,
           ),
           rect: zoomed?.body,
+          opacity: m.liquid == null ? 1 : 0,
         );
       });
 
@@ -744,6 +754,7 @@ class _SheetViewState()
         bottomLeft: bottom,
         bottomRight: bottom,
       ),
+      glassEdge: _fusedOutline(motion)?.path,
     );
     _fill.value = motion.fill;
     _glassShare.value = 1 - motion.fill;
@@ -954,11 +965,12 @@ class _SheetViewState()
     return background;
   }
 
-  // What the sheet draws of its own, hidden while a liquid zoom draws the
-  // sheet's glass fused with its source's, where it may grow out of one.
+  // The sheet's own background, hidden while a liquid zoom of a sheet on
+  // glass draws the sheet's glass fused with its source's, where it may grow
+  // out of one.
   Widget _hiddenWhileLiquid(Widget child) => _spec.sourceContent == null
       ? child
-      : MotionVisibility(visible: _ownGlass, child: child);
+      : MotionVisibility(visible: _ownBackground, child: child);
 
   // The sheet's content, which fades in as a liquid zoom opens, where it
   // may grow out of a source's glass.
@@ -1126,7 +1138,7 @@ class _SheetViewState()
               Positioned.fill(
                 key: const ValueKey('liquid'),
                 child: IgnorePointer(
-                  child: MotionVisibility(visible: _liquid, child: glass),
+                  child: MotionVisibility(visible: _fusedGlass, child: glass),
                 ),
               ),
             Positioned.fill(

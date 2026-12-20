@@ -403,9 +403,9 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// control's center while the control's glass drifts into it and flattens,
 /// the two fused into one body, the control's label riding its glass as
 /// the sheet's content fades in; dismissed, the sheet shrinks into the
-/// droplet as the control's glass flows back and regains its shape. A
-/// control smaller than its source, as a button on a card, leaves the source
-/// a card, and so does a sheet that docks to its opaque fill.
+/// droplet as the control's glass flows back and regains its shape. The
+/// opaque fill of a docked sheet comes and goes with its content. A control
+/// smaller than its source, as a button on a card, leaves the source a card.
 ///
 /// Fidelity. Measured on an iPhone 16 Pro: the spring between detents and the
 /// release (sheets passport, "Motion" and "Release"). Measured: the corners,
@@ -440,11 +440,13 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// "Spec - liquid zoom from a glass source"); NEAR: its fusion is the menu's
 /// envelope, the control's glass rests at least 24 points inside the sheet
 /// where a third of the way to its center falls outside it, and a sheet docked
-/// at its large detent zooms as a card, where UIKit's liquid morph closes into
-/// an 11.9 point circle. NEAR, not measured: a container taller for its width
-/// than the sheet, as a short detent's out of a tall source, is covered by the
-/// sheet scaled to its height and cut at the sheet's trailing side. Not ported:
-/// UIKit's form sheet cuts itself to its detents.
+/// at its large detent closes on the medium detent's springs, where UIKit
+/// shrinks its height faster, into an 11.9 point circle. NEAR, not measured:
+/// the fill of a docked sheet comes and goes over the fused glass with the
+/// sheet's content; a container taller for its width than the sheet, as a short
+/// detent's out of a tall source, is covered by the sheet scaled to its height
+/// and cut at the sheet's trailing side. Not ported: UIKit's form sheet cuts
+/// itself to its detents.
 ///
 /// See also:
 ///

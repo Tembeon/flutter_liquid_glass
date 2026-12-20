@@ -735,6 +735,9 @@ class const _Frame({
   required final double height,
   required final Matrix4 transform,
   required final RSuperellipse body,
+  // The edge of the fused glass of a liquid zoom, in the container's
+  // coordinates. Fusing rounds the glass's corners past the body's.
+  final Path? glassEdge,
   // Whether a sheet stacked over this one hides it.
   final bool hidden = false,
   // The opacity of the black a sheet stacked over this one dims it with.

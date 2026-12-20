@@ -211,25 +211,33 @@ void main() {
     await tester.settleMotion();
     final meter = _meter()..start();
     try {
-      unawaited(
-        showGlassSheet<void>(
-          context: _navigator.currentContext!,
-          source: link,
-          detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
-          builder: (context) => ListView(
-            children: [
-              for (var i = 0; i < 30; i++)
-                SizedBox(height: 44, child: Text('Row $i')),
-            ],
-          ),
-        ),
-      );
+      Future<void> show([GlassSheetDetent? initialDetent]) =>
+          showGlassSheet<void>(
+            context: _navigator.currentContext!,
+            source: link,
+            initialDetent: initialDetent,
+            detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+            builder: (context) => ListView(
+              children: [
+                for (var i = 0; i < 30; i++)
+                  SizedBox(height: 44, child: Text('Row $i')),
+              ],
+            ),
+          );
+
+      unawaited(show());
       await meter.untilRest(tester);
       _table['showGlassSheet liquid open'] = meter.take();
       expect(find.text('Row 0'), findsOneWidget);
       _navigator.currentState!.pop();
       await meter.untilRest(tester);
       _table['showGlassSheet liquid close'] = meter.take();
+      unawaited(show(GlassSheetDetent.large));
+      await meter.untilRest(tester);
+      meter.take();
+      _navigator.currentState!.pop();
+      await meter.untilRest(tester);
+      _table['showGlassSheet liquid close docked'] = meter.take();
     } finally {
       meter.stop();
     }

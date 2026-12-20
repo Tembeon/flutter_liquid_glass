@@ -1011,12 +1011,16 @@ void main() {
       );
       await tester.pumpMotionFrames(entryFrames);
       worst.take();
-      showGlassSheet<void>(
-        context: navigator.currentContext!,
-        source: link,
-        detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
-        builder: (context) => const SizedBox.expand(),
-      ).ignore();
+      Future<void> show([GlassSheetDetent? initialDetent]) =>
+          showGlassSheet<void>(
+            context: navigator.currentContext!,
+            source: link,
+            initialDetent: initialDetent,
+            detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+            builder: (context) => const SizedBox.expand(),
+          );
+
+      show().ignore();
       await tester.pumpMotionFrames(6);
       _table['scene.zoom sheet liquid opening'] = worst.take();
       await tester.pumpMotionFrames(entryFrames);
@@ -1044,6 +1048,13 @@ void main() {
       await tester.pumpMotionFrames(entryFrames);
       _table['scene.zoom sheet liquid back'] = worst.take();
       expect(link.isHidden, isFalse);
+      show(GlassSheetDetent.large).ignore();
+      await tester.pumpMotionFrames(entryFrames);
+      worst.take();
+      navigator.currentState!.pop();
+      await tester.pumpMotionFrames(6);
+      _table['scene.zoom sheet liquid closing docked'] = worst.take();
+      await tester.pumpMotionFrames(entryFrames);
     } finally {
       worst.stop();
       await tester.pumpWidget(const SizedBox());

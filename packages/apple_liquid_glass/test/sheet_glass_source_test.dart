@@ -1,8 +1,11 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart' show ClipPathLayer;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -39,11 +42,14 @@ void _show(
   MotionSource link, {
   GlassSheetStyle? style,
   WidgetBuilder? content,
+  List<GlassSheetDetent> detents = const [GlassSheetDetent.medium],
+  GlassSheetDetent? initialDetent,
 }) => showGlassSheet<void>(
   context: context,
   source: link,
   style: style,
-  detents: const [GlassSheetDetent.medium],
+  detents: detents,
+  initialDetent: initialDetent,
   builder: (context) =>
       SizedBox.expand(key: sheetContentKey, child: content?.call(context)),
 );
@@ -53,10 +59,19 @@ Widget _glassButton(
   MotionSource link, {
   GlassSheetStyle? style,
   WidgetBuilder? content,
+  List<GlassSheetDetent> detents = const [GlassSheetDetent.medium],
+  GlassSheetDetent? initialDetent,
 }) => GlassZoomSource(
   source: link,
   child: GlassButton(
-    onPressed: () => _show(context, link, style: style, content: content),
+    onPressed: () => _show(
+      context,
+      link,
+      style: style,
+      content: content,
+      detents: detents,
+      initialDetent: initialDetent,
+    ),
     child: const ColoredBox(
       key: _label,
       color: _labelColor,
@@ -66,8 +81,11 @@ Widget _glassButton(
 );
 
 // Whether the sheet's own glass and the glass of the liquid zoom show:
-// whether any of their panels shows under every visibility above it.
+// whether any of their panels shows under every visibility above it and in
+// its own frame.
 ({bool own, bool liquid}) _glass(WidgetTester tester) {
+  bool draws(Element e) =>
+      isShown(e) && (e.widget as GlassSurface).frame!.value.opacity > 0;
   final liquid = find
       .descendant(
         of: find.byKey(const ValueKey('liquid')),
@@ -88,7 +106,7 @@ Widget _glassButton(
       );
   expect(liquid, isNotEmpty);
   expect(sheet, isNotEmpty);
-  return (own: sheet.any(isShown), liquid: liquid.any(isShown));
+  return (own: sheet.any(draws), liquid: liquid.any(draws));
 }
 
 void main() {
@@ -165,6 +183,162 @@ void _cases() {
     await tester.settleMotion();
     expect(find.byKey(sheetContentKey), findsNothing);
     expect(link.isHidden, isFalse);
+  });
+
+  testWidgets('a sheet dragged down from its large detent shrinks into the '
+      "button's glass: one glass shows in every frame, and the sheet's fill "
+      'is gone before it lands', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final link = MotionSource();
+    await tester.pumpWidget(
+      _app(
+        (context) => _glassButton(
+          context,
+          link,
+          detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+          initialDetent: GlassSheetDetent.large,
+        ),
+      ),
+    );
+    await tester.tapAt(_button.center);
+    await tester.settleMotion();
+    final motion = sheetMotion(tester);
+    expect(motion.fill, 1);
+    expect(_glass(tester), (own: false, liquid: false));
+
+    final finger = await tester.startGesture(const Offset(201, 75));
+    for (var i = 0; i < 24; i++) {
+      await finger.moveBy(const Offset(0, 22));
+      await tester.pump(glassPumpStep);
+    }
+    await finger.up();
+    await tester.pump();
+    expect(motion.isDismissing, isTrue);
+    for (var i = 0; link.isHidden; i++) {
+      expect(i, lessThan(240));
+      expect(_glass(tester), (own: false, liquid: true), reason: '$i');
+      if (motion.zoom!.rect.width < 60) {
+        expect(motion.fill, lessThan(0.02), reason: '$i');
+      }
+      await tester.pump(glassPumpStep);
+    }
+    await tester.settleMotion();
+    expect(find.byKey(sheetContentKey), findsNothing);
+  });
+
+  testWidgets('a sheet going back into its button draws nothing past its '
+      'fused glass, whose corners are rounder than its own', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final link = MotionSource();
+    const photo = Key('photo');
+    await tester.pumpWidget(
+      _app(
+        (context) => _glassButton(
+          context,
+          link,
+          detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+          initialDetent: GlassSheetDetent.large,
+          content: (context) => const RepaintBoundary(
+            key: photo,
+            child: ColoredBox(color: Color(0xFFFF9500)),
+          ),
+        ),
+      ),
+    );
+    await tester.tapAt(_button.center);
+    await tester.settleMotion();
+    final motion = sheetMotion(tester);
+    ClipPathLayer? clip() {
+      final box = tester.renderObject(find.byKey(photo));
+      for (var l = box.debugLayer?.parent; l != null; l = l.parent) {
+        if (l is ClipPathLayer) return l;
+      }
+      return null;
+    }
+
+    expect(clip(), isNull);
+    Navigator.of(tester.element(find.byKey(sheetContentKey))).pop();
+    await tester.pump();
+    var rounder = 0;
+    for (var i = 0; i < 8; i++) {
+      await tester.pump(glassPumpStep);
+      final liquid = motion.liquid!;
+      final glass = tester
+          .widget<GlassSurface>(
+            find.descendant(
+              of: find.byKey(const ValueKey('liquid')),
+              matching: find.byType(GlassSurface),
+            ),
+          )
+          .frame!
+          .value
+          .outline!;
+      final edge = clip()!.clipPath!;
+      expect(edge.getBounds(), glass.bounds, reason: '$i');
+      final radius = liquid.radiusFor(motion.bottomRadius);
+      final corner =
+          liquid.rect.bottomLeft +
+          Offset(radius, -radius) * (1 - math.sqrt1_2) +
+          const Offset(0.5, -0.5);
+      expect(edge.contains(corner), glass.path.contains(corner));
+      if (!edge.contains(corner)) rounder++;
+    }
+    expect(rounder, greaterThan(0));
+    await tester.settleMotion();
+  });
+
+  testWidgets('a docked sheet a finger shrinks draws no glass under its '
+      'whole fill', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final link = MotionSource();
+    await tester.pumpWidget(
+      _app(
+        (context) => _glassButton(
+          context,
+          link,
+          detents: const [GlassSheetDetent.large],
+        ),
+      ),
+    );
+    await tester.tapAt(_button.center);
+    await tester.settleMotion();
+    final motion = sheetMotion(tester);
+    final finger = await tester.startGesture(const Offset(201, 75));
+    for (var i = 0; i < 10; i++) {
+      await finger.moveBy(const Offset(0, 8));
+      await tester.pump(glassPumpStep);
+    }
+    expect(motion.liquid, isNotNull);
+    expect(motion.fill, 1);
+    expect(_glass(tester), (own: false, liquid: false));
+    await finger.up();
+    await tester.settleMotion();
+    expect(motion.isDismissing, isFalse);
+  });
+
+  testWidgets("a sheet of a background of the app's own lands in the "
+      "corners of the button's glass", (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final link = MotionSource();
+    await tester.pumpWidget(
+      _app(
+        (context) => _glassButton(
+          context,
+          link,
+          style: GlassSheetStyle(
+            backgroundBuilder: (context, details) =>
+                const ColoredBox(color: Color(0xFFFFFFFF)),
+          ),
+        ),
+      ),
+    );
+    await tester.tapAt(_button.center);
+    await tester.settleMotion();
+    Navigator.of(tester.element(find.byKey(sheetContentKey))).pop();
+    await tester.pump();
+    expect(sheetMotion(tester).liquid, isNull);
+    expect(sheetMotion(tester).zoom!.sourceRadius, 22);
+    await tester.settleMotion();
   });
 
   testWidgets("the button draws its label again once its sheet has gone: "

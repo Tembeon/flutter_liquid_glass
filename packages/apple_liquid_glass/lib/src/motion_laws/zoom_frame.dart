@@ -86,8 +86,8 @@ abstract final class ZoomTuning() {
 /// source"). NEAR: the fusion radius is the menu's envelope, assumed; the
 /// source's glass rests at least [rest] times 2 points inside the sheet
 /// where a third of the way to its center falls outside it; a sheet docked
-/// at its large detent zooms as a card, where UIKit's closes into an 11.9
-/// point circle.
+/// at its large detent closes on the medium detent's springs, where UIKit
+/// shrinks its height faster.
 @internal
 abstract final class LiquidZoomTuning() {
   /// The diameter of the circle at the source's center the sheet grows out

@@ -134,6 +134,12 @@ class const MotionSourceBox({
 
   /// The source's corners.
   final BorderRadius borderRadius = BorderRadius.zero,
+
+  /// Measures the source's corners where only layout tells them, as those of
+  /// a capsule in [child]: given the render box of this widget, laid out,
+  /// each time a presentation asks where the source is. Where it answers
+  /// null, or is null, the corners are [borderRadius].
+  final BorderRadius? Function(RenderBox box)? measureBorderRadius,
   super.child,
   super.key,
 }) extends SingleChildRenderObjectWidget {
@@ -142,13 +148,18 @@ class const MotionSourceBox({
 
   @override
   RenderObject createRenderObject(BuildContext context) =>
-      RenderMotionSourceBox(source: source, borderRadius: borderRadius);
+      RenderMotionSourceBox(
+        source: source,
+        borderRadius: borderRadius,
+        measureBorderRadius: measureBorderRadius,
+      );
 
   @override
   void updateRenderObject(BuildContext context, RenderObject renderObject) {
     (renderObject as RenderMotionSourceBox)
       ..source = source
-      ..borderRadius = borderRadius;
+      ..borderRadius = borderRadius
+      ..measureBorderRadius = measureBorderRadius;
   }
 
   @override
@@ -173,6 +184,9 @@ class RenderMotionSourceBox({
 
   /// The source's corners.
   required var BorderRadius borderRadius,
+
+  /// Measures the corners ([MotionSourceBox.measureBorderRadius]).
+  var BorderRadius? Function(RenderBox box)? measureBorderRadius,
 }) extends RenderProxyBox {
   /// Creates the box of [source].
   this {
@@ -227,7 +241,11 @@ final class _BoxView(final RenderMotionSourceBox box, {required super.source})
     extends MotionSourceView {
   @override
   SourceGeometry? get geometry => box.attached && box.hasSize
-      ? sourceGeometryOf(box, Offset.zero & box.size, box.borderRadius)
+      ? sourceGeometryOf(
+          box,
+          Offset.zero & box.size,
+          box.measureBorderRadius?.call(box) ?? box.borderRadius,
+        )
       : null;
 
   @override
