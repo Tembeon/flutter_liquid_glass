@@ -664,6 +664,10 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
       bar.islands.carry(bar.islandsCarry);
       bar.islandsCarry = Offset.zero;
     }
+    if (bar.unionsCarry.isNotEmpty) {
+      bar.islands.carryUnions(bar.unionsCarry);
+      bar.unionsCarry = const {};
+    }
     final placed = [
       for (final capsule in bar.islandLayout)
         if (!bar.bare.contains(capsule.id))

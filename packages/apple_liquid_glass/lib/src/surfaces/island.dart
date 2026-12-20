@@ -114,6 +114,9 @@ export 'package:apple_liquid_glass/motion_laws.dart'
 /// content for about half a second as it pulses, its glass fused in its
 /// group, none under Reduce Motion.
 ///
+/// Islands closer than the spacing fuse into one body only on liquid glass:
+/// fake glass and the flat renderer draw each island on its own.
+///
 /// Fidelity. On liquid glass the blur is drawn where the glass reads a copy
 /// of what lies under it, as the composer this package installs has it do
 /// wherever full glass draws; glass that reads its backdrop, over a platform
@@ -405,6 +408,18 @@ final class GlassContainerController() {
     _carried += offset;
   }
 
+  // See [GlassContainerControllerInternal].
+  bool _ownsWidth = false;
+  Map<Object, Offset> _unionsCarried = const {};
+
+  // What [GlassContainerControllerInternal.carryUnions] asked, once, as
+  // [_takeCarried].
+  Map<Object, Offset> _takeUnionsCarried() {
+    final carried = _unionsCarried;
+    _unionsCarried = const {};
+    return carried;
+  }
+
   // What [carry] asked, once: the frame's resolve phase may run again.
   Offset _takeCarried() {
     final carried = _carried;
@@ -449,6 +464,33 @@ final class GlassContainerController() {
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (identical(_asked, asked)) _asked = null;
     }, debugLabel: 'GlassContainerController.asked');
+  }
+}
+
+/// A container whose owner moves the islands across a new width itself, where
+/// the container would keep each where it stood on screen: a bar, whose
+/// capsules each go with the end of the bar they stand at.
+@internal
+extension GlassContainerControllerInternal on GlassContainerController {
+  /// Leaves a new width of the container to [carryUnions].
+  void ownWidth() => _ownsWidth = true;
+
+  /// Moves the glass of the islands of each union of [offsets], by its
+  /// [GlassIsland.union], by that offset in this frame with their places, as
+  /// [GlassContainerController.carry] moves them all.
+  void carryUnions(Map<Object, Offset> offsets) {
+    if (_unionsCarried.isEmpty) {
+      // After the frame: a carry no resolve of the frame took, a flag reset.
+      SchedulerBinding.instance.addPostFrameCallback(
+        (_) => _unionsCarried = const {},
+        debugLabel: 'GlassContainerController.unionsCarried',
+      );
+    }
+    _unionsCarried = {
+      ..._unionsCarried,
+      for (final MapEntry(key: union, value: offset) in offsets.entries)
+        union: offset + (_unionsCarried[union] ?? Offset.zero),
+    };
   }
 }
 
@@ -978,7 +1020,8 @@ class _GlassContainerState() extends State<GlassContainer> {
     }
 
     final moved = Offset(
-      host.size.width == stood.size.width
+      host.size.width == stood.size.width ||
+              (widget.controller?._ownsWidth ?? false)
           ? 0
           : own(now.left - stood.rect.left, now.right - stood.rect.right),
       host.size.height == stood.size.height
@@ -1021,6 +1064,28 @@ class _GlassContainerState() extends State<GlassContainer> {
       }
     }
     _leavingMembers.carry(shift);
+  }
+
+  // What the last frame recorded of the islands of each union of [offsets],
+  // and its body, moved as [GlassContainerControllerInternal.carryUnions] asks.
+  void _carryUnions(Map<Object, Offset> offsets) {
+    if (offsets.isEmpty) return;
+    Offset of(_GlassIslandState island) =>
+        offsets[island.widget.union] ?? Offset.zero;
+    _before = {
+      for (final MapEntry(key: island, value: rect) in _before.entries)
+        island: rect.shift(of(island)),
+    };
+    _laidOut.updateAll((island, rect) => rect.shift(of(island)));
+    for (final MapEntry(:key, value: slot) in _unions.entries) {
+      final offset = offsets[key.$2];
+      if (offset == null) continue;
+      slot.shown = {
+        for (final MapEntry(key: member, value: rect) in slot.shown.entries)
+          member: rect.shift(offset),
+      };
+      slot.motion.carry(offset);
+    }
   }
 
   // The union whose body drew [island]'s glass in the last frame, if any:
@@ -2572,6 +2637,9 @@ class _RenderIslandHost(final _GlassContainerState _state)
     _state
       .._carriedNow = _state.widget.controller?._takeCarried() ?? Offset.zero
       .._anchor()
+      .._carryUnions(
+        _state.widget.controller?._takeUnionsCarried() ?? const {},
+      )
       .._resolveReturns(this)
       .._resolve(this)
       .._resolveMoves(this)

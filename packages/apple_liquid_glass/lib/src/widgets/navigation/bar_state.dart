@@ -655,6 +655,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         sideInset != this.sideInset ||
         bottomInset != this.bottomInset ||
         _restyled;
+    final wider = this.width == 0 || rtl != this.rtl ? 0.0 : width - this.width;
     this.width = width;
     this.rtl = rtl;
     this.sideInset = sideInset;
@@ -731,6 +732,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     // out again in this frame.
     pendingRooms = rooms;
     _worn = look;
+    if (wider != 0) _widened(wider);
     final pending = List.of(changes);
     changes.clear();
     final slide = _navigation ? host._slideRule : null;
@@ -777,14 +779,55 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     publish();
   }
 
+  // The bar is [by] wider: every capsule it shows goes with its end of the
+  // bar at once, its items and its glass, and a change in the same layout
+  // starts from there.
+  void _widened(double by) {
+    final moved = <GlassBarCapsuleLayout>[];
+    final carry = <Object, Offset>{};
+    for (final capsule in islandLayout) {
+      final offset = Offset(
+        by *
+            switch (capsule.segment) {
+              GlassBarSegment.leading => rtl ? 1 : 0,
+              GlassBarSegment.trailing => rtl ? 0 : 1,
+              _ => 0.5,
+            },
+        0,
+      );
+      motion.shiftItems(host._now, [
+        for (final item in capsule.items) item.id,
+      ], offset);
+      carry[(islandsEpoch, capsule.id)] = offset;
+      moved.add(_movedBy(capsule, offset));
+    }
+    unionsCarry = {
+      for (final MapEntry(key: union, value: offset) in carry.entries)
+        union: offset + (unionsCarry[union] ?? Offset.zero),
+    };
+    islandLayout = moved;
+    islandSlices = _slicesIn(moved);
+  }
+
+  // Each item's slice of its capsule in [layout].
+  static Map<Object, Rect> _slicesIn(List<GlassBarCapsuleLayout> layout) => {
+    for (final capsule in layout)
+      for (final (item, slice) in _slicesOf(capsule)) item: slice,
+  };
+
   /// Runs the changes of the bar's islands on the bar's transitions, and
   /// nothing else of the frame on them.
-  final islands = GlassContainerController();
+  final islands = GlassContainerController()..ownWidth();
 
   /// How far the islands' places moved since they were last built, all of
   /// them alike: their build carries their glass that far
   /// ([GlassContainerController.carry]), in the frame that moves them.
   Offset islandsCarry = Offset.zero;
+
+  /// How far each capsule went with its end of the bar since the islands were
+  /// last built, by its union: their build carries its glass that far
+  /// ([GlassContainerControllerInternal.carryUnions]).
+  Map<Object, Offset> unionsCarry = const {};
 
   /// The builder of the bar's islands, which the bar marks once it has
   /// measured and moved them.
@@ -873,10 +916,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     List<GlassBarCapsuleLayout> from = const [],
   }) {
     final was = {for (final capsule in islandLayout) capsule.id};
-    final slices = {
-      for (final capsule in layout)
-        for (final (item, slice) in _slicesOf(capsule)) item: slice,
-    };
+    final slices = _slicesIn(layout);
     final moves =
         !mapEquals(slices, islandSlices) ||
         !listEquals(
@@ -975,10 +1015,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     ], offset);
     islandsCarry += offset;
     islandLayout = moved;
-    islandSlices = {
-      for (final capsule in moved)
-        for (final (item, slice) in _slicesOf(capsule)) item: slice,
-    };
+    islandSlices = _slicesIn(moved);
     _rebuildIslands();
     publish();
   }
