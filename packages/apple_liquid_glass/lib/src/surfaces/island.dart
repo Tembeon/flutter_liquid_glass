@@ -410,13 +410,13 @@ final class GlassContainerController() {
 
   // See [GlassContainerControllerInternal].
   bool _ownsWidth = false;
-  Map<Object, Offset> _unionsCarried = const {};
+  Offset Function(Object union)? _unionsCarried;
 
   // What [GlassContainerControllerInternal.carryUnions] asked, once, as
   // [_takeCarried].
-  Map<Object, Offset> _takeUnionsCarried() {
+  Offset Function(Object union)? _takeUnionsCarried() {
     final carried = _unionsCarried;
-    _unionsCarried = const {};
+    _unionsCarried = null;
     return carried;
   }
 
@@ -475,22 +475,15 @@ extension GlassContainerControllerInternal on GlassContainerController {
   /// Leaves a new width of the container to [carryUnions].
   void ownWidth() => _ownsWidth = true;
 
-  /// Moves the glass of the islands of each union of [offsets], by its
-  /// [GlassIsland.union], by that offset in this frame with their places, as
-  /// [GlassContainerController.carry] moves them all.
-  void carryUnions(Map<Object, Offset> offsets) {
-    if (_unionsCarried.isEmpty) {
-      // After the frame: a carry no resolve of the frame took, a flag reset.
-      SchedulerBinding.instance.addPostFrameCallback(
-        (_) => _unionsCarried = const {},
-        debugLabel: 'GlassContainerController.unionsCarried',
-      );
-    }
-    _unionsCarried = {
-      ..._unionsCarried,
-      for (final MapEntry(key: union, value: offset) in offsets.entries)
-        union: offset + (_unionsCarried[union] ?? Offset.zero),
-    };
+  /// Moves the glass of the islands of each union, those leaving too, in this
+  /// frame with their places by what [offsetOf] gives its [GlassIsland.union],
+  /// as [GlassContainerController.carry] moves them all.
+  void carryUnions(Offset Function(Object union) offsetOf) {
+    _unionsCarried = offsetOf;
+    // After the frame: a carry no resolve of the frame took, a flag reset.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (identical(_unionsCarried, offsetOf)) _unionsCarried = null;
+    }, debugLabel: 'GlassContainerController.unionsCarried');
   }
 }
 
@@ -1066,20 +1059,33 @@ class _GlassContainerState() extends State<GlassContainer> {
     _leavingMembers.carry(shift);
   }
 
-  // What the last frame recorded of the islands of each union of [offsets],
-  // and its body, moved as [GlassContainerControllerInternal.carryUnions] asks.
-  void _carryUnions(Map<Object, Offset> offsets) {
-    if (offsets.isEmpty) return;
-    Offset of(_GlassIslandState island) =>
-        offsets[island.widget.union] ?? Offset.zero;
+  // What the last frame recorded of the islands of unions, and the unions'
+  // bodies, moved as [GlassContainerControllerInternal.carryUnions] asks.
+  void _carryUnions(Offset Function(Object union)? offsetOf) {
+    if (offsetOf == null) return;
+    Offset of(_GlassIslandState island) => switch (island.widget.union) {
+      final union? => offsetOf(union),
+      null => Offset.zero,
+    };
     _before = {
       for (final MapEntry(key: island, value: rect) in _before.entries)
         island: rect.shift(of(island)),
     };
     _laidOut.updateAll((island, rect) => rect.shift(of(island)));
+    for (final departure in _departures) {
+      final offset = of(departure.island);
+      departure
+        ..box = departure.box?.shift(offset)
+        ..drawn = departure.drawn?.shift(offset);
+      if (_gone[departure.identity] case (:final rect, inContainer: true)) {
+        _gone[departure.identity] = (
+          rect: rect.shift(offset),
+          inContainer: true,
+        );
+      }
+    }
     for (final MapEntry(:key, value: slot) in _unions.entries) {
-      final offset = offsets[key.$2];
-      if (offset == null) continue;
+      final offset = offsetOf(key.$2);
       slot.shown = {
         for (final MapEntry(key: member, value: rect) in slot.shown.entries)
           member: rect.shift(offset),
@@ -2637,9 +2643,7 @@ class _RenderIslandHost(final _GlassContainerState _state)
     _state
       .._carriedNow = _state.widget.controller?._takeCarried() ?? Offset.zero
       .._anchor()
-      .._carryUnions(
-        _state.widget.controller?._takeUnionsCarried() ?? const {},
-      )
+      .._carryUnions(_state.widget.controller?._takeUnionsCarried())
       .._resolveReturns(this)
       .._resolve(this)
       .._resolveMoves(this)

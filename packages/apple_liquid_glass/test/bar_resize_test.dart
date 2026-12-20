@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -98,6 +100,54 @@ void main() {
 
         await change(stays: 'Edit', leading: ['Back'], trailing: ['Edit']);
         await change(stays: 'Back', leading: ['Back'], trailing: ['Edit']);
+      });
+
+      testWidgets('what a change of a '
+          '${toolbar ? 'toolbar' : 'navigation bar'} takes out leaves at its '
+          'end of the bar when the width changes meanwhile '
+          '(${direction.name})', (tester) async {
+        for (final gone in ['Back', 'Edit']) {
+          for (final (from, to) in [(700.0, 460.0), (460.0, 700.0)]) {
+            for (final frames in [0, 3]) {
+              Widget app(double width, {required bool changed}) => _app(
+                width,
+                toolbar: toolbar,
+                direction: direction,
+                leading: [if (!changed || gone != 'Back') 'Back'],
+                trailing: [if (!changed || gone != 'Edit') 'Edit'],
+              );
+              final atRight =
+                  (gone == 'Edit') == (direction == TextDirection.ltr);
+              double room() {
+                final bar = tester.getRect(find.byType(GlassPageScaffold));
+                return [
+                  for (final rect in _glass(tester))
+                    if (atRight)
+                      bar.right - rect.center.dx
+                    else
+                      rect.center.dx - bar.left,
+                ].reduce(math.min);
+              }
+
+              await tester.pumpWidget(const SizedBox());
+              await tester.pumpWidget(app(from, changed: false));
+              await tester.settleMotion();
+              final before = room();
+              if (frames > 0) {
+                await tester.pumpWidget(app(from, changed: true));
+                for (var frame = 0; frame < frames; frame++) {
+                  await tester.pump(const Duration(milliseconds: 16));
+                }
+              }
+              await tester.pumpWidget(app(to, changed: true));
+              expect(
+                room(),
+                moreOrLessEquals(before, epsilon: 1),
+                reason: '$gone, gone for $frames frames, $from to $to wide',
+              );
+            }
+          }
+        }
       });
     }
   }

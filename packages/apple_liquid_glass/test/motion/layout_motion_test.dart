@@ -324,6 +324,21 @@ void main() {
     expect(_at(motion, 5, 'b'), _b);
   });
 
+  test('a shifted item that left goes on leaving from there', () {
+    LayoutMotion leaving() =>
+        _laidOut({'a': _a, 'b': _b})..layout(0, {'b': _b}, animation: _spring);
+
+    final motion = leaving();
+    final twin = leaving();
+    const offset = Offset(40, 0);
+    final drawn = _at(motion, 0.1, 'a');
+    _at(twin, 0.1, 'a');
+    motion.shiftItem(0.1, 'a', offset);
+    expect(motion.item('a').rect, drawn.shift(offset));
+    expect(_at(motion, 0.2, 'a'), _at(twin, 0.2, 'a').shift(offset));
+    expect(motion.isLeaving('a'), isTrue);
+  });
+
   test('without a spring an item carried along rests within its plan', () {
     final probe = MotionRect(_a, animation: const RectAnimation.all(_spring))
       ..retarget(0, _far);

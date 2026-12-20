@@ -356,6 +356,22 @@ final class BarItemMotion({
     changed();
   }
 
+  /// Moves every capsule and the items in it, those leaving too, by what
+  /// [offsetOf] gives its segment at [t], each on its course: a bar of another
+  /// width, whose capsules go with the end they stand at.
+  void shiftSegments(double t, Offset Function(Object? segment) offsetOf) {
+    advance(t);
+    for (final c in _all) {
+      _capsules.shiftItem(t, c, offsetOf(c.segment));
+    }
+    for (final id in _items.ids) {
+      if (_capsuleOf[id] case final c?) {
+        _items.shiftItem(t, id, offsetOf(c.segment));
+      }
+    }
+    changed();
+  }
+
   /// Shows [layout] from time [t], under [transition] when given; with
   /// [animated] false (and on the first layout) everything snaps; under
   /// Reduce Motion the change runs on [BarTransition.reduced].

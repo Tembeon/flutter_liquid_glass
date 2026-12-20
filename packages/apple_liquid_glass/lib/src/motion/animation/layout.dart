@@ -148,11 +148,12 @@ final class LayoutMotion({
   /// Moves [id] by [offset] at [t], where layout put it and its whole course
   /// with it ([MotionRect.shift]), keeping its velocity and the time its
   /// motion has left: for an item whose place follows something that moves
-  /// frame after frame, as a field kept above the keyboard.
+  /// frame after frame, as a field kept above the keyboard. An item that left
+  /// goes on leaving from there.
   void shiftItem(double t, Object id, Offset offset) {
     advance(t);
     final slot = _slots[id];
-    if (slot == null || slot.leaving || offset == Offset.zero) return;
+    if (slot == null || offset == Offset.zero) return;
     final at = slot.frame.valueAt(t);
     slot.frame.shift(at, at.shift(offset));
     slot.model = slot.model?.shift(offset);

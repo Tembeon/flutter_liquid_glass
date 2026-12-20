@@ -779,34 +779,43 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     publish();
   }
 
-  // The bar is [by] wider: every capsule it shows goes with its end of the
-  // bar at once, its items and its glass, and a change in the same layout
-  // starts from there.
+  // The bar is [by] wider: every capsule goes with its end of the bar at once,
+  // its items and its glass, and a change in the same layout starts from
+  // there.
   void _widened(double by) {
-    final moved = <GlassBarCapsuleLayout>[];
-    final carry = <Object, Offset>{};
-    for (final capsule in islandLayout) {
-      final offset = Offset(
-        by *
-            switch (capsule.segment) {
-              GlassBarSegment.leading => rtl ? 1 : 0,
-              GlassBarSegment.trailing => rtl ? 0 : 1,
-              _ => 0.5,
-            },
-        0,
-      );
-      motion.shiftItems(host._now, [
-        for (final item in capsule.items) item.id,
-      ], offset);
-      carry[(islandsEpoch, capsule.id)] = offset;
-      moved.add(_movedBy(capsule, offset));
-    }
-    unionsCarry = {
-      for (final MapEntry(key: union, value: offset) in carry.entries)
-        union: offset + (unionsCarry[union] ?? Offset.zero),
-    };
-    islandLayout = moved;
-    islandSlices = _slicesIn(moved);
+    motion.shiftSegments(host._now, (segment) => _withEnd(segment, by));
+    islandLayout = [
+      for (final capsule in islandLayout)
+        _movedBy(capsule, _withEnd(capsule.segment, by)),
+    ];
+    islandSlices = _slicesIn(islandLayout);
+    _islandsWidened += by;
+  }
+
+  // How far a capsule of [segment] goes as the bar gets [by] wider.
+  Offset _withEnd(Object? segment, double by) => Offset(
+    by *
+        switch (segment) {
+          GlassBarSegment.leading => rtl ? 1 : 0,
+          GlassBarSegment.trailing => rtl ? 0 : 1,
+          _ => 0.5,
+        },
+    0,
+  );
+
+  // How much wider the bar got since its islands were last built.
+  double _islandsWidened = 0;
+
+  /// Carries the glass with the ends of the bar, in the build of the islands
+  /// after the bar got wider.
+  void carryWidened() {
+    final by = _islandsWidened;
+    if (by == 0) return;
+    _islandsWidened = 0;
+    islands.carryUnions(
+      (union) =>
+          union is _CapsuleUnion ? _withEnd(union.segment, by) : Offset.zero,
+    );
   }
 
   // Each item's slice of its capsule in [layout].
@@ -823,11 +832,6 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   /// them alike: their build carries their glass that far
   /// ([GlassContainerController.carry]), in the frame that moves them.
   Offset islandsCarry = Offset.zero;
-
-  /// How far each capsule went with its end of the bar since the islands were
-  /// last built, by its union: their build carries its glass that far
-  /// ([GlassContainerControllerInternal.carryUnions]).
-  Map<Object, Offset> unionsCarry = const {};
 
   /// The builder of the bar's islands, which the bar marks once it has
   /// measured and moved them.
@@ -938,7 +942,9 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
       unionOrigins: {
         for (final capsule in from)
           if (!was.contains(capsule.id))
-            (islandsEpoch, capsule.id): capsule.rect.shift(row),
+            _CapsuleUnion(islandsEpoch, capsule.id, capsule.segment): capsule
+                .rect
+                .shift(row),
       },
       change: GlassContainerChange(
         variant: spec.glassVariant,

@@ -664,10 +664,7 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
       bar.islands.carry(bar.islandsCarry);
       bar.islandsCarry = Offset.zero;
     }
-    if (bar.unionsCarry.isNotEmpty) {
-      bar.islands.carryUnions(bar.unionsCarry);
-      bar.unionsCarry = const {};
-    }
+    bar.carryWidened();
     final placed = [
       for (final capsule in bar.islandLayout)
         if (!bar.bare.contains(capsule.id))
@@ -706,9 +703,10 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
                   child: GlassIsland(
                     id: identity,
                     namespace: namespace,
-                    union: (
+                    union: _CapsuleUnion(
                       bar.islandsEpoch,
                       bar.motion.capsuleOf(item)?.id ?? capsule.id,
+                      capsule.segment,
                     ),
                     glass: bar.glassOf(context, capsule.id, item),
                     controller: bar.inputOf(item).island,
@@ -721,6 +719,25 @@ class const _BarIslands({required final _Bar bar}) extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The union the islands of a capsule draw: the capsule's id, in the bar's
+/// generation of islands.
+@immutable
+class const _CapsuleUnion(
+  final int epoch,
+  final Object id,
+
+  /// The end of the bar the capsule stands at, which its body keeps to as it
+  /// leaves; no part of which union it is.
+  final Object? segment,
+) {
+  @override
+  bool operator ==(Object other) =>
+      other is _CapsuleUnion && other.epoch == epoch && other.id == id;
+
+  @override
+  int get hashCode => Object.hash(epoch, id);
 }
 
 /// Each item's box in [capsule]: the capsule cut halfway between its items,
