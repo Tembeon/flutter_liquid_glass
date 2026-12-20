@@ -92,179 +92,41 @@ Run it again after an upgrade to update them.
 
 ## Quick start
 
-Put a `GlassScope` at the root, then build pages from the scaffolds. This
-app has two tabs, a navigation bar with a button that shows an alert, a
-switch, a slider and a pushed page. The icons are `CupertinoIcons` from
-[`cupertino_ui`](https://pub.dev/packages/cupertino_ui), drawn with the font
-of [`cupertino_icons`](https://pub.dev/packages/cupertino_icons).
+Put a `GlassScope` above your app's navigator:
 
 ```dart
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
-import 'package:flutter/widgets.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await precacheGlass();
-  runApp(const App());
-}
-
-class App extends StatelessWidget {
-  const App({super.key});
-
-  @override
-  Widget build(BuildContext context) => WidgetsApp(
-    color: const Color(0xFF007AFF),
-    pageRouteBuilder: <T>(settings, builder) =>
-        GlassPageRoute<T>(builder: builder, settings: settings),
-    builder: (context, child) => GlassScope(child: child!),
-    home: const Home(),
-  );
-}
-
-class Home extends StatelessWidget {
-  const Home({super.key});
-
-  @override
-  Widget build(BuildContext context) => GlassTabScaffold(
-    tabs: [
-      GlassTab(
-        id: 'home',
-        icon: const Icon(CupertinoIcons.house),
-        label: const Text('Home'),
-        builder: (context) => const HomePage(),
-      ),
-      GlassTab(
-        id: 'settings',
-        icon: const Icon(CupertinoIcons.gear),
-        label: const Text('Settings'),
-        builder: (context) => const SettingsPage(),
-      ),
-    ],
-  );
-}
-
-class HomePage extends StatelessWidget {
-  const HomePage({super.key});
-
-  Future<void> _ask(BuildContext context) async {
-    final action = await showGlassAlert(
-      context: context,
-      title: const Text('Add a note?'),
-      actions: [
-        const GlassAlertAction.cancel(child: Text('Cancel')),
-        GlassAlertAction(
-          isDefaultAction: true,
-          child: const Text('Add'),
-          onPressed: () {},
-        ),
-      ],
-    );
-    debugPrint('Chosen: $action');
-  }
-
-  @override
-  Widget build(BuildContext context) => GlassPageScaffold(
-    navigationBar: GlassNavigationBar(
-      largeTitle: const Text('Home'),
-      trailing: [
-        GlassBarItem(
-          icon: const Icon(CupertinoIcons.add),
-          semanticLabel: 'Add',
-          onPressed: () => _ask(context),
-        ),
-      ],
+  runApp(
+    CupertinoApp(
+      builder: (context, child) => GlassScope(child: child!),
+      home: const HomePage(),
     ),
-    child: GlassContentScroll(
-      child: ListView.builder(
-        itemCount: 40,
-        itemBuilder: (context, index) => Padding(
-          padding: const EdgeInsets.all(16),
-          child: Text('Row $index'),
-        ),
-      ),
-    ),
-  );
-}
-
-class SettingsPage extends StatefulWidget {
-  const SettingsPage({super.key});
-
-  @override
-  State<SettingsPage> createState() => _SettingsPageState();
-}
-
-class _SettingsPageState extends State<SettingsPage> {
-  var _wifi = true;
-  var _volume = 0.5;
-
-  @override
-  Widget build(BuildContext context) => GlassPageScaffold(
-    backgroundColor: GlassColors.systemGroupedBackground,
-    navigationBar: const GlassNavigationBar(largeTitle: Text('Settings')),
-    child: GlassContentScroll(
-      child: ListView(
-        children: [
-          GlassListSection(
-            children: [
-              GlassListRow(
-                title: const Text('Wi-Fi'),
-                accessories: [
-                  GlassListAccessory.custom(
-                    GlassSwitch(
-                      value: _wifi,
-                      onChanged: (on) => setState(() => _wifi = on),
-                    ),
-                  ),
-                ],
-              ),
-              GlassListRow(
-                child: GlassSlider(
-                  value: _volume,
-                  onChanged: (value) => setState(() => _volume = value),
-                ),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: GlassButton.prominent(
-              onPressed: () => GlassTabStack.of(
-                context,
-              ).push(const GlassPage(title: 'About', child: AboutPage())),
-              child: const Text('About'),
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-class AboutPage extends StatelessWidget {
-  const AboutPage({super.key});
-
-  @override
-  Widget build(BuildContext context) => const GlassPageScaffold(
-    navigationBar: GlassNavigationBar(title: Text('About')),
-    child: Center(child: Text('Made with apple_liquid_glass')),
   );
 }
 ```
 
-`GlassScope` sits in `WidgetsApp.builder`, above the navigator, so pushed
-pages and presentations get the same theme and renderer. Each tab keeps its
-own stack: `GlassTabStack.of(context).push` opens a page in the tab, under
-the tab bar, and the same call puts it beside the tab's list on a wider
-window when the tab has a `detailPlaceholderBuilder`. On an iPhone in
-landscape and on an iPad in portrait the tab bar lays out wide, 44 points
-tall with each title beside its glyph; on an iPad in landscape the tabs
-move to a tab sidebar beside the content, which hides into its button; the
-app does not branch on the width. A hand
-drags the sidebar's edge to resize it, past its minimum folds it into a rail
-of icons and past the rail hides it, and drags a list's column the same way.
-`GlassContentScroll` marks the scroll view the bars follow and draws the edge
-effect where the content passes under a bar.
+`MaterialApp` and `WidgetsApp` take the same `builder`. `precacheGlass` loads
+the shaders, so the first frame already draws glass.
+
+Then use the widgets like any others:
+
+```dart
+GlassButton(
+  onPressed: () => showGlassSheet<void>(
+    context: context,
+    builder: (context) => const Center(child: Text('Hello')),
+  ),
+  child: const Text('Open a sheet'),
+)
+```
+
+[`example/lib/main.dart`](example/lib/main.dart) is a whole app in one file,
+with tabs, a navigation bar, a list and a sheet.
 
 ## Renderers
 

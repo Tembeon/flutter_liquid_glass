@@ -5,8 +5,8 @@
 import 'dart:math' as math;
 import 'dart:ui' show lerpDouble;
 
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
-import 'package:flutter/cupertino.dart' hide CupertinoIcons;
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoApp, CupertinoIcons;
+import 'package:flutter/cupertino.dart' hide CupertinoApp, CupertinoIcons;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
@@ -76,6 +76,10 @@ const ink = Color(0xFF000000);
 
 
 # README.md
+class HomePage extends _AppPage {
+  const HomePage();
+}
+
 late Widget app;
 late Widget panel;
 void save() {}
