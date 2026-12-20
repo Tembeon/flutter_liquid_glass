@@ -93,6 +93,10 @@ class const GlassToolbarStyle({
 /// the keyboard. Without a keyboard the search starts 0.3 s after the focus,
 /// a guard of this package: UIKit has no such wait.
 ///
+/// On Android the field trails a rising keyboard by a frame or two: Flutter
+/// reports the keyboard's inset after the system has moved the keyboard, so
+/// for the first tenth of a second of a fast rise the field sits under it.
+///
 /// Fidelity. Measured: the capsules' sizes and places (bars passport, "Metrics"
 /// and "Container spacing"; toolbar passport, "Which height when"). Fitted to
 /// iPhone 16 Pro frames: the change of the items (bars passport, "Per-segment

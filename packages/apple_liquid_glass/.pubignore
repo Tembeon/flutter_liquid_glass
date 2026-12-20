@@ -31,7 +31,7 @@ pubspec_overrides.yaml
 # The README animations and the tool that records them. pub.dev shows the
 # README images from the repository.
 doc/readme/
-tool/readme/
+example/tool/readme/
 
 # The dart fix goldens: old API on purpose, checked in the repository only.
 test_fixes/

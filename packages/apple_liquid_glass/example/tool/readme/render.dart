@@ -1,53 +1,47 @@
-// Renders the README animations into doc/readme/<scene>.webp.
+// Renders the package README's animations into its doc/readme/<scene>.webp.
 //
-//   dart run tool/readme/render.dart              every scene
-//   dart run tool/readme/render.dart switch menu  only these
-//   dart run tool/readme/render.dart --encode     encode the frames on disk
-//                                                 again, without recording
+//   dart run tool/readme/render.dart                every scene
+//   dart run tool/readme/render.dart looks screens  only these
+//   dart run tool/readme/render.dart --encode       encode the frames on disk
+//                                                   again, without recording
 //
-// Each scene runs as a widget test with Impeller, from tool/readme/capture.dart
-// or, for what is built in the example app, the example's
-// tool/readme/capture.dart. It writes its frames to build/readme/<scene>/.
-// When the tester process dies partway, the scene starts again from the
-// first missing frame.
+// Each scene of capture.dart runs as a widget test with Impeller and writes
+// its frames to build/readme/<scene>/. When the tester process dies partway,
+// the scene starts again from the first missing frame.
 // img2webp from libwebp (`brew install webp`) joins the frames into an
 // animated WebP.
 import 'dart:io';
 
+const _capture = 'tool/readme/capture.dart';
 const _fps = 30;
-const _quality = 80;
+const _quality = 60;
 
-/// The scenes whose whole surface fades. The encoder leaves a pixel as it was
-/// when it changes a little, so a slow fade stays behind in bands until the
-/// next key frame: these get one every few frames, at a quarter more bytes for
-/// a small surface and three quarters for a whole screen.
-const _fading = {'sheet', 'alert', 'greenhouse'};
+/// The fewest and the most frames between two key frames. The encoder leaves a
+/// pixel as it was when it changes a little, so the trace of a shadow or a
+/// slow fade stays behind until the next key frame: this often, none is seen.
+const _keyFrames = (4, 8);
 
 /// The view heights the retries take in turn; see recorder.dart.
 const _views = [1600, 1700, 1500, 1800, 1400, 1900, 1650, 1550];
 
 Future<void> main(List<String> arguments) async {
   final root = File.fromUri(Platform.script).parent.parent.parent;
-  final name = RegExp(r"^    name: '(\w+)',$", multiLine: true);
-  final scenes = {
-    for (final (package, file) in [
-      ('${root.path}/example', 'tool/readme/capture.dart'),
-      (root.path, 'tool/readme/capture.dart'),
-    ])
-      for (final match in name.allMatches(
-        File('$package/$file').readAsStringSync(),
-      ))
-        match[1]!: (package: package, file: file),
-  };
+  final scenes = [
+    for (final match in RegExp(
+      r"^    name: '(\w+)',$",
+      multiLine: true,
+    ).allMatches(File('${root.path}/$_capture').readAsStringSync()))
+      match[1]!,
+  ];
   final encodeOnly = arguments.contains('--encode');
   final names = [
     for (final argument in arguments)
       if (argument != '--encode') argument,
   ];
-  final unknown = names.where((name) => !scenes.containsKey(name)).toList();
+  final unknown = names.where((name) => !scenes.contains(name)).toList();
   if (unknown.isNotEmpty) {
     stderr.writeln('unknown scenes: ${unknown.join(', ')}');
-    stderr.writeln('scenes: ${scenes.keys.join(', ')}');
+    stderr.writeln('scenes: ${scenes.join(', ')}');
     exitCode = 64;
     return;
   }
@@ -58,9 +52,9 @@ Future<void> main(List<String> arguments) async {
   }
 
   final frames = Directory('${root.path}/build/readme');
-  final output = Directory('${root.path}/doc/readme');
+  final output = Directory('${root.parent.path}/doc/readme');
   output.createSync(recursive: true);
-  for (final scene in names.isEmpty ? scenes.keys : names) {
+  for (final scene in names.isEmpty ? scenes : names) {
     final dir = Directory('${frames.path}/$scene');
     if (encodeOnly) {
       if (!dir.existsSync()) {
@@ -70,7 +64,7 @@ Future<void> main(List<String> arguments) async {
       }
     } else {
       if (dir.existsSync()) dir.deleteSync(recursive: true);
-      if (!await _record(root, scene, scenes[scene]!, frames, dir)) {
+      if (!await _record(root, scene, frames, dir)) {
         exitCode = 1;
         continue;
       }
@@ -84,7 +78,10 @@ Future<void> main(List<String> arguments) async {
     final encode = await Process.run('img2webp', [
       '-loop',
       '0',
-      if (_fading.contains(scene)) ...['-kmin', '4', '-kmax', '8'],
+      '-kmin',
+      '${_keyFrames.$1}',
+      '-kmax',
+      '${_keyFrames.$2}',
       '-lossy',
       '-q',
       '$_quality',
@@ -111,7 +108,6 @@ Future<void> main(List<String> arguments) async {
 Future<bool> _record(
   Directory root,
   String scene,
-  ({String package, String file}) source,
   Directory frames,
   Directory dir,
 ) async {
@@ -127,8 +123,8 @@ Future<bool> _record(
       '--dart-define=README_FROM=$from',
       '--dart-define=README_FPS=$_fps',
       '--dart-define=README_VIEW=$view',
-      source.file,
-    ], workingDirectory: source.package);
+      _capture,
+    ], workingDirectory: root.path);
     final count = File('${dir.path}/count');
     if (!count.existsSync()) {
       stderr.write(run.stdout);

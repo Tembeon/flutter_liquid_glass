@@ -11,11 +11,11 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
 /// How deep a control is made one's own.
-enum Level(final String title, final String how) {
-  ios('As iOS draws it', 'GlassSlider()'),
-  style('Restyled', 'GlassSlider.styleFrom'),
-  parts('Redrawn in part', 'GlassSliderStyle(builder:)'),
-  raw('Built from scratch', 'RawGlassSlider'),
+enum Level(final String title) {
+  ios('As iOS draws it'),
+  style('Restyled'),
+  parts('Redrawn in part'),
+  raw('Built from scratch'),
 }
 
 /// The controls of a [LevelColumn], from its top.
@@ -28,7 +28,7 @@ enum Control() {
 
 /// A slider, a switch, a segmented control and a button at one [Level].
 class const LevelColumn(final Level level, {super.key}) extends StatefulWidget {
-  static const size = Size(204, 400);
+  static const size = Size(204, 382);
 
   @override
   State<LevelColumn> createState() => _LevelColumnState();
@@ -215,8 +215,6 @@ class _LevelColumnState() extends State<LevelColumn> {
       child: Column(
         children: [
           PhotoText(widget.level.title, size: 17, weight: FontWeight.w700),
-          const SizedBox(height: 3),
-          PhotoText(widget.level.how, size: 12),
           const SizedBox(height: 14),
           for (final (control, child, height) in [
             (Control.slider, _slider(), 64.0),

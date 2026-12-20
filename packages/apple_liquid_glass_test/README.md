@@ -51,6 +51,11 @@ What it gives a test, by group (the API docs list every member):
 The motion clock is the process's: reset it before each test, or values still moving and
 actions it scheduled (a toast's stay) carry over from the test before.
 
+On Flutter 3.47 `flutter_test` checks for running animations right after the
+test's body, before its `addTearDown` callbacks: a test that starts a motion of
+its own lets it go inside the body. From 3.50 the check runs after the
+callbacks.
+
 ```dart
 setUp(MotionClock.debugReset);
 

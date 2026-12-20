@@ -75,22 +75,6 @@ const brand = Color(0xFF007AFF);
 const ink = Color(0xFF000000);
 
 
-# README.md
-class HomePage extends _AppPage {
-  const HomePage();
-}
-
-late Widget app;
-late Widget panel;
-void save() {}
-late bool day;
-void turn(bool value) {}
-class SkyTrack extends StatelessWidget {
-  const SkyTrack({super.key, required GlassSwitchDetails details});
-  @override
-  Widget build(BuildContext context) => const SizedBox();
-}
-
 # lib/apple_liquid_glass.dart
 class HomePage extends _AppPage {
   const HomePage();

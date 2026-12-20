@@ -59,10 +59,14 @@ class _GreenhouseCardState() extends State<GreenhouseCard> {
                         mainAxisAlignment: MainAxisAlignment.end,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          PhotoText(
-                            'Greenhouse',
-                            size: 26,
-                            weight: FontWeight.w700,
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: PhotoText(
+                              'Greenhouse',
+                              size: 26,
+                              weight: FontWeight.w700,
+                            ),
                           ),
                           SizedBox(height: 2),
                           PhotoText(

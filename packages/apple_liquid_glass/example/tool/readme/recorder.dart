@@ -1,6 +1,5 @@
-// What the README's scenes share: the steps of their scripts, and the
-// recorder that plays them and writes one PNG per frame. capture.dart and
-// the example's own tool/readme/capture.dart use it; render.dart runs both.
+// What the README's scenes in capture.dart share: the steps of their scripts,
+// and the recorder that plays them and writes one PNG per frame.
 //
 // The clock of a widget test only moves when the test pumps, so a scene
 // plays the same way on every run. That lets render.dart start again from
@@ -54,6 +53,7 @@ void recordScene({
 }) {
   if (_only.isNotEmpty && _only != name) return;
   testWidgets(name, (tester) async {
+    debugDisableShadows = false;
     tester.view.physicalSize = Size(width, _viewHeight.toDouble()) * ratio;
     tester.view.devicePixelRatio = ratio;
     addTearDown(tester.view.reset);
@@ -94,6 +94,7 @@ void recordScene({
         '${dir.path}/${frame.toString().padLeft(4, '0')}.png',
       ).writeAsBytesSync(Uint8List.sublistView(bytes));
     }
+    debugDisableShadows = true;
   }, skip: !ui.ImageFilter.isShaderFilterSupported);
 }
 
