@@ -86,14 +86,6 @@ Working with an AI agent? The package brings [skills](skills) that teach it
 these widgets: run `dart run skills@ get --agent claude --all` in your app, or
 name your own agent.
 
-## Platforms
-
-| Platform | Glass |
-|---|---|
-| iOS, Android, macOS, Windows | Liquid |
-| Linux | Liquid, tried only in virtual machines so far |
-| Web | Fake, as the web has no shader filters |
-
 ## Status
 
 This is a beta: everything here is built and tested, but the API may still
