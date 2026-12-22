@@ -1213,17 +1213,18 @@ extension ComposedGlassLayer on RenderLiquidGlassLayer {
   /// Places the glass's atlas on its page, if it has one.
   void placeAtlas() => _placeAtlas();
 
-  /// Equal while the glass paints the same: an atlas stands as the encode
-  /// that placed it, so asking draws none.
+  /// Equal while the glass paints the same wherever it lies: an atlas stands
+  /// as the encode that placed it, so asking draws none.
   Object get paints => switch (_geometry) {
     AtlasGeometry() => (
-      _backdropDrawOver(
-        _bindingOf(AtlasGeometry.none, bounds: _bufferBounds),
-      ),
+      _paintsOver(_bindingOf(AtlasGeometry.none, bounds: _bufferBounds)),
       _encodes,
     ),
-    _ => _backdropDraw,
+    _ => _paintsOver(_ownBinding),
   };
+
+  GlassDraw _paintsOver(GeometryBinding binding) =>
+      drawOver(binding, mapping: _backdropMapping.anywhere);
 
   /// The sigma the glass's backdrop read blurs by, in logical pixels.
   double get blurSigma => _blurSigmaForCurrentShapes();
