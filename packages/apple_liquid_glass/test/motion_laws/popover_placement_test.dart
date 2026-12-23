@@ -164,6 +164,19 @@ void main() {
           rightOf || leftOf => (content.top, content.bottom),
         };
         final clear = math.min(49, (high - low) / 2) - slack;
+        // The arrow leaves the source only where no place its corners allow
+        // is on it.
+        final (near, far) = switch (placement.arrowDirection) {
+          above || below => (c.source.left, c.source.right),
+          rightOf || leftOf => (c.source.top, c.source.bottom),
+        };
+        if (low + clear <= far && high - clear >= near) {
+          expect(
+            placement.arrowCenter,
+            inInclusiveRange(near - 1e-3, far + 1e-3),
+            reason: reason,
+          );
+        }
         expect(
           placement.arrowCenter,
           inInclusiveRange(low + clear, high - clear),
@@ -263,6 +276,114 @@ void main() {
           expect(sides.first, rightOf);
           expect(sides.last, leftOf);
         }
+      }
+    });
+    test('glides on its side: a point of the source moves no edge of it by '
+        'more than two', () {
+      final random = math.Random(4);
+      for (final c in cases().take(1200)) {
+        final step = Offset.fromDirection(random.nextDouble() * 2 * math.pi);
+        for (final edge in GlassPopoverArrowDirection.values) {
+          Rect? last;
+          for (var i = 0; i < 40; i++) {
+            final content = placePopover(
+              size: c.size,
+              source: c.source.shift(step * i.toDouble()),
+              screen: c.screen,
+              padding: c.padding,
+              permittedArrowDirections: {edge},
+              canOverlapSource: c.overlap,
+            ).content;
+            if (last != null) {
+              for (final moved in [
+                content.left - last.left,
+                content.top - last.top,
+                content.right - last.right,
+                content.bottom - last.bottom,
+              ]) {
+                expect(moved.abs(), lessThan(2 + 1e-6), reason: '$edge $c $i');
+              }
+            }
+            last = content;
+          }
+        }
+      }
+    });
+  });
+
+  group('an open popover', () {
+    PopoverPlacement shown(
+      Size size,
+      Rect source,
+      GlassPopoverArrowDirection? on, {
+      Size screen = _portrait,
+      EdgeInsets padding = _portraitSafe,
+    }) => placeShownPopover(
+      shownOn: on,
+      size: size,
+      source: source,
+      screen: screen,
+      padding: padding,
+      textDirection: TextDirection.ltr,
+      permittedArrowDirections: GlassPopoverArrowDirection.any,
+      canOverlapSource: false,
+    );
+
+    test(
+      'starts on the measured side and keeps it while it holds it whole',
+      () {
+        const size = Size(240, 160);
+        Rect at(double x) => Rect.fromLTWH(x, 400, 102, 44);
+        expect(shown(size, at(56), null).arrowDirection, above);
+        for (var x = 56.0; x >= 0; x--) {
+          final placement = shown(size, at(x), above);
+          expect(placement.arrowDirection, above, reason: '$x');
+          expect(placement.content.size, size);
+        }
+      },
+    );
+
+    test('leaves a side that cuts it for one that shows more of it, and does '
+        'not tremble back', () {
+      const size = Size(240, 300);
+      Rect at(double y) => Rect.fromLTWH(150, y, 102, 44);
+      var side = shown(size, at(420), null).arrowDirection;
+      expect(side, above);
+      final sides = [side];
+      // Up the screen, a tremble of two points at every step.
+      for (var y = 420.0; y > 62; y -= 1) {
+        for (final by in const [0.0, 2.0, -2.0, 0.0]) {
+          side = shown(size, at(y + by), side).arrowDirection;
+          if (side != sides.last) sides.add(side);
+        }
+      }
+      expect(sides, [above, below]);
+    });
+
+    test('never swings between two sides on a straight way, wherever it '
+        'goes', () {
+      final random = math.Random(8);
+      for (var i = 0; i < 3000; i++) {
+        final size = Size(
+          60 + random.nextDouble() * 400,
+          40 + random.nextDouble() * 700,
+        );
+        final step = Offset.fromDirection(random.nextDouble() * 2 * math.pi);
+        final from = Offset(
+          random.nextDouble() * 340,
+          random.nextDouble() * 820,
+        );
+        final sides = <GlassPopoverArrowDirection>[];
+        for (var k = 0; k < 300; k++) {
+          final source = (from + step * k.toDouble()) & const Size(62, 44);
+          final side = shown(
+            size,
+            source,
+            sides.lastOrNull,
+          ).arrowDirection;
+          if (sides.lastOrNull != side) sides.add(side);
+        }
+        expect(sides.toSet(), hasLength(sides.length), reason: '$size $sides');
       }
     });
   });

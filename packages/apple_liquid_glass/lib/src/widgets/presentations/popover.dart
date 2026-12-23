@@ -60,28 +60,29 @@ class const GlassPopoverStyle({
 /// UIKit: a view controller presented with `.popover`. SwiftUI: `popover`.
 /// Flutter: none.
 ///
-/// It points at [anchor] and follows it in the frame it moves, as the
-/// anchor's widget reflows or slides with a page; an anchor whose widget
-/// leaves keeps the popover where it pointed. The content
-/// takes its own size, at most 1024 points and the screen less the safe area,
-/// at least 10 points a side; along a side where it takes all the room it is
-/// offered, however much, as a list does, it has no size of its own and takes
-/// UIKit's default instead, 320 points across and 480 down, within the screen.
-/// The popover places it
-/// above, after, below or before the source as UIKit does and joins an arrow to
-/// it, glass and arrow one body, up to the safe area and at least 10
-/// points from the screen's sides. [permittedArrowDirections] limits it to the
-/// sides whose arrow points one of these ways; it is not empty, and holds every
-/// direction by default. It goes to the side that keeps most of
-/// it, and where that is too small is squeezed into the room beside or below
-/// the source, or with `canOverlapAnchor` keeps its size and covers the source
-/// (UIKit `canOverlapSourceViewRect`, false by default; [placePopover]). It
-/// grows out of the arrow's tip on a spring of response 0.345 and shrinks back
-/// into it on one of 0.373; under Reduce Motion it only fades. A tap outside,
-/// Escape, Back (Android's predictive back shrinking it with the gesture) and a
-/// screen reader's dismiss close it, and so does a scroll of what it was shown
-/// from. Screen readers hear a dialog, named by [semanticLabel] when given, and
-/// find the dimming as [GlassLocalizations.popoverDismissLabel].
+/// It points at [anchor] and follows it in the frame it moves, as the anchor's
+/// widget reflows or slides with a page; an anchor whose widget leaves keeps
+/// the popover where it pointed. The content takes its own size, at most 1024
+/// points and the screen less the safe area, at least 10 points a side; along a
+/// side where it takes all the room it is offered, however much, as a list
+/// does, it has no size of its own and takes UIKit's default instead, 320
+/// points across and 480 down, within the screen. The popover places it above,
+/// after, below or before the source as UIKit does and joins an arrow to it,
+/// glass and arrow one body, up to the safe area and at least 10 points from
+/// the screen's sides. [permittedArrowDirections] limits it to the sides whose
+/// arrow points one of these ways; it is not empty, and holds every direction
+/// by default. It goes to the side that keeps most of it, and where that is too
+/// small is squeezed into the room beside or below the source, or with
+/// `canOverlapAnchor` keeps its size and covers the source (UIKit
+/// `canOverlapSourceViewRect`, false by default; [placePopover]). Open, it
+/// keeps its side while the source moves, and travels to another that shows
+/// more of it. It grows out of the arrow's tip on a spring of response 0.345
+/// and shrinks back into it on one of 0.373; under Reduce Motion it only fades.
+/// A tap outside, Escape, Back (Android's predictive back shrinking it with the
+/// gesture) and a screen reader's dismiss close it, and so does a scroll of
+/// what it was shown from. Screen readers hear a dialog, named by
+/// [semanticLabel] when given, and find the dimming as
+/// [GlassLocalizations.popoverDismissLabel].
 ///
 /// With `isDismissible` false only Back and `Navigator.pop` close it, as
 /// UIKit's `isModalInPresentation` keeps it up: a tap outside leaves it up

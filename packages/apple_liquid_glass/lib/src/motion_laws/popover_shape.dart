@@ -97,6 +97,7 @@ class const PopoverShape({
   @override
   bool operator ==(Object other) =>
       other is PopoverShape &&
+      other.runtimeType == runtimeType &&
       other.content == content &&
       other.arrowDirection == arrowDirection &&
       other.arrowCenter == arrowCenter &&
@@ -110,6 +111,31 @@ class const PopoverShape({
   String toString() =>
       'PopoverShape(content: $content, arrowDirection: $arrowDirection, '
       'arrowCenter: $arrowCenter, cornerRadius: $cornerRadius)';
+}
+
+/// The shape of a popover on its way to another side, its arrow [arrowExtent]
+/// of its length: 0 draws the content's box alone.
+@internal
+class const TurningPopoverShape({
+  required super.content,
+  required super.arrowDirection,
+  required super.arrowCenter,
+  required super.cornerRadius,
+
+  /// How much of the arrow is out, from 0 to 1.
+  required final double arrowExtent,
+}) extends PopoverShape {
+  /// Creates the shape.
+  this;
+
+  @override
+  bool operator ==(Object other) =>
+      other is TurningPopoverShape &&
+      other.arrowExtent == arrowExtent &&
+      super == other;
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, arrowExtent);
 }
 
 // Apple's continuous corner, in multiples of its radius: how far along each
@@ -144,6 +170,7 @@ class _Trace._(
   final double _h,
   final double _c,
   final double _cornerRadius,
+  final double _extent,
 ) {
   factory _Trace.of(PopoverShape shape) {
     final content = shape.content;
@@ -159,6 +186,7 @@ class _Trace._(
           ? shape.arrowCenter - content.left
           : shape.arrowCenter - content.top,
       shape.cornerRadius,
+      shape is TurningPopoverShape ? shape.arrowExtent : 1,
     );
     trace._draw();
     return trace;
@@ -199,7 +227,7 @@ class _Trace._(
   void _draw() {
     const base = PopoverTuning.arrowBase / 2;
     const reach = base + PopoverTuning.arrowFilletReach;
-    const length = PopoverTuning.arrowLength;
+    final length = PopoverTuning.arrowLength * _extent;
     const gap = PopoverTuning.arrowCornerGap;
     final w = _w;
     final h = _h;
@@ -211,8 +239,11 @@ class _Trace._(
       math.min(w, h + length) / 2 / _cornerExtent,
     );
     _full = radius * _cornerExtent;
-    _low = math.max(0, math.min(_full, c - gap));
-    _high = math.max(0, math.min(_full, w - c - gap));
+    // The corners give way to the arrow as far as it is out.
+    double beside(double room) =>
+        _full + (clampDouble(room, 0, _full) - _full) * _extent;
+    _low = beside(c - gap);
+    _high = beside(w - c - gap);
     final start = _map(c - reach, h);
     path.moveTo(start.dx, start.dy);
     _x = c - reach;
@@ -220,7 +251,9 @@ class _Trace._(
     // Each fillet bends over two thirds of the run from its start to the
     // side's end and half the rise, its controls a third along the edge.
     const bend = reach - (reach - 2) * 2 / 3;
-    const rise = (length - 1) / 2;
+    // The tip's cubic starts a point below it.
+    final tip = length - _extent;
+    final rise = tip / 2;
     _cubic(
       c - base,
       h,
@@ -231,14 +264,14 @@ class _Trace._(
       _arrowRun,
       _arrowSteps,
     );
-    _line(c - 2, h + length - 1, _arrowRun);
+    _line(c - 2, h + tip, _arrowRun);
     _cubic(
       c,
       h + length,
       c,
       h + length,
       c + 2,
-      h + length - 1,
+      h + tip,
       _arrowRun,
       _arrowSteps,
     );

@@ -220,6 +220,163 @@ void main() {
       expect(tester.getRect(find.text('In')).left - before.left, 20);
     });
 
+    // The popover of a [size] box on a phone, its anchor moved by [shift] from
+    // the middle.
+    Future<Rect Function()> open(
+      WidgetTester tester,
+      ValueNotifier<Offset> shift, {
+      Widget content = const SizedBox(key: Key('box'), width: 240, height: 300),
+    }) async {
+      screenWindow(const Size(402, 874)).apply(tester);
+      await tester.pumpWidget(
+        _app(
+          shift: shift,
+          onPresent: (context) => _popover(context, builder: (_) => content),
+        ),
+      );
+      await tester.tap(find.byKey(_source));
+      await tester.settleMotion();
+      return () => tester.getRect(find.byKey(const Key('box')));
+    }
+
+    testWidgets('keeps its side while that holds it, and where another shows '
+        'more of it travels there, its arrow drawing in and growing out', (
+      tester,
+    ) async {
+      final shift = ValueNotifier(Offset.zero);
+      addTearDown(shift.dispose);
+      final box = await open(tester, shift);
+      expect(_shapeOf(tester).arrowDirection, GlassPopoverArrowDirection.down);
+      expect(box().bottom, closeTo(413 - 13, 0.01));
+
+      // Up to where above still holds it, then on until it is cut.
+      shift.value = const Offset(0, -38);
+      await tester.pump(glassPumpStep);
+      expect(_shapeOf(tester).arrowDirection, GlassPopoverArrowDirection.down);
+      expect(box().height, 300);
+
+      final before = box();
+      shift.value = const Offset(0, -90);
+      await tester.pump(glassPumpStep);
+      expect(box().top, closeTo(before.top, 1e-6), reason: 'no cut');
+      expect(_shapeOf(tester).arrowDirection, GlassPopoverArrowDirection.down);
+
+      const landing = 413 - 90 + 48 + 13;
+      var last = box().top;
+      final arrows = <double>[];
+      for (var i = 0; i < 60; i++) {
+        await tester.pump(glassPumpStep);
+        final top = box().top;
+        expect((top - last).abs(), lessThan(45), reason: 'frame $i');
+        last = top;
+        final shape = _shapeOf(tester);
+        final vertical = shape.bounds.height - shape.content.height;
+        arrows.add(
+          shape.arrowDirection == GlassPopoverArrowDirection.down
+              ? vertical
+              : -vertical,
+        );
+      }
+      expect(last, closeTo(landing, 0.5));
+      expect(_shapeOf(tester).arrowDirection, GlassPopoverArrowDirection.up);
+      expect(arrows.first, inExclusiveRange(0, 13));
+      expect(arrows.last, closeTo(-13, 0.01));
+      for (var i = 1; i < arrows.length; i++) {
+        expect(arrows[i], lessThanOrEqualTo(arrows[i - 1] + 1e-6));
+      }
+      expect(tester.takeException(), isNull);
+
+      // Back where it came from it stays below, which holds it.
+      shift.value = Offset.zero;
+      await tester.settleMotion();
+      expect(_shapeOf(tester).arrowDirection, GlassPopoverArrowDirection.up);
+    });
+
+    testWidgets('changes sides at once under Reduce Motion', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final shift = ValueNotifier(Offset.zero);
+      addTearDown(shift.dispose);
+      final box = await open(tester, shift);
+      shift.value = const Offset(0, -90);
+      await tester.pump(glassPumpStep);
+      expect(_shapeOf(tester).arrowDirection, GlassPopoverArrowDirection.up);
+      expect(box().top, closeTo(413 - 90 + 48 + 13, 0.01));
+    });
+
+    testWidgets('turns back on its way without a cut', (tester) async {
+      final shift = ValueNotifier(Offset.zero);
+      addTearDown(shift.dispose);
+      final box = await open(tester, shift);
+      var last = box().center;
+      var y = 0.0;
+      for (final to in const [-120.0, 180.0, -150.0]) {
+        // The source sweeps up and down the page faster than the popover
+        // changes sides.
+        while ((y - to).abs() > 10) {
+          y += to > y ? 20 : -20;
+          shift.value = Offset(0, y);
+          await tester.pump(glassPumpStep);
+          final center = box().center;
+          expect((center - last).distance, lessThan(75), reason: 'at $y');
+          last = center;
+        }
+      }
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('follows its anchor without laying its content out again', (
+      tester,
+    ) async {
+      final shift = ValueNotifier(Offset.zero);
+      addTearDown(shift.dispose);
+      var layouts = 0;
+      await open(
+        tester,
+        shift,
+        content: LayoutBuilder(
+          builder: (context, _) {
+            layouts++;
+            return const SizedBox(key: Key('box'), width: 240, height: 300);
+          },
+        ),
+      );
+      layouts = 0;
+      for (var i = 1; i <= 10; i++) {
+        shift.value = Offset(i * 3, 0);
+        await tester.pump(glassPumpStep);
+      }
+      expect(layouts, 0);
+    });
+
+    testWidgets('hears its content shrink while its side squeezes it', (
+      tester,
+    ) async {
+      final shift = ValueNotifier(Offset.zero);
+      addTearDown(shift.dispose);
+      final height = ValueNotifier<double>(700);
+      addTearDown(height.dispose);
+      final box = await open(
+        tester,
+        shift,
+        content: ValueListenableBuilder(
+          valueListenable: height,
+          builder: (_, height, _) =>
+              SizedBox(key: const Key('box'), width: 380, height: height),
+        ),
+      );
+      expect(box().height, lessThan(500));
+      height.value = 120;
+      await tester.pump(glassPumpStep);
+      await tester.settleMotion();
+      expect(box().height, 120);
+      expect(_shapeOf(tester).content.height, closeTo(120, 1e-6));
+    });
+
     testWidgets('stays where it pointed when its anchor leaves', (
       tester,
     ) async {
