@@ -1,6 +1,8 @@
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/src/motion/animation/layout.dart'
     show LayoutMotionHosting;
+import 'package:apple_liquid_glass/src/motion/animation/selection.dart'
+    show restOf;
 import 'package:apple_liquid_glass/src/motion/widgets/drawn.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/follow.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/resolve.dart';
@@ -433,17 +435,23 @@ abstract class LayoutProbeBox(
   void _follow() {
     if (!attached) return;
     _entry.item.addRenderListener(_itemChanged);
+    restOf(_entry.item)?.addListener(_cameToRest);
     _entry.probe = this;
   }
 
   void _unfollow() {
     _entry.item.removeRenderListener(_itemChanged);
+    restOf(_entry.item)?.removeListener(_cameToRest);
     if (identical(_entry.probe, this)) _entry.probe = null;
   }
 
   void _itemChanged() {
     if (_drawsItem || !moving) drawnChanged();
   }
+
+  // An item may reach the last place it is drawn at before it rests, as one
+  // whose presence settles past 1 does.
+  void _cameToRest() => markNeedsSemanticsUpdate();
 
   @override
   bool get isRepaintBoundary => true;

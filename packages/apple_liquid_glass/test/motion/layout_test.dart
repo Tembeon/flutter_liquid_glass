@@ -346,15 +346,34 @@ void main() {
     final rows = tester.state<_LabeledRowsState>(find.byType(_LabeledRows));
     withSpring(_spring, () => rows.change(['b', 'a']));
     await tester.pumpAndSettle();
-    // The root semantics node is in physical pixels.
-    SemanticsNode? node = tester.getSemantics(find.bySemanticsLabel('a'));
-    var rect = node.rect;
-    while (node != null) {
-      final transform = node.transform;
-      if (transform != null) rect = MatrixUtils.transformRect(transform, rect);
-      node = node.parent;
-    }
-    expect(rect.top / tester.view.devicePixelRatio, 20);
+    expect(_readAt(tester, 'a').top, 20);
+    semantics.dispose();
+  });
+
+  testWidgets('accessibility reads a child that came in where it rests, '
+      'though its presence settles after its place', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      const Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: _LabeledRows(
+            ids: ['a'],
+            planner: LayoutPlanner.flip(
+              insert: MotionPose(offset: Offset(0, -10), opacity: 0),
+            ),
+          ),
+        ),
+      ),
+    );
+    final rows = tester.state<_LabeledRowsState>(find.byType(_LabeledRows));
+    withSpring(
+      const Spring.response(0.4, dampingRatio: 0.85),
+      () => rows.change(['a', 'b']),
+    );
+    await tester.pumpAndSettle();
+    expect(_readAt(tester, 'b').top, 20);
     semantics.dispose();
   });
 
@@ -905,10 +924,26 @@ void main() {
   });
 }
 
-class const _LabeledRows({required final List<String> ids})
-    extends StatefulWidget {
+class const _LabeledRows({
+  required final List<String> ids,
+  final LayoutPlanner? planner,
+}) extends StatefulWidget {
   @override
   State<_LabeledRows> createState() => _LabeledRowsState();
+}
+
+/// Where accessibility reads the node labelled [label], in logical pixels.
+Rect _readAt(WidgetTester tester, String label) {
+  // The root semantics node is in physical pixels.
+  SemanticsNode? node = tester.getSemantics(find.bySemanticsLabel(label));
+  var rect = node.rect;
+  while (node != null) {
+    final transform = node.transform;
+    if (transform != null) rect = MatrixUtils.transformRect(transform, rect);
+    node = node.parent;
+  }
+  final ratio = tester.view.devicePixelRatio;
+  return Rect.fromPoints(rect.topLeft / ratio, rect.bottomRight / ratio);
 }
 
 class _LabeledRowsState() extends State<_LabeledRows> {
@@ -918,6 +953,7 @@ class _LabeledRowsState() extends State<_LabeledRows> {
 
   @override
   Widget build(BuildContext context) => MotionLayout(
+    planner: widget.planner,
     layoutBuilder: (context, children) => Column(
       mainAxisSize: MainAxisSize.min,
       children: children,
