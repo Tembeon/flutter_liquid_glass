@@ -339,6 +339,47 @@ void main() {
     expect(motion.isSettled, isTrue);
   });
 
+  test(
+    'a pending travel ends on the selected item where the items changed '
+    'around it: at a tap, at a release, and at a selection made meanwhile',
+    () {
+      const slots = [
+        LensSlot(center: 50, width: 96),
+        LensSlot(center: 150, width: 96),
+        LensSlot(center: 250, width: 96),
+      ];
+      for (final tuning in [LensTuning.segmented, LensTuning.tabBar]) {
+        LensMotion lens() => LensMotionInternal.create(
+          tuning: tuning,
+          clock: ManualMotionClock(),
+          slots: slots,
+          selected: 0,
+          height: 28,
+        );
+        final tapped = lens()
+          ..pointerDown(0, 150)
+          ..pointerUp(0.001, 150)
+          ..reslot(0.002, slots, 2)
+          ..advance(2);
+        expect(tapped.center, moreOrLessEquals(250, epsilon: 0.5));
+
+        final released = lens()
+          ..pointerDown(0, 50)
+          ..pointerUp(1, 50)
+          ..reslot(1.001, slots, 1)
+          ..advance(3);
+        expect(released.center, moreOrLessEquals(150, epsilon: 0.5));
+
+        final chosen = lens()
+          ..pointerDown(0, 150)
+          ..pointerUp(0.001, 150)
+          ..select(0.002, 2)
+          ..advance(2);
+        expect(chosen.center, moreOrLessEquals(250, epsilon: 0.5));
+      }
+    },
+  );
+
   test('an extreme travel saturates the flex without NaN', () {
     // The flex law sends a scale's target at most a third of its bounds'
     // range past them (FlexInteraction.softClamp). The lens's scale spring

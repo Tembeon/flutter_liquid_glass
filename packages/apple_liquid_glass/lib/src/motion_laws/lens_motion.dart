@@ -274,11 +274,8 @@ final class LensMotion._({
   static int _index(int index, int count) =>
       count == 0 ? -1 : index.clamp(0, count - 1);
 
-  LensSlot _slotFor(int index) => _slots.isEmpty
-      ? const LensSlot(center: 0, width: 0)
-      : _slots[_index(index, _slots.length)];
-
-  LensSlot get _slot => _slotFor(_selected);
+  LensSlot get _slot =>
+      _slots.isEmpty ? const LensSlot(center: 0, width: 0) : _slots[_selected];
 
   /// The slots the lens can rest in.
   List<LensSlot> get slots => _slots;
@@ -511,7 +508,7 @@ final class LensMotion._({
       if (index != _selected) _setSelected(index);
       final slot = _slots[_selected];
       _restWidth = slot.width;
-      at(t + _tuning.releaseDelay, (s) => _travelTo(s, _slotFor(index)));
+      at(t + _tuning.releaseDelay, (s) => _travelTo(s, _slot));
       final unliftAt = math.max(
         t + _tuning.releaseDelay,
         pointer.unliftNotBefore,
@@ -659,7 +656,7 @@ final class LensMotion._({
             math.max(0, distance - _tuning.hangReferenceDistance);
     _restWidth = slot.width;
     at(start, (s) {
-      _travelTo(s, _slotFor(index));
+      _travelTo(s, _slot);
       if (holder == null || !holder.cancelled) _raise(s);
     });
     final landing = (_tuning.hangFromTouch ? t : start) + hang;

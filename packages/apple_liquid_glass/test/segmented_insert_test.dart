@@ -296,4 +296,38 @@ void main() {
       expect(picked, ['a']);
     });
   }
+
+  testWidgets('a tap whose answer inserts a segment before the tapped one '
+      'leaves the lens on the tapped segment', (tester) async {
+    final probe = _Probe();
+    var values = ['a', 'b', 'c'];
+    var selected = 'a';
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, setState) => GlassSegmentedControl<String>(
+            segments: [
+              for (final value in values)
+                GlassSegment(value: value, label: Text(value)),
+            ],
+            groupValue: selected,
+            onChanged: (value) => setState(() {
+              selected = value;
+              values = ['a', 'x', 'b', 'c'];
+            }),
+            style: GlassSegmentedStyle(builder: probe.build),
+          ),
+        ),
+      ),
+    );
+    final left = tester.getTopLeft(find.byType(GlassSegmentedControl<String>));
+
+    await tester.tap(find.text('b').first);
+    await tester.settleMotion();
+    expect(selected, 'b');
+    expect(
+      probe.lens.rect!.center.dx,
+      closeTo(_laidOutCenter(tester, b) - left.dx, 0.5),
+    );
+  });
 }
