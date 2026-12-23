@@ -844,6 +844,47 @@ void main() {
     });
   });
 
+  for (final (layout, window) in const [
+    ('a tab bar', GlassTestWindows.iPhone),
+    ('a sidebar', GlassTestWindows.iPadFull),
+  ]) {
+    testWidgets('the accessory of $layout reads where it stands, after the '
+        'page', (tester) async {
+      window.apply(tester);
+      final semantics = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _app(
+          GlassTabScaffold(
+            bottomAccessory: const Text('Playing'),
+            tabs: [
+              for (final name in ['One', 'Two'])
+                GlassTab(
+                  id: name,
+                  icon: const SizedBox.square(dimension: 24),
+                  label: Text(name),
+                  builder: (context) => Center(
+                    child: Semantics(
+                      container: true,
+                      child: Text('Page $name'),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final node = tester.getSemantics(find.text('Playing'));
+      expect(node.rect.height, lessThan(64));
+      final read = [
+        for (final node in tester.semantics.simulatedAccessibilityTraversal())
+          node.label,
+      ];
+      expect(read.indexOf('Playing'), greaterThan(read.indexOf('Page One')));
+      semantics.dispose();
+    });
+  }
+
   testWidgets("the scaffold's bar takes the app's focus node, states "
       'controller and accessory builder', (tester) async {
     iPhoneWithoutSafeArea.apply(tester);

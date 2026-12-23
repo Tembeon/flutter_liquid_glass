@@ -222,7 +222,11 @@ class const _RegularAccessory({required final Widget child})
       padding: const EdgeInsets.symmetric(
         horizontal: _Regular.accessoryPadding,
       ),
-      child: Center(widthFactor: 1, child: child),
+      child: Center(
+        widthFactor: 1,
+        // A node where it stands, as over a tab bar.
+        child: Semantics(container: true, child: child),
+      ),
     ),
   );
 }

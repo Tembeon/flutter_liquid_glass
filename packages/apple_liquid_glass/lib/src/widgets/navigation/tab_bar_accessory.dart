@@ -136,6 +136,9 @@ class _AccessoryState() extends State<_Accessory> {
 
   @override
   Widget build(BuildContext context) {
+    // A node where it stands, over the tabs: a plain text would else name
+    // the page around the bar.
+    final content = Semantics(container: true, child: widget.child);
     if (widget.builder case final builder?) {
       return _AccessoryScope(
         notifier: _placement,
@@ -144,7 +147,7 @@ class _AccessoryState() extends State<_Accessory> {
           GlassTabBarAccessoryDetails(
             frame: _frame,
             placement: _placement,
-            child: widget.child,
+            child: content,
           ),
         ),
       );
@@ -179,7 +182,7 @@ class _AccessoryState() extends State<_Accessory> {
                       context,
                       style: widget.look,
                     ).accessoryPadding,
-                    child: widget.child,
+                    child: content,
                   ),
                 ),
               ),
