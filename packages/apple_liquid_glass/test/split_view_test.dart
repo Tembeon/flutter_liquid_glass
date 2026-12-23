@@ -1365,6 +1365,29 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a navigator in the primary column goes under the secondary as '
+      'the columns collapse', (tester) async {
+    _window(tester);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: _split(
+          primary: Navigator(
+            onGenerateRoute: (_) =>
+                GlassPageRoute<void>(builder: (_) => _page('Primary')),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    _window(tester, width: 402, height: 700);
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+    await tester.binding.handlePopRoute();
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+    expect(_column(tester, 'Primary').width, 402);
+  });
+
   testWidgets('mode beside keeps the columns side by side in a compact '
       'window, and topColumnWhenCollapsed puts the primary on top', (
     tester,

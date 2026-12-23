@@ -166,6 +166,9 @@ class _RenderCard({
 
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    // A page that moved under an opaque one with its navigator is not laid
+    // out until it shows, and stands nowhere; what is in it may still ask.
+    if (!hasSize) return;
     if (_scale != 1) {
       transform.multiply(_receded);
     } else if (!_fading) {
