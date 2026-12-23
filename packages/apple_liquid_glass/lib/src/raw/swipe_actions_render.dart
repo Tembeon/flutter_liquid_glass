@@ -414,12 +414,35 @@ class _RenderActionStrip({
     return index < actions.length && _rectOf(actions[index]) != null;
   }
 
-  /// Where the shown action [index] of a side stands, or null.
-  Rect? actionRect(int index, {required bool leading}) {
-    final actions = _actions;
-    final at = leading ? _trailingCount + index : index;
-    return at < actions.length ? _rectOf(actions[at]) : null;
+  /// Where action [index] of a side stands, or null while it does not show.
+  /// Read from the motion: the input zones ask as they hear it change, before
+  /// the layout that follows.
+  Rect? actionRect(int index, {required bool leading}) =>
+      switch (_buttonOf(_strip.value, index, leading: leading)) {
+        final button? => _placeOf(button, leading: leading),
+        null => null,
+      };
+
+  // Button [index] of a side in [strip], or null while it does not show.
+  static SwipeButton? _buttonOf(
+    SwipeStrip strip,
+    int index, {
+    required bool leading,
+  }) {
+    if (leading != (strip.side == GlassSwipeSide.leading)) return null;
+    final button = strip.buttons.elementAtOrNull(index);
+    return button == null || button.width == 0 ? null : button;
   }
+
+  Rect _placeOf(SwipeButton button, {required bool leading}) => Rect.fromCenter(
+    center: Offset(
+      // A side's first button stands at its edge.
+      leading == _rtl ? size.width - button.center : button.center,
+      _stripTop + _height / 2,
+    ),
+    width: button.width,
+    height: _room,
+  );
 
   /// Whether an action shows at [position].
   bool showsAt(Offset position) =>
@@ -454,29 +477,17 @@ class _RenderActionStrip({
       trailing: trailing.widths,
       leading: leading.widths,
     );
-    final (:side, :buttons) = motion.strip;
-    // The side's edge its first button stands at.
-    final fromRight = (side == GlassSwipeSide.leading) == _rtl;
+    final strip = motion.strip;
     for (final (i, action) in actions.indexed) {
       final leading = i >= _trailingCount;
       final index = leading ? i - _trailingCount : i;
-      final button =
-          leading == (side == GlassSwipeSide.leading) && index < buttons.length
-          ? buttons[index]
-          : (center: 0.0, width: 0.0);
+      final button = _buttonOf(strip, index, leading: leading);
       action.layout(
-        BoxConstraints.tightFor(width: button.width, height: room),
+        BoxConstraints.tightFor(width: button?.width ?? 0, height: room),
       );
-      (action.parentData! as _ActionParentData).rect = button.width == 0
+      (action.parentData! as _ActionParentData).rect = button == null
           ? null
-          : Rect.fromCenter(
-              center: Offset(
-                fromRight ? size.width - button.center : button.center,
-                _stripTop + _height / 2,
-              ),
-              width: button.width,
-              height: room,
-            );
+          : _placeOf(button, leading: leading);
     }
   }
 

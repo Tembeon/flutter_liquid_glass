@@ -97,6 +97,25 @@ class _OwnerState() extends State<_Owner> {
 }
 
 void main() {
+  testWidgets("an open row's actions are Tab stops however it opened, and "
+      'none once it closes', (tester) async {
+    final controller = _controller();
+    await tester.pumpWidget(swipeHost(_row('row', [], controller: controller)));
+    int stops() => FocusManager.instance.rootScope.traversalDescendants.length;
+    final closed = stops();
+    for (final open in [
+      () async => controller.open(),
+      () => swipeRow(tester, 'row', -swipeOpen),
+    ]) {
+      await open();
+      await tester.settleMotion();
+      expect(stops(), closed + 2);
+      controller.close();
+      await tester.settleMotion();
+      expect(stops(), closed);
+    }
+  });
+
   testWidgets('a passed controller hears a swipe open, a tap away, a scroll '
       'and another row of the group close it', (tester) async {
     final log = <String>[];

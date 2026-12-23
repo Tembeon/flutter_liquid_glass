@@ -748,7 +748,7 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
     final side = _sideAt(value);
     // A row that goes on past its own width uncovers no more.
     final pull = math.min(value.abs(), rowWidth);
-    final buttons = <({double center, double width})>[];
+    final buttons = <SwipeButton>[];
     if (pull > 0) {
       final space = gapAt(side: side, pull: pull);
       var from = space;
@@ -785,13 +785,14 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
   }
 }
 
-/// The buttons of a side of a swiped row: how far the middle of each stands in
-/// from the side's edge, and how wide the button is.
+/// A button of a swiped row: how far its middle stands in from the edge of its
+/// side, and how wide it is.
 @internal
-typedef SwipeStrip = ({
-  GlassSwipeSide side,
-  List<({double center, double width})> buttons,
-});
+typedef SwipeButton = ({double center, double width});
+
+/// The buttons of a side of a swiped row.
+@internal
+typedef SwipeStrip = ({GlassSwipeSide side, List<SwipeButton> buttons});
 
 GlassSwipeSide _sideAt(double offset) =>
     offset > 0 ? GlassSwipeSide.leading : GlassSwipeSide.trailing;
