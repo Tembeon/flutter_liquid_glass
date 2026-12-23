@@ -559,7 +559,10 @@ final class _Track<T>(
     final mapped = animation == null ? u : _progressOf(animation, u);
     final destination = forward ? _end : _start;
     for (var i = 0; i < _n; i++) {
-      _scratch[i] = _anchor[i] + (destination[i] - _anchor[i]) * mapped;
+      // Summed, the whole way can round past the end by its last digit.
+      _scratch[i] = mapped == 1
+          ? destination[i]
+          : _anchor[i] + (destination[i] - _anchor[i]) * mapped;
     }
     value.snap(t, value.converter.read(_scratch));
   }
