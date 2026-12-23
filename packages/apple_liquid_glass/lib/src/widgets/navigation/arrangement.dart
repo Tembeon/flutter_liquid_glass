@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/src/foundation/media.dart';
 import 'package:apple_liquid_glass/src/motion_laws/arrangement_layout.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pane.dart';
 import 'package:flutter/rendering.dart';
@@ -44,6 +45,13 @@ export 'package:apple_liquid_glass/motion_laws.dart'
 /// no background, no glass. A new [layout] takes effect at once, as
 /// UIKit's does: it does not animate a switch between split and overlay.
 ///
+/// Side by side on a hinge, or a fold half open, that splits the arrangement
+/// from top to bottom, the children stand on either side of the band, as
+/// UIKit's do on the iPhone Duo half open, whatever widths the layout gives
+/// them. The display features of `MediaQuery` are taken in the arrangement's
+/// own coordinates, as `GlassSplitView` takes them, so an arrangement placed
+/// elsewhere gets them from a `MediaQuery` of its own.
+///
 /// Each child is a [GlassPane] of the arrangement: it reaches the sides of
 /// the arrangement it stands at, so a child that stands away from a side
 /// takes nothing of that side's safe area, window buttons or bar column. A
@@ -52,7 +60,10 @@ export 'package:apple_liquid_glass/motion_laws.dart'
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator: the frames, on an iPhone 16
 /// Pro and the Duo unfolded (arrangement passport, "Split, horizontal axis" and
-/// "Overlay"). UIKit animates no switch between split and overlay there, so
+/// "Overlay"), and the halves of a default split on the Duo half open, 455.67
+/// and 455.33 points beside a band of 40. NEAR, not measured: a split with
+/// widths of its own there, and a band across the arrangement, which moves
+/// nothing here. UIKit animates no switch between split and overlay there, so
 /// there is none to port (arrangement passport, "Split and overlay animation").
 /// Not measured: the Duo's cover, where a default split stacked its children.
 ///
@@ -86,6 +97,19 @@ class const GlassArrangement({
   static GlassArrangementState? maybeStateOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<_ArrangementScope>()?.state;
 
+  // The band the children stand beside, on whole device pixels.
+  static Rect? _bandOf(BuildContext context) {
+    final band = GlassInsets.verticalBandOf(context);
+    if (band == null) return null;
+    final ratio = GlassTraits.of(context).viewPixelRatio;
+    return Rect.fromLTRB(
+      onDevicePixels(band.left, ratio),
+      band.top,
+      onDevicePixels(band.right, ratio),
+      band.bottom,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final regularWidth = GlassEnvironment.of(context).isRegularWidth;
@@ -112,6 +136,7 @@ class const GlassArrangement({
 
     return _Arrangement(
       layout: layout,
+      band: states.splitAxis == Axis.horizontal ? _bandOf(context) : null,
       regularWidth: regularWidth,
       rtl: rtl,
       children: [
@@ -133,6 +158,7 @@ class const _ArrangementScope({
 
 class const _Arrangement({
   required final GlassArrangementLayout layout,
+  required final Rect? band,
   required final bool regularWidth,
   required final bool rtl,
   required super.children,
@@ -141,6 +167,7 @@ class const _Arrangement({
   _RenderArrangement createRenderObject(BuildContext context) =>
       _RenderArrangement(
         arrangement: layout,
+        band: band,
         regularWidth: regularWidth,
         rtl: rtl,
       );
@@ -152,6 +179,7 @@ class const _Arrangement({
   ) {
     renderObject
       ..arrangement = layout
+      ..band = band
       ..regularWidth = regularWidth
       ..rtl = rtl;
   }
@@ -164,6 +192,7 @@ class _ArrangementParentData() extends ContainerBoxParentData<RenderBox> {
 
 class _RenderArrangement({
   required var GlassArrangementLayout _arrangement,
+  required var Rect? _band,
   required var bool _regularWidth,
   required var bool _rtl,
 }) extends RenderBox
@@ -174,6 +203,13 @@ class _RenderArrangement({
   set arrangement(GlassArrangementLayout value) {
     if (value == _arrangement) return;
     _arrangement = value;
+    markNeedsLayout();
+  }
+
+  Rect? get band => _band;
+  set band(Rect? value) {
+    if (value == _band) return;
+    _band = value;
     markNeedsLayout();
   }
 
@@ -209,22 +245,32 @@ class _RenderArrangement({
   @override
   Size computeDryLayout(BoxConstraints constraints) => constraints.biggest;
 
+  double _intrinsic(GlassArrangementPlacement placement, Axis axis) {
+    final child = placement == GlassArrangementPlacement.primary
+        ? _primary
+        : _secondary;
+    return axis == Axis.horizontal
+        ? child.getMaxIntrinsicWidth(size.height)
+        : child.getMaxIntrinsicHeight(size.width);
+  }
+
   @override
   void performLayout() {
-    final frames = resolveGlassArrangement(
-      _arrangement,
-      size: size,
-      regularWidth: _regularWidth,
-      textDirection: _rtl ? TextDirection.rtl : TextDirection.ltr,
-      intrinsic: (placement, axis) {
-        final child = placement == GlassArrangementPlacement.primary
-            ? _primary
-            : _secondary;
-        return axis == Axis.horizontal
-            ? child.getMaxIntrinsicWidth(size.height)
-            : child.getMaxIntrinsicHeight(size.width);
-      },
-    );
+    final direction = _rtl ? TextDirection.rtl : TextDirection.ltr;
+    final frames = switch (_band) {
+      final band? when band.right < size.width => glassArrangementBeside(
+        band,
+        size: size,
+        textDirection: direction,
+      ),
+      _ => resolveGlassArrangement(
+        _arrangement,
+        size: size,
+        regularWidth: _regularWidth,
+        textDirection: direction,
+        intrinsic: _intrinsic,
+      ),
+    };
     _primaryOnTop = frames.primaryOnTop;
     for (final (child, frame) in [
       (_primary, frames.primary),

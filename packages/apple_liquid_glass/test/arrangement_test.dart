@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar_room.dart';
+import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -177,6 +178,70 @@ void main() {
     expect(at('list'), const Rect.fromLTWH(0, 0, 500, 300));
     expect(at('detail'), const Rect.fromLTWH(500, 0, 500, 300));
     expect(tester.binding.hasScheduledFrame, isFalse);
+  });
+
+  group('on the Duo half open', () {
+    Widget app(
+      GlassArrangementLayout layout, {
+      TextDirection direction = TextDirection.ltr,
+    }) => Directionality(
+      textDirection: direction,
+      child: Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQueryData.fromView(View.of(context)),
+          child: GlassTestScope(
+            child: GlassArrangement(
+              layout: layout,
+              primary: const SizedBox.expand(key: Key('primary')),
+              secondary: const SizedBox.expand(key: Key('secondary')),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    Matcher spans(double left, double width) => isA<Rect>()
+        .having((r) => r.left, 'left', moreOrLessEquals(left, epsilon: 0.01))
+        .having((r) => r.width, 'width', moreOrLessEquals(width, epsilon: 0.01))
+        .having((r) => r.height, 'height', 669);
+
+    testWidgets('the halves stand beside the band, whatever widths they ask '
+        'for, and meet once it opens flat', (tester) async {
+      GlassTestWindows.duoInnerHalfOpen.apply(tester);
+      Rect at(String key) => tester.getRect(find.byKey(Key(key)));
+      for (final layout in const [
+        GlassArrangementLayout.split(),
+        GlassArrangementLayout.split(
+          primary: GlassSplitProperties(
+            width: GlassDimensionRange(
+              preferred: GlassDimension.fractional(0.3),
+            ),
+          ),
+        ),
+      ]) {
+        await tester.pumpWidget(app(layout));
+        expect(at('primary'), spans(0, 455.67));
+        expect(at('secondary'), spans(495.67, 455.33));
+      }
+      await tester.pumpWidget(
+        app(
+          const GlassArrangementLayout.split(),
+          direction: TextDirection.rtl,
+        ),
+      );
+      expect(at('primary'), spans(495.67, 455.33));
+      expect(at('secondary'), spans(0, 455.67));
+      GlassTestWindows.duoInner.apply(tester);
+      await tester.pumpWidget(app(const GlassArrangementLayout.split()));
+      expect(at('primary'), spans(0, 475.5));
+      expect(at('secondary'), spans(475.5, 475.5));
+    });
+
+    testWidgets('an overlay lies over the band', (tester) async {
+      GlassTestWindows.duoInnerHalfOpen.apply(tester);
+      await tester.pumpWidget(app(const GlassArrangementLayout.overlay()));
+      expect(tester.getRect(find.byKey(const Key('primary'))), spans(0, 951));
+    });
   });
 
   group('each child is a pane of the box', () {

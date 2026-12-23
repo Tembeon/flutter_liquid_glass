@@ -401,6 +401,26 @@ GlassArrangementFrames resolveGlassArrangement(
   );
 }
 
+/// The frames of a horizontal split in an arrangement of [size] that [band],
+/// the crease of a half-open fold, divides from top to bottom: the children
+/// stand on either side of it, whatever lengths they ask for, and nothing of
+/// them lies on it.
+@internal
+GlassArrangementFrames glassArrangementBeside(
+  Rect band, {
+  required Size size,
+  required TextDirection textDirection,
+}) {
+  final left = Rect.fromLTRB(0, 0, band.left, size.height);
+  final right = Rect.fromLTRB(band.right, 0, size.width, size.height);
+  final ltr = textDirection == TextDirection.ltr;
+  return GlassArrangementFrames(
+    primary: ltr ? left : right,
+    secondary: ltr ? right : left,
+    primaryOnTop: false,
+  );
+}
+
 /// The part of [resolveGlassArrangement] that holds at any size: the state
 /// of each child of [layout] under a regular horizontal size class when
 /// [regularWidth], and the axis the two stand along, or null where one
