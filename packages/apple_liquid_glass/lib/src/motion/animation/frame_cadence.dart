@@ -215,7 +215,10 @@ final class CadencePolicy() {
     if (_isStep(period)) _periodMicros = period;
     final since = (vsync - drawn).inMicroseconds;
     final capped = _cappedUntil != null && vsync < _cappedUntil!;
-    if ((full && !capped) || _next || !_skips(since, period)) {
+    // A vsync stamped before the last drawn one, as another display's clock
+    // may stamp it, starts the count again.
+    final restarts = since < 0;
+    if ((full && !capped) || _next || restarts || !_skips(since, period)) {
       return _draw(vsync, since);
     }
     return false;

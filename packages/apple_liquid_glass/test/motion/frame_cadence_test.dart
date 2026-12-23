@@ -164,6 +164,13 @@ void main() {
     expect(drawn.skip(8), contains(false));
   });
 
+  test('a vsync stamped before the last drawn one draws, and the lower rate '
+      'goes on from it', () {
+    final policy = CadencePolicy();
+    _run(policy, count: 5, start: 2000000);
+    expect(_run(policy, count: 5), [true, false, true, false, true]);
+  });
+
   test('a slow scroll drawn twice at one timestamp stays slow', () {
     final policy = CadencePolicy();
     _run(policy, count: 5);
