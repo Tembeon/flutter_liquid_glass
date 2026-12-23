@@ -175,6 +175,7 @@ class _CaptureBuilder extends Fake implements ui.SceneBuilder {
       #addPicture => delegate.addPicture,
       #addTexture => delegate.addTexture,
       #addPerformanceOverlay => delegate.addPerformanceOverlay,
+      #addPlatformView => delegate.addPlatformView,
       _ => throw UnsupportedError('${invocation.memberName}'),
     };
     return Function.apply(

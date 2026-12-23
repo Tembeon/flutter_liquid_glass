@@ -5,11 +5,13 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:liquid_glass_renderer/composer.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_shape.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
+import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/ground_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/liquid_glass_layer.dart';
@@ -29,6 +31,19 @@ bool get skipProperGlassTests =>
 /// macOS-only, so skip registration on other hosts instead of loading an
 /// empty variant.
 bool get skipGoldenTests => skipProperGlassTests || !Platform.isMacOS;
+
+/// Has each test of the process draw the same whichever ran before it: on
+/// fresh atlas pages, and with the copies and the policy of the glass as they
+/// were before any test, which one may turn on or set freely.
+void startTestsFresh() {
+  setUp(FlutterGpuGeometryRenderer.debugResetPages);
+  final copies = debugLiquidGlassReadsCopies;
+  final policy = debugGlassPolicy;
+  tearDown(() {
+    debugLiquidGlassReadsCopies = copies;
+    debugGlassPolicy = policy;
+  });
+}
 
 void expectGeneratedFile(String path, String text) {
   final file = File(path);
