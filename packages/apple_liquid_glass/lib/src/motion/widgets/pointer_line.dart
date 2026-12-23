@@ -10,6 +10,7 @@ import 'package:apple_liquid_glass/src/motion/widgets/input_target.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/scope.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 // Where a touch began, which decides how its later events reach the line.
@@ -36,6 +37,16 @@ final class _Touch<P extends InputTarget>(
 ) {
   // Null while only observers hear a landed touch, and for any other.
   _ArenaMember? member;
+
+  // Whether a target claimed the touch in the arena.
+  bool claimed = false;
+
+  // Where a trackpad's pan has come to, in the line's box and on the screen:
+  // its end does not say.
+  late ({Offset local, Offset global}) panned = (
+    local: down.position,
+    global: down.globalPosition,
+  );
 
   // The input the pointer's route hands the targets for the event being
   // dispatched, made as the event reached the box.
@@ -101,6 +112,12 @@ final class _Seat<T extends InputTarget>(
 /// the touch first, as it would from a recognizer around it. The box stays
 /// in the arena for a pointer while a target competes for it, and takes it
 /// when one claims.
+///
+/// A two-finger pan of a trackpad is a touch too, for the targets that take
+/// it (`InputKind.trackpadPan`): its down lies at the mouse pointer, its moves
+/// at the pointer moved by the pan, and its lift where the pan came to. One
+/// that turns into a pinch before a target claims it is no pan, and the box
+/// gives it up.
 ///
 /// The line and its targets do not own each other: the host's state holds
 /// both, and each finds the other through it, a target its line through
@@ -249,7 +266,7 @@ abstract class PointerLine<P extends InputTarget>() {
     switch (event) {
       case PointerScrollEvent():
         _wheel(event);
-      case PointerDownEvent():
+      case PointerDownEvent() || PointerPanZoomStartEvent():
         final time = clock.stamp(event.timeStamp);
         clock.input(
           time,
@@ -301,7 +318,7 @@ abstract class PointerLine<P extends InputTarget>() {
       () => _heard(
         event,
         time,
-        event is PointerDownEvent
+        event is PointerDownEvent || event is PointerPanZoomStartEvent
             ? _Captured(screen, _trackerAt(time, event))
             : null,
       ),
@@ -342,20 +359,37 @@ abstract class PointerLine<P extends InputTarget>() {
     final touch = _touches[event.pointer];
     if (touch == null) return;
     final InteractionInput input;
+    PointerMoveInput moved(Offset position, Offset globalPosition, Offset by) {
+      if (touch.origin case _Tracked(:final tracker)) {
+        tracker.addPosition(time, position);
+      }
+      if (mounted) {
+        _speed.moved(event.timeStamp, by, View.of(context).devicePixelRatio);
+      }
+      return PointerMoveInput(
+        time: time,
+        pointer: event.pointer,
+        position: position,
+        regionBox: _regionBox(event.transform, touch),
+        globalPosition: globalPosition,
+      );
+    }
+
     switch (event) {
       case PointerMoveEvent():
-        if (touch.origin case _Tracked(:final tracker)) {
-          tracker.addPosition(time, event.localPosition);
-        }
-        if (mounted) _speed.moved(event, View.of(context).devicePixelRatio);
-        input = PointerMoveInput(
-          time: time,
-          pointer: event.pointer,
-          position: event.localPosition,
-          regionBox: _regionBox(event.transform, touch),
-          globalPosition: event.position,
-        );
-      case PointerUpEvent():
+        input = moved(event.localPosition, event.position, event.delta);
+      case PointerPanZoomUpdateEvent(:final pan, :final panDelta):
+        if (!touch.claimed && _pinches(event.scale)) return _pinched(touch);
+        final global = event.position + pan;
+        // Not the event's localPan, which maps the pan as if it were a
+        // position.
+        final local = PointerEvent.transformPosition(event.transform, global);
+        touch.panned = (local: local, global: global);
+        input = moved(local, global, panDelta);
+      case PointerUpEvent() || PointerPanZoomEndEvent():
+        final (:local, :global) = event is PointerPanZoomEndEvent
+            ? touch.panned
+            : (local: event.localPosition, global: event.position);
         _speed.lifted();
         final (velocity, heldStill) = switch (touch.origin) {
           _Tracked(:final tracker) => (
@@ -367,13 +401,13 @@ abstract class PointerLine<P extends InputTarget>() {
         input = PointerUpInput(
           time: time,
           pointer: event.pointer,
-          position: event.localPosition,
+          position: local,
           regionBox: _regionBox(event.transform, touch),
           velocity: velocity,
           heldStill: heldStill,
-          globalPosition: event.position,
+          globalPosition: global,
           globalVelocity: PointerEvent.transformDeltaViaPositions(
-            untransformedEndPosition: event.localPosition + velocity,
+            untransformedEndPosition: local + velocity,
             untransformedDelta: velocity,
             transform: switch (event.transform) {
               final toLocal? => Matrix4.tryInvert(toLocal),
@@ -400,6 +434,19 @@ abstract class PointerLine<P extends InputTarget>() {
     }
   }
 
+  // The change of scale at which Flutter's scale recognizer takes a pinch of
+  // a trackpad.
+  static const double _pinchScale = 1.05;
+
+  static bool _pinches(double scale) =>
+      scale > _pinchScale || scale < 1 / _pinchScale;
+
+  void _pinched(_Touch<P> touch) {
+    final entry = touch.member?.entry;
+    _lost(touch.pointer);
+    entry?.resolve(GestureDisposition.rejected);
+  }
+
   // A captured touch has no scroll view or host around it.
   PointerDownInput _downAt(
     _Origin origin, {
@@ -420,6 +467,11 @@ abstract class PointerLine<P extends InputTarget>() {
     kind: kind,
     buttons: buttons,
     scrollAxes: origin is _Captured ? const {} : _scrollAxesAround(context),
+    innerScrollAxes: switch (box) {
+      final box? when base.takes.contains(InputKind.trackpadPan) =>
+        _scrollAxesUnder(box, position, kind),
+      _ => const {},
+    },
     contested: origin is! _Captured && ContestScope.of(context, listen: false),
     gestureSettings: MediaQuery.maybeGestureSettingsOf(context),
     textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
@@ -450,6 +502,7 @@ abstract class PointerLine<P extends InputTarget>() {
     final touch = _Touch<P>(down, origin);
     touch.slides =
         slides &&
+        !down.isTrackpadPan &&
         (landed != null || origin is _HandedOn || slidesFrom(down.position)) &&
         !_touches.values.any((other) => other.slides);
     touch.over = landed;
@@ -475,7 +528,7 @@ abstract class PointerLine<P extends InputTarget>() {
     if (touch.base != null || touch.part != null || touch.slides) {
       _touches[pointer] = touch;
       final target = touch.part ?? touch.base;
-      if (target != null && target.mounted) {
+      if (target != null && target.mounted && !down.isTrackpadPan) {
         touchBeganHaptics(target.context);
       }
       if (origin is _Landed && (touch.competing || touch.slides)) {
@@ -616,6 +669,7 @@ abstract class PointerLine<P extends InputTarget>() {
   // target that competed gives the touch up.
   void _settle(_Touch<P> touch, InputTarget target, SessionOutput output) {
     if (output.disposition == GestureDisposition.accepted) {
+      touch.claimed = true;
       touch.member?.entry?.resolve(GestureDisposition.accepted);
     }
     if (output.disposition == GestureDisposition.rejected &&
@@ -750,6 +804,43 @@ Set<Axis> _scrollAxesAround(BuildContext context) {
   return axes;
 }
 
+/// The axes of the scroll views in [box] at [position] that a drag of a
+/// [kind] of pointer scrolls: they take it along their axes first.
+Set<Axis> _scrollAxesUnder(
+  RenderBox box,
+  Offset position,
+  PointerDeviceKind kind,
+) {
+  final result = BoxHitTestResult();
+  box.hitTest(result, position: position);
+  final axes = <Axis>{};
+  for (final HitTestEntry(:target) in result.path) {
+    // Between its rows a scroll view is hit at its gesture detector alone,
+    // around the viewport.
+    var inside = target;
+    if (inside is RenderPointerListener) {
+      while (inside is RenderProxyBox && inside.child != null) {
+        inside = inside.child!;
+      }
+    }
+    if (inside is! RenderViewportBase) continue;
+    final offset = inside.offset;
+    if (offset is! ScrollPosition ||
+        !offset.hasContentDimensions ||
+        !offset.physics.shouldAcceptUserOffset(offset)) {
+      continue;
+    }
+    if (offset.context case final ScrollableState scrollable) {
+      final behavior =
+          scrollable.widget.scrollBehavior ??
+          ScrollConfiguration.of(scrollable.context);
+      if (!behavior.dragDevices.contains(kind)) continue;
+    }
+    axes.add(axisDirectionToAxis(offset.axisDirection));
+  }
+  return axes;
+}
+
 /// Tells the frame cadence how fast a followed pointer moves.
 final class _PointerSpeed() {
   Duration? _movedAt;
@@ -763,16 +854,14 @@ final class _PointerSpeed() {
   /// A followed pointer lifted.
   void lifted() => FrameCadence.instance.touched();
 
-  /// A followed pointer moved; [devicePixelRatio] turns its travel into
-  /// device pixels.
-  void moved(PointerMoveEvent event, double devicePixelRatio) {
+  /// A followed pointer moved by [delta] at [stamp]; [devicePixelRatio] turns
+  /// its travel into device pixels.
+  void moved(Duration stamp, Offset delta, double devicePixelRatio) {
     final last = _movedAt;
-    _movedAt = event.timeStamp;
+    _movedAt = stamp;
     if (last == null) return;
-    final seconds = (event.timeStamp - last).inMicroseconds / 1e6;
+    final seconds = (stamp - last).inMicroseconds / 1e6;
     if (seconds <= 0) return;
-    FrameCadence.instance.moved(
-      event.delta.distance * devicePixelRatio / seconds,
-    );
+    FrameCadence.instance.moved(delta.distance * devicePixelRatio / seconds);
   }
 }

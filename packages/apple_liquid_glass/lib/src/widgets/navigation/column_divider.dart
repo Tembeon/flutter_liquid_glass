@@ -172,6 +172,7 @@ class _GlassColumnDividerState() extends State<GlassColumnDivider> {
     axis: Axis.horizontal,
     slop: 1,
     global: true,
+    trackpadPans: false,
     onStart: (details) {
       widget.onDragStart();
       _moved(details);

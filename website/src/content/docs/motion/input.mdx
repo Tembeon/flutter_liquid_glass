@@ -252,7 +252,9 @@ that goes the other way, it then hears the touch after 10 points of travel and d
 
 ### What it can hear
 
-`Interaction.takes` lists the kinds of input that should arrive. The default is pointers alone.
+`Interaction.takes` lists the kinds of input that should arrive. The default is pointers alone. A
+two-finger pan of a trackpad arrives as a touch whose `PointerDownInput.isTrackpadPan` is true, and only
+where `InputKind.trackpadPan` is on the list and `dragAxes` names an axis to follow it along.
 
 <Values of="InputKind" />
 

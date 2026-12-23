@@ -47,6 +47,9 @@ final class const DragInteractionDetails({
 /// A drag that scales the box its region lies in, as a sheet does under the
 /// finger, measures in [global] coordinates.
 ///
+/// Two fingers on a trackpad drag as a finger on the screen does, from where
+/// the mouse pointer is, unless [trackpadPans] is false.
+///
 /// See also:
 ///
 ///  * [DragInteractionDetails], what its callbacks hear.
@@ -83,6 +86,14 @@ class DragInteraction({
   /// positions only.
   final bool followsTextDirection = false,
 
+  /// Whether a two-finger pan of a trackpad drags too
+  /// ([InputKind.trackpadPan]), as it moves a sheet or swipes a row. A
+  /// thumb, a knob or a handle, which the mouse grabs, takes none.
+  ///
+  /// UIKit: `UIPanGestureRecognizer.allowedScrollTypesMask`. Flutter:
+  /// `GestureRecognizer.supportedDevices`.
+  final bool trackpadPans = true,
+
   /// Called when the drag starts.
   final ValueChanged<DragInteractionDetails>? onStart,
 
@@ -105,6 +116,11 @@ class DragInteraction({
   bool _started = false;
   bool _accepted = false;
   Set<Axis> _scrollAxes = const {};
+
+  @override
+  Set<InputKind> get takes => trackpadPans
+      ? const {InputKind.pointer, InputKind.trackpadPan}
+      : const {InputKind.pointer};
 
   @override
   bool get dragged => _started;

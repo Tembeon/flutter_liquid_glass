@@ -8511,6 +8511,7 @@ class DragInteraction extends Interaction
     bool contendsWithControls = ...,
     bool global = ...,
     bool followsTextDirection = ...,
+    bool trackpadPans = ...,
     void Function(DragInteractionDetails)? onStart,
     void Function(DragInteractionDetails)? onUpdate,
     void Function(DragInteractionDetails)? onEnd,
@@ -8524,7 +8525,8 @@ class DragInteraction extends Interaction
   final void Function(DragInteractionDetails)? onStart
   final void Function(DragInteractionDetails)? onUpdate
   final double slop
-  overrides: contendsWithControls, dragAxes, dragged, handle
+  final bool trackpadPans
+  overrides: contendsWithControls, dragAxes, dragged, handle, takes
 final class DragInteractionDetails
   const DragInteractionDetails({
     required double time,
@@ -8595,6 +8597,7 @@ class InputCommands extends StatelessWidget
   overrides: build, debugFillProperties
 enum InputKind
   pointer,
+  trackpadPan,
   wheel,
   activation,
   adjustment,
@@ -9524,6 +9527,7 @@ final class PointerDownInput extends TouchInput
     PointerDeviceKind kind = ...,
     int buttons = ...,
     Set<Axis> scrollAxes = ...,
+    Set<Axis> innerScrollAxes = ...,
     bool contested = ...,
     DeviceGestureSettings? gestureSettings,
     TextDirection textDirection = ...,
@@ -9534,6 +9538,8 @@ final class PointerDownInput extends TouchInput
   final bool contested
   final DeviceGestureSettings? gestureSettings
   Offset get globalPosition
+  final Set<Axis> innerScrollAxes
+  bool get isTrackpadPan
   final PointerDeviceKind kind
   final Offset position
   final PressReach reach

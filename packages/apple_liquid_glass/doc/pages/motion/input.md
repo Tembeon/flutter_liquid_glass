@@ -350,10 +350,13 @@ that goes the other way, it then hears the touch after 10 points of travel and d
 
 ### What it can hear
 
-`Interaction.takes` lists the kinds of input that should arrive. The default is pointers alone.
+`Interaction.takes` lists the kinds of input that should arrive. The default is pointers alone. A
+two-finger pan of a trackpad arrives as a touch whose `PointerDownInput.isTrackpadPan` is true, and only
+where `InputKind.trackpadPan` is on the list and `dragAxes` names an axis to follow it along.
 
 - `pointer`: Touches, the mouse and the stylus: `PointerDownInput` and the inputs of its touch.
-- `wheel`: The scroll wheel and the trackpad's scrolls, as `PointerScrollInput`s.
+- `trackpadPan`: Two-finger pans of a trackpad, as the inputs of a touch whose down is one (`PointerDownInput.isTrackpadPan`): a drag follows them, a press does not.
+- `wheel`: The scroll wheel, as `PointerScrollInput`s.
 - `activation`: Space, Enter and the accessibility tap, as `ActivateInput`s.
 - `adjustment`: The value keys of `AdjustValueIntent.defaultShortcuts` and the accessibility increase and decrease, as `AdjustInput`s.
 - `contextMenu`: A request for the context menu that comes without a pointer (the keys of `ContextMenuIntent.defaultShortcuts`), as a `ContextMenuInput`.
@@ -369,7 +372,7 @@ your switch, since kinds may be added.
 - DismissInput: The region was asked to dismiss what it shows without a touch: by an assistive action.
 - LongPressInput: The region was long pressed without a touch: by an assistive action.
 - PointerHoverInput: The mouse moved over the region, or left it.
-- PointerScrollInput: A scroll wheel or a trackpad scrolled over the region.
+- PointerScrollInput: A scroll wheel scrolled over the region, or a trackpad where the platform reports its scrolls as a wheel's, as the web does.
 - TouchInput: An input of one touch, from its `PointerDownInput` to its `PointerUpInput` or `PointerCancelInput`: the touch of `pointer`.
 
 `PointerDownInput` knows the most. `PointerDownInput.contactTime` is when the finger touched, even if
@@ -445,10 +448,10 @@ the events. `InteractionSession.nextDue` is the next time worth calling `advance
 - PointerAcceptedInput: The gesture arena gave the region the touch of `pointer`: no other gesture competes for it any more.
 - PointerCancelInput: A tracked pointer ended without a release.
 - PointerCancelReason: Why a touch ended without a release.
-- PointerDownInput: A pointer touched the region.
+- PointerDownInput: A pointer touched the region, or two fingers on a trackpad began to pan over it (`isTrackpadPan`).
 - PointerHoverInput: The mouse moved over the region, or left it.
 - PointerMoveInput: A tracked pointer moved.
-- PointerScrollInput: A scroll wheel or a trackpad scrolled over the region.
+- PointerScrollInput: A scroll wheel scrolled over the region, or a trackpad where the platform reports its scrolls as a wheel's, as the web does.
 - PointerUpInput: A tracked pointer lifted.
 - PressReach: Where a press counts: the area a region takes a finger in, and how far beyond its body the finger may stray and still count as inside.
 - ReadingMirror: How the inputs of one touch are heard where its travel follows the reading direction, so a control laid out left to right reads its travel the same both ways.

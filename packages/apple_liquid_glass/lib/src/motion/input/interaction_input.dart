@@ -51,7 +51,8 @@ sealed class const TouchInput({
   this;
 }
 
-/// A pointer touched the region.
+/// A pointer touched the region, or two fingers on a trackpad began to pan
+/// over it ([isTrackpadPan]).
 ///
 /// See also:
 ///
@@ -83,6 +84,11 @@ final class const PointerDownInput({
   /// The axes of the scroll views around the region.
   final Set<Axis> scrollAxes = const {},
 
+  /// The axes of the scroll views inside the region, under the pointer, that
+  /// scroll with its [kind]; read only for a region that drags with a
+  /// trackpad too ([InputKind.trackpadPan]).
+  final Set<Axis> innerScrollAxes = const {},
+
   /// Whether an interaction around the region takes touches from the controls
   /// inside it ([Interaction.contendsWithControls]), such as a sheet's pan: the
   /// claims of a control then do not hold the touch, so the pan takes it once
@@ -104,6 +110,14 @@ final class const PointerDownInput({
 }) extends TouchInput {
   /// Creates a down input.
   this : contactTime = contactTime ?? time;
+
+  /// Whether this is no touch but a two-finger pan of a trackpad: it begins
+  /// where the mouse pointer is, presses no button, moves by what the fingers
+  /// pan and lifts with them.
+  ///
+  /// UIKit: a scroll event of the type `UIScrollType.continuous`. Flutter:
+  /// `PointerPanZoomStartEvent`.
+  bool get isTrackpadPan => kind == PointerDeviceKind.trackpad;
 
   /// Where it touched, in global coordinates; [position] when the input
   /// did not say, as a replay recorded in the region's coordinates.
@@ -342,7 +356,8 @@ final class const PointerHoverInput({
   );
 }
 
-/// A scroll wheel or a trackpad scrolled over the region.
+/// A scroll wheel scrolled over the region, or a trackpad where the platform
+/// reports its scrolls as a wheel's, as the web does.
 ///
 /// It reaches a region's interactions only when one of them
 /// takes [InputKind.wheel]; the region then keeps the scroll from the
@@ -560,6 +575,7 @@ extension PointerDownInputInternal on PointerDownInput {
     kind: kind,
     buttons: buttons,
     scrollAxes: scrollAxes ?? this.scrollAxes,
+    innerScrollAxes: innerScrollAxes,
     contested: contested,
     gestureSettings: gestureSettings,
     textDirection: textDirection,

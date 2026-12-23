@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:apple_liquid_glass/src/motion/input/interaction.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_event.dart';
 import 'package:apple_liquid_glass/src/motion/input/interaction_input.dart';
@@ -53,6 +55,14 @@ final class const SessionOutput({
 /// at once, beside all of this, and are not cancelled when another gesture
 /// takes the touch.
 ///
+/// A trackpad's pan ([PointerDownInput.isTrackpadPan]) is a touch for the
+/// interactions that take it ([InputKind.trackpadPan]), less what scrolls
+/// under the pointer ([PointerDownInput.innerScrollAxes]). It keeps to the
+/// axis it begins along, decided in its first 4 points: those that
+/// do not follow that axis ([Interaction.dragAxes]) give it up there, so a
+/// list scrolls almost at once under a drag across it, as the trackpad, unlike
+/// a finger, has no tap to tell from a scroll.
+///
 /// See also:
 ///
 ///  * [Interaction], what a session runs.
@@ -97,6 +107,7 @@ class InteractionSession(List<Interaction> interactions) {
   PointerDownInput? _down;
   PointerMoveInput? _latest;
   bool _claimed = false;
+  bool _panLocked = false;
 
   /// Whether nothing the interactions started is under way: no touch, no
   /// pointer an observer hears, and no held delivery or timed reaction due,
@@ -207,6 +218,42 @@ class InteractionSession(List<Interaction> interactions) {
     return output;
   }
 
+  // Once a trackpad's pan has an axis, the interactions that do not follow
+  // it there give it up.
+  SessionOutput _lockPan(SessionOutput before, PointerMoveInput move) {
+    final down = _down;
+    if (down == null || !down.isTrackpadPan || _panLocked || _claimed) {
+      return before;
+    }
+    final travel = move.position - down.position;
+    final (dx, dy) = (travel.dx.abs(), travel.dy.abs());
+    if (math.max(dx, dy) < _trackpadPanLock) return before;
+    _panLocked = true;
+    final axis = dx > dy ? Axis.horizontal : Axis.vertical;
+    final scrolls = down.innerScrollAxes.contains(axis);
+    var output = before;
+    for (final interaction in _accepting) {
+      if (!scrolls && interaction.dragAxes.contains(axis)) continue;
+      if (!_cancelled.add(interaction)) continue;
+      final heard = _held.remove(interaction) == null;
+      final update = heard
+          ? interaction.handle(
+              PointerCancelInput(
+                time: move.time,
+                pointer: move.pointer,
+                reason: PointerCancelReason.taken,
+              ),
+            )
+          : InteractionUpdate.none;
+      output = _apply(
+        output,
+        interaction,
+        update.then(const InteractionUpdate(fails: true)),
+      );
+    }
+    return output;
+  }
+
   SessionOutput _deliver(SessionOutput before, InteractionInput input) {
     var output = before;
     for (final interaction in _accepting) {
@@ -278,6 +325,18 @@ class InteractionSession(List<Interaction> interactions) {
   }
 }
 
+/// How far a trackpad's pan travels before it keeps to its axis, in points.
+///
+/// NEAR, ours: not measured. Fingers that come down on a trackpad shake by a
+/// point or two.
+const double _trackpadPanLock = 4;
+
+// Whether the scroll views under the pointer leave [interaction] an axis to
+// follow the touch along: a trackpad's pan is theirs along their own.
+bool _follows(Interaction interaction, PointerDownInput down) =>
+    !down.isTrackpadPan ||
+    interaction.dragAxes.any((axis) => !down.innerScrollAxes.contains(axis));
+
 /// How an input host hands a session its touches, in two halves.
 ///
 /// The pointer line (`PointerLine`) hands each event to the observers
@@ -307,7 +366,7 @@ extension InteractionSessionInternal on InteractionSession {
       case PointerDownInput(:final pointer):
         observers = [
           for (final observer in _observers)
-            if (observer.accepts(input)) observer,
+            if (observer.hears(input)) observer,
         ];
         if (observers.isEmpty) return SessionOutput.none;
         _observing[pointer] = observers;
@@ -340,9 +399,11 @@ extension InteractionSessionInternal on InteractionSession {
         _cancelled.clear();
         _held.clear();
         _claimed = false;
+        _panLocked = false;
         for (final interaction in interactions) {
           if (interaction.role != InteractionRole.observer &&
-              interaction.accepts(input)) {
+              interaction.hears(input) &&
+              _follows(interaction, input)) {
             _accepting.add(interaction);
           }
         }
@@ -364,7 +425,10 @@ extension InteractionSessionInternal on InteractionSession {
       case PointerMoveInput():
         if (_down?.pointer != input.pointer) return SessionOutput.none;
         _latest = input;
-        return _deliver(_dragging(advance(input.time), input), input);
+        return _deliver(
+          _dragging(_lockPan(advance(input.time), input), input),
+          input,
+        );
       case PointerUpInput():
         final down = _down;
         if (down == null || down.pointer != input.pointer) {

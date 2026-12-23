@@ -121,6 +121,10 @@ Two arguments measure the travel another way:
 - `followsTextDirection` mirrors it in a right-to-left layout, for a drag along a line of reading. A
   drag with `global` is not mirrored.
 
+Two fingers on a trackpad drag as one finger on the screen does, from where the mouse pointer is. A pan
+keeps to the way it set out, so a list scrolls at once under a sideways drag, and a pinch drags nothing. Set
+`trackpadPans` to false for a thumb or a handle, which people take hold of with the mouse.
+
 A drag has no opinion about buttons inside it: the button claims first and wins. Set
 `contendsWithControls` for a card or a sheet that should come along even when the finger landed on one.
 The button still shows its press and still takes a short tap.
@@ -131,6 +135,7 @@ The button still shows its press and still takes a short tap.
 - `contendsWithControls`: `bool`, by default `false`. Whether the drag takes touches from the controls inside its region (`Interaction.contendsWithControls`): while another gesture still competes for the touch, it starts past the farther of `slop` and the arena's slop.
 - `global`: `bool`, by default `false`. Whether the drag measures the finger in global coordinates (`PointerDownInput.globalPosition`) instead of its region's: for a region drawn scaled, whose scale at the touch would scale the travel.
 - `followsTextDirection`: `bool`, by default `false`. Whether the travel follows the reading direction: the drag hears its touch through the touch's `PointerDownInput.readingMirror`, region positions only.
+- `trackpadPans`: `bool`, by default `true`. Whether a two-finger pan of a trackpad drags too (`InputKind.trackpadPan`), as it moves a sheet or swipes a row. A thumb, a knob or a handle, which the mouse grabs, takes none.
 - `onStart`: `ValueChanged<DragInteractionDetails>?`. Called when the drag starts.
 - `onUpdate`: `ValueChanged<DragInteractionDetails>?`. Called on every move of a started drag.
 - `onEnd`: `ValueChanged<DragInteractionDetails>?`. Called on the release of a started drag.

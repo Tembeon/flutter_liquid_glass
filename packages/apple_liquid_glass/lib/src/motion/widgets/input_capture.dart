@@ -95,9 +95,13 @@ final class InputCapture({
   void _heard(PointerEvent event) {
     if (!_context.mounted) return;
     switch (event) {
-      case PointerDownEvent():
+      case PointerDownEvent() || PointerPanZoomStartEvent():
         if (!_armed || _line.touched) return;
-      case PointerMoveEvent() || PointerUpEvent() || PointerCancelEvent():
+      case PointerMoveEvent() ||
+          PointerPanZoomUpdateEvent() ||
+          PointerUpEvent() ||
+          PointerPanZoomEndEvent() ||
+          PointerCancelEvent():
         if (!_line.follows(event.pointer)) return;
       default:
         return;

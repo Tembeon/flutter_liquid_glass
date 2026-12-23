@@ -1,5 +1,15 @@
 part of 'interaction.dart';
 
+/// Package-internal questions an [Interaction] is asked.
+@internal
+extension InteractionInternal on Interaction {
+  /// Whether the interaction hears the touch that starts with [down]: it
+  /// takes that kind of touch and [Interaction.accepts] this one.
+  bool hears(PointerDownInput down) =>
+      (!down.isTrackpadPan || takes.contains(InputKind.trackpadPan)) &&
+      accepts(down);
+}
+
 /// The earlier of two due times, either of which may be none.
 @internal
 double? earliestDue(double? a, double? b) =>
@@ -26,7 +36,7 @@ final class _Exclusive(final Interaction a, final Interaction b)
   bool get dragged => a.dragged || b.dragged;
 
   @override
-  bool accepts(PointerDownInput down) => a.accepts(down) || b.accepts(down);
+  bool accepts(PointerDownInput down) => a.hears(down) || b.hears(down);
 
   final List<InteractionInput> _waiting = [];
   bool _recognized = false;
@@ -102,7 +112,7 @@ final class _Sequenced(final Interaction a, final Interaction b)
   bool get dragged => a.dragged || b.dragged;
 
   @override
-  bool accepts(PointerDownInput down) => a.accepts(down);
+  bool accepts(PointerDownInput down) => a.hears(down);
 
   InteractionUpdate _fromA(InteractionUpdate update, double time) {
     final down = _down;
