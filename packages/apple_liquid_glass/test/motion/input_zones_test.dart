@@ -1489,6 +1489,107 @@ void main() {
     await tester.pump();
     expect(heard, hasLength(before), reason: 'any handle removes it');
   });
+
+  group('a look that outlives its zone hears the zone lose', () {
+    const ids = ['a', 'b'];
+
+    // The zones, and beside them a look of each that stays when its zone
+    // goes, as the look of an item on its way out does.
+    Widget page(
+      InputZonesController<String> zones, {
+      List<String> live = ids,
+      bool counts = false,
+      bool host = true,
+    }) => _app(
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (host)
+            InputZones<String>(
+              controller: zones,
+              zones: [
+                for (final id in live)
+                  InputZone(
+                    id: id,
+                    interactions: [
+                      PressInteraction(onTap: (_) {}),
+                      if (counts) TapInteraction(),
+                    ],
+                  ),
+              ],
+              frameOf: (id) => InputZoneFrame(
+                Rect.fromLTWH(100.0 * ids.indexOf(id), 0, 100, 40),
+              ),
+              frames: const AlwaysStoppedAnimation(0),
+              child: const SizedBox(width: 200, height: 40),
+            ),
+          for (final id in ids)
+            zones.withStates(
+              id,
+              (_, states) => Text('$id ${[for (final s in states) s.name]}'),
+            ),
+        ],
+      ),
+    );
+
+    for (final (how, after) in [
+      (
+        'its press as it leaves',
+        (InputZonesController<String> zones) => page(zones, live: ['a']),
+      ),
+      (
+        'its press as the host leaves',
+        (InputZonesController<String> zones) => page(zones, host: false),
+      ),
+      (
+        'its press as its interactions change',
+        (InputZonesController<String> zones) => page(zones, counts: true),
+      ),
+    ]) {
+      testWidgets(how, (tester) async {
+        final zones = InputZonesController<String>();
+        addTearDown(zones.dispose);
+        await tester.pumpWidget(page(zones));
+        final finger = await tester.startGesture(const Offset(150, 20));
+        await tester.pump();
+        expect(find.text('b [pressed]'), findsOneWidget);
+
+        await tester.pumpWidget(after(zones));
+        expect(tester.takeException(), isNull);
+        expect(zones.states('b').value, isEmpty);
+        await tester.pump();
+        expect(find.text('b []'), findsOneWidget);
+        await finger.up();
+        await tester.pumpAndSettle();
+      });
+    }
+
+    testWidgets('the focus as it leaves', (tester) async {
+      final zones = InputZonesController<String>();
+      addTearDown(zones.dispose);
+      Widget focused({List<String> live = ids}) => Column(
+        children: [
+          Expanded(child: page(zones, live: live)),
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: ListenableBuilder(
+              listenable: zones,
+              builder: (_, _) => Text('focus ${zones.focusedZone}'),
+            ),
+          ),
+        ],
+      );
+      await tester.pumpWidget(focused());
+      expect(zones.requestFocus('b'), isTrue);
+      await tester.pumpAndSettle();
+      expect(find.text('focus b'), findsOneWidget);
+
+      await tester.pumpWidget(focused(live: ['a']));
+      expect(tester.takeException(), isNull);
+      await tester.pumpAndSettle();
+      expect(find.text('focus null'), findsOneWidget);
+    });
+  });
 }
 
 final class _Hovers() extends Interaction {

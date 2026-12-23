@@ -196,13 +196,7 @@ class InputZonesController<T extends Object>() extends ChangeNotifier {
   }) {
     if (!identical(host, _host) || setEquals(_states[zone], states)) return;
     _states[zone] = states;
-    if (!notify) return;
-    notifyListeners();
-    final listeners = _zoneListeners[zone];
-    if (listeners == null) return;
-    for (final listener in List.of(listeners)) {
-      listener();
-    }
+    if (notify) _tell(zone);
   }
 
   void _forget(_InputZonesState<T> host, T zone) {
@@ -214,7 +208,26 @@ class InputZonesController<T extends Object>() extends ChangeNotifier {
     final now = focused ? zone : (_focused == zone ? null : _focused);
     if (now == _focused) return;
     _focused = now;
+    _tell(null);
+  }
+
+  // Tells the controller's listeners, and those of [zone]'s states.
+  //
+  // A zone that leaves, or whose interactions change, loses its press or its
+  // focus while the frame builds, when no listener may rebuild: those hear it
+  // after the frame.
+  void _tell(T? zone) {
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (!_disposed) _tell(zone);
+      });
+      return;
+    }
     notifyListeners();
+    for (final listener in [...?_zoneListeners[zone]]) {
+      listener();
+    }
   }
 }
 
