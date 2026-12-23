@@ -305,7 +305,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(const _Notes(notes: ['a'], swipe: true));
     final list = tester.state<_NotesState>(find.byType(_Notes));
-    final node = tester.getSemantics(find.byType(GlassSwipeActions));
+    final node = tester.getSemantics(find.text('a'));
     final data = node.getSemanticsData();
     expect(data.customSemanticsActionIds, hasLength(2));
     final flag = CustomSemanticsAction.getIdentifier(

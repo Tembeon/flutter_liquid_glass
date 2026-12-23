@@ -1,0 +1,156 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/widgets.dart';
+
+typedef _Offered = ({
+  Map<CustomSemanticsAction, VoidCallback> actions,
+  VoidCallback? onLongPress,
+});
+
+/// What a widget around a row, such as its swipe actions or a held menu,
+/// offers screen readers: [actions] by name and the long press.
+///
+/// A screen reader offers the actions of the node it reads, and a row is a
+/// node of its own, so each row under it that mixes in [RowActionsClaim]
+/// takes them, with those of the widgets around this one. While none does,
+/// they stay on the node this stands in.
+@internal
+class const RowActions({
+  /// The actions a screen reader lists, or null for none.
+  required final Map<CustomSemanticsAction, VoidCallback>? actions,
+
+  /// The row, or what holds it.
+  required final Widget child,
+
+  /// What a long press does, or null for nothing.
+  final VoidCallback? onLongPress,
+  super.key,
+}) extends StatefulWidget {
+  @override
+  State<RowActions> createState() => _RowActionsState();
+}
+
+class _RowActionsState()
+    extends State<RowActions>
+    with RowActionsClaim<RowActions> {
+  final _claims = ValueNotifier<int>(0);
+
+  @override
+  void dispose() {
+    _claims.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final offered = (
+      actions: {...?rowActions, ...?widget.actions},
+      onLongPress: widget.onLongPress ?? onRowLongPress,
+    );
+    return _RowActionsScope(
+      offered: offered,
+      claims: _claims,
+      child: _Unclaimed(
+        offered: offered,
+        claims: _claims,
+        child: widget.child,
+      ),
+    );
+  }
+}
+
+/// Takes what the [RowActions] around a row offer, for the row to put
+/// [rowActions] and [onRowLongPress] on the node it is.
+@internal
+mixin RowActionsClaim<T extends StatefulWidget> on State<T> {
+  ValueNotifier<int>? _claimed;
+  _Offered? _offered;
+
+  /// The actions around the row, or null for none.
+  Map<CustomSemanticsAction, VoidCallback>? get rowActions =>
+      switch (_offered?.actions) {
+        final actions? when actions.isNotEmpty => actions,
+        _ => null,
+      };
+
+  /// What a long press on the row does, or null for nothing.
+  VoidCallback? get onRowLongPress => _offered?.onLongPress;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<_RowActionsScope>();
+    _offered = scope?.offered;
+    final claims = scope?.claims;
+    if (identical(claims, _claimed)) return;
+    _claimed?.value -= 1;
+    _claimed = claims;
+    claims?.value += 1;
+  }
+
+  @override
+  void dispose() {
+    _claimed?.value -= 1;
+    super.dispose();
+  }
+}
+
+class const _RowActionsScope({
+  required final _Offered offered,
+  required final ValueNotifier<int> claims,
+  required super.child,
+}) extends InheritedWidget {
+  @override
+  bool updateShouldNotify(_RowActionsScope oldWidget) =>
+      !mapEquals(offered.actions, oldWidget.offered.actions) ||
+      offered.onLongPress != oldWidget.offered.onLongPress;
+}
+
+// Offers what no row below has taken on the node [child] stands in.
+class const _Unclaimed({
+  required final _Offered offered,
+  required final ValueNotifier<int> claims,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderUnclaimed createRenderObject(BuildContext context) =>
+      _RenderUnclaimed(offered, claims);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderUnclaimed renderObject,
+  ) => renderObject.offered = offered;
+}
+
+class _RenderUnclaimed(var _Offered _offered, final ValueNotifier<int> claims)
+    extends RenderProxyBox {
+  _Offered get offered => _offered;
+  set offered(_Offered value) {
+    if (value == _offered) return;
+    _offered = value;
+    markNeedsSemanticsUpdate();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    claims.addListener(markNeedsSemanticsUpdate);
+  }
+
+  @override
+  void detach() {
+    claims.removeListener(markNeedsSemanticsUpdate);
+    super.detach();
+  }
+
+  @override
+  void describeSemanticsConfiguration(SemanticsConfiguration config) {
+    super.describeSemanticsConfiguration(config);
+    if (claims.value > 0) return;
+    final (:actions, :onLongPress) = _offered;
+    if (actions.isNotEmpty) config.customSemanticsActions = actions;
+    if (onLongPress != null) config.onLongPress = onLongPress;
+  }
+}

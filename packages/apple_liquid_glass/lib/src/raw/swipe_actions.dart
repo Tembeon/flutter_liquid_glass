@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
+import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
@@ -786,15 +787,6 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
         enabled: actions.isNotEmpty,
         interactions: _interactions,
         statesController: widget.statesController,
-        semantics: SemanticsProperties(
-          customSemanticsActions: actions.isEmpty
-              ? null
-              : {
-                  for (final action in actions)
-                    CustomSemanticsAction(label: action.title): () =>
-                        _act(action, swept: false),
-                },
-        ),
         child: InputZones<_ActionId>(
           zones: [
             for (final (i, action) in trailing.indexed) zone(i, action, false),
@@ -809,7 +801,14 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
             onTapOutside: (_) {
               if (_offset.value != 0) _close();
             },
-            child: swipe,
+            child: RowActions(
+              actions: {
+                for (final action in actions)
+                  CustomSemanticsAction(label: action.title): () =>
+                      _act(action, swept: false),
+              },
+              child: swipe,
+            ),
           ),
         ),
       ),

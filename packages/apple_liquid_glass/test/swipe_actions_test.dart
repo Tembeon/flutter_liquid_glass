@@ -125,6 +125,71 @@ void main() {
     expect(find.byKey(const Key('trash')), findsOneWidget);
   });
 
+  testWidgets('a row carries its swipe actions and the items of a menu '
+      'around it on the one node a screen reader reads', (tester) async {
+    final semantics = tester.ensureSemantics();
+    final log = <String>[];
+    Widget app(Widget row) => WidgetsApp(
+      color: const Color(0xFF000000),
+      builder: (context, _) => GlassTestScope(
+        child: ListView(children: [row]),
+      ),
+    );
+    Widget swiped(Widget row) => GlassSwipeActions(
+      trailing: [
+        GlassSwipeAction(
+          title: 'Delete',
+          onPressed: () => log.add('Delete'),
+        ),
+      ],
+      child: row,
+    );
+    Widget held(Widget row) => GlassContextMenu(
+      menuChildren: [
+        GlassMenuItem(title: 'Copy', onPressed: () => log.add('Copy')),
+      ],
+      child: row,
+    );
+    final row = GlassListRow(
+      title: const Text('Message'),
+      onPressed: () => log.add('Message'),
+    );
+    for (final (built, names) in [
+      (swiped(row), {'Delete'}),
+      (held(row), {'Copy'}),
+      (swiped(held(row)), {'Delete', 'Copy'}),
+      (held(swiped(row)), {'Delete', 'Copy'}),
+    ]) {
+      log.clear();
+      await tester.pumpWidget(app(built));
+      SemanticsNode node() => tester.getSemantics(find.text('Message'));
+      final ids = {
+        for (final id
+            in node().getSemanticsData().customSemanticsActionIds ??
+                const <int>[])
+          CustomSemanticsAction.getAction(id)!.label: id,
+      };
+      expect(ids.keys.toSet(), names);
+      // No node without a name around it offers them again.
+      for (var at = node().parent; at != null; at = at.parent) {
+        final data = at.getSemanticsData();
+        expect(data.customSemanticsActionIds ?? const <int>[], isEmpty);
+        expect(data.hasAction(SemanticsAction.longPress), isFalse);
+      }
+      for (final id in ids.values) {
+        node().owner!.performAction(
+          node().id,
+          SemanticsAction.customAction,
+          id,
+        );
+        await tester.settleMotion();
+      }
+      expect(log.toSet(), names);
+      await tester.pumpWidget(const SizedBox());
+    }
+    semantics.dispose();
+  });
+
   testWidgets('a closed row is no Tab stop; an open row stops on each '
       'action, which shows its focus, and Space presses the focused one', (
     tester,
@@ -202,7 +267,7 @@ void main() {
           : MatrixUtils.transformRect(node.transform!, node.rect);
       expect(drawn.width, greaterThanOrEqualTo(rect.width));
     }
-    final row = tester.getSemantics(find.byType(GlassSwipeActions));
+    final row = tester.getSemantics(find.text('Message'));
     expect(row.getSemanticsData().customSemanticsActionIds, hasLength(2));
     semantics.dispose();
   });

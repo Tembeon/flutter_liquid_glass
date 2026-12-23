@@ -203,6 +203,10 @@ final class _OffClick(final _MenuHost<StatefulWidget> _host)
 /// long press opens the menu with no finger to follow.
 final class _SourceHold(
   final _MenuHost<StatefulWidget> _host, {
+
+  /// Whether the source's region offers the hold to screen readers as its
+  /// long press; false where the rows under it do.
+  final bool described = true,
   super.duration,
   super.allowableMovement,
   super.armAfter,
@@ -211,6 +215,10 @@ final class _SourceHold(
   super.onFail,
 }) extends LongPressInteraction {
   this : super(contendsWithControls: true);
+
+  @override
+  Set<InputKind> get takes =>
+      described ? super.takes : const {InputKind.pointer};
 
   @override
   bool accepts(PointerDownInput down) =>

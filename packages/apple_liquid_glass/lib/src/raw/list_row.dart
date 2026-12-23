@@ -3,6 +3,7 @@ import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -218,21 +219,9 @@ class const RawGlassListRow({
   }
 }
 
-/// Package-internal members of [RawGlassListRow].
-@internal
-extension RawGlassListRowInternal on RawGlassListRow {
-  /// Offers the rows below a held menu's items as custom [actions] and the
-  /// [onLongPress] that opens it, for each row to carry on its own node.
-  static Widget heldMenu({
-    required Map<CustomSemanticsAction, VoidCallback>? actions,
-    required VoidCallback? onLongPress,
-    required Widget child,
-  }) => _HeldMenu(actions: actions, onLongPress: onLongPress, child: child);
-}
-
 class _RawGlassListRowState()
     extends State<RawGlassListRow>
-    with ControlStates<RawGlassListRow> {
+    with ControlStates<RawGlassListRow>, RowActionsClaim<RawGlassListRow> {
   late final _highlight = ListRowHighlightMotion(
     clock: MotionClockScope.of(context),
   );
@@ -298,15 +287,14 @@ class _RawGlassListRowState()
           ),
         );
     final selected = widget.selected ? true : null;
-    final menu = _HeldMenu.maybeOf(context);
-    final longPress = widget.onLongPress == null ? menu?.onLongPress : null;
+    final longPress = widget.onLongPress == null ? onRowLongPress : null;
     final row = Semantics(
       container: true,
       child: widget.onPressed == null && widget.onLongPress == null
           ? Semantics(
               button: false,
               selected: selected,
-              customSemanticsActions: menu?.actions,
+              customSemanticsActions: rowActions,
               onLongPress: longPress,
               child: look(context, {
                 if (!widget.enabled) WidgetState.disabled,
@@ -321,10 +309,8 @@ class _RawGlassListRowState()
               semantics: SemanticsProperties(
                 button: widget.onPressed != null,
                 selected: selected,
-                onLongPress: enabled && widget.onLongPress == null
-                    ? menu?.onLongPress
-                    : null,
-                customSemanticsActions: enabled ? menu?.actions : null,
+                onLongPress: longPress,
+                customSemanticsActions: rowActions,
               ),
               child: withStates(look),
             ),
@@ -408,22 +394,4 @@ class _InfoButtonState()
       ),
     ),
   );
-}
-
-// What a held menu around a row offers screen readers: its items as custom
-// actions and the long press that opens it. A row that is a node of its own
-// carries them on that node, where a screen reader reads them, rather than
-// on the menu's node around it.
-class const _HeldMenu({
-  required final Map<CustomSemanticsAction, VoidCallback>? actions,
-  required final VoidCallback? onLongPress,
-  required super.child,
-}) extends InheritedWidget {
-  static _HeldMenu? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<_HeldMenu>();
-
-  @override
-  bool updateShouldNotify(_HeldMenu oldWidget) =>
-      !mapEquals(actions, oldWidget.actions) ||
-      onLongPress != oldWidget.onLongPress;
 }

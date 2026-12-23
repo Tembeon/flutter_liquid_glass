@@ -211,6 +211,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
   // The travel that drops the hold is not measured on iOS.
   late final _hold = _SourceHold(
     this,
+    described: false,
     duration: ContextHoldMotion.openAfter,
     allowableMovement: TravelLimit.touchSlop,
     armAfter: ContextHoldMotion.commitAfter,
@@ -615,8 +616,8 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
             selection: _selection,
           )
         : null;
-    // The anchor is the region's one node, named by what it shows, with
-    // the hold as its long press; the menu is read after it.
+    // The anchor is one node, named by what it shows, with the hold as its
+    // long press; the menu is read after it.
     return _host(
       InputRegion(
         interactions: [_rest, _hold, _secondary],
@@ -626,9 +627,6 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
         mouseCursor: WidgetStateMouseCursor.adaptiveClickable,
         enabled: enabled,
         focusNode: _focus,
-        semantics: SemanticsProperties(
-          customSemanticsActions: actions,
-        ),
         child: MotionSourceBox(
           source: _source,
           child: MotionScope(
@@ -643,7 +641,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
                 states: _shownStates,
                 shape: const LiquidRoundedRectangle(radius: 0),
                 wash: true,
-                child: RawGlassListRowInternal.heldMenu(
+                child: RowActions(
                   actions: actions,
                   onLongPress: enabled ? _openFromCode : null,
                   child: widget.onPreviewPressed == null
