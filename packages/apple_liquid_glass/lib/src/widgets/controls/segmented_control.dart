@@ -365,6 +365,10 @@ class GlassSegmentedControl<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    assert(
+      {for (final segment in segments) segment.value}.length == segments.length,
+      'The segments of a GlassSegmentedControl each have a value of their own.',
+    );
     final look = GlassTheme.resolveStyle(context, style, _defaults(context));
     final onChanged = this.onChanged;
     final onReselected = this.onReselected;

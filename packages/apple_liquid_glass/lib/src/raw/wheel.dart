@@ -180,7 +180,14 @@ class const RawGlassWheel({
   super.key,
 }) extends StatefulWidget {
   /// Creates a wheel of [count] rows showing [value].
-  this : assert(count > 0, 'A wheel has a row.');
+  this
+    : assert(count > 0, 'A wheel has a row.'),
+      assert(
+        value >= 0 && value < count,
+        "A wheel's value is one of its rows, from 0 to one less than their "
+        'count; a GlassPickerColumn with fewer titles takes a new value with '
+        'them.',
+      );
 
   @override
   State<RawGlassWheel> createState() => _RawGlassWheelState();

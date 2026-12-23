@@ -83,6 +83,31 @@ Offset _at(WidgetTester tester, String label) =>
     tester.getCenter(find.text(label));
 
 void main() {
+  testWidgets('two segments of one value are named as the mistake', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassSegmentedControl<int>(
+          groupValue: 0,
+          onChanged: (_) {},
+          segments: const [
+            GlassSegment(value: 0, label: Text('Day')),
+            GlassSegment(value: 0, label: Text('Week')),
+          ],
+        ),
+      ),
+    );
+    expect(
+      tester.takeException(),
+      isA<AssertionError>().having(
+        (error) => error.message,
+        'message',
+        contains('GlassSegmentedControl'),
+      ),
+    );
+  });
+
   testWidgets('a momentary control with the keyboard: the arrows move the '
       'focus only, Space acts on the focused segment', (tester) async {
     final picked = <String>[];

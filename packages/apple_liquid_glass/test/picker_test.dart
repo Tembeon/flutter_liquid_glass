@@ -32,6 +32,24 @@ const _sizes = [
 ];
 
 void main() {
+  test('a wheel says that its value is one of its rows', () {
+    expect(
+      () => RawGlassWheel(
+        count: 2,
+        value: 2,
+        onChanged: null,
+        rowBuilder: (_, _) => const SizedBox(),
+      ),
+      throwsA(
+        isA<AssertionError>().having(
+          (error) => error.message,
+          'message',
+          contains('GlassPickerColumn'),
+        ),
+      ),
+    );
+  });
+
   testWidgets('a 370 point picker is 216 tall, its band 352 x 34 at 9, 91, '
       'and its rows sit on the cylinder around it', (tester) async {
     await tester.pumpWidget(
