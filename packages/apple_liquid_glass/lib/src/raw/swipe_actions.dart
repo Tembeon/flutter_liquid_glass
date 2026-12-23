@@ -475,10 +475,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     trailing: ValueNotifier(false),
     leading: ValueNotifier(false),
   );
-  late final DragInteraction _drag = DragInteraction(
-    axis: Axis.horizontal,
-    slop: SwipeActionsMotion.slop,
-    followsTextDirection: true,
+  late final _drag = _SwipeDrag(
     onStart: _start,
     onUpdate: _update,
     onEnd: _end,
@@ -492,6 +489,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   final _swipeKey = GlobalKey(debugLabel: 'swipe');
   final _zones = InputZonesController<_ActionId>();
   _OpenRow? _group;
+  ScrollableState? _list;
   ScrollPosition? _scroll;
 
   // The open side as the controller reports it.
@@ -529,7 +527,8 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _group = _OpenRowScope.maybeOf(context);
-    final scroll = Scrollable.maybeOf(context)?.position;
+    _list = Scrollable.maybeOf(context);
+    final scroll = _list?.position;
     if (!identical(scroll, _scroll)) {
       _scroll?.isScrollingNotifier.removeListener(_scrolled);
       _scroll = scroll;
@@ -594,7 +593,18 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   void _update(DragInteractionDetails details) {
     if (!_dragging) return;
     final committed = _motion.isCommitted;
-    _motion.drag(details.time, details.translation.dx);
+    final list = (_list?.context ?? context).findRenderObject()! as RenderBox;
+    final x = list.globalToLocal(_drag.position).dx;
+    final width = list.size.width;
+    final rtl = context.isRightToLeft;
+    _motion
+      ..listWidth = width
+      ..drag(
+        details.time,
+        details.translation.dx,
+        touchX: rtl ? width - x : x,
+        velocity: _drag.velocity,
+      );
     if (_motion.isCommitted != committed) {
       (_motion.isCommitted ? MotionHaptic.lightImpact : MotionHaptic.selection)
           .play(context);
@@ -823,6 +833,51 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
         ),
       ),
     );
+  }
+}
+
+/// The drag that swipes the row, which tells where its finger is on the screen
+/// and how fast it moves along the row.
+final class _SwipeDrag({
+  required super.onStart,
+  required super.onUpdate,
+  required super.onEnd,
+  required super.onCancel,
+}) extends DragInteraction {
+  this
+    : super(
+        axis: Axis.horizontal,
+        slop: SwipeActionsMotion.slop,
+        followsTextDirection: true,
+      );
+
+  PanVelocityTracker _speed = PanVelocityTracker();
+  int? _finger;
+
+  Offset position = Offset.zero;
+
+  double get velocity => _speed.velocity.dx;
+
+  @override
+  InteractionUpdate handle(InteractionInput input) {
+    switch (input) {
+      case PointerDownInput() when _finger == null && accepts(input):
+        _finger = input.pointer;
+        _speed = PanVelocityTracker();
+        _follow(input.time, input.globalPosition);
+      case PointerMoveInput() when input.pointer == _finger:
+        _follow(input.time, input.globalPosition);
+      case PointerUpInput(:final pointer) || PointerCancelInput(:final pointer)
+          when pointer == _finger:
+        _finger = null;
+      default:
+    }
+    return super.handle(input);
+  }
+
+  void _follow(double time, Offset position) {
+    this.position = position;
+    _speed.addPosition(time, position);
   }
 }
 

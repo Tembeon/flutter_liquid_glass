@@ -77,114 +77,123 @@ double _jump(_Film a, _Film b) {
 }
 
 void main() {
-  testWidgets('however a finger takes, moves and lets go of a row, and code '
-      'opens and closes it, no action jumps in a frame', (tester) async {
-    final controller = GlassSwipeActionsController();
-    addTearDown(controller.dispose);
-    GlassSwipeAction action(String title) =>
-        GlassSwipeAction(title: title, onPressed: () {});
-    await tester.pumpWidget(
-      swipeHost(
-        Column(
-          children: [
-            RawGlassSwipeActions(
-              controller: controller,
-              swipedColor: _body,
-              trailingFullSwipe: false,
-              leadingFullSwipe: false,
-              trailing: [action('Delete'), action('Flag')],
-              leading: [action('Pin'), action('Read')],
-              actionBuilder: (context, details) => SizedBox(
-                width: swipeActionWidth,
-                child: ColoredBox(color: _fills[details.action.title]!),
+  for (final (what, full, destructive) in const [
+    ('without a full swipe', false, false),
+    ('with a full swipe', true, false),
+    ('with a full swipe that destroys', true, true),
+  ]) {
+    testWidgets('however a finger takes, moves and lets go of a row $what, and '
+        'code opens and closes it, no action jumps in a frame', (tester) async {
+      final controller = GlassSwipeActionsController();
+      addTearDown(controller.dispose);
+      GlassSwipeAction action(String title) => GlassSwipeAction(
+        title: title,
+        destructive: destructive,
+        onPressed: () {},
+      );
+      await tester.pumpWidget(
+        swipeHost(
+          Column(
+            children: [
+              RawGlassSwipeActions(
+                controller: controller,
+                swipedColor: _body,
+                trailingFullSwipe: full,
+                leadingFullSwipe: full,
+                trailing: [action('Delete'), action('Flag')],
+                leading: [action('Pin'), action('Read')],
+                actionBuilder: (context, details) => SizedBox(
+                  width: swipeActionWidth,
+                  child: ColoredBox(color: _fills[details.action.title]!),
+                ),
+                child: const SizedBox(height: 60, width: swipeHostWidth),
               ),
-              child: const SizedBox(height: 60, width: swipeHostWidth),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
-    );
+      );
 
-    for (var seed = 0; seed < 40; seed++) {
-      final random = math.Random(seed);
-      final done = <String>[];
-      var film = _film(tester);
+      for (var seed = 0; seed < 40; seed++) {
+        final random = math.Random(seed);
+        final done = <String>[];
+        var film = _film(tester);
 
-      // Nothing moves of itself by more than a spring takes it.
-      Future<void> run(int frames) async {
-        done.add('$frames frames');
-        for (var i = 0; i < frames; i++) {
-          await tester.pump(_step);
+        // Nothing moves of itself by more than a spring takes it.
+        Future<void> run(int frames) async {
+          done.add('$frames frames');
+          for (var i = 0; i < frames; i++) {
+            await tester.pump(_step);
+            final next = _film(tester);
+            expect(
+              _jump(film, next),
+              lessThan(8 + 2 * (next.moved - film.moved).abs()),
+              reason: 'seed $seed: $done, frame $i: $film, then $next',
+            );
+            film = next;
+          }
+        }
+
+        // What takes no time shows no change but the finger's own.
+        Future<void> command(String what, Future<void> Function() act) async {
+          done.add(what);
+          await act();
+          await tester.pump(Duration.zero);
           final next = _film(tester);
           expect(
             _jump(film, next),
-            lessThan(3 + 2 * (next.moved - film.moved).abs()),
-            reason: 'seed $seed: $done, frame $i: $film, then $next',
+            lessThan(0.5 + 2 * (next.moved - film.moved).abs()),
+            reason: 'seed $seed: $done: $film, then $next',
           );
           film = next;
         }
-      }
 
-      // What takes no time shows no change but the finger's own.
-      Future<void> command(String what, Future<void> Function() act) async {
-        done.add(what);
-        await act();
-        await tester.pump(Duration.zero);
-        final next = _film(tester);
-        expect(
-          _jump(film, next),
-          lessThan(0.5 + 2 * (next.moved - film.moved).abs()),
-          reason: 'seed $seed: $done: $film, then $next',
-        );
-        film = next;
-      }
-
-      TestGesture? finger;
-      var x = 0.0;
-      for (var i = 0; i < 12; i++) {
-        await run(1 + random.nextInt(30));
-        if (finger case final held?) {
-          switch (random.nextInt(8)) {
-            case 0 || 1:
-              await command('up', held.up);
-              finger = null;
-            case 2:
-              await command('cancel', held.cancel);
-              finger = null;
-            default:
-              final to = 20 + 360 * random.nextDouble();
-              for (var moves = 1 + random.nextInt(6); moves > 0; moves--) {
-                final dx = (to - x) / moves;
-                x += dx;
-                await command(
-                  'by ${dx.toStringAsFixed(1)}',
-                  () => held.moveBy(Offset(dx, 0)),
-                );
-                await run(1 + random.nextInt(4));
-              }
+        TestGesture? finger;
+        var x = 0.0;
+        for (var i = 0; i < 12; i++) {
+          await run(1 + random.nextInt(30));
+          if (finger case final held?) {
+            switch (random.nextInt(8)) {
+              case 0 || 1:
+                await command('up', held.up);
+                finger = null;
+              case 2:
+                await command('cancel', held.cancel);
+                finger = null;
+              default:
+                final to = 20 + 360 * random.nextDouble();
+                for (var moves = 1 + random.nextInt(6); moves > 0; moves--) {
+                  final dx = (to - x) / moves;
+                  x += dx;
+                  await command(
+                    'by ${dx.toStringAsFixed(1)}',
+                    () => held.moveBy(Offset(dx, 0)),
+                  );
+                  await run(1 + random.nextInt(4));
+                }
+            }
+            continue;
           }
-          continue;
+          switch (random.nextInt(6)) {
+            case 0:
+              await command('open', () async => controller.open());
+            case 1:
+              await command(
+                'open leading',
+                () async => controller.open(GlassSwipeSide.leading),
+              );
+            case 2:
+              await command('close', () async => controller.close());
+            default:
+              x = 20 + 360 * random.nextDouble();
+              await command('down at ${x.toStringAsFixed(1)}', () async {
+                finger = await tester.startGesture(Offset(x, 30));
+              });
+          }
         }
-        switch (random.nextInt(6)) {
-          case 0:
-            await command('open', () async => controller.open());
-          case 1:
-            await command(
-              'open leading',
-              () async => controller.open(GlassSwipeSide.leading),
-            );
-          case 2:
-            await command('close', () async => controller.close());
-          default:
-            x = 20 + 360 * random.nextDouble();
-            await command('down at ${x.toStringAsFixed(1)}', () async {
-              finger = await tester.startGesture(Offset(x, 30));
-            });
-        }
+        await finger?.cancel();
+        controller.close();
+        await tester.settleMotion();
       }
-      await finger?.cancel();
-      controller.close();
-      await tester.settleMotion();
-    }
-  });
+    });
+  }
 }

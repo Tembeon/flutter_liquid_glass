@@ -378,7 +378,7 @@ void main() {
       final log = <String>[];
       await tester.pumpWidget(_app(log));
       final rest = shown(tester);
-      final finger = await tester.startGesture(const Offset(390, 26));
+      final finger = await tester.startGesture(const Offset(595, 26));
       await finger.moveBy(const Offset(-125, 0));
       await tester.pump(glassPumpStep);
       expect(shown(tester), moreOrLessEquals(rest - 100));
@@ -387,6 +387,8 @@ void main() {
       expect(shown(tester), moreOrLessEquals(rest - 280));
       await finger.moveBy(const Offset(-40, 0));
       await tester.pump(glassPumpStep);
+      expect(shown(tester), moreOrLessEquals(rest - 320, epsilon: 5));
+      await tester.pump(const Duration(milliseconds: 600));
       expect(shown(tester), moreOrLessEquals(rest - 320 - 50.33));
       await finger.up();
       await tester.settleMotion();
@@ -406,7 +408,7 @@ void main() {
             .first,
       );
       Rect title() => tester.getRect(find.text('Delete'));
-      final finger = await tester.startGesture(const Offset(390, 26));
+      final finger = await tester.startGesture(const Offset(595, 26));
       await finger.moveBy(const Offset(-125, 0));
       await tester.pump(glassPumpStep);
       await finger.moveBy(const Offset(-180, 0));
@@ -435,7 +437,7 @@ void main() {
       final log = <String>[];
       await tester.pumpWidget(MotionClockScope(clock: clock, child: _app(log)));
       final rest = shown(tester);
-      final finger = await tester.startGesture(const Offset(390, 26));
+      final finger = await tester.startGesture(const Offset(595, 26));
       for (final dx in const <double>[-345, 50, 50, 50, 50]) {
         await tester.runMotionClock(clock, glassPumpStep);
         await finger.moveBy(Offset(dx, 0));
@@ -467,7 +469,7 @@ void main() {
 
       await swipe(const Offset(390, 26), [-30]);
       expect(shown(tester), lessThan(rest - 100));
-      await swipe(const Offset(200, 26), [-60, 10, 10]);
+      await swipe(const Offset(400, 26), [-60, 10, 10]);
       expect(shown(tester), moreOrLessEquals(rest));
       expect(log, isEmpty);
     });
@@ -697,6 +699,7 @@ void main() {
       const commit = SwipeActionsMotion.commitShare * 402;
       final at = tester.getTopLeft(find.text('Message')).dx - rest;
       expect(at, moreOrLessEquals(commit + math.pow(300 - commit, 0.7)));
+      await tester.settleMotion();
       expect(find.text('Read'), findsNothing);
       await finger.up();
       await tester.settleMotion();

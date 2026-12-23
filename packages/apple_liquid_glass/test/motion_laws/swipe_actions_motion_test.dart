@@ -1,5 +1,7 @@
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/motion_laws/swipe_actions_motion.dart'
+    show SwipeActionsMotionInternal;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -155,6 +157,119 @@ void main() {
       expect(released([-320, -160], 0), SwipeRelease.opens);
       expect(released([-320, -40], 0), SwipeRelease.opens);
       expect(released([-320, -30], 0), SwipeRelease.closes);
+    });
+  });
+
+  group('a destructive swipe commits sooner near the far edge of its list '
+      '(swipe actions passport, far-edge fast commit)', () {
+    final clock = ManualMotionClock(frameRate: 60);
+    // The far edge's zone, and the least and the most share of the commit
+    // distance it asks for, by the width of the list.
+    const zones = [
+      (402.0, 50.0, 0.66, 0.8),
+      (375.0, 75.0, 0.66, 0.8),
+      (440.0, 90.0, 0.5, 0.75),
+    ];
+    SwipeActionsMotion row(double list, {bool destructive = true}) =>
+        SwipeActionsMotion(clock: clock)
+          ..listWidth = list
+          ..rowWidth = list - 32
+          ..trailingButtons = const [63.33]
+          ..trailingCount = 1
+          ..leadingButtons = const [63.33]
+          ..leadingCount = 1
+          ..trailingDestructive = destructive
+          ..leadingDestructive = destructive;
+
+    // Whether a pull of [share] of the commit distance commits with the
+    // finger [short] of the far edge.
+    bool commits(
+      SwipeActionsMotion motion,
+      double list, {
+      required double share,
+      required double short,
+      double velocity = 0,
+      GlassSwipeSide side = GlassSwipeSide.trailing,
+    }) {
+      final pull = share * motion.commitDistance(side: side);
+      final trailing = side == GlassSwipeSide.trailing;
+      motion
+        ..grab(clock.now)
+        ..drag(
+          clock.now,
+          trailing ? -pull : pull,
+          touchX: trailing ? short : list - short,
+          velocity: trailing ? -velocity : velocity,
+        );
+      return motion.isCommitted;
+    }
+
+    for (final (list, zone, least, most) in zones) {
+      for (final side in GlassSwipeSide.values) {
+        test('in a list $list wide, ${side.name}', () {
+          bool at(double share, double short, [double velocity = 0]) => commits(
+            row(list),
+            list,
+            share: share,
+            short: short,
+            velocity: velocity,
+            side: side,
+          );
+          expect(at(least + 0.01, zone - 1), isTrue);
+          expect(at(least - 0.01, zone - 1), isFalse);
+          expect(at(least + 0.01, zone + 1), isFalse);
+          expect(at(0.99, zone + 1), isFalse);
+          // A faster finger has to take the row further.
+          expect(at(least + 0.01, zone - 1, 5000), isFalse);
+          expect(at(most + 0.01, zone - 1, 5000), isTrue);
+          expect(at(0.71, zone - 1, 0.7 * 2500), isTrue);
+          expect(at(0.69, zone - 1, 0.7 * 2500), isFalse);
+        });
+      }
+    }
+
+    test('and only a destructive one', () {
+      expect(
+        commits(row(402, destructive: false), 402, share: 0.9, short: 10),
+        isFalse,
+      );
+    });
+
+    test('the row goes to where a whole swipe commits, on a spring, the '
+        'finger moving it along; it stays there under a release that '
+        'performs, and lets go of the commit only where a whole swipe '
+        'would', () {
+      final motion = row(402);
+      final commit = motion.commitDistance(side: GlassSwipeSide.trailing);
+      final pull = 0.7 * commit;
+      double shown() => -motion.offset.valueAt(motion.now);
+      commits(motion, 402, share: 0.7, short: 40);
+      expect(shown(), pull);
+      final whole = commit + SwipeActionsMotion.commitStep;
+      motion.drag(0.1, -pull - 10, touchX: 30);
+      expect(shown(), inExclusiveRange(pull + 10, whole + 10));
+      motion.drag(1, -pull - 10, touchX: 30);
+      expect(shown(), closeTo(whole + 10, 0.01));
+      motion.drag(1.1, -pull + SwipeActionsMotion.commitStep - 1);
+      expect(motion.isCommitted, isTrue);
+      motion.drag(1.2, -pull + SwipeActionsMotion.commitStep + 1);
+      expect(motion.isCommitted, isFalse);
+      motion.drag(1.3, -pull, touchX: 40);
+      expect(motion.isCommitted, isTrue);
+      expect(
+        motion.release(1.3, 0, canPerform: true).release,
+        SwipeRelease.performs,
+      );
+    });
+
+    test('and a release performs before the row is there', () {
+      final motion = row(402);
+      commits(motion, 402, share: 0.7, short: 40);
+      expect(
+        motion.release(clock.now, 0, canPerform: true).release,
+        SwipeRelease.performs,
+      );
+      expect(motion.offset.target, -motion.rowWidth);
     });
   });
 }
