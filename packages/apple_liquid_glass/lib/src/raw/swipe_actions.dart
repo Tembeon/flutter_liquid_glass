@@ -262,18 +262,19 @@ class GlassSwipeActionsController() extends ChangeNotifier {
 /// closed when it moved it back; slower, open when it stands more than half its
 /// actions' width open, else closed. With [trailingFullSwipe] (or
 /// [leadingFullSwipe]) the row follows the finger past its actions, and a move
-/// that takes it far enough commits, with UIKit's step for a trailing action
-/// that destroys and its resistance for any other. One that destroys commits
-/// sooner as the finger comes near the far edge of the list, which a swipe from
-/// the middle of the row reaches first. Released there the row performs the
-/// first action, as UIKit's `performsFirstActionWithFullSwipe`: a destructive
-/// trailing one with the row swept off, any other with the row on its way home.
-/// The swept row takes no swipe and no action until it has closed. Brought back
-/// under the commit it goes by the release rule above. A release never commits,
-/// so a quick flick that ends short only opens the row ([SwipeActionsMotion]).
-/// Crossing into the commit plays a light impact and leaving it a selection
-/// tick, the nearest Flutter has to the "confirm in" and "confirm out" patterns
-/// UIKit plays there; a `MotionHapticScope` turns them off. An action with a
+/// that takes it far enough commits, with a step on for an action that destroys
+/// and UIKit's resistance past the commit for any but a trailing one that does.
+/// One that destroys commits sooner as the finger comes near the far edge of
+/// the list, which a swipe from the middle of the row reaches first. Released
+/// there the row performs the first action, as UIKit's
+/// `performsFirstActionWithFullSwipe`: a destructive trailing one with the row
+/// swept off, any other with the row on its way home. The swept row takes no
+/// swipe and no action until it has closed. Brought back under the commit it
+/// goes by the release rule above. A release never commits, so a quick flick
+/// that ends short only opens the row ([SwipeActionsMotion]). Crossing into the
+/// commit plays a light impact and leaving it a selection tick, the nearest
+/// Flutter has to the "confirm in" and "confirm out" patterns UIKit plays
+/// there; a `MotionHapticScope` turns them off. An action with a
 /// [GlassSwipeAction.confirm] holds the row where it stands until the confirm
 /// answers.
 ///

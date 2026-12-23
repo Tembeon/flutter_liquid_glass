@@ -262,6 +262,28 @@ void main() {
       );
     });
 
+    test('a leading one steps as far, so a finger that trembles on the commit '
+        'does not leave it', () {
+      final motion = row(402);
+      final commit = motion.commitDistance(side: GlassSwipeSide.leading);
+      final pull = 0.7 * commit;
+      commits(
+        motion,
+        402,
+        share: 0.7,
+        short: 40,
+        side: GlassSwipeSide.leading,
+      );
+      void back(double by) =>
+          motion.drag(clock.now, pull - by, touchX: 362 - by);
+      for (final by in const [0.7, 0.0, 0.7, 1.0, 0.0, 49.0]) {
+        back(by);
+        expect(motion.isCommitted, isTrue, reason: '$by back');
+      }
+      back(SwipeActionsMotion.commitStep + 1);
+      expect(motion.isCommitted, isFalse);
+    });
+
     test("the row's whole way counts, the strip it was taken open on with "
         'it, and a commit takes it past that strip', () {
       for (final (buttons, share) in const [

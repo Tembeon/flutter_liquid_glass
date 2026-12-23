@@ -75,9 +75,10 @@ final class const SwipeReleaseResult({
 ///   points wide, 90 in one of 414 or wider), once the row stands past its
 ///   strip and has moved two thirds of the commit distance, half in a list of
 ///   414 or wider, and more under a faster finger ([drag]).
-/// - A destructive commit takes the row to its commit distance at once, on
-///   a spring, and a trailing one [commitStep] further. The row keeps that
-///   step for the rest of the touch and follows the finger 1:1 past it.
+/// - A destructive commit takes the row [commitStep] past its commit distance
+///   at once, on a spring, and the row keeps that step for the rest of the
+///   touch. A trailing one then follows the finger 1:1, a leading one resists
+///   it as past any commit.
 /// - The commit is decided as the finger moves, never at the release.
 /// - A release past the commit performs the first action. Otherwise a
 ///   finger faster than [releaseSpeed] at the release (the pan's velocity,
@@ -113,15 +114,17 @@ final class const SwipeReleaseResult({
 /// settle and button springs and the buttons' growth (the same passport,
 /// "Springs and the presentation layer" and "The drag").
 ///
-/// NEAR: UIKit's strip trails the row by a few points under the finger and
-/// at a commit; here the strip is where the row is. How UIKit grows on a
-/// button a finger let go of half grown is not measured: it widens on the
-/// spring of the scale. That a commit near the far edge waits for the strip to
-/// open is ours, so that a row with wide actions is not deleted before they
-/// all show. How long the row and its first action take at a commit is read
-/// off a film, not fitted. UIKit takes the content of a deleted row away at
-/// once and stretches the button into the empty row; here the content goes
-/// ahead of the button.
+/// NEAR: UIKit's strip trails the row by a few points under the finger and at a
+/// commit; here the strip is where the row is. How UIKit grows on a button a
+/// finger let go of half grown is not measured: it widens on the spring of the
+/// scale. That a commit near the far edge waits for the strip to open is ours,
+/// so that a row with wide actions is not deleted before they all show. How
+/// long the row and its first action take at a commit is read off a film, not
+/// fitted. That a leading destructive commit steps on is ours too: only a
+/// trailing one is measured, and a commit that stood on its own threshold would
+/// come and go under a finger that trembles. UIKit takes the content of a
+/// deleted row away at once and stretches the button into the empty row; here
+/// the content goes ahead of the button.
 ///
 /// See also:
 ///
@@ -187,11 +190,11 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// direction rather than by how far the row is open.
   static const double releaseSpeed = 50;
 
-  /// How much further than its commit distance a destructive trailing commit
-  /// takes the row.
+  /// How much further than its commit distance a destructive commit takes the
+  /// row.
   ///
-  /// Measured on the iOS 27.2 simulator (swipe-actions passport, "Port
-  /// status").
+  /// Measured on the iOS 27.2 simulator for a trailing action (swipe-actions
+  /// passport, "Port status"). NEAR: for a leading one it is ours.
   static const double commitStep = 50.33;
 
   /// The strip's margin at each end and the gap between two buttons.
@@ -335,10 +338,9 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// Whether a finger holds the row.
   bool get held => _held;
 
-  // Past its limit the row resists, on each side apart: a trailing side
-  // whose commit steps on the scroll view's band past the row's width,
-  // another on UIKit's swipe law past its commit, or past its strip without a
-  // full swipe.
+  // Past its limit the row resists, on each side apart: a trailing side that
+  // destroys on the scroll view's band past the row's width, another on UIKit's
+  // swipe law past its commit, or past its strip without a full swipe.
   double _bandApply(double raw) => raw < 0
       ? -_sideApply(-raw, GlassSwipeSide.trailing)
       : _sideApply(raw, GlassSwipeSide.leading);
@@ -350,14 +352,14 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   RubberBand get _rowBand =>
       RubberBand(-rowWidth, rowWidth, dimension: math.max(rowWidth, 1));
 
-  bool _stepsOf(GlassSwipeSide side) =>
+  bool _followsOf(GlassSwipeSide side) =>
       side == GlassSwipeSide.trailing && trailingFullSwipe && _destroysOf(side);
 
   double _limitOf(GlassSwipeSide side) =>
       _fullSwipeOf(side) ? commitDistance(side: side) : stripWidth(side: side);
 
   double _sideApply(double reach, GlassSwipeSide side) {
-    if (_stepsOf(side)) return _rowBand.apply(reach);
+    if (_followsOf(side)) return _rowBand.apply(reach);
     final limit = _limitOf(side);
     return reach <= limit
         ? reach
@@ -365,7 +367,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   }
 
   double _sideInvert(double shown, GlassSwipeSide side) {
-    if (_stepsOf(side)) return _rowBand.invert(shown);
+    if (_followsOf(side)) return _rowBand.invert(shown);
     final limit = _limitOf(side);
     return shown <= limit
         ? shown
@@ -516,12 +518,9 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
           ? math.max(commit * _edgeShare(velocity), stripWidth(side: side))
           : commit;
       if (reach >= from) {
-        final to =
-            math.max(reach, commit) +
-            (side == GlassSwipeSide.trailing ? commitStep : 0);
-        position = to * position.sign;
+        position = (math.max(reach, commit) + commitStep) * position.sign;
         _step = position - raw;
-        steps = _step != 0;
+        steps = true;
       }
     }
     _committed = fullSwipe && position.abs() >= commit;

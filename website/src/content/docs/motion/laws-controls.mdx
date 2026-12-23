@@ -287,8 +287,9 @@ button `buttonWidth` wide.
 | The row settles | on a spring of 0.49 s without overshoot |
 
 Past the last button a row without a full swipe follows by the power 0.7 of the excess: 10 points of finger
-give 5 of row. Past the commit of a full swipe the row follows the same way, except on the trailing side of
-an action that deletes: there it jumps 50 points on, on a spring, and follows the finger again.
+give 5 of row. Past the commit of a full swipe the row follows the same way. An action that deletes takes it 50
+points on as it commits, on a spring, and the finger has to go back as far to undo that. On the trailing side
+the row then follows the finger again.
 
 ## Pick a page, a row or a day
 
