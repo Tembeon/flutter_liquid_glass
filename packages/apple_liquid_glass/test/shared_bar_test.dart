@@ -59,6 +59,12 @@ class const _BarPage(String name) extends Page<void> {
   };
 }
 
+// What a screen reader says, in the order it reads.
+List<String> _spoken(WidgetTester tester) => [
+  for (final node in tester.semantics.simulatedAccessibilityTraversal())
+    if (node.label.isNotEmpty) node.label,
+];
+
 // The view of a navigator's navigation bar; its toolbar has a view of its
 // own.
 final _navigationBar = find.byWidgetPredicate(
@@ -680,6 +686,35 @@ void main() {
         .getSemantics(find.bySemanticsLabel('Library').last)
         .getSemanticsData();
     expect(back.flagsCollection.isButton, isTrue);
+    semantics.dispose();
+  });
+
+  testWidgets("a page's bar is read on while the app sets a trait and takes "
+      'it back', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final semantics = tester.ensureSemantics();
+    Widget app(GlassTraitsOverrideData traits) => WidgetsApp(
+      color: const Color(0xFF000000),
+      pageRouteBuilder: <T>(settings, builder) =>
+          GlassPageRoute<T>(builder: builder, settings: settings),
+      builder: (context, child) => GlassScope(
+        renderer: const FlatGlassRenderer(),
+        traits: traits,
+        child: child!,
+      ),
+      home: _page('Home', trailing: [barIcon('Add')]),
+    );
+    for (final traits in const [
+      GlassTraitsOverrideData(),
+      GlassTraitsOverrideData(reduceMotion: true),
+      GlassTraitsOverrideData(),
+      GlassTraitsOverrideData(interfaceLevel: GlassInterfaceLevel.elevated),
+    ]) {
+      await tester.pumpWidget(app(traits));
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull);
+      expect(_spoken(tester), unorderedEquals(['Home', 'Add']));
+    }
     semantics.dispose();
   });
 

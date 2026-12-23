@@ -62,7 +62,8 @@ class const GlassNestedPop({
 /// A subtree that its [GlobalKey] moves from one navigator to another,
 /// keeping its state, from where it shows to under a page: the primary
 /// column of a split view collapsing under the secondary, the root of a
-/// list tab under the page open beside it.
+/// list tab under the page open beside it, the bars of a navigator moving
+/// into the page it pushed.
 ///
 /// It starts its semantics afresh in each new place. A semantics node that
 /// moves keeps its old parent until its new one reads it again, and a page
