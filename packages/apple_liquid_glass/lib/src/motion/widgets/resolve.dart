@@ -2,6 +2,7 @@ import 'package:apple_liquid_glass/src/motion/animation/clock.dart';
 import 'package:apple_liquid_glass/src/motion/animation/transaction.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
 
 /// A render object that places its presentation from this frame's layout,
@@ -99,6 +100,24 @@ mixin MotionTransactionReader on RenderObject {
     super.detach();
   }
 }
+
+/// Keeps the frame's transaction while it is in the tree, as a
+/// [MotionTransactionReader] does, for a widget whose state reads it and that
+/// has no render object of its own.
+@internal
+class const TransactionReader({super.child, super.key})
+    extends SingleChildRenderObjectWidget {
+  /// Keeps the frame's transaction around [child].
+  this;
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderTransactionReader();
+}
+
+class _RenderTransactionReader()
+    extends RenderProxyBox
+    with MotionTransactionReader {}
 
 int _transactionKeepers = 0;
 

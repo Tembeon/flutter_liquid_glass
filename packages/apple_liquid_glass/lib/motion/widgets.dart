@@ -17,7 +17,8 @@
 /// `MotionNamespace` that its geometry keeps across the tree: a new
 /// participant takes it and flies from where the last was presented.
 ///
-/// Beside them: `MotionSize`, whose size travels to its child's;
+/// Beside them: `MotionPosed`, which moves a child to the look a build gives
+/// it; `MotionSize`, whose size travels to its child's;
 /// `MotionContentTransition` and its `ContentTransition`
 /// looks, which change one child for another; `MotionText`, which draws
 /// text in a style that moves, `MotionNumericText` with its
@@ -113,6 +114,7 @@ export '../src/motion/widgets/motion_numeric_text.dart'
 export '../src/motion/widgets/motion_symbol.dart'
     show MotionSymbol, SymbolEffectMotion;
 export '../src/motion/widgets/motion_text.dart' show MotionText;
+export '../src/motion/widgets/posed.dart' show MotionPosed;
 export '../src/motion/widgets/reader_text_style.dart' show readerTextStyleOf;
 export '../src/motion/widgets/resolve.dart' show MotionResolveHost;
 export '../src/motion/widgets/scope.dart'

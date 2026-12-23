@@ -6781,6 +6781,49 @@ final class MotionNamespace
   final String? debugLabel
   static final MotionNamespace global
   overrides: toString
+final class MotionPose
+  const MotionPose({
+    Offset offset = ...,
+    Offset offsetFraction = ...,
+    double scale = ...,
+    double rotation = ...,
+    double opacity = ...,
+    double blur = ...,
+  })
+  final double blur
+  MotionPose compose(MotionPose other)
+  static const MotionPose identity
+  bool get isIdentity
+  static MotionPose? lerp(MotionPose? a, MotionPose? b, double t)
+  final Offset offset
+  Offset offsetFor(Size size)
+  final Offset offsetFraction
+  final double opacity
+  final double rotation
+  final double scale
+  MotionPose wornUnder(MotionTraits traits)
+  overrides: ==, hashCode, toString
+class MotionPosed extends StatefulWidget
+  const MotionPosed({
+    required MotionPose pose,
+    MotionPose? from,
+    MotionAnimation animation = ...,
+    double delay = ...,
+    AlignmentGeometry alignment = ...,
+    MotionHitPolicy hitPolicy = ...,
+    MotionSemanticsPolicy semanticsPolicy = ...,
+    Widget? child,
+    Key? key,
+  })
+  final AlignmentGeometry alignment
+  final MotionAnimation animation
+  final Widget? child
+  final double delay
+  final MotionPose? from
+  final MotionHitPolicy hitPolicy
+  final MotionPose pose
+  final MotionSemanticsPolicy semanticsPolicy
+  overrides: createState, debugFillProperties
 final class MotionScroll extends Motion
   MotionScroll({
     bool Function(ScrollNotification) predicate = ...,
@@ -9165,6 +9208,7 @@ abstract class MotionConverter<T>
   static MotionConverter<T> of<T>()
   static const MotionConverter<Offset> offset
   static const MotionConverter<double> opacity
+  static const MotionConverter<MotionPose> pose
   static const MotionConverter<Radius> radius
   abstract T read(List<double> values)
   static const MotionConverter<Rect> rect
@@ -9317,28 +9361,8 @@ class MotionPlatformTraits extends StatefulWidget
   final bool? prefersCrossFade
   final bool reduceMotion
   overrides: createState, debugFillProperties
-final class MotionPose
-  const MotionPose({
-    Offset offset = ...,
-    Offset offsetFraction = ...,
-    double scale = ...,
-    double rotation = ...,
-    double opacity = ...,
-    double blur = ...,
-  })
-  final double blur
-  MotionPose compose(MotionPose other)
-  static const MotionPose identity
-  bool get isIdentity
-  static MotionPose? lerp(MotionPose? a, MotionPose? b, double t)
-  final Offset offset
-  Offset offsetFor(Size size)
-  final Offset offsetFraction
-  final double opacity
-  final double rotation
-  final double scale
-  MotionPose wornUnder(MotionTraits traits)
-  overrides: ==, hashCode, toString
+class MotionPose (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionPosed (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class MotionRect extends MotionPart
   MotionRect(
     Rect value, {
@@ -10180,7 +10204,7 @@ class MotionConverter (see package:apple_liquid_glass/motion.dart)
 class MotionKeyframes (see package:apple_liquid_glass/motion.dart)
 class MotionLoop (see package:apple_liquid_glass/motion.dart)
 class MotionPart (see package:apple_liquid_glass/motion.dart)
-class MotionPose (see package:apple_liquid_glass/motion.dart)
+class MotionPose (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionRect (see package:apple_liquid_glass/motion.dart)
 class MotionRest (see package:apple_liquid_glass/motion.dart)
 extension MotionSelect (see package:apple_liquid_glass/motion.dart)
@@ -10380,7 +10404,8 @@ class MotionNamespace (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionNamespaceScope (see package:apple_liquid_glass/motion.dart)
 class MotionNumericText (see package:apple_liquid_glass/motion.dart)
 class MotionPlatformTraits (see package:apple_liquid_glass/motion.dart)
-class MotionPose (see package:apple_liquid_glass/motion.dart)
+class MotionPose (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionPosed (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin MotionResolveHost (see package:apple_liquid_glass/motion.dart)
 class MotionScope (see package:apple_liquid_glass/motion.dart)
 class MotionScroll (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -11474,7 +11499,7 @@ final class MenuWidgetSpec extends MenuSpec
 class Motion (see package:apple_liquid_glass/motion.dart)
 class MotionAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class MotionPose (see package:apple_liquid_glass/motion.dart)
+class MotionPose (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSelection (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTraits (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionValue (see package:apple_liquid_glass/apple_liquid_glass.dart)

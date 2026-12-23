@@ -64,6 +64,9 @@ Windows and Linux, with fake glass on the web.
   with, and `stagger`, the time between two that enter.
 - **A box that grows with its content:** `MotionSize` lets its size travel to
   its child's, so what stands below a card that opens moves along.
+- **A look that follows the build:** `MotionPosed` moves its child to the
+  `MotionPose` a build gives it, with a `from` to enter from, and a
+  `MotionValue` takes a `MotionPose`.
 - **Hints in a debug build** (`debugWarnWastedFrames`): a drag that builds
   the whole page in every frame, and a motion that runs where no one sees
   it, are printed once, with what to change.

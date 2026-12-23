@@ -624,6 +624,7 @@ MotionNumericText
 MotionPart
 MotionPlatformTraits
 MotionPose
+MotionPosed
 MotionRect
 MotionResolveHost
 MotionRest

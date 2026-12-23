@@ -30,6 +30,41 @@ void main() {
     expect(align.valueAt(0.5), Alignment.center);
   });
 
+  test('a pose moves field by field, rests by what shows, and keeps its '
+      'opacity and blur in range where a spring overshoots', () {
+    const away = MotionPose(
+      offset: Offset(30, -7.5),
+      offsetFraction: Offset(0, 1),
+      scale: 0.3,
+      rotation: 0.4,
+      opacity: 0,
+      blur: 6,
+    );
+    final pose = MotionValue(away);
+    expect(pose.valueAt(0), away);
+    pose.animate(
+      0,
+      MotionPose.identity,
+      animation: const TimingCurve.linear(duration: 1),
+    );
+    expect(pose.valueAt(0.5).offset, const Offset(15, -3.75));
+    expect(pose.valueAt(0.5).scale, closeTo(0.65, 1e-9));
+    expect(pose.valueAt(1), MotionPose.identity);
+
+    final bouncy = MotionValue(away)
+      ..animate(
+        0,
+        MotionPose.identity,
+        animation: const Spring.response(0.4, dampingRatio: 0.3),
+      );
+    for (var t = 0.0; t < 3; t += 0.01) {
+      final MotionPose(:opacity, :blur) = bouncy.valueAt(t);
+      expect(opacity, inInclusiveRange(0, 1));
+      expect(blur, greaterThanOrEqualTo(0));
+    }
+    expect(bouncy.settledAt(3), isTrue);
+  });
+
   test('a length and an opacity rest at their unit whatever they swing, a '
       'plain double by its swing', () {
     for (final swing in [0.01, 1.0, 300.0]) {

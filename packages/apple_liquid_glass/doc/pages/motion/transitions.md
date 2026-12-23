@@ -1,7 +1,7 @@
 ---
 title: Transitions
-words: AnimatedSwitcher, AnimatedOpacity, FadeTransition
-names: MotionHitPolicy, MotionPose, MotionSemanticsPolicy, MotionTransition, MotionTransitionLayer, MotionVisibility, Presence, PresenceStatus, RectVelocityTransform, SourceGeometryTransform, debugDrawnClocks
+words: AnimatedSwitcher, AnimatedOpacity, AnimatedScale, AnimatedSlide, AnimatedRotation, FadeTransition
+names: MotionHitPolicy, MotionPose, MotionPosed, MotionSemanticsPolicy, MotionTransition, MotionTransitionLayer, MotionVisibility, Presence, PresenceStatus, RectVelocityTransform, SourceGeometryTransform, debugDrawnClocks
 ---
 
 # Transitions
@@ -52,6 +52,57 @@ from a listenable you give it. While they move, it updates the layer the child i
 nothing else. The child isn't built, laid out or painted again, so a card full of text moves as
 cheaply as an icon. Use it where Flutter has `FadeTransition`, `ScaleTransition` and
 `SlideTransition`, and wherever a spring moves more than one of those at a time.
+
+## Let the build say how it looks
+
+A picked cover stands out, a chevron points down, a badge is there or not: the look follows from the state,
+and nothing drags it. Give `MotionPosed` the look as a `MotionPose`, and it moves there whenever a build
+says another one:
+
+*Recording: Five photo covers in a row. The tapped one rises, tilts and grows while the others step back; tapping another in the middle of it turns both around.*
+
+```dart
+Widget _cover(Photo photo) => GestureDetector(
+  onTap: () => _pick(photo),
+  child: MotionPosed(
+    pose: switch (_picked) {
+      null => MotionPose.identity,
+      final picked when picked == photo => const MotionPose(
+        offset: Offset(0, -16),
+        scale: 1.18,
+        rotation: -0.07,
+      ),
+      _ => const MotionPose(scale: 0.88, opacity: 0.5),
+    },
+    animation: Spring.bouncy,
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: Image(
+        image: photo.image,
+        width: 72,
+        height: 96,
+        fit: BoxFit.cover,
+      ),
+    ),
+  ),
+);
+```
+
+`Photo` is this site's set of pictures. Put an image of yours in its place.
+
+There is no value to keep and nothing to start. The state changes in a plain `setState`, or in a parent
+that hands down something new, a stream's latest reading for one. A change in the middle goes on from
+where the child is, at the speed it has, which `AnimatedScale` and its kin don't do.
+
+- `from` lets the child enter: the first build draws it in that pose, and it moves to `pose` from there.
+- `delay` holds a change back, for the second and third of a few that enter together. For the children of
+  a list, let [the layout](motion/layout#bring-the-first-ones-in-one-after-another) do it.
+- A `withSpring` around the `setState` replaces the `animation`, and `withoutAnimation` jumps.
+- Under Reduce Motion the child stands in the new pose at once and only its opacity changes on the way. A
+  chevron that turned still points down.
+
+When a finger moves it, or one value drives several things, keep the value yourself and draw it with
+`MotionTransition`.
 
 ## Move a widget
 
@@ -236,6 +287,17 @@ transform, for a flight that starts in one coordinate space and ends in another.
 
 ## Reference
 
+### MotionPosed
+
+- `pose`: `MotionPose`. How `child` looks once it has come to rest.
+- `from`: `MotionPose?`. The look the child enters from, or null for one that is there from the start.
+- `animation`: `MotionAnimation`, by default `Spring.smooth`. The `MotionAnimation` a change made outside a transaction runs on.
+- `delay`: `double`, by default `0`. Seconds a change waits before it sets out, the entrance included.
+- `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.
+- `hitPolicy`: `MotionHitPolicy`, by default `MotionHitPolicy.drawn`. Where the child takes touches while it moves: by default where it is drawn.
+- `semanticsPolicy`: `MotionSemanticsPolicy`, by default `MotionSemanticsPolicy.atRest`. When accessibility reads the child while it moves: by default once it rests.
+- `child`: `Widget?`. The widget below this widget in the tree.
+
 ### MotionTransition
 
 - `offset`: `ValueListenable<Offset>?`. The translation of the child.
@@ -268,6 +330,7 @@ transform, for a flight that starts in one coordinate space and ends in another.
 
 - MotionHitPolicy: Where content that moves takes touches while it moves.
 - MotionPose: How a piece of content looks at one moment of a motion: moved, scaled and turned about a pivot of its own box, faded and blurred.
+- MotionPosed: Draws `child` in the `pose` the build gives it, and moves it there whenever a build gives it another one.
 - MotionSemanticsPolicy: When accessibility reads content that moves.
 - MotionTransition: Moves, scales, rotates, fades, blurs, clips and sizes its child from listenable values without building, laying out or repainting the child.
 - MotionTransitionLayer: The composited layer of a box that draws its child where a motion puts it: one layer that adds a transform, a clip, an opacity and a blur to the scene, each only while it is not identity, and keeps each engine layer for retained rendering.

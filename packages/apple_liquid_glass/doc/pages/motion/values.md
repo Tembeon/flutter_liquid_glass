@@ -229,6 +229,7 @@ These types work as they are:
 | `Offset`, `Size`, `Rect`, `Radius` | their lengths |
 | `EdgeInsets`, `BorderRadius` | their sides and corners |
 | `Alignment` | x and y |
+| `MotionPose` | its move, scale, turn, opacity and blur |
 | `Color` | sRGB channels, kept from 0 to 1 when a spring overshoots |
 | `TextStyle` | size, weight, spacing, height and color; see [Text](motion/text-and-symbols) |
 

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui'
     show Color, FontVariation, FontWeight, Offset, Radius, Rect, Size;
 
+import 'package:apple_liquid_glass/src/motion/animation/pose.dart';
 import 'package:apple_liquid_glass/src/motion/animation/rest.dart';
 import 'package:flutter/painting.dart'
     show Alignment, BorderRadius, EdgeInsets, TextStyle;
@@ -67,6 +68,10 @@ abstract class const MotionConverter<T>() {
   /// An [Alignment] as x and y, at rest within [MotionRest.opacity].
   static const MotionConverter<Alignment> alignment = _AlignmentConverter();
 
+  /// A [MotionPose] as its fields, at rest within [MotionRest.opacity] and a
+  /// tenth of a pixel.
+  static const MotionConverter<MotionPose> pose = _PoseConverter();
+
   /// The built-in converter for [T]; throws for a type without one.
   static MotionConverter<T> of<T>() {
     final MotionConverter<Object?> converter = switch (T) {
@@ -79,6 +84,7 @@ abstract class const MotionConverter<T>() {
       const (EdgeInsets) => edgeInsets,
       const (BorderRadius) => borderRadius,
       const (Alignment) => alignment,
+      const (MotionPose) => pose,
       const (TextStyle) => const TextStyleMotionConverter(TextStyle()),
       _ => throw ArgumentError(
         'No built-in MotionConverter for $T; pass a converter.',
@@ -275,6 +281,41 @@ class const _AlignmentConverter() extends MotionConverter<Alignment> {
 
   @override
   Alignment read(List<double> values) => Alignment(values[0], values[1]);
+}
+
+// What is in pixels is written at 1/64, so that every component rests within
+// MotionRest.opacity: a pixel then within 0.128. Powers of two read back
+// exactly.
+class const _PoseConverter() extends MotionConverter<MotionPose> {
+  static const double _pixel = 1 / 64;
+
+  @override
+  int get dimensions => 8;
+
+  @override
+  double restFor(double swing) => MotionRest.opacity;
+
+  @override
+  void write(MotionPose value, List<double> out) {
+    out[0] = value.offset.dx * _pixel;
+    out[1] = value.offset.dy * _pixel;
+    out[2] = value.offsetFraction.dx;
+    out[3] = value.offsetFraction.dy;
+    out[4] = value.scale;
+    out[5] = value.rotation;
+    out[6] = value.opacity;
+    out[7] = value.blur * _pixel;
+  }
+
+  @override
+  MotionPose read(List<double> values) => MotionPose(
+    offset: Offset(values[0] / _pixel, values[1] / _pixel),
+    offsetFraction: Offset(values[2], values[3]),
+    scale: values[4],
+    rotation: values[5],
+    opacity: values[6].clamp(0.0, 1.0),
+    blur: math.max(0, values[7] / _pixel),
+  );
 }
 
 /// A [MotionConverter] for [TextStyle] that interpolates `fontSize`,

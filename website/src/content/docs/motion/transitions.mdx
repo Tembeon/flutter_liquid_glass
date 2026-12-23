@@ -21,6 +21,32 @@ nothing else. The child isn't built, laid out or painted again, so a card full o
 cheaply as an icon. Use it where Flutter has `FadeTransition`, `ScaleTransition` and
 `SlideTransition`, and wherever a spring moves more than one of those at a time.
 
+## Let the build say how it looks
+
+A picked cover stands out, a chevron points down, a badge is there or not: the look follows from the state,
+and nothing drags it. Give `MotionPosed` the look as a `MotionPose`, and it moves there whenever a build
+says another one:
+
+<Demo
+  id="transitions/picked"
+  region="look"
+  alt="Five photo covers in a row. The tapped one rises, tilts and grows while the others step back; tapping another in the middle of it turns both around."
+/>
+
+There is no value to keep and nothing to start. The state changes in a plain `setState`, or in a parent
+that hands down something new, a stream's latest reading for one. A change in the middle goes on from
+where the child is, at the speed it has, which `AnimatedScale` and its kin don't do.
+
+- `from` lets the child enter: the first build draws it in that pose, and it moves to `pose` from there.
+- `delay` holds a change back, for the second and third of a few that enter together. For the children of
+  a list, let [the layout](/motion/layout/#bring-the-first-ones-in-one-after-another) do it.
+- A `withSpring` around the `setState` replaces the `animation`, and `withoutAnimation` jumps.
+- Under Reduce Motion the child stands in the new pose at once and only its opacity changes on the way. A
+  chevron that turned still points down.
+
+When a finger moves it, or one value drives several things, keep the value yourself and draw it with
+`MotionTransition`.
+
 ## Move a widget
 
 Give it the properties that change and leave out the rest. A property that isn't set, or stands at
@@ -172,6 +198,10 @@ with a transform, a clip, an opacity and a blur, and it makes only the engine la
 transform, for a flight that starts in one coordinate space and ends in another.
 
 ## Reference
+
+### MotionPosed
+
+<Params of="MotionPosed" />
 
 ### MotionTransition
 
