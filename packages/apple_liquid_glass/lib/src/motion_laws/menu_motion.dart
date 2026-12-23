@@ -982,6 +982,16 @@ final class MenuMotion._({
     return Rect.fromPoints(_flexed(rect.topLeft), _flexed(rect.bottomRight));
   }
 
+  /// Where the top card shows, the open menu or the submenu over it: what
+  /// cuts its rows, in the space of [targetRect].
+  @internal
+  Rect get topCardRect {
+    final top = topCard;
+    final frame = menuRect;
+    final rect = top == 0 ? frame : cards[top].rect.shift(frame.topLeft);
+    return Rect.fromPoints(_flexed(rect.topLeft), _flexed(rect.bottomRight));
+  }
+
   /// Where [position], where it shows through the flex, lies on the open
   /// menu, or null while the menu is not open.
   MenuArea? areaAt(Offset position) {

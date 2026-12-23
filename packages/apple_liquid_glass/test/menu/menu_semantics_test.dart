@@ -430,4 +430,51 @@ void main() {
     );
     semantics.dispose();
   });
+
+  testWidgets('the rows of a long menu past its edge are read as hidden, a '
+      'screen reader that comes to one scrolls to it, and each reads where it '
+      'shows however far the list went', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final semantics = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _app(
+        GlassMenuAnchor(
+          menuChildren: [
+            for (var i = 0; i < 60; i++)
+              GlassMenuItem(title: 'Row $i', onPressed: () {}),
+          ],
+          builder: (context, controller, child) => GlassButton(
+            onPressed: controller.open,
+            child: const Text('Rows'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(GlassMenuAnchor));
+    await tester.settleMotion();
+    final list = tester.getRect(find.byType(Scrollable));
+    SemanticsNode row(int i) =>
+        find.semantics.glassMenuItem('Row $i').evaluate().single;
+    double topOf(int i) => row(i).transform!.getTranslation().y;
+    expect(row(0).flagsCollection.isHidden, isFalse);
+    expect(row(55).flagsCollection.isHidden, isTrue);
+
+    tester.semantics.performAction(
+      find.semantics.glassMenuItem('Row 55'),
+      SemanticsAction.showOnScreen,
+      checkForAction: false,
+    );
+    await tester.settleMotion();
+    expect(row(0).flagsCollection.isHidden, isTrue);
+    expect(row(55).flagsCollection.isHidden, isFalse);
+    expect(topOf(55), inInclusiveRange(list.top, list.bottom));
+
+    final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
+    final (offset, top) = (scroll.position.pixels, topOf(55));
+    await tester.scrollGlassContent(find.byType(Scrollable), -offset);
+    expect(topOf(55), moreOrLessEquals(top + offset, epsilon: 1));
+    await tester.scrollGlassContent(find.byType(Scrollable), 1000);
+    expect(topOf(55), moreOrLessEquals(top + offset - 1000, epsilon: 1));
+    semantics.dispose();
+  });
 }

@@ -177,12 +177,17 @@ class MenuLayerKeys(
     return true;
   }
 
-  /// Where zone [id] is now, or null while it stands for no row.
+  /// Where zone [id] is now, cut to its card, or null while it stands for no
+  /// row.
   InputZoneFrame? frameOf(int id) {
     if (!_layer.current) return null;
-    final rect = _layer.motion.targetRect(ids.targetOf(id));
-    return rect == null ? null : InputZoneFrame(rect);
+    final motion = _layer.motion;
+    final rect = motion.targetRect(ids.targetOf(id));
+    return rect == null ? null : InputZoneFrame(rect, clip: motion.topCardRect);
   }
+
+  /// Scrolls the root list to zone [id], past its edge.
+  void reveal(int id) => scroll.reveal(ids.targetOf(id));
 
   /// The zones of [layout]'s rows, each with the interactions [inputsOf]
   /// gives its id and target, and the semantics of its entry.

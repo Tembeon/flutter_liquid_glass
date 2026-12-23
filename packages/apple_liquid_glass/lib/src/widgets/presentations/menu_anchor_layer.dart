@@ -52,6 +52,9 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
   @override
   late final MotionSelection<MenuMotion> frames = _host._steps!;
 
+  // Where the rows are: the scroll moves them while the motion rests.
+  late final _zoneFrames = Listenable.merge([frames, _scroll.scrolls]);
+
   late final _follow = FollowInteraction(
     _FollowedTouch(
       onDown: _host._layerDown,
@@ -338,7 +341,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
           ? _keys.zonesOf(layouts[structure.top], _inputsOf)
           : const [],
       frameOf: _keys.frameOf,
-      frames: frames,
+      frames: _zoneFrames,
       controller: _zones,
       port: _host._port,
       slides: true,
@@ -350,6 +353,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
       arrows: InputZoneArrows.grid,
       stops: InputZoneStops.one,
       onEdge: _keys.edge,
+      onReveal: _keys.reveal,
       onType: _keys.typeSelect,
       excludeChildSemantics: false,
       interactions: [_follow, _offRows, _offClick, _hoverInput],

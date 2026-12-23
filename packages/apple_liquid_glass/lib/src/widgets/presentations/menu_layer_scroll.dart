@@ -17,6 +17,10 @@ class MenuLayerScroll(final MenuLayerScope _layer) {
   }
 
   final _controller = ScrollController();
+
+  /// Notifies once the motion has heard a new offset.
+  Listenable get scrolls => _controller;
+
   bool _locked = false;
 
   void _scrolled() {
