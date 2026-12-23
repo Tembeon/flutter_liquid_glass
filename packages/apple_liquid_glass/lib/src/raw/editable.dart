@@ -146,6 +146,10 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
         .any((box) => box.toRect().contains(local));
   }
 
+  // Takes the focus, or shows a keyboard the user put away while the focus
+  // stayed.
+  void _requestKeyboard() => _editableKey.currentState?.requestKeyboard();
+
   void _pressBegan(Offset start, {required bool long}) {
     final state = _editableKey.currentState;
     final render = _renderEditable;
@@ -612,6 +616,8 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
         child: Semantics(
           label: semanticLabel,
           hint: semanticHint,
+          onTap: editable ? _requestKeyboard : null,
+          onFocus: editable ? _requestKeyboard : null,
           child: editable
               ? _gestures.buildGestureDetector(
                   behavior: HitTestBehavior.translucent,
@@ -689,17 +695,16 @@ final class _EditableGestures(final GlassEditable<StatefulWidget> _owner)
 }
 
 /// A tap on the field around its text, which the text's gestures do not
-/// see: it focuses the field, or shows a keyboard the user put away while
-/// the focus stayed, and tells the field's `onTap`. It never holds the touch,
-/// so a button in the field, such as its clear button, takes the press
-/// instead.
+/// see: it asks for the keyboard as one on the text does, and tells the
+/// field's `onTap`. It never holds the touch, so a button in the field, such
+/// as its clear button, takes the press instead.
 final class _InsetTap(final GlassEditable<StatefulWidget> _owner)
     extends Interaction {
   this : super(role: InteractionRole.content);
 
   late final _tap = TapInteraction(
     onTap: (t) {
-      _owner._editableKey.currentState?.requestKeyboard();
+      _owner._requestKeyboard();
       _owner.onTap?.call();
     },
   );

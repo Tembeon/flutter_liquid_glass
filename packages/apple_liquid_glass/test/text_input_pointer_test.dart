@@ -10,22 +10,28 @@ Widget _app(Widget child) => GlassTestApp(
 );
 
 // Either field with a clear button, over the same input.
-final _fields = <String, Widget Function(_Input input, {MouseCursor? cursor})>{
-  'text field': (input, {cursor}) => GlassTextField(
-    controller: input.controller,
-    focusNode: input.focus,
-    mouseCursor: cursor,
-    clearButtonMode: GlassClearButtonMode.always,
-    style: const GlassTextFieldStyle(
-      borderStyle: GlassTextFieldBorderStyle.roundedRect,
-    ),
-  ),
-  'search field': (input, {cursor}) => GlassSearchField(
-    controller: input.controller,
-    focusNode: input.focus,
-    mouseCursor: cursor,
-  ),
-};
+final _fields =
+    <
+      String,
+      Widget Function(_Input input, {MouseCursor? cursor, bool enabled})
+    >{
+      'text field': (input, {cursor, enabled = true}) => GlassTextField(
+        controller: input.controller,
+        focusNode: input.focus,
+        mouseCursor: cursor,
+        enabled: enabled,
+        clearButtonMode: GlassClearButtonMode.always,
+        style: const GlassTextFieldStyle(
+          borderStyle: GlassTextFieldBorderStyle.roundedRect,
+        ),
+      ),
+      'search field': (input, {cursor, enabled = true}) => GlassSearchField(
+        controller: input.controller,
+        focusNode: input.focus,
+        mouseCursor: cursor,
+        enabled: enabled,
+      ),
+    };
 
 class _Input() {
   final controller = TextEditingController(text: 'glass');
@@ -108,5 +114,33 @@ void main() {
         );
       }
     });
+
+    testWidgets(
+      "an assistive technology's tap and focus on a $name focus its text, "
+      'and a disabled one takes neither',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final input = _Input();
+        addTearDown(input.dispose);
+        final text = find.semantics.byFlag(SemanticsFlag.isTextField);
+        for (final action in [SemanticsAction.tap, SemanticsAction.focus]) {
+          await tester.pumpWidget(_app(field(input)));
+          tester.semantics.performAction(text, action);
+          await tester.pump();
+          expect(input.focus.hasFocus, isTrue, reason: '$action');
+          expect(tester.testTextInput.isVisible, isTrue, reason: '$action');
+          await tester.pumpWidget(_app(field(input, enabled: false)));
+          await tester.pump();
+          expect(input.focus.hasFocus, isFalse);
+          expect(
+            text.evaluate().single.getSemanticsData().hasAction(action),
+            isFalse,
+            reason: '$action',
+          );
+        }
+        semantics.dispose();
+      },
+      variant: TargetPlatformVariant.mobile(),
+    );
   }
 }
