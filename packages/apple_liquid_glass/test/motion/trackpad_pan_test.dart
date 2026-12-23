@@ -143,6 +143,47 @@ void main() {
     expect(log, isEmpty);
   });
 
+  testWidgets('fingers that rest on the trackpad as it clicks leave the click '
+      'to the region; one during a drag they began is not heard', (
+    tester,
+  ) async {
+    final log = <String>[];
+    await tester.pumpWidget(
+      _app(
+        _region([
+          _drag(log),
+          PressInteraction(onTap: (_) => log.add('press')),
+          SecondaryClickInteraction(onClick: (_, _) => log.add('click')),
+        ]),
+      ),
+    );
+    const at = Offset(150, 100);
+    for (final (buttons, heard) in [
+      (kPrimaryButton, 'press'),
+      (kSecondaryButton, 'click'),
+    ]) {
+      final fingers = _Fingers(tester, at);
+      await fingers.down();
+      await fingers.moveBy(const Offset(1, 1));
+      await tester.tapAt(
+        at,
+        buttons: buttons,
+        kind: PointerDeviceKind.mouse,
+      );
+      await fingers.moveBy(const Offset(40, 0), steps: 4);
+      await fingers.lift();
+      expect(log, [heard]);
+      log.clear();
+    }
+
+    final fingers = _Fingers(tester, at);
+    await fingers.down();
+    await fingers.moveBy(const Offset(20, 0));
+    await tester.tapAt(at, kind: PointerDeviceKind.mouse);
+    await fingers.lift();
+    expect(log, ['start 10,0', startsWith('end 10,0')]);
+  });
+
   testWidgets('a pan keeps to the axis it begins along: a list scrolls at '
       'once under a drag across it, which never takes the pan after', (
     tester,

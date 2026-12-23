@@ -61,7 +61,9 @@ final class const SessionOutput({
 /// axis it begins along, decided in its first 4 points: those that
 /// do not follow that axis ([Interaction.dragAxes]) give it up there, so a
 /// list scrolls almost at once under a drag across it, as the trackpad, unlike
-/// a finger, has no tap to tell from a scroll.
+/// a finger, has no tap to tell from a scroll. Until an interaction claims it,
+/// it gives way to a pointer that presses: fingers that rest on a trackpad to
+/// click it have begun a pan.
 ///
 /// See also:
 ///
@@ -387,8 +389,22 @@ extension InteractionSessionInternal on InteractionSession {
     _time = input.time;
     switch (input) {
       case PointerDownInput():
-        if (_down != null) {
-          return const SessionOutput(disposition: GestureDisposition.rejected);
+        var output = SessionOutput.none;
+        if (_down case final followed?) {
+          if (!followed.isTrackpadPan ||
+              input.isTrackpadPan ||
+              _claimed ||
+              !interactions.any(
+                (i) => i.role != InteractionRole.observer && i.hears(input),
+              )) {
+            return const SessionOutput(
+              disposition: GestureDisposition.rejected,
+            );
+          }
+          // What gives the pan up says nothing about this touch.
+          output = SessionOutput(
+            events: lost(input.time, followed.pointer).events,
+          );
         }
         _accepting.clear();
         _failed.clear();
@@ -414,7 +430,6 @@ extension InteractionSessionInternal on InteractionSession {
         }
         _down = input;
         _latest = null;
-        var output = SessionOutput.none;
         for (final interaction in _accepting) {
           final at = _deliveryTime(interaction, input);
           if (at > input.time) {
