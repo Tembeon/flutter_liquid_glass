@@ -672,6 +672,38 @@ void main() {
     }
   });
 
+  testWidgets('a tap on the thumb as it travels to a value of the app leaves '
+      'it on that value', (tester) async {
+    final probe = _Probe();
+    final log = <String>[];
+    Future<void> show(double value) => tester.pumpWidget(
+      _app(
+        RawGlassSlider(
+          value: value,
+          animated: true,
+          onChangeStart: (_) => log.add('start'),
+          onChanged: (_) => log.add('change'),
+          onChangeEnd: (value) => log.add('end $value'),
+          builder: probe.build,
+        ),
+      ),
+    );
+    Offset center() => probe.thumb!.value.rect!.center;
+
+    await show(0);
+    await show(1);
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(glassPumpStep);
+    }
+    expect(center().dx, inExclusiveRange(50, 250));
+    await tester.tapAt(
+      tester.getTopLeft(find.byType(RawGlassSlider)) + center(),
+    );
+    await tester.settleMotion();
+    expect(center().dx, closeTo(300 - 18.5, 0.1));
+    expect(log, ['start', 'end 1.0']);
+  });
+
   testWidgets('ticks that come while the thumb glides end the change', (
     tester,
   ) async {

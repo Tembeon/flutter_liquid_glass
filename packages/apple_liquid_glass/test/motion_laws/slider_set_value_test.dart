@@ -178,6 +178,62 @@ void main() {
     expect(motion.position, closeTo(shown, 1e-9));
   });
 
+  for (final cancelled in [false, true]) {
+    test('a press on the moving thumb that ends without a drag, '
+        '${cancelled ? 'cancelled' : 'lifted'}, lets it go on', () {
+      final events = <SliderEvent>[];
+      final motion = SliderMotion(
+        width: 300,
+        value: 0.1,
+        onEvent: events.add,
+        clock: ManualMotionClock(frameRate: 120),
+      );
+      motion.advance(0);
+      motion.setValue(0, 0.9, animated: true);
+      motion.advance(0.1);
+      final shown = motion.position;
+      motion.pointerDown(0.1, motion.thumbCenter);
+      motion.advance(0.5);
+      if (cancelled) {
+        motion.pointerCancel(0.5, revert: true);
+      } else {
+        motion.pointerUp(0.5, motion.thumbCenter);
+      }
+      expect(motion.position, closeTo(shown, 1e-9));
+      motion.advance(3);
+      expect(motion.position, closeTo(0.9, 1e-3));
+      expect(motion.value, 0.9);
+      expect(events, isEmpty);
+    });
+  }
+
+  test('a drag of the thumb caught as it moves says the value it was caught '
+      'at', () {
+    final events = <SliderEvent>[];
+    final motion = SliderMotion(
+      width: 300,
+      value: 0.1,
+      onEvent: events.add,
+      clock: ManualMotionClock(frameRate: 120),
+    );
+    motion.advance(0);
+    motion.setValue(0, 0.9, animated: true);
+    motion.advance(0.1);
+    final shown = motion.position;
+    final center = motion.thumbCenter;
+    motion.pointerDown(0.1, center);
+    motion.pointerMove(0.2, center, begin: true);
+    motion.pointerUp(0.5, center);
+    expect(
+      events.whereType<SliderChanged>().map((event) => event.value),
+      [closeTo(shown, 1e-9)],
+    );
+    expect(
+      events.whereType<SliderChangeEnded>().map((event) => event.value),
+      [closeTo(shown, 1e-9)],
+    );
+  });
+
   test('a value set without a drag does not accelerate the flex loop', () {
     final motion = SliderMotion(
       width: 300,

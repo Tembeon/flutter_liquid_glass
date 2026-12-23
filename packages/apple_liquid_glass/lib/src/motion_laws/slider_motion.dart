@@ -457,9 +457,8 @@ final class SliderMotion({
     }
     if (!hitsThumb(x)) return;
     _stopGlide();
-    final goal = _programmatic ? _value : null;
     _stopProgrammatic(t);
-    _press = _Press(t, x, goal);
+    _press = _Press(t, x);
     lens.lift(t);
     if (!showsThumb) {
       _pressed.retarget(t, 1, spring: SliderTuning.thumblessPressSpring);
@@ -483,6 +482,7 @@ final class SliderMotion({
       press.dragging = true;
       press.anchor = begin ? x : press.downX + travel.sign * panSlop;
       press.from = _stepped ? _positionAt(t) : _value;
+      _set(_value);
       press.value = _value;
       return;
     }
@@ -520,7 +520,7 @@ final class SliderMotion({
     _press = null;
     lens.unlift(t);
     _pressed.retarget(t, 0, spring: SliderTuning.thumblessPressSpring);
-    if (!press.dragging) return _resume(t, press);
+    if (!press.dragging) return _resume(t);
     if (_stepped) {
       _releaseStretch(t, velocity);
       _settleOnStop(t, velocity);
@@ -547,6 +547,12 @@ final class SliderMotion({
     lens.follow(t);
   }
 
+  // A press that caught the thumb on its way to a value set from outside, and
+  // never dragged it, lets it go on.
+  void _resume(double t) {
+    if (_value != _reported) setValue(t, _reported, animated: true);
+  }
+
   Projection get _projection => Projection.fast.copyWith(
     minDistance: width > 0 ? tickProjectionThreshold / width : 0,
   );
@@ -561,7 +567,7 @@ final class SliderMotion({
     _press = null;
     lens.unlift(t);
     _pressed.retarget(t, 0, spring: SliderTuning.thumblessPressSpring);
-    if (!press.dragging) return _resume(t, press);
+    if (!press.dragging) return _resume(t);
     if (revert) {
       _overshoot.snap(t, 0);
       _set(press.value);
@@ -628,7 +634,8 @@ final class SliderMotion({
   ///
   /// The animated thumb stays between the ends; on iOS the spring's
   /// overshoot at an end stretches the track instead (not reproduced). A
-  /// stepped slider jumps.
+  /// stepped slider jumps. A press on its way stops the thumb: a drag takes
+  /// it from there, and a press that ends without one lets it go on.
   void setValue(double t, double value, {bool animated = false}) {
     advance(t);
     final shown = _positionAt(t);
@@ -636,7 +643,6 @@ final class SliderMotion({
     final clamped = value.clamp(0.0, 1.0);
     _value = _stepped ? _stopNear(clamped) : clamped;
     _reported = _value;
-    _press?.goal = null;
     _detented = false;
     changed();
     unschedule(_release);
@@ -658,12 +664,6 @@ final class SliderMotion({
     _programmatic = false;
     _value = _settle.valueAt(t).clamp(0.0, 1.0);
     _settle.snap(t, _value);
-  }
-
-  // A touch that dragged nothing chose no value: the thumb it stopped on its
-  // way to one travels on.
-  void _resume(double t, _Press press) {
-    if (press.goal case final goal?) setValue(t, goal, animated: true);
   }
 
   @override
@@ -724,7 +724,7 @@ final class SliderMotion({
       (1 + drift / 2) * _stretchAt(t);
 }
 
-class _Press(double t, final double downX, var double? goal) {
+class _Press(double t, final double downX) {
   this : _release = _PanSpeed(t, downX);
 
   bool dragging = false;
