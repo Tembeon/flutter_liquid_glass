@@ -933,7 +933,7 @@ void main() {
     });
 
     test(
-      'a touch the first interaction does not take is the second one\'s',
+      "a touch the first interaction does not take is the second one's",
       () {
         PointerDownInput down(int buttons) => PointerDownInput(
           time: 0,
