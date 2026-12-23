@@ -137,6 +137,88 @@ void main() {
     expect(cut, greaterThan(1000));
   });
 
+  group('a coarse tile reads within a quarter pixel of', () {
+    const coarse = 4;
+
+    // Reads the coarse tiles [shape] has in a buffer of [width] x [height]
+    // pixels every [step] pixels; gives the tiles of each kind.
+    ({int fine, int coarse}) readCoarse(
+      OracleShape shape, {
+      required int width,
+      required int height,
+      required GlassReach reach,
+      int step = 2,
+    }) {
+      final tiling = Tiling.shapes(
+        encodeOracle([shape]),
+        width: width,
+        height: height,
+        reach: reach,
+      );
+      final texels = <(int, int), double>{};
+      double texel(int x, int y) => texels[(x, y)] ??= sceneAt(
+        [shape],
+        (x + 0.5) * coarse,
+        (y + 0.5) * coarse,
+      ).distance;
+      var fineTiles = 0;
+      var coarseTiles = 0;
+      for (final run in tiling.runs) {
+        if (run.texel == 1) {
+          fineTiles += run.length * run.tall;
+          continue;
+        }
+        coarseTiles += run.length * run.tall;
+        final right = (run.column + run.length) * Tiling.size;
+        final bottom = (run.row + run.tall) * Tiling.size;
+        for (var y = run.row * Tiling.size + 0.5; y < bottom; y += step) {
+          for (var x = run.column * Tiling.size + 0.5; x < right; x += step) {
+            final exact = sceneAt([shape], x, y).distance;
+            if (exact > reach.outward || exact < -reach.inward) continue;
+            final left = (x / coarse - 0.5).floor();
+            final top = (y / coarse - 0.5).floor();
+            final across = x / coarse - 0.5 - left;
+            final down = y / coarse - 0.5 - top;
+            final read =
+                (texel(left, top) * (1 - across) +
+                        texel(left + 1, top) * across) *
+                    (1 - down) +
+                (texel(left, top + 1) * (1 - across) +
+                        texel(left + 1, top + 1) * across) *
+                    down;
+            expect(read, closeTo(exact, 0.25), reason: '$x, $y of $shape');
+          }
+        }
+      }
+      return (fine: fineTiles, coarse: coarseTiles);
+    }
+
+    test('a shape stretched, turned or skewed', () {
+      const width = 256;
+      const height = 192;
+      var coarseTiles = 0;
+      for (var scene = 0; scene < 600; scene++) {
+        final shapes = randomOracleScene(
+          Random(scene),
+          count: 1,
+          width: width.toDouble(),
+          height: height.toDouble(),
+        );
+        coarseTiles += readCoarse(
+          shapes.single,
+          width: width,
+          height: height,
+          reach: const GlassReach(
+            inward: 24,
+            outward: 3,
+            coarseTexel: coarse,
+          ),
+        ).coarse;
+      }
+      expect(coarseTiles, greaterThan(3000));
+    });
+  });
+
   test('stretched shapes of a blend group fuse as they do with every shape '
       'worked out', () async {
     final renderer = await createGeometryRenderer();

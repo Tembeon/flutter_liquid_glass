@@ -163,12 +163,17 @@ final class _ShapeBounds {
   final double _half;
   final double _extentX;
   final double _extentY;
-  late final double _foldExtentX =
-      (a.abs() + b.abs()) * (cell / 2 + foldMargin);
-  late final double _foldExtentY =
-      (c.abs() + d.abs()) * (cell / 2 + foldMargin);
+  late final double _foldExtentX = _foldExtent(a.abs() + b.abs());
+  late final double _foldExtentY = _foldExtent(c.abs() + d.abs());
   final bool _ellipse;
   final double _slack;
+
+  // How far along one of the shape's axes, [along] units a pixel at most,
+  // a cell looks for folds. How gently the distance bends, and with it how
+  // near a linear read comes, follows how far a corner's center lies in the
+  // shape's own units, where a stretched shape's pixels are nearer.
+  double _foldExtent(double along) =>
+      along * cell / 2 + foldMargin * max(along, 1 / distanceScale);
 
   /// The tiles [lowerOverTile] can bound below [reach]: the shape's box grown
   /// by the reach in its own units, mapped into the buffer.
