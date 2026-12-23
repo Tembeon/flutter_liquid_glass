@@ -87,6 +87,10 @@ class const MotionLayout({
   /// When accessibility reads a child while it slides: by default once it
   /// rests, where it rests.
   final MotionSemanticsPolicy semanticsPolicy = MotionSemanticsPolicy.atRest,
+
+  /// The key of the child drawn above the others, as one lifted under a
+  /// finger, or null to draw them as the layout does.
+  final Object? raised,
   super.key,
 }) extends StatefulWidget {
   /// Creates a layout that animates its [children].
@@ -185,7 +189,8 @@ class const MotionLayout({
           semanticsPolicy,
           defaultValue: MotionSemanticsPolicy.atRest,
         ),
-      );
+      )
+      ..add(DiagnosticsProperty<Object>('raised', raised, defaultValue: null));
   }
 }
 
@@ -221,9 +226,32 @@ class _MotionLayoutState()
     ];
   }
 
+  // A key of a nullable type, as `ValueKey(selected)` makes of a nullable
+  // field, equals no key of the type itself.
+  bool _debugCheckRaised(List<Object> ids) {
+    final raised = widget.raised;
+    if (raised is! ValueKey<Object?> || ids.contains(raised)) return true;
+    for (final id in ids) {
+      if (id is! ValueKey<Object?> || id.value != raised.value) continue;
+      throw FlutterError.fromParts([
+        ErrorSummary(
+          'A MotionLayout was asked to raise $raised, a '
+          '${raised.runtimeType}, and has a ${id.runtimeType} of the same '
+          'value.',
+        ),
+        ErrorHint(
+          'Keys of two types are never equal. Make both of the same type: '
+          'promote a nullable value before it goes into the key.',
+        ),
+      ]);
+    }
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
     final ids = _idsOf(widget.children);
+    assert(_debugCheckRaised(ids), 'the check throws what is wrong');
     updateGhosts(_ids, ids.toSet());
     _ids = ids;
     final children = <Widget>[
@@ -248,6 +276,7 @@ class _MotionLayoutState()
       // before it checks its keys, so the host keeps no claim on the key.
       child: _Host(
         state: this,
+        raised: widget.raised,
         children: [
           ...leaving,
           Builder(
@@ -281,26 +310,37 @@ class _MotionLayoutState()
 
 class const _Host({
   required final _MotionLayoutState state,
+  required final Object? raised,
   required super.children,
 }) extends MultiChildRenderObjectWidget {
   @override
-  _RenderHost createRenderObject(BuildContext context) => _RenderHost(state);
+  _RenderHost createRenderObject(BuildContext context) =>
+      _RenderHost(state, raised);
 
   @override
   void updateRenderObject(BuildContext context, _RenderHost renderObject) {
-    renderObject.state = state;
+    renderObject
+      ..state = state
+      ..raised = raised;
   }
 }
 
 class _HostParentData() extends ContainerBoxParentData<RenderBox> {}
 
-class _RenderHost(var _MotionLayoutState state)
+class _RenderHost(var _MotionLayoutState state, var Object? _raised)
     extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _HostParentData>,
         RenderBoxContainerDefaultsMixin<RenderBox, _HostParentData>,
         MotionResolveHost,
         LayoutProbeHost {
+  Object? get raised => _raised;
+  set raised(Object? value) {
+    if (value == _raised) return;
+    _raised = value;
+    markNeedsPaint();
+  }
+
   @override
   void setupParentData(RenderBox child) {
     if (child.parentData is! _HostParentData) {
@@ -349,6 +389,15 @@ class _RenderHost(var _MotionLayoutState state)
       context.paintChild(ghost, offset + data.offset);
     }
     context.paintChild(main, offset);
+    // Painted again, the raised child's layer moves above the others.
+    final raised = _raised;
+    if (raised == null) return;
+    for (final probe in probes) {
+      if (probe.id != raised || probe.ghost) continue;
+      if (probe.layer?.parent == null) return;
+      context.paintChild(probe, offset + probe.layoutRect.topLeft);
+      return;
+    }
   }
 
   @override

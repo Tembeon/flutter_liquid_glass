@@ -1,6 +1,6 @@
 ---
 title: Layouts that animate
-words: AnimatedSize, AnimatedContainer, AnimatedList
+words: AnimatedSize, AnimatedContainer, AnimatedList, ReorderableListView, drag to reorder, stagger
 names: LayoutChange, LayoutEntering, LayoutEntry, LayoutItem, LayoutLeaving, LayoutMotion, LayoutPlan, LayoutPlanner, LayoutStaying, MotionLayout, MotionLayoutBuilder, MotionMeasure, MotionSize, SliverMotionList
 ---
 
@@ -361,6 +361,89 @@ A sliding child takes touches where the layout put it, not where it is drawn, so
 at the same spot hits what will be there. Set `hitPolicy` to `MotionHitPolicy.drawn` for things a
 finger catches in flight. A child that has left takes no touches and isn't read out.
 
+## Let a finger reorder
+
+For a list, take what is there: [`RawGlassList`](widgets/list-editing) reorders rows of any look by a
+handle, scrolls at its ends and tells a screen reader how to move a row.
+
+Anything else, such as a grid, is a `MotionLayout` with a `LayoutMotion` that you hold on to. While a finger
+has a tile, `holdItem` draws it at the finger. Wherever its middle lies over another tile's place, the data
+changes, and the others make room:
+
+*Recording: Eight app icons in a grid. A dragged one floats over the others, which slide out of its way, and lands in the gap.*
+
+```dart
+final _layout = LayoutMotion(
+  planner: const LayoutPlanner.flip(animation: Spring.snappy),
+);
+_App? _last;
+var _dragging = false;
+var _from = Rect.zero;
+
+late final _drags = {
+  for (final app in _App.values)
+    app: DragInteraction(
+      onStart: (drag) => setState(() {
+        _last = app;
+        _dragging = true;
+        _from = _layout.item(ValueKey(app)).rect;
+      }),
+      onUpdate: (drag) =>
+          _move(drag.time, app, _from.shift(drag.translation)),
+      onEnd: (drag) => _drop(drag.time, app),
+      onCancel: (t) => _drop(t, app),
+    ),
+};
+
+void _move(double t, _App app, Rect rect) {
+  _layout.holdItem(t, ValueKey(app), rect);
+  final to = _apps.indexWhere(
+    (other) => _layout.laidOut(ValueKey(other))!.contains(rect.center),
+  );
+  if (to < 0 || _apps[to] == app) return;
+  setState(
+    () => _apps = [..._apps]
+      ..remove(app)
+      ..insert(to, app),
+  );
+}
+
+void _drop(double t, _App app) {
+  _layout.releaseItem(t, ValueKey(app), animation: Spring.snappy);
+  setState(() => _dragging = false);
+}
+
+Widget _grid() => MotionLayout(
+  motion: _layout,
+  raised: switch (_last) {
+    final app? => ValueKey(app),
+    null => null,
+  },
+  layoutBuilder: (context, children) =>
+      Wrap(spacing: 14, runSpacing: 14, children: children),
+  children: [
+    for (final app in _apps)
+      InputRegion(
+        key: ValueKey(app),
+        interactions: [_drags[app]!],
+        child: MotionPosed(
+          pose: MotionPose(scale: _dragging && _last == app ? 1.15 : 1),
+          animation: Spring.snappy,
+          child: _Tile(app),
+        ),
+      ),
+  ],
+);
+```
+
+- Compare with `laidOut`, where the tiles belong, and not with where they are drawn. Tiles on the move would
+  otherwise trade places back and forth under the finger.
+- `raised` draws one child above the others. The demo leaves it on the last one held, so that the tile stays
+  on top until it has landed. It takes the child's key, and a `ValueKey` of a nullable type is another key: a
+  debug build tells you.
+- A finger is not the only way to use an app. Offer the same moves to a screen reader and the keyboard, for
+  example in a menu.
+
 ## Draw a child yourself
 
 `MotionLayout.maybeItemOf` gives a descendant of a child a `ValueListenable` of the `LayoutItem` it
@@ -425,6 +508,7 @@ Set values from it, not state: a build has already happened in this frame.
 - `onLayout`: `ValueChanged<LayoutChange>?`. Called with each change of layout, after the planner planned it, in the frame's resolve phase before paint: it must not rebuild; what it marks for layout is laid out again in that frame.
 - `hitPolicy`: `MotionHitPolicy`, by default `MotionHitPolicy.model`. Where a child takes touches while it slides: by default where layout put it, as UIKit hit-tests a view's model layer during an animation.
 - `semanticsPolicy`: `MotionSemanticsPolicy`, by default `MotionSemanticsPolicy.atRest`. When accessibility reads a child while it slides: by default once it rests, where it rests.
+- `raised`: `Object?`. The key of the child drawn above the others, as one lifted under a finger, or null to draw them as the layout does.
 
 ### SliverMotionList
 

@@ -213,6 +213,29 @@ A sliding child takes touches where the layout put it, not where it is drawn, so
 at the same spot hits what will be there. Set `hitPolicy` to `MotionHitPolicy.drawn` for things a
 finger catches in flight. A child that has left takes no touches and isn't read out.
 
+## Let a finger reorder
+
+For a list, take what is there: [`RawGlassList`](/widgets/list-editing/) reorders rows of any look by a
+handle, scrolls at its ends and tells a screen reader how to move a row.
+
+Anything else, such as a grid, is a `MotionLayout` with a `LayoutMotion` that you hold on to. While a finger
+has a tile, `holdItem` draws it at the finger. Wherever its middle lies over another tile's place, the data
+changes, and the others make room:
+
+<Demo
+  id="motion_layout/reorder"
+  region="look"
+  alt="Eight app icons in a grid. A dragged one floats over the others, which slide out of its way, and lands in the gap."
+/>
+
+- Compare with `laidOut`, where the tiles belong, and not with where they are drawn. Tiles on the move would
+  otherwise trade places back and forth under the finger.
+- `raised` draws one child above the others. The demo leaves it on the last one held, so that the tile stays
+  on top until it has landed. It takes the child's key, and a `ValueKey` of a nullable type is another key: a
+  debug build tells you.
+- A finger is not the only way to use an app. Offer the same moves to a screen reader and the keyboard, for
+  example in a menu.
+
 ## Draw a child yourself
 
 `MotionLayout.maybeItemOf` gives a descendant of a child a `ValueListenable` of the `LayoutItem` it

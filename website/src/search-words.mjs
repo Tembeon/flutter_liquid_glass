@@ -62,7 +62,7 @@ export const searchWords = {
   'motion/haptics': ['HapticFeedback', 'vibration'],
   'motion/keyboard': ['viewInsets', 'resizeToAvoidBottomInset', 'soft keyboard'],
   'motion/values': ['AnimationController', 'AnimatedBuilder', 'Tween', 'TweenAnimationBuilder', 'StreamBuilder'],
-  'motion/layout': ['AnimatedSize', 'AnimatedContainer', 'AnimatedList'],
+  'motion/layout': ['AnimatedSize', 'AnimatedContainer', 'AnimatedList', 'ReorderableListView', 'drag to reorder', 'stagger'],
   'motion/transitions': ['AnimatedSwitcher', 'AnimatedOpacity', 'AnimatedScale', 'AnimatedSlide', 'AnimatedRotation', 'FadeTransition', 'skeleton', 'shimmer', 'shake'],
   'motion/scroll': ['parallax', 'carousel', 'CarouselView', 'collapsing header', 'scroll animation'],
   'motion/matched': ['Hero', 'shared element'],

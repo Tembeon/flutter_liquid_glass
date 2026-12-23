@@ -78,6 +78,8 @@ Windows and Linux, with fake glass on the web.
   changes.
 - **A movement that lasts as long as something does:** `MotionIdle` repeats
   keyframes of poses while it is active and on the screen, and eases to rest.
+- **A child above the others:** `MotionLayout.raised` draws one child of any
+  layout on top, such as a tile under a finger.
 - **Hints in a debug build** (`debugWarnWastedFrames`): a drag that builds
   the whole page in every frame, and a motion that runs where no one sees
   it, are printed once, with what to change.

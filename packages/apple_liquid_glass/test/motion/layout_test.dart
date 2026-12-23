@@ -94,6 +94,76 @@ void main() {
     expect(left(), 0);
   });
 
+  testWidgets('the raised child is drawn above the others, where it was, '
+      'until another one is', (tester) async {
+    Widget layout(String? raised) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: MotionLayout(
+        raised: raised == null ? null : ValueKey(raised),
+        layoutBuilder: (context, children) => Padding(
+          padding: const EdgeInsets.all(8),
+          child: Column(children: children),
+        ),
+        children: [
+          for (final id in const ['a', 'b', 'c']) _row(id),
+        ],
+      ),
+    );
+    List<String> drawn() {
+      final layers = <Layer>[];
+      void visit(Layer layer) {
+        layers.add(layer);
+        if (layer is! ContainerLayer) return;
+        for (
+          var child = layer.firstChild;
+          child != null;
+          child = child.nextSibling
+        ) {
+          visit(child);
+        }
+      }
+
+      visit(tester.binding.renderViews.single.debugLayer!);
+      Layer of(String id) {
+        RenderObject? box = tester.renderObject(find.byKey(ValueKey(id)));
+        while (box is! LayoutProbeBox) {
+          box = box!.parent;
+        }
+        return box.debugLayer!;
+      }
+
+      return ['a', 'b', 'c']
+        ..sort((a, b) => layers.indexOf(of(a)) - layers.indexOf(of(b)));
+    }
+
+    await tester.pumpWidget(layout(null));
+    expect(drawn(), ['a', 'b', 'c']);
+    final at = tester.getTopLeft(find.byKey(const ValueKey('a')));
+    await tester.pumpWidget(layout('a'));
+    expect(drawn(), ['b', 'c', 'a']);
+    expect(tester.getTopLeft(find.byKey(const ValueKey('a'))), at);
+    await tester.pumpWidget(layout('b'));
+    expect(drawn(), ['a', 'c', 'b']);
+    await tester.pumpWidget(layout(null));
+    expect(drawn(), ['a', 'b', 'c']);
+  });
+
+  testWidgets('it says that a raised key of another type raises nothing', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      Directionality(
+        textDirection: TextDirection.ltr,
+        child: MotionLayout(
+          raised: const ValueKey<String?>('a'),
+          layoutBuilder: (context, children) => Column(children: children),
+          children: [_row('a')],
+        ),
+      ),
+    );
+    expect(tester.takeException(), isFlutterError);
+  });
+
   testWidgets('a removal under withSpring starts where the rows were drawn '
       'and slides without building', (tester) async {
     await tester.pumpWidget(

@@ -6820,6 +6820,7 @@ class MotionLayout extends StatefulWidget
     void Function(LayoutChange)? onLayout,
     MotionHitPolicy hitPolicy = ...,
     MotionSemanticsPolicy semanticsPolicy = ...,
+    Object? raised,
     Key? key,
   })
   static void adoptItemOf(BuildContext context)
@@ -6832,6 +6833,7 @@ class MotionLayout extends StatefulWidget
   final LayoutMotion? motion
   final void Function(LayoutChange)? onLayout
   final LayoutPlanner? planner
+  final Object? raised
   final MotionSemanticsPolicy semanticsPolicy
   overrides: createState, debugFillProperties
 final class MotionNamespace
