@@ -151,6 +151,9 @@ class const InputZone<T extends Object>({
   final PressReach reach = PressReach.box,
 
   /// Whether the zone takes focus when it first appears.
+  ///
+  /// A zone that fades in takes it once it shows, unless something beside
+  /// it has taken the focus by then.
   final bool autofocus = false,
 
   /// The focus node the zone takes focus with, or null for one of its own.

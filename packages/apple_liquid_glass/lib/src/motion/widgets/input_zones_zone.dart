@@ -60,6 +60,7 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
     super.initState();
     host._zones[id] = this;
     _syncNode();
+    _awaitsFocus = zone.autofocus && zone.focusable && zone.enabled && !live;
   }
 
   @override
@@ -91,7 +92,17 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
     _focusable = zone.focusable && takesInput;
     node.canRequestFocus = _focusable;
     node.skipTraversal = target.skipsTraversal;
+    if (_awaitsFocus && _focusable) {
+      _awaitsFocus = false;
+      final focused = FocusManager.instance.primaryFocus;
+      if (node.ancestors.contains(focused)) node.requestFocus();
+    }
   }
+
+  // Whether the zone appeared before it could take the focus it asks for,
+  // as one that fades in with its presentation does: it takes it once it
+  // shows, unless something beside it has taken it since.
+  bool _awaitsFocus = false;
 
   void _publish() {
     host._write(zone, inputStates: target.inputStates, notify: true);
