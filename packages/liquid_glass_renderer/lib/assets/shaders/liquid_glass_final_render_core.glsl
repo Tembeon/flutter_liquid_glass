@@ -136,18 +136,23 @@ vec4 bandColor(highp vec2 fragment) {
     highp float copyScale = 1.0 / fragmentsPerTexel();
     highp vec2 halfTexel = invSize * 0.5;
     highp vec2 copyUV = fragment * invSize * copyScale;
-    vec4 color = texture(
-        uBackgroundTexture,
-        clamp(copyUV, halfTexel * copyScale, vec2(1.0) - halfTexel)
-    );
     // The mask and the fade fall on one ease, with no slope at either end,
     // each down to its floor; the mask narrows the blur by the band's taper
     // and, for a soft band, its fill too.
     float eased = bandEased(fragment.y);
     float mask = mix(uBandFrostFloor, 1.0, eased);
     highp float sigma = uBandSigma * frostTaper(mask, uBandTaper) / uLevelShare;
-    if (uLevelCoarsest > 0.0) {
-        color = levelBlur(uBackgroundTexture, color, copyUV, sigma);
+    bool blurs = uLevelCoarsest > 0.0;
+    highp float below = blurs ? levelBelow(sigma) : 0.0;
+    vec4 color = vec4(0.0);
+    if (!blurs || below < uLevelFinest) {
+        color = texture(
+            uBackgroundTexture,
+            clamp(copyUV, halfTexel * copyScale, vec2(1.0) - halfTexel)
+        );
+    }
+    if (blurs) {
+        color = levelBlur(uBackgroundTexture, color, copyUV, sigma, below);
     }
     return bandLined(
         fragment.y,
@@ -172,7 +177,13 @@ vec4 underBand(vec4 sharp, highp vec2 copyUV, bool fills) {
     highp float sigma = uBandSigma * frostTaper(mask, uBandTaper) / uLevelShare;
     vec4 frosted = sharp;
     if (uLevelCoarsest > 0.0) {
-        frosted = levelBlur(uBackgroundTexture, sharp, copyUV, sigma);
+        frosted = levelBlur(
+            uBackgroundTexture,
+            sharp,
+            copyUV,
+            sigma,
+            levelBelow(sigma)
+        );
     }
     vec4 band = bandLined(
         fragment.y,
@@ -732,6 +743,20 @@ GLASS_MAIN {
         // sign.
         highp vec2 sourceOffset = backdropScaleOffset + displacement;
         highp vec2 refractedUV;
+        refractColor = vec4(0.0);
+        bool readsCopy = true;
+        #if BLUR
+        highp float sigma = blurSigma(
+            signedEdgeDistance,
+            geometryTexel.w
+        ) / uLevelShare;
+        bool blurs = sigma > 0.0 && uLevelCoarsest > 0.0;
+        highp float below = 0.0;
+        if (blurs) {
+            below = levelBelow(sigma);
+            readsCopy = below < uLevelFinest;
+        }
+        #endif
         if (
             sourceOffset.x == 0.0 &&
             sourceOffset.y == 0.0 &&
@@ -742,38 +767,39 @@ GLASS_MAIN {
             // bilinear (whose fixed-point sub-texel weights are never exactly
             // zero at texel centres).
             refractedUV = (floor(fragCoord) + 0.5) * invUSize;
-            #ifdef IMPELLER_TARGET_OPENGLES
-            // The GLES runtime stages also emit GLSL ES 1.00, which has no
-            // texelFetch. The texel centre is exact under nearest sampling;
-            // bilinear can differ by a few LSB at hard edges.
-            refractColor = texture(uBackgroundTexture, refractedUV);
-            #else
-            refractColor = texelFetch(
-                uBackgroundTexture,
-                ivec2(floor(fragCoord)),
-                0
-            );
-            #endif
+            if (readsCopy) {
+                #ifdef IMPELLER_TARGET_OPENGLES
+                // The GLES runtime stages also emit GLSL ES 1.00, which has
+                // no texelFetch. The texel centre is exact under nearest
+                // sampling; bilinear can differ by a few LSB at hard edges.
+                refractColor = texture(uBackgroundTexture, refractedUV);
+                #else
+                refractColor = texelFetch(
+                    uBackgroundTexture,
+                    ivec2(floor(fragCoord)),
+                    0
+                );
+                #endif
+            }
         } else {
             refractedUV = screenUV +
                 mirrorIntoBackdrop(sourceOffset, matteCoord) * invUSize;
-            refractColor = texture(
-                uBackgroundTexture,
-                mirrorBackgroundUV(refractedUV, invUSize)
-            );
+            if (readsCopy) {
+                refractColor = texture(
+                    uBackgroundTexture,
+                    mirrorBackgroundUV(refractedUV, invUSize)
+                );
+            }
         }
         copyUV = mirrorBackgroundUV(refractedUV, invUSize);
         #if BLUR
-        highp float sigma = blurSigma(
-            signedEdgeDistance,
-            geometryTexel.w
-        ) / uLevelShare;
-        if (sigma > 0.0 && uLevelCoarsest > 0.0) {
+        if (blurs) {
             refractColor = levelBlur(
                 uBackgroundTexture,
                 refractColor,
                 copyUV,
-                sigma
+                sigma,
+                below
             );
         }
         #endif
