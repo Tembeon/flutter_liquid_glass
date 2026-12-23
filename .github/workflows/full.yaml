@@ -2,8 +2,9 @@ name: Full CI
 
 # Tier 3 (the table is in main.yaml): every package, whatever changed.
 # Nightly when main changed in the last day; weekly, the tests on the latest
-# stable Flutter, since a Flutter release can break them with no commit of
-# ours; by hand; and on a PR while it carries the `full-ci` label.
+# stable Flutter and on its beta, since a Flutter release can break them with
+# no commit of ours, and the beta says so while Flutter can still fix it; by
+# hand; and on a PR while it carries the `full-ci` label.
 
 # A label other than `full-ci` runs in a group of its own, so adding it
 # does not cancel a run in progress.
@@ -49,7 +50,7 @@ jobs:
         run: |
           case "$SCHEDULE" in
             "0 4 * * 1")
-              echo 'versions=["latest stable"]'
+              echo 'versions=["latest stable", "beta"]'
               echo "nightly=false" ;;
             "0 1 * * *")
               if [ -n "$(git log --since=25.hours --format=%h -1)" ]; then
@@ -91,7 +92,7 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: stable
+          channel: ${{ matrix.flutter == 'beta' && 'beta' || 'stable' }}
           flutter-version: ${{ matrix.flutter == '3.47' && '3.47.x' || 'any' }}
           cache: true
 

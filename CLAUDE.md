@@ -297,7 +297,7 @@ screen.
 ## CI/CD Workflows
 
 - **main.yaml** (tier 2, every push and PR): analysis on the pinned Flutter and on 3.47, formatting, dart fix data, the agent skills, the tests, generated code and web builds, for the packages a change touches and their dependents (`tool/ci/changed_packages.sh`, through **changes.yaml**). Its header holds the table of tiers
-- **full.yaml** (tier 3; nightly, weekly, by hand, `full-ci` label): every package's tests on 3.47 and latest stable, coverage, the renderer without the composer, the OpenGL ES gallery tour, the renderer's macOS device tests
+- **full.yaml** (tier 3; nightly, weekly, by hand, `full-ci` label): every package's tests on 3.47, latest stable and weekly the beta, coverage, the renderer without the composer, the OpenGL ES gallery tour, the renderer's macOS device tests
 - **goldens.yaml** (tier 4; push to main, `goldens` label): goldens and `macos_pixels` tests on the `xcode-27` runner
 - **docs.yaml**: `npm run check` of the documentation site, for changes to the public packages or the site; run by hand with `deploy`, it publishes the site to GitHub Pages with the recordings of the release `docs-media` (`website/README.md`, "Publishing")
 - **version.yaml**: Automated versioning with melos
