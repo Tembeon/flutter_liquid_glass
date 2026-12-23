@@ -291,10 +291,12 @@ class GlassSwipeActionsController() extends ChangeNotifier {
 /// swipe the first stretches past the others; after a release they grow whole
 /// from where they stand, or scale in on a bouncy spring where none shows, and
 /// scale out when the row closes.
-/// While the row is moved it is drawn on [swipedColor] (UIKit's systemGray5)
-/// with round corners toward the actions, 26 points at most, and the strip
-/// behind the actions shows [revealColor] (the page's background: UIKit cuts
-/// the card there). In a right-to-left context the sides swap.
+/// Under a finger and on its way to a stop off its place the row is drawn on
+/// [swipedColor] (UIKit's systemGray5) with round corners toward the actions,
+/// 26 points at most, and the strip behind the actions shows [revealColor] (the
+/// page's background: UIKit cuts the card there). As it starts home the row
+/// stands on its own ground again, with no corners. In a right-to-left context
+/// the sides swap.
 ///
 /// A tap on the open row away from its actions closes it, and the row's content
 /// does not hear it; so does a scroll of the scroll view around the row, or a
@@ -349,7 +351,8 @@ class const RawGlassSwipeActions({
   /// Whether a full swipe performs the first leading action.
   final bool leadingFullSwipe = true,
 
-  /// What the moved row is drawn on, or null for nothing.
+  /// What a swiped row is drawn on, until it starts home, or null for
+  /// nothing.
   final Color? swipedColor,
 
   /// What shows behind the open strip, or null for what lies under the
@@ -492,8 +495,13 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     (m) => m.strip,
     equals: (a, b) => a.side == b.side && listEquals(a.buttons, b.buttons),
   );
+  late final _swiped = _motion.select((m) => m.swiped);
   late final _presence = _motion.select(
-    (m) => (scale: m.appear.valueAt(m.now), opacity: m.fade.valueAt(m.now)),
+    (m) => (
+      scale: m.appear.valueAt(m.now),
+      opacity: m.fade.valueAt(m.now),
+      ground: m.swiped ? double.infinity : m.offset.valueAt(m.now).abs(),
+    ),
   );
   late final _fullSwiped = [
     for (final leading in [false, true])
@@ -833,8 +841,8 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     );
     final swipe = _Swipe(
       key: _swipeKey,
-      revealColor: widget.revealColor,
       strip: _ActionStrip(
+        revealColor: widget.revealColor,
         motion: _motion,
         strip: _strip,
         presence: _presence,
@@ -848,6 +856,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       ),
       row: _SwipedRow(
         offset: _offset,
+        swiped: _swiped,
         rtl: rtl,
         color: widget.swipedColor,
         child: widget.child,

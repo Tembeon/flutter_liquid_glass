@@ -26,7 +26,8 @@ part 'package:apple_liquid_glass/src/widgets/controls/swipe_actions.style.g.dart
 ///  * [GlassSwipeActionButton], the action it draws by default.
 @immutable
 class const GlassSwipeActionsStyle({
-  /// What the moved row is drawn on: systemGray5 by default.
+  /// What a swiped row is drawn on, until it starts home: systemGray5 by
+  /// default.
   final Color? swipedColor,
 
   /// What shows behind the open strip: the page's background, as UIKit cuts
@@ -97,30 +98,30 @@ class const GlassSwipeActionsStyle({
 /// and hears which side is open; an action's [GlassSwipeAction.confirm]
 /// holds the row until it answers.
 ///
-/// It draws UIKit 27.2's look, which [style] changes: the moved row turns
-/// systemGray5 with corners of 26 points toward the actions (a round end where
-/// it is up to 52 tall), the strip behind them shows the page's background, and
-/// each action is a [GlassSwipeActionButton] 8 points shorter than the strip
-/// under the row (44 in a 53 point row), up to 80 where its side has an action
-/// with a title alone and up to 50 otherwise, in its fill (systemRed for a
-/// destructive one, systemGray3 otherwise): a white title in the footnote
-/// style, 13 points at the default text size and up to 17 at XXL, with 12
-/// points on each side, or an [GlassSwipeAction.icon], 60 points wide alone and
-/// 50, a circle, once its side's buttons are capped at 50 tall. The actions of
-/// a side with a title alone have corners of 16 points, the others are
-/// capsules. The buttons of a side share the widest one's width where the row
-/// holds them so, else each takes its own; where the row does not hold even
-/// that, an action with an icon drops its title, as it does when the title is
-/// taller than its button. Where every action of a side has an icon and a title
-/// and the strip is 60 points tall or more with room for a button 30 tall, the
-/// icon stands in a capsule 60 wide (a 50 point circle once there is room for
-/// one) with the title beneath it, 4 points below, in secondaryLabel, as iOS
-/// stands them at the accessibility text sizes. They grow from nothing as the
-/// strip opens, the first stretching past the others in a full swipe, and scale
-/// in on release. A destructive first action stretched past the commit stands
-/// its content at its edge toward the row, 16 points in (32 for an icon alone),
-/// and hides a title beneath its icon, until the swipe comes back under the
-/// commit or the row is back inside its strip.
+/// It draws UIKit 27.2's look, which [style] changes: the swiped row turns
+/// systemGray5, until it starts home, with corners of 26 points toward the
+/// actions (a round end where it is up to 52 tall), the strip behind them shows
+/// the page's background, and each action is a [GlassSwipeActionButton] 8
+/// points shorter than the strip under the row (44 in a 53 point row), up to 80
+/// where its side has an action with a title alone and up to 50 otherwise, in
+/// its fill (systemRed for a destructive one, systemGray3 otherwise): a white
+/// title in the footnote style, 13 points at the default text size and up to 17
+/// at XXL, with 12 points on each side, or an [GlassSwipeAction.icon], 60
+/// points wide alone and 50, a circle, once its side's buttons are capped at 50
+/// tall. The actions of a side with a title alone have corners of 16 points,
+/// the others are capsules. The buttons of a side share the widest one's width
+/// where the row holds them so, else each takes its own; where the row does not
+/// hold even that, an action with an icon drops its title, as it does when the
+/// title is taller than its button. Where every action of a side has an icon
+/// and a title and the strip is 60 points tall or more with room for a button
+/// 30 tall, the icon stands in a capsule 60 wide (a 50 point circle once there
+/// is room for one) with the title beneath it, 4 points below, in
+/// secondaryLabel, as iOS stands them at the accessibility text sizes. They
+/// grow from nothing as the strip opens, the first stretching past the others
+/// in a full swipe, and scale in on release. A destructive first action
+/// stretched past the commit stands its content at its edge toward the row, 16
+/// points in (32 for an icon alone), and hides a title beneath its icon, until
+/// the swipe comes back under the commit or the row is back inside its strip.
 ///
 /// Accessibility offers the actions as custom actions of the row, as UIKit
 /// does, which is also how iOS's Full Keyboard Access reaches them (its

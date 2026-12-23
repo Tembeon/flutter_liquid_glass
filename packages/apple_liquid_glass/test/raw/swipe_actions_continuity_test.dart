@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../support/painted_fills.dart';
 import '../support/swipe_rows.dart';
 
-// The row's body and the fill of each action, in the order they are given.
+// The row's content and the fill of each action, in the order they are given.
 const _body = Color(0xFF101010);
 const _fills = {
   'Delete': Color(0xFFFF0000),
@@ -97,7 +97,6 @@ void main() {
             children: [
               RawGlassSwipeActions(
                 controller: controller,
-                swipedColor: _body,
                 trailingFullSwipe: full,
                 leadingFullSwipe: full,
                 trailing: [action('Delete'), action('Flag')],
@@ -106,7 +105,11 @@ void main() {
                   width: swipeActionWidth,
                   child: ColoredBox(color: _fills[details.action.title]!),
                 ),
-                child: const SizedBox(height: 60, width: swipeHostWidth),
+                child: const SizedBox(
+                  height: 60,
+                  width: swipeHostWidth,
+                  child: ColoredBox(color: _body),
+                ),
               ),
             ],
           ),

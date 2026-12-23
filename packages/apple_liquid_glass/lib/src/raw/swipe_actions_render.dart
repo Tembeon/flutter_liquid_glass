@@ -6,7 +6,6 @@ part of 'package:apple_liquid_glass/src/raw/swipe_actions.dart';
 /// ([_SwipedRow]), and the actions stand in the strip under it, laid out as
 /// tight as the row ([_ActionStrip]).
 class const _Swipe({
-  required final Color? revealColor,
   required final _ActionStrip strip,
   required final _SwipedRow row,
   super.key,
@@ -21,12 +20,7 @@ class const _Swipe({
   };
 
   @override
-  _RenderSwipe createRenderObject(BuildContext context) =>
-      _RenderSwipe(revealColor);
-
-  @override
-  void updateRenderObject(BuildContext context, _RenderSwipe renderObject) =>
-      renderObject.revealColor = revealColor;
+  _RenderSwipe createRenderObject(BuildContext context) => _RenderSwipe();
 }
 
 enum _SwipeSlot() {
@@ -34,16 +28,9 @@ enum _SwipeSlot() {
   row,
 }
 
-class _RenderSwipe(var Color? _revealColor)
+class _RenderSwipe()
     extends RenderBox
     with SlottedContainerRenderObjectMixin<_SwipeSlot, RenderBox> {
-  Color? get revealColor => _revealColor;
-  set revealColor(Color? value) {
-    if (value == _revealColor) return;
-    _revealColor = value;
-    if (_row.moved) markNeedsPaint();
-  }
-
   _RenderActionStrip get _strip =>
       childForSlot(_SwipeSlot.strip)! as _RenderActionStrip;
 
@@ -105,9 +92,6 @@ class _RenderSwipe(var Color? _revealColor)
       context,
       offset,
     ) {
-      if (_revealColor case final reveal?) {
-        context.canvas.drawRect(offset & size, Paint()..color = reveal);
-      }
       context
         ..paintChild(_strip, offset)
         ..paintChild(_row, offset);
@@ -118,10 +102,12 @@ class _RenderSwipe(var Color? _revealColor)
   void visitChildrenForSemantics(RenderObjectVisitor visitor) => visitor(_row);
 }
 
-/// The row, moved by the offset on a layer of its own over the swiped color,
-/// whose end toward the actions is round. At rest it adds nothing.
+/// The row, moved by the offset on a layer of its own, while it is swiped over
+/// the swiped color, whose end toward the actions is round. At rest it adds
+/// nothing.
 class const _SwipedRow({
   required final MotionSelection<double> offset,
+  required final MotionSelection<bool> swiped,
   required final bool rtl,
   required final Color? color,
   required super.child,
@@ -129,6 +115,7 @@ class const _SwipedRow({
   @override
   _RenderSwipedRow createRenderObject(BuildContext context) => _RenderSwipedRow(
     offset: offset,
+    swiped: swiped,
     rtl: rtl,
     color: color,
   )..following = followsMotion(context);
@@ -137,6 +124,7 @@ class const _SwipedRow({
   void updateRenderObject(BuildContext context, _RenderSwipedRow renderObject) {
     renderObject
       ..offset = offset
+      ..swiped = swiped
       ..rtl = rtl
       ..color = color
       ..following = followsMotion(context);
@@ -145,6 +133,7 @@ class const _SwipedRow({
 
 class _RenderSwipedRow({
   required var MotionSelection<double> _offset,
+  required var MotionSelection<bool> _swiped,
   required var bool _rtl,
   required var Color? _color,
 }) extends RenderProxyBox with RenderMotionFollowMixin {
@@ -160,6 +149,14 @@ class _RenderSwipedRow({
     _follow();
   }
 
+  MotionSelection<bool> get swiped => _swiped;
+  set swiped(MotionSelection<bool> value) {
+    if (identical(value, _swiped)) return;
+    _swiped = value;
+    _hear();
+    _ground();
+  }
+
   bool get rtl => _rtl;
   set rtl(bool value) {
     if (value == _rtl) return;
@@ -171,10 +168,14 @@ class _RenderSwipedRow({
   set color(Color? value) {
     if (value == _color) return;
     _color = value;
-    if (moved) markNeedsPaint();
+    _ground();
   }
 
-  void _hear() => motionFollow.hear([(_offset, _follow)]);
+  void _hear() => motionFollow.hear([(_offset, _follow), (_swiped, _ground)]);
+
+  void _ground() {
+    if (moved) markNeedsPaint();
+  }
 
   // Where the row stands: positive toward the right.
   double _shift = 0;
@@ -220,7 +221,7 @@ class _RenderSwipedRow({
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    if (_color case final color? when moved) {
+    if (_color case final color? when moved && _swiped.value) {
       final round = Radius.circular(math.min(_corner, size.height / 2));
       final towardRight = _shift < 0;
       context.canvas.drawRRect(
@@ -244,8 +245,10 @@ class _RenderSwipedRow({
   }
 }
 
-/// How the actions are drawn over their widths.
-typedef _Presence = ({double scale, double opacity});
+/// How the actions are drawn over their widths, and how far from their edge
+/// they and the ground under them reach: to the row, or below all of a swiped
+/// one, which covers them.
+typedef _Presence = ({double scale, double opacity, double ground});
 
 /// The actions of a row, the trailing ones first, as wide as the row: it lays
 /// out those of the open side at the widths and places [SwipeActionsMotion]
@@ -257,6 +260,7 @@ class const _ActionStrip({
   required final bool rtl,
   required final int trailingCount,
   required final _CompactSides compact,
+  required final Color? revealColor,
   required super.children,
 }) extends MultiChildRenderObjectWidget {
   @override
@@ -271,6 +275,7 @@ class const _ActionStrip({
         rtl: rtl,
         trailingCount: trailingCount,
         compact: compact,
+        revealColor: revealColor,
       )..following = followsMotion(context);
 
   @override
@@ -285,6 +290,7 @@ class const _ActionStrip({
       ..rtl = rtl
       ..trailingCount = trailingCount
       ..compact = compact
+      ..revealColor = revealColor
       ..following = followsMotion(context);
   }
 }
@@ -317,6 +323,7 @@ class _RenderActionStrip({
   /// Which sides' actions stand as narrow as they go; this object writes
   /// it as it lays out.
   required var _CompactSides compact,
+  required var Color? _revealColor,
 }) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _ActionParentData>,
@@ -367,15 +374,18 @@ class _RenderActionStrip({
     markNeedsLayout();
   }
 
-  void _hear() => motionFollow.hear([
-    (_strip, _follow),
-    (
-      _presence,
-      () {
-        if (_open) markNeedsPaint();
-      },
-    ),
-  ]);
+  Color? get revealColor => _revealColor;
+  set revealColor(Color? value) {
+    if (value == _revealColor) return;
+    _revealColor = value;
+    _show();
+  }
+
+  void _hear() => motionFollow.hear([(_strip, _follow), (_presence, _show)]);
+
+  void _show() {
+    if (_presence.value.ground > 0) markNeedsPaint();
+  }
 
   // Whether the strip shows actions.
   bool _open = false;
@@ -539,8 +549,7 @@ class _RenderActionStrip({
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    final (:scale, :opacity) = _presence.value;
-    if (scale <= 0) return;
+    final (:scale, :opacity, :ground) = _presence.value;
     void paintActions(PaintingContext context, Offset offset) {
       for (final action in _actions) {
         final rect = _rectOf(action);
@@ -560,11 +569,30 @@ class _RenderActionStrip({
       }
     }
 
-    if (opacity >= 1) {
-      paintActions(context, offset);
-    } else {
-      context.pushOpacity(offset, (opacity * 255).round(), paintActions);
+    void paintStrip(PaintingContext context, Offset offset) {
+      if (_revealColor case final reveal?) {
+        context.canvas.drawRect(offset & size, Paint()..color = reveal);
+      }
+      if (scale <= 0) return;
+      if (opacity >= 1) {
+        paintActions(context, offset);
+      } else {
+        context.pushOpacity(offset, (opacity * 255).round(), paintActions);
+      }
     }
+
+    if (ground >= size.width) {
+      paintStrip(context, offset);
+      return;
+    }
+    final leading = _strip.value.side == GlassSwipeSide.leading;
+    context.pushClipRect(
+      needsCompositing,
+      offset,
+      Offset(leading == _rtl ? size.width - ground : 0, 0) &
+          Size(ground, size.height),
+      paintStrip,
+    );
   }
 
   // [scale] about the center of [rect].

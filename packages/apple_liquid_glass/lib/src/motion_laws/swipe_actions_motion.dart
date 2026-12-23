@@ -737,6 +737,10 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
   /// How opaque the buttons are drawn: 1 whole, 0 gone.
   MotionValue<double> get fade => _fade;
 
+  /// Whether the row stands off its place under a finger, or on its way to a
+  /// stop off it: a row on its way home is swiped no more.
+  bool get swiped => offset.valueAt(now) != 0 && (_held || offset.target != 0);
+
   /// The row stands [width] wide from time [t], and its buttons are whole at
   /// the widths in [trailing] and [leading]. A row open on its buttons settles
   /// on the strip they make now, and one swept off its place stays off it.

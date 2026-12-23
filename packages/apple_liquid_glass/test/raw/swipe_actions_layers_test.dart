@@ -69,7 +69,8 @@ void main() {
   );
 
   testWidgets('a swipe neither lays out nor paints what is around its row, '
-      'and paints the row only as it leaves its place and comes back', (
+      'and paints the row only as it leaves its place, starts home and comes '
+      'back', (
     tester,
   ) async {
     final controller = GlassSwipeActionsController();
@@ -116,7 +117,9 @@ void main() {
     expect(leftOf(tester, 'row'), 0);
     for (final spy in spies) {
       expect(spy.layouts, 0);
-      expect(spy.paints, lessThanOrEqualTo(1));
+      // The row as it starts home, on its own ground again, and as it is
+      // there.
+      expect(spy.paints, lessThanOrEqualTo(spy == spies[1] ? 2 : 1));
     }
   });
 
