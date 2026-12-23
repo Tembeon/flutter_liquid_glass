@@ -819,9 +819,11 @@ Set<Axis> _scrollAxesUnder(
     // Between its rows a scroll view is hit at its gesture detector alone,
     // around the viewport.
     var inside = target;
+    final passed = <HitTestTarget>[];
     if (inside is RenderPointerListener) {
       while (inside is RenderProxyBox && inside.child != null) {
         inside = inside.child!;
+        passed.add(inside);
       }
     }
     if (inside is! RenderViewportBase) continue;
@@ -832,6 +834,9 @@ Set<Axis> _scrollAxesUnder(
       continue;
     }
     if (offset.context case final ScrollableState scrollable) {
+      // A detector of the app's own around the whole scroll view does not say
+      // that a touch reaches it: it may ignore pointers there.
+      if (passed.contains(scrollable.context.findRenderObject())) continue;
       final behavior =
           scrollable.widget.scrollBehavior ??
           ScrollConfiguration.of(scrollable.context);

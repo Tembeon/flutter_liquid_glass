@@ -263,6 +263,34 @@ void main() {
     }
   });
 
+  testWidgets('a list that takes no pointer, inside a detector of its own, '
+      'leaves the pan to the drag around it', (tester) async {
+    final log = <String>[];
+    await tester.pumpWidget(
+      _app(
+        _region(
+          [_drag(log, axis: Axis.vertical)],
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {},
+            child: IgnorePointer(
+              child: ListView(
+                children: [
+                  for (var i = 0; i < 40; i++) const SizedBox(height: 50),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final fingers = _Fingers(tester, const Offset(150, 100));
+    await fingers.down();
+    await fingers.moveBy(const Offset(0, -40), steps: 4);
+    await fingers.lift();
+    expect(log.first, startsWith('start'));
+  });
+
   testWidgets('a pinch drags nothing, whatever it pans; one that comes '
       'after the drag has begun does not stop it', (tester) async {
     final log = <String>[];
