@@ -652,4 +652,53 @@ void main() {
     expect(states.value, {WidgetState.selected});
     await tester.pumpAndSettle();
   });
+
+  for (final (rate, rows, seconds) in const [
+    // As measured: a fling that turned a date wheel of 32 point rows by 28
+    // of them came to rest 2.59 s after the lift.
+    (null, 28, 2.59),
+    (ScrollDecelerationRate.fast, 12, 1),
+  ]) {
+    testWidgets('a fling at 1800 points a second carries the wheel $rows rows '
+        'at ${rate == null ? 'its own' : 'the $rate'} deceleration', (
+      tester,
+    ) async {
+      const row = 32.0;
+      await tester.pumpWidget(
+        _app(
+          rate == null
+              ? RawGlassWheel(
+                  count: 100,
+                  value: 0,
+                  onChanged: (_) {},
+                  rowBuilder: (context, row) => Text('$row'),
+                )
+              : RawGlassWheel(
+                  count: 100,
+                  value: 0,
+                  onChanged: (_) {},
+                  decelerationRate: rate,
+                  rowBuilder: (context, row) => Text('$row'),
+                ),
+        ),
+      );
+      await tester.flingFrom(
+        tester.getCenter(find.byType(RawGlassWheel)),
+        const Offset(0, -60),
+        1800,
+      );
+      final position = _controller(tester).position;
+      final lifted = position.pixels;
+      var rested = lifted;
+      var frames = 0;
+      while (position.isScrollingNotifier.value) {
+        await tester.pump(const Duration(milliseconds: 10));
+        // The app does not take the row, so the wheel goes back at the end.
+        if (position.pixels > rested) rested = position.pixels;
+        frames++;
+      }
+      expect((rested - lifted) / row, closeTo(rows, 0.75));
+      expect(frames / 100, closeTo(seconds, 0.25));
+    });
+  }
 }

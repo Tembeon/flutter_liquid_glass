@@ -500,6 +500,7 @@ It takes these in place of `titles`:
 - `overAndUnderCenterOpacity`: `double`, by default `1`. The opacity of the rows outside the selected one.
 - `rowsKey`: `Object?`. What the rows show, or null to build them each time the wheel builds: while it stays equal, along with `count`, `looping` and the cylinder, a new `value` or a rebuild of the wheel builds no row.
 - `animatesValue`: `bool`, by default `false`. Whether a new `value` turns the wheel in a short step instead of jumping to it.
+- `decelerationRate`: `ScrollDecelerationRate`, by default `ScrollDecelerationRate.normal`. How fast a fling of the wheel slows down.
 - `selectionBuilder`: `GlassWheelSelectionBuilder?`. Builds what the wheel draws over its selected row, or null for nothing.
 - `semanticLabel`: `String?`. What accessibility reads for the wheel.
 - `rowLabel`: `String Function(int row)?`. What accessibility reads for a row, or null for no value.

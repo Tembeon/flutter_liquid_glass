@@ -37,6 +37,7 @@ Widget _wheel({
     looping: looping,
     animatesValue: animatesValue,
     cylinder: geometry.cylinder,
+    decelerationRate: geometry.decelerationRate,
     magnification: WheelLook.selectedTitleSize / WheelLook.titleSize,
     overAndUnderCenterOpacity: _wheelFadedOpacity,
     rowsKey: rowsKey == null ? null : (rowsKey, style),
@@ -177,7 +178,8 @@ class _WheelGroupState() extends State<_WheelGroup> {
 /// A wheel's box across the platter, from its left edge.
 typedef _WheelColumn = ({double left, double width});
 
-/// The cylinder and the edge darkening of one of UIKit's picker wheels.
+/// The cylinder, the edge darkening and the deceleration of one of UIKit's
+/// picker wheels.
 @immutable
 class const _WheelGeometry({
   /// The cylinder the rows turn on.
@@ -185,6 +187,9 @@ class const _WheelGeometry({
 
   /// How the rows outside the band fade toward the wheel's top and bottom.
   required final GlassWheelFade fade,
+
+  /// How fast a fling slows down.
+  final ScrollDecelerationRate decelerationRate = ScrollDecelerationRate.normal,
 }) {}
 
 /// The layout of the time wheels on an iPhone 16 Pro (232 x 204 platter): the
@@ -243,7 +248,12 @@ abstract final class _WheelMetrics() {
   /// against the platter, native over ours, times the mask that drew ours;
   /// the rows then show 0.33, 0.22 and 0.05 of the band's contrast at 31,
   /// 57 and 72 points out.
+  ///
+  /// NEAR: the deceleration, fast from a drag of 64 points that turned two
+  /// rows. A fling of these wheels is not measured; the wheels of a date
+  /// slow down at the normal rate.
   static const geometry = _WheelGeometry(
+    decelerationRate: ScrollDecelerationRate.fast,
     cylinder: GlassPickerCylinder(height: 172, row: 32),
     fade: GlassWheelFade([
       GlassWheelFadeStop(16, 1),

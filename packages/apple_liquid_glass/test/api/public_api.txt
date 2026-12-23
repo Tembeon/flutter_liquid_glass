@@ -7668,6 +7668,7 @@ class RawGlassWheel extends StatefulWidget
     double overAndUnderCenterOpacity = ...,
     Object? rowsKey,
     bool animatesValue = ...,
+    ScrollDecelerationRate decelerationRate = ...,
     Widget Function(BuildContext, GlassWheelSelectionDetails)? selectionBuilder,
     String? semanticLabel,
     String Function(int)? rowLabel,
@@ -7681,6 +7682,7 @@ class RawGlassWheel extends StatefulWidget
   final bool autofocus
   final int count
   final GlassPickerCylinder cylinder
+  final ScrollDecelerationRate decelerationRate
   final FocusNode? focusNode
   final bool looping
   final double magnification

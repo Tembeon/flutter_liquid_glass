@@ -297,6 +297,8 @@ class const GlassDatePicker({
 /// Fidelity. Measured on iOS 27: the 232 by 204 wheels (date picker passport,
 /// "Spec - overlay"). Not measured: the order right to left, where the wheel
 /// of AM and PM stands on the left and the hours stay left of the minutes.
+/// NEAR: how far a fling carries a wheel, less far than on the other pickers'
+/// wheels; only a slow drag of these was measured.
 ///
 /// See also:
 ///

@@ -71,8 +71,10 @@ final class const GlassWheelSelectionDetails({
 ///
 /// Fidelity. Measured: the cylinder and the 0.3 s of a scroll the code asks for
 /// (picker passport, "Wheel geometry"). Measured on the iOS 27.2 simulator: one
-/// selection a swipe (picker passport, "Row height, custom views, disabled").
-/// NEAR, ours: the curve of a key's step, not measured.
+/// selection a swipe (picker passport, "Row height, custom views, disabled"),
+/// and on its date wheels the normal deceleration of a fling (date picker API
+/// passport, "UIDatePicker wheels with real touches"). NEAR, ours: the curve of
+/// a key's step, not measured.
 ///
 /// A wheel of its own rows: the cylinder, the turn and the rest come from
 /// the core.
@@ -148,6 +150,9 @@ class const RawGlassWheel({
   /// Whether a new [value] turns the wheel in a short step instead of
   /// jumping to it.
   final bool animatesValue = false,
+
+  /// How fast a fling of the wheel slows down.
+  final ScrollDecelerationRate decelerationRate = ScrollDecelerationRate.normal,
 
   /// Builds what the wheel draws over its selected row, or null for
   /// nothing.
@@ -226,6 +231,13 @@ class const RawGlassWheel({
           'animatesValue',
           value: animatesValue,
           ifTrue: 'animatesValue',
+        ),
+      )
+      ..add(
+        EnumProperty<ScrollDecelerationRate>(
+          'decelerationRate',
+          decelerationRate,
+          defaultValue: ScrollDecelerationRate.normal,
         ),
       )
       ..add(
@@ -536,6 +548,7 @@ class _RawGlassWheelState()
       extent,
       widget.magnification,
       widget.overAndUnderCenterOpacity,
+      widget.decelerationRate,
     );
     final kept = _cylinder;
     if (rowsKey != null && kept != null && key == _cylinderKey) return kept;
@@ -553,9 +566,9 @@ class _RawGlassWheelState()
         magnification: widget.magnification,
         overAndUnderCenterOpacity: widget.overAndUnderCenterOpacity,
         physics: enabled
-            ? const FixedExtentScrollPhysics(
+            ? FixedExtentScrollPhysics(
                 parent: BouncingScrollPhysics(
-                  decelerationRate: ScrollDecelerationRate.fast,
+                  decelerationRate: widget.decelerationRate,
                 ),
               )
             : const NeverScrollableScrollPhysics(),
