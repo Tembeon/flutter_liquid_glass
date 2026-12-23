@@ -151,6 +151,72 @@ void _letGo(PointerUpInput input) {
 - `dimension`: `double`. How far past an end a raw position can ever show.
 - `coefficient`: `double`, by default `defaultCoefficient`. The slope at the edge.
 
+## Drag a drawer, in both reading directions
+
+A drawer puts the three together: a rubber band past its end, a projection that decides where it settles, and
+the finger's speed for the spring. It can be caught at any point.
+
+```dart
+class Drawer extends StatefulWidget {
+  const Drawer({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  State<Drawer> createState() => _DrawerState();
+}
+
+class _DrawerState extends State<Drawer> {
+  static const double _width = 280;
+  static const _band = RubberBand(-_width, 0, dimension: 60);
+
+  // From -_width, closed, to 0, open, whichever side it stands on.
+  final _place = MotionValue<double>(-_width);
+  late final _shift = MotionSelection(
+    () => Directionality.of(context) == TextDirection.rtl
+        ? -_place.value
+        : _place.value,
+  );
+  var _from = 0.0;
+
+  late final _drag = DragInteraction(
+    axis: Axis.horizontal,
+    followsTextDirection: true,
+    onStart: (drag) => _from = _band.invert(_place.value),
+    onUpdate: (drag) =>
+        _place.target = _band.apply(_from + drag.translation.dx),
+    onEnd: (drag) => _settle(drag.velocity.dx),
+    onCancel: (t) => _settle(0),
+  );
+
+  void _settle(double velocity) {
+    final lands = Projection.fast.landing(_place.value, velocity);
+    _place.velocity = velocity;
+    withSpring(
+      Spring.snappy,
+      () => _place.target = lands > -_width / 2 ? 0 : -_width,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => InputRegion(
+    interactions: [_drag],
+    child: Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: MotionTransition(
+        translateX: _shift,
+        child: SizedBox(width: _width, child: widget.child),
+      ),
+    ),
+  );
+}
+```
+
+`followsTextDirection` is the half that is easy to miss. In Arabic the drawer stands on the right and opens to
+the left, and the drag then reports a pull to the left as a positive distance and speed. So `_place` means the
+same in both directions, and only the drawing turns it around: an offset is left and right, whatever the
+language.
+
 ## Follow a finger without taking it
 
 A `DragInteraction` decides that a touch is a drag. Some looks should only watch: a glow under the

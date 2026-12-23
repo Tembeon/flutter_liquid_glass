@@ -6,8 +6,8 @@ description: >-
   apple_liquid_glass in its pubspec.yaml, in place of AnimationController,
   AnimatedContainer, GestureDetector drags or Hero. Also for overlays of your
   own, haptics, Reduce Motion, an animation that jumps, restarts or drops its
-  speed, and tests of motion frame by frame. Covers MotionValue, withSpring,
-  Spring, MotionTransition, InputRegion, DragInteraction, Motion,
+  speed, and tests of motion frame by frame. Covers MotionPosed, MotionReaction,
+  MotionLayout, MotionValue, withSpring, Spring, MotionTransition, InputRegion, DragInteraction, Motion,
   Presentation, Matched and ManualMotionClock.
 ---
 
@@ -27,8 +27,9 @@ dart run apple_liquid_glass:docs search "follow a finger and snap"
 | To | Read |
 | --- | --- |
 | animate a value, pick a spring | `motion/values`, `motion/springs` |
-| move, fade or scale a widget | `motion/transitions` |
+| move, fade or scale a widget, shake it, let it pulse | `motion/transitions` |
 | animate a layout, a list, a widget that changes places | `motion/layout`, `motion/matched` |
+| a collapsing header, a parallax, a carousel | `motion/scroll` |
 | take presses, drags, holds, keys | `motion/gestures`, `motion/input`, `motion/keyboard` |
 | project a fling, resist past an end, snap | `motion/follow` |
 | build a whole control, step by step | `motion/own-control` |
@@ -40,6 +41,28 @@ dart run apple_liquid_glass:docs search "follow a finger and snap"
 The main import has the part most apps need. `InputRegion`, the interactions,
 `Motion` and `Presentation` come from `package:apple_liquid_glass/motion.dart`,
 the test clock from `package:apple_liquid_glass/motion/testing.dart`.
+
+## Start with the widget that does it
+
+Most motion needs no value of your own. These take what the build says, keep
+their speed when it changes on the way, and build nothing per frame:
+
+| What happens | Widget |
+| --- | --- |
+| a state changes how something looks | `MotionPosed(pose: ...)`, with `from` to enter |
+| a number, color or size from a parent or stream moves | `MotionValueBuilder(value: ...)` |
+| something happened: a shake, a bounce, a haptic | `MotionReaction(trigger: ..., effect: ...)` |
+| something goes on: loading, playing | `MotionIdle(active: ..., keyframes: ...)` |
+| content is replaced, a number changes | `MotionContentTransition`, `MotionNumericText` |
+| content grows and pushes what is below | `MotionSize` |
+| children come, go and change places | `MotionLayout`, `SliverMotionList` |
+| a list comes in one row after another | the same, with `LayoutPlanner.flip(appears: true, stagger: 0.05)` |
+| an item looks different by its place in a scroll view | `MotionScrollPosed(poseAt: ...)` |
+| one thing goes from one place to another | `Matched` |
+
+`MotionValueBuilder` and `MotionSize` grow calm by the `reduced` spring you give
+them, the others by themselves. Take a `MotionValue` when a finger drives it or
+several widgets draw it.
 
 ## How it works
 
@@ -59,13 +82,16 @@ the test clock from `package:apple_liquid_glass/motion/testing.dart`.
   The value picks it by itself.
 - Several values that belong together are one `Motion` subclass, which registers
   its parts with `own` and shows them through `select`.
+- An offset is left and right in every language. For a drag that follows the
+  reading direction set `DragInteraction.followsTextDirection` and turn the
+  offset around where you draw it.
 - Glass that moves is `GlassSurface.live(frame: ...)`. Glass that merges, splits
   or turns into other glass is a `GlassContainer` of `GlassIsland`s.
 
 ## What keeps a phone drawing
 
-- An animation that never ends goes under `VisibleTickerMode`, above the widget
-  whose state holds its controller. Otherwise it runs on in a list row that has
+- An animation that never ends is a `MotionIdle`, or goes under
+  `VisibleTickerMode`, above the widget whose state holds its controller. Otherwise it runs on in a list row that has
   scrolled away, and every step draws the whole app.
 - A painter that repaints by itself (`repaint: value`) goes under a
   `RepaintBoundary`. Otherwise the page repaints with it, and all glass over the
