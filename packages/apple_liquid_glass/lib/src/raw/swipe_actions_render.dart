@@ -493,7 +493,8 @@ class _RenderActionStrip({
 
   // UIKit's widths for one side's actions: all as wide as the widest where
   // the row holds them so, else each as wide as its own where the row holds
-  // that, else each as narrow as it goes.
+  // that, else each as narrow as it goes, and narrower where the strip would
+  // still be wider than the row.
   ({List<double> widths, bool compact}) _wholes(
     List<RenderBox> side,
     double height,
@@ -508,10 +509,10 @@ class _RenderActionStrip({
     if (own.fold<double>(0, (sum, w) => sum + w) <= room) {
       return (widths: own, compact: false);
     }
-    return (
-      widths: [for (final box in side) box.getMinIntrinsicWidth(height)],
-      compact: true,
-    );
+    final least = [for (final box in side) box.getMinIntrinsicWidth(height)];
+    final sum = least.fold<double>(0, (sum, w) => sum + w);
+    final fit = (room / sum).clamp(0.0, 1.0);
+    return (widths: [for (final w in least) w * fit], compact: true);
   }
 
   @override

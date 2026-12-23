@@ -48,6 +48,25 @@ void main() {
   double strip(int actions, [double width = swipeActionWidth]) =>
       SwipeActionsMotion.gap * (actions + 1) + width * actions;
 
+  testWidgets('actions too wide for their row share its width', (
+    tester,
+  ) async {
+    await tester.pumpWidget(row(actions: 3, actionWidth: 200));
+    await swipeRow(tester, 'row', -300);
+    expect(leftOf(tester, 'row'), closeTo(-swipeHostWidth, 0.5));
+    for (var i = 0; i < 3; i++) {
+      final action = tester.getRect(find.text('action $i'));
+      expect(action.left, greaterThanOrEqualTo(10 - 0.5));
+      expect(action.width, closeTo((swipeHostWidth - 40) / 3, 0.5));
+    }
+    // A row squeezed to nothing and back.
+    for (final width in const [15.0, 0.0, swipeHostWidth]) {
+      await tester.pumpWidget(row(actions: 3, width: width, actionWidth: 200));
+      await tester.settleMotion();
+    }
+    expect(leftOf(tester, 'row'), closeTo(-swipeHostWidth, 0.5));
+  });
+
   for (final destructive in [true, false]) {
     testWidgets('on a row of any width a swipe opens the '
         '${destructive ? 'destructive ' : ''}actions before it commits', (
