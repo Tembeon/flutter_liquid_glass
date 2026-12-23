@@ -35,7 +35,7 @@ part 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_title.dar
 /// `CupertinoSliverNavigationBar`.
 ///
 /// Pass a [title] or a [largeTitle], and bar items such as `GlassBarButton`
-/// in [leading] and [trailing]; items side by side share a capsule. A page
+/// in [leading] and [trailing]; icons side by side share a capsule. A page
 /// pushed as a `GlassPageRoute` gets a back button by itself. Put the bar
 /// in a [GlassPageScaffold] as its `navigationBar`, and wrap the page's
 /// scroll view in a [GlassContentScroll] so the large title and the scroll

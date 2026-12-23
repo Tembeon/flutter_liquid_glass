@@ -149,8 +149,9 @@ Widget build(BuildContext context) => GlassPageScaffold(
 
 `Photo` is this site's set of pictures. Put an image of yours in its place.
 
-Neighbors share one capsule. These things break it:
+Icons next to each other share one capsule. These things break it:
 
+- A button that shows its `label`, which has a capsule of its own, 12 points from its neighbors.
 - A `GlassBarSpacer` between them. In a toolbar, `GlassBarSpacer.flexible` also takes the free room.
 - `GlassBarButton.prominent`, which has a tinted capsule of its own. Use it for the one action the
   page is for.
@@ -583,7 +584,7 @@ for the menu to close. `find.glassBarItem` finds an item by its key.
 - `high`: Keeps its place before the others.
 
 - GlassBackButtonDisplayMode: How a back button names the page below.
-- GlassBarButton: A button of a bar: an icon or a label, an action and maybe a menu. It shares a glass capsule with the items beside it, or stands in a tinted capsule of its own (`GlassBarButton.prominent`).
+- GlassBarButton: A button of a bar: an icon or a label, an action and maybe a menu. An icon shares a glass capsule with the icons beside it, a label stands in one of its own, a prominent button (`GlassBarButton.prominent`) in a tinted one.
 - GlassBarCustomItem: Custom content in a bar's capsule, such as a segmented control (UIKit `customView`); its child handles its own input and speaks for itself.
 - GlassBarEntry: One entry of a `GlassNavigationBar` side or of a `GlassToolbar`: an item or a spacer.
 - GlassBarItem: An item of a bar: a button (`GlassBarButton`), plain or prominent, or custom content (`GlassBarCustomItem`).

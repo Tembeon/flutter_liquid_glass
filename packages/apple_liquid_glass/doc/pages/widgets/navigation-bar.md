@@ -72,9 +72,9 @@ the middle and items on both sides:
 - `title` stands in the row. `largeTitle` stands below it and folds into it.
 - `leading` and `trailing` take [bar items](widgets/bar-items): buttons, menus and spacers.
 
-Items next to each other share one capsule of glass. When the list changes, the capsules change with
-it: they split, merge and stretch, and an item that stays moves to its new place. You rebuild with
-the new list and the bar works out the rest.
+Icons next to each other share one capsule of glass, and a text button has one of its own. When the
+list changes, the capsules change with it: they split, merge and stretch, and an item that stays moves
+to its new place. You rebuild with the new list and the bar works out the rest.
 
 The bar has no background. Its page scrolls under it, so put the page's scroll view in a
 `GlassContentScroll`, which gives the bar its edge effect and tells the large title when to fold.

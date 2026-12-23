@@ -472,13 +472,13 @@ void main() {
       GlassPageScaffold(
         toolbar: GlassToolbar(
           items: [
-            GlassBarItem(label: const Text('One'), onPressed: () {}),
+            GlassBarItem(icon: const Text('One'), onPressed: () {}),
             GlassBarItem(
-              label: const Text('Two'),
+              icon: const Text('Two'),
               onPressed: () {},
               sharesBackground: shares,
             ),
-            GlassBarItem(label: const Text('Three'), onPressed: () {}),
+            GlassBarItem(icon: const Text('Three'), onPressed: () {}),
           ],
         ),
         child: const SizedBox.expand(),

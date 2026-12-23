@@ -57,7 +57,7 @@ class const GlassToolbarStyle({
 /// `ToolbarItem(placement: .bottomBar)`. Flutter: a bottom bar of
 /// `CupertinoButton`s.
 ///
-/// The [items] stand in capsules 48 points tall, adjacent items sharing one, a
+/// The [items] stand in capsules 48 points tall, adjacent icons sharing one, a
 /// [GlassBarSpacer.flexible] where UIKit puts its flexible space; capsules that
 /// come within 12 points fuse on liquid glass. They sit 28 points from the
 /// sides and the bottom of the screen; in a window compact in height, a phone

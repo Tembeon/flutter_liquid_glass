@@ -228,7 +228,9 @@ extension _BarRuns on _Bar {
               prominent,
             ),
           };
-          if (prominent || !entry.sharesBackground) {
+          if (prominent ||
+              kind == GlassBarButtonKind.label ||
+              !entry.sharesBackground) {
             close();
             leave(id);
             out.add([(id, _Button.item(entry, kind))]);

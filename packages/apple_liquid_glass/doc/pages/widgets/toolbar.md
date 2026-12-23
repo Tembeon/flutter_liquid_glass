@@ -151,7 +151,8 @@ List<GlassBarEntry> get _items => switch (_spread) {
 };
 ```
 
-Items next to each other share a capsule. A `GlassBarSpacer` between two of them splits it:
+Icons next to each other share a capsule, and a text button has one of its own. A `GlassBarSpacer`
+between two icons splits theirs:
 
 - `GlassBarSpacer()` leaves the standard gap of 12 points.
 - `GlassBarSpacer.flexible()` pushes what follows it to the far side. Between two of them, the free

@@ -104,9 +104,14 @@ enum GlassBarItemPriority(
 /// `AppBar`.
 ///
 /// Entries describe what the bar shows; they are not widgets, and the bar
-/// builds them. Adjacent [GlassBarItem]s share one glass capsule, as UIKit
-/// groups adjacent bar items; a [GlassBarSpacer] or a prominent
-/// [GlassBarButton] starts a capsule of its own.
+/// builds them. Adjacent icons share one glass capsule, as UIKit groups
+/// adjacent image items; a button that shows its label and a prominent one
+/// each stand in a capsule of their own, and a [GlassBarSpacer] starts a new
+/// one.
+///
+/// Measured on the iOS 27.2 simulator (bars passport, "Overflow, styles, title
+/// menu, back modes"; navigation API passport, "Several items and groups").
+/// Not measured: a custom item, which shares a capsule as an icon does.
 ///
 /// See also:
 ///
@@ -144,7 +149,8 @@ sealed class const GlassBarItem._({
   /// around it into capsules of their own, as UIKit's `hidesSharedBackground`
   /// and SwiftUI's `sharedBackgroundVisibility` do.
   ///
-  /// A prominent button always has its own.
+  /// A button that shows its label has a capsule of its own, and a prominent
+  /// button always has.
   final bool sharesBackground = true,
 
   /// Whether the item keeps its place before others when a navigation bar's
@@ -275,9 +281,9 @@ final class const GlassBarItemDetails({
   this;
 }
 
-/// A button of a bar: an icon or a label, an action and maybe a menu. It
-/// shares a glass capsule with the items beside it, or stands in a tinted
-/// capsule of its own ([GlassBarButton.prominent]).
+/// A button of a bar: an icon or a label, an action and maybe a menu. An icon
+/// shares a glass capsule with the icons beside it, a label stands in one of
+/// its own, a prominent button ([GlassBarButton.prominent]) in a tinted one.
 ///
 /// See also:
 ///

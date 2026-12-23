@@ -192,7 +192,7 @@ GoldenCell _cell(
           _filter: {WidgetState.selected},
           _move: {WidgetState.disabled},
         });
-        expectAtRest(capsules: 2);
+        expectAtRest(capsules: 3);
       },
       _Bar.overflow => () {
         expect(find.bySemanticsLabel('More'), findsOneWidget);
