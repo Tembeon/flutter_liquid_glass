@@ -4,9 +4,11 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:liquid_glass_renderer/src/painting/geometry_kind.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_cause.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
+import 'package:liquid_glass_renderer/src/plan/band_look.dart';
 import 'package:liquid_glass_renderer/src/plan/copy_place.dart';
 import 'package:liquid_glass_renderer/src/plan/ledger.dart';
 import 'package:liquid_glass_renderer/src/plan/plan_policy.dart';
@@ -698,20 +700,16 @@ void _resolveLayouts(
       // 44 pt shapes tinted apart that blur by 6 pt, over the rows where the
       // hard scroll edge narrows at dpr 3, differ from a copy that holds the
       // band by at most 16 channel levels, 2.9 on average (host). A band
-      // that fills stays in: its fill is wider than any glass blurs. NEAR:
+      // that fills stays in: its fill is wider than any glass blurs. So does
+      // one that colors what it frosts, or shows in part. NEAR:
       // where the band's levels, under its part of the glass's copy, reach
       // too far past that copy for Impeller to draw them whole
       // (CornerPlace.levels), as under clear glass that does not join a
       // band covering its copy, the glass shows the band blurred but not
       // filled: 11.3 levels from the backdrop read on average under a 44 pt
       // clear button over a soft edge, 1.9 with no fill (host).
-      final need = below.lead.ask.look.need;
-      final bandFrost = _bandFrost(need);
-      if (below.lead.isBand &&
-          below.members.length == 1 &&
-          (need.levels?.bandFill ?? 0) <= 0 &&
-          read.leadShaderBlur > 0 &&
-          bandFrost <= read.leadShaderBlur) {
+      final bandFrost = _bandFrost(below);
+      if (bandFrost != null && bandFrost <= read.leadShaderBlur) {
         read.frostLeftOut = math.max(read.frostLeftOut, bandFrost);
         continue;
       }
@@ -812,11 +810,19 @@ Rect _edgeOf(
       : bounds;
 }
 
-// The most a band whose copy has [need] blurs by, in logical pixels: the
-// whole of its frost, where its mask keeps all of it.
-double _bandFrost(CopyNeed need) => switch (need) {
-  LevelNeed(:final levels) => levels.most,
-  _ => need.shaderFrost,
+// The most the band [read] shows alone blurs by, in logical pixels: the whole
+// of its frost, where its mask keeps all of it. Null where [read] is no band,
+// or its band does more than frost.
+double? _bandFrost(GlassRead read) => switch (read.lead.ask) {
+  SiteAsk(
+    role: BandSiteRole(look: BandLook(:final band)),
+    look: FilterLook(need: LevelNeed(:final levels)),
+  )
+      when read.members.length == 1 &&
+          !band.fill.fills &&
+          band.colorMatrix == null =>
+    levels.most,
+  _ => null,
 };
 
 // Decides each copy's source (scene, held or new image) and its memo.
