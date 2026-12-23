@@ -58,7 +58,7 @@ class _RenderCard({
     }
     _presence = value;
     _hear();
-    markNeedsPaint();
+    _moved();
   }
 
   // How far the page has receded under a zooming page above it.
@@ -71,7 +71,7 @@ class _RenderCard({
     }
     _recede = value;
     _hear();
-    markNeedsPaint();
+    _moved();
   }
 
   ValueListenable<PageFadeOpacity?>? get fade => _fade;
@@ -79,7 +79,7 @@ class _RenderCard({
     if (identical(value, _fade)) return;
     _fade = value;
     _hear();
-    markNeedsPaint();
+    _moved();
   }
 
   void _hear() => motionFollow.hear([
@@ -89,7 +89,8 @@ class _RenderCard({
   ]);
 
   // The shift is the page's paint transform, so its semantics move too:
-  // once at rest, as a screen reader reads a page that stands still.
+  // once at rest, as a screen reader reads a page that stands still, and as
+  // the page above goes and takes the shift with it.
   void _moved() {
     markNeedsPaint();
     final p = _presence?.value;

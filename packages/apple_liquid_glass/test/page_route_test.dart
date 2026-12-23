@@ -926,4 +926,51 @@ void main() {
       },
     );
   }
+
+  for (final removed in [false, true]) {
+    testWidgets('a page is read where it stands once the page over it was '
+        '${removed ? 'removed' : 'swiped back'}', (tester) async {
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(_app(navigator));
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(
+            builder: (_) => Center(
+              child: Semantics(container: true, child: const Text('Read')),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final stands = tester.getRect(find.text('Read'));
+      final over = GlassPageRoute<void>(builder: (_) => _page('Page'));
+      unawaited(navigator.currentState!.push(over));
+      await tester.settleMotion();
+      if (removed) {
+        navigator.currentState!.removeRoute(over);
+      } else {
+        final finger = await tester.startGesture(const Offset(3, 300));
+        for (var i = 0; i < 20; i++) {
+          await finger.moveBy(const Offset(30, 0));
+          await tester.pump(glassPumpStep);
+        }
+        await finger.up();
+      }
+      await tester.settleMotion();
+      expect(over.isActive, isFalse);
+
+      // Where a screen reader finds the text, in the view's logical pixels.
+      SemanticsNode? node = tester.getSemantics(find.text('Read'));
+      var read = node.rect;
+      for (; node != null; node = node.parent) {
+        if (node.transform case final transform?) {
+          read = MatrixUtils.transformRect(transform, read);
+        }
+      }
+      final ratio = tester.view.devicePixelRatio;
+      read = read.topLeft / ratio & read.size / ratio;
+      expect(tester.getRect(find.text('Read')), stands);
+      expect(read, rectMoreOrLessEquals(stands, epsilon: 0.01));
+    });
+  }
 }
