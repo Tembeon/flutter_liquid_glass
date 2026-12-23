@@ -208,6 +208,7 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 - [gallery/assistant](pages/gallery/assistant.md): Assistant. A question and an answer that is written as you watch. The words fade in at an even pace, the page follows them, and Send turns into Stop.
 - [gallery/scrub-chart](pages/gallery/scrub-chart.md): A chart to slide over. Bars that tell their value to a finger. The value rides over the picked bar in a glass bubble, and the bars spring to another week.
 - [gallery/token-field](pages/gallery/token-field.md): Token field. Names that turn into tokens in a text field, as in the To line of a mail, with suggestions below. Backspace marks the last one, then deletes it.
+- [gallery/color-picker](pages/gallery/color-picker.md): Color picker. A round swatch that opens a grid of colors in a popover. A finger slides over the grid, and the page takes each color as it goes.
 
 ## Gallery: Looks of your own
 
