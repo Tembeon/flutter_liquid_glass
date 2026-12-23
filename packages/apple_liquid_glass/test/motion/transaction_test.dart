@@ -220,6 +220,30 @@ void main() {
     expect(ends, [true, true, true]);
   });
 
+  test('a body that throws ends what it interrupted, and leaves nothing for '
+      'the next', () {
+    final v = value();
+    for (final run in <void Function(void Function())>[
+      withoutAnimation,
+      (body) => withSpring(spring, body),
+      (body) => withTransaction(MotionTransactionKey(0), 1, body),
+    ]) {
+      final ends = <bool>[];
+      v.snap(clock.now, 0);
+      withSpring(spring, () => v.target = 10, completion: ends.add);
+      expect(
+        () => run(() {
+          v.target = 20;
+          throw StateError('the body');
+        }),
+        throwsStateError,
+      );
+      expect(ends, [false]);
+      v.target = 30;
+      expect(v.value, 30, reason: 'no body is open');
+    }
+  });
+
   test('a completion runs once the change that ends it is made and no body '
       'is open: what it changes then moves on its own terms', () {
     final a = value();

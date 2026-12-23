@@ -147,13 +147,12 @@ abstract final class MotionTransaction() {
       changes();
     } finally {
       _stack.removeLast();
-      _depth--;
+      if (_stack.isEmpty && !transaction.tracking) {
+        _pendingAnimation = transaction.animation;
+        _pendingDelay = transaction.delay;
+      }
+      _leave();
     }
-    if (_stack.isEmpty && !transaction.tracking) {
-      _pendingAnimation = transaction.animation;
-      _pendingDelay = transaction.delay;
-    }
-    if (_depth == 0) _close();
   }
 
   static void _runValue(
@@ -166,16 +165,17 @@ abstract final class MotionTransaction() {
     try {
       changes();
     } finally {
-      _depth--;
+      final inner = _pendingValues[key];
+      if (inner == null || inner.$1 <= depth) {
+        _pendingValues[key] = (depth, value);
+      }
+      _leave();
     }
-    final inner = _pendingValues[key];
-    if (inner == null || inner.$1 <= depth) {
-      _pendingValues[key] = (depth, value);
-    }
-    if (_depth == 0) _close();
   }
 
-  static void _close() {
+  // Also for a body that threw: what it changed before moves as it said.
+  static void _leave() {
+    if (--_depth > 0) return;
     _give();
     while (_afterward.isNotEmpty) {
       _afterward.removeAt(0)();
