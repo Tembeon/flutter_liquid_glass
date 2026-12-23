@@ -183,6 +183,39 @@ void main() {
     }
   });
 
+  testWidgets('the indicator fades under a finger that holds it still and '
+      'shows again at its first move', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    final now = pinDeviceTime(tester);
+    await tester.pumpWidget(_app(_page(controller: controller)));
+    final indicator = _indicator(tester);
+    final pan = await _scroll(tester, 60);
+    await _wait(tester, 0.6);
+    await pan.up();
+    await _wait(tester, 0.3);
+    final from = controller.offset;
+    final grab = await tester.createGesture();
+    await grab.down(indicator.thumb!.center, timeStamp: now());
+    await _wait(tester, 0.2);
+    expect(indicator.motion.isExpanded, isTrue);
+    expect(indicator.motion.opacity, 1);
+    await _wait(tester, 1);
+    expect(indicator.motion.opacity, 0);
+    expect(controller.offset, from);
+    await grab.moveBy(const Offset(0, 10), timeStamp: now());
+    await tester.pump(glassPumpStep);
+    expect(indicator.motion.opacity, 1);
+    expect(controller.offset, greaterThan(from + 50));
+    await _wait(tester, 0.1);
+    await grab.up(timeStamp: now());
+    await _wait(tester, 0.9);
+    expect(indicator.motion.opacity, 1);
+    await _wait(tester, 0.7);
+    expect(indicator.motion.opacity, 0);
+  });
+
   testWidgets('a page that goes while a finger scrubs its indicator goes '
       'without an error', (tester) async {
     iPhoneWithoutSafeArea.apply(tester);

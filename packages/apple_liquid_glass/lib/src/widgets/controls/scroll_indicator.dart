@@ -33,13 +33,16 @@ export 'package:apple_liquid_glass/motion_laws.dart' show ScrollIndicatorMotion;
 /// and once the finger moves it narrows again and the content follows, so
 /// the indicator moves with the finger point for point. Let go while the finger
 /// moves, the content goes on at the speed it had under it and slows down as
-/// after a pan; let go still, it stays. Anywhere else a touch reaches the scroll
-/// view as if no indicator were there.
+/// after a pan; let go still, it stays. Under a finger that holds it still
+/// the indicator fades out when it was due to, and the first move shows it again
+/// at once. Anywhere else a touch reaches the scroll view as if no indicator
+/// were there.
 ///
 /// Measured on the iOS 27.2 simulator (scroll API passport, "Scroll
 /// indicators"); measured (scroll indicator passport). NEAR: the speed the
-/// content goes on at, measured at one speed of the finger: 1128 points a second
-/// let the content go at 5190.
+/// content goes on at, measured at one speed of the finger: 1128 points a
+/// second let the content go at 5190. NEAR: an indicator whose finger stops in
+/// the middle of a scrub shows until it lifts, not measured.
 ///
 /// See also:
 ///
@@ -140,13 +143,11 @@ class _GlassScrollIndicatorState() extends State<GlassScrollIndicator> {
 
   bool _grabbableAt(Offset position) => _box?.grabbableAt(position) ?? false;
 
-  void _held(double t) => _motion
-    ..show(t)
-    ..setExpanded(t, expanded: true);
+  // A hold leaves the hide as it was due: the indicator fades under a still
+  // finger, and the scrub's first move shows it again.
+  void _held(double t) => _motion.setExpanded(t, expanded: true);
 
-  void _let(double t) => _motion
-    ..setExpanded(t, expanded: false)
-    ..flash(t);
+  void _let(double t) => _motion.setExpanded(t, expanded: false);
 
   void _scrubStarted(DragInteractionDetails details) {
     final box = _box;
