@@ -279,7 +279,8 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   /// Whether a drag down may dismiss the sheet; otherwise the pull below the
   /// smallest detent rubber-bands.
   ///
-  /// The host updates it before each drag (a PopScope may turn dismissal off).
+  /// The host updates it before each drag and again before its release (a
+  /// PopScope may turn dismissal off, also under the finger).
   bool dismissible;
 
   /// Whether a floating sheet swells under a touch and stretches along a drag,
@@ -1746,14 +1747,17 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   // threshold, as the zoomed page's does; any other settles on a detent as
   // a sliding sheet's release would, the zoom carrying the sheet there.
   void _settleScrub(double t, double velocity) {
-    if (_scrubs &&
-        Projection.fast.exitFor(_scrubbed, velocity, _scrubExits) != null) {
+    final leaves =
+        !_fullScreen &&
+        Projection.fast.exitFor(_scrubbed, velocity, _scrubExits) != null;
+    if (leaves && dismissible) {
       _dragFrom = null;
       _dismissing = true;
       _zoomOut(t, velocity);
       _events.add(const SheetDismissed());
       return;
     }
+    if (leaves) _events.add(const SheetDismissRefused());
     final index = _fullScreen
         ? _index
         : _release.stopIndexFor(

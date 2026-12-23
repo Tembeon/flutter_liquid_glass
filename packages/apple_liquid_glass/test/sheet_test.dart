@@ -1456,6 +1456,40 @@ void main() {
     expect(invoked, 1);
   });
 
+  testWidgets('a pop scope that turns while a finger drags the sheet holds '
+      'its release', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final canPop = ValueNotifier(true);
+    addTearDown(canPop.dispose);
+    var attempts = 0;
+    await _present(
+      tester,
+      (context) => ValueListenableBuilder(
+        valueListenable: canPop,
+        builder: (context, canPop, child) =>
+            PopScope<Object?>(canPop: canPop, child: child!),
+        child: sheetContent(context),
+      ),
+      detents: const [GlassSheetDetent.medium],
+      onDismissAttempt: () => attempts++,
+    );
+    final rest = sheetRect(tester);
+    final finger = await tester.startGesture(
+      tester.getCenter(find.text('sheet')),
+    );
+    await finger.moveBy(const Offset(0, 200));
+    await tester.pump(glassPumpStep);
+    canPop.value = false;
+    await tester.pump(glassPumpStep);
+    await finger.moveBy(const Offset(0, 200));
+    await tester.pump(glassPumpStep);
+    await finger.up();
+    await tester.settleMotion();
+    expect(find.byKey(sheetContentKey), findsOneWidget);
+    expect(sheetRect(tester).top, moreOrLessEquals(rest.top, epsilon: 0.05));
+    expect(attempts, 1);
+  });
+
   testWidgets('a detent set from code is not reported; one the user picks '
       'is', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

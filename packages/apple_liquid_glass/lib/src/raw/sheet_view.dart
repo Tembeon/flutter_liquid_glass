@@ -912,7 +912,11 @@ class _SheetViewState()
 
   void _release(_SheetPull pull, double t, double velocity) {
     if (!_pulledBy(pull)) return;
-    _motion?.dragEnd(math.max(t, _frameTime), velocity);
+    final motion = widget.sheet.motion;
+    // Asked again at the release, which the presentation answers: what may
+    // dismiss it can change under the finger.
+    motion.dismissible = _dismissAllowed;
+    motion.dragEnd(math.max(t, _frameTime), velocity);
     _deliver();
   }
 
