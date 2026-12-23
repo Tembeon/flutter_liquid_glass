@@ -52,6 +52,8 @@ Windows and Linux, with fake glass on the web.
   in `motion_laws.dart`.
 - **For renderers of your own:** `GlassSurfaceDetails.copyWith` changes one
   thing about a surface and keeps the rest.
+- **Where a drag is:** `DragInteractionDetails` has where the finger touched
+  (`startPosition`) and where it is (`position`).
 - **Motion** (`motion.dart`), what every widget moves by: springs that
   keep their velocity when interrupted, `MotionValue`, `withSpring`,
   gestures as pure logic in `InputRegion`, `Matched` geometry, and the

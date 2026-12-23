@@ -103,6 +103,9 @@ Every callback but `onCancel` gets the same details:
 
 <Fields of="DragInteractionDetails" />
 
+`startPosition` says which part of the thing the finger took: a card held by its lower edge leans the other
+way as it is dragged.
+
 Once a drag has started, `onCancel` runs in place of `onEnd` when a scroll view or the system takes the
 finger, or when the region is turned off. Send the value home there too, or it stays where the finger
 left it.

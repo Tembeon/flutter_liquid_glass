@@ -725,6 +725,33 @@ void main() {
   });
 
   group('DragInteraction', () {
+    test('says where the finger touched and where it is, slop and cross travel '
+        'included', () {
+      final heard = <DragInteractionDetails>[];
+      final session = InteractionSession([
+        DragInteraction(
+          axis: Axis.horizontal,
+          onStart: heard.add,
+          onUpdate: heard.add,
+          onEnd: heard.add,
+        ),
+      ]);
+      session
+        ..handle(pointerDown(0, const Offset(50, 20)))
+        ..handle(pointerMove(0.01, const Offset(70, 24)))
+        ..handle(pointerMove(0.02, const Offset(80, 30)))
+        ..handle(pointerUp(0.03, const Offset(80, 30)));
+      expect(
+        [for (final details in heard) details.startPosition],
+        everyElement(const Offset(50, 20)),
+      );
+      expect(
+        [for (final details in heard) details.position],
+        const [Offset(70, 24), Offset(80, 30), Offset(80, 30)],
+      );
+      expect(heard.last.translation, const Offset(20, 0));
+    });
+
     test('starts past its slop and counts travel from there', () {
       final updates = <DragInteractionDetails>[];
       DragInteractionDetails? end;

@@ -28,6 +28,15 @@ final class const DragInteractionDetails({
   /// Whether the finger stayed still before the release
   /// ([PointerUpInput.heldStill]); false before it.
   final bool heldStill = false,
+
+  /// Where the finger touched, before the slop, in the coordinates the drag
+  /// measures in: the region's, or global ones ([DragInteraction.global]),
+  /// mirrored where the travel is ([DragInteraction.followsTextDirection]).
+  final Offset startPosition = Offset.zero,
+
+  /// Where the finger is, in the coordinates of [startPosition]: off the
+  /// drag's axis too.
+  final Offset position = Offset.zero,
 }) {
   /// Describes a drag at [time].
   this;
@@ -187,6 +196,8 @@ class DragInteraction({
           time: input.time,
           translation: travel,
           velocity: Offset.zero,
+          startPosition: _origin,
+          position: at,
         );
         if (!_started) {
           if (travel == Offset.zero) return InteractionUpdate.none;
@@ -204,12 +215,15 @@ class DragInteraction({
         _started = false;
         if (!started) return const InteractionUpdate(fails: true);
         final local = _mirror.map(input);
+        final at = _at(local.position, local.globalPosition);
         onEnd?.call(
           DragInteractionDetails(
             time: input.time,
-            translation: _travel(_at(local.position, local.globalPosition)),
+            translation: _travel(at),
             velocity: _along(global ? local.globalVelocity : local.velocity),
             heldStill: input.heldStill,
+            startPosition: _origin,
+            position: at,
           ),
         );
         return InteractionUpdate.none;

@@ -147,6 +147,11 @@ Every callback but `onCancel` gets the same details:
 - `translation`: `Offset`. The travel since the slop, along the drag's axis when it has one.
 - `velocity`: `Offset`. The finger's velocity at the release, in logical pixels per second; zero before it.
 - `heldStill`: `bool`. Whether the finger stayed still before the release (`PointerUpInput.heldStill`); false before it.
+- `startPosition`: `Offset`. Where the finger touched, before the slop, in the coordinates the drag measures in: the region's, or global ones (`DragInteraction.global`), mirrored where the travel is (`DragInteraction.followsTextDirection`).
+- `position`: `Offset`. Where the finger is, in the coordinates of `startPosition`: off the drag's axis too.
+
+`startPosition` says which part of the thing the finger took: a card held by its lower edge leans the other
+way as it is dragged.
 
 Once a drag has started, `onCancel` runs in place of `onEnd` when a scroll view or the system takes the
 finger, or when the region is turned off. Send the value home there too, or it stays where the finger

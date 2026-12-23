@@ -8763,8 +8763,12 @@ final class DragInteractionDetails
     required Offset translation,
     required Offset velocity,
     bool heldStill = ...,
+    Offset startPosition = ...,
+    Offset position = ...,
   })
   final bool heldStill
+  final Offset position
+  final Offset startPosition
   final double time
   final Offset translation
   final Offset velocity
