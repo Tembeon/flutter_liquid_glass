@@ -31,11 +31,15 @@ export 'package:apple_liquid_glass/motion_laws.dart' show ScrollIndicatorMotion;
 /// on the indicator takes no touch unless the indicator shows whole and no
 /// fade runs; then a press held [ScrollIndicatorMotion.grabDelay] widens it,
 /// and once the finger moves it narrows again and the content follows, so
-/// the indicator moves with the finger point for point. Anywhere else a touch
-/// reaches the scroll view as if no indicator were there.
+/// the indicator moves with the finger point for point. Let go while the finger
+/// moves, the content goes on at the speed it had under it and slows down as
+/// after a pan; let go still, it stays. Anywhere else a touch reaches the scroll
+/// view as if no indicator were there.
 ///
 /// Measured on the iOS 27.2 simulator (scroll API passport, "Scroll
-/// indicators"); measured (scroll indicator passport).
+/// indicators"); measured (scroll indicator passport). NEAR: the speed the
+/// content goes on at, measured at one speed of the finger: 1128 points a second
+/// let the content go at 5190.
 ///
 /// See also:
 ///
@@ -161,27 +165,41 @@ class _GlassScrollIndicatorState() extends State<GlassScrollIndicator> {
   void _scrubbed(DragInteractionDetails details) {
     final drag = _drag;
     if (drag == null) return;
-    final along = switch (widget.axis) {
-      Axis.vertical => details.translation.dy,
-      Axis.horizontal => details.translation.dx,
-    };
+    final along = _along(details.translation);
     final moved = (along - _travel) * _ratio;
     _travel = along;
     if (moved == 0) return;
     drag.update(
       DragUpdateDetails(
         globalPosition: Offset.zero,
-        delta: switch (widget.axis) {
-          Axis.vertical => Offset(0, -moved),
-          Axis.horizontal => Offset(-moved, 0),
-        },
+        delta: _offsetOf(-moved),
         primaryDelta: -moved,
       ),
     );
   }
 
-  void _scrubEnded(DragInteractionDetails details) =>
-      _drag?.end(DragEndDetails(primaryVelocity: 0));
+  // The content keeps the speed it had under the finger.
+  void _scrubEnded(DragInteractionDetails details) {
+    final velocity = details.heldStill
+        ? 0.0
+        : -_along(details.velocity) * _ratio;
+    _drag?.end(
+      DragEndDetails(
+        velocity: Velocity(pixelsPerSecond: _offsetOf(velocity)),
+        primaryVelocity: velocity,
+      ),
+    );
+  }
+
+  Offset _offsetOf(double along) => switch (widget.axis) {
+    Axis.vertical => Offset(0, along),
+    Axis.horizontal => Offset(along, 0),
+  };
+
+  double _along(Offset offset) => switch (widget.axis) {
+    Axis.vertical => offset.dy,
+    Axis.horizontal => offset.dx,
+  };
 
   void _scrubCancelled(double t) => _dropDrag();
 

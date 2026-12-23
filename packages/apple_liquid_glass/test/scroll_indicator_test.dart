@@ -144,10 +144,43 @@ void main() {
     expect(indicator.thumb!.top - thumb.top, closeTo(50, 0.01));
     expect(controller.offset - from, closeTo(50 * indicator.scrubRatio, 1 / 6));
     expect(indicator.scrubRatio, closeTo(8.1935, 1e-4));
+    await _wait(tester, 0.1);
     await grab.up(timeStamp: now());
     await _wait(tester, 0.5);
     expect(controller.offset - from, closeTo(50 * indicator.scrubRatio, 1 / 6));
     expect(indicator.motion.thickness, closeTo(3, 0.05));
+  });
+
+  testWidgets('an indicator let go while the finger moves lets the content go '
+      'on at the speed it had under it', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    final now = pinDeviceTime(tester);
+    await tester.pumpWidget(_app(_page(controller: controller)));
+    final indicator = _indicator(tester);
+    for (final (from, by) in [(1000.0, 4.0), (4000.0, -4.0)]) {
+      controller.jumpTo(from);
+      final pan = await _scroll(tester, 60);
+      await _wait(tester, 0.6);
+      await pan.up();
+      await _wait(tester, 0.3);
+      final grab = await tester.createGesture();
+      await grab.down(indicator.thumb!.center, timeStamp: now());
+      await _wait(tester, 0.3);
+      expect(indicator.motion.isExpanded, isTrue);
+      for (var i = 0; i < 5; i++) {
+        await grab.moveBy(Offset(0, by), timeStamp: now());
+        await tester.pump(glassPumpStep);
+      }
+      final left = controller.offset;
+      await grab.up(timeStamp: now());
+      final speed = by / 0.016 * indicator.scrubRatio;
+      // ignore: invalid_use_of_protected_member, the speed the content has
+      expect(controller.position.activity!.velocity, closeTo(speed, 1));
+      await tester.pumpAndSettle();
+      expect((controller.offset - left) / by, greaterThan(100));
+    }
   });
 
   testWidgets('a page that goes while a finger scrubs its indicator goes '
