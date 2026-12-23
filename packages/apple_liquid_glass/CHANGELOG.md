@@ -50,6 +50,8 @@ Windows and Linux, with fake glass on the web.
   (`GlassIsland.live`), and uncovers content that stays in its place
   (`carriesChild: false`), the `Raw*` cores in `raw.dart` and the motion laws
   in `motion_laws.dart`.
+- **For renderers of your own:** `GlassSurfaceDetails.copyWith` changes one
+  thing about a surface and keeps the rest.
 - **Motion** (`motion.dart`), what every widget moves by: springs that
   keep their velocity when interrupted, `MotionValue`, `withSpring`,
   gestures as pure logic in `InputRegion`, `Matched` geometry, and the

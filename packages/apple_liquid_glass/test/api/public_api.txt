@@ -4942,6 +4942,17 @@ final class GlassSurfaceDetails
     ValueNotifier<GlassLensContent?>? lensContent,
   })
   final Widget child
+  GlassSurfaceDetails copyWith({
+    GlassRole? role,
+    Glass? glass,
+    ValueListenable<GlassFrame>? frame,
+    Widget? child,
+    GlassLens? lens,
+    ValueListenable<Set<WidgetState>>? states,
+    Color? focusColor,
+    Color? hoverColor,
+    ValueNotifier<GlassLensContent?>? lensContent,
+  })
   final Color? focusColor
   final ValueListenable<GlassFrame> frame
   final Glass glass
@@ -7091,6 +7102,7 @@ class MotionValueBuilder<T> extends StatefulWidget
     required Widget Function(BuildContext, MotionValue<T>, Widget?) builder,
     T? from,
     MotionAnimation animation = ...,
+    double delay = ...,
     MotionConverter<T>? converter,
     Widget? child,
     Key? key,
@@ -7099,6 +7111,7 @@ class MotionValueBuilder<T> extends StatefulWidget
   final Widget Function(BuildContext, MotionValue<T>, Widget?) builder
   final Widget? child
   final MotionConverter<T>? converter
+  final double delay
   final T? from
   final T value
   overrides: createState, debugFillProperties
@@ -9383,27 +9396,6 @@ enum MotionHitPolicy
   drawn,
   model,
   none,
-class MotionIdle (see package:apple_liquid_glass/apple_liquid_glass.dart)
-final class MotionKeyframes<T>
-  const MotionKeyframes({
-    required double duration,
-    required List<KeyframeStop<T>> stops,
-    KeyframeMode mode = ...,
-    Curve curve = ...,
-    double repeatCount = ...,
-    bool autoreverses = ...,
-    MotionConverter<T>? converter,
-  })
-  final bool autoreverses
-  final MotionConverter<T>? converter
-  final Curve curve
-  final double duration
-  final KeyframeMode mode
-  final double repeatCount
-  final List<KeyframeStop<T>> stops
-  double get totalDuration
-  T valueAt(double elapsed)
-  overrides: ==, hashCode, toString
 class MotionIdle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionKeyframes (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)

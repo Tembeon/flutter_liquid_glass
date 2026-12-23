@@ -51,17 +51,7 @@ final class const HouseRenderer(final Color tint) extends LiquidGlassRenderer {
     }
     return super.buildSurface(
       context,
-      GlassSurfaceDetails(
-        role: details.role,
-        glass: Glass.clear(tint: tint),
-        frame: details.frame,
-        lens: details.lens,
-        states: details.states,
-        focusColor: details.focusColor,
-        hoverColor: details.hoverColor,
-        lensContent: details.lensContent,
-        child: details.child,
-      ),
+      details.copyWith(glass: Glass.clear(tint: tint)),
     );
   }
 
@@ -78,6 +68,8 @@ final class const HouseRenderer(final Color tint) extends LiquidGlassRenderer {
 buttons with a color of their own alone. The same few lines could make every panel clear, or every
 tint a little weaker.
 
+- **Change a copy.** `GlassSurfaceDetails.copyWith` keeps everything you don't name, such as the states that
+  light the focus ring and what a lens shows of the text under it.
 - **Say `final class`.** `LiquidGlassRenderer` is a `base` class, and Dart wants a class that extends
   one to be `final`, `base` or `sealed`.
 - **Resolve your colors.** The colors in the details are resolved for the place the surface stands

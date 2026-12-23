@@ -191,6 +191,33 @@ final class const GlassSurfaceDetails._({
     hoverColor: hoverColor,
     lensContent: lensContent,
   );
+
+  /// These details with the given fields replaced: what a renderer hands to
+  /// the one it extends or wraps when it changes one thing about a surface.
+  ///
+  /// The rest reaches that renderer as it came, the control's states and lens
+  /// included, and so does what a later version of the package adds.
+  GlassSurfaceDetails copyWith({
+    GlassRole? role,
+    Glass? glass,
+    ValueListenable<GlassFrame>? frame,
+    Widget? child,
+    GlassLens? lens,
+    ValueListenable<Set<WidgetState>>? states,
+    Color? focusColor,
+    Color? hoverColor,
+    ValueNotifier<GlassLensContent?>? lensContent,
+  }) => GlassSurfaceDetails(
+    role: role ?? this.role,
+    glass: glass ?? this.glass,
+    frame: frame ?? this.frame,
+    lens: lens ?? this.lens,
+    states: states ?? this.states,
+    focusColor: focusColor ?? this.focusColor,
+    hoverColor: hoverColor ?? this.hoverColor,
+    lensContent: lensContent ?? this.lensContent,
+    child: child ?? this.child,
+  );
 }
 
 /// What a renderer needs to build a group of surfaces.

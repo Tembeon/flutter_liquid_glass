@@ -91,6 +91,39 @@ void main() {
     expect(shadows, paintsNothing);
   });
 
+  test("a renderer that changes one thing of a surface's details keeps "
+      'the rest', () {
+    final frame = ValueNotifier(const GlassFrame());
+    final states = ValueNotifier(<WidgetState>{});
+    final content = ValueNotifier<GlassLensContent?>(null);
+    addTearDown(frame.dispose);
+    addTearDown(states.dispose);
+    addTearDown(content.dispose);
+    const child = SizedBox();
+    final details = GlassSurfaceDetails(
+      role: GlassRole.lens,
+      glass: const Glass.regular(),
+      frame: frame,
+      lens: const GlassLens.sliderThumb(),
+      states: states,
+      focusColor: const Color(0xFF010203),
+      hoverColor: const Color(0xFF040506),
+      lensContent: content,
+      child: child,
+    );
+
+    final clear = details.copyWith(glass: const Glass.clear());
+    expect(clear.glass, const Glass.clear());
+    expect(clear.role, GlassRole.lens);
+    expect(clear.frame, details.frame);
+    expect(clear.lens, const GlassLens.sliderThumb());
+    expect(clear.states, same(states));
+    expect(clear.focusColor, const Color(0xFF010203));
+    expect(clear.hoverColor, const Color(0xFF040506));
+    expect(clear.lensContent, same(content));
+    expect(clear.child, same(child));
+  });
+
   test("the lens laws an app's renderer reads are the package's", () {
     expect(
       LiquidGlassContentBend.shownDepthThrough(
