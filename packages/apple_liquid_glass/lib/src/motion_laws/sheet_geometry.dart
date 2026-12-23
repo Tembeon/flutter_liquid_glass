@@ -90,14 +90,19 @@ extension _SheetGeometry on SheetMotion {
     return (_dockStart * (h - _heights[_index]) / span).clamp(0.0, 1.0);
   }
 
+  // A window that shrinks to nothing, as a minimized one does, has no room
+  // for the insets: the sheet fills it unscaled.
+  bool _roomFor(double inset) => width > 2 * inset;
+
   double _scaleFor(double dock, double inset) =>
-      1 - 2 * inset / width * (1 - dock);
+      _roomFor(inset) ? 1 - 2 * inset / width * (1 - dock) : 1;
 
   // The translation that keeps the floating sheet's bottom gap the side
   // inset: under a finger from the height the sheet has, as UIKit's does at
   // every frame; in a settle that docks or undocks it from the floating
   // height, whose rest frame the change runs from or to.
   double _shiftFor(double h, double dock, double inset) {
+    if (!_roomFor(inset)) return 0;
     final reference = dock > 0 && _dragFrom == null ? _floating : h;
     return inset * (reference / width - 1) * (1 - dock);
   }

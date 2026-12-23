@@ -409,4 +409,37 @@ void main() {
       );
     }
   });
+
+  test('tabs stand in their order in a bar too narrow for its own insets', () {
+    for (final metrics in [
+      GlassTabBarMetrics.compact,
+      GlassTabBarMetrics.wide,
+    ]) {
+      for (final host in TabBarHost.values) {
+        for (var count = 1; count <= 5; count++) {
+          for (var room = -10.0; room <= 60; room += 2.5) {
+            final bar = TabBarLayout.of(
+              List.filled(count, 40),
+              available: room,
+              host: host,
+              metrics: metrics,
+            );
+            final reason = '$count tabs in $room beside $host';
+            expect(bar.width, inInclusiveRange(0, 60), reason: reason);
+            var last = 0.0;
+            for (final button in bar.buttons) {
+              expect(button.width, isNonNegative, reason: reason);
+              expect(button.center, greaterThanOrEqualTo(last), reason: reason);
+              expect(
+                button.center,
+                lessThanOrEqualTo(bar.width),
+                reason: reason,
+              );
+              last = button.center;
+            }
+          }
+        }
+      }
+    }
+  });
 }

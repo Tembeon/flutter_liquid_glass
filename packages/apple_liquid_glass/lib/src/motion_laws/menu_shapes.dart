@@ -19,7 +19,9 @@ extension _MenuShapes on MenuMotion {
     final w = frame.width;
     final h = frame.height;
     final s0 = 0.5 * _source.height / math.max(w, h);
-    final scale = s0 + (1 - s0) * p;
+    // A source squeezed to nothing leaves no size for the spring to pass
+    // below.
+    final scale = math.max<double>(0, s0 + (1 - s0) * p);
     final localHeight = w + (h - w) * p;
     final from = _source.origin;
     final to = frame.center;

@@ -606,6 +606,9 @@ final class const TabBarLayout._({
           count * math.max(minimumItem, naturals.reduce(math.max));
       width = math.min(available, asked);
     }
+    if (width <= 2 * inset + (count - 1) * metrics.gap) {
+      return TabBarLayout._evenly(count, math.max(0, width));
+    }
     final room = width - 2 * inset;
     final even = (room - (count - 1) * (fills ? 2 : metrics.gap)) / count;
     final fitted = math.min(math.min(widest, room), even);
@@ -653,6 +656,19 @@ final class const TabBarLayout._({
       left += item + gap;
     }
     return TabBarLayout._(width: width, buttons: buttons);
+  }
+
+  // A bar with no room for its insets, as in a minimized window, gives each
+  // tab an even share of itself: laid out by them they would stand in reverse.
+  factory TabBarLayout._evenly(int count, double width) {
+    final share = width / count;
+    return TabBarLayout._(
+      width: width,
+      buttons: [
+        for (var i = 0; i < count; i++)
+          TabBarButtonSpan(center: (i + 0.5) * share, width: share),
+      ],
+    );
   }
 
   static TabBarLayout? _sizedToContent(

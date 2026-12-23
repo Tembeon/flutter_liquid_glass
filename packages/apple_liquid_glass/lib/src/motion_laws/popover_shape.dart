@@ -211,8 +211,8 @@ class _Trace._(
       math.min(w, h + length) / 2 / _cornerExtent,
     );
     _full = radius * _cornerExtent;
-    _low = math.min(_full, c - gap);
-    _high = math.min(_full, w - c - gap);
+    _low = math.max(0, math.min(_full, c - gap));
+    _high = math.max(0, math.min(_full, w - c - gap));
     final start = _map(c - reach, h);
     path.moveTo(start.dx, start.dy);
     _x = c - reach;
@@ -421,6 +421,8 @@ class _Trace._(
             continue;
           }
           final run = corners[k];
+          // A box with no room for a corner has only its edges.
+          if (run.isEmpty) continue;
           var at = nearest[k];
           var d = _distance2(run, at, x, y);
           final last = run.length ~/ 4 - 1;
