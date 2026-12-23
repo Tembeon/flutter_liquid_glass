@@ -114,6 +114,39 @@ void main() {
     expect(tab, 0);
   });
 
+  testWidgets('find.glassTab finds a tab whose title the bar squeezes into '
+      'its room', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    var tab = 0;
+    const titles = ['Notifications', 'Conversations', 'Bookmarks', 'Archive'];
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: StatefulBuilder(
+          builder: (context, set) => GlassFloatingTabBar(
+            tabBar: GlassTabBar(
+              selectedIndex: tab,
+              onDestinationSelected: (index) => set(() => tab = index),
+              destinations: [
+                for (final title in titles)
+                  GlassTabDestination(
+                    id: title.toLowerCase(),
+                    icon: const SizedBox.square(dimension: 24),
+                    label: Text(title),
+                  ),
+              ],
+            ),
+            child: const Align(child: Text('Conversations')),
+          ),
+        ),
+      ),
+    );
+    for (final title in titles) {
+      expect(find.glassTab(title), findsOneWidget);
+    }
+    await tester.selectGlassTab('conversations');
+    expect(tab, 1);
+  });
+
   testWidgets('find.glassTab finds a prominent tab in its circle', (
     tester,
   ) async {

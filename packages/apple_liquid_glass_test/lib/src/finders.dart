@@ -27,6 +27,13 @@ bool _isTab(Element element, Object tab) {
   for (final destination in bar.destinations) {
     if (!_isTabOf(destination, tab)) continue;
     if (identical(destination.label, widget)) return true;
+    // A title too wide for its room is set again, its glyphs closer.
+    if ((widget, destination.label) case (final Text title, final Text label)
+        when title.data != null &&
+            title.data == label.data &&
+            element.findAncestorWidgetOfExactType<RawGlassSelector>() != null) {
+      return true;
+    }
     // A prominent tab's circle draws its glyph alone, read as the tab.
     if (destination.prominent &&
         element is RenderObjectElement &&
