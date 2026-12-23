@@ -1,5 +1,4 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
-import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_tuning.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';

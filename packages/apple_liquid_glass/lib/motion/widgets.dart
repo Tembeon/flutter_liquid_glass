@@ -19,6 +19,7 @@
 ///
 /// Beside them: `MotionPosed`, which moves a child to the look a build gives
 /// it, and `MotionValueBuilder`, which does so with a value of any type;
+/// `MotionReaction`, which plays a movement and a haptic when a value changes;
 /// `MotionScrollPosed`, which gives a child the look of its place in a scroll
 /// view; `MotionSize`, whose size travels to its child's;
 /// `MotionContentTransition` and its `ContentTransition`
@@ -117,6 +118,21 @@ export '../src/motion/widgets/motion_symbol.dart'
     show MotionSymbol, SymbolEffectMotion;
 export '../src/motion/widgets/motion_text.dart' show MotionText;
 export '../src/motion/widgets/posed.dart' show MotionPosed;
+export '../src/motion/widgets/reaction.dart'
+    show
+        AppearSymbolEffect,
+        BounceSymbolEffect,
+        BreatheSymbolEffect,
+        DisappearSymbolEffect,
+        KeyframeMode,
+        KeyframeStop,
+        MotionKeyframes,
+        MotionReaction,
+        PulseSymbolEffect,
+        RotateSymbolEffect,
+        ScaleSymbolEffect,
+        SymbolEffect,
+        WiggleSymbolEffect;
 export '../src/motion/widgets/reader_text_style.dart' show readerTextStyleOf;
 export '../src/motion/widgets/resolve.dart' show MotionResolveHost;
 export '../src/motion/widgets/scope.dart'

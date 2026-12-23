@@ -153,6 +153,9 @@ Widget build(BuildContext context) =>
     MotionSymbol(motion: bell, child: icon);
 ```
 
+For an effect that plays once whenever something changes, a
+[`MotionReaction`](/motion/transitions/#answer-a-change-with-a-movement) keeps the motion for you.
+
 | Effect | What the icon does | Use it when |
 | --- | --- | --- |
 | `BounceSymbolEffect` | swells by a quarter, dips below its size and settles in 0.7 s; with `down` it shrinks first | a tap did something: liked, added, saved |

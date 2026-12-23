@@ -47,6 +47,33 @@ where the child is, at the speed it has, which `AnimatedScale` and its kin don't
 When a finger moves it, or one value drives several things, keep the value yourself and draw it with
 `MotionTransition`.
 
+## Answer a change with a movement
+
+Sometimes nothing about the look has changed, but something has happened: a password was wrong, a thing went
+into the bag. `MotionReaction` plays a movement when its `trigger` is another one than in the build before,
+and a haptic with it:
+
+<Demo
+  id="transitions/bag"
+  region="look"
+  alt="A tapped heart fills and bounces. Each tap on Add to bag makes the bag beside it crouch, hop and land."
+/>
+
+- `effect` is a ready movement: a `BounceSymbolEffect`, a `WiggleSymbolEffect` for a shake or a
+  `RotateSymbolEffect`, on any widget, not only an icon.
+- `MotionReaction.keyframes` plays one of your own, as `MotionKeyframes` of poses. It has to end in
+  `MotionPose.identity`, and a debug build tells you when it doesn't.
+- `when` picks the changes that count. The heart above bounces for a like and keeps still when it is taken
+  back.
+- A second change during the first adds its movement to the one still going, so fast taps don't cut each other
+  off.
+
+The first build plays nothing. For something that can happen twice in a row, such as a wrong password, count:
+`trigger: attempts` changes each time, where a flag that is already set doesn't.
+
+Under Reduce Motion only the opacity of the movement is left. Most have none, so the haptic is what remains;
+say what happened in words as well.
+
 ## Move a widget
 
 Give it the properties that change and leave out the rest. A property that isn't set, or stands at
@@ -202,6 +229,10 @@ transform, for a flight that starts in one coordinate space and ends in another.
 ### MotionPosed
 
 <Params of="MotionPosed" />
+
+### MotionReaction
+
+<Params of="MotionReaction" />
 
 ### MotionTransition
 

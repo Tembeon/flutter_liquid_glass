@@ -625,6 +625,7 @@ MotionPart
 MotionPlatformTraits
 MotionPose
 MotionPosed
+MotionReaction
 MotionRect
 MotionResolveHost
 MotionRest

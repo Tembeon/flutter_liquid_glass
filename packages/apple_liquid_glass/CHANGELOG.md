@@ -73,6 +73,9 @@ Windows and Linux, with fake glass on the web.
 - **Items that change with the scroll:** `MotionScrollPosed` gives a child the
   pose of its place in the scroll view, for a carousel with depth, a parallax
   or rows that fade as they leave.
+- **A movement that answers a change:** `MotionReaction` plays a shake, a
+  bounce or keyframes of poses, and a haptic with it, each time its trigger
+  changes.
 - **Hints in a debug build** (`debugWarnWastedFrames`): a drag that builds
   the whole page in every frame, and a motion that runs where no one sees
   it, are printed once, with what to change.

@@ -1,7 +1,7 @@
 ---
 title: Transitions
 words: AnimatedSwitcher, AnimatedOpacity, AnimatedScale, AnimatedSlide, AnimatedRotation, FadeTransition
-names: MotionHitPolicy, MotionPose, MotionPosed, MotionSemanticsPolicy, MotionTransition, MotionTransitionLayer, MotionVisibility, Presence, PresenceStatus, RectVelocityTransform, SourceGeometryTransform, debugDrawnClocks
+names: MotionHitPolicy, MotionPose, MotionPosed, MotionReaction, MotionSemanticsPolicy, MotionTransition, MotionTransitionLayer, MotionVisibility, Presence, PresenceStatus, RectVelocityTransform, SourceGeometryTransform, debugDrawnClocks
 ---
 
 # Transitions
@@ -103,6 +103,65 @@ where the child is, at the speed it has, which `AnimatedScale` and its kin don't
 
 When a finger moves it, or one value drives several things, keep the value yourself and draw it with
 `MotionTransition`.
+
+## Answer a change with a movement
+
+Sometimes nothing about the look has changed, but something has happened: a password was wrong, a thing went
+into the bag. `MotionReaction` plays a movement when its `trigger` is another one than in the build before,
+and a haptic with it:
+
+*Recording: A tapped heart fills and bounces. Each tap on Add to bag makes the bag beside it crouch, hop and land.*
+
+```dart
+static const _hop = MotionKeyframes(
+  duration: 0.6,
+  mode: KeyframeMode.cubic,
+  stops: [
+    KeyframeStop(0, MotionPose.identity),
+    KeyframeStop(0.15, MotionPose(scale: 0.88)),
+    KeyframeStop(
+      0.45,
+      MotionPose(offset: Offset(0, -22), rotation: 0.12, scale: 1.08),
+    ),
+    KeyframeStop(0.75, MotionPose(scale: 0.94)),
+    KeyframeStop(1, MotionPose.identity),
+  ],
+);
+
+Widget _heart() => MotionReaction(
+  trigger: _liked,
+  when: (before, liked) => liked,
+  effect: const BounceSymbolEffect(),
+  haptic: MotionHaptic.lightImpact,
+  child: _Icon(
+    _liked ? CupertinoIcons.heart_fill : CupertinoIcons.heart,
+    color: _liked ? GlassColors.systemPink : GlassColors.secondaryLabel,
+  ),
+);
+
+Widget _shoppingBag() => MotionReaction.keyframes(
+  trigger: _bag,
+  keyframes: _hop,
+  haptic: MotionHaptic.success,
+  alignment: Alignment.bottomCenter,
+  child: const _Icon(CupertinoIcons.bag_fill, color: GlassColors.systemBlue),
+);
+```
+
+- `effect` is a ready movement: a `BounceSymbolEffect`, a `WiggleSymbolEffect` for a shake or a
+  `RotateSymbolEffect`, on any widget, not only an icon.
+- `MotionReaction.keyframes` plays one of your own, as `MotionKeyframes` of poses. It has to end in
+  `MotionPose.identity`, and a debug build tells you when it doesn't.
+- `when` picks the changes that count. The heart above bounces for a like and keeps still when it is taken
+  back.
+- A second change during the first adds its movement to the one still going, so fast taps don't cut each other
+  off.
+
+The first build plays nothing. For something that can happen twice in a row, such as a wrong password, count:
+`trigger: attempts` changes each time, where a flag that is already set doesn't.
+
+Under Reduce Motion only the opacity of the movement is left. Most have none, so the haptic is what remains;
+say what happened in words as well.
 
 ## Move a widget
 
@@ -298,6 +357,15 @@ transform, for a flight that starts in one coordinate space and ends in another.
 - `semanticsPolicy`: `MotionSemanticsPolicy`, by default `MotionSemanticsPolicy.atRest`. When accessibility reads the child while it moves: by default once it rests.
 - `child`: `Widget?`. The widget below this widget in the tree.
 
+### MotionReaction
+
+- `trigger`: `T`. What the movement answers to: another value, compared by `==`, plays it.
+- `effect`: `SymbolEffect`. The ready movement played, or null for `keyframes`.
+- `when`: `bool Function(T before, T now)?`. Whether a change from one trigger to the next plays, every change when null: `when: (before, liked) => liked` leaves an unlike still.
+- `haptic`: `MotionHaptic?`. The haptic played with the movement, none when null.
+- `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.
+- `child`: `Widget?`. The widget below this widget in the tree.
+
 ### MotionTransition
 
 - `offset`: `ValueListenable<Offset>?`. The translation of the child.
@@ -331,6 +399,7 @@ transform, for a flight that starts in one coordinate space and ends in another.
 - MotionHitPolicy: Where content that moves takes touches while it moves.
 - MotionPose: How a piece of content looks at one moment of a motion: moved, scaled and turned about a pivot of its own box, faded and blurred.
 - MotionPosed: Draws `child` in the `pose` the build gives it, and moves it there whenever a build gives it another one.
+- MotionReaction: Plays a movement on `child`, and a `haptic` with it, each time a build gives it another `trigger`: a field that shakes at a wrong password, a heart that bounces when it is liked, a price that hops when it drops.
 - MotionSemanticsPolicy: When accessibility reads content that moves.
 - MotionTransition: Moves, scales, rotates, fades, blurs, clips and sizes its child from listenable values without building, laying out or repainting the child.
 - MotionTransitionLayer: The composited layer of a box that draws its child where a motion puts it: one layer that adds a transform, a clip, an opacity and a blur to the scene, each only while it is not identity, and keeps each engine layer for retained rendering.

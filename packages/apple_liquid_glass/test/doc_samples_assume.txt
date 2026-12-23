@@ -199,6 +199,10 @@ late List<Widget> cards;
 late bool selected;
 late Widget card;
 
+# lib/src/motion/widgets/reaction.dart
+late int wrongAttempts;
+late Widget passwordField;
+
 # lib/src/motion/widgets/scroll_posed.dart
 late List<Widget> cards;
 

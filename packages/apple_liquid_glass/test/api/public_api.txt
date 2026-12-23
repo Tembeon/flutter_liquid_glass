@@ -15,6 +15,10 @@ final class AdjustRange
   final bool canIncrease
   static const AdjustRange open
   overrides: ==, hashCode, toString
+final class BounceSymbolEffect extends SymbolEffect
+  const BounceSymbolEffect({SymbolEffectDirection direction = ...})
+  final SymbolEffectDirection direction
+  overrides: ==, cycleDuration, hashCode, toString
 class DefaultGlassLocalizations extends GlassLocalizations
   const DefaultGlassLocalizations()
   static const LocalizationsDelegate<GlassLocalizations> delegate
@@ -6651,6 +6655,16 @@ class GlassZoomSource extends StatefulWidget
   final bool preview
   final MotionSource source
   overrides: createState
+enum KeyframeMode
+  linear,
+  discrete,
+  cubic,
+final class KeyframeStop<T>
+  const KeyframeStop(double time, T value, {Curve? curve})
+  final Curve? curve
+  final double time
+  final T value
+  overrides: ==, hashCode, toString
 abstract class LayoutPlanner
   const factory LayoutPlanner.flip({
     MotionAnimation? animation,
@@ -6739,6 +6753,17 @@ class MotionClockScope extends InheritedTheme
   final MotionClock clock
   static MotionClock of(BuildContext context)
   overrides: debugFillProperties, updateShouldNotify, wrap
+enum MotionHaptic
+  selection,
+  lightImpact,
+  mediumImpact,
+  heavyImpact,
+  softImpact,
+  rigidImpact,
+  success,
+  warning,
+  error,
+  static const double selectionMinimumInterval
 class MotionHapticScope extends StatelessWidget
   const MotionHapticScope({
     required Widget child,
@@ -6753,6 +6778,26 @@ class MotionHapticScope extends StatelessWidget
   static bool enabledOf(BuildContext context)
   final MotionHapticPlayer? player
   overrides: build, debugFillProperties
+final class MotionKeyframes<T>
+  const MotionKeyframes({
+    required double duration,
+    required List<KeyframeStop<T>> stops,
+    KeyframeMode mode = ...,
+    Curve curve = ...,
+    double repeatCount = ...,
+    bool autoreverses = ...,
+    MotionConverter<T>? converter,
+  })
+  final bool autoreverses
+  final MotionConverter<T>? converter
+  final Curve curve
+  final double duration
+  final KeyframeMode mode
+  final double repeatCount
+  final List<KeyframeStop<T>> stops
+  double get totalDuration
+  T valueAt(double elapsed)
+  overrides: ==, hashCode, toString
 class MotionLayout extends StatefulWidget
   const MotionLayout({
     required Widget Function(BuildContext, List<Widget>) layoutBuilder,
@@ -6823,6 +6868,33 @@ class MotionPosed extends StatefulWidget
   final MotionHitPolicy hitPolicy
   final MotionPose pose
   final MotionSemanticsPolicy semanticsPolicy
+  overrides: createState, debugFillProperties
+class MotionReaction<T> extends StatefulWidget
+  const MotionReaction.keyframes({
+    required T trigger,
+    required MotionKeyframes<MotionPose> keyframes,
+    bool Function(T, T)? when,
+    MotionHaptic? haptic,
+    AlignmentGeometry alignment = ...,
+    Widget? child,
+    Key? key,
+  })
+  const MotionReaction({
+    required T trigger,
+    required SymbolEffect effect,
+    bool Function(T, T)? when,
+    MotionHaptic? haptic,
+    AlignmentGeometry alignment = ...,
+    Widget? child,
+    Key? key,
+  })
+  final AlignmentGeometry alignment
+  final Widget? child
+  final SymbolEffect? effect
+  final MotionHaptic? haptic
+  final MotionKeyframes<MotionPose>? keyframes
+  final T trigger
+  final bool Function(T, T)? when
   overrides: createState, debugFillProperties
 final class MotionScroll extends Motion
   MotionScroll({
@@ -7891,6 +7963,11 @@ class RenderScrollEdgeMasked extends RenderProxyBox
   GlassScrollEdgeMask? get mask
   set mask(GlassScrollEdgeMask? value)
   overrides: alwaysNeedsCompositing, attach, detach, dispose, paint
+final class RotateSymbolEffect extends SymbolEffect
+  const RotateSymbolEffect({bool clockwise = ...})
+  final bool clockwise
+  static const Curve turn
+  overrides: ==, cycleDuration, hashCode, toString
 class ScrollEdgeBand extends StatelessWidget
   const ScrollEdgeBand({
     required GlassScrollEdgeDetails details,
@@ -8159,6 +8236,9 @@ class SwipeGroup extends StatefulWidget
   const SwipeGroup({required Widget child, Key? key})
   final Widget child
   overrides: createState
+sealed class SymbolEffect
+  const SymbolEffect()
+  abstract double get cycleDuration
 final class TabBarSelectorLayout extends SelectorLayout
   const TabBarSelectorLayout({
     bool spans = ...,
@@ -8180,6 +8260,10 @@ class VisibleTickerMode extends StatefulWidget
   const VisibleTickerMode({required Widget child, Key? key})
   final Widget child
   overrides: createState
+final class WiggleSymbolEffect extends SymbolEffect
+  const WiggleSymbolEffect({bool horizontal = ...})
+  final bool horizontal
+  overrides: ==, cycleDuration, hashCode, toString
 bool debugIsGlassBarItem(Widget widget, LocalKey key)
 bool debugWarnWastedFrames
 PresentationRoute<GlassAlertAction> glassActionSheetRoute({
@@ -8533,10 +8617,7 @@ class AdjustValueIntent extends Intent
 final class AppearSymbolEffect extends SymbolEffect
   const AppearSymbolEffect()
   overrides: ==, cycleDuration, hashCode, toString
-final class BounceSymbolEffect extends SymbolEffect
-  const BounceSymbolEffect({SymbolEffectDirection direction = ...})
-  final SymbolEffectDirection direction
-  overrides: ==, cycleDuration, hashCode, toString
+class BounceSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class BreatheSymbolEffect extends SymbolEffect
   const BreatheSymbolEffect()
   overrides: ==, cycleDuration, hashCode, toString
@@ -8935,16 +9016,8 @@ abstract final class KeyboardUse
   static Listenable get changes
   static bool get inUse
   static bool isShortcut(HardwareKeyboard keyboard)
-enum KeyframeMode
-  linear,
-  discrete,
-  cubic,
-final class KeyframeStop<T>
-  const KeyframeStop(double time, T value, {Curve? curve})
-  final Curve? curve
-  final double time
-  final T value
-  overrides: ==, hashCode, toString
+enum KeyframeMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class KeyframeStop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class KeyframeValue<T> extends MotionPart implements ValueListenable<T>, RenderListenable
   KeyframeValue({
     required MotionKeyframes<T> keyframes,
@@ -9283,17 +9356,7 @@ final class MotionFollow
   bool get following
   set following(bool value)
   void hear(List<(Listenable, void Function())> heard)
-enum MotionHaptic
-  selection,
-  lightImpact,
-  mediumImpact,
-  heavyImpact,
-  softImpact,
-  rigidImpact,
-  success,
-  warning,
-  error,
-  static const double selectionMinimumInterval
+enum MotionHaptic (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension MotionHapticPlay on MotionHaptic
   void play(BuildContext context, {double intensity = ...})
   void prepare(BuildContext context)
@@ -9307,26 +9370,7 @@ enum MotionHitPolicy
   drawn,
   model,
   none,
-final class MotionKeyframes<T>
-  const MotionKeyframes({
-    required double duration,
-    required List<KeyframeStop<T>> stops,
-    KeyframeMode mode = ...,
-    Curve curve = ...,
-    double repeatCount = ...,
-    bool autoreverses = ...,
-    MotionConverter<T>? converter,
-  })
-  final bool autoreverses
-  final MotionConverter<T>? converter
-  final Curve curve
-  final double duration
-  final KeyframeMode mode
-  final double repeatCount
-  final List<KeyframeStop<T>> stops
-  double get totalDuration
-  T valueAt(double elapsed)
-  overrides: ==, hashCode, toString
+class MotionKeyframes (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef MotionLayoutBuilder = Widget Function(BuildContext, List<Widget>)
 abstract base class MotionLoop extends MotionPart
@@ -9407,6 +9451,7 @@ class MotionPlatformTraits extends StatefulWidget
   overrides: createState, debugFillProperties
 class MotionPose (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionPosed (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionReaction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class MotionRect extends MotionPart
   MotionRect(
     Rect value, {
@@ -9934,11 +9979,7 @@ extension RenderListening on Listenable
   void addRenderListener(void Function() listener)
   void removeRenderListener(void Function() listener)
 mixin RenderMotionFollowMixin (see package:apple_liquid_glass/apple_liquid_glass.dart)
-final class RotateSymbolEffect extends SymbolEffect
-  const RotateSymbolEffect({bool clockwise = ...})
-  final bool clockwise
-  static const Curve turn
-  overrides: ==, cycleDuration, hashCode, toString
+class RotateSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 final class RubberBand
   const RubberBand(
     double min,
@@ -10061,9 +10102,7 @@ extension SourceGeometryTransform on SourceGeometry
 base mixin Sourced on Motion
   abstract void sourceMoved(double t, SourceGeometry? geometry)
 class Spring (see package:apple_liquid_glass/apple_liquid_glass.dart)
-sealed class SymbolEffect
-  const SymbolEffect()
-  abstract double get cycleDuration
+class SymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum SymbolEffectDirection
   up,
   down,
@@ -10201,10 +10240,7 @@ class VisibleTickerMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class WholePixelScrollPhysics extends ScrollPhysics
   const WholePixelScrollPhysics({ScrollPhysics? parent})
   overrides: ==, allowImplicitScrolling, allowUserScrolling, applyPhysicsToUserOffset, applyTo, createBallisticSimulation, hashCode, toString
-final class WiggleSymbolEffect extends SymbolEffect
-  const WiggleSymbolEffect({bool horizontal = ...})
-  final bool horizontal
-  overrides: ==, cycleDuration, hashCode, toString
+class WiggleSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 variable debugWarnWastedFrames (see package:apple_liquid_glass/apple_liquid_glass.dart)
 bool followsMotion(BuildContext context)
 TextStyle? readerTextStyleOf(BuildContext context, {bool followsBoldText = ...})
@@ -10225,12 +10261,12 @@ function withoutAnimation (see package:apple_liquid_glass/apple_liquid_glass.dar
 
 # package:apple_liquid_glass/motion/animation.dart
 class AppearSymbolEffect (see package:apple_liquid_glass/motion.dart)
-class BounceSymbolEffect (see package:apple_liquid_glass/motion.dart)
+class BounceSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class BreatheSymbolEffect (see package:apple_liquid_glass/motion.dart)
 class CaretBlinkMotion (see package:apple_liquid_glass/motion.dart)
 class DisappearSymbolEffect (see package:apple_liquid_glass/motion.dart)
-enum KeyframeMode (see package:apple_liquid_glass/motion.dart)
-class KeyframeStop (see package:apple_liquid_glass/motion.dart)
+enum KeyframeMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class KeyframeStop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class KeyframeValue (see package:apple_liquid_glass/motion.dart)
 class LayoutChange (see package:apple_liquid_glass/motion.dart)
 class LayoutEntering (see package:apple_liquid_glass/motion.dart)
@@ -10249,7 +10285,7 @@ enum MotionAnimatorPosition (see package:apple_liquid_glass/motion.dart)
 enum MotionAnimatorState (see package:apple_liquid_glass/motion.dart)
 class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionConverter (see package:apple_liquid_glass/motion.dart)
-class MotionKeyframes (see package:apple_liquid_glass/motion.dart)
+class MotionKeyframes (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionLoop (see package:apple_liquid_glass/motion.dart)
 class MotionPart (see package:apple_liquid_glass/motion.dart)
 class MotionPose (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10280,7 +10316,7 @@ class RectAnimation (see package:apple_liquid_glass/motion.dart)
 class RectVelocity (see package:apple_liquid_glass/motion.dart)
 class RenderListenable (see package:apple_liquid_glass/motion.dart)
 extension RenderListening (see package:apple_liquid_glass/motion.dart)
-class RotateSymbolEffect (see package:apple_liquid_glass/motion.dart)
+class RotateSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class RubberBand (see package:apple_liquid_glass/motion.dart)
 class ScaleSymbolEffect (see package:apple_liquid_glass/motion.dart)
 class ScrollDeceleration (see package:apple_liquid_glass/motion.dart)
@@ -10289,14 +10325,14 @@ class ScrollToTopCurve (see package:apple_liquid_glass/motion.dart)
 class SourceGeometry (see package:apple_liquid_glass/motion.dart)
 mixin Sourced (see package:apple_liquid_glass/motion.dart)
 class Spring (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class SymbolEffect (see package:apple_liquid_glass/motion.dart)
+class SymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum SymbolEffectDirection (see package:apple_liquid_glass/motion.dart)
 class SymbolEffectMotion (see package:apple_liquid_glass/motion.dart)
 class SymbolEffectOptions (see package:apple_liquid_glass/motion.dart)
 class SymbolEffectRepeat (see package:apple_liquid_glass/motion.dart)
 class TextStyleMotionConverter (see package:apple_liquid_glass/motion.dart)
 class TimingCurve (see package:apple_liquid_glass/motion.dart)
-class WiggleSymbolEffect (see package:apple_liquid_glass/motion.dart)
+class WiggleSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function withAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function withSpring (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function withTransaction (see package:apple_liquid_glass/motion.dart)
@@ -10373,7 +10409,7 @@ base class ManualMotionClock extends MotionClock
   void advanceTo(double t)
   overrides: framePeriod, frameRate, frameTime, stamp
 class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum MotionHaptic (see package:apple_liquid_glass/motion.dart)
+enum MotionHaptic (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionHapticCall
   touchBegan,
   prepare,
@@ -10403,10 +10439,14 @@ Iterable<MotionClock> debugDrawnClocks(RenderObject box)
 # package:apple_liquid_glass/motion/widgets.dart
 class AdjustRange (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class AdjustValueIntent (see package:apple_liquid_glass/motion.dart)
+class AppearSymbolEffect (see package:apple_liquid_glass/motion.dart)
+class BounceSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class BreatheSymbolEffect (see package:apple_liquid_glass/motion.dart)
 class ContentTransition (see package:apple_liquid_glass/motion.dart)
 class ContextMenuIntent (see package:apple_liquid_glass/motion.dart)
 mixin ControlStates (see package:apple_liquid_glass/motion.dart)
 mixin ControlledValue (see package:apple_liquid_glass/motion.dart)
+class DisappearSymbolEffect (see package:apple_liquid_glass/motion.dart)
 class FlutterHapticPlayer (see package:apple_liquid_glass/motion.dart)
 class FrameCadenceScope (see package:apple_liquid_glass/motion.dart)
 class InheritedThemeChain (see package:apple_liquid_glass/motion.dart)
@@ -10423,6 +10463,8 @@ class InputZonesController (see package:apple_liquid_glass/motion.dart)
 class Interaction (see package:apple_liquid_glass/motion.dart)
 class InteractionEvent (see package:apple_liquid_glass/motion.dart)
 class KeyboardUse (see package:apple_liquid_glass/motion.dart)
+enum KeyframeMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class KeyframeStop (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LayoutChange (see package:apple_liquid_glass/motion.dart)
 class LayoutItem (see package:apple_liquid_glass/motion.dart)
 class LayoutMotion (see package:apple_liquid_glass/motion.dart)
@@ -10441,11 +10483,12 @@ class MotionContentTransition (see package:apple_liquid_glass/motion.dart)
 class MotionConverter (see package:apple_liquid_glass/motion.dart)
 class MotionDriven (see package:apple_liquid_glass/motion.dart)
 class MotionFollow (see package:apple_liquid_glass/motion.dart)
-enum MotionHaptic (see package:apple_liquid_glass/motion.dart)
+enum MotionHaptic (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension MotionHapticPlay (see package:apple_liquid_glass/motion.dart)
 class MotionHapticPlayer (see package:apple_liquid_glass/motion.dart)
 class MotionHapticScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionHitPolicy (see package:apple_liquid_glass/motion.dart)
+class MotionKeyframes (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionLayout (see package:apple_liquid_glass/apple_liquid_glass.dart)
 typedef MotionLayoutBuilder (see package:apple_liquid_glass/motion.dart)
 class MotionMeasure (see package:apple_liquid_glass/motion.dart)
@@ -10455,6 +10498,7 @@ class MotionNumericText (see package:apple_liquid_glass/motion.dart)
 class MotionPlatformTraits (see package:apple_liquid_glass/motion.dart)
 class MotionPose (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionPosed (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionReaction (see package:apple_liquid_glass/apple_liquid_glass.dart)
 mixin MotionResolveHost (see package:apple_liquid_glass/motion.dart)
 class MotionScope (see package:apple_liquid_glass/motion.dart)
 class MotionScroll (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -10479,20 +10523,25 @@ class MotionVisibility (see package:apple_liquid_glass/motion.dart)
 enum NumericRollDirection (see package:apple_liquid_glass/motion.dart)
 class NumericTextTransition (see package:apple_liquid_glass/motion.dart)
 class PressReach (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class PulseSymbolEffect (see package:apple_liquid_glass/motion.dart)
 class RectAnimation (see package:apple_liquid_glass/motion.dart)
 class RectVelocity (see package:apple_liquid_glass/motion.dart)
 extension RectVelocityTransform (see package:apple_liquid_glass/motion.dart)
 mixin RenderLastPresented (see package:apple_liquid_glass/motion.dart)
 mixin RenderMotionFollowMixin (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class RotateSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class ScaleSymbolEffect (see package:apple_liquid_glass/motion.dart)
 class ScopeCommands (see package:apple_liquid_glass/motion.dart)
 class SliverMotionList (see package:apple_liquid_glass/motion.dart)
 class SourceGeometry (see package:apple_liquid_glass/motion.dart)
 extension SourceGeometryTransform (see package:apple_liquid_glass/motion.dart)
+class SymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class SymbolEffectMotion (see package:apple_liquid_glass/motion.dart)
 class TypeSelectFocus (see package:apple_liquid_glass/motion.dart)
 enum ValueCommand (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class VisibleTickerMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class WholePixelScrollPhysics (see package:apple_liquid_glass/motion.dart)
+class WiggleSymbolEffect (see package:apple_liquid_glass/apple_liquid_glass.dart)
 variable debugWarnWastedFrames (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function followsMotion (see package:apple_liquid_glass/motion.dart)
 function readerTextStyleOf (see package:apple_liquid_glass/motion.dart)

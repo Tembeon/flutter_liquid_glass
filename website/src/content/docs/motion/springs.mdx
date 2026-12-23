@@ -170,6 +170,9 @@ of discrete steps costs no frames between them; the clock sleeps until the next 
 Make one that waits for a tap with `playing: false`, as above. Otherwise it counts from `startTime`,
 second 0 of the clock, and a sequence that plays once is over before anybody sees it.
 
+To play keyframes when something in your state changes there is
+[`MotionReaction.keyframes`](/motion/transitions/#answer-a-change-with-a-movement), which needs no player to keep.
+
 `MotionKeyframes.valueAt` reads the path without playing it.
 
 ## Bring your own physics
