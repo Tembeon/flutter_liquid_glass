@@ -130,10 +130,12 @@ class _RenderCard({
   }
 
   // On the device's pixels, where a page draws as it does at rest and its
-  // glass moves along with it.
+  // glass moves along with it. A page that comes in under an opaque one, as
+  // a split view's column that stacks under another, is not laid out, and a
+  // field that has the focus in it asks where it stands all the same.
   double get _shift {
     final p = _presence?.value;
-    if (p == null) return 0;
+    if (p == null || !hasSize) return 0;
     final width = size.width;
     final aside = width - (_underneathKeeps * width).round();
     final shift = top ? (1 - p) * width : -aside * p.clamp(0.0, 1.0);

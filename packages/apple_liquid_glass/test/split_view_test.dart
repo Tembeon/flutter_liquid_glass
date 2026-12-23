@@ -80,6 +80,40 @@ void _window(WidgetTester tester, {double width = 867, double height = 500}) {
 }
 
 void main() {
+  testWidgets('a column whose search has the focus stacks under the other as '
+      'the window narrows, and comes back with its text', (tester) async {
+    GlassTestWindows.iPadFull.apply(tester);
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassSplitView(
+          primary: GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              title: const Text('Mail'),
+              searchField: GlassSearchField(controller: search),
+            ),
+            child: const SizedBox.expand(),
+          ),
+          secondary: const Text('Letter'),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    await tester.showKeyboard(find.byType(EditableText));
+    tester.testTextInput.enterText('fern');
+    await tester.settleMotion();
+    for (final window in [
+      GlassTestWindows.iPadWindowSmallest,
+      GlassTestWindows.iPadFull,
+    ]) {
+      window.apply(tester);
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull, reason: '$window');
+    }
+    expect(find.text('fern').hitTestable(), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   test('the state of a split view is one value: set at once it tells its '
       'listeners once, and it goes through JSON under its own keys', () {
     final controller = GlassSplitViewController();
