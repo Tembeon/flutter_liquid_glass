@@ -8,6 +8,8 @@ class const _SearchCircle({
   required final ValueListenable<double> q,
   required final ValueListenable<double> placeholder,
   required final Color glyph,
+  // The field the circle turns into.
+  required final GlassSearchField field,
   required final bool rtl,
   required final VoidCallback onTap,
   required final WidgetStatesController? statesController,
@@ -46,31 +48,17 @@ class const _SearchCircle({
                 child: Align(
                   alignment: AlignmentDirectional.centerStart,
                   child: Builder(
-                    builder: (context) {
-                      final scale = GlassTextScale.of(
+                    builder: (context) => SearchPlaceholder(
+                      look: field.lookAt(context),
+                      states: const {},
+                      scale: GlassTextScale.of(
                         context,
                         min: _restingTextScale.min,
                         max: _restingTextScale.max,
                         role: GlassTextRole.body,
-                      );
-                      return scale.apply(
-                        DefaultTextStyle(
-                          style: scale.resolve(
-                            barLabelStyleOf(context).copyWith(
-                              color: StateColors(context, const {})(
-                                SearchFieldTuning.placeholderColors,
-                                GlassTheme.colorsOf(context).secondaryLabel,
-                              ),
-                            ),
-                          ),
-                          maxLines: 1,
-                          softWrap: false,
-                          child: Text(
-                            GlassLocalizations.of(context).searchLabel,
-                          ),
-                        ),
-                      );
-                    },
+                      ),
+                      text: field.placeholder,
+                    ),
                   ),
                 ),
               ),

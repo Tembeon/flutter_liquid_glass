@@ -307,7 +307,7 @@ class const GlassSearchField({
 
   @override
   Widget build(BuildContext context) {
-    final look = GlassTheme.resolveStyle(context, style, _defaults(context));
+    final look = lookAt(context);
     return RawGlassSearchField(
       controller: controller,
       focusNode: focusNode,
@@ -369,6 +369,55 @@ class const GlassSearchField({
       ),
     );
   }
+}
+
+/// What a tab bar's search tab draws of the field its circle turns into.
+@internal
+extension GlassSearchFieldInternal on GlassSearchField {
+  /// The field's look at [context]: its style over the theme's and the
+  /// defaults.
+  GlassSearchFieldStyle lookAt(BuildContext context) => GlassTheme.resolveStyle(
+    context,
+    style,
+    GlassSearchField._defaults(context),
+  );
+}
+
+/// What an empty search field in [look] and [states] shows for its text:
+/// [text], or the localized "Search", at [scale].
+@internal
+class const SearchPlaceholder({
+  /// The field's look, every field set.
+  required final GlassSearchFieldStyle look,
+
+  /// The field's states.
+  required final Set<WidgetState> states,
+
+  /// The scale of the field's text.
+  required final GlassTextScale scale,
+
+  /// The field's own placeholder, or null for the localized "Search".
+  required final String? text,
+  super.key,
+}) extends StatelessWidget {
+  /// The placeholder of a field in [look].
+  this;
+
+  @override
+  Widget build(BuildContext context) => DefaultTextStyle(
+    style: scale.resolve(
+      look.textStyle!
+          .resolve(states)!
+          .copyWith(
+            color: StateColors(context, states)(look.placeholderColor),
+          ),
+    ),
+    maxLines: 1,
+    softWrap: false,
+    child: scale.apply(
+      Text(text ?? GlassLocalizations.of(context).searchLabel),
+    ),
+  );
 }
 
 /// The measured insets and colors of [GlassSearchField] and the tab bar's
@@ -464,16 +513,11 @@ class _SearchFieldLookState() extends State<_SearchFieldLook> {
       listenable: controller,
       builder: (context, _) => controller.text.isEmpty
           ? ExcludeSemantics(
-              child: DefaultTextStyle(
-                style: text.copyWith(color: placeholderColor),
-                maxLines: 1,
-                softWrap: false,
-                child: scale.apply(
-                  Text(
-                    widget.placeholder ??
-                        GlassLocalizations.of(context).searchLabel,
-                  ),
-                ),
+              child: SearchPlaceholder(
+                look: look,
+                states: states,
+                scale: scale,
+                text: widget.placeholder,
               ),
             )
           : const SizedBox.shrink(),

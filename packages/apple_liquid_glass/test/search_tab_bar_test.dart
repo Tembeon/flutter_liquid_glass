@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -104,6 +105,10 @@ class const _Placement() extends StatelessWidget {
   Widget build(BuildContext context) =>
       Text(GlassTabBar.accessoryPlacementOf(context).name);
 }
+
+// What [matching] finds in the field, not in the circle it came from.
+Finder _inField(Finder matching) =>
+    find.descendant(of: find.byType(GlassSearchField), matching: matching);
 
 Rect _field(WidgetTester tester) =>
     tester.getRect(find.byType(GlassSearchField));
@@ -438,7 +443,7 @@ void main() {
     expect(node.hasPrimaryFocus, isTrue);
     expect(_fieldFocus(tester), same(node));
     await tester.settleMotion();
-    expect(find.text('Find plants'), findsOneWidget);
+    expect(_inField(find.text('Find plants')), findsOneWidget);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.pump();
@@ -451,6 +456,32 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pump();
     expect(submitted, ['fern']);
+  });
+
+  testWidgets("the circle fades in the placeholder of the field it turns "
+      'into, in its look', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    const color = Color(0xFF1040C0);
+    await tester.pumpWidget(
+      _app(
+        search,
+        field: GlassSearchField(
+          controller: search,
+          placeholder: 'Find plants',
+          style: GlassSearchField.styleFrom(placeholderColor: color),
+        ),
+      ),
+    );
+    TextStyle? drawn(Finder text) =>
+        tester.renderObject<RenderParagraph>(text).text.style;
+    expect(find.text('Search'), findsNothing);
+    final circle = drawn(find.text('Find plants'))!;
+    expect(circle.color, color);
+    await tester.tap(find.bySemanticsLabel('Search'));
+    await tester.settleMotion();
+    expect(drawn(_inField(find.text('Find plants'))), circle);
   });
 
   testWidgets('the field rises to 8 points above where the keyboard comes '
