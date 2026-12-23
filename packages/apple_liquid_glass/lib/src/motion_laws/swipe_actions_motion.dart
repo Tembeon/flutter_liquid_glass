@@ -486,6 +486,10 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// With [touchX], how far the finger is from the leading edge of the list
   /// the row stands in, a destructive swipe commits sooner near the list's far
   /// edge, by the finger's [velocity] in points a second.
+  ///
+  /// The row's whole way from its place counts toward a commit, the strip it
+  /// was taken open on with it, so an open row commits on a shorter pull
+  /// (swipe-actions passport, "The swipe handler's rules").
   void drag(
     double t,
     double translation, {

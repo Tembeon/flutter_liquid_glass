@@ -735,6 +735,7 @@ button `buttonWidth` wide.
 | A full swipe commits at | 52.5 % of the row, and at least 20 points past the buttons |
 | One that deletes commits | about 86 points short of the row's width, 51 on the leading side, and at least 20 points past the buttons |
 | Near the far edge of the list it commits | from two thirds of that, half in a list 414 points wide or more, and past the buttons |
+| A row taken open commits | at the same place, so on a shorter pull |
 | The row settles | on a spring of 0.49 s without overshoot |
 
 Past the last button a row without a full swipe follows by the power 0.7 of the excess: 10 points of finger

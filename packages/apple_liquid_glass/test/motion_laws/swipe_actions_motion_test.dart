@@ -262,6 +262,31 @@ void main() {
       );
     });
 
+    test("the row's whole way counts, the strip it was taken open on with "
+        'it, and a commit takes it past that strip', () {
+      for (final (buttons, share) in const [
+        ([63.33], 0.66),
+        // Actions wider than that share: the least pull past them commits.
+        ([102.0, 102.0], null),
+      ]) {
+        SwipeActionsMotion wide() => row(402)
+          ..trailingButtons = buttons
+          ..trailingCount = buttons.length;
+        final strip = wide().stripWidth(side: GlassSwipeSide.trailing);
+        final commit = wide().commitDistance(side: GlassSwipeSide.trailing);
+        final needs = share == null ? 0 : share * commit - strip;
+        bool at(double pull) =>
+            (wide()
+                  ..open(0)
+                  ..grab(5)
+                  ..drag(5, -pull, touchX: 40))
+                .isCommitted;
+
+        expect(at(needs - 1), isFalse, reason: '$buttons');
+        expect(at(needs + 1), isTrue, reason: '$buttons');
+      }
+    });
+
     test('and a release performs before the row is there', () {
       final motion = row(402);
       commits(motion, 402, share: 0.7, short: 40);

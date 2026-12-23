@@ -437,7 +437,7 @@ void main() {
       final log = <String>[];
       await tester.pumpWidget(MotionClockScope(clock: clock, child: _app(log)));
       final rest = shown(tester);
-      final finger = await tester.startGesture(const Offset(595, 26));
+      final finger = await tester.startGesture(const Offset(390, 26));
       for (final dx in const <double>[-345, 50, 50, 50, 50]) {
         await tester.runMotionClock(clock, glassPumpStep);
         await finger.moveBy(Offset(dx, 0));
