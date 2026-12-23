@@ -123,6 +123,25 @@ String functionsOf(String name) {
       .replaceFirst(RegExp(r'.*\bout vec4 fragColor;'), '');
 }
 
+/// A [probeShader] source whose `realShape(p)` is what gpu/sdf.glsl gives the
+/// point p of the one shape its uniforms hold: the distance, then the optical
+/// normal. `uShapeData` takes a row of `ShapeSet.shapes`, `uRseData` one of its
+/// superellipses and one of its lower ones.
+const realShapeSource = '''
+#define MAX_SHAPES 1
+#define GEOMETRY_UNIFORMS_GLSL
+#define SHAPE_ALONE
+#include "shader_constants.glsl"
+uniform vec4 uShapeData[SHAPE_ROW_VEC4S];
+uniform vec4 uRseData[2 * SQUIRCLE_ROW_VEC4S];
+vec4 uShapeBounds[1];
+#include "gpu/sdf.glsl"
+vec3 realShape(vec2 p) {
+    SceneSample shape = getShapeSampleFromArray(0, p, false);
+    return vec3(shape.distance, shape.opticalNormal);
+}
+''';
+
 final _programs = <String, ui.FragmentProgram>{};
 var _probes = 0;
 

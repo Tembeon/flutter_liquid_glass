@@ -21,21 +21,6 @@ const _fake =
     '    return vec4(distance, shapeNormal(p, distance), 0.0);\n'
     '}\n';
 
-const _real = '''
-#define MAX_SHAPES 1
-#define GEOMETRY_UNIFORMS_GLSL
-#define SHAPE_ALONE
-#include "shader_constants.glsl"
-uniform vec4 uShapeData[SHAPE_ROW_VEC4S];
-uniform vec4 uRseData[2 * SQUIRCLE_ROW_VEC4S];
-vec4 uShapeBounds[1];
-#include "gpu/sdf.glsl"
-vec4 realShape(vec2 p) {
-    SceneSample shape = getShapeSampleFromArray(0, p, false);
-    return vec4(shape.distance, shape.opticalNormal, 0);
-}
-''';
-
 final _noSquircle = List<double>.filled(SquircleLane.values.length, 0);
 
 // The distance and the normal fake glass and real glass give each of [points]
@@ -76,8 +61,8 @@ _shapes(
     },
   );
   final real = await probeShader(
-    'realShape(arg(0).xy).xyz',
-    source: _real,
+    'realShape(arg(0).xy)',
+    source: realShapeSource,
     inputs: inputs,
     uniforms: {
       'uShapeData': ShapeSet.row(
