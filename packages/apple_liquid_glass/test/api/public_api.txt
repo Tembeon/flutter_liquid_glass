@@ -1020,13 +1020,16 @@ final class GlassColorScheme with Diagnosticable
     Color? secondaryLabel,
     Color? tertiaryLabel,
     Color? quaternaryLabel,
+    Color? destructive,
   })
   GlassColorScheme copyWith({
     Color? label,
     Color? secondaryLabel,
     Color? tertiaryLabel,
     Color? quaternaryLabel,
+    Color? destructive,
   })
+  final Color? destructive
   final Color? label
   static GlassColorScheme? lerp(
     GlassColorScheme? a,
@@ -3600,7 +3603,9 @@ final class GlassResolvedColorScheme with Diagnosticable
     required Color secondaryLabel,
     required Color tertiaryLabel,
     required Color quaternaryLabel,
+    Color destructive = ...,
   })
+  final Color destructive
   final Color label
   final Color quaternaryLabel
   final Color secondaryLabel

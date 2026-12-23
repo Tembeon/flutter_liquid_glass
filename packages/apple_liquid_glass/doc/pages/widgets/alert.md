@@ -281,7 +281,7 @@ void _ring(BuildContext context) => showGlassAlert(
 - `messageTextStyle`: `TextStyle?`. The message, over the theme's subheadline style, 15 points in secondaryLabel, under a title, or its body style, 17 points in label, without one.
 - `actionTextStyle`: `TextStyle?`. The action labels, over the theme's body style, 17 points, in medium.
 - `actionColor`: `Color?`. The label of an action; label by default.
-- `destructiveActionColor`: `Color?`. The label of a destructive action; systemRed by default.
+- `destructiveActionColor`: `Color?`. The label of a destructive action; the destructive color of `GlassTheme.colorsOf`, systemRed, by default.
 - `defaultActionColor`: `Color?`. The label of the default action; by default the color that reads on `defaultActionFillColor`, as a prominent glass button's label (`GlassThemeData.primaryContrastingColor`, not measured on an alert).
 - `actionFillColor`: `Color?`. The capsule behind an action; tertiarySystemFill by default.
 - `defaultActionFillColor`: `Color?`. The capsule behind the default action; the theme's primary color, then systemBlue, by default.

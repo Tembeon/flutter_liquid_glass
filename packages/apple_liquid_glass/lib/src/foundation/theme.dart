@@ -36,6 +36,15 @@ final class const GlassColorScheme({
 
   /// Quaternary text, in place of [GlassColors.quaternaryLabel].
   final Color? quaternaryLabel,
+
+  /// What deletes or went wrong, in place of [GlassColors.systemRed]: a
+  /// destructive action of an alert, a menu or a swiped row, the minus of a
+  /// list in editing and a text field's error.
+  ///
+  /// Text on a fill of it is white, or black on one too light for white, by
+  /// the rule of [GlassThemeData.primaryContrastingColor]. A badge keeps its
+  /// red: it says that something is new.
+  final Color? destructive,
 }) with Diagnosticable, _$GlassColorScheme {
   /// Creates a scheme; every field defaults to the native color.
   this;
@@ -48,10 +57,10 @@ final class const GlassColorScheme({
   ) => _$lerpGlassColorScheme(a, b, t);
 }
 
-/// The text colors at a place: a [GlassColorScheme] over the native colors,
+/// The colors at a place: a [GlassColorScheme] over the native colors,
 /// every one set and resolved for the traits there.
 ///
-/// [GlassTheme.colorsOf] gives it. Backgrounds, fills and separators are not
+/// [GlassTheme.colorsOf] gives it. Fills and separators are not
 /// in it: a component exposes them in its style, as UIKit gives an app no
 /// re-theme of them either.
 @immutable
@@ -70,6 +79,10 @@ final class const GlassResolvedColorScheme({
   /// Quaternary text: [GlassColorScheme.quaternaryLabel], else
   /// [GlassColors.quaternaryLabel].
   required final Color quaternaryLabel,
+
+  /// What deletes or went wrong: [GlassColorScheme.destructive], else
+  /// [GlassColors.systemRed].
+  final Color destructive = GlassColors.systemRed,
 }) with Diagnosticable {
   /// Creates the colors of a place.
   this;
@@ -80,11 +93,17 @@ final class const GlassResolvedColorScheme({
       other.label == label &&
       other.secondaryLabel == secondaryLabel &&
       other.tertiaryLabel == tertiaryLabel &&
-      other.quaternaryLabel == quaternaryLabel;
+      other.quaternaryLabel == quaternaryLabel &&
+      other.destructive == destructive;
 
   @override
-  int get hashCode =>
-      Object.hash(label, secondaryLabel, tertiaryLabel, quaternaryLabel);
+  int get hashCode => Object.hash(
+    label,
+    secondaryLabel,
+    tertiaryLabel,
+    quaternaryLabel,
+    destructive,
+  );
 
   @override
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
@@ -93,7 +112,8 @@ final class const GlassResolvedColorScheme({
       ..add(ColorProperty('label', label))
       ..add(ColorProperty('secondaryLabel', secondaryLabel))
       ..add(ColorProperty('tertiaryLabel', tertiaryLabel))
-      ..add(ColorProperty('quaternaryLabel', quaternaryLabel));
+      ..add(ColorProperty('quaternaryLabel', quaternaryLabel))
+      ..add(ColorProperty('destructive', destructive));
   }
 }
 
@@ -648,7 +668,7 @@ class const GlassTheme({
         : tint;
   }
 
-  /// The text colors at [context]: the app's [GlassColorScheme] over the
+  /// The colors at [context]: the app's [GlassColorScheme] over the
   /// native colors, resolved for the traits there.
   ///
   /// Flutter: `CupertinoTheme.of`, which gives its colors resolved. The
@@ -669,6 +689,7 @@ class const GlassTheme({
         scheme?.quaternaryLabel,
         GlassColors.quaternaryLabel,
       ),
+      destructive: resolved(scheme?.destructive, GlassColors.systemRed),
     );
   }
 

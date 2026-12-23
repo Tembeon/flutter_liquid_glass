@@ -625,7 +625,7 @@ What you leave out stays as iOS has it, the size and weight of the text included
 
 - `backgroundColor`: `Color?`. The tint of the glass of a menu and its submenus, or null for untinted glass, the default.
 - `textStyle`: `TextStyle?`. The row titles, whose color also draws row glyphs, over the default 17 points in label at 96 percent.
-- `destructiveColor`: `Color?`. The titles and glyphs of destructive rows; systemRed by default.
+- `destructiveColor`: `Color?`. The titles and glyphs of destructive rows; the destructive color of `GlassTheme.colorsOf`, systemRed, by default.
 - `highlightColor`: `Color?`. The pill under the highlighted row.
 - `secondaryColor`: `Color?`. Subtitles and section headers; secondaryLabel by default.
 - `disabledColor`: `Color?`. Disabled rows and the loading row; tertiaryLabel by default.

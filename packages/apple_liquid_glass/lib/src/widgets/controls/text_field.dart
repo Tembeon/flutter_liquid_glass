@@ -149,7 +149,8 @@ class const GlassTextFieldStyle({
   /// Measured on the iOS 27.2 simulator (text field passport, "Look").
   final WidgetStateProperty<TextStyle?>? textStyle,
 
-  /// The color of the error text; [GlassColors.systemRed] by default.
+  /// The color of the error text; the destructive color of
+  /// [GlassTheme.colorsOf], systemRed, by default.
   final Color? errorColor,
 
   /// The field's border; [GlassTextFieldBorderStyle.none] by default, as
@@ -602,7 +603,7 @@ class const GlassTextField({
   GlassTextFieldStyle _defaults(BuildContext context) {
     final given = GlassTheme.givenStyle(context, style);
     final border = given?.borderStyle ?? GlassTextFieldBorderStyle.none;
-    final red = given?.errorColor ?? GlassColors.systemRed;
+    final red = given?.errorColor ?? GlassTheme.colorsOf(context).destructive;
     const clear = Color(0x00000000);
     return GlassTextFieldStyle(
       backgroundColor: switch (border) {
@@ -827,7 +828,8 @@ class const _TextFieldLook({
                   color: error == null
                       ? secondary
                       : GlassDynamicColor.resolve(
-                          style.errorColor ?? GlassColors.systemRed,
+                          style.errorColor ??
+                              GlassTheme.colorsOf(context).destructive,
                           context,
                         ),
                 ),

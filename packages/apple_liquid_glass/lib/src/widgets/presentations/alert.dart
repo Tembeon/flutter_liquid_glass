@@ -137,7 +137,8 @@ class const GlassAlertStyle({
   /// The label of an action; label by default.
   final Color? actionColor,
 
-  /// The label of a destructive action; systemRed by default.
+  /// The label of a destructive action; the destructive color of
+  /// [GlassTheme.colorsOf], systemRed, by default.
   final Color? destructiveActionColor,
 
   /// The label of the default action; by default the color that reads on
@@ -766,7 +767,7 @@ GlassAlertStyle _defaults(BuildContext context, GlassAlertStyle? own) {
       GlassTheme.tintOf(context);
   return GlassAlertStyle(
     actionColor: GlassTheme.colorsOf(context).label,
-    destructiveActionColor: GlassColors.systemRed,
+    destructiveActionColor: GlassTheme.colorsOf(context).destructive,
     defaultActionColor: GlassTheme.contentColorOf(
       context,
     )(GlassDynamicColor.resolve(fill, context)),

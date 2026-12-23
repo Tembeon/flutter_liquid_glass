@@ -40,12 +40,14 @@ class const GlassSwipeActionsStyle({
   /// The fill of an action that does not destroy: systemGray3 by default.
   final Color? backgroundColor,
 
-  /// The fill of a destructive action: systemRed by default.
+  /// The fill of a destructive action: the destructive color of
+  /// [GlassTheme.colorsOf], systemRed, by default.
   final Color? destructiveBackgroundColor,
 
   /// The color of an action's label on the style's fills: white by default.
-  /// On an action's own [GlassSwipeAction.backgroundColor] the label takes
-  /// white or black, whichever reads on it.
+  /// On an action's own [GlassSwipeAction.backgroundColor], and on a
+  /// [GlassColorScheme.destructive] of the app's, the label takes white or
+  /// black, whichever reads on it.
   final Color? foregroundColor,
 
   /// The title's style, before the text size setting scales it: the footnote
@@ -235,7 +237,7 @@ class const GlassSwipeActions({
         swipedColor: GlassColors.systemGray5,
         revealColor: GlassColors.systemGroupedBackground,
         backgroundColor: GlassColors.systemGray3,
-        destructiveBackgroundColor: GlassColors.systemRed,
+        destructiveBackgroundColor: GlassTheme.colorsOf(context).destructive,
         foregroundColor: const Color(0xFFFFFFFF),
         textStyle: GlassTheme.textStyleOf(context, GlassTextRole.footnote),
       );
@@ -324,11 +326,16 @@ class const GlassSwipeActionButton({
               : look.backgroundColor!),
       context,
     );
+    final ownFill =
+        action.backgroundColor != null ||
+        action.destructive &&
+            GlassTheme.colorSchemeOf(context)?.destructive != null &&
+            GlassTheme.givenStyle(context, style)?.foregroundColor == null;
     final foreground = GlassDynamicColor.resolve(
       action.foregroundColor ??
-          (action.backgroundColor == null
-              ? look.foregroundColor!
-              : GlassTheme.contentColorOf(context)(fill)),
+          (ownFill
+              ? GlassTheme.contentColorOf(context)(fill)
+              : look.foregroundColor!),
       context,
     );
     final icon = action.icon;

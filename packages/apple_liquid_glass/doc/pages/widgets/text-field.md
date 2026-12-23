@@ -417,7 +417,7 @@ fill, border, text, placeholder and cursor are a `WidgetStateProperty` each, ove
 - `placeholderColor`: `WidgetStateProperty<Color?>?`. The color of the placeholder; by default UIKit's placeholderText at standard contrast, whatever the contrast.
 - `cursorColor`: `WidgetStateProperty<Color?>?`. The color of the text cursor, of the selection's grabbers, and at a fifth of its alpha (0.35 in dark) of the selection; by default the tint's, UIKit's legacy blues with the default system tint (`GlassTheme.caretColorOf`).
 - `textStyle`: `WidgetStateProperty<TextStyle?>?`. The text style of the text and the placeholder: the theme's body style, 17 points regular, by default.
-- `errorColor`: `Color?`. The color of the error text; `GlassColors.systemRed` by default.
+- `errorColor`: `Color?`. The color of the error text; the destructive color of `GlassTheme.colorsOf`, systemRed, by default.
 - `borderStyle`: `GlassTextFieldBorderStyle?`. The field's border; `GlassTextFieldBorderStyle.none` by default, as UIKit's and SwiftUI's.
 - `focusColor`: `Color?`. The ring around the field and its clear button focused from the keyboard; null derives it from systemBlue as every control's, and a transparent color draws none.
 - `hoverColor`: `Color?`. What a mouse over the field adds to it, and over the clear button to its disc; null adds nothing over the field, as over a `UITextField`, and a pressed glass's wash at half strength over the clear button, and a transparent color shows none over either.

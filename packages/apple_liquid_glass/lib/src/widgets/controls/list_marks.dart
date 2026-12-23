@@ -391,7 +391,7 @@ class GlassListRowMark extends StatelessWidget {
        selected = false;
 
   /// The red disc with a white bar of a row in editing that deletes, in
-  /// [color] or the system red.
+  /// [color] or the destructive color of [GlassTheme.colorsOf].
   const GlassListRowMark.delete({this.color, super.key})
     : _kind = _MarkKind.delete,
       turn = null,
@@ -457,7 +457,7 @@ class GlassListRowMark extends StatelessWidget {
       _MarkKind.delete => _edit(
         context,
         _EditKind.delete,
-        color ?? GlassColors.systemRed,
+        color ?? GlassTheme.colorsOf(context).destructive,
       ),
       _MarkKind.insert => _edit(
         context,

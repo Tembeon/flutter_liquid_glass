@@ -89,6 +89,23 @@ and in the dark every system accent takes it. Only `GlassButton.filled` writes i
 as iOS does. Set `primaryContrastingColor` when your brand has its
 own answer for text on the accent.
 
+### The color of danger
+
+iOS deletes in red. A brand whose red is another one, or whose accent is red already, says so once:
+
+```dart
+const GlassThemeData(
+  colorScheme: GlassColorScheme(
+    destructive: GlassDynamicColor.withBrightness(
+      color: Color(0xFF9C3B1B),
+      darkColor: Color(0xFFFFB59B),
+    ),
+  ),
+)
+```
+
+Alerts, menus, swiped rows, lists in editing and the error of a text field draw it.
+
 ### Styles
 
 `styles` holds one style for each kind of component, found by its type: a `GlassSwitchStyle` for
@@ -221,7 +238,7 @@ when that part changes:
 | Call | Gives you |
 | --- | --- |
 | `GlassTheme.tintOf` | The accent as it should be painted here: resolved, and gray under an alert |
-| `GlassTheme.colorsOf` | The four label colors, resolved |
+| `GlassTheme.colorsOf` | The colors of the scheme, resolved |
 | `GlassTheme.contentColorOf` | A function from a fill to the text color that reads on it |
 | `GlassTheme.textStyleOf` | The style of a text role, at the default text size |
 | `GlassTheme.caretColorOf` | The caret of a text field |
@@ -332,19 +349,20 @@ and resolves what it gives for light, dark and contrast.
 - `data`: `GlassThemeData`. The theme.
 - `child`: `Widget`. The subtree the theme applies to.
 
-### Label colors
+### The color scheme
 
-`GlassThemeData.colorScheme` takes a `GlassColorScheme`, four colors of text and glyphs. Fills,
-backgrounds and separators belong to the components, so you change those in a style.
-`GlassTheme.colorsOf` gives them back resolved, as a `GlassResolvedColorScheme`.
+`GlassThemeData.colorScheme` takes a `GlassColorScheme`, the colors that several components share.
+Fills and separators belong to the components, so you change those in a style.
+`GlassTheme.colorsOf` gives the scheme back resolved, as a `GlassResolvedColorScheme`.
 
 - `label`: `Color?`. Primary text, in place of `GlassColors.label`.
 - `secondaryLabel`: `Color?`. Secondary text, in place of `GlassColors.secondaryLabel`.
 - `tertiaryLabel`: `Color?`. Tertiary text and disabled labels, in place of `GlassColors.tertiaryLabel`.
 - `quaternaryLabel`: `Color?`. Quaternary text, in place of `GlassColors.quaternaryLabel`.
+- `destructive`: `Color?`. What deletes or went wrong, in place of `GlassColors.systemRed`: a destructive action of an alert, a menu or a swiped row, the minus of a list in editing and a text field's error.
 
 - GlassColorScheme: The app's overrides of the iOS semantic colors.
-- GlassResolvedColorScheme: The text colors at a place: a `GlassColorScheme` over the native colors, every one set and resolved for the traits there.
+- GlassResolvedColorScheme: The colors at a place: a `GlassColorScheme` over the native colors, every one set and resolved for the traits there.
 - GlassStyle: The look of one component, kept in a `GlassThemeData` under its type `T`.
 - GlassTheme: Sets the look of the glass widgets below it.
 - GlassThemeData: The look of the glass widgets below a `GlassTheme`.

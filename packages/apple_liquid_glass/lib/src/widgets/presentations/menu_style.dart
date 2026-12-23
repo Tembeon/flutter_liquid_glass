@@ -43,7 +43,8 @@ class const GlassMenuStyle({
   /// The menu measures its titles in it to lay out the rows.
   final TextStyle? textStyle,
 
-  /// The titles and glyphs of destructive rows; systemRed by default.
+  /// The titles and glyphs of destructive rows; the destructive color of
+  /// [GlassTheme.colorsOf], systemRed, by default.
   final Color? destructiveColor,
 
   /// The pill under the highlighted row.
@@ -172,7 +173,7 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
   /// ([GlassColors.systemRed], [GlassColors.secondaryLabel],
   /// [GlassColors.tertiaryLabel]), so they follow Increase Contrast as iOS
   /// 27's menu does. A [GlassColorScheme] replaces the title color with its
-  /// label and the disabled color with its tertiary label. The menu shows
+  /// label and the others with its own of the same name. The menu shows
   /// in an overlay, outside the text style of the screen its button sits
   /// on, so [textStyle] is the whole style of its titles: it replaces the
   /// overlay's ambient text style instead of merging into it.
@@ -191,7 +192,7 @@ extension GlassMenuStyleInternal on GlassMenuStyle {
                 GlassTheme.colorSchemeOf(context)?.label ?? MenuLook.titleColor,
           ),
         ),
-        destructiveColor: GlassColors.systemRed,
+        destructiveColor: colors.destructive,
         highlightColor: MenuLook.highlightColor,
         secondaryColor: colors.secondaryLabel,
         disabledColor: colors.tertiaryLabel,

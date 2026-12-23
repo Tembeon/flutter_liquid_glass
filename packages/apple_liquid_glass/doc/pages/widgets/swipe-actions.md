@@ -457,8 +457,8 @@ class const AlbumCard(
 - `swipedColor`: `Color?`. What a swiped row is drawn on, until it starts home: systemGray5 by default.
 - `revealColor`: `Color?`. What shows behind the open strip: the page's background, as UIKit cuts the card there. A list section sets its page's (systemGroupedBackground, systemBackground in a plain list) where the theme sets none; outside a section it is systemGroupedBackground.
 - `backgroundColor`: `Color?`. The fill of an action that does not destroy: systemGray3 by default.
-- `destructiveBackgroundColor`: `Color?`. The fill of a destructive action: systemRed by default.
-- `foregroundColor`: `Color?`. The color of an action's label on the style's fills: white by default. On an action's own `GlassSwipeAction.backgroundColor` the label takes white or black, whichever reads on it.
+- `destructiveBackgroundColor`: `Color?`. The fill of a destructive action: the destructive color of `GlassTheme.colorsOf`, systemRed, by default.
+- `foregroundColor`: `Color?`. The color of an action's label on the style's fills: white by default. On an action's own `GlassSwipeAction.backgroundColor`, and on a `GlassColorScheme.destructive` of the app's, the label takes white or black, whichever reads on it.
 - `textStyle`: `TextStyle?`. The title's style, before the text size setting scales it: the footnote role by default.
 - `focusColor`: `Color?`. The ring around an action focused from the keyboard; null derives it from systemBlue as Flutter's Cupertino controls do, and a transparent color draws none.
 - `hoverColor`: `Color?`. What a mouse over an action adds to it; null for a pressed glass's wash, and a transparent color shows none.
