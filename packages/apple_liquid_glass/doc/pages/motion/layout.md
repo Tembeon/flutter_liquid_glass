@@ -108,7 +108,8 @@ the center of its moving frame. For a tile that should stretch with its frame, s
   Put it into the same `MotionLayout`, and it slides with the rest.
 - **An `Align` or a `Center` around it** moves the whole box when it shrinks, and takes the sliding
   children along. Align the children inside `layoutBuilder` instead.
-- **The first build** puts every child in place without motion. So does a new size from outside, such
+- **The first build** puts every child in place without motion, unless the planner
+  [has them appear](#bring-the-first-ones-in-one-after-another). So does a new size from outside, such
   as a turned phone, unless the planner has an animation of its own.
 - **`Expanded`, `Flexible`, `Positioned` and `LayoutId`** work as direct children. Other widgets that
   talk to their parent's layout, such as `TableCell`, don't reach it.
@@ -151,6 +152,42 @@ Widget _row() => MotionLayout(
 
 Under Reduce Motion children come and go by their opacity alone.
 
+### Bring the first ones in, one after another
+
+A list that is there at once with its page has nothing to animate from. With `appears` its first
+children come in from `insert` too, and `stagger` lets each set out a little after the one before:
+
+*Recording: Four departures rise into their places one after another. A tap plays it again.*
+
+```dart
+Widget _list() => MotionLayout(
+  planner: const LayoutPlanner.flip(
+    appears: true,
+    stagger: 0.06,
+    insert: MotionPose(offset: Offset(0, 28), opacity: 0),
+  ),
+  layoutBuilder: (context, rows) => Column(spacing: 8, children: rows),
+  children: [
+    for (final (time, city, color) in _trains)
+      _Train(time, city, color, key: ValueKey(time)),
+  ],
+);
+```
+
+- `appears` covers every arrival in an empty layout. A list that is empty until its data has loaded
+  brings the rows in when they come, with nothing around the `setState`.
+- It needs no `animation`. Without one, and without a `withSpring` around the build, the children come
+  in on `Spring.smooth`.
+- `stagger` is the time between two children that enter in the same change, in seconds. Children that
+  stay or leave don't wait. A hundred children don't take a hundred times as long: the last one sets
+  out after 0.6 s at most.
+- A tap in the middle is fine. A child that hasn't set out yet when it is removed never shows up.
+
+A `SliverMotionList` takes the same planner. It brings in the rows in view, and a row that scrolls in
+later is there at once.
+
+### Plan each child yourself
+
 For full control, extend `LayoutPlanner` and return a `LayoutPlan` for each child. You get the whole
 `LayoutChange`: its time, its animation, and an entry per child that says whether it came, stayed or
 went.
@@ -159,7 +196,7 @@ went.
 - LayoutLeaving: An item that left in a change.
 - LayoutStaying: An item that was there before and is still there.
 
-This one lets the children set out one after another:
+This one lets all children set out one after another, those that stay included:
 
 ```dart
 final class Cascade extends LayoutPlanner {

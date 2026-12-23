@@ -99,6 +99,27 @@ int _paintIndex(Layer layer) {
 }
 
 void main() {
+  testWidgets('a planner that has rows appear brings the rows in view in, '
+      'and no row a scroll shows', (tester) async {
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _List(
+        ids: [for (var i = 0; i < 60; i++) '$i'],
+        controller: controller,
+        planner: const LayoutPlanner.flip(appears: true, stagger: 0.05),
+      ),
+    );
+    expect(_alpha(tester, '0'), 0);
+    await tester.pump(const Duration(milliseconds: 100));
+    final first = _alpha(tester, '0')!;
+    expect(first, greaterThan(_alpha(tester, '3') ?? 255));
+    await tester.pumpAndSettle();
+    controller.jumpTo(600);
+    await tester.pump();
+    expect(_alpha(tester, '32'), isNull);
+  });
+
   testWidgets('a delete in view leaves a ghost of no extent where the row '
       'was drawn while the rows after it slide up', (tester) async {
     await tester.pumpWidget(const _List(ids: ['a', 'b', 'c']));

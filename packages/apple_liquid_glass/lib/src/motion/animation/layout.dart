@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/src/motion/animation/animation.dart';
@@ -235,7 +236,8 @@ final class LayoutMotion({
   /// item in flight keeps its course, moved by its change of layout. An
   /// immediate [animation], such as `withoutAnimation`'s, makes every item
   /// jump whatever the planner's; the first layout puts every item in
-  /// place. An item missing
+  /// place, unless [planner] has it appear ([LayoutPlanner.appears]). An item
+  /// missing
   /// from [rects] leaves on its plan, or goes at once when the change jumps
   /// or it was never laid out; one that comes back while it leaves enters
   /// again from where it is drawn. With [arrived], an entering item not in
@@ -365,13 +367,18 @@ final class LayoutMotion({
     );
   }
 
+  // Whether the items of the next layout come into an empty one and the
+  // planner shows them come.
+  bool get _appearing => planner.appears && _slots.isEmpty;
+
   bool _jumps(MotionAnimation? animation) =>
-      !_laidOut ||
+      (!_laidOut && !_appearing) ||
       (animation?.resolve(reduceMotion: traits.reduceMotion).isImmediate ??
           false);
 
-  MotionAnimation? _movingOn(MotionAnimation? animation) =>
-      _jumps(animation) ? null : planner.animation ?? animation;
+  MotionAnimation? _movingOn(MotionAnimation? animation) => _jumps(animation)
+      ? null
+      : planner.animation ?? animation ?? (_appearing ? Spring.smooth : null);
 
   static bool _keepsLeaving(_Slot slot, MotionAnimation? moving) =>
       moving != null && slot.model != null;
@@ -586,15 +593,48 @@ abstract class const LayoutPlanner() {
   /// entering item from the pose [insert] and a leaving one into the pose
   /// [remove] (fading in and out by default, as SwiftUI does), on
   /// [animation] or on the change's when [animation] is null.
+  ///
+  /// With a [stagger] in seconds the items that enter in one change set out
+  /// that long after one another, in layout order; many of them share 0.6 s,
+  /// so that the last one never waits longer. The others move and leave at
+  /// once. With [appears] the items of the first layout enter too
+  /// ([LayoutPlanner.appears]):
+  ///
+  /// ```dart
+  /// MotionLayout(
+  ///   planner: const LayoutPlanner.flip(
+  ///     appears: true,
+  ///     stagger: 0.05,
+  ///     insert: MotionPose(offset: Offset(0, 24), opacity: 0),
+  ///   ),
+  ///   layoutBuilder: (context, children) => Column(children: children),
+  ///   children: cards,
+  /// )
+  /// ```
   const factory LayoutPlanner.flip({
     MotionAnimation? animation,
     MotionPose insert,
     MotionPose remove,
+    double stagger,
+    bool appears,
   }) = _FlipPlanner;
 
   /// The animation every change moves on, or null to move on the change's
   /// own (a transaction's).
   MotionAnimation? get animation => null;
+
+  /// Whether items that come into an empty layout enter as [plan] says: those
+  /// of its first layout, and those that arrive once data has loaded or a
+  /// filter lets some through again.
+  ///
+  /// False by default: the first layout puts every item in place, and a later
+  /// one follows its transaction. When true the items enter on [animation],
+  /// else on the change's animation, else on [Spring.smooth], so they come in
+  /// without a `withSpring` around the build. `withoutAnimation` still puts
+  /// them in place.
+  ///
+  /// SwiftUI: a `transition` started from `onAppear`.
+  bool get appears => false;
 
   /// The plan of each item of [change], by key.
   ///
@@ -607,26 +647,45 @@ final class const _FlipPlanner({
   @override final MotionAnimation? animation,
   final MotionPose insert = _fade,
   final MotionPose remove = _fade,
+  final double stagger = 0,
+  @override final bool appears = false,
 }) extends LayoutPlanner {
+  this : assert(stagger >= 0, 'a stagger is a time and cannot be negative');
+
   static const _fade = MotionPose(opacity: 0);
 
+  // The longest an entering item waits for those before it, however many
+  // there are. Chosen, not measured.
+  static const double _longestWait = 0.6;
+
   @override
-  Map<Object, LayoutPlan> plan(LayoutChange change) => {
-    for (final MapEntry(:key, :value) in change.entries.entries)
-      key: LayoutPlan(
-        animation: change.animation,
-        absent: switch (value) {
-          LayoutEntering() => insert,
-          LayoutLeaving() => remove,
-          LayoutStaying() => MotionPose.identity,
+  Map<Object, LayoutPlan> plan(LayoutChange change) {
+    final last = change.entries.values.whereType<LayoutEntering>().length - 1;
+    final step = last > 0 ? math.min(stagger, _longestWait / last) : 0.0;
+    var entered = 0;
+    return {
+      for (final MapEntry(:key, :value) in change.entries.entries)
+        key: switch (value) {
+          LayoutEntering() => LayoutPlan(
+            animation: change.animation,
+            delay: step * entered++,
+            absent: insert,
+          ),
+          LayoutLeaving() => LayoutPlan(
+            animation: change.animation,
+            absent: remove,
+          ),
+          LayoutStaying() => LayoutPlan(animation: change.animation),
         },
-      ),
-  };
+    };
+  }
 
   @override
   String toString() =>
       'LayoutPlanner.flip(animation: $animation, insert: $insert, '
-      'remove: $remove)';
+      'remove: $remove'
+      '${stagger == 0 ? '' : ', stagger: $stagger'}'
+      '${appears ? ', appears: true' : ''})';
 }
 
 /// One item of a [LayoutChange]: it arrived ([LayoutEntering]), stayed

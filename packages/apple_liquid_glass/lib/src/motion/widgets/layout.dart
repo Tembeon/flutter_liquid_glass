@@ -32,7 +32,7 @@ typedef MotionLayoutBuilder = Widget Function(
 /// children that arrived enter from the planner's insert pose and children
 /// that left stay drawn, leaving into its remove pose. Under a muted
 /// `TickerMode` the layout jumps, and its first layout puts every child in
-/// place.
+/// place unless the planner has it appear (`LayoutPlanner.appears`).
 ///
 /// A child is known by its key, or by its type and its place among the
 /// unkeyed children of that type. Flex (`Expanded`, `Flexible`, `Spacer`),

@@ -6656,9 +6656,12 @@ abstract class LayoutPlanner
     MotionAnimation? animation,
     MotionPose insert,
     MotionPose remove,
+    double stagger,
+    bool appears,
   })
   const LayoutPlanner()
   MotionAnimation? get animation
+  bool get appears
   abstract Map<Object, LayoutPlan> plan(LayoutChange change)
 base class LiquidGlassRenderer extends GlassRenderer
   const LiquidGlassRenderer()

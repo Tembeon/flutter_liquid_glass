@@ -59,6 +59,9 @@ Windows and Linux, with fake glass on the web.
 - **Trackpads:** a two-finger pan swipes rows, pages, sheets, toasts and a
   calendar's months as a finger does, and drags what an app's own
   `DragInteraction` drags (`trackpadPans`, `InputKind.trackpadPan`).
+- **Lists that come in one after another:** `LayoutPlanner.flip` takes
+  `appears`, for the children a `MotionLayout` or a `SliverMotionList` starts
+  with, and `stagger`, the time between two that enter.
 - **Hints in a debug build** (`debugWarnWastedFrames`): a drag that builds
   the whole page in every frame, and a motion that runs where no one sees
   it, are printed once, with what to change.
