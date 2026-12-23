@@ -143,10 +143,15 @@ class const SliverMotionList({
 class _SliverMotionListState()
     extends State<SliverMotionList>
     with LayoutMotionOwner<SliverMotionList> {
+  // The ids of the last build, and what follows from them alone: the rows in
+  // order, ghosts included, where each stands and its index for semantics. They
+  // are made anew only as the ids or the ghosts change, so a build that changes
+  // neither costs the rows in view, not all of them.
   List<Object> _ids = const [];
   List<Object> _order = const [];
+  List<int?> _semantics = const [];
+  final Map<Object, int> _indexOf = {};
   Set<Object> _arrived = const {};
-  final Map<Key, int> _indexOf = {};
 
   @override
   LayoutMotion? get givenMotion => widget.motion;
@@ -161,6 +166,21 @@ class _SliverMotionListState()
   void didUpdateWidget(SliverMotionList oldWidget) {
     super.didUpdateWidget(oldWidget);
     motionUpdated(oldWidget.motion);
+  }
+
+  void _sort(List<Object> ids) {
+    final present = ids.toSet();
+    updateGhosts(_ids, present);
+    _arrived = present.difference(_ids.toSet());
+    _ids = ids;
+    _order = _merge(ids);
+    _indexOf.clear();
+    final semantics = _semantics = <int?>[];
+    var semantic = 0;
+    for (final (i, id) in _order.indexed) {
+      _indexOf[id] = i;
+      semantics.add(ghosts.contains(id) ? null : semantic++);
+    }
   }
 
   // A ghost keeps its place after the row that preceded it in the last
@@ -185,21 +205,16 @@ class _SliverMotionListState()
 
   @override
   Widget build(BuildContext context) {
-    final ids = widget.ids;
-    final present = ids.toSet();
-    updateGhosts(_ids, present);
-    _arrived = present.difference(_ids.toSet());
-    _ids = ids;
-    final order = _order = _merge(ids);
-    _indexOf.clear();
-    var semantic = 0;
-    final semantics = <int?>[];
-    for (var i = 0; i < order.length; i++) {
-      final id = order[i];
-      final entry = entries[id] ??= LayoutItemEntry(motion, id);
-      _indexOf[ObjectKey(entry)] = i;
-      semantics.add(ghosts.contains(id) ? null : semantic++);
+    if (ghosts.isEmpty &&
+        _order.length == _ids.length &&
+        listEquals(widget.ids, _ids)) {
+      updateGhosts(const [], const {});
+      _arrived = const {};
+    } else {
+      _sort(List.of(widget.ids));
     }
+    final order = _order;
+    final semantics = _semantics;
     return MotionScope(
       motion: motion,
       child: _SliverHost(
@@ -210,7 +225,12 @@ class _SliverMotionListState()
           delegate: SliverChildBuilderDelegate(
             (context, i) => _probe(context, order[i], semantics[i]),
             childCount: order.length,
-            findChildIndexCallback: (key) => _indexOf[key],
+            findChildIndexCallback: (key) => switch (key) {
+              ObjectKey(value: final LayoutItemEntry entry)
+                  when identical(entries[entry.id], entry) =>
+                _indexOf[entry.id],
+              _ => null,
+            },
             addAutomaticKeepAlives: false,
             addRepaintBoundaries: false,
             addSemanticIndexes: false,
@@ -225,7 +245,7 @@ class _SliverMotionListState()
   // render parent in the frame it stops being read, which leaves the row's
   // semantics under the parent it left.
   Widget _probe(BuildContext context, Object id, int? semanticIndex) {
-    final entry = entries[id]!;
+    final entry = entries[id] ??= LayoutItemEntry(motion, id);
     final ghost = ghosts.contains(id);
     final child = ghost
         ? entry.last ?? const SizedBox.shrink()

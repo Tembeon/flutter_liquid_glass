@@ -161,6 +161,10 @@ class _RawGlassListState() extends State<RawGlassList> {
 
   List<Object> get _shown => _order ?? widget.ids;
 
+  // Where each row shown stands, made anew as the rows change.
+  List<Object> _placed = const [];
+  Map<Object, int> _position = const {};
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -179,20 +183,21 @@ class _RawGlassListState() extends State<RawGlassList> {
   @override
   void didUpdateWidget(RawGlassList oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final before = oldWidget.ids.toSet();
-    final arrived = [
-      for (final id in widget.ids)
-        if (!before.contains(id)) id,
-    ];
-    if (arrived.isNotEmpty) {
-      _arriving = {..._arriving, ...arrived};
-      // A change that jumped settles in the frame it is laid out in.
-      _motion.clock.schedulePublish(_endArriving);
+    final same = listEquals(oldWidget.ids, widget.ids);
+    if (!same) {
+      final before = oldWidget.ids.toSet();
+      final arrived = [
+        for (final id in widget.ids)
+          if (!before.contains(id)) id,
+      ];
+      if (arrived.isNotEmpty) {
+        _arriving = {..._arriving, ...arrived};
+        // A change that jumped settles in the frame it is laid out in.
+        _motion.clock.schedulePublish(_endArriving);
+      }
     }
     _motion.planner = widget.planner;
-    if (_held != null &&
-        (!listEquals(oldWidget.ids, widget.ids) ||
-            widget.onReorderItem == null)) {
+    if (_held != null && (!same || widget.onReorderItem == null)) {
       _cancel(_motion.clock.now);
     }
   }
@@ -354,7 +359,10 @@ class _RawGlassListState() extends State<RawGlassList> {
   @override
   Widget build(BuildContext context) {
     final shown = _shown;
-    final position = {for (final (i, id) in shown.indexed) id: i};
+    if (!listEquals(shown, _placed)) {
+      _placed = List.of(shown);
+      _position = {for (final (i, id) in shown.indexed) id: i};
+    }
     final raised = _held ?? _landing;
     final levelOf = switch (widget.planner) {
       final ListRowPlanner planner => planner.levelOf,
@@ -369,7 +377,7 @@ class _RawGlassListState() extends State<RawGlassList> {
         state: this,
         id: id,
         level: levelOf?.call(id),
-        position: position[id],
+        position: _position[id],
         lift: id == raised ? _lift : null,
         reorders: widget.onReorderItem != null,
         child: widget.itemBuilder(context, id),
