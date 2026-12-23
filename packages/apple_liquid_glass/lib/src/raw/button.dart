@@ -74,6 +74,26 @@ final class const GlassButtonDetails({
   this;
 }
 
+final class const _ButtonDetails({
+  required super.body,
+  required super.states,
+  required super.label,
+  super.statesListenable,
+  super.role,
+  required final bool _returned,
+}) extends GlassButtonDetails;
+
+/// Package-internal members of [GlassButtonDetails].
+@internal
+extension GlassButtonDetailsInternal on GlassButtonDetails {
+  /// Whether the finger on the button slid off it since it touched it: a press
+  /// it then shows is the finger's return, not a new touch.
+  bool get returned => switch (this) {
+    _ButtonDetails(:final _returned) => _returned,
+    _ => false,
+  };
+}
+
 /// Anything pressable with the measured press of an iOS 27 glass button and
 /// no look of its own: [builder] decides how it looks.
 ///
@@ -245,7 +265,7 @@ class _RawGlassButtonState()
     repeats: () => widget.autorepeat,
     onRepeat: () => widget.onPressed?.call(),
   );
-  late final _tap = PressInteraction(
+  late final _tap = _ButtonPress(
     onHighlightChanged: (t, {required highlighted}) =>
         _repeat.inside = highlighted,
     onTap: (t) {
@@ -313,11 +333,12 @@ class _RawGlassButtonState()
           withStates(
             (context, states) => widget.builder(
               context,
-              GlassButtonDetails(
+              _ButtonDetails(
                 body: pressed ? _resting : _body,
                 states: states,
                 statesListenable: widgetStates,
                 role: widget.role,
+                returned: _tap.returned,
                 label: source
                     ? GlassSourceContent(child: widget.child)
                     : widget.child,
@@ -338,6 +359,21 @@ class _RawGlassButtonState()
           child: body,
         )
       : body;
+}
+
+/// A button's press, which knows whether its finger has slid off since it
+/// touched the button.
+final class _ButtonPress({super.onHighlightChanged, super.onTap})
+    extends PressInteraction {
+  bool returned = false;
+
+  @override
+  InteractionUpdate handle(InteractionInput input) {
+    if (input is PointerDownInput && accepts(input)) returned = false;
+    final update = super.handle(input);
+    if (!pressed) returned = true;
+    return update;
+  }
 }
 
 /// A held button's repeats: [onRepeat] on UIKit's autorepeat clock

@@ -1,7 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
+import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/raw.dart';
+import 'package:apple_liquid_glass/src/raw/button.dart'
+    show GlassButtonDetailsInternal;
 import 'package:apple_liquid_glass/src/widgets/controls/activity_indicator.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/button_style.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
@@ -274,15 +278,19 @@ class GlassButton extends StatelessWidget {
   ///
   /// The fill is secondarySystemFill ((120, 120, 128) at 0.16 in light,
   /// 0.32 in dark); the shape is UIKit's dynamic corner, 17 points on a
-  /// medium button (14 small, 25 large). A press dims the fill and the
+  /// medium button (14 small, 25 large). A touch dims the fill and the
   /// label to 0.75 of their alpha at once, as a [GlassButton.plain] dims
-  /// its label; a disabled one draws (120, 120, 128) at 0.12 (0.24 in
+  /// its label. The label also returns at once, but the fill fades back over
+  /// 0.25 s, ease in and out, as the finger lifts or slides off, and dims
+  /// again over the same time as it comes back; a disabled one draws (120, 120, 128) at 0.12 (0.24 in
   /// dark, 0.18 and 0.30 under Increase Contrast) under a tertiaryLabel
   /// label.
   ///
   /// Fidelity. Measured on the iOS 27.2 simulator: the fill, the label, the
   /// sizes, the corners and the press of each preset (button passport, "Look
-  /// per trait", "Corner radius" and "Pressed under a real touch").
+  /// per trait", "Corner radius" and "Pressed under a real touch"), and how
+  /// the fill returns. NEAR: a new touch while the fill still fades dims it at
+  /// once, as the first does.
   const GlassButton.gray({
     required this.onPressed,
     required this.child,
@@ -304,8 +312,8 @@ class GlassButton extends StatelessWidget {
   ///
   /// UIKit: `UIButton.Configuration.tinted()`. SwiftUI:
   /// `.buttonStyle(.bordered)` with a tint. The shape and the disabled look are
-  /// [GlassButton.gray]'s; a press dims the fill to 0.65 of its alpha and the
-  /// label to 0.75.
+  /// [GlassButton.gray]'s, and so is the press, which dims the fill to 0.65 of
+  /// its alpha and the label to 0.75.
   ///
   /// Measured on the iOS 27.2 simulator (button passport, "Look per trait" and
   /// "Pressed under a real touch").
@@ -726,9 +734,11 @@ class GlassButton extends StatelessWidget {
       child: switch (_flat || selected
           ? colors.maybe(look.backgroundColor)
           : null) {
-        final fill? => GlassButtonFill(
+        final fill? => _PressedFill(
           color: fill,
           opacity: fillDim,
+          pressed: states.contains(WidgetState.pressed),
+          returned: details.returned,
           shape: look.shape,
           controlSize: look.controlSize!,
           child: label,
@@ -766,12 +776,61 @@ class GlassButton extends StatelessWidget {
   }
 }
 
+/// A button's fill at [opacity], which dims at once under a new touch and fades
+/// where a finger lifts, slides off or comes back ([returned]).
+class const _PressedFill({
+  required final Color color,
+  required final double opacity,
+  required final bool pressed,
+  required final bool returned,
+  required final LiquidShape? shape,
+  required final GlassControlSize controlSize,
+  required final Widget child,
+}) extends StatefulWidget {
+  @override
+  State<_PressedFill> createState() => _PressedFillState();
+}
+
+class _PressedFillState() extends State<_PressedFill> {
+  static const _fade = TimingCurve(duration: 0.25);
+
+  late final _opacity = MotionValue<double>(
+    widget.opacity,
+    converter: MotionConverter.opacity,
+    clock: MotionClockScope.of(context),
+  );
+
+  @override
+  void didUpdateWidget(_PressedFill oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final opacity = widget.opacity;
+    if (opacity == oldWidget.opacity) return;
+    final t = _opacity.clock.now;
+    if (widget.pressed ? widget.returned : oldWidget.pressed) {
+      _opacity.animate(t, opacity, animation: _fade);
+    } else {
+      _opacity.snap(t, opacity);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => GlassButtonFill._(
+    color: widget.color,
+    live: _opacity,
+    shape: widget.shape,
+    controlSize: widget.controlSize,
+    child: widget.child,
+  );
+}
+
 class _FillPainter(
   final Color color,
-  final double dim,
+  final ValueListenable<double> dim,
   final LiquidShape? shape,
   final double corner,
 ) extends CustomPainter {
+  this : super(repaint: dim);
+
   @override
   void paint(Canvas canvas, Size size) {
     (shape ??
@@ -781,14 +840,14 @@ class _FillPainter(
         .paintInterior(
           canvas,
           Offset.zero & size,
-          Paint()..color = color.withValues(alpha: color.a * dim),
+          Paint()..color = color.withValues(alpha: color.a * dim.value),
         );
   }
 
   @override
   bool shouldRepaint(_FillPainter oldDelegate) =>
       oldDelegate.color != color ||
-      oldDelegate.dim != dim ||
+      oldDelegate.dim.value != dim.value ||
       oldDelegate.shape != shape ||
       oldDelegate.corner != corner;
 }
@@ -943,7 +1002,7 @@ class const GlassButtonLabel({
 ///  * [GlassButton.gray], [GlassButton.tinted] and [GlassButton.filled], which
 ///    draw it.
 ///  * [GlassButtonLabel], which usually stands on it.
-class const GlassButtonFill({
+class const GlassButtonFill._({
   /// The fill, resolved.
   required final Color color,
 
@@ -958,14 +1017,36 @@ class const GlassButtonFill({
 
   /// What stands over the fill, usually a [GlassButtonLabel].
   final Widget? child,
+
+  // An opacity that moves, in place of [opacity].
+  final ValueListenable<double>? _live,
   super.key,
 }) extends StatelessWidget {
   /// Fills the button's box under [child].
-  this;
+  const GlassButtonFill({
+    required Color color,
+    double opacity = 1,
+    LiquidShape? shape,
+    GlassControlSize controlSize = GlassControlSize.medium,
+    Widget? child,
+    Key? key,
+  }) : this._(
+         color: color,
+         opacity: opacity,
+         shape: shape,
+         controlSize: controlSize,
+         child: child,
+         key: key,
+       );
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: _FillPainter(color, opacity, shape, controlSize.cornerRadius),
+    painter: _FillPainter(
+      color,
+      _live ?? AlwaysStoppedAnimation(opacity),
+      shape,
+      controlSize.cornerRadius,
+    ),
     child: child,
   );
 }
