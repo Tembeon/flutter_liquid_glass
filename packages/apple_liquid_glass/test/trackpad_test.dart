@@ -1,5 +1,6 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -323,6 +324,66 @@ void main() {
     await flick.lift();
     await tester.settleMotion();
     expect(refreshes, 1);
+  });
+
+  testWidgets('a row held by its grip stays under the mouse while two fingers '
+      'scroll its list, and a pan that begins on a grip scrolls too', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final ids = [for (var i = 0; i < 40; i++) i];
+    final moves = <(int, int)>[];
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassListEditing(
+          editing: true,
+          child: CustomScrollView(
+            slivers: [
+              GlassSliverListSection(
+                ids: ids,
+                itemCount: ids.length,
+                onReorderItem: (from, to) => moves.add((from, to)),
+                itemBuilder: (context, i) => GlassListRow(
+                  key: ValueKey(i),
+                  id: i,
+                  title: Text('Row $i'),
+                  accessories: const [GlassListAccessory.reorder()],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final row = find.byKey(const ValueKey(3));
+    final grip = tester.getCenter(
+      find.descendant(of: row, matching: find.byType(RawGlassReorderHandle)),
+    );
+    final list = tester.state<ScrollableState>(find.byType(Scrollable));
+    await trackpadPan(tester, grip, const Offset(0, -60));
+    expect(list.position.pixels, greaterThan(50));
+    expect(moves, isEmpty);
+    list.position.jumpTo(0);
+    await tester.pump();
+
+    final mouse = await tester.startGesture(
+      grip,
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump();
+    final fingers = await TrackpadFingers.down(tester, grip);
+    await fingers.moveBy(const Offset(0, -200));
+    expect(list.position.pixels, moreOrLessEquals(200));
+    expect(tester.getCenter(row).dy, moreOrLessEquals(grip.dy, epsilon: 1));
+    await fingers.lift();
+    await tester.pumpMotionFrames(60);
+    expect(list.position.pixels, greaterThan(200), reason: 'momentum');
+    expect(tester.getCenter(row).dy, moreOrLessEquals(grip.dy, epsilon: 1));
+    await mouse.up();
+    await tester.settleMotion();
+    expect(moves.single.$1, 3);
+    expect(moves.single.$2, greaterThan(3));
   });
 
   testWidgets('controls hear nothing of a pan', (tester) async {
