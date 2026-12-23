@@ -26,6 +26,8 @@ dependencies:
   path: ^1.9.0
 
 dev_dependencies:
+  apple_liquid_glass_test:
+    path: ../../packages/apple_liquid_glass_test
   lintervention: ^0.3.1
 
 dependency_overrides:

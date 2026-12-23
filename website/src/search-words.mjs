@@ -68,6 +68,7 @@ export const searchWords = {
   'motion/matched': ['Hero', 'shared element'],
   'motion/springs': ['SpringSimulation', 'SpringDescription', 'curve', 'bounce'],
   'motion/gestures': ['GestureDetector', 'drag'],
+  'gallery/page-states': ['skeleton', 'shimmer', 'placeholder', 'empty state', 'error state', 'ContentUnavailableView', 'retry'],
   'renderer/backdrop-filters': ['BackdropFilter', 'ImageFilter', 'blur', 'progressive blur', 'gaussian blur'],
   'renderer/color': ['tint color', 'saturation'],
   'renderer/fake-glass': ['web glass'],

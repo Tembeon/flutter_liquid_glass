@@ -293,6 +293,12 @@ export const topics = [
         ],
       },
       {
+        title: 'Blocks to copy',
+        pages: [
+          { slug: 'gallery/page-states', title: 'Loading, empty, offline' },
+        ],
+      },
+      {
         title: 'Looks of your own',
         pages: [
           { slug: 'gallery/water-button', title: 'Water button' },

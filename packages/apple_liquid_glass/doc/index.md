@@ -200,6 +200,10 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 - [gallery/trips](pages/gallery/trips.md): Trips on an iPad. A travel app for a wide window, with a sidebar, cards that zoom into a full page, and an inspector that slides in beside the photo.
 - [gallery/greenhouse](pages/gallery/greenhouse.md): Greenhouse. One screen of the example app where a leaf, a pour and a sky are controls, made from the same parts as the stock ones.
 
+## Gallery: Blocks to copy
+
+- [gallery/page-states](pages/gallery/page-states.md): Loading, empty, offline. A page for each state its data can be in. Bones as tall as the rows to come, a notice with a way on, and the content, fading into one another.
+
 ## Gallery: Looks of your own
 
 - [gallery/water-button](pages/gallery/water-button.md): Water button. A glass button that holds water up to a level you set, and ripples only while the level moves.
