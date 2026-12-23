@@ -624,7 +624,9 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   // its actions. One on its way home goes on closing.
   void _leave() {
     final value = _offset.value;
-    if ((_acted || _place != _Place.home) && value != 0) {
+    if ((_acted || _place != _Place.home) &&
+        value != 0 &&
+        _actionsOf(leading: value > 0).isNotEmpty) {
       _motion.leave(_motion.clock.now);
       _closed();
     } else {

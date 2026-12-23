@@ -6,6 +6,7 @@ import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/list_host.dart';
 import 'support/painted_fills.dart';
 
 const _red = Color(0xFFFF0000);
@@ -351,5 +352,51 @@ void main() {
     await tester.settleMotion();
     expect(_moved(tester), closeTo(open, 0.5));
     expect(find.text('Flag'), findsOneWidget);
+  });
+
+  testWidgets('a row deleted as its list stops editing, which takes its '
+      'Delete away, does not go off over an empty strip', (tester) async {
+    var notes = ['a', 'b', 'c'];
+    var editing = true;
+    await tester.pumpWidget(
+      listHost(
+        StatefulBuilder(
+          builder: (context, setState) => GlassListEditing(
+            editing: editing,
+            child: GlassListSection(
+              ids: notes,
+              children: [
+                for (final note in notes)
+                  GlassListRow(
+                    key: ValueKey(note),
+                    title: Text(note),
+                    accessories: [
+                      GlassListAccessory.delete(
+                        onPressed: () => withSpring(
+                          _spring,
+                          () => setState(() {
+                            notes = ['a', 'c'];
+                            editing = false;
+                          }),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    final row = tester.getRect(find.byType(GlassListRow).at(1));
+    await tester.tapAt(row.centerLeft + const Offset(32, 0));
+    await tester.settleMotion();
+    var moved = _moved(tester);
+    expect(moved, lessThan(-50));
+    await tester.tap(find.text('Delete'));
+    await _untilGone(tester, () {
+      expect(_moved(tester), greaterThan(moved - 0.01));
+      moved = _moved(tester);
+    });
   });
 }
