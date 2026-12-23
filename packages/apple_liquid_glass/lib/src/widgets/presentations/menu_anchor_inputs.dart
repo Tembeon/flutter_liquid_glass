@@ -167,6 +167,34 @@ final class _OffRows(final _MenuHost<StatefulWidget> _host)
   };
 }
 
+/// A secondary click off the open menu, which closes it as a tap there does
+/// ([_OffRows]); the menu follows no other button, so one on its rows, or on a
+/// context menu's preview, does nothing.
+final class _OffClick(final _MenuHost<StatefulWidget> _host)
+    extends Interaction {
+  this : super(role: InteractionRole.content);
+
+  @override
+  bool accepts(PointerDownInput down) {
+    final at = _host._local(down.globalPosition);
+    final motion = _host._motion!;
+    return down.buttons == kSecondaryButton &&
+        motion.areaAt(at) == MenuArea.off &&
+        !motion.onPreview(at);
+  }
+
+  @override
+  InteractionUpdate handle(InteractionInput input) {
+    if (input is PointerUpInput) {
+      _host._command(
+        (motion, t) => motion.closeAfterRelease(t),
+        at: input.time,
+      );
+    }
+    return InteractionUpdate.none;
+  }
+}
+
 /// A hold on a menu's source: a long press that takes only the touch the
 /// host holds, the one the menu may open under, and takes it from the
 /// controls in the source once it arms or is recognized. A touch that ends

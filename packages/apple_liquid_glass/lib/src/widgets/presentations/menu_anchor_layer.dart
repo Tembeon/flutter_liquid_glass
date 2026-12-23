@@ -64,6 +64,8 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
 
   late final _offRows = _OffRows(_host);
 
+  late final _offClick = _OffClick(_host);
+
   late final _hoverInput = _HoverInput(onHover: _hovered);
 
   // The scale of the rows' titles, Bold Text included, as it stands where
@@ -350,7 +352,7 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
       onEdge: _keys.edge,
       onType: _keys.typeSelect,
       excludeChildSemantics: false,
-      interactions: [_follow, _offRows, _hoverInput],
+      interactions: [_follow, _offRows, _offClick, _hoverInput],
       child: Stack(
         fit: StackFit.expand,
         children: [

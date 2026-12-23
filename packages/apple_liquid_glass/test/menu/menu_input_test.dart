@@ -403,6 +403,32 @@ void main() {
     expect(find.text('Copy'), findsNothing);
   });
 
+  testWidgets('a secondary click off an open menu closes it, on a row it '
+      'does nothing, and what lies under it hears neither', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final log = <String>[];
+    await tester.pumpWidget(_app(_menu(log)));
+    Future<void> click(Offset at) async {
+      await tester.tapAt(
+        at,
+        kind: PointerDeviceKind.mouse,
+        buttons: kSecondaryMouseButton,
+      );
+      await tester.settleMotion();
+    }
+
+    await tester.tap(find.byKey(const Key('source')));
+    await tester.settleMotion();
+    await click(tester.getCenter(find.text('Pin')));
+    expect(find.text('Pin'), findsOneWidget);
+    await click(const Offset(20, 850));
+    expect(find.text('Pin'), findsNothing);
+    expect(log, isEmpty);
+    await tester.tap(find.byKey(const Key('source')));
+    await tester.settleMotion();
+    expect(find.text('Pin'), findsOneWidget, reason: 'it opens again');
+  });
+
   testWidgets('leaving a menu with the mouse clears the row hover highlight '
       'while keeping Escape working', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
