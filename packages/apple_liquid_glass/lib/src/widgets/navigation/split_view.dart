@@ -1150,10 +1150,12 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                 child: _SplitColumn(
                   column: GlassSplitViewColumn.secondary,
                   beside: false,
-                  child: ValueListenableBuilder(
-                    valueListenable: _secondaryPlace,
-                    builder: (context, held, secondary) =>
-                        held == place ? secondary! : const SizedBox.expand(),
+                  child: ListenableBuilder(
+                    listenable: _secondaryPlace,
+                    builder: (context, secondary) =>
+                        _secondaryPlace.value == place
+                        ? secondary!
+                        : const SizedBox.expand(),
                     child: GlassMovableSubtree(
                       key: _secondaryKey,
                       child: widget.secondary,
