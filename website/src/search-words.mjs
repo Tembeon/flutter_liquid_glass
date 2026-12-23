@@ -75,6 +75,7 @@ export const searchWords = {
   'gallery/scrub-chart': ['bar chart', 'graph', 'chart'],
   'gallery/token-field': ['InputChip', 'tags input', 'recipients', 'autocomplete'],
   'gallery/color-picker': ['ColorPicker', 'color well', 'UIColorWell', 'swatch'],
+  'gallery/command-palette': ['spotlight', 'command menu', 'quick open', 'shortcuts'],
   'renderer/backdrop-filters': ['BackdropFilter', 'ImageFilter', 'blur', 'progressive blur', 'gaussian blur'],
   'renderer/color': ['tint color', 'saturation'],
   'renderer/fake-glass': ['web glass'],
