@@ -5981,6 +5981,10 @@ final class GlassTabStack
 class GlassTextField extends StatelessWidget
   const GlassTextField({
     TextEditingController? controller,
+    String? initialValue,
+    String? Function(String)? validator,
+    void Function(String)? onSaved,
+    AutovalidateMode? autovalidateMode,
     FocusNode? focusNode,
     String? labelText,
     String? placeholder,
@@ -6031,6 +6035,7 @@ class GlassTextField extends StatelessWidget
   final bool autocorrect
   final Iterable<String>? autofillHints
   final bool autofocus
+  final AutovalidateMode? autovalidateMode
   final GlassClearButtonMode clearButtonMode
   final Widget Function(BuildContext, EditableTextState)? contextMenuBuilder
   final TextEditingController? controller
@@ -6042,6 +6047,7 @@ class GlassTextField extends StatelessWidget
   final bool expands
   final FocusNode? focusNode
   final String? helperText
+  final String? initialValue
   final List<TextInputFormatter>? inputFormatters
   final Brightness? keyboardAppearance
   final TextInputType? keyboardType
@@ -6053,6 +6059,7 @@ class GlassTextField extends StatelessWidget
   final bool obscureText
   final void Function(String)? onChanged
   final void Function()? onEditingComplete
+  final void Function(String)? onSaved
   final void Function(String)? onSubmitted
   final void Function()? onTap
   final void Function(PointerDownEvent)? onTapOutside
@@ -6089,6 +6096,7 @@ class GlassTextField extends StatelessWidget
   final TextCapitalization textCapitalization
   final TextInputAction? textInputAction
   final UndoHistoryController? undoController
+  final String? Function(String)? validator
   overrides: build
 enum GlassTextFieldBorderStyle
   none,

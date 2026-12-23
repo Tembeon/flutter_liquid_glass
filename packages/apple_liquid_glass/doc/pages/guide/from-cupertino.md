@@ -128,7 +128,7 @@ it looks a few years old, which is the reason to swap.
 | `CupertinoTextField` | `GlassTextField` | It has no border until its style asks for one, and `textCapitalization` starts at sentences and not at none: set it for emails and names of accounts. Adds `labelText`, `helperText` and `errorText` |
 | `CupertinoTextField` with many lines | `GlassTextView` | Scrolls inside itself. `GlassTextField` with `maxLines` grows instead |
 | `CupertinoSearchTextField` | `GlassSearchField` | No `onSuffixTap`: its button clears the text. In a navigation bar it goes into `GlassNavigationBar.searchField` |
-| `CupertinoTextFormFieldRow` | `GlassTextFieldRow` | It is not a `FormField`. Wrap it in one, or pass your error to `errorText` |
+| `CupertinoTextFormFieldRow` | `GlassTextFieldRow` | `validator`, `onSaved` and `initialValue` go to the `GlassTextField` in it |
 | `CupertinoTextSelectionToolbar`, `CupertinoTextMagnifier` | None needed | The menu is the system's own. To add items to it, build a `GlassEditMenu` |
 
 ## Lists

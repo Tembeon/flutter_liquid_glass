@@ -109,7 +109,8 @@ and places the cursor by counting what stands before it, so an edit in the middl
 
 ## Check a form
 
-The field has no validator of its own. Wrap it in Flutter's `FormField` and hand the error over:
+Give the field a `validator`, and Flutter's `Form` above checks it with the others. It gets the text and
+says what is wrong, or null:
 
 <Demo
   id="text_field/sign_in"
@@ -117,8 +118,13 @@ The field has no validator of its own. Wrap it in Flutter's `FormField` and hand
   alt="A sign-in card. Leaving the email field with half an address shows an error under it, and an eye button reveals the password."
 />
 
-Then `Form.validate`, `Form.save` and `AutovalidateMode` work as for any field. `Form.reset` resets
-the `FormField`, not the text, so clear the field's controller with it.
+Then `Form.validate`, `Form.save` with `onSaved`, `Form.reset` and `AutovalidateMode` work as they do for a
+`TextFormField`. You need no controller: `initialValue` is the text the field starts with and resets
+to, and `onSaved` hands you what was typed. A field with no `validator`, `onSaved` or `initialValue` is no
+part of the form.
+
+What only a server can tell goes into `errorText`. It stands in place of the validator's answer until you
+take it away, and doesn't stop `Form.validate`, so your user can try again.
 
 For a password manager to fill both fields and offer to save them, put them in one `AutofillGroup`,
 give each its `autofillHints`, and call `TextInput.finishAutofillContext` once the sign-in worked.

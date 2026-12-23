@@ -178,32 +178,33 @@ class const BookingCodeFormatter() extends TextInputFormatter {
 
 ## Check a form
 
-The field has no validator of its own. Wrap it in Flutter's `FormField` and hand the error over:
+Give the field a `validator`, and Flutter's `Form` above checks it with the others. It gets the text and
+says what is wrong, or null:
 
 *Recording: A sign-in card. Leaving the email field with half an address shows an error under it, and an eye button reveals the password.*
 
 ```dart
-FormField<String>(
-  initialValue: '',
-  autovalidateMode: AutovalidateMode.onUnfocus,
+GlassTextField(
   validator: (email) =>
-      email!.contains('@') ? null : 'Enter your full email.',
-  builder: (field) => GlassTextField(
-    onChanged: field.didChange,
-    errorText: field.errorText,
-    placeholder: 'Email',
-    keyboardType: TextInputType.emailAddress,
-    textCapitalization: TextCapitalization.none,
-    autocorrect: false,
-    autofillHints: const [AutofillHints.username],
-    textInputAction: TextInputAction.next,
-    style: _style,
-  ),
+      email.contains('@') ? null : 'Enter your full email.',
+  autovalidateMode: AutovalidateMode.onUnfocus,
+  placeholder: 'Email',
+  keyboardType: TextInputType.emailAddress,
+  textCapitalization: TextCapitalization.none,
+  autocorrect: false,
+  autofillHints: const [AutofillHints.username],
+  textInputAction: TextInputAction.next,
+  style: _style,
 ),
 ```
 
-Then `Form.validate`, `Form.save` and `AutovalidateMode` work as for any field. `Form.reset` resets
-the `FormField`, not the text, so clear the field's controller with it.
+Then `Form.validate`, `Form.save` with `onSaved`, `Form.reset` and `AutovalidateMode` work as they do for a
+`TextFormField`. You need no controller: `initialValue` is the text the field starts with and resets
+to, and `onSaved` hands you what was typed. A field with no `validator`, `onSaved` or `initialValue` is no
+part of the form.
+
+What only a server can tell goes into `errorText`. It stands in place of the validator's answer until you
+take it away, and doesn't stop `Form.validate`, so your user can try again.
 
 For a password manager to fill both fields and offer to save them, put them in one `AutofillGroup`,
 give each its `autofillHints`, and call `TextInput.finishAutofillContext` once the sign-in worked.
@@ -476,11 +477,15 @@ testWidgets('a short code is refused', (tester) async {
 ## Reference
 
 - `controller`: `TextEditingController?`. The text, or null for the field's own.
+- `initialValue`: `String?`. The text the field starts with where it has no `controller`, and goes back to with `Form.reset`; null for none.
+- `validator`: `String? Function(String text)?`. Checks the text and says what is wrong with it, or null for nothing: the [`Form`](https://api.flutter.dev/flutter/widgets/Form-class.html) above asks it in `validate`, and its answer shows as `errorText` does, as a `TextFormField`'s.
+- `onSaved`: `ValueChanged<String>?`. Called with the text when the [`Form`](https://api.flutter.dev/flutter/widgets/Form-class.html) above saves.
+- `autovalidateMode`: `AutovalidateMode?`. When `validator` checks the text unasked, or null for the mode of the [`Form`](https://api.flutter.dev/flutter/widgets/Form-class.html) above.
 - `focusNode`: `FocusNode?`. The field's focus node, or null for its own.
 - `labelText`: `String?`. What stands above the field, naming it, and what accessibility reads for it unless `semanticLabel` says otherwise; null for nothing.
 - `placeholder`: `String?`. What the empty field shows, and what accessibility reads after its value; null for nothing.
 - `helperText`: `String?`. What stands under the field, saying what it takes, unless `errorText` stands there; null for nothing.
-- `errorText`: `String?`. What is wrong with the text, shown under the field in place of `helperText`; null for nothing.
+- `errorText`: `String?`. What is wrong with the text, shown under the field in place of `helperText`; null for nothing, or for what `validator` says.
 - `prefix`: `Widget?`. What stands at the field's leading edge, or null for nothing.
 - `suffix`: `Widget?`. What stands at the field's trailing edge, such as a button that shows a password, or null for nothing.
 - `clearButtonMode`: `GlassClearButtonMode`, by default `GlassClearButtonMode.never`. When the clear button shows, before `suffix`: a disc with a cross cut out, which clears the text and tells `onChanged`.

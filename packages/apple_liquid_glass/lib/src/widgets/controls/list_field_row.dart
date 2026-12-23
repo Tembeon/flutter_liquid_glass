@@ -17,6 +17,7 @@ part of 'list.dart';
 ///         controller: email,
 ///         placeholder: 'Email',
 ///         keyboardType: TextInputType.emailAddress,
+///         validator: (text) => text.contains('@') ? null : 'Enter an email.',
 ///       ),
 ///     ),
 ///   ],

@@ -55,6 +55,15 @@ const _lookOnly = {
   'clearSemanticLabel',
 };
 
+/// What only the text field takes to be a field of a `Form`, whose answers a
+/// search is none of.
+const _formOnly = {
+  'initialValue',
+  'validator',
+  'onSaved',
+  'autovalidateMode',
+};
+
 /// The parameters of [type]'s unnamed constructor in the API listing.
 Set<String> _parameters(List<String> api, String type) {
   final start = api.indexOf('  const $type({');
@@ -91,7 +100,7 @@ void main() {
 
   test('the two cores, and the two fields, take the same parameters but '
       'the named exceptions', () {
-    final exceptions = {..._textOnly, ..._lookOnly};
+    final exceptions = {..._textOnly, ..._lookOnly, ..._formOnly};
     expect(_apart(rawText, rawSearch).difference(exceptions), isEmpty);
     expect(_apart(text, search).difference(exceptions), isEmpty);
     expect(

@@ -4,6 +4,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/clear_button.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/text_form.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_loupe.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/edit_menu.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -234,6 +235,20 @@ class const GlassTextFieldStyle({
 /// draws nothing, as over a `UITextField`, unless the style's
 /// [GlassTextFieldStyle.hoverColor] says otherwise, and turns to the text
 /// cursor.
+///
+/// With a [validator] or an [onSaved] it is a field of the [Form] above, as a
+/// `TextFormField` is. Keep the two through the field's life, or give a
+/// function that does nothing: a field that joins or leaves a form starts
+/// anew.
+///
+/// ```dart
+/// GlassTextField(
+///   placeholder: 'Email',
+///   validator: (email) => email.contains('@') ? null : 'Enter your email.',
+///   onSaved: (email) => account = email,
+/// )
+/// ```
+///
 /// Input, focus and the keyboard are [RawGlassTextField]'s. A long press or
 /// a handle drag raises iOS 27's loupe over the caret, the line magnified
 /// under a lens of clear glass (`TextLoupeMotion`).
@@ -254,10 +269,29 @@ class const GlassTextFieldStyle({
 ///  * [RawGlassTextField], the core it is built on.
 ///  * [GlassTextFieldStyle], its look.
 ///  * `GlassTextView`, a field for text of any length.
-///  * `CupertinoTextField`, Flutter's iOS field.
+///  * `CupertinoTextField` and `CupertinoTextFormFieldRow`, Flutter's iOS
+///    fields.
 class const GlassTextField({
   /// The text, or null for the field's own.
   final TextEditingController? controller,
+
+  /// The text the field starts with where it has no [controller], and goes
+  /// back to with `Form.reset`; null for none.
+  final String? initialValue,
+
+  /// Checks the text and says what is wrong with it, or null for nothing: the
+  /// [Form] above asks it in `validate`, and its answer shows as [errorText]
+  /// does, as a `TextFormField`'s.
+  ///
+  /// It also takes a `FormFieldValidator<String>`.
+  final String? Function(String text)? validator,
+
+  /// Called with the text when the [Form] above saves.
+  final ValueChanged<String>? onSaved,
+
+  /// When [validator] checks the text unasked, or null for the mode of the
+  /// [Form] above.
+  final AutovalidateMode? autovalidateMode,
 
   /// The field's focus node, or null for its own.
   final FocusNode? focusNode,
@@ -275,7 +309,11 @@ class const GlassTextField({
   final String? helperText,
 
   /// What is wrong with the text, shown under the field in place of
-  /// [helperText]; null for nothing.
+  /// [helperText]; null for nothing, or for what [validator] says.
+  ///
+  /// It wins over [validator]: a server's answer goes here. The [Form] above
+  /// does not count it, as it does not count an `InputDecoration.errorText`, so
+  /// the user can send the same text again.
   final String? errorText,
 
   /// What stands at the field's leading edge, or null for nothing.
@@ -442,6 +480,10 @@ class const GlassTextField({
     : assert(
         !obscureText || maxLines == 1,
         'Obscured text shows one line.',
+      ),
+      assert(
+        initialValue == null || controller == null,
+        "A controller's text is the text a field starts with.",
       );
 
   static Widget _editMenu(BuildContext context, EditableTextState state) =>
@@ -541,6 +583,48 @@ class const GlassTextField({
 
   @override
   Widget build(BuildContext context) {
+    final validator = this.validator;
+    final onSaved = this.onSaved;
+    if (validator == null && onSaved == null && initialValue == null) {
+      return _field(
+        context,
+        controller: controller,
+        errorText: errorText,
+        onChanged: onChanged,
+        restorationId: restorationId,
+      );
+    }
+    return FormText(
+      controller: controller,
+      initialValue: initialValue,
+      validator: validator == null ? null : (text) => validator(text ?? ''),
+      onSaved: onSaved == null ? null : (text) => onSaved(text ?? ''),
+      autovalidateMode: autovalidateMode,
+      enabled: enabled,
+      restorationId: restorationId,
+      onChanged: onChanged,
+      text:
+          (
+            context, {
+            required controller,
+            required errorText,
+            required onChanged,
+          }) => _field(
+            context,
+            controller: controller,
+            errorText: this.errorText ?? errorText,
+            onChanged: onChanged,
+          ),
+    );
+  }
+
+  Widget _field(
+    BuildContext context, {
+    required TextEditingController? controller,
+    required String? errorText,
+    required ValueChanged<String>? onChanged,
+    String? restorationId,
+  }) {
     final look = GlassTheme.resolveStyle(context, style, _defaults(context));
     return RawGlassTextField(
       controller: controller,

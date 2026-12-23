@@ -43,47 +43,37 @@ class _SignInState() extends State<SignIn> {
             spacing: 12,
             children: [
               // #docregion look
-              FormField<String>(
-                initialValue: '',
-                autovalidateMode: AutovalidateMode.onUnfocus,
+              GlassTextField(
                 validator: (email) =>
-                    email!.contains('@') ? null : 'Enter your full email.',
-                builder: (field) => GlassTextField(
-                  onChanged: field.didChange,
-                  errorText: field.errorText,
-                  placeholder: 'Email',
-                  keyboardType: TextInputType.emailAddress,
-                  textCapitalization: TextCapitalization.none,
-                  autocorrect: false,
-                  autofillHints: const [AutofillHints.username],
-                  textInputAction: TextInputAction.next,
-                  style: _style,
-                ),
+                    email.contains('@') ? null : 'Enter your full email.',
+                autovalidateMode: AutovalidateMode.onUnfocus,
+                placeholder: 'Email',
+                keyboardType: TextInputType.emailAddress,
+                textCapitalization: TextCapitalization.none,
+                autocorrect: false,
+                autofillHints: const [AutofillHints.username],
+                textInputAction: TextInputAction.next,
+                style: _style,
               ),
               // #enddocregion look
               // #docregion password
-              FormField<String>(
-                initialValue: '',
+              GlassTextField(
                 validator: (password) =>
-                    password!.isEmpty ? 'Enter your password.' : null,
-                builder: (field) => GlassTextField(
-                  onChanged: field.didChange,
-                  onSubmitted: (_) => _submit(),
-                  errorText: field.errorText,
-                  placeholder: 'Password',
-                  obscureText: _hidden,
-                  autofillHints: const [AutofillHints.password],
-                  textInputAction: TextInputAction.go,
-                  suffix: GlassButton.plain(
-                    onPressed: () => setState(() => _hidden = !_hidden),
-                    semanticLabel: _hidden ? 'Show password' : 'Hide password',
-                    child: Icon(
-                      _hidden ? CupertinoIcons.eye : CupertinoIcons.eye_slash,
-                      size: 20,
-                    ),
+                    password.isEmpty ? 'Enter your password.' : null,
+                onSubmitted: (_) => _submit(),
+                placeholder: 'Password',
+                obscureText: _hidden,
+                autofillHints: const [AutofillHints.password],
+                textInputAction: TextInputAction.go,
+                suffix: GlassButton.plain(
+                  onPressed: () => setState(() => _hidden = !_hidden),
+                  semanticLabel: _hidden ? 'Show password' : 'Hide password',
+                  child: Icon(
+                    _hidden ? CupertinoIcons.eye : CupertinoIcons.eye_slash,
+                    size: 20,
                   ),
-                  style: _style,
                 ),
+                style: _style,
               ),
               // #enddocregion password
               GlassButton.filled(

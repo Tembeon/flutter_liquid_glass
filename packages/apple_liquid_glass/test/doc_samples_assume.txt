@@ -326,6 +326,7 @@ late double copies;
 late bool wifi;
 
 # lib/src/widgets/controls/text_field.dart
+String account = '';
 String? emailError;
 late String email;
 
