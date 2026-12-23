@@ -36,13 +36,30 @@ abstract interface class ScrollHandoff() {
 @internal
 class ScrollHandoffController(final ScrollHandoff handoff)
     extends ScrollController {
+  bool _disposed = false;
+
+  // A scroll view that goes under the finger lets the container go.
+  void _dropped() {
+    // After the frame: the tree is locked while it drops the scroll view, and
+    // what hears of the release may rebuild it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_disposed) handoff.release(0);
+    });
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
   @override
   ScrollPosition createScrollPosition(
     ScrollPhysics physics,
     ScrollContext context,
     ScrollPosition? oldPosition,
   ) => _HandoffPosition(
-    handoff: handoff,
+    controller: this,
     physics:
         physics is NeverScrollableScrollPhysics || !handoff.takesShortContent
         ? physics
@@ -53,13 +70,27 @@ class ScrollHandoffController(final ScrollHandoff handoff)
 }
 
 class _HandoffPosition({
-  required final ScrollHandoff handoff,
+  required final ScrollHandoffController controller,
   required super.physics,
   required super.context,
   super.oldPosition,
 }) extends ScrollPositionWithSingleContext {
+  ScrollHandoff get handoff => controller.handoff;
+
+  // Whether the container follows this position's drag.
   bool _holds = false;
   bool _begins = false;
+
+  // A scroll view makes its position anew when its physics or its scroll
+  // behavior change, and the drag goes on in the new one.
+  @override
+  void absorb(ScrollPosition other) {
+    super.absorb(other);
+    if (other is! _HandoffPosition || other.controller != controller) return;
+    _holds = other._holds;
+    _begins = other._begins;
+    other._holds = false;
+  }
 
   @override
   Drag drag(DragStartDetails details, VoidCallback dragCancelCallback) {
@@ -72,8 +103,7 @@ class _HandoffPosition({
     final begins = _begins;
     if (delta != 0) _begins = false;
     if (_holds && !handoff.keeps(delta)) {
-      _holds = false;
-      handoff.release(0);
+      _letGo(0);
       super.applyUserOffset(delta);
       return;
     }
@@ -87,17 +117,30 @@ class _HandoffPosition({
   @override
   void goBallistic(double velocity) {
     if (_holds) {
-      _holds = false;
-      handoff.release(velocity);
+      _letGo(velocity);
       super.goBallistic(0);
       return;
     }
     super.goBallistic(velocity);
   }
 
+  // A scroll the app starts under the finger ends the drag without
+  // [goBallistic].
+  @override
+  void beginActivity(ScrollActivity? newActivity) {
+    _letGo(0);
+    super.beginActivity(newActivity);
+  }
+
+  void _letGo(double velocity) {
+    if (!_holds) return;
+    _holds = false;
+    handoff.release(velocity);
+  }
+
   @override
   void dispose() {
-    if (_holds) handoff.release(0);
+    if (_holds) controller._dropped();
     super.dispose();
   }
 }

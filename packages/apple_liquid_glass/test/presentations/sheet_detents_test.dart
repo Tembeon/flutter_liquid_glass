@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/semantics.dart';
@@ -218,6 +220,99 @@ void main() {
       await tester.settleMotion();
       expect(sheetMotion(tester).presence, PresenceStatus.shown);
       expect(find.text('row 0'), findsNothing);
+    });
+
+    testWidgets('goes on with the pull when its scroll position is made anew', (
+      tester,
+    ) async {
+      final physics = ValueNotifier<ScrollPhysics>(
+        const ClampingScrollPhysics(),
+      );
+      addTearDown(physics.dispose);
+      final finger = await pull(
+        tester,
+        (context) => ValueListenableBuilder(
+          valueListenable: physics,
+          builder: (_, physics, _) => rows(physics: physics),
+        ),
+        steps: 17,
+      );
+      final at = sheetMotion(tester).offset;
+      physics.value = const BouncingScrollPhysics();
+      await tester.pump(glassPumpStep);
+      await tester.pump(glassPumpStep);
+      expect(sheetMotion(tester).isDismissing, isFalse);
+      await finger.moveBy(const Offset(0, -200));
+      await tester.pump(glassPumpStep);
+      expect(
+        sheetMotion(tester).offset,
+        moreOrLessEquals(at - 200, epsilon: 1),
+      );
+      await finger.up();
+      await tester.settleMotion();
+      expect(sheetMotion(tester).presence, PresenceStatus.shown);
+    });
+
+    testWidgets('lets it go at once when the app scrolls the list under the '
+        'finger', (tester) async {
+      late ScrollController controller;
+      final finger = await pull(tester, (context) {
+        controller = GlassSheet.scrollControllerOf(context);
+        return rows();
+      });
+      unawaited(
+        controller.animateTo(
+          400,
+          duration: const Duration(seconds: 5),
+          curve: Curves.linear,
+        ),
+      );
+      await tester.pump(glassPumpStep);
+      expect(sheetMotion(tester).isDragging, isFalse);
+      await tester.pumpMotionFrames(120);
+      expect(controller.position.isScrollingNotifier.value, isTrue);
+      expect(sheetMotion(tester).offset, moreOrLessEquals(0, epsilon: 0.05));
+      await finger.up();
+      await tester.settleMotion();
+      expect(sheetMotion(tester).presence, PresenceStatus.shown);
+    });
+
+    testWidgets('lets it go when the list goes under the finger, and says '
+        'where it settles', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final empty = ValueNotifier(false);
+      addTearDown(empty.dispose);
+      final picked = <GlassSheetDetent>[];
+      await _present(
+        tester,
+        detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+        onDetentChanged: picked.add,
+        builder: (context) => ValueListenableBuilder(
+          valueListenable: empty,
+          builder: (context, empty, _) => Column(
+            children: [
+              if (GlassSheet.of(context).detent == GlassSheetDetent.large)
+                const Text('at large'),
+              Expanded(child: empty ? const Text('empty') : rows()),
+            ],
+          ),
+        ),
+      );
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('row 5')),
+      );
+      for (var i = 0; i < 15; i++) {
+        await finger.moveBy(const Offset(0, -20));
+        await tester.pump(glassPumpStep);
+      }
+      expect(sheetMotion(tester).isDragging, isTrue);
+      empty.value = true;
+      await tester.pump(glassPumpStep);
+      expect(sheetMotion(tester).isDragging, isFalse);
+      expect(picked, const [GlassSheetDetent.large]);
+      await finger.up();
+      await tester.settleMotion();
+      expect(find.text('at large'), findsOneWidget);
     });
   });
 
