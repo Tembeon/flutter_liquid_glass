@@ -261,30 +261,40 @@ external void glass_install_hinge(
 @ffi.Native<ffi.Int Function()>()
 external int glass_is_main_thread();
 
-@ffi.Native<ffi.Void Function(ffi.Pointer<ffi.Double>, ffi.Int64)>()
+@ffi.Native<ffi.Void Function(ffi.Int64, ffi.Pointer<ffi.Double>, ffi.Int64)>()
 external void glass_keyboard_dismiss_from(
+  int engine,
   ffi.Pointer<ffi.Double> points,
   int count,
 );
 
-@ffi.Native<ffi.Pointer<GlassKeyboardFrame> Function()>()
-external ffi.Pointer<GlassKeyboardFrame> glass_keyboard_frame();
+@ffi.Native<ffi.Pointer<GlassKeyboardFrame> Function(ffi.Int64)>()
+external ffi.Pointer<GlassKeyboardFrame> glass_keyboard_frame(
+  int engine,
+);
 
 @ffi.Native<
-  ffi.Int64 Function(ffi.Pointer<ffi.Void>, ffi.Pointer<objc.ObjCBlockImpl>)
+  ffi.Int64 Function(
+    ffi.Int64,
+    ffi.Pointer<ffi.Void>,
+    ffi.Pointer<objc.ObjCBlockImpl>,
+  )
 >(symbol: 'glass_keyboard_track')
 external int _glass_keyboard_track(
+  int engine,
   ffi.Pointer<ffi.Void> view,
   ffi.Pointer<objc.ObjCBlockImpl> moved,
 );
 
 GlassNativeKeyboardTrack glass_keyboard_track(
+  int engine,
   ffi.Pointer<ffi.Void> view,
   objc.ObjCBlock<ffi.Void Function()> moved,
 ) {
   final _$$ref = moved.ref;
   return GlassNativeKeyboardTrack.fromValue(
     _glass_keyboard_track(
+      engine,
       view,
       _$$ref.pointer,
     ),

@@ -145,19 +145,25 @@ typedef NS_ENUM(int64_t, GlassNativeKeyboardTrack) {
   GlassNativeKeyboardTrackAccessoryTaken,
 };
 
-// iOS only. Puts the probe on Flutter's text input view and measures the
-// keyboard over view, a Flutter view; installs nothing where Flutter's text
-// input view is not found or has an accessory of its own. Calls moved on the
-// main thread, in place of the block given before, when the height starts to
-// change or a drag starts or stops moving the keyboard. Also lays a pan on
-// view that drags the keyboard down, for a touch that landed at one of the
-// points glass_keyboard_dismiss_from gives. Dart calls it when it lays its
-// first GlassKeyboardDismissRegion, so an app that lays none patches no
+// iOS only. Puts a probe of engine's on its text input view and measures the
+// keyboard over view, the Flutter view it shows in, then over the view of each
+// controller it shows in later; installs nothing where Flutter's text input
+// view is not found or has an accessory of its own. Calls moved on the main
+// thread, in place of the block given before for the engine, when the height
+// starts to change or a drag starts or stops moving the keyboard. Also lays a
+// pan on the view that drags the keyboard down, for a touch that landed at one
+// of the points glass_keyboard_dismiss_from gives. Dart calls it when it lays
+// its first GlassKeyboardDismissRegion, so an app that lays none patches no
 // class; the accessory stays on the class for the process's life.
-GLASS_EXPORT GlassNativeKeyboardTrack glass_keyboard_track(void *view, void (^moved)(void));
-GLASS_EXPORT const GlassKeyboardFrame *glass_keyboard_frame(void);
+GLASS_EXPORT GlassNativeKeyboardTrack glass_keyboard_track(int64_t engine, void *view,
+                                                           void (^moved)(void));
+
+// iOS only. The frame of the probe glass_keyboard_track put on for engine, at
+// one address for the process's life; null before.
+GLASS_EXPORT const GlassKeyboardFrame *glass_keyboard_frame(int64_t engine);
 
 // iOS only. Where the touches now down that may drag the keyboard down
-// landed on the tracked view, in points as left and top; count points in
+// landed on engine's tracked view, in points as left and top; count points in
 // all.
-GLASS_EXPORT void glass_keyboard_dismiss_from(const double *points, int64_t count);
+GLASS_EXPORT void glass_keyboard_dismiss_from(int64_t engine, const double *points,
+                                              int64_t count);

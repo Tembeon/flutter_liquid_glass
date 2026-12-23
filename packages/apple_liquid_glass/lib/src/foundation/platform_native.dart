@@ -249,13 +249,14 @@ final class _UIKitKeyboardReader._()
     }
     final tracked = objc.autoReleasePool(
       () => glass_keyboard_track(
+        _engine,
         controller.view.ref.pointer.cast(),
         ObjCBlock_ffiVoid.listener(moved),
       ),
     );
     switch (tracked) {
       case GlassNativeKeyboardTrack.GlassNativeKeyboardTrackTracked:
-        _frame = glass_keyboard_frame();
+        _frame = glass_keyboard_frame(_engine);
         return true;
       case GlassNativeKeyboardTrack.GlassNativeKeyboardTrackNoInputView:
         _untracked(
@@ -299,7 +300,7 @@ final class _UIKitKeyboardReader._()
         coordinates[i * 2] = point.dx;
         coordinates[i * 2 + 1] = point.dy;
       }
-      glass_keyboard_dismiss_from(coordinates, points.length);
+      glass_keyboard_dismiss_from(_engine, coordinates, points.length);
     } finally {
       calloc.free(coordinates);
     }
