@@ -103,6 +103,47 @@ void main() {
     expect(slow[9], lessThan(0.75));
   });
 
+  testWidgets('a menu whose theme changes its open spring between two openings '
+      'opens on the new one', (tester) async {
+    final s = MenuStage(tester);
+    final theme = ValueNotifier(const GlassThemeData());
+    addTearDown(theme.dispose);
+    await s.show(
+      ValueListenableBuilder(
+        valueListenable: theme,
+        builder: (context, theme, child) =>
+            GlassTheme(data: theme, child: child!),
+        child: Center(
+          child: GlassMenuAnchor(
+            controller: s.controller,
+            menuChildren: [s.item('Copy')],
+            child: const SizedBox(width: 120, height: 44),
+          ),
+        ),
+      ),
+    );
+    await s.runTo(1);
+    s.controller.open();
+    await s.runTo(3);
+    s.controller.close();
+    await s.runTo(6);
+    expect(menuLayerMotion(tester), isNull);
+
+    theme.value = const GlassThemeData(
+      styles: [GlassMenuStyle(motion: GlassMenuMotionStyle(open: _slow))],
+    );
+    await s.runTo(7);
+    s.controller.open();
+    await s.runTo(7.5);
+    final motion = menuLayerMotion(tester)!;
+    expect(motion.tuning.openSpring, _slow);
+    expect(motion.progress, closeTo(criticalStep(1.2, 0.5), 0.02));
+    await s.runTo(12);
+    s.controller.close();
+    await s.runTo(16);
+    expect(menuLayerMotion(tester), isNull);
+  });
+
   testWidgets('a context menu applies the same override over its own morph', (
     tester,
   ) async {

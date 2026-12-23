@@ -426,7 +426,7 @@ class _GlassMenuAnchorState() extends _MenuHost<GlassMenuAnchor> {
 
   @override
   Widget build(BuildContext context) {
-    _style = GlassMenuStyleInternal.resolve(context, widget.style);
+    _wear(GlassMenuStyleInternal.resolve(context, widget.style));
     _holdBy(_style);
     final enabled = widget.enabled;
     final control =

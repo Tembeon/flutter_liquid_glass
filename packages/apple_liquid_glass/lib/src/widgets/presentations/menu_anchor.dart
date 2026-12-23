@@ -85,6 +85,11 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   MotionSelection<MenuMotion>? _steps;
   OverlayState? _overlay;
   late GlassMenuStyle _style;
+
+  // What the rows are measured in, the text styles and the metrics, as the
+  // last build found them, and the springs [_motion] was made with.
+  ({TextStyle title, TextStyle subtitle, GlassMenuMetrics metrics})? _measure;
+  GlassMenuMotionStyle? _moves;
   int? _pointer;
 
   // Whether the touch the menu follows came while it waited to open: its
@@ -213,6 +218,27 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       ..selection = _selection;
   }
 
+  /// Wears [style], the menu's look at this build: an open menu takes its
+  /// colors as they come, and is laid out again where its rows measure
+  /// otherwise.
+  void _wear(GlassMenuStyle style) {
+    _style = style;
+    final old = _measure;
+    final now = _measure = (
+      title: style.textStyle!,
+      subtitle: GlassTheme.textStyleOf(context, MenuLook.subtitleRole),
+      metrics: style.metrics!,
+    );
+    if (old == null) return;
+    bool relaid(TextStyle a, TextStyle b) =>
+        a.compareTo(b) == RenderComparison.layout;
+    if (old.metrics != now.metrics ||
+        relaid(old.title, now.title) ||
+        relaid(old.subtitle, now.subtitle)) {
+      _onEnvironmentChanged(_MenuChange.text);
+    }
+  }
+
   /// Takes a new configuration of the host's widget.
   void _updated({
     required GlassMenuController? oldController,
@@ -253,7 +279,9 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   }
 
   void _adopt(MenuMotion motion) {
+    _steps?.removeListener(_stepped);
     _motion = motion;
+    _moves = _style.motion;
     final steps = _steps = MotionSelect(
       motion,
     ).select((m) => m, equals: (_, _) => false);
@@ -341,7 +369,9 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       ..metrics = measured.metrics;
     _content.beginSession();
     final MenuMotion motion;
-    if (current != null) {
+    // A motion keeps its springs, so a style of others takes a new one, but
+    // not under a touch the one at hand follows.
+    if (current != null && (current.isArming || _moves == _style.motion)) {
       _relayout(current, source, overlayBox.size, padding);
       _laidOut(current, overlayBox);
       motion = current;
@@ -365,7 +395,7 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       texts: (
         title: (style: _style.textStyle!, scale: textScale),
         subtitle: (
-          style: GlassTheme.textStyleOf(context, MenuLook.subtitleRole),
+          style: _measure!.subtitle,
           scale: GlassTextScale.of(context, role: MenuLook.subtitleRole),
         ),
       ),
@@ -393,9 +423,10 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   /// next frame, once the source has its new layout: a change of the room
   /// it was laid out in closes it, landing on the source where it stands
   /// then, as Flutter's `RawMenuAnchor` closes when the view changes size;
-  /// a change of the text size or Bold Text lays it out again on its
-  /// resize springs. The keyboard is neither: the menu takes the focus from
-  /// a field it was opened from, whose keyboard then leaves.
+  /// a change of the text size, of Bold Text or of the style its rows are
+  /// measured in lays it out again on its resize springs. The keyboard is
+  /// neither: the menu takes the focus from a field it was opened from,
+  /// whose keyboard then leaves.
   void _onEnvironmentChanged(_MenuChange change) {
     if (!_hearsChanges) return;
     if (_change != _MenuChange.room) _change = change;
@@ -745,6 +776,7 @@ enum _MenuChange() {
   /// The room it was laid out in.
   room,
 
-  /// The text size or Bold Text where its source stands.
+  /// The text size or Bold Text where its source stands, or the style its
+  /// rows are measured in.
   text,
 }

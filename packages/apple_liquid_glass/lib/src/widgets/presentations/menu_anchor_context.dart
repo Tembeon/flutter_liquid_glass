@@ -607,7 +607,7 @@ class _ContextMenuState() extends _MenuHost<GlassContextMenu> {
 
   @override
   Widget build(BuildContext context) {
-    _style = GlassMenuStyleInternal.resolve(context, widget.style);
+    _wear(GlassMenuStyleInternal.resolve(context, widget.style));
     final enabled = widget.enabled;
     final actions = enabled
         ? menuActions(
