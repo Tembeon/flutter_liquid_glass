@@ -83,7 +83,11 @@ abstract final class SliderTuning() {
 ///
 /// Without [snapsToTicks] (UIKit's `allowsTickValuesOnly = false`) the ticks
 /// only catch: the value tracks the finger freely and takes a stop only within
-/// [tickZone] of the track from it, as UIKit's does.
+/// [tickZone] of the track from it. There the thumb and fill go through the
+/// detent curve too, over that zone instead of half a step, so the thumb slows
+/// down onto the stop and off it again without a jump; the speed of a release
+/// carries the place on from where the finger left it, and onto the stop where
+/// it ends in a zone.
 /// [enabledMin] and [enabledMax] bound where a drag or its glide can take the
 /// value, UIKit's `enabledRange`, which draws nothing at rest.
 ///
@@ -95,8 +99,8 @@ abstract final class SliderTuning() {
 /// to [onEvent] as the command or the glide that raises it runs.
 ///
 /// Measured on a device: the pan, the stops and their release, the track's
-/// stretch and its return. Fitted to the device: the glide (slider passport,
-/// "Spec").
+/// stretch and its return. Fitted to the device: the glide. Not
+/// measured: the ticks that only catch (slider passport, "Spec").
 ///
 /// See also:
 ///
@@ -252,7 +256,10 @@ final class SliderMotion({
 
   void _restep({required bool wasStepped}) {
     lens.follow(now);
-    if (!_stepped) return;
+    if (!_stepped) {
+      _detented = false;
+      return;
+    }
     final stop = _stopNear(value);
     if (wasStepped && stop == _value) return;
     _programmatic = false;
@@ -269,7 +276,7 @@ final class SliderMotion({
   /// The share of the track about each stop within which a slider that
   /// does not snap takes the stop.
   ///
-  /// Measured (slider passport, "Spec").
+  /// Not measured (slider passport, "Spec").
   static const double tickZone = 0.05;
 
   /// The least and the most a drag or its glide can take the value to, 0
@@ -281,11 +288,11 @@ final class SliderMotion({
 
   double _enabled(double x) => x.clamp(enabledMin, enabledMax);
 
-  // A value that does not snap, taken by a stop within [tickZone] of it.
+  // The value at place [x]: the stop near it, if one takes it.
   double _caught(double x) {
     if (ticks < 2) return x;
     final stop = _enabledStopNear(x);
-    return (x - stop).abs() <= tickZone ? stop : x;
+    return snapsToTicks || (x - stop).abs() <= tickZone ? stop : x;
   }
 
   /// The length of the track.
@@ -308,8 +315,8 @@ final class SliderMotion({
   bool _releasing = false;
   late final MotionValue<double> _settle;
 
-  /// Whether a stepped slider shows its place through the detent curve:
-  /// from a drag on, until the value is set from outside.
+  /// Whether a slider with ticks shows its place, [_settle]'s, through the
+  /// detent curve: from a drag on, until the value is set from outside.
   bool _detented = false;
 
   /// The thumb's lens; it follows the thumb.
@@ -325,16 +332,29 @@ final class SliderMotion({
   /// [MotionRest.length] along [travel].
   double get _valueRest => MotionRest.scale(travel);
 
-  /// The rest of the place a stepped slider shows through the detent
-  /// curve: the swing whose curved image moves the thumb less than
-  /// [MotionRest.length]. Within half a step of a stop the curve shows a
-  /// swing r as `half * (r / half)^tickExponent`.
+  /// The rest of a place shown through the detent curve that comes to a
+  /// stop: the swing whose curved image moves the thumb less than
+  /// [MotionRest.length]. Within [_detentReach] of a stop the curve shows a
+  /// swing r as `reach * (r / reach)^tickExponent`.
   double _settleRest() {
     final rest = _valueRest;
-    if (!_stepped || !_detented) return rest;
+    if (!_curved ||
+        _caught(_settle.target) != _enabledStopNear(_settle.target)) {
+      return rest;
+    }
+    final reach = _detentReach;
+    if (rest >= reach) return rest;
+    return reach * math.pow(rest / reach, 1 / tickExponent);
+  }
+
+  bool get _curved => _detented && ticks >= 2;
+
+  // How far on either side of a stop the detent curve holds the thumb: to
+  // the midpoint between two stops, or where the ticks only catch, over the
+  // zone they do it in.
+  double get _detentReach {
     final half = 0.5 / (ticks - 1);
-    if (rest >= half) return rest;
-    return half * math.pow(rest / half, 1 / tickExponent);
+    return snapsToTicks ? half : math.min(half, tickZone);
   }
 
   /// The current value, 0 to 1.
@@ -487,8 +507,8 @@ final class SliderMotion({
       if (!begin && travel.abs() < panSlop) return;
       press.dragging = true;
       press.anchor = begin ? x : press.downX + travel.sign * panSlop;
-      press.from = _stepped ? _positionAt(t) : _value;
-      _set(_value);
+      press.from = _stepped ? _positionAt(t) : _settle.valueAt(t);
+      if (_value != _reported) _set(_caught(_value));
       press.value = _value;
       return;
     }
@@ -497,6 +517,8 @@ final class SliderMotion({
     _overshoot.snap(t, travel - travel.clamp(0.0, width));
     lens.follow(t);
     final clamped = _enabled(raw.clamp(0.0, 1.0));
+    _detented = true;
+    _settle.snap(t, clamped);
     if (!_stepped) {
       final caught = _caught(clamped);
       if (caught != _value &&
@@ -508,8 +530,6 @@ final class SliderMotion({
       _set(caught);
       return;
     }
-    _detented = true;
-    _settle.snap(t, clamped);
     final stop = _enabledStopNear(clamped);
     if (stop != _value) _emit(SliderFelt(detent: stop > 0 && stop < 1));
     _set(stop);
@@ -535,22 +555,27 @@ final class SliderMotion({
     }
     final v = width > 0 ? velocity / width : 0.0;
     final past = width > 0 ? _overshoot.target / width : 0.0;
-    final target = _enabled(
-      _projection.landing(_value + past, v).clamp(0.0, 1.0),
+    final place = _settle.valueAt(t);
+    final target = _caught(
+      _enabled(_projection.landing(place + past, v).clamp(0.0, 1.0)),
     );
     // UIKit springs the unclamped place from the release speed: the value
     // takes the speed when it moves, the travel past an end only otherwise.
-    _releaseStretch(t, target == _value ? velocity : 0);
+    _releaseStretch(t, target == place ? velocity : 0);
+    if (target != place) {
+      _settle
+        ..snap(t, place)
+        ..setVelocity(t, v)
+        ..retarget(t, target, spring: SliderTuning.releaseSpring);
+      lens.follow(t);
+    }
+    // A place that only settles onto the stop that has the value already
+    // changes nothing more.
     if (target == _value) {
       _emit(SliderChangeEnded(_value));
-      return;
+    } else {
+      _releasing = true;
     }
-    _releasing = true;
-    _settle
-      ..snap(t, _value)
-      ..setVelocity(t, v)
-      ..retarget(t, target, spring: SliderTuning.releaseSpring);
-    lens.follow(t);
   }
 
   // A press that caught the thumb on its way to a value set from outside, and
@@ -577,22 +602,28 @@ final class SliderMotion({
     if (revert) {
       _overshoot.snap(t, 0);
       _set(press.value);
-      _settle.snap(t, press.from);
-      // The drag may have caught the thumb on its way to a stop.
-      if (_stepped) _settle.retarget(t, _value);
+      _detented = false;
+      if (_stepped) {
+        // The drag may have caught the thumb on its way to a stop.
+        _settle
+          ..snap(t, press.from)
+          ..retarget(t, _value);
+      } else {
+        _settle.snap(t, _value);
+      }
       lens.follow(t);
     }
     _releaseStretch(t, 0);
-    if (_stepped && !revert) _settleOnStop(t, 0);
+    if (ticks >= 2 && !revert) _settleOnStop(t, 0);
     _emit(SliderChangeEnded(_value));
   }
 
-  /// Sends a released stepped slider's place, moving at [speed] pixels per
-  /// second, to the stop its projection picks.
+  /// Sends a released place among ticks, moving at [speed] pixels per second,
+  /// to the stop that takes its projection.
   void _settleOnStop(double t, double speed) {
     final from = _settle.valueAt(t);
     final v = width > 0 ? speed / width : 0.0;
-    final stop = _enabledStopNear(_projection.landing(from, v));
+    final stop = _caught(_projection.landing(from, v));
     _settle.setVelocity(t, v);
     _settle.retarget(t, stop, spring: SliderTuning.releaseSpring);
     _set(stop);
@@ -617,21 +648,17 @@ final class SliderMotion({
     return (first > last ? index : index.clamp(first, last)) / steps;
   }
 
-  /// Where a stepped slider shows place [p]: the nearest stop plus the
-  /// way to the midpoint on that side times its fraction to the power
-  /// [tickExponent]. Beyond the outer stops the place shows as it is, held
-  /// on the track (UIKit rubber-bands a release overshoot there).
+  /// Where a slider with ticks shows place [p]: the nearest enabled stop plus
+  /// [_detentReach] on that side times the fraction of it to the power
+  /// [tickExponent]. Out of every stop's reach, and beyond the outer stops,
+  /// the place shows as it is, held on the track (UIKit rubber-bands a release
+  /// overshoot there).
   double _detent(double p) {
-    final steps = ticks - 1;
-    final i = _stopIndex(p);
-    final stop = i / steps;
-    final half = 0.5 / steps;
-    final low = i == 0 ? stop : stop - half;
-    final high = i == steps ? stop : stop + half;
-    final edge = p <= stop ? low : high;
-    if (edge == stop) return p.clamp(0.0, 1.0);
-    final u = (p.clamp(low, high) - stop) / half;
-    return stop + half * math.pow(u, tickExponent);
+    final stop = _enabledStopNear(p);
+    final reach = _detentReach;
+    final u = (p - stop) / reach;
+    if (u.abs() >= 1 || p <= 0 || p >= 1) return p.clamp(0.0, 1.0);
+    return stop + reach * math.pow(u, tickExponent);
   }
 
   /// Sets the value without a touch: the thumb jumps there, or with
@@ -678,11 +705,11 @@ final class SliderMotion({
     if (_settle.restsAt(t, _valueRest)) {
       _releasing = false;
       _settle.snap(t, _settle.target);
-      _set(_caught(_settle.target));
+      _set(_settle.target);
       _emit(SliderChangeEnded(_value));
       return;
     }
-    _set(_enabled(_valueAt(t)));
+    _set(_caught(_enabled(_valueAt(t))));
   }
 
   void _stopGlide() {
@@ -720,9 +747,8 @@ final class SliderMotion({
 
   double _positionAt(double t) {
     if (_programmatic) return _settle.valueAt(t).clamp(0.0, 1.0);
-    if (!_stepped) return _valueAt(t);
-    final p = _settle.valueAt(t);
-    return _detented ? _detent(p) : p;
+    if (_curved) return _detent(_settle.valueAt(t));
+    return _stepped ? _settle.valueAt(t) : _valueAt(t);
   }
 
   double _thumbAt(double t) =>

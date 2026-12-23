@@ -186,9 +186,10 @@ class const RawGlassSlider({
 
   /// Whether the value snaps to [ticks]; false, UIKit's
   /// `allowsTickValuesOnly = false`, lets it track the finger freely and takes
-  /// a tick only within 0.05 of the track from it.
+  /// a tick only within 0.05 of the track from it, where the thumb eases onto
+  /// the tick and off it.
   ///
-  /// Measured (slider passport, "Spec").
+  /// Not measured (slider passport, "Spec").
   final bool snapsToTicks = true,
 
   /// The least a drag can take the value to, between [min] and [max], as
