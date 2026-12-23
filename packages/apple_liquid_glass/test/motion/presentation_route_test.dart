@@ -321,6 +321,32 @@ void main() {
     expect(below.invoked, [true]);
   });
 
+  testWidgets('a route dismissed under a page that covers it goes at once', (
+    tester,
+  ) async {
+    final nav = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(_app(key: nav));
+    final route = _Route();
+    nav.currentState!.push(route);
+    await tester.pump();
+    route.log.motion!.rest();
+    await tester.pump();
+    nav.currentState!.push(
+      PageRouteBuilder<void>(
+        pageBuilder: (_, _, _) => const SizedBox.expand(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    route.dismiss(DismissTrigger.programmatic, 'result');
+    await tester.pumpAndSettle();
+    expect(route.finished, ['result']);
+    expect(route.isActive, isFalse);
+    nav.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(nav.currentState!.canPop(), isFalse);
+    expect(route.finished, ['result']);
+  });
+
   testWidgets('a refused trigger is reported as a veto; Back on the first '
       'route goes to whatever is outside the navigator', (tester) async {
     final nav = GlobalKey<NavigatorState>();

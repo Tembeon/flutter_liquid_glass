@@ -492,6 +492,51 @@ void main() {
         expect(shell.isPresented, isFalse);
       });
 
+      testWidgets('a leave that a page covers ends there: nothing of it is '
+          'left when the page goes back', (tester) async {
+        final shell = make();
+        final made = <_Card>[];
+        final dismissed = <String?>[];
+        final source = MotionSource();
+        await shell.pump(
+          tester,
+          Align(
+            alignment: Alignment.topLeft,
+            child: MotionSourceBox(
+              source: source,
+              child: const SizedBox(width: 50, height: 50),
+            ),
+          ),
+        );
+        await shell.present(
+          tester,
+          _presentation(made, dismissed: dismissed, source: source),
+        );
+        await tester.pump();
+        await untilRest(tester);
+        final navigator = Navigator.of(tester.element(find.byKey(_contentKey)));
+        await tester.tap(find.byKey(_contentKey));
+        unawaited(
+          navigator.push(
+            PageRouteBuilder<void>(
+              transitionDuration: Duration.zero,
+              reverseTransitionDuration: Duration.zero,
+              pageBuilder: (_, _, _) => const SizedBox.expand(),
+            ),
+          ),
+        );
+        await untilRest(tester);
+        expect(made.single.leaves, 1);
+        expect(dismissed, ['tapped']);
+        expect(source.isHidden, isFalse);
+        expect(shell.isPresented, isFalse);
+        navigator.pop();
+        await tester.pump();
+        expect(find.byKey(_contentKey), findsNothing);
+        await untilRest(tester);
+        expect(dismissed, ['tapped']);
+      });
+
       testWidgets('Escape and Back dismiss only as the policy lets them', (
         tester,
       ) async {

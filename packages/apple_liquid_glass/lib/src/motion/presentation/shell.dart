@@ -338,7 +338,8 @@ class const PresentedContent({
   /// The content's hold on its shell.
   required final PresentationHandle handle,
 
-  /// Called when the motion's leave reaches its end.
+  /// Called when the motion's leave reaches its end, or at once where a page
+  /// covers the content and the motion stands still.
   required final VoidCallback onLeave,
 
   /// Called when the motion's open comes to rest.
@@ -357,10 +358,26 @@ class _PresentedContentState() extends State<PresentedContent> {
   late MotionSelection<PresenceStatus> _presence;
   late MotionSelection<double>? _dim;
 
+  // Whether the content follows its motion: under a page that covers it the
+  // motion stands still.
+  bool _follows = true;
+
+  // The content as built last, which a page that covers or uncovers it
+  // leaves alone.
+  Widget? _built;
+
   @override
   void initState() {
     super.initState();
     _bind();
+    widget.session.dismissing.addListener(_endUnseen);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _follows = followsMotion(context);
+    _endUnseen();
   }
 
   // A portal that ends and presents again before the content builds keeps
@@ -369,6 +386,7 @@ class _PresentedContentState() extends State<PresentedContent> {
   @override
   void didUpdateWidget(PresentedContent oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _built = null;
     final motion = widget.session.motion;
     if (motion == null || identical(motion, _motion)) return;
     _unbind();
@@ -377,8 +395,20 @@ class _PresentedContentState() extends State<PresentedContent> {
 
   @override
   void dispose() {
+    widget.session.dismissing.removeListener(_endUnseen);
     _unbind();
     super.dispose();
+  }
+
+  // A leave that stands still would play once the page over it has gone,
+  // so it ends there: after the dismissal that calls this, and before the
+  // next build.
+  void _endUnseen() {
+    bool unseen() => mounted && !_follows && widget.session.isDismissing;
+    if (!unseen()) return;
+    _motion.clock.schedulePublish(() {
+      if (unseen()) widget.onLeave();
+    });
   }
 
   void _bind() {
@@ -420,7 +450,9 @@ class _PresentedContentState() extends State<PresentedContent> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => _built ??= _content();
+
+  Widget _content() {
     final presentation = widget.session.presentation;
     final motion = _motion;
     Widget content = Builder(
