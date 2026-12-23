@@ -429,11 +429,14 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
 /// sheet stands where UIKit's page sheet does, 8 points short of the crease
 /// (fold passport, "Presentations and the crease"); docked it fills the part up
 /// to the crease, where UIKit's page sheet, never docking on that display,
-/// floats. NEAR: a form sheet's release speed and travel lie inside measured
-/// bands (984 to 1032 points per second, 429.5 to 477.5 points on a 660 point
-/// card), and whether the travel follows a card of another height is not
-/// measured. NEAR: its glass is the floating page sheet's; UIKit's material is
-/// not measured. NEAR, not measured: a sheet's width at text sizes past the
+/// floats. NEAR: on that display open flat the sheet spans the window, as on
+/// any phone, where UIKit's is a centered card 653 points wide, docked 8 points
+/// under the top of a landscape window and lifted 8 points at the medium detent
+/// (same passport). NEAR: a form sheet's release speed and travel lie inside
+/// measured bands (984 to 1032 points per second, 429.5 to 477.5 points on a
+/// 660 point card), and whether the travel follows a card of another height is
+/// not measured. NEAR: its glass is the floating page sheet's; UIKit's material
+/// is not measured. NEAR, not measured: a sheet's width at text sizes past the
 /// default (896 points of content kept); where 936 turns to 928 between
 /// landscape windows 834 and 1024 points tall; why its top stands lower in
 /// landscape; the frame of a sheet with one detent, which takes the frame
