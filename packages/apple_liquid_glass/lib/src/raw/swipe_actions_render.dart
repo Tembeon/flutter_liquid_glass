@@ -1,12 +1,16 @@
 part of 'package:apple_liquid_glass/src/raw/swipe_actions.dart';
 
+/// How the actions are drawn over their widths.
+typedef _Presence = ({double scale, double opacity});
+
 /// The row and its actions: the row laid out in full and drawn moved by the
 /// offset, over the swiped color and the reveal color, and the actions of
 /// the open side at the widths and places [SwipeActionsMotion] gives them.
 class const _Swipe({
   required final SwipeActionsMotion motion,
   required final MotionSelection<double> offset,
-  required final MotionSelection<double> appear,
+  required final MotionSelection<List<double>> widths,
+  required final MotionSelection<_Presence> presence,
   required final bool rtl,
   required final int trailingCount,
   required final _CompactSides compact,
@@ -22,7 +26,8 @@ class const _Swipe({
   _RenderSwipe createRenderObject(BuildContext context) => _RenderSwipe(
     motion: motion,
     offset: offset,
-    appear: appear,
+    widths: widths,
+    presence: presence,
     rtl: rtl,
     trailingCount: trailingCount,
     compact: compact,
@@ -35,7 +40,8 @@ class const _Swipe({
     renderObject
       ..motion = motion
       ..offset = offset
-      ..appear = appear
+      ..widths = widths
+      ..presence = presence
       ..rtl = rtl
       ..trailingCount = trailingCount
       ..compact = compact
@@ -64,7 +70,8 @@ class _SwipeParentData() extends ContainerBoxParentData<RenderBox> {}
 class _RenderSwipe({
   required var SwipeActionsMotion motion,
   required var MotionSelection<double> _offset,
-  required var MotionSelection<double> _appear,
+  required var MotionSelection<List<double>> _widths,
+  required var MotionSelection<_Presence> _presence,
   required var bool _rtl,
   required var int _trailingCount,
 
@@ -102,10 +109,18 @@ class _RenderSwipe({
     markNeedsLayout();
   }
 
-  MotionSelection<double> get appear => _appear;
-  set appear(MotionSelection<double> value) {
-    if (identical(value, _appear)) return;
-    _appear = value;
+  MotionSelection<List<double>> get widths => _widths;
+  set widths(MotionSelection<List<double>> value) {
+    if (identical(value, _widths)) return;
+    _widths = value;
+    _hear();
+    markNeedsLayout();
+  }
+
+  MotionSelection<_Presence> get presence => _presence;
+  set presence(MotionSelection<_Presence> value) {
+    if (identical(value, _presence)) return;
+    _presence = value;
     _hear();
     markNeedsPaint();
   }
@@ -152,7 +167,8 @@ class _RenderSwipe({
 
   void _hear() => motionFollow.hear([
     (_offset, markNeedsLayout),
-    (_appear, markNeedsPaint),
+    (_widths, markNeedsLayout),
+    (_presence, markNeedsPaint),
   ]);
 
   @override
@@ -203,8 +219,8 @@ class _RenderSwipe({
     size = _row.size;
     final actions = _actions;
     final room = _room;
-    final trailingSide = _widths(actions.take(_trailingCount).toList(), room);
-    final leadingSide = _widths(actions.skip(_trailingCount).toList(), room);
+    final trailingSide = _wholes(actions.take(_trailingCount).toList(), room);
+    final leadingSide = _wholes(actions.skip(_trailingCount).toList(), room);
     if (compact.trailing.value != trailingSide.compact ||
         compact.leading.value != leadingSide.compact) {
       // The looks read it as they lay out, below.
@@ -243,7 +259,7 @@ class _RenderSwipe({
   // UIKit's widths for one side's actions: all as wide as the widest where
   // the row holds them so, else each as wide as its own where the row holds
   // that, else each as narrow as it goes.
-  ({List<double> widths, bool compact}) _widths(
+  ({List<double> widths, bool compact}) _wholes(
     List<RenderBox> side,
     double height,
   ) {
@@ -274,10 +290,9 @@ class _RenderSwipe({
     final gap = motion.gapAt(side: side, pull: pull);
     var from = gap;
     for (var j = 0; j < index; j++) {
-      final w = motion.buttonWidth(j, side: side, pull: pull);
-      from += math.max(w, motion.wholeWidth(j, side: side)) + gap;
+      from += motion.slotWidth(j, side: side, pull: pull) + gap;
     }
-    final slot = math.max(width, motion.wholeWidth(index, side: side));
+    final slot = motion.slotWidth(index, side: side, pull: pull);
     // Distance from the row's edge to the slot's center, along the row.
     final center = from + slot / 2;
     final edgeRight = (side == GlassSwipeSide.leading) == _rtl;
@@ -329,13 +344,13 @@ class _RenderSwipe({
       if (_revealColor case final reveal?) {
         context.canvas.drawRect(offset & size, Paint()..color = reveal);
       }
-      final scale = motion.held ? 1.0 : _appear.value;
+      final (:scale, :opacity) = _presence.value;
       for (final (i, box)
           in scale <= 0 ? const <(int, RenderBox)>[] : _actions.indexed) {
         final rect = _rects[i];
         if (rect == null) continue;
         final at = offset + rect.topLeft;
-        if (scale == 1) {
+        if (scale == 1 && opacity == 1) {
           context.paintChild(box, at);
           continue;
         }
@@ -346,7 +361,7 @@ class _RenderSwipe({
           ..translateByDouble(-center.dx, -center.dy, 0, 1);
         context.pushOpacity(
           offset,
-          (scale.clamp(0.0, 1.0) * 255).round(),
+          (opacity.clamp(0.0, 1.0) * 255).round(),
           (context, offset) => context.pushTransform(
             needsCompositing,
             offset,

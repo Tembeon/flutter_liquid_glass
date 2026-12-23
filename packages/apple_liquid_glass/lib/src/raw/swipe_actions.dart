@@ -457,7 +457,13 @@ final class _OpenRow() {
 class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   late final _motion = SwipeActionsMotion(clock: MotionClockScope.of(context));
   late final _offset = _motion.select((m) => m.offset.valueAt(m.now));
-  late final _appear = _motion.select((m) => m.appear.valueAt(m.now));
+  late final _widths = _motion.select(
+    (m) => m.widths,
+    equals: listEquals<double>,
+  );
+  late final _presence = _motion.select(
+    (m) => (scale: m.appear.valueAt(m.now), opacity: m.fade.valueAt(m.now)),
+  );
   late final _fullSwiped = [
     for (final leading in [false, true])
       _motion.select(
@@ -760,7 +766,8 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       key: _swipeKey,
       motion: _motion,
       offset: _offset,
-      appear: _appear,
+      widths: _widths,
+      presence: _presence,
       rtl: rtl,
       trailingCount: trailing.length,
       compact: _compact,

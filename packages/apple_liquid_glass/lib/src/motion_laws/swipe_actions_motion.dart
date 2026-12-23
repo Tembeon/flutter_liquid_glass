@@ -83,9 +83,12 @@ final class const SwipeReleaseResult({
 ///   carrying the release's velocity.
 /// - The buttons ([buttonWidth]): while a finger pulls, a button stays 0
 ///   wide until the strip has opened 32 points past the buttons before it,
-///   then grows to be whole as its slot opens; after a release they stand
-///   whole and scale in from where they were on the row's spring at damping
-///   0.71 ([appear]), and scale out on it when the row closes.
+///   then grows to be whole as its slot opens. Buttons that open from
+///   nothing stand whole and scale in on the row's spring at damping 0.71
+///   ([appear]), fading in on the row's own; they scale and fade out the
+///   same way when the row closes.
+/// - A button that shows as the finger lets go or takes the row never jumps:
+///   it grows on from the width it has.
 /// - Past the strip of a side without a full swipe the content resists,
 ///   standing past the strip by the excess to the power 0.7.
 /// - A full swipe commits as [commitDistance] says, by whether the side's
@@ -100,8 +103,9 @@ final class const SwipeReleaseResult({
 /// "Springs and the presentation layer" and "The drag").
 ///
 /// NEAR: UIKit's strip trails the row by a few points under the finger and
-/// at a commit, and the buttons' fade runs on the critical spring; here
-/// the strip is where the row is and the fade follows the scale.
+/// at a commit; here the strip is where the row is. How UIKit grows on a
+/// button a finger let go of half grown is not measured: it widens on the
+/// spring of the scale.
 ///
 /// See also:
 ///
@@ -184,9 +188,17 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// How far the row is moved.
   late final offset = own(MotionValue<double>(0));
 
-  /// How whole the buttons stand after a release: 1 whole, 0 gone, past
-  /// either on the spring's overshoot.
+  /// How far the buttons are scaled in: 1 whole, 0 gone, past either on the
+  /// spring's overshoot.
   late final appear = own(MotionValue<double>(0));
+
+  late final _fade = own(MotionValue<double>(0));
+
+  // How much of its width each button of a side stands beside what the
+  // finger's pull gives it: under a finger what is left of the width it was
+  // taken at, on its way to 0, and else all of it.
+  final _trailingGrowth = <MotionValue<double>>[];
+  final _leadingGrowth = <MotionValue<double>>[];
 
   /// The width of the row at the last layout.
   double rowWidth = 0;
@@ -346,8 +358,69 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     _stepped = false;
     _leadingCommitted = false;
     _performing = false;
+    _hold(t);
+  }
+
+  List<MotionValue<double>> _growthOf(GlassSwipeSide side) => switch (side) {
+    GlassSwipeSide.leading => _leadingGrowth,
+    GlassSwipeSide.trailing => _trailingGrowth,
+  };
+
+  // One growth for each button of [side], a new one from nothing.
+  void _countGrowth(GlassSwipeSide side) {
+    final growth = _growthOf(side);
+    while (growth.length < _countOf(side)) {
+      growth.add(own(MotionValue<double>(0)));
+    }
+    while (growth.length > _countOf(side)) {
+      disown(growth.removeLast());
+    }
+  }
+
+  // Whether any button shows at time [t].
+  bool _shows(double t) =>
+      offset.valueAt(t) != 0 &&
+      appear.valueAt(t) > 0 &&
+      widths.any((width) => width > 0);
+
+  // From time [t] the finger's pull grows the buttons, each from the width
+  // it stands at.
+  void _hold(double t) {
+    if (_held) return;
+    final shows = _shows(t);
+    final value = offset.valueAt(t);
     _held = true;
-    appear.snap(t, 1);
+    for (final side in GlassSwipeSide.values) {
+      _countGrowth(side);
+      for (final (i, growth) in _growthOf(side).indexed) {
+        if (shows && side == _sideAt(value)) {
+          growth
+            ..shift(_pulled(i, side: side, pull: value.abs()), 0)
+            ..retarget(t, 0, spring: _spring);
+        } else {
+          growth.snap(t, 0);
+        }
+      }
+    }
+    if (shows) {
+      appear.retarget(t, 1, spring: _spring);
+      _fade.retarget(t, 1, spring: _spring);
+    } else {
+      appear.snap(t, 1);
+      _fade.snap(t, 1);
+    }
+  }
+
+  // From time [t] no finger's pull grows the buttons: each keeps the width
+  // it stands at.
+  void _letGo(double t) {
+    if (!_held) return;
+    final value = offset.valueAt(t);
+    final side = _sideAt(value);
+    for (final (i, growth) in _growthOf(side).indexed) {
+      growth.shift(0, _pulled(i, side: side, pull: value.abs()));
+    }
+    _held = false;
   }
 
   /// Far-edge zone width for fast destructive commits.
@@ -420,7 +493,6 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     required bool canPerform,
   }) {
     advance(t);
-    _held = false;
     final value = offset.valueAt(t);
     final leading = value > 0;
     final strip = stripWidth(side: _sideAt(value));
@@ -443,7 +515,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
         }
         _performing = true;
       case SwipeRelease.opens:
-        _show(t, (value.abs() / math.max(strip, 1)).clamp(0.0, 1.0));
+        _show(t, _sideAt(value));
         final target = leading ? strip : -strip;
         moveTo(t, target, velocity: _openingVelocity(velocity, value, target));
       case SwipeRelease.closes:
@@ -469,24 +541,44 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   /// control's tap does.
   void open(double t, {GlassSwipeSide side = GlassSwipeSide.trailing}) {
     advance(t);
-    _show(t, 0);
+    _show(t, side);
     final strip = stripWidth(side: side);
     moveTo(t, side == GlassSwipeSide.leading ? strip : -strip);
   }
 
-  void _show(double t, double from) {
-    appear.snap(t, from);
+  // The buttons of [side] go whole from time [t]: from nothing they scale
+  // in, and what shows of them grows on.
+  void _show(double t, GlassSwipeSide side) {
+    final scalesIn = !_shows(t);
+    _letGo(t);
+    _countGrowth(side);
+    for (final growth in _growthOf(side)) {
+      if (scalesIn) {
+        growth.snap(t, 1);
+      } else {
+        growth.retarget(t, 1, spring: _appearSpring);
+      }
+    }
+    if (scalesIn) {
+      appear.snap(t, 0);
+      _fade.snap(t, 0);
+    }
     appear.retarget(t, 1, spring: _appearSpring);
+    _fade.retarget(t, 1, spring: _spring);
   }
 
   /// The row settles at [value] from time [t], carrying [velocity]; at 0
   /// the buttons scale out.
   void moveTo(double t, double value, {double velocity = 0}) {
     advance(t);
+    _letGo(t);
     _performing = false;
     if (velocity != 0) offset.setVelocity(t, velocity);
     offset.retarget(t, value, spring: _spring);
-    if (value == 0) appear.retarget(t, 0, spring: _appearSpring);
+    if (value == 0) {
+      appear.retarget(t, 0, spring: _appearSpring);
+      _fade.retarget(t, 0, spring: _spring);
+    }
   }
 
   /// How wide button [index] of [side] stands (0 the first, outermost),
@@ -497,25 +589,43 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     required GlassSwipeSide side,
     required double pull,
   }) {
-    if (index >= _countOf(side)) return 0;
+    final growths = _growthOf(side);
+    if (index >= growths.length) return 0;
+    final growth = growths[index].valueAt(now);
+    final share = _held
+        ? _pulled(index, side: side, pull: pull) + growth
+        : growth;
+    return math.max(0, _roomOf(index, side: side, pull: pull) * share);
+  }
+
+  // How wide button [index] of [side] stands once it is whole: past the strip
+  // it stretches.
+  double _roomOf(
+    int index, {
+    required GlassSwipeSide side,
+    required double pull,
+  }) {
     final whole = wholeWidth(index, side: side);
     final strip = stripWidth(side: side);
-    if (pull > strip) {
-      if (_fullSwipeOf(side)) {
-        if (side == GlassSwipeSide.leading && _leadingCommitted) {
-          return index == 0 ? math.max(0, pull - 2 * gap) : 0;
-        }
-        return index == 0 ? pull - (strip - whole) : whole;
-      }
-      final share = (pull / strip).clamp(1.0, _stretch);
-      return whole * share;
+    if (pull <= strip) return whole;
+    if (!_fullSwipeOf(side)) return whole * math.min(pull / strip, _stretch);
+    if (side == GlassSwipeSide.leading && _leadingCommitted) {
+      return index == 0 ? math.max(0, pull - 2 * gap) : 0;
     }
-    if (!_held) return whole;
+    return index == 0 ? pull - (strip - whole) : whole;
+  }
+
+  // The share of its width a finger's [pull] gives button [index] of [side].
+  double _pulled(
+    int index, {
+    required GlassSwipeSide side,
+    required double pull,
+  }) {
     final before = _wholeBefore(index, side: side) + index * gap;
     final start = before + _growLead;
-    final end = before + gap + whole;
-    if (end <= start) return pull >= end ? whole : 0;
-    return (whole * (pull - start) / (end - start)).clamp(0.0, whole);
+    final end = before + gap + wholeWidth(index, side: side);
+    if (end <= start) return pull >= end ? 1 : 0;
+    return ((pull - start) / (end - start)).clamp(0.0, 1.0);
   }
 
   /// Where the gaps stand with the row moved [pull] points: the margin at
@@ -527,18 +637,28 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     if (count == 0 || _fullSwipeOf(side) || pull <= strip) return gap;
     var buttons = 0.0;
     for (var i = 0; i < count; i++) {
-      buttons += buttonWidth(i, side: side, pull: pull);
+      buttons += _roomOf(i, side: side, pull: pull);
     }
     return (pull - buttons) / (count + 1);
   }
 }
 
-GlassSwipeSide _sideAt(double offset) =>
-    offset > 0 ? GlassSwipeSide.leading : GlassSwipeSide.trailing;
-
 /// Package-internal members of [SwipeActionsMotion].
 @internal
 extension SwipeActionsMotionInternal on SwipeActionsMotion {
+  /// How opaque the buttons are drawn: 1 whole, 0 gone.
+  MotionValue<double> get fade => _fade;
+
+  /// How wide each button of the side the row is moved toward stands now.
+  List<double> get widths {
+    final value = offset.valueAt(now);
+    final side = _sideAt(value);
+    return [
+      for (var i = 0; i < _countOf(side); i++)
+        buttonWidth(i, side: side, pull: value.abs()),
+    ];
+  }
+
   /// Takes the row's width and its buttons' whole widths at a layout. A row
   /// open on a strip that measures otherwise now moves to the strip's new
   /// width, so that no button is left under it.
@@ -555,4 +675,18 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
     final strip = stripWidth(side: _sideAt(open)) * open.sign;
     if (strip != open) moveTo(now, strip);
   }
+
+  /// How wide the place of button [index] of [side] is, which it stands in
+  /// the middle of: its whole width, wider as it stretches past the strip.
+  double slotWidth(
+    int index, {
+    required GlassSwipeSide side,
+    required double pull,
+  }) => math.max(
+    wholeWidth(index, side: side),
+    _roomOf(index, side: side, pull: pull),
+  );
 }
+
+GlassSwipeSide _sideAt(double offset) =>
+    offset > 0 ? GlassSwipeSide.leading : GlassSwipeSide.trailing;
