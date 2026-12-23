@@ -435,13 +435,13 @@ abstract class LayoutProbeBox(
   void _follow() {
     if (!attached) return;
     _entry.item.addRenderListener(_itemChanged);
-    restOf(_entry.item)?.addListener(_cameToRest);
+    restOf(_entry.item)?.addRenderListener(_cameToRest);
     _entry.probe = this;
   }
 
   void _unfollow() {
     _entry.item.removeRenderListener(_itemChanged);
-    restOf(_entry.item)?.removeListener(_cameToRest);
+    restOf(_entry.item)?.removeRenderListener(_cameToRest);
     if (identical(_entry.probe, this)) _entry.probe = null;
   }
 
