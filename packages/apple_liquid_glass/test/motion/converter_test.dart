@@ -115,6 +115,64 @@ void main() {
     },
   );
 
+  test('every kind of value reads back what it wrote, each part of it '
+      'moving alone', () {
+    void holds<T>(T Function(List<double>) make, int parts) {
+      final converter = MotionConverter.of<T>();
+      final from = List<double>.filled(parts, 0.5);
+      for (var i = 0; i < parts; i++) {
+        final to = [...from]..[i] = 1;
+        final value = MotionValue<T>(make(from))
+          ..animate(
+            0,
+            make(to),
+            animation: const TimingCurve.linear(duration: 1),
+          );
+        expect(value.valueAt(0.5), make([...from]..[i] = 0.75), reason: '$T');
+        expect(value.valueAt(1), make(to), reason: '$T');
+      }
+      final slots = List<double>.filled(converter.dimensions, 0);
+      final whole = make([for (var i = 0; i < parts; i++) (i + 1) / 16]);
+      converter.write(whole, slots);
+      expect(converter.read(slots), whole);
+    }
+
+    holds<double>((v) => v[0], 1);
+    holds<Offset>((v) => Offset(v[0], v[1]), 2);
+    holds<Size>((v) => Size(v[0], v[1]), 2);
+    holds<Alignment>((v) => Alignment(v[0], v[1]), 2);
+    holds<Radius>((v) => Radius.elliptical(v[0], v[1]), 2);
+    holds<Rect>((v) => Rect.fromLTRB(v[0], v[1], v[2], v[3]), 4);
+    holds<EdgeInsets>((v) => EdgeInsets.fromLTRB(v[0], v[1], v[2], v[3]), 4);
+    holds<Color>(
+      (v) => Color.from(alpha: v[0], red: v[1], green: v[2], blue: v[3]),
+      4,
+    );
+    holds<BorderRadius>(
+      (v) => BorderRadius.only(
+        topLeft: Radius.elliptical(v[0], v[1]),
+        topRight: Radius.elliptical(v[2], v[3]),
+        bottomLeft: Radius.elliptical(v[4], v[5]),
+        bottomRight: Radius.elliptical(v[6], v[7]),
+      ),
+      8,
+    );
+  });
+
+  test('a TextStyle comes to the weight it was sent to, whatever it is', () {
+    for (final weight in [1, 340, 450, 700, 1000]) {
+      final style =
+          MotionValue<TextStyle>(
+            const TextStyle(fontWeight: FontWeight.w400),
+          )..animate(
+            0,
+            TextStyle(fontWeight: FontWeight(weight)),
+            animation: const TimingCurve.linear(duration: 1),
+          );
+      expect(style.valueAt(1).fontWeight, FontWeight(weight));
+    }
+  });
+
   test('a TextStyle reads back every metric it wrote in its own place', () {
     const style = TextStyle(
       fontSize: 17,
@@ -126,14 +184,21 @@ void main() {
       color: Color.from(alpha: 0.75, red: 0.2, green: 0.4, blue: 0.6),
     );
     const converter = TextStyleMotionConverter(
-      TextStyle(fontVariations: [FontVariation('wght', 450)]),
+      TextStyle(
+        fontVariations: [FontVariation('GRAD', 80), FontVariation('wght', 450)],
+      ),
       variationAxes: ['wght'],
     );
     final slots = List<double>.filled(converter.dimensions, 0);
     converter.write(style, slots);
     expect(
       converter.read(slots),
-      style.copyWith(fontVariations: const [FontVariation('wght', 450)]),
+      style.copyWith(
+        fontVariations: const [
+          FontVariation('GRAD', 80),
+          FontVariation('wght', 450),
+        ],
+      ),
     );
   });
 

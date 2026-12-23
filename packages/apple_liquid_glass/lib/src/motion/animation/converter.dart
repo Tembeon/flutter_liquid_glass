@@ -400,7 +400,7 @@ final class const TextStyleMotionConverter(
       fontSize: fontSize == null ? null : math.max(fontSize, 0),
       fontWeight: weight == null
           ? null
-          : FontWeight.values[(weight / 100).round().clamp(1, 9) - 1],
+          : FontWeight(weight.round().clamp(1, 1000)),
       letterSpacing: metric(_Metric.letterSpacing),
       wordSpacing: metric(_Metric.wordSpacing),
       height: height != null && height > 0 ? height : null,
