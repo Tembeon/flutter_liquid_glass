@@ -13,6 +13,7 @@ import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_cause.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_effect.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
+import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/plan/band_look.dart';
 import 'package:liquid_glass_renderer/src/plan/compile.dart';
 import 'package:liquid_glass_renderer/src/plan/ledger.dart';
@@ -303,6 +304,35 @@ void main() {
       expect(plan.reads.single.members, hasLength(6));
       expect(plan.fates.first, isA<LeadFate>());
       expect(plan.fates.skip(1), everyElement(isA<FollowFate>()));
+    });
+
+    test('a read lights as many glows as its shader has slots, and glass '
+        'that does not glow joins it still', () {
+      List<int> members(List<int> glows) {
+        final row = _row(glows.length);
+        for (final (i, site) in row.indexed) {
+          site.takeAsk(
+            SiteAsk(
+              drawn: site.ask.drawn,
+              reads: site.ask.reads,
+              look: site.ask.look,
+              glows: glows[i],
+            ),
+          );
+        }
+        final reads = _plan(_Scene(row)).reads;
+        for (final read in reads) {
+          expect(read.glows, lessThanOrEqualTo(glowSlotCount));
+        }
+        return [for (final read in reads) read.members.length];
+      }
+
+      final full = List.filled(glowSlotCount, 1);
+      expect(members(full), [glowSlotCount]);
+      expect(members([...full, 0]), [glowSlotCount + 1]);
+      expect(members([...full, 1]), [glowSlotCount, 1]);
+      expect(members([...full, 0, 1]), [glowSlotCount + 1, 1]);
+      expect(members([1, glowSlotCount]), [1, 1]);
     });
 
     test('glass between the shapes of the glass below lies beside it', () {
