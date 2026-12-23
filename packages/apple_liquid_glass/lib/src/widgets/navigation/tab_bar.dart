@@ -683,7 +683,10 @@ class const GlassTabBar({
               glass: Glass.regular(
                 tint: look.backgroundColor?.resolve(details.states),
               ),
-              frame: details.body,
+              frame: switch (collapse) {
+                final _SearchCollapse search => search.faded(details.body),
+                _ => details.body,
+              },
               carriesChild: false,
               child: details.items(
                 lens: GlassSelectorLens(

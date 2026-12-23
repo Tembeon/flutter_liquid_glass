@@ -146,6 +146,33 @@ void main() {
     expect(find.text('Results'), findsNothing);
   });
 
+  testWidgets("the tabs' circle fades with its glass while the search types, "
+      'and comes back with the tabs', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final search = GlassSearchController();
+    addTearDown(search.dispose);
+    // Without a software keyboard, which would cover the circle's place.
+    await tester.pumpWidget(_app(search));
+    await tester.settleMotion();
+    final bar = find.descendant(
+      of: find.byType(RawGlassSelector),
+      matching: find.byType(GlassIsland),
+    );
+    final container = find
+        .ancestor(of: bar, matching: find.byType(GlassContainer))
+        .first;
+    double shown() =>
+        tester.probeGlassContainer(container).island(bar)!.opacity;
+    expect(shown(), 1);
+    await tester.tap(find.bySemanticsLabel('Search'));
+    await tester.settleMotion();
+    expect(search.isOpen, isTrue);
+    expect(shown(), 0);
+    search.closeView();
+    await tester.settleMotion();
+    expect(shown(), 1);
+  });
+
   testWidgets('a wide bar and its 44 point search circle stand as one group '
       '640 wide at the middle, 20 points above the bottom (iPhone 18 Pro in '
       'landscape, iOS 27.2 simulator)', (tester) async {

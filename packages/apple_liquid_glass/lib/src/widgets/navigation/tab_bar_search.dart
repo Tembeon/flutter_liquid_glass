@@ -101,6 +101,25 @@ final class _SearchCollapse(
   final _MinimizeFrames minimize,
   final VoidCallback onClose,
 ) implements GlassSelectorCollapse {
+  /// How much of the bar shows: it fades as the search types.
+  late final MotionSelection<double> fade = motion.select(
+    (m) => (1 - m.focus.progress).clamp(0.0, 1.0),
+  );
+
+  ValueListenable<GlassFrame>? _body;
+  late MotionSelection<GlassFrame> _faded;
+
+  /// The bar's glass at [body], which its container draws, faded by [fade]:
+  /// an opacity around the bar fades only what lies on the glass.
+  MotionSelection<GlassFrame> faded(ValueListenable<GlassFrame> body) {
+    if (identical(body, _body)) return _faded;
+    _body = body;
+    return _faded = MotionSelection(clock: fade.clock, () {
+      final frame = body.value;
+      return frame.copyWith(opacity: frame.opacity * fade.value);
+    });
+  }
+
   @override
   MotionSelection<double> get morph => minimize.morph;
 
@@ -170,9 +189,6 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
   final _field = FocusNode(debugLabel: 'GlassTabBar search');
   late final _q = _motion.select((m) => m.morph);
   late final _p = _motion.select((m) => m.focus.progress);
-  late final _tabFade = _motion.select(
-    (m) => (1 - m.focus.progress).clamp(0.0, 1.0),
-  );
   // The bar fades over the field while the search types: drawn, but no
   // finger or screen reader reaches its tabs until the circle takes taps.
   late final _barTakesInput = _motion.select(
@@ -359,7 +375,7 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
                               LayoutId(
                                 id: _SearchSlot.bar,
                                 child: MotionTransition(
-                                  opacity: _tabFade,
+                                  opacity: _collapse.fade,
                                   child: MotionVisibility(
                                     visible: _barTakesInput,
                                     maintainPaint: true,
