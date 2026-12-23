@@ -602,11 +602,11 @@ extension GlassTester on WidgetTester {
     final reach = getSize(actions).width * SwipeActionsMotion.commitShare - 20;
     final ltr = Directionality.of(element(actions)) == TextDirection.ltr;
     final rightward = (side == GlassSwipeSide.leading) == ltr;
-    final gesture = await startGesture(getCenter(row));
-    await pump(glassPumpStep);
-    await gesture.moveBy(Offset(rightward ? reach : -reach, 0));
-    await pump(glassPumpStep);
-    await gesture.up();
+    final step = Offset((rightward ? reach : -reach) / 4, 0);
+    final (gesture, time) = await _stampedDrag(getCenter(row), [
+      for (var i = 0; i < 4; i++) step,
+    ]);
+    await gesture.up(timeStamp: time);
     await settleMotion();
   }
 

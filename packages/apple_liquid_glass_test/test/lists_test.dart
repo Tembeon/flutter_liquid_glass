@@ -262,6 +262,36 @@ void main() {
     expect(log, isEmpty);
   });
 
+  testWidgets('swipeGlassRow opens a row whose actions are wide on a page '
+      'that has settled', (tester) async {
+    final controller = GlassSwipeActionsController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      _app(
+        Center(
+          child: SizedBox(
+            width: 320,
+            child: GlassListSection(
+              children: [
+                GlassSwipeActions(
+                  controller: controller,
+                  trailing: [
+                    GlassSwipeAction(title: 'Delete', onPressed: () {}),
+                    GlassSwipeAction(title: 'Archive', onPressed: () {}),
+                  ],
+                  child: const GlassListRow(title: Text('Fern')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    await tester.swipeGlassRow(find.text('Fern'));
+    expect(controller.openSide, GlassSwipeSide.trailing);
+  });
+
   testWidgets('closeGlassSwipeActions closes the Delete action a minus '
       'opened, and fails on a closed row', (tester) async {
     await tester.pumpWidget(
