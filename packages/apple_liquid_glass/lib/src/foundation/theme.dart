@@ -411,6 +411,39 @@ final class const GlassThemeData({
   /// The looks of the components, one per style type; of two with one
   /// type, the later wins.
   final List<GlassStyle<Object>> styles = const [],
+
+  /// The app's named looks, each a list of styles as [styles] is: a danger
+  /// that a button and a list row wear alike, a quiet row, a second card.
+  ///
+  /// SwiftUI: a `ButtonStyle` of the app's, `.buttonStyle(.danger)`. A
+  /// component wears one as its own style, over the theme's style of its
+  /// type ([GlassTheme.variantOf]):
+  ///
+  /// ```dart
+  /// enum Look { danger, quiet }
+  ///
+  /// final theme = GlassThemeData(
+  ///   variants: {
+  ///     Look.danger: [
+  ///       GlassButton.styleFrom(
+  ///         backgroundColor: GlassColors.systemRed,
+  ///         foregroundColor: const Color(0xFFFFFFFF),
+  ///       ),
+  ///       GlassListSection.styleFrom(foregroundColor: GlassColors.systemRed),
+  ///     ],
+  ///   },
+  /// );
+  ///
+  /// Widget deleteButton(BuildContext context) => GlassButton.filled(
+  ///   style: GlassTheme.variantOf(context, Look.danger),
+  ///   onPressed: () {},
+  ///   child: const Text('Delete'),
+  /// );
+  /// ```
+  ///
+  /// The name is any value with an `==` of its own; an enum of the app's
+  /// catches a misspelt one.
+  final Map<Object, List<GlassStyle<Object>>> variants = const {},
 }) with Diagnosticable {
   /// Creates a theme.
   this;
@@ -428,7 +461,20 @@ final class const GlassThemeData({
   /// Flutter: `ThemeData.extension`.
   T? style<T extends GlassStyle<Object>>() => _style(T) as T?;
 
-  GlassStyle<Object>? _style(Type type) {
+  /// The style of type [T] of the look [name] in [variants], or null when
+  /// there is none.
+  T? variant<T extends GlassStyle<Object>>(Object name) =>
+      _variant(name, T) as T?;
+
+  GlassStyle<Object>? _style(Type type) => _lastOf(styles, type);
+
+  GlassStyle<Object>? _variant(Object name, Type type) =>
+      _lastOf(variants[name] ?? const [], type);
+
+  static GlassStyle<Object>? _lastOf(
+    List<GlassStyle<Object>> styles,
+    Type type,
+  ) {
     for (final style in styles.reversed) {
       if (style._type == type) return style;
     }
@@ -449,6 +495,7 @@ final class const GlassThemeData({
     GlassTextTheme? textTheme,
     GlassColorScheme? colorScheme,
     List<GlassStyle<Object>>? styles,
+    Map<Object, List<GlassStyle<Object>>>? variants,
   }) => GlassThemeData(
     primaryColor: primaryColor ?? this.primaryColor,
     primaryContrastingColor:
@@ -457,11 +504,12 @@ final class const GlassThemeData({
     textTheme: textTheme ?? this.textTheme,
     colorScheme: colorScheme ?? this.colorScheme,
     styles: styles ?? this.styles,
+    variants: variants ?? this.variants,
   );
 
   /// This theme over [other]: what this theme leaves null comes from
   /// [other], the text themes and the schemes merge, and each of this
-  /// theme's styles merges over [other]'s of its type.
+  /// theme's styles, a named look's too, merges over [other]'s of its type.
   ///
   /// `ButtonStyle.merge`'s direction, the opposite of `TextTheme.merge`'s:
   /// a nested [GlassTheme] lays its data over the enclosing theme's as
@@ -476,6 +524,16 @@ final class const GlassThemeData({
       textTheme: textTheme?.merge(other.textTheme) ?? other.textTheme,
       colorScheme: colorScheme?.merge(other.colorScheme) ?? other.colorScheme,
       styles: _mergeStyles(over: styles, under: other.styles),
+      variants: variants.isEmpty
+          ? other.variants
+          : {
+              ...other.variants,
+              for (final MapEntry(key: name, value: styles) in variants.entries)
+                name: _mergeStyles(
+                  over: styles,
+                  under: other.variants[name] ?? const [],
+                ),
+            },
     );
   }
 
@@ -506,7 +564,20 @@ final class const GlassThemeData({
       other.textTheme == textTheme &&
       other.colorScheme == colorScheme &&
       (identical(other.styles, styles) ||
-          mapEquals(_byType(other.styles), _byType(styles)));
+          mapEquals(_byType(other.styles), _byType(styles))) &&
+      _sameVariants(other.variants, variants);
+
+  static bool _sameVariants(
+    Map<Object, List<GlassStyle<Object>>> a,
+    Map<Object, List<GlassStyle<Object>>> b,
+  ) =>
+      identical(a, b) ||
+      a.length == b.length &&
+          a.keys.every(
+            (name) =>
+                b.containsKey(name) &&
+                mapEquals(_byType(a[name]!), _byType(b[name]!)),
+          );
 
   @override
   int get hashCode => Object.hash(
@@ -516,6 +587,7 @@ final class const GlassThemeData({
     textTheme,
     colorScheme,
     Object.hashAllUnordered(_byType(styles).values),
+    Object.hashAllUnordered(variants.keys),
   );
 
   @override
@@ -545,7 +617,10 @@ final class const GlassThemeData({
           defaultValue: null,
         ),
       )
-      ..add(IterableProperty<GlassStyle<Object>>('styles', styles));
+      ..add(IterableProperty<GlassStyle<Object>>('styles', styles))
+      ..add(
+        IterableProperty<Object>('variants', variants.keys, ifEmpty: null),
+      );
   }
 }
 
@@ -742,6 +817,19 @@ class const GlassTheme({
   static T? styleOf<T extends GlassStyle<Object>>(BuildContext context) =>
       _of(context, T)?.style<T>();
 
+  /// The style of type [T] of the look the theme at [context] names [name]
+  /// ([GlassThemeData.variants]); null when it has none, so a component given
+  /// it draws its plain look.
+  ///
+  /// The type comes from where the style goes:
+  /// `style: GlassTheme.variantOf(context, Look.danger)`. Change one place
+  /// further with [GlassStyle.merge]. The widget at [context] rebuilds when
+  /// this look's style changes, and not when another does.
+  static T? variantOf<T extends GlassStyle<Object>>(
+    BuildContext context,
+    Object name,
+  ) => _of(context, _Variant(name, T))?.variant<T>(name);
+
   /// The look of a component at [context]: its [own] style over the theme's
   /// style of its type over its [defaults], field by field and state by
   /// state, each layer filling what the one above leaves null.
@@ -880,18 +968,49 @@ class const _GlassThemeScope({
       (aspect) => switch (aspect) {
         _GlassThemeAspect(:final read) => read(data) != read(old),
         final Type type => data._style(type) != old._style(type),
+        _Variant(:final name, :final type) =>
+          data._variant(name, type) != old._variant(name, type),
         _ => false,
       },
     );
   }
 }
 
+// The style of [type] in the look [name], as what a dependent reads.
+@immutable
+final class const _Variant(final Object name, final Type type) {
+  @override
+  bool operator ==(Object other) =>
+      other is _Variant && other.name == name && other.type == type;
+
+  @override
+  int get hashCode => Object.hash(name, type);
+}
+
+// The styles between [a] and [b] at [t]: one only one of the two has
+// switches at the middle.
+List<GlassStyle<Object>> _lerpStyles(
+  List<GlassStyle<Object>> a,
+  List<GlassStyle<Object>> b,
+  double t,
+) {
+  final from = GlassThemeData._byType(a);
+  final to = GlassThemeData._byType(b);
+  return [
+    for (final type in {...from.keys, ...to.keys})
+      if (switch ((from[type], to[type])) {
+            (final a?, final b?) => a.lerp(b, t) as GlassStyle<Object>,
+            (final a, final b) => t < 0.5 ? a : b,
+          }
+          case final style?)
+        style,
+  ];
+}
+
 // The theme between [a] and [b] at [t] ([GlassThemeData.lerp]).
 GlassThemeData _lerpTheme(GlassThemeData a, GlassThemeData b, double t) {
   if (t == 0 || a == b) return a;
   if (t == 1) return b;
-  final from = GlassThemeData._byType(a.styles);
-  final to = GlassThemeData._byType(b.styles);
   return GlassThemeData(
     primaryColor: GlassDynamicColor.lerp(a.primaryColor, b.primaryColor, t),
     primaryContrastingColor: GlassDynamicColor.lerp(
@@ -902,14 +1021,14 @@ GlassThemeData _lerpTheme(GlassThemeData a, GlassThemeData b, double t) {
     fontFamily: b.fontFamily,
     textTheme: GlassTextTheme.lerp(a.textTheme, b.textTheme, t),
     colorScheme: GlassColorScheme.lerp(a.colorScheme, b.colorScheme, t),
-    styles: [
-      for (final type in {...from.keys, ...to.keys})
-        if (switch ((from[type], to[type])) {
-              (final a?, final b?) => a.lerp(b, t) as GlassStyle<Object>,
-              (final a, final b) => t < 0.5 ? a : b,
-            }
-            case final style?)
-          style,
-    ],
+    styles: _lerpStyles(a.styles, b.styles, t),
+    variants: {
+      for (final name in {...a.variants.keys, ...b.variants.keys})
+        name: _lerpStyles(
+          a.variants[name] ?? const [],
+          b.variants[name] ?? const [],
+          t,
+        ),
+    },
   );
 }

@@ -75,6 +75,7 @@ final harvest = GlassThemeData(
 - `textTheme`: `GlassTextTheme?`. The app's text styles, one per `GlassTextRole`.
 - `colorScheme`: `GlassColorScheme?`. The app's semantic colors.
 - `styles`: `List<GlassStyle<Object>>`. The looks of the components, one per style type; of two with one type, the later wins.
+- `variants`: `Map<Object, List<GlassStyle<Object>>>`. The app's named looks, each a list of styles as `styles` is: a danger that a button and a list row wear alike, a quiet row, a second card.
 
 `primaryColor` is the accent. It paints prominent buttons and bar items, slider fills, progress
 bars, list icons, the selected tab and the chosen date, so an app that sets one thing sets this.
@@ -168,6 +169,56 @@ const GlassButtonStyle(
 
 Text styles merge attribute by attribute, so a weight keeps the size and the font below it. A style
 inside a style, such as the `itemStyle` of a bar, merges the same way.
+
+## Looks with a name
+
+An app has its own words for its looks: the button that deletes, the quiet row, the second card.
+`GlassThemeData.variants` holds them, each a list of styles, so one name can dress a button and a row
+alike:
+
+```dart
+enum Look { danger, quiet }
+
+final theme = GlassThemeData(
+  variants: {
+    Look.danger: [
+      GlassButton.styleFrom(
+        backgroundColor: GlassColors.systemRed,
+        foregroundColor: const Color(0xFFFFFFFF),
+      ),
+      GlassListSection.styleFrom(foregroundColor: GlassColors.systemRed),
+    ],
+    Look.quiet: [
+      GlassListSection.styleFrom(
+        minRowHeight: 40,
+        foregroundColor: GlassColors.secondaryLabel,
+      ),
+    ],
+  },
+);
+
+class LeaveRow extends StatelessWidget {
+  const LeaveRow({super.key});
+
+  @override
+  Widget build(BuildContext context) => GlassListRow(
+    title: const Text('Leave the team'),
+    style: GlassTheme.variantOf(context, Look.danger),
+    onPressed: () {},
+  );
+}
+```
+
+`GlassTheme.variantOf` finds the style by the name and by the type the parameter wants, so the same
+call works for every component, for a sheet or an alert, and for a style of your own. It is the
+component's own `style` from then on: it wins over the theme's style of its type, field by field. A
+name the theme doesn't have gives null, the plain look.
+
+Give a fill of a look's own its label color with it: a filled button's label stays white, or the theme's
+`primaryContrastingColor`, whatever the fill.
+
+A nested `GlassTheme` adds to a look or changes it for its part of the app, and a look moves with the
+rest when the theme changes.
 
 ## Theme one part
 
@@ -264,6 +315,7 @@ when that part changes:
 | `GlassTheme.primaryColorOf`, `GlassTheme.primaryContrastingColorOf` | What a theme set, or null |
 | `GlassTheme.fontFamilyOf`, `GlassTheme.colorSchemeOf` | What a theme set, or null |
 | `GlassTheme.styleOf` | The theme's style of one type, or null |
+| `GlassTheme.variantOf` | The style of one type in a named look, or null |
 | `GlassTheme.of`, `GlassTheme.maybeOf` | The whole theme. The widget rebuilds when any of it changes |
 
 A chip in the accent, with text that reads on it:

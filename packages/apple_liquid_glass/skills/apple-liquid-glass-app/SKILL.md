@@ -124,6 +124,10 @@ The iOS Simulator and the web draw fake glass with every step done.
   anything else stands in a `GlassZoomSource`.
 - **Controls in a row** go into `GlassListRow.accessories`. A bar item or button
   that shows only an icon needs a `semanticLabel`.
+- **The same style at many call sites** belongs in the theme: for all buttons or
+  rows in `GlassThemeData.styles`, for some of them under a name in `variants`,
+  worn as `style: GlassTheme.variantOf(context, Look.danger)`
+  (`guide/theme#looks-with-a-name`).
 - **Light and dark** are not in the theme. The app follows the system. To force
   one, set `traits: GlassTraitsOverrideData(brightness: ...)` on the scope, or
   wrap a part of the app in a `GlassTraitsOverride`.

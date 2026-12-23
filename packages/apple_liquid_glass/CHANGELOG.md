@@ -112,6 +112,8 @@ Windows and Linux, with fake glass on the web.
 - Tabs outside the lens take `GlassColorScheme.label`.
 - `GlassTextTheme.base`: what every text shares, such as figures of one width
   or a fallback font.
+- `GlassThemeData.variants`: looks with a name of the app's own, such as a
+  danger or a quiet one, that a component wears with `GlassTheme.variantOf`.
 - `dart run apple_liquid_glass:doctor` checks an app's setup, and `--fix` turns
   Flutter GPU on in its platform folders.
 - Agent skills (`dart run skills@ get`): building an app, and motion.

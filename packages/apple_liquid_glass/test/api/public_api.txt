@@ -6187,6 +6187,10 @@ class GlassTheme extends StatefulWidget
     Color? color,
     Color fallback = ...,
   })
+  static T? variantOf<T extends GlassStyle<Object>>(
+    BuildContext context,
+    Object name,
+  )
   overrides: createState, debugFillProperties
 final class GlassThemeData with Diagnosticable
   const GlassThemeData({
@@ -6196,6 +6200,7 @@ final class GlassThemeData with Diagnosticable
     GlassTextTheme? textTheme,
     GlassColorScheme? colorScheme,
     List<GlassStyle<Object>> styles = ...,
+    Map<Object, List<GlassStyle<Object>>> variants = ...,
   })
   final GlassColorScheme? colorScheme
   GlassThemeData copyWith({
@@ -6205,6 +6210,7 @@ final class GlassThemeData with Diagnosticable
     GlassTextTheme? textTheme,
     GlassColorScheme? colorScheme,
     List<GlassStyle<Object>>? styles,
+    Map<Object, List<GlassStyle<Object>>>? variants,
   })
   final String? fontFamily
   static GlassThemeData lerp(GlassThemeData a, GlassThemeData b, double t)
@@ -6214,6 +6220,8 @@ final class GlassThemeData with Diagnosticable
   T? style<T extends GlassStyle<Object>>()
   final List<GlassStyle<Object>> styles
   final GlassTextTheme? textTheme
+  T? variant<T extends GlassStyle<Object>>(Object name)
+  final Map<Object, List<GlassStyle<Object>>> variants
   overrides: ==, debugFillProperties, hashCode
 class GlassTimePicker extends StatefulWidget
   const GlassTimePicker({
