@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/list_row_animation.dart'
+    show ListRowPlannerInternal;
 import 'package:meta/meta.dart';
 
 /// A side of a swiped row: the edge its actions stand at.
@@ -99,6 +101,9 @@ final class const SwipeReleaseResult({
 ///   standing past the strip by the excess to the power 0.7.
 /// - A full swipe commits as [commitDistance] says, by whether the side's
 ///   first action destroys.
+/// - A swiped row that leaves its list goes on off its place on the spring
+///   its rows move on, and the first button stretches over the row behind it
+///   while the rows below close up.
 ///
 /// Fidelity: a value from another source says so on itself.
 ///
@@ -114,7 +119,9 @@ final class const SwipeReleaseResult({
 /// spring of the scale. That a commit near the far edge waits for the strip to
 /// open is ours, so that a row with wide actions is not deleted before they
 /// all show. How long the row and its first action take at a commit is read
-/// off a film, not fitted.
+/// off a film, not fitted. UIKit takes the content of a deleted row away at
+/// once and stretches the button into the empty row; here the content goes
+/// ahead of the button.
 ///
 /// See also:
 ///
@@ -276,6 +283,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   double _step = 0;
   bool _committed = false;
   bool _performing = false;
+  bool _leaves = false;
   bool _held = false;
 
   /// The width the strip of [side] opens to: its buttons, the gaps between
@@ -625,6 +633,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     advance(t);
     _letGo(t);
     _performing = false;
+    _leaves = false;
     if (velocity != 0) offset.setVelocity(t, velocity);
     offset.retarget(t, value, spring: _spring);
     if (value == 0) {
@@ -671,9 +680,12 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     final whole = wholeWidth(index, side: side);
     final strip = stripWidth(side: side);
     if (pull <= strip) return whole;
-    if (!_fullSwipeOf(side)) return whole * math.min(pull / strip, _stretch);
+    if (!_stretchesOf(side)) return whole * math.min(pull / strip, _stretch);
     return index == 0 ? pull - (strip - whole) : whole;
   }
+
+  // Whether the first button of [side] takes all the room past the strip.
+  bool _stretchesOf(GlassSwipeSide side) => _leaves || _fullSwipeOf(side);
 
   // The share of its width a finger's [pull] gives button [index] of [side].
   double _pulled(
@@ -694,7 +706,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   double gapAt({required GlassSwipeSide side, required double pull}) {
     final count = _countOf(side);
     final strip = stripWidth(side: side);
-    if (count == 0 || _fullSwipeOf(side) || pull <= strip) return gap;
+    if (count == 0 || _stretchesOf(side) || pull <= strip) return gap;
     var buttons = 0.0;
     for (var i = 0; i < count; i++) {
       buttons += _roomOf(i, side: side, pull: pull);
@@ -713,12 +725,29 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
   /// How opaque the buttons are drawn: 1 whole, 0 gone.
   MotionValue<double> get fade => _fade;
 
+  /// The row, moved off its place, leaves its list from time [t]: it goes on
+  /// that way until it is gone, and the first button of that side covers it.
+  void leave(double t) {
+    advance(t);
+    final value = offset.valueAt(t);
+    _show(t, _sideAt(value));
+    _performing = false;
+    _leaves = true;
+    _cover.retarget(t, 1, spring: SwipeActionsMotion._coverSpring);
+    offset.retarget(
+      t,
+      rowWidth * value.sign,
+      spring: ListRowPlannerInternal.tableSpring,
+    );
+  }
+
   /// The buttons of the side the row is moved toward, as they stand now: none
   /// while the row is in its place.
   SwipeStrip get strip {
     final value = offset.valueAt(now);
     final side = _sideAt(value);
-    final pull = value.abs();
+    // A row that goes on past its own width uncovers no more.
+    final pull = math.min(value.abs(), rowWidth);
     final buttons = <({double center, double width})>[];
     if (pull > 0) {
       final space = gapAt(side: side, pull: pull);

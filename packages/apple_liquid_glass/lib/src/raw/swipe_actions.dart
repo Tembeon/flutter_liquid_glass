@@ -501,6 +501,9 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   // Whether an action's confirm is pending, which holds the row.
   bool _pending = false;
 
+  // Whether the row left its list and is drawn leaving.
+  bool _leaving = false;
+
   List<GlassSwipeAction> _actionsOf({required bool leading}) =>
       leading ? widget.leading : widget.trailing;
 
@@ -533,6 +536,11 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
       _scroll?.isScrollingNotifier.removeListener(_scrolled);
       _scroll = scroll;
       scroll?.isScrollingNotifier.addListener(_scrolled);
+    }
+    final leaving = MotionLayout.leavingOf(context);
+    if (leaving != _leaving) {
+      _leaving = leaving;
+      leaving ? _leave() : _close();
     }
   }
 
@@ -568,6 +576,16 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     _dragging = false;
     _group?.closed(this);
     _motion.moveTo(_motion.clock.now, 0);
+    _report(null);
+  }
+
+  // A row deleted while it is swiped goes off its place, and its action
+  // covers it.
+  void _leave() {
+    if (_offset.value == 0) return;
+    _dragging = false;
+    _group?.closed(this);
+    _motion.leave(_motion.clock.now);
     _report(null);
   }
 
