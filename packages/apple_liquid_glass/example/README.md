@@ -30,6 +30,9 @@ web (`flutter run -d chrome`) it draws fake glass.
   controls, content, menus and presentations, and bars. A row opens the
   component live, with its parameters to change and ideas of what to build
   with it.
+  At its end, **Brands** opens one app in five themes far from iOS's: a bank,
+  a learning app for children, a trading desk, a fashion house and a build
+  server (`lib/brands/brands.dart`).
 - **Glass**: the material, one property at a time, each with one control to
   try it.
 - **Motion**: what the motion libraries give an app: layouts that animate,

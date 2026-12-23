@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_example/brands/brands_page.dart';
 import 'package:apple_liquid_glass_example/components/components_page.dart';
 import 'package:apple_liquid_glass_example/components/surface_page.dart';
 import 'package:apple_liquid_glass_example/home.dart';
@@ -26,6 +27,13 @@ class const GallerySearchPage({
         (icon, color, title, classes, () => onPage(page())),
       for (final (icon, color, title, note, page) in SurfacePage.toys)
         (icon, color, title, note, () => onPage(page())),
+      (
+        CupertinoIcons.paintbrush_fill,
+        const Color(0xFF5E5CE6),
+        'Brands',
+        'GlassThemeData, GlassColorScheme, one app in five themes',
+        () => onPage(const BrandsPage()),
+      ),
       (
         CupertinoIcons.drop_fill,
         GlassColors.systemBlue,

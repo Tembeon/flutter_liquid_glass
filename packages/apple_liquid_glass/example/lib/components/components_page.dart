@@ -1,4 +1,5 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
+import 'package:apple_liquid_glass_example/brands/brands_page.dart';
 import 'package:apple_liquid_glass_example/components/activity_page.dart';
 import 'package:apple_liquid_glass_example/components/alert_page.dart';
 import 'package:apple_liquid_glass_example/components/badge_page.dart';
@@ -332,6 +333,23 @@ class const ComponentsPage({super.key}) extends StatelessWidget {
                   ),
               ],
             ),
+          GlassListSection(
+            header: const Text('Theme'),
+            children: [
+              GlassListRow(
+                leading: const SettingsIcon(
+                  icon: CupertinoIcons.paintbrush_fill,
+                  color: Color(0xFF5E5CE6),
+                ),
+                title: const Text('Brands'),
+                subtitle: const Text('GlassThemeData, GlassColorScheme'),
+                accessories: const [GlassListAccessory.disclosureIndicator()],
+                onPressed: () => GlassTabStack.of(context).push(
+                  const GlassPage(title: 'Brands', child: BrandsPage()),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     ),
