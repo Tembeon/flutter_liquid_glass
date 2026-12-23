@@ -48,6 +48,15 @@ final class _Card({final MotionAnimation? leaveAnimation, super.clock})
   void sourceMoved(double t, SourceGeometry? geometry) => sources.add(geometry);
 }
 
+/// A card with nothing to close: its leave ends the presentation at once.
+final class _Vanishing() extends _Card {
+  @override
+  bool leave(double t) {
+    _show.snap(t, 0);
+    return false;
+  }
+}
+
 /// A card that follows Android's predictive back.
 final class _BackCard({super.clock}) extends _Card with PredictiveBack {
   final List<String> back = [];
@@ -1466,6 +1475,36 @@ void main() {
   });
 
   group('portal', () {
+    testWidgets('presented again as it ends at once, it shows', (tester) async {
+      final controller = PresentationPortalController();
+      final dismissed = <String?>[];
+      await tester.pumpWidget(
+        _app(
+          PresentationPortal(
+            controller: controller,
+            presentation: Presentation<String, _Vanishing>(
+              motion: (_) => _Vanishing(),
+              onDismissed: dismissed.add,
+              builder: (context, motion) =>
+                  const SizedBox.expand(key: _contentKey),
+            ),
+            child: const SizedBox(),
+          ),
+        ),
+      );
+      controller.present();
+      await tester.pump();
+      await untilRest(tester);
+      controller
+        ..dismiss(DismissTrigger.programmatic)
+        ..present();
+      await tester.pump();
+      await untilRest(tester);
+      expect(dismissed, [null]);
+      expect(controller.isPresented, isTrue);
+      expect(find.byKey(_contentKey), findsOneWidget);
+    });
+
     testWidgets('answers the root overlay, under a nested one too', (
       tester,
     ) async {

@@ -394,6 +394,9 @@ class _PresentedContentState() extends State<PresentedContent> {
 
   void _heard() {
     final session = widget.session;
+    // A portal that ended and presented again shows another motion by the
+    // time this one is heard: its end is not that one's.
+    if (!identical(session.motion, _motion)) return;
     final presence = _presence.value;
     switch (presence) {
       case PresenceStatus.shown when !session.isDismissing:
