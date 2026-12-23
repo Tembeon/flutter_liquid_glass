@@ -244,7 +244,7 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
           rebuiltPath.addPath(
             shape.shape.getOuterPath(shapeBounds),
             Offset.zero,
-            matrix4: drawn.toLayer.storage,
+            matrix4: _unmirrored(drawn).storage,
           );
         }
       }
@@ -285,6 +285,17 @@ class RenderConsolidatedFakeGlassLayer extends LiquidGlassRenderObject
       _paintSeparateBackdrops(effectContext, effectOffset, shortSide);
       _paintSurfaces(effectContext.canvas, effectOffset);
     });
+  }
+
+  // [drawn]'s transform into the layer without a mirroring, which every
+  // shape takes across into itself: outlines that wind against each other
+  // cut a hole in their union where they overlap.
+  static Matrix4 _unmirrored(FrameShape drawn) {
+    if (drawn.basis.determinant > 0) return drawn.toLayer;
+    final width = drawn.shape.renderObject.paintSize.width;
+    return drawn.toLayer.clone()
+      ..translateByDouble(width, 0, 0, 1)
+      ..scaleByDouble(-1, 1, 1, 1);
   }
 
   void _paintSurfaces(Canvas canvas, Offset offset) {
