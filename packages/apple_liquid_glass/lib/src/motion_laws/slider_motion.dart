@@ -271,7 +271,7 @@ final class SliderMotion({
   // A value that does not snap, taken by a stop within [tickZone] of it.
   double _caught(double x) {
     if (ticks < 2) return x;
-    final stop = _stopNear(x);
+    final stop = _enabledStopNear(x);
     return (x - stop).abs() <= tickZone ? stop : x;
   }
 
@@ -491,7 +491,7 @@ final class SliderMotion({
     }
     _detented = true;
     _settle.snap(t, clamped);
-    final stop = _stopNear(clamped);
+    final stop = _enabledStopNear(clamped);
     if (stop != _value) _emit(SliderFelt(detent: stop > 0 && stop < 1));
     _set(stop);
   }
@@ -565,7 +565,7 @@ final class SliderMotion({
   void _settleOnStop(double t, double speed) {
     final from = _settle.valueAt(t);
     final v = width > 0 ? speed / width : 0.0;
-    final stop = _stopNear(_projection.landing(from, v));
+    final stop = _enabledStopNear(_projection.landing(from, v));
     _settle.setVelocity(t, v);
     _settle.retarget(t, stop, spring: SliderTuning.releaseSpring);
     _set(stop);
@@ -579,6 +579,16 @@ final class SliderMotion({
   }
 
   double _stopNear(double x) => _stopIndex(x) / (ticks - 1);
+
+  // The stop nearest to [x] a drag may take the value to: one within the
+  // enabled bounds, where they hold any.
+  double _enabledStopNear(double x) {
+    final steps = ticks - 1;
+    final first = (enabledMin * steps - 1e-6).ceil();
+    final last = (enabledMax * steps + 1e-6).floor();
+    final index = _stopIndex(x);
+    return (first > last ? index : index.clamp(first, last)) / steps;
+  }
 
   /// Where a stepped slider shows place [p]: the nearest stop plus the
   /// way to the midpoint on that side times its fraction to the power
