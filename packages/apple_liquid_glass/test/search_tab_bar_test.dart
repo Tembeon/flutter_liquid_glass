@@ -555,6 +555,32 @@ void main() {
     expect(find.text('Page 1'), findsOneWidget);
   });
 
+  for (final comes in [true, false]) {
+    testWidgets('an accessory that ${comes ? 'comes' : 'goes'} while the '
+        'search is open leaves the field its focus, and the tabs come back as '
+        'the search closes', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final search = GlassSearchController();
+      addTearDown(search.dispose);
+      await tester.pumpWidget(_app(search, accessory: !comes));
+      await tester.settleMotion();
+      search.openView();
+      await tester.settleMotion();
+      expect(_fieldFocus(tester).hasFocus, isTrue);
+
+      await tester.pumpWidget(_app(search, accessory: comes));
+      await tester.settleMotion();
+      expect(_fieldFocus(tester).hasFocus, isTrue);
+      expect(tester.testTextInput.hasAnyClients, isTrue);
+      expect(find.semantics.byLabel('Home'), findsNothing);
+
+      search.closeView();
+      await tester.settleMotion();
+      expect(find.semantics.byLabel('Home'), findsOne);
+      expect(find.semantics.byLabel('Library'), findsOne);
+    });
+  }
+
   testWidgets("the search circle's field keeps its text between Large and "
       'Extra Extra Large while it has no focus', (tester) async {
     final search = GlassSearchController();

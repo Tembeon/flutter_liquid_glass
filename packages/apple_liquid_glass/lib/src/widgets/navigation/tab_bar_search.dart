@@ -361,6 +361,9 @@ class _SearchTabBarState() extends State<_SearchTabBar> with SearchLaw {
                     ),
                   ),
                 Positioned.fill(
+                  // Holds the bar, and the open field after it, in place as an
+                  // accessory comes or goes before them.
+                  key: const ValueKey(_SearchSlot.bar),
                   child: GlassContainer(
                     controller: _islands,
                     slot: open ? null : TabBarPlace.maybeOf(context)?.own,
