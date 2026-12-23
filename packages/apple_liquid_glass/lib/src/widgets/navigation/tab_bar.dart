@@ -158,6 +158,8 @@ class const GlassTabBarStyle({
   /// and semibold inside the lens. Both keep their size at every text size
   /// and under an app's text theme, as UIKit draws them in its own font.
   ///
+  /// Its color does nothing: [foregroundColor] colors the title.
+  ///
   /// Measured (tab bar passport, "Geometry and look" and "Landscape on the
   /// iPhone").
   final WidgetStateProperty<TextStyle?>? textStyle,

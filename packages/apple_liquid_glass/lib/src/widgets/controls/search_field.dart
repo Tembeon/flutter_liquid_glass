@@ -63,6 +63,9 @@ class const GlassSearchFieldStyle({
   /// The text style of the text and the placeholder: 17 points, medium, by
   /// default.
   ///
+  /// Its color does nothing: [foregroundColor] colors the text and
+  /// [placeholderColor] the placeholder.
+  ///
   /// Measured on iOS 27 (search passport, "Spec - field").
   final WidgetStateProperty<TextStyle?>? textStyle,
 

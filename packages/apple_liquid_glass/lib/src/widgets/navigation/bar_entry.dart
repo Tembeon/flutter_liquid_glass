@@ -58,6 +58,9 @@ class const GlassBarItemStyle({
 
   /// The labels, over 17 points, medium (semibold when prominent).
   ///
+  /// Its color does nothing: [foregroundColor] colors the label, and
+  /// [prominentForegroundColor] a prominent one.
+  ///
   /// Measured (bars passport, "Metrics").
   final TextStyle? textStyle,
 }) with Diagnosticable, _$GlassBarItemStyle {

@@ -122,6 +122,9 @@ class const GlassAlertStyle({
   final TextStyle? messageTextStyle,
 
   /// The action labels, over the theme's body style, 17 points, in medium.
+  ///
+  /// Its color does nothing: [actionColor], [destructiveActionColor]
+  /// and [defaultActionColor] color the labels.
   final TextStyle? actionTextStyle,
 
   /// The label of an action; label by default.

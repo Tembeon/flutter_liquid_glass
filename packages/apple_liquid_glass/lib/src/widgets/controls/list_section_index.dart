@@ -35,6 +35,8 @@ class const GlassSectionIndexStyle({
   final WidgetStateProperty<Color?>? backgroundColor,
 
   /// The titles' text: 11 points, semibold, by default, at every text size.
+  ///
+  /// Its color does nothing: [foregroundColor] colors the titles.
   final TextStyle? textStyle,
 
   /// The ring inside the strip focused from the keyboard; null derives it

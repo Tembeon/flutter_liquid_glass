@@ -48,6 +48,8 @@ class const GlassSwipeActionsStyle({
 
   /// The title's style, before the text size setting scales it: the footnote
   /// role by default.
+  ///
+  /// Its color does nothing: [foregroundColor] colors the title.
   final TextStyle? textStyle,
 
   /// The ring around an action focused from the keyboard; null derives it

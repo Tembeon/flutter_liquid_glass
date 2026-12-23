@@ -28,6 +28,8 @@ class const GlassBadgeStyle({
   ///
   /// The badge sizes its capsule to it.
   ///
+  /// Its color does nothing: [foregroundColor] colors the text.
+  ///
   /// Measured (bars passport, "API gaps").
   final TextStyle? textStyle,
 

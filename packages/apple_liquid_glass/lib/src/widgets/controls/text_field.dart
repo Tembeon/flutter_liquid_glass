@@ -143,6 +143,9 @@ class const GlassTextFieldStyle({
   /// The text style of the text and the placeholder: the theme's body
   /// style, 17 points regular, by default.
   ///
+  /// Its color does nothing: [foregroundColor] colors the text and
+  /// [placeholderColor] the placeholder.
+  ///
   /// Measured on the iOS 27.2 simulator (text field passport, "Look").
   final WidgetStateProperty<TextStyle?>? textStyle,
 

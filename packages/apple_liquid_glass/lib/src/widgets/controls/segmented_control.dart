@@ -96,6 +96,8 @@ class const GlassSegmentedStyle({
   /// so it keeps its size at every text size and the theme's text styles
   /// leave it.
   ///
+  /// Its color does nothing: [foregroundColor] colors the label.
+  ///
   /// Measured on the iOS 27.2 simulator (segmented control passport,
   /// "Recheck").
   final WidgetStateProperty<TextStyle?>? textStyle,

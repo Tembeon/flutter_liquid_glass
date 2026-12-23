@@ -70,6 +70,8 @@ class const GlassDatePickerStyle({
   final Color? hoverColor,
 
   /// The month title, over the default 17 points, semibold.
+  ///
+  /// Its color does nothing: [labelColor] colors the title.
   final TextStyle? titleTextStyle,
 
   /// The weekday initials, over the default 13 points, semibold, in
