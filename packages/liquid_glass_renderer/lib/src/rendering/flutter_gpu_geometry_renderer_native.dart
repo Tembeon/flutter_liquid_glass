@@ -236,11 +236,10 @@ class FlutterGpuGeometryRenderer {
   /// scene is handed to the raster thread, so every atlas a scene samples
   /// has been submitted ahead of it on the GPU queue.
   static void flush() {
-    if (_openPages.isEmpty) return;
-    final open = List.of(_openPages);
-    _openPages.clear();
-    for (final pages in open) {
-      pages.flush();
+    // Each leaves the list first: where one throws, the next flush draws the
+    // others.
+    while (_openPages.isNotEmpty) {
+      _openPages.removeAt(0).flush();
     }
   }
 

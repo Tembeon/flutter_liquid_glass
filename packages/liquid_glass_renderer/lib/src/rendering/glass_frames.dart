@@ -180,8 +180,19 @@ final class GlassFrames extends PipelineOwner {
   GlassPlanner get _planner {
     if (_held case final held?) return held;
     _heldFrom = _planning;
-    return _held = _planning.newPlanner();
+    return _held = (_readsDirectly ? GlassPlanning.direct : _planning)
+        .newPlanner();
   }
+
+  /// The plans in a row that may throw before the view's glass gives up what
+  /// it is planned by.
+  static const int failuresBorne = 3;
+
+  // The plans that threw since the last that did not.
+  int _failures = 0;
+
+  // Whether the view's glass gave up the planning it had for [DirectReads].
+  bool _readsDirectly = false;
 
   // Whether the planner read copies when the view last painted.
   bool? _paintedForCopies;
@@ -413,10 +424,62 @@ final class GlassFrames extends PipelineOwner {
       // filled.
       _plan(_planner, root, painted: () => _painted, sites: _sites());
       _painted = false;
-      _planned = SchedulerBinding.instance.currentFrameTimeStamp;
+      _failures = 0;
+    } on Object catch (error, stackTrace) {
+      _planFailed(error, stackTrace);
     } finally {
+      _planned = SchedulerBinding.instance.currentFrameTimeStamp;
       _inPlan = false;
       if (clock != null) census.planMicroseconds += clock.elapsedMicroseconds;
+    }
+  }
+
+  // Shows the frame all the same: thrown on, the error would leave this frame
+  // and each after it without a scene, and the app standing still. The glass
+  // reads its own backdrop in this frame, and a new planner, which holds
+  // nothing of the one that threw, plans the next. Where that throws as well,
+  // [failuresBorne] in a row, the view's glass is planned by [DirectReads],
+  // and where those throw, every glass of the app is fake.
+  void _planFailed(Object error, StackTrace stackTrace) {
+    _failures++;
+    if (_failures <= failuresBorne) {
+      FlutterError.reportError(
+        FlutterErrorDetails(
+          exception: error,
+          stack: stackTrace,
+          library: 'liquid_glass_renderer',
+          context: ErrorDescription("while planning a view's glass"),
+        ),
+      );
+    }
+    _held?.dispose();
+    _held = null;
+    _painted = true;
+    if (_failures >= failuresBorne) {
+      if (!_readsDirectly) {
+        _readsDirectly = true;
+        _failures = 0;
+      } else if (_failures == failuresBorne) {
+        FullGlass.giveUp('Planning it threw $error.');
+      }
+    }
+    for (final site in _sites().toList()) {
+      try {
+        _readBackdropOf(site);
+      } on Object {
+        // It fails as the plan did, which is reported, and draws what it last
+        // did.
+      }
+    }
+  }
+
+  // Has [site] read its own backdrop, where no plan covers it.
+  void _readBackdropOf(FrameSite site) {
+    if (_view.rootNode case RenderView(:final configuration)) {
+      site
+        ..prepare(ViewPixels(configuration.devicePixelRatio))
+        ..readOwnBackdrop()
+        ..endFrame();
     }
   }
 

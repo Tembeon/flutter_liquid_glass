@@ -134,6 +134,17 @@ sealed class FullGlass {
     return found;
   }
 
+  /// Has every layer draw fake glass from the next frame on, for [reason]:
+  /// full glass loaded, but drawing it fails. Holds for the life of the
+  /// process.
+  static void giveUp(String reason) {
+    final found = _found = FullGlassUnavailable._(reason);
+    _loading = Future.value(found);
+    // After the frame: the layers rebuild, which a frame being drawn takes no
+    // more of.
+    SchedulerBinding.instance.addPostFrameCallback((_) => _state.value = found);
+  }
+
   /// Makes [state] say [support] for a test, as if loading full glass had
   /// found it. Only a load makes full glass ready, so an available [support]
   /// throws.
