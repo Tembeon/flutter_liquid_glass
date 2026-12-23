@@ -341,8 +341,10 @@ final class MotionValue<T>._(
 
   @override
   double? dueAfter(double t) {
-    if (_pendingDue != null) return _pendingDue;
-    return _composed?.dueAfter(t);
+    final due = _pendingDue;
+    final curve = _composed?.dueAfter(t);
+    if (due == null || curve == null) return due ?? curve;
+    return math.min(due, curve);
   }
 
   /// When a clock that has shown the value at [t] has something new to show:

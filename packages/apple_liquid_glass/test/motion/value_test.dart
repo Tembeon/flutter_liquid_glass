@@ -476,6 +476,21 @@ void main() {
       expect(value.settledAt(1.6), isTrue);
     });
 
+    test('a curve that waits is due before a change that waits longer, and '
+        'after one that takes its place first', () {
+      const curve = TimingCurve.linear(duration: 0.1);
+      final value = MotionValue<double>(0)
+        ..animate(0, 1, animation: curve, delay: 0.5)
+        ..retarget(0, 2, spring: spring, delay: 0.8);
+      expect(value.dueAfter(0), 0.5);
+      expect(value.wakeAt(0), 0.5);
+      expect(value.dueAfter(0.7), 0.8);
+      final taken = MotionValue<double>(0)
+        ..animate(0, 1, animation: curve, delay: 0.5)
+        ..retarget(0, 2, spring: spring, delay: 0.3);
+      expect(taken.dueAfter(0), 0.3);
+    });
+
     test('a pending delayed change has no rest time yet', () {
       final value = MotionValue<double>(0);
       value.retarget(0, 10, spring: spring, delay: 0.2);
