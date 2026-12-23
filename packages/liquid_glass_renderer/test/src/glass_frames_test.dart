@@ -2,6 +2,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
 import 'package:liquid_glass_renderer/rendering.dart';
+import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_frames.dart';
 import 'package:liquid_glass_renderer/src/rendering/transform_tracking_render_object_mixin.dart';
 import 'package:liquid_glass_renderer/src/widgets/raw_glass.dart';
@@ -77,6 +78,40 @@ void main() {
     expect(glassFrames(), isEmpty);
     semantics.dispose();
   });
+
+  testWidgets(
+    'glass that changes in the frame it fades out in leaves no atlas undrawn',
+    (tester) async {
+      await tester.runAsync(precacheLiquidGlass);
+      Future<void> pump({required double opacity, required double width}) =>
+          tester.pumpWidget(
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Opacity(
+                opacity: opacity,
+                child: RawGlassLayer(
+                  child: LiquidGlassBlendGroup(
+                    child: Row(
+                      children: [
+                        for (final side in [width, 40.0])
+                          RawGlass(
+                            shape: const LiquidOval(),
+                            child: SizedBox(width: side, height: 40),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+      await pump(opacity: 1, width: 40);
+      final late = FlutterGpuGeometryRenderer.debugPostFrameFlushCount;
+      await pump(opacity: 0, width: 60);
+      expect(FlutterGpuGeometryRenderer.debugPostFrameFlushCount, late);
+    },
+    skip: skipProperGlassTests,
+  );
 
   testWidgets(
     "the view's glass plans a frame ahead of the scene, and a scene it "
