@@ -437,11 +437,15 @@ class _RawGlassSliverRefreshControlState()
   }
 }
 
-// Whether a finger is down, for the control's capture.
+// Whether a finger is down, or two pan on a trackpad, for the control's
+// capture.
 final class _Finger() extends Interaction {
   this : super(role: InteractionRole.observer);
 
   bool down = false;
+
+  @override
+  Set<InputKind> get takes => const {InputKind.pointer, InputKind.trackpadPan};
 
   @override
   InteractionUpdate handle(InteractionInput input) {

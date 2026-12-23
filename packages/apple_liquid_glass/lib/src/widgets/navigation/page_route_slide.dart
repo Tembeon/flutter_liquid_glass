@@ -119,7 +119,8 @@ BorderRadius _cardRadius(BuildContext context) =>
 /// along the edge past [NavigationPopMotion.edgeDrift]; one elsewhere,
 /// UIKit's content swipe, after [NavigationPopMotion.contentHysteresis]
 /// inside its funnel, so the page's own drags and scrolls take the touches
-/// they claim first.
+/// they claim first. Two fingers on a trackpad swipe as a touch elsewhere
+/// does, wherever the mouse pointer is.
 final class _SwipePop(final _SlideState _slide) extends Interaction {
   this : super(role: InteractionRole.gesture);
 
@@ -133,6 +134,12 @@ final class _SwipePop(final _SlideState _slide) extends Interaction {
   bool _dragging = false;
   double _out = 0;
   late NavigationPopMotion _predictor;
+
+  @override
+  Set<InputKind> get takes => const {InputKind.pointer, InputKind.trackpadPan};
+
+  @override
+  Set<Axis> get dragAxes => const {Axis.horizontal};
 
   @override
   bool get dragged => _dragging;
@@ -152,11 +159,12 @@ final class _SwipePop(final _SlideState _slide) extends Interaction {
         _last = position;
         _downTime = input.time;
         _fromEdge =
+            !input.isTrackpadPan &&
             position.dx <=
-            NavigationPopMotion.edgeWidth(
-              _slide._portraitWidth,
-              phone: _slide._phone,
-            );
+                NavigationPopMotion.edgeWidth(
+                  _slide._portraitWidth,
+                  phone: _slide._phone,
+                );
         _dragging = false;
         _predictor = NavigationPopMotion(_width);
         _predictor.addPosition(input.time, position.dx);

@@ -196,6 +196,9 @@ of the widths.
 **The keyboard** works everywhere: Tab, arrows, Escape and Return do on Windows what they do on an
 iPad. The shortcut for the sidebar, Control-Command-S, is bound on Apple's systems only.
 
+**A trackpad** swipes with two fingers what a finger swipes: it opens a row's actions, goes back a page,
+drags a sheet, turns a calendar's month and pulls to refresh. Buttons, sliders and switches wait for a click.
+
 **Back** is a swipe on every platform, and on Android also the predictive back gesture, which drags
 the page or the sheet along with the finger.
 
