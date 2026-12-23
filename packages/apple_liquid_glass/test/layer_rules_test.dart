@@ -295,6 +295,20 @@ const _glassBans = [
         'MotionRest.scale.',
   ),
   Ban(
+    'layer-over-a-hinge',
+    r'\bpaddingAboveKeyboardOf\b',
+    reason:
+        'A floating layer keeps to one part of a view that a hinge splits: '
+        'it reads GlassInsets.overlayPaddingOf. The files allowed place '
+        'their layer around the display features themselves.',
+    allowedIn: {
+      'lib/src/foundation/',
+      'lib/src/raw/popover.dart',
+      'lib/src/widgets/presentations/alert_view.dart',
+      'lib/src/widgets/presentations/date_picker_overlay.dart',
+    },
+  ),
+  Ban(
     'presence-table',
     r'PresenceStatus\.(?:shown|hidden)\s*:\s*PresenceStatus\.(?:opening|leaving)\b',
     reason:
