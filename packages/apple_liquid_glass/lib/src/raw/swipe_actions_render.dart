@@ -1,76 +1,308 @@
 part of 'package:apple_liquid_glass/src/raw/swipe_actions.dart';
 
+/// The row over its actions, cut to the row's place while it is moved.
+///
+/// A swipe neither lays out nor paints the row: its own layer moves
+/// ([_SwipedRow]), and the actions stand in the strip under it, laid out as
+/// tight as the row ([_ActionStrip]).
+class const _Swipe({
+  required final Color? revealColor,
+  required final _ActionStrip strip,
+  required final _SwipedRow row,
+  super.key,
+}) extends SlottedMultiChildRenderObjectWidget<_SwipeSlot, RenderBox> {
+  @override
+  Iterable<_SwipeSlot> get slots => _SwipeSlot.values;
+
+  @override
+  Widget childForSlot(_SwipeSlot slot) => switch (slot) {
+    _SwipeSlot.strip => strip,
+    _SwipeSlot.row => row,
+  };
+
+  @override
+  _RenderSwipe createRenderObject(BuildContext context) =>
+      _RenderSwipe(revealColor);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderSwipe renderObject) =>
+      renderObject.revealColor = revealColor;
+}
+
+enum _SwipeSlot() {
+  strip,
+  row,
+}
+
+class _RenderSwipe(var Color? _revealColor)
+    extends RenderBox
+    with SlottedContainerRenderObjectMixin<_SwipeSlot, RenderBox> {
+  Color? get revealColor => _revealColor;
+  set revealColor(Color? value) {
+    if (value == _revealColor) return;
+    _revealColor = value;
+    if (_row.moved) markNeedsPaint();
+  }
+
+  _RenderActionStrip get _strip =>
+      childForSlot(_SwipeSlot.strip)! as _RenderActionStrip;
+
+  _RenderSwipedRow get _row =>
+      childForSlot(_SwipeSlot.row)! as _RenderSwipedRow;
+
+  @override
+  double computeMinIntrinsicWidth(double height) =>
+      _row.getMinIntrinsicWidth(height);
+
+  @override
+  double computeMaxIntrinsicWidth(double height) =>
+      _row.getMaxIntrinsicWidth(height);
+
+  @override
+  double computeMinIntrinsicHeight(double width) =>
+      _row.getMinIntrinsicHeight(width);
+
+  @override
+  double computeMaxIntrinsicHeight(double width) =>
+      _row.getMaxIntrinsicHeight(width);
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) =>
+      _row.getDryLayout(constraints);
+
+  @override
+  void performLayout() {
+    _row.layout(constraints, parentUsesSize: true);
+    size = _row.size;
+    _strip.layout(BoxConstraints.tight(size));
+  }
+
+  /// Where the shown action [index] of a side stands, or null.
+  Rect? actionRect(int index, {required bool leading}) =>
+      _strip.actionRect(index, leading: leading);
+
+  /// Whether a touch at [position] is a tap that closes the row: the row is
+  /// open and the touch is away from its actions.
+  bool closesAt(Offset position) => _row.moved && !_strip.showsAt(position);
+
+  @override
+  bool hitTestSelf(Offset position) => _row.moved;
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      _row.moved
+      ? _strip.hitTest(result, position: position)
+      : _row.hitTest(result, position: position);
+
+  // The row marks this paint too as it leaves its place and comes back.
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (!_row.moved) {
+      context.paintChild(_row, offset);
+      return;
+    }
+    context.pushClipRect(needsCompositing, offset, Offset.zero & size, (
+      context,
+      offset,
+    ) {
+      if (_revealColor case final reveal?) {
+        context.canvas.drawRect(offset & size, Paint()..color = reveal);
+      }
+      context
+        ..paintChild(_strip, offset)
+        ..paintChild(_row, offset);
+    });
+  }
+
+  @override
+  void visitChildrenForSemantics(RenderObjectVisitor visitor) => visitor(_row);
+}
+
+/// The row, moved by the offset on a layer of its own over the swiped color,
+/// whose end toward the actions is round. At rest it adds nothing.
+class const _SwipedRow({
+  required final MotionSelection<double> offset,
+  required final bool rtl,
+  required final Color? color,
+  required super.child,
+}) extends SingleChildRenderObjectWidget {
+  @override
+  _RenderSwipedRow createRenderObject(BuildContext context) => _RenderSwipedRow(
+    offset: offset,
+    rtl: rtl,
+    color: color,
+  )..following = followsMotion(context);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderSwipedRow renderObject) {
+    renderObject
+      ..offset = offset
+      ..rtl = rtl
+      ..color = color
+      ..following = followsMotion(context);
+  }
+}
+
+class _RenderSwipedRow({
+  required var MotionSelection<double> _offset,
+  required var bool _rtl,
+  required var Color? _color,
+}) extends RenderProxyBox with RenderMotionFollowMixin {
+  this {
+    _hear();
+  }
+
+  MotionSelection<double> get offset => _offset;
+  set offset(MotionSelection<double> value) {
+    if (identical(value, _offset)) return;
+    _offset = value;
+    _hear();
+    _follow();
+  }
+
+  bool get rtl => _rtl;
+  set rtl(bool value) {
+    if (value == _rtl) return;
+    _rtl = value;
+    _follow();
+  }
+
+  Color? get color => _color;
+  set color(Color? value) {
+    if (value == _color) return;
+    _color = value;
+    if (moved) markNeedsPaint();
+  }
+
+  void _hear() => motionFollow.hear([(_offset, _follow)]);
+
+  // Where the row stands: positive toward the right.
+  double _shift = 0;
+
+  /// Whether the row is moved off its place.
+  bool get moved => _shift != 0;
+
+  void _follow() {
+    final from = _shift;
+    _shift = _rtl ? -_offset.value : _offset.value;
+    if (_shift == from) return;
+    if (_shift.sign == from.sign) {
+      markNeedsCompositedLayerUpdate();
+    } else {
+      markNeedsCompositingBitsUpdate();
+      markNeedsPaint();
+    }
+    markNeedsSemanticsUpdate();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _follow();
+  }
+
+  @override
+  bool get isRepaintBoundary => moved;
+
+  @override
+  OffsetLayer updateCompositedLayer({
+    required covariant TransformLayer? oldLayer,
+  }) =>
+      (oldLayer ?? TransformLayer())
+        ..transform = Matrix4.translationValues(_shift, 0, 0);
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    if (_color case final color? when moved) {
+      final round = Radius.circular(size.height / 2);
+      final towardRight = _shift < 0;
+      context.canvas.drawRRect(
+        RRect.fromRectAndCorners(
+          offset & size,
+          topRight: towardRight ? round : Radius.zero,
+          bottomRight: towardRight ? round : Radius.zero,
+          topLeft: towardRight ? Radius.zero : round,
+          bottomLeft: towardRight ? Radius.zero : round,
+        ),
+        Paint()..color = color,
+      );
+    }
+    super.paint(context, offset);
+  }
+
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    super.applyPaintTransform(child, transform);
+    transform.translateByDouble(_shift, 0, 0, 1);
+  }
+}
+
 /// How the actions are drawn over their widths.
 typedef _Presence = ({double scale, double opacity});
 
-/// The row and its actions: the row laid out in full and drawn moved by the
-/// offset, over the swiped color and the reveal color, and the actions of
-/// the open side at the widths and places [SwipeActionsMotion] gives them.
-class const _Swipe({
+/// The actions of a row, the trailing ones first, as wide as the row: it lays
+/// out those of the open side at the widths and places [SwipeActionsMotion]
+/// gives them.
+class const _ActionStrip({
   required final SwipeActionsMotion motion,
-  required final MotionSelection<double> offset,
-  required final MotionSelection<List<double>> widths,
+  required final MotionSelection<SwipeStrip> strip,
   required final MotionSelection<_Presence> presence,
   required final bool rtl,
   required final int trailingCount,
   required final _CompactSides compact,
-  required final Color? swipedColor,
-  required final Color? revealColor,
   required super.children,
-  super.key,
 }) extends MultiChildRenderObjectWidget {
   @override
-  MultiChildRenderObjectElement createElement() => _SwipeElement(this);
+  MultiChildRenderObjectElement createElement() => _ActionStripElement(this);
 
   @override
-  _RenderSwipe createRenderObject(BuildContext context) => _RenderSwipe(
-    motion: motion,
-    offset: offset,
-    widths: widths,
-    presence: presence,
-    rtl: rtl,
-    trailingCount: trailingCount,
-    compact: compact,
-    swipedColor: swipedColor,
-    revealColor: revealColor,
-  )..following = followsMotion(context);
+  _RenderActionStrip createRenderObject(BuildContext context) =>
+      _RenderActionStrip(
+        motion: motion,
+        strip: strip,
+        presence: presence,
+        rtl: rtl,
+        trailingCount: trailingCount,
+        compact: compact,
+      )..following = followsMotion(context);
 
   @override
-  void updateRenderObject(BuildContext context, _RenderSwipe renderObject) {
+  void updateRenderObject(
+    BuildContext context,
+    _RenderActionStrip renderObject,
+  ) {
     renderObject
       ..motion = motion
-      ..offset = offset
-      ..widths = widths
+      ..strip = strip
       ..presence = presence
       ..rtl = rtl
       ..trailingCount = trailingCount
       ..compact = compact
-      ..swipedColor = swipedColor
-      ..revealColor = revealColor
       ..following = followsMotion(context);
   }
 }
 
 // The actions of a closed row are not drawn; like an IndexedStack's
 // hidden children, they are offstage to finders.
-class _SwipeElement(_Swipe super.widget) extends MultiChildRenderObjectElement {
+class _ActionStripElement(_ActionStrip super.widget)
+    extends MultiChildRenderObjectElement {
   @override
   void debugVisitOnstageChildren(ElementVisitor visitor) {
-    final swipe = renderObject as _RenderSwipe;
-    var index = 0;
-    for (final child in children) {
-      if (index == 0 || swipe.showsChild(index - 1)) visitor(child);
-      index++;
+    final strip = renderObject as _RenderActionStrip;
+    for (final (i, child) in children.indexed) {
+      if (strip.showsChild(i)) visitor(child);
     }
   }
 }
 
-class _SwipeParentData() extends ContainerBoxParentData<RenderBox> {}
+class _ActionParentData() extends ContainerBoxParentData<RenderBox> {
+  // Where the action stands, or null while it does not show.
+  Rect? rect;
+}
 
-class _RenderSwipe({
+class _RenderActionStrip({
   required var SwipeActionsMotion motion,
-  required var MotionSelection<double> _offset,
-  required var MotionSelection<List<double>> _widths,
+  required var MotionSelection<SwipeStrip> _strip,
   required var MotionSelection<_Presence> _presence,
   required var bool _rtl,
   required var int _trailingCount,
@@ -78,12 +310,9 @@ class _RenderSwipe({
   /// Which sides' actions stand as narrow as they go; this object writes
   /// it as it lays out.
   required var _CompactSides compact,
-  required var Color? _swipedColor,
-  required var Color? _revealColor,
 }) extends RenderBox
     with
-        ContainerRenderObjectMixin<RenderBox, _SwipeParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _SwipeParentData>,
+        ContainerRenderObjectMixin<RenderBox, _ActionParentData>,
         RenderMotionFollowMixin {
   this {
     _hear();
@@ -97,24 +326,16 @@ class _RenderSwipe({
   static const double _stripTop = 0.67;
   static const double _stripBottom = 0.33;
 
-  double get _strip => size.height - _stripTop - _stripBottom;
+  double get _height => size.height - _stripTop - _stripBottom;
 
-  double get _room => math.max(0, _strip - _roomInset);
+  double get _room => math.max(0, _height - _roomInset);
 
-  MotionSelection<double> get offset => _offset;
-  set offset(MotionSelection<double> value) {
-    if (identical(value, _offset)) return;
-    _offset = value;
+  MotionSelection<SwipeStrip> get strip => _strip;
+  set strip(MotionSelection<SwipeStrip> value) {
+    if (identical(value, _strip)) return;
+    _strip = value;
     _hear();
-    markNeedsLayout();
-  }
-
-  MotionSelection<List<double>> get widths => _widths;
-  set widths(MotionSelection<List<double>> value) {
-    if (identical(value, _widths)) return;
-    _widths = value;
-    _hear();
-    markNeedsLayout();
+    _follow();
   }
 
   MotionSelection<_Presence> get presence => _presence;
@@ -139,25 +360,44 @@ class _RenderSwipe({
     markNeedsLayout();
   }
 
-  Color? get swipedColor => _swipedColor;
-  set swipedColor(Color? value) {
-    if (value == _swipedColor) return;
-    _swipedColor = value;
-    markNeedsPaint();
+  void _hear() => motionFollow.hear([
+    (_strip, _follow),
+    (
+      _presence,
+      () {
+        if (_open) markNeedsPaint();
+      },
+    ),
+  ]);
+
+  // Whether the strip shows actions.
+  bool _open = false;
+
+  void _follow() {
+    final open = _strip.value.buttons.isNotEmpty;
+    if (open != _open) {
+      _open = open;
+      markNeedsCompositingBitsUpdate();
+    }
+    markNeedsLayout();
   }
 
-  Color? get revealColor => _revealColor;
-  set revealColor(Color? value) {
-    if (value == _revealColor) return;
-    _revealColor = value;
-    markNeedsPaint();
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _follow();
   }
 
-  RenderBox get _row => firstChild!;
+  @override
+  void setupParentData(RenderBox child) {
+    if (child.parentData is! _ActionParentData) {
+      child.parentData = _ActionParentData();
+    }
+  }
 
   List<RenderBox> get _actions {
     final actions = <RenderBox>[];
-    var child = childAfter(_row);
+    var child = firstChild;
     while (child != null) {
       actions.add(child);
       child = childAfter(child);
@@ -165,94 +405,78 @@ class _RenderSwipe({
     return actions;
   }
 
-  void _hear() => motionFollow.hear([
-    (_offset, markNeedsLayout),
-    (_widths, markNeedsLayout),
-    (_presence, markNeedsPaint),
-  ]);
+  static Rect? _rectOf(RenderBox action) =>
+      (action.parentData! as _ActionParentData).rect;
 
-  @override
-  void setupParentData(RenderBox child) {
-    if (child.parentData is! _SwipeParentData) {
-      child.parentData = _SwipeParentData();
-    }
+  /// Whether action child [index] shows.
+  bool showsChild(int index) {
+    final actions = _actions;
+    return index < actions.length && _rectOf(actions[index]) != null;
   }
-
-  @override
-  double computeMinIntrinsicWidth(double height) =>
-      _row.getMinIntrinsicWidth(height);
-
-  @override
-  double computeMaxIntrinsicWidth(double height) =>
-      _row.getMaxIntrinsicWidth(height);
-
-  @override
-  double computeMinIntrinsicHeight(double width) =>
-      _row.getMinIntrinsicHeight(width);
-
-  @override
-  double computeMaxIntrinsicHeight(double width) =>
-      _row.getMaxIntrinsicHeight(width);
-
-  @override
-  Size computeDryLayout(covariant BoxConstraints constraints) =>
-      _row.getDryLayout(constraints);
-
-  /// Where the row is moved: positive toward the right.
-  double get _shift => _rtl ? -_offset.value : _offset.value;
-
-  // Each action's rect at the last layout, or null for one not shown.
-  final List<Rect?> _rects = [];
-
-  /// Whether action child [index] (trailing first, then leading) shows.
-  bool showsChild(int index) => index < _rects.length && _rects[index] != null;
 
   /// Where the shown action [index] of a side stands, or null.
   Rect? actionRect(int index, {required bool leading}) {
+    final actions = _actions;
     final at = leading ? _trailingCount + index : index;
-    return at < _rects.length ? _rects[at] : null;
+    return at < actions.length ? _rectOf(actions[at]) : null;
   }
+
+  /// Whether an action shows at [position].
+  bool showsAt(Offset position) =>
+      _actions.any((action) => _rectOf(action)?.contains(position) ?? false);
+
+  @override
+  bool get sizedByParent => true;
+
+  @override
+  bool get isRepaintBoundary => _open;
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) =>
+      constraints.biggest;
 
   @override
   void performLayout() {
-    _row.layout(constraints, parentUsesSize: true);
-    size = _row.size;
     final actions = _actions;
     final room = _room;
-    final trailingSide = _wholes(actions.take(_trailingCount).toList(), room);
-    final leadingSide = _wholes(actions.skip(_trailingCount).toList(), room);
-    if (compact.trailing.value != trailingSide.compact ||
-        compact.leading.value != leadingSide.compact) {
+    final trailing = _wholes(actions.take(_trailingCount).toList(), room);
+    final leading = _wholes(actions.skip(_trailingCount).toList(), room);
+    if (compact.trailing.value != trailing.compact ||
+        compact.leading.value != leading.compact) {
       // The looks read it as they lay out, below.
       invokeLayoutCallback<BoxConstraints>((_) {
-        compact.trailing.value = trailingSide.compact;
-        compact.leading.value = leadingSide.compact;
+        compact.trailing.value = trailing.compact;
+        compact.leading.value = leading.compact;
       });
     }
     motion.layOut(
       rowWidth: size.width,
-      trailing: trailingSide.widths,
-      leading: leadingSide.widths,
+      trailing: trailing.widths,
+      leading: leading.widths,
     );
-    final value = _offset.value;
-    final pull = value.abs();
-    final side = value > 0 ? GlassSwipeSide.leading : GlassSwipeSide.trailing;
-    _rects
-      ..clear()
-      ..addAll(List<Rect?>.filled(actions.length, null));
-    for (final (i, box) in actions.indexed) {
-      final ofLeading = i >= _trailingCount;
-      final index = ofLeading ? i - _trailingCount : i;
-      final shown = pull > 0 && ofLeading == (side == GlassSwipeSide.leading);
-      final width = shown
-          ? motion.buttonWidth(index, side: side, pull: pull)
-          : 0.0;
-      box.layout(
-        BoxConstraints.tightFor(width: width, height: room),
-        parentUsesSize: true,
+    final (:side, :buttons) = motion.strip;
+    // The side's edge its first button stands at.
+    final fromRight = (side == GlassSwipeSide.leading) == _rtl;
+    for (final (i, action) in actions.indexed) {
+      final leading = i >= _trailingCount;
+      final index = leading ? i - _trailingCount : i;
+      final button =
+          leading == (side == GlassSwipeSide.leading) && index < buttons.length
+          ? buttons[index]
+          : (center: 0.0, width: 0.0);
+      action.layout(
+        BoxConstraints.tightFor(width: button.width, height: room),
       );
-      if (!shown || width <= 0) continue;
-      _rects[i] = _place(index, width, side: side, pull: pull);
+      (action.parentData! as _ActionParentData).rect = button.width == 0
+          ? null
+          : Rect.fromCenter(
+              center: Offset(
+                fromRight ? size.width - button.center : button.center,
+                _stripTop + _height / 2,
+              ),
+              width: button.width,
+              height: room,
+            );
     }
   }
 
@@ -279,52 +503,15 @@ class _RenderSwipe({
     );
   }
 
-  // A shown button's rect: the side's buttons laid from the row's edge
-  // inward, each centered in its slot of the opened strip.
-  Rect _place(
-    int index,
-    double width, {
-    required GlassSwipeSide side,
-    required double pull,
-  }) {
-    final gap = motion.gapAt(side: side, pull: pull);
-    var from = gap;
-    for (var j = 0; j < index; j++) {
-      from += motion.slotWidth(j, side: side, pull: pull) + gap;
-    }
-    final slot = motion.slotWidth(index, side: side, pull: pull);
-    // Distance from the row's edge to the slot's center, along the row.
-    final center = from + slot / 2;
-    final edgeRight = (side == GlassSwipeSide.leading) == _rtl;
-    final x = edgeRight ? size.width - center : center;
-    return Rect.fromCenter(
-      center: Offset(x, _stripTop + _strip / 2),
-      width: width,
-      height: _room,
-    );
-  }
-
-  bool get _open => _offset.value != 0;
-
-  /// Whether a touch at [position] is a tap that closes the row: the row is
-  /// open and the touch is away from its actions.
-  bool closesAt(Offset position) =>
-      _open && !_rects.any((rect) => rect != null && rect.contains(position));
-
-  @override
-  bool hitTestSelf(Offset position) => _open;
-
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
-    if (!_open) return _row.hitTest(result, position: position);
-    final actions = _actions;
-    for (final (i, box) in actions.indexed) {
-      final rect = _rects[i];
+    for (final action in _actions) {
+      final rect = _rectOf(action);
       if (rect == null || !rect.contains(position)) continue;
       return result.addWithPaintOffset(
         offset: rect.topLeft,
         position: position,
-        hitTest: (result, local) => box.hitTest(result, position: local),
+        hitTest: (result, local) => action.hitTest(result, position: local),
       );
     }
     return false;
@@ -332,74 +519,46 @@ class _RenderSwipe({
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    final shift = _shift;
-    if (shift == 0) {
-      context.paintChild(_row, offset);
-      return;
-    }
-    context.pushClipRect(needsCompositing, offset, Offset.zero & size, (
-      context,
-      offset,
-    ) {
-      if (_revealColor case final reveal?) {
-        context.canvas.drawRect(offset & size, Paint()..color = reveal);
-      }
-      final (:scale, :opacity) = _presence.value;
-      for (final (i, box)
-          in scale <= 0 ? const <(int, RenderBox)>[] : _actions.indexed) {
-        final rect = _rects[i];
+    final (:scale, :opacity) = _presence.value;
+    if (scale <= 0) return;
+    void paintActions(PaintingContext context, Offset offset) {
+      for (final action in _actions) {
+        final rect = _rectOf(action);
         if (rect == null) continue;
-        final at = offset + rect.topLeft;
-        if (scale == 1 && opacity == 1) {
-          context.paintChild(box, at);
-          continue;
-        }
-        final center = rect.center;
-        final transform = Matrix4.identity()
-          ..translateByDouble(center.dx, center.dy, 0, 1)
-          ..scaleByDouble(scale, scale, 1, 1)
-          ..translateByDouble(-center.dx, -center.dy, 0, 1);
-        context.pushOpacity(
-          offset,
-          (opacity.clamp(0.0, 1.0) * 255).round(),
-          (context, offset) => context.pushTransform(
+        void paintAction(PaintingContext context, Offset offset) =>
+            context.paintChild(action, offset + rect.topLeft);
+        if (scale == 1) {
+          paintAction(context, offset);
+        } else {
+          context.pushTransform(
             needsCompositing,
             offset,
-            transform,
-            (context, offset) => context.paintChild(box, offset + rect.topLeft),
-          ),
-        );
+            _scaled(rect, scale),
+            paintAction,
+          );
+        }
       }
-      if (_swipedColor case final swiped?) {
-        final body = (offset + Offset(shift, 0)) & size;
-        final round = Radius.circular(size.height / 2);
-        final towardRight = shift < 0;
-        context.canvas.drawRRect(
-          RRect.fromRectAndCorners(
-            body,
-            topRight: towardRight ? round : Radius.zero,
-            bottomRight: towardRight ? round : Radius.zero,
-            topLeft: towardRight ? Radius.zero : round,
-            bottomLeft: towardRight ? Radius.zero : round,
-          ),
-          Paint()..color = swiped,
-        );
-      }
-      context.paintChild(_row, offset + Offset(shift, 0));
-    });
+    }
+
+    if (opacity >= 1) {
+      paintActions(context, offset);
+    } else {
+      context.pushOpacity(offset, (opacity * 255).round(), paintActions);
+    }
   }
+
+  // [scale] about the center of [rect].
+  static Matrix4 _scaled(Rect rect, double scale) =>
+      Matrix4.translationValues(rect.center.dx, rect.center.dy, 0)
+        ..scaleByDouble(scale, scale, 1, 1)
+        ..translateByDouble(-rect.center.dx, -rect.center.dy, 0, 1);
 
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
-    if (identical(child, _row)) {
-      transform.translateByDouble(_shift, 0, 0, 1);
-      return;
-    }
-    final i = _actions.indexOf(child);
-    final rect = i < 0 || i >= _rects.length ? null : _rects[i];
-    if (rect != null) transform.translateByDouble(rect.left, rect.top, 0, 1);
+    final rect = _rectOf(child);
+    if (rect == null) return;
+    transform
+      ..multiply(_scaled(rect, math.max(0, _presence.value.scale)))
+      ..translateByDouble(rect.left, rect.top, 0, 1);
   }
-
-  @override
-  void visitChildrenForSemantics(RenderObjectVisitor visitor) => visitor(_row);
 }

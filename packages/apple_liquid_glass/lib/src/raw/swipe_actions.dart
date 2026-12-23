@@ -7,7 +7,7 @@ import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/direction.dart';
 import 'package:apple_liquid_glass/src/motion_laws/swipe_actions_motion.dart'
-    show SwipeActionsMotionInternal;
+    show SwipeActionsMotionInternal, SwipeStrip;
 import 'package:apple_liquid_glass/src/raw/row_actions.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
@@ -457,9 +457,9 @@ final class _OpenRow() {
 class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   late final _motion = SwipeActionsMotion(clock: MotionClockScope.of(context));
   late final _offset = _motion.select((m) => m.offset.valueAt(m.now));
-  late final _widths = _motion.select(
-    (m) => m.widths,
-    equals: listEquals<double>,
+  late final _strip = _motion.select(
+    (m) => m.strip,
+    equals: (a, b) => a.side == b.side && listEquals(a.buttons, b.buttons),
   );
   late final _presence = _motion.select(
     (m) => (scale: m.appear.valueAt(m.now), opacity: m.fade.valueAt(m.now)),
@@ -775,20 +775,25 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     );
     final swipe = _Swipe(
       key: _swipeKey,
-      motion: _motion,
-      offset: _offset,
-      widths: _widths,
-      presence: _presence,
-      rtl: rtl,
-      trailingCount: trailing.length,
-      compact: _compact,
-      swipedColor: widget.swipedColor,
       revealColor: widget.revealColor,
-      children: [
-        widget.child,
-        for (var i = 0; i < trailing.length; i++) action(i, leading: false),
-        for (var i = 0; i < leading.length; i++) action(i, leading: true),
-      ],
+      strip: _ActionStrip(
+        motion: _motion,
+        strip: _strip,
+        presence: _presence,
+        rtl: rtl,
+        trailingCount: trailing.length,
+        compact: _compact,
+        children: [
+          for (var i = 0; i < trailing.length; i++) action(i, leading: false),
+          for (var i = 0; i < leading.length; i++) action(i, leading: true),
+        ],
+      ),
+      row: _SwipedRow(
+        offset: _offset,
+        rtl: rtl,
+        color: widget.swipedColor,
+        child: widget.child,
+      ),
     );
     InputZone<_ActionId> zone(int i, GlassSwipeAction action, bool leading) =>
         InputZone<_ActionId>(
@@ -813,7 +818,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
             for (final (i, action) in leading.indexed) zone(i, action, true),
           ],
           frameOf: _frameOf,
-          frames: _offset,
+          frames: _strip,
           controller: _zones,
           excludeChildSemantics: false,
           // A touch outside the open row closes it as it comes down.

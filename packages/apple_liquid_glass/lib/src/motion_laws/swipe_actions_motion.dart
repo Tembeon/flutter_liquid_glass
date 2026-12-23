@@ -407,7 +407,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   bool _shows(double t) =>
       offset.valueAt(t) != 0 &&
       appear.valueAt(t) > 0 &&
-      widths.any((width) => width > 0);
+      strip.buttons.any((button) => button.width > 0);
 
   // From time [t] the finger's pull grows the buttons, each from the width
   // it stands at.
@@ -713,14 +713,29 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
   /// How opaque the buttons are drawn: 1 whole, 0 gone.
   MotionValue<double> get fade => _fade;
 
-  /// How wide each button of the side the row is moved toward stands now.
-  List<double> get widths {
+  /// The buttons of the side the row is moved toward, as they stand now: none
+  /// while the row is in its place.
+  SwipeStrip get strip {
     final value = offset.valueAt(now);
     final side = _sideAt(value);
-    return [
-      for (var i = 0; i < _countOf(side); i++)
-        buttonWidth(i, side: side, pull: value.abs()),
-    ];
+    final pull = value.abs();
+    final buttons = <({double center, double width})>[];
+    if (pull > 0) {
+      final space = gapAt(side: side, pull: pull);
+      var from = space;
+      for (var i = 0; i < _countOf(side); i++) {
+        final slot = math.max(
+          wholeWidth(i, side: side),
+          _roomOf(i, side: side, pull: pull),
+        );
+        buttons.add((
+          center: from + slot / 2,
+          width: buttonWidth(i, side: side, pull: pull),
+        ));
+        from += slot + space;
+      }
+    }
+    return (side: side, buttons: buttons);
   }
 
   /// Takes the row's width and its buttons' whole widths at a layout. A row
@@ -739,18 +754,15 @@ extension SwipeActionsMotionInternal on SwipeActionsMotion {
     final strip = stripWidth(side: _sideAt(open)) * open.sign;
     if (strip != open) moveTo(now, strip);
   }
-
-  /// How wide the place of button [index] of [side] is, which it stands in
-  /// the middle of: its whole width, wider as it stretches past the strip.
-  double slotWidth(
-    int index, {
-    required GlassSwipeSide side,
-    required double pull,
-  }) => math.max(
-    wholeWidth(index, side: side),
-    _roomOf(index, side: side, pull: pull),
-  );
 }
+
+/// The buttons of a side of a swiped row: how far the middle of each stands in
+/// from the side's edge, and how wide the button is.
+@internal
+typedef SwipeStrip = ({
+  GlassSwipeSide side,
+  List<({double center, double width})> buttons,
+});
 
 GlassSwipeSide _sideAt(double offset) =>
     offset > 0 ? GlassSwipeSide.leading : GlassSwipeSide.trailing;
