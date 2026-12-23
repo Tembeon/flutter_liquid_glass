@@ -148,27 +148,28 @@ void main() {
     expect(crowds, greaterThan(30));
   });
 
-  group('a coarse tile reads within a quarter pixel of', () {
+  group('a coarse tile reads', () {
     const coarse = 4;
 
-    // Reads the coarse tiles [shape] has in a buffer of [width] x [height]
+    // Reads the coarse tiles [shapes] have in a buffer of [width] x [height]
     // pixels every [step] pixels; gives the tiles of each kind.
     ({int fine, int coarse}) readCoarse(
-      OracleShape shape, {
+      List<OracleShape> shapes, {
       required int width,
       required int height,
       required GlassReach reach,
       int step = 2,
+      double within = 0.25,
     }) {
       final tiling = Tiling.shapes(
-        encodeOracle([shape]),
+        encodeOracle(shapes),
         width: width,
         height: height,
         reach: reach,
       );
       final texels = <(int, int), double>{};
       double texel(int x, int y) => texels[(x, y)] ??= sceneAt(
-        [shape],
+        shapes,
         (x + 0.5) * coarse,
         (y + 0.5) * coarse,
       ).distance;
@@ -184,7 +185,7 @@ void main() {
         final bottom = (run.row + run.tall) * Tiling.size;
         for (var y = run.row * Tiling.size + 0.5; y < bottom; y += step) {
           for (var x = run.column * Tiling.size + 0.5; x < right; x += step) {
-            final exact = sceneAt([shape], x, y).distance;
+            final exact = sceneAt(shapes, x, y).distance;
             if (exact > reach.outward || exact < -reach.inward) continue;
             final left = (x / coarse - 0.5).floor();
             final top = (y / coarse - 0.5).floor();
@@ -197,14 +198,14 @@ void main() {
                 (texel(left, top + 1) * (1 - across) +
                         texel(left + 1, top + 1) * across) *
                     down;
-            expect(read, closeTo(exact, 0.25), reason: '$x, $y of $shape');
+            expect(read, closeTo(exact, within), reason: '$x, $y of $shapes');
           }
         }
       }
       return (fine: fineTiles, coarse: coarseTiles);
     }
 
-    test('a shape stretched, turned or skewed', () {
+    test('within a quarter pixel of a shape stretched, turned or skewed', () {
       const width = 256;
       const height = 192;
       var coarseTiles = 0;
@@ -216,7 +217,7 @@ void main() {
           height: height.toDouble(),
         );
         coarseTiles += readCoarse(
-          shapes.single,
+          shapes,
           width: width,
           height: height,
           reach: const GlassReach(
@@ -229,41 +230,86 @@ void main() {
       expect(coarseTiles, greaterThan(3000));
     });
 
-    test('a sheet, whose straight sides are coarse as those of a panel', () {
+    test(
+      'within a quarter pixel of a sheet, whose straight sides are coarse as '
+      'those of a panel',
+      () {
+        for (final type in [RawShapeType.squircle, RawShapeType.squirclePair]) {
+          var fineTiles = 0;
+          var coarseTiles = 0;
+          for (var scene = 0; scene < 12; scene++) {
+            final random = Random(scene);
+            double between(double a, double b) =>
+                a + (b - a) * random.nextDouble();
+            final width = between(300, 1080);
+            final height = between(300, 1400);
+            final tiles = readCoarse(
+              [
+                OracleShape(
+                  type: type,
+                  width: width,
+                  height: height,
+                  radius: between(20, 150),
+                  bottomRadius: between(0, 170),
+                  centerX: width / 2 + between(1, 4),
+                  centerY: height / 2 + between(1, 4),
+                ),
+              ],
+              width: width.ceil() + 6,
+              height: height.ceil() + 6,
+              // The glass of a sheet at three device pixels a point.
+              reach: const GlassReach(
+                inward: 86.5,
+                exactInward: 58.75,
+                outward: 3.4,
+                coarseTexel: coarse,
+              ),
+              step: 5,
+            );
+            fineTiles += tiles.fine;
+            coarseTiles += tiles.coarse;
+          }
+          expect(coarseTiles, greaterThan(10 * fineTiles), reason: '$type');
+        }
+      },
+    );
+
+    test('within a pixel of three glasses fused', () {
+      const width = 300;
+      const height = 260;
       for (final type in [RawShapeType.squircle, RawShapeType.squirclePair]) {
-        var fineTiles = 0;
         var coarseTiles = 0;
-        for (var scene = 0; scene < 12; scene++) {
+        for (var scene = 0; scene < 120; scene++) {
           final random = Random(scene);
           double between(double a, double b) =>
               a + (b - a) * random.nextDouble();
-          final width = between(300, 1080);
-          final height = between(300, 1400);
-          final tiles = readCoarse(
-            OracleShape(
-              type: type,
-              width: width,
-              height: height,
-              radius: between(20, 150),
-              bottomRadius: between(0, 170),
-              centerX: width / 2 + between(1, 4),
-              centerY: height / 2 + between(1, 4),
-            ),
-            width: width.ceil() + 6,
-            height: height.ceil() + 6,
-            // The glass of a sheet at three device pixels a point.
+          final blend = between(24, 84);
+          coarseTiles += readCoarse(
+            [
+              for (var i = 0; i < 3; i++)
+                OracleShape(
+                  type: type,
+                  width: between(40, 220),
+                  height: between(40, 220),
+                  radius: between(4, 20),
+                  bottomRadius: between(4, 20),
+                  centerX: between(0, width.toDouble()),
+                  centerY: between(0, height.toDouble()),
+                  blend: blend,
+                  startsGroup: i == 0,
+                ),
+            ],
+            width: width,
+            height: height,
             reach: const GlassReach(
-              inward: 86.5,
-              exactInward: 58.75,
-              outward: 3.4,
+              inward: 24,
+              outward: 3,
               coarseTexel: coarse,
             ),
-            step: 5,
-          );
-          fineTiles += tiles.fine;
-          coarseTiles += tiles.coarse;
+            within: 1,
+          ).coarse;
         }
-        expect(coarseTiles, greaterThan(10 * fineTiles), reason: '$type');
+        expect(coarseTiles, greaterThan(300), reason: '$type');
       }
     });
   });

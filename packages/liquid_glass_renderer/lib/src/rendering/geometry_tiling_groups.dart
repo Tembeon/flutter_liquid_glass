@@ -64,9 +64,12 @@ final class _ShapeGroups {
 /// A tile is outside or deep where the bounds of its groups' unions prove
 /// every pixel is, and ring elsewhere. A ring tile keeps one texel a pixel
 /// where two groups meet, where two members of a group with a narrow blend
-/// meet, or where a shape's distance or normal folds. A wide blend folds
-/// the union nowhere: the blend narrows as the members' normals agree, so
-/// the turn of the normal across a seam stays within a texel's worth.
+/// meet, where three with any blend do, or where a shape's distance or normal
+/// folds. A wide blend does not fold the union of two: the blend narrows as
+/// the members' normals agree, so the turn of the normal across a seam stays
+/// within a texel's worth. But halfway between two that face each other the
+/// normal of their union turns over, and how far a third blends into it, up to
+/// pixels of its distance, turns with it.
 ///
 /// Each tile also gets its list of shapes ([TileRun.members]), for a
 /// buffer whose shapes fit one draw: the members of each group that change
@@ -116,7 +119,7 @@ final class _Classifier {
   /// Classifies the tiles [group] reaches: its [members] in chain order,
   /// bounded over blocks by [blocks]. Their union lies at most [smoothing]
   /// below its nearest member, and folds where two of them meet if their
-  /// blend is [sharp].
+  /// blend is [sharp], else where three do.
   @pragma('vm:unsafe:no-bounds-checks')
   void add(
     int group,
@@ -205,6 +208,11 @@ final class _Classifier {
     }
   }
 
+  // Whether a union can fold where [kept] members of a group change it, whose
+  // blend is [sharp] or wide.
+  static bool _unionFolds(int kept, {required bool sharp}) =>
+      kept > (sharp ? 1 : 2);
+
   int _wholeAlone(int over) {
     if (over & _Near.deep != 0) return _Whole.deep;
     if (over & _Near.ring == 0) return _Whole.outside;
@@ -223,7 +231,7 @@ final class _Classifier {
     if (_upper <= -_near.inward) return _Whole.deep;
     if (_lower >= _near.outward) return _Whole.outside;
     if (!_near.coarse || !listable) return _Whole.byTile;
-    if (kept > 1 && sharp) return _Whole.byTile;
+    if (_unionFolds(kept, sharp: sharp)) return _Whole.byTile;
     for (var k = 0; k < kept; k++) {
       if (shapes[_kept[k]].foldsOverTile(column, row)) return _Whole.byTile;
     }
@@ -360,7 +368,7 @@ final class _Classifier {
         }
         if (kinds[tile] != _TileGrid.deep) kinds[tile] = _TileGrid.ring;
         if (!_near.coarse || density[tile] != Tiling._coarseTexels) continue;
-        if (kept > 1 && sharp) {
+        if (_unionFolds(kept, sharp: sharp)) {
           density[tile] = Tiling._fineTexels;
           continue;
         }
