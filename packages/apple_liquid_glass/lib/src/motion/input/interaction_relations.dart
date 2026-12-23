@@ -5,9 +5,11 @@ part of 'interaction.dart';
 extension InteractionInternal on Interaction {
   /// Whether the interaction hears the touch that starts with [down]: it
   /// takes that kind of touch and [Interaction.accepts] this one.
-  bool hears(PointerDownInput down) =>
-      (!down.isTrackpadPan || takes.contains(InputKind.trackpadPan)) &&
-      accepts(down);
+  bool hears(PointerDownInput down) => takesKind(down) && accepts(down);
+
+  /// Whether [down] is no trackpad's pan, or the interaction takes those.
+  bool takesKind(PointerDownInput down) =>
+      !down.isTrackpadPan || takes.contains(InputKind.trackpadPan);
 }
 
 /// The earlier of two due times, either of which may be none.
@@ -42,6 +44,17 @@ final class _Exclusive(final Interaction a, final Interaction b)
   bool _recognized = false;
   bool _aFailed = false;
 
+  // Whether [b] takes the kind of touch it is handed.
+  bool _bTakes = true;
+
+  InteractionUpdate _toB(InteractionInput input) {
+    if (input is PointerDownInput) _bTakes = b.takesKind(input);
+    if (input is TouchInput && !_bTakes) {
+      return const InteractionUpdate(fails: true);
+    }
+    return b.handle(input);
+  }
+
   bool get _decided => _recognized || _aFailed;
 
   InteractionUpdate _fromA(InteractionUpdate update) {
@@ -54,7 +67,7 @@ final class _Exclusive(final Interaction a, final Interaction b)
     _aFailed = true;
     var replayed = InteractionUpdate(verdict: update.verdict);
     for (final input in _waiting) {
-      replayed = replayed.then(b.handle(input));
+      replayed = replayed.then(_toB(input));
     }
     _waiting.clear();
     return replayed;
@@ -67,7 +80,7 @@ final class _Exclusive(final Interaction a, final Interaction b)
       _aFailed = false;
       _waiting.clear();
     }
-    if (_aFailed) return b.handle(input);
+    if (_aFailed) return _toB(input);
     if (!_recognized && input is TouchInput) {
       _waiting.add(input);
     }
@@ -121,6 +134,7 @@ final class _Sequenced(final Interaction a, final Interaction b)
   InteractionUpdate _fromA(InteractionUpdate update, double time) {
     final down = _down;
     if (!update.recognizes || _handedOn || down == null) return update;
+    if (!b.takesKind(down)) return update;
     _handedOn = true;
     return update.then(
       b.handle(

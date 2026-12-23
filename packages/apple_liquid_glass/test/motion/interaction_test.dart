@@ -34,6 +34,15 @@ final class _Wheel() extends Interaction {
   InteractionUpdate handle(InteractionInput input) => InteractionUpdate.none;
 }
 
+/// Hears whatever reaches it.
+final class _Hears(final List<InteractionInput> heard) extends Interaction {
+  @override
+  InteractionUpdate handle(InteractionInput input) {
+    heard.add(input);
+    return InteractionUpdate.none;
+  }
+}
+
 void main() {
   test('a mirrored touch reflects its position, box and velocity about the '
       "region's width at the down and keeps its global ones", () {
@@ -956,6 +965,31 @@ void main() {
         expect(heard, ['menu', 'press']);
       },
     );
+
+    test('a relation hands no trackpad pan on to an interaction that takes '
+        'none', () {
+      final heard = <InteractionInput>[];
+      final session = InteractionSession([
+        DragInteraction().sequenced(_Hears(heard)),
+        DragInteraction(axis: Axis.vertical).exclusively(_Hears(heard)),
+      ]);
+      PointerDownInput down(PointerDeviceKind kind) => PointerDownInput(
+        time: 0,
+        pointer: 1,
+        position: regionCenter,
+        regionSize: regionSize,
+        kind: kind,
+      );
+      for (final (kind, hears) in [
+        (PointerDeviceKind.trackpad, false),
+        (PointerDeviceKind.touch, true),
+      ]) {
+        session.handle(down(kind));
+        session.handle(pointerMove(0.05, regionCenter + const Offset(40, 0)));
+        session.handle(pointerUp(0.1, regionCenter + const Offset(40, 0)));
+        expect(heard.isNotEmpty, hears, reason: kind.name);
+      }
+    });
 
     test('sequenced hands the rest of the touch on from the moment the '
         'first recognizes, where the finger is then', () {
