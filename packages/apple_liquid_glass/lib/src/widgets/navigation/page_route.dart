@@ -217,7 +217,10 @@ class GlassPageRoute<T>({
   final _cover = ValueNotifier<GlassPageRoute<Object?>?>(null);
   GlassPageRoute<Object?>? _below;
 
-  late final GlassPageBarLink _bar;
+  // Null until the navigator installs the route: one that it adds below a
+  // page still on its way in may go before that, and is only disposed of.
+  GlassPageBarLink? _link;
+  GlassPageBarLink get _bar => _link!;
   bool _presenting = false;
 
   // The time of the finger's lift that committed a swipe's pop.
@@ -227,7 +230,7 @@ class GlassPageRoute<T>({
 
   @override
   void install() {
-    _bar = GlassBarHost.of(
+    _link = GlassBarHost.of(
       navigator!,
     ).attach(this, presence: _progress, title: title, slides: !_zooms);
     super.install();
@@ -332,8 +335,10 @@ class GlassPageRoute<T>({
     if (_cover.value case final above? when identical(above._below, this)) {
       above._below = null;
     }
-    _bar.host.detach(_bar);
-    _motion.onDeferredLeave = null;
+    if (_link case final bar?) {
+      bar.host.detach(bar);
+      _motion.onDeferredLeave = null;
+    }
     _cover.dispose();
     super.dispose();
   }
