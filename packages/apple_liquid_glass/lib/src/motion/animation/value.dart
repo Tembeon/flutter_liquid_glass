@@ -102,6 +102,7 @@ final class MotionValue<T>._(
         null,
       ) {
     converter.write(value, _y0);
+    assert(_y0.every(_isNumber), 'A value moves between numbers, not $value.');
     _target.setAll(0, _y0);
   }
 
@@ -417,8 +418,14 @@ final class MotionValue<T>._(
     final components = second ? _writtenToo : _written;
     components.fillRange(0, _n, 0);
     converter.write(value, components);
+    assert(
+      components.every(_isNumber),
+      'A value moves between numbers, not $value.',
+    );
     return components;
   }
+
+  static bool _isNumber(double component) => component.isFinite;
 
   bool _same(List<double> a, List<double> b) {
     for (var i = 0; i < _n; i++) {

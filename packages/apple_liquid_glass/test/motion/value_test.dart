@@ -499,6 +499,18 @@ void main() {
       expect(value.restsAt(0.1), isTrue);
     });
 
+    test('a number that is none is an error where it is given', () {
+      final value = MotionValue<double>(0);
+      for (final number in [double.nan, double.infinity]) {
+        expect(() => MotionValue<double>(number), throwsAssertionError);
+        expect(() => value.retarget(0, number), throwsAssertionError);
+        expect(() => value.snap(0, number), throwsAssertionError);
+        expect(() => value.setVelocity(0, number), throwsAssertionError);
+      }
+      expect(value.target, 0);
+      expect(value.valueAt(1), 0);
+    });
+
     test('an owned value inherits its owner clock', () {
       final clock = ManualMotionClock();
       final owner = _ClockedOwner(clock: clock);
