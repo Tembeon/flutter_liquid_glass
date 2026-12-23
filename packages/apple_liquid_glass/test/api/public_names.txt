@@ -809,6 +809,7 @@ ToastMotion
 TouchGlowMotion
 TouchInput
 TravelLimit
+TypeSelectFocus
 ValueCommand
 VisibleTickerMode
 WholePixelScrollPhysics

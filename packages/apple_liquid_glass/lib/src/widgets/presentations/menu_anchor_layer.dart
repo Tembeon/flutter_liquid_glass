@@ -261,20 +261,6 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
     return Matrix4.diagonal3Values(blob.scale * stretch, blob.scale, 1);
   }
 
-  // A letter typed while no row has the focus; a focused row's is its zone's.
-  KeyEventResult _typed(FocusNode node, KeyEvent event) {
-    if (!node.hasPrimaryFocus) return KeyEventResult.ignored;
-    final character = KeyboardUse.characterAt(context, event);
-    if (character == null) return KeyEventResult.ignored;
-    final time = frames.clock.stamp(event.timeStamp);
-    var handled = false;
-    frames.clock.input(
-      time,
-      () => handled = _keys.typeSelect(-1, character, time),
-    );
-    return handled ? KeyEventResult.handled : KeyEventResult.ignored;
-  }
-
   @override
   Widget build(BuildContext context) {
     final structure = _built;
@@ -423,10 +409,9 @@ class _MenuLayerState() extends State<_MenuLayer> implements MenuLayerScope {
         DismissIntent: _MenuEscape(this),
         DirectionalFocusIntent: _MenuArrow(this),
       },
-      child: Focus(
+      child: TypeSelectFocus(
         focusNode: _host._menuFocus,
-        includeSemantics: false,
-        onKeyEvent: _typed,
+        onType: (character, time) => _keys.typeSelect(-1, character, time),
         child: _RoomWatcher(host: _host, child: layer),
       ),
     );

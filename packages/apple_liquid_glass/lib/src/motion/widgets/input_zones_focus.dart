@@ -191,7 +191,7 @@ extension _ZoneTyping<T extends Object> on _ZoneState<T> {
   KeyEventResult _typed(FocusNode node, KeyEvent event) {
     final onType = host.widget.onType;
     if (onType == null) return KeyEventResult.ignored;
-    final character = KeyboardUse.characterAt(context, event);
+    final character = typedCharacter(context, event);
     if (character == null) return KeyEventResult.ignored;
     final clock = target.clock;
     final time = clock.stamp(event.timeStamp);

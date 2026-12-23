@@ -129,6 +129,7 @@ export '../src/motion/widgets/source.dart'
 export '../src/motion/widgets/transformed.dart'
     show RectVelocity, RectVelocityTransform, SourceGeometryTransform;
 export '../src/motion/widgets/transition.dart' show MotionTransition;
+export '../src/motion/widgets/type_select_focus.dart' show TypeSelectFocus;
 export '../src/motion/widgets/visibility.dart' show MotionVisibility;
 export '../src/motion/widgets/visible_ticker_mode.dart' show VisibleTickerMode;
 export '../src/motion/widgets/wasted_frames.dart' show debugWarnWastedFrames;

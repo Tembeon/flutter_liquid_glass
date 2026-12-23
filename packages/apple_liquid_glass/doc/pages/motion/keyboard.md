@@ -235,6 +235,9 @@ finger drags one thing across all of them, such as a lens.
 - `semantics`: `SemanticsProperties?`. What accessibility reads for the zone, or null for a node with only what the zone does: Flutter's description of a rectangle that has no widget, as `CustomPainterSemantics.properties` and `Semantics`.
 - `adjustRange`: `ValueListenable<AdjustRange>?`. Which ways the value of a zone that adjusts can move now, or null when it always can; as `InputRegion.adjustRange`, followed without a rebuild.
 
+`TypeSelectFocus` hears the letters typed before any zone has the focus, as in a menu that a finger opened.
+Once a zone has it, they go to `InputZones.onType`.
+
 ## Keys for a page
 
 *Recording: A glass player card over a coast with three key caps below it. Space starts and pauses the song, L goes to the next one, J back.*

@@ -8828,7 +8828,6 @@ enum InteractionVerdict
 abstract final class KeyboardUse
   KeyboardUse()
   static Listenable get changes
-  static String? characterAt(BuildContext context, KeyEvent event)
   static bool get inUse
   static bool isShortcut(HardwareKeyboard keyboard)
 enum KeyframeMode
@@ -10094,6 +10093,17 @@ final class TravelLimit
   })
   static const TravelLimit touchSlop
   overrides: ==, hashCode, toString
+class TypeSelectFocus extends StatelessWidget
+  const TypeSelectFocus({
+    required FocusNode focusNode,
+    required bool Function(String, double) onType,
+    required Widget child,
+    Key? key,
+  })
+  final Widget child
+  final FocusNode focusNode
+  final bool Function(String, double) onType
+  overrides: build
 enum ValueCommand (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class VisibleTickerMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class WholePixelScrollPhysics extends ScrollPhysics
@@ -10379,6 +10389,7 @@ class SliverMotionList (see package:apple_liquid_glass/motion.dart)
 class SourceGeometry (see package:apple_liquid_glass/motion.dart)
 extension SourceGeometryTransform (see package:apple_liquid_glass/motion.dart)
 class SymbolEffectMotion (see package:apple_liquid_glass/motion.dart)
+class TypeSelectFocus (see package:apple_liquid_glass/motion.dart)
 enum ValueCommand (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class VisibleTickerMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class WholePixelScrollPhysics (see package:apple_liquid_glass/motion.dart)
