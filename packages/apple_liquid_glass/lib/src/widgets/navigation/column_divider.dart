@@ -252,8 +252,7 @@ class _PointerTaps({super.onTap}) extends TapInteraction {
   Set<InputKind> get takes => const {InputKind.pointer};
 }
 
-/// The keyboard and screen reader steps of [GlassColumnDivider] and the
-/// split view it resizes.
+/// The keyboard and screen reader steps of [GlassColumnDivider].
 @internal
 abstract final class ColumnDividerTuning() {
   /// How many arrow key presses cross the view a divider stands in, and

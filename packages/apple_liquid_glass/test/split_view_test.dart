@@ -1225,6 +1225,45 @@ void main() {
     expect(tester.getRect(_sidebarGlyph).right, 320 - _side - _glyphInset);
   });
 
+  testWidgets('the divider reads after a step what the step leaves, its ends '
+      'and the fold included', (tester) async {
+    _window(tester, width: 1000);
+    final semantics = tester.ensureSemantics();
+    final controller = GlassSplitViewController();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: _split(
+          controller: controller,
+          primaryWidth: _from200,
+          resizable: true,
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    SemanticsNode divider() =>
+        tester.getSemantics(find.byType(GlassColumnDivider));
+    for (final (width, up, down) in [
+      (320.0, '37%', '27%'),
+      (380.0, '40%', '33%'),
+      (400.0, '40%', '35%'),
+      (220.0, '27%', '20%'),
+      (200.0, '25%', '0%'),
+    ]) {
+      controller.primaryWidth = width;
+      await tester.settleMotion();
+      expect(divider().increasedValue, up, reason: '$width');
+      expect(divider().decreasedValue, down, reason: '$width');
+    }
+    controller.primaryWidth = 380;
+    await tester.settleMotion();
+    final said = divider().increasedValue;
+    tester.semantics.increase(find.semantics.byValue(divider().value));
+    await tester.settleMotion();
+    expect(divider().value, said);
+    semantics.dispose();
+  });
+
   testWidgets('narrower than collapseBelow the columns collapse into one '
       'stack, the secondary on top with a back button to the primary', (
     tester,

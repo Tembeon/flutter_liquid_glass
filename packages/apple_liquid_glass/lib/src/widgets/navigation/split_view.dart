@@ -909,14 +909,15 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     }
   }
 
-  // The primary column's forms as a hand drags the divider: hidden, when
-  // the sidebar button brings it back, and its width within its limits.
-  List<ColumnForm> _forms() {
-    final (low, high) = _limits(_viewWidth);
+  // The primary column's forms as a hand drags the divider of a view [width]
+  // wide: hidden, when the sidebar button brings it back, and its width
+  // within its limits.
+  List<ColumnForm> _formsIn(double width) {
+    final (low, high) = _limits(width);
     return [
       if (widget.showsSidebarButton) const ColumnForm(width: 0),
       ColumnForm(
-        width: _settledWidth(_viewWidth),
+        width: _settledWidth(width),
         min: low,
         max: math.max(low, high),
       ),
@@ -924,7 +925,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
   }
 
   void _dragStarted() {
-    final forms = _forms();
+    final forms = _formsIn(_viewWidth);
     setState(() {
       _fold = ColumnFold(forms, form: forms.length - 1, width: _laid);
     });
@@ -955,24 +956,29 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     if (dragged != had) _controller.primaryWidth = dragged;
   }
 
+  // Where a step of [by] takes the primary column of a view [width] wide.
+  ColumnFoldStep _stepped(double width, double by) {
+    final forms = _formsIn(width);
+    return ColumnFold.step(
+      forms,
+      form: forms.length - 1,
+      width: forms.last.width,
+      by: by,
+    );
+  }
+
   void _step(ValueCommand command) {
-    final forms = _forms();
+    final forms = _formsIn(_viewWidth);
     final column = forms.last;
-    final from = _settledWidth(_viewWidth);
     final by = GlassColumnDivider.stepOf(
       command,
       width: _viewWidth,
-      from: from,
+      from: column.width,
       min: column.min,
       max: column.max,
     );
     if (by == 0) return;
-    final ColumnFoldStep(:form, :width) = ColumnFold.step(
-      forms,
-      form: forms.length - 1,
-      width: from,
-      by: by,
-    );
+    final ColumnFoldStep(:form, :width) = _stepped(_viewWidth, by);
     if (form < forms.length - 1) {
       _controller.hide(GlassSplitViewColumn.primary);
     } else {
@@ -1329,7 +1335,6 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
             final id? => '$id:$column',
             null => null,
           };
-          final share = rest > 0 ? columnWidth / rest : 0.0;
           final primaryLeft = ltr ? 0.0 : width - primaryWidth;
           final secondaryLeft = _shows && ltr ? primaryWidth : 0.0;
           final secondaryWidth = _shows ? width - primaryWidth : width;
@@ -1457,10 +1462,13 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
             ),
           );
           final (low, high) = _limits(rest);
-          String value(double share) =>
-              widget.semanticFormatterCallback?.call(share) ??
-              strings.percentValue(share);
-          final step = rest > 0 ? 1 / ColumnDividerTuning.keyboardSteps : 0.0;
+          String value(double width) {
+            final share = rest > 0 ? width / rest : 0.0;
+            return widget.semanticFormatterCallback?.call(share) ??
+                strings.percentValue(share);
+          }
+
+          final step = GlassColumnDivider.keyStepOf(rest);
           final divider =
               widget.resizable && band == null && (_shows || _fold != null)
               ? GlassColumnDivider(
@@ -1469,9 +1477,9 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                     min: widget.showsSidebarButton ? 0 : low,
                     max: high,
                   ),
-                  value: value(share),
-                  increasedValue: value(math.min(share + step, 1)),
-                  decreasedValue: value(math.max(share - step, 0)),
+                  value: value(columnWidth),
+                  increasedValue: value(_stepped(rest, step).width),
+                  decreasedValue: value(_stepped(rest, -step).width),
                   onDragStart: _dragStarted,
                   onDragUpdate: _dragged,
                   onDragEnd: _released,
