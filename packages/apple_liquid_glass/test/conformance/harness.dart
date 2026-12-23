@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,8 +69,18 @@ final class Probe() {
   /// The states a raw core last handed its builder.
   Set<WidgetState>? states;
 
+  /// The callbacks of [events] that came while the framework built the tree,
+  /// where an app's `setState` throws.
+  final List<String> building = [];
+
   /// Records [event].
-  void add(String event) => events.add(event);
+  void add(String event) {
+    events.add(event);
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      building.add(event);
+    }
+  }
 }
 
 /// One public interactive widget under the conformance checks.
