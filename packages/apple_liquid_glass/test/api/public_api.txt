@@ -11956,11 +11956,6 @@ final class SwipeActionsMotion extends Motion
   void grab(double t)
   bool get held
   bool get isCommitted
-  void layOut({
-    required double rowWidth,
-    required List<double> trailing,
-    required List<double> leading,
-  })
   List<double> leadingButtons
   int leadingCount
   bool leadingDestructive

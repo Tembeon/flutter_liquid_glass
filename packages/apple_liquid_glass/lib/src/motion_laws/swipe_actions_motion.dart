@@ -241,23 +241,6 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     );
   }
 
-  /// Takes the row's width and its buttons' whole widths at a layout. A row
-  /// open on a strip that measures otherwise now moves to the strip's new
-  /// width, so that no button is left under it.
-  void layOut({
-    required double rowWidth,
-    required List<double> trailing,
-    required List<double> leading,
-  }) {
-    this.rowWidth = rowWidth;
-    trailingButtons = trailing;
-    leadingButtons = leading;
-    final open = offset.target;
-    if (open == 0 || _held || _performing) return;
-    final strip = stripWidth(side: _sideAt(open)) * open.sign;
-    if (strip != open) moveTo(now, strip);
-  }
-
   double _grab = 0;
   bool _stepped = false;
   bool _leadingCommitted = false;
@@ -552,3 +535,24 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
 
 GlassSwipeSide _sideAt(double offset) =>
     offset > 0 ? GlassSwipeSide.leading : GlassSwipeSide.trailing;
+
+/// Package-internal members of [SwipeActionsMotion].
+@internal
+extension SwipeActionsMotionInternal on SwipeActionsMotion {
+  /// Takes the row's width and its buttons' whole widths at a layout. A row
+  /// open on a strip that measures otherwise now moves to the strip's new
+  /// width, so that no button is left under it.
+  void layOut({
+    required double rowWidth,
+    required List<double> trailing,
+    required List<double> leading,
+  }) {
+    this.rowWidth = rowWidth;
+    trailingButtons = trailing;
+    leadingButtons = leading;
+    final open = offset.target;
+    if (open == 0 || _held || _performing) return;
+    final strip = stripWidth(side: _sideAt(open)) * open.sign;
+    if (strip != open) moveTo(now, strip);
+  }
+}
