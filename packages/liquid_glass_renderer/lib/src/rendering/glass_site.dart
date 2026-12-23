@@ -50,8 +50,8 @@ abstract interface class FrameSite {
 @internal
 abstract interface class PlannerAttachment {
   /// The object it draws left its view's scene, as under a page or past a
-  /// list's edge: lets go of what the last plan had it draw from. The plan of
-  /// the frame the object is back in shows it anew.
+  /// list's edge: lets go of what the last plan had it draw from an atlas,
+  /// which goes. The plan of the frame the object is back in shows it anew.
   void leftScene();
 
   /// Lets go of what it holds.

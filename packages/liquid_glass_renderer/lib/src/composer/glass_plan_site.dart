@@ -415,8 +415,10 @@ final class GlassPlanSite extends TrackedPlanSite {
     if (fate case LeadFate(:final read)) _painter.addOutput(out, outer, read);
   }
 
+  // What draws from no atlas stays as it is, to be shown again as it was.
   @override
   void leftScene() {
+    if (glass.geometry is! AtlasGeometry && !_painter.holdsShared) return;
     _painter.leftScene();
     _rigFill.hide();
   }
@@ -959,6 +961,9 @@ final class GlassPainter implements ReadPainter {
       out.retained,
     );
   }
+
+  /// Whether it holds a shared atlas.
+  bool get holdsShared => _groupAtlas != null;
 
   /// Lets go of the shared atlas and of the filters that read one.
   void leftScene() {
