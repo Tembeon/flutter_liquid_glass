@@ -815,7 +815,9 @@ final class GlassBarHost {
         _sameEntries(previous.trailing, declaration.trailing);
     final edited =
         same &&
-        !(identical(previous.beforeBack, declaration.beforeBack) &&
+        !((identical(previous.titleMenu, declaration.titleMenu) ||
+                !(bar._overflows[link]?.titleFolds ?? false)) &&
+            identical(previous.beforeBack, declaration.beforeBack) &&
             identical(previous.titleItem, declaration.titleItem) &&
             identical(
               previous.leadingSupplement,
