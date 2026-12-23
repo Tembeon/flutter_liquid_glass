@@ -221,8 +221,8 @@ void _paintFakeGlassFieldSurface(
   required FakeSurfacePass pass,
 }) {
   var at = putFloats(shader, 0, [
-    field.columns.toDouble(),
-    field.rows.toDouble(),
+    nodes.width.toDouble(),
+    nodes.height.toDouble(),
   ]);
   at = putLanes(shader, at, FakeSurfaceLane.values, {
     ..._litLanes(
