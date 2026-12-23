@@ -698,6 +698,11 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
         _overflows.remove(page);
       } else {
         _overflows[page] = after;
+        // The motion draws the button from this layout on, also where the
+        // bar goes on to another page in it and no build declares it again.
+        if (after.more) {
+          buttons.putIfAbsent(_moreIdOf(page), () => _moreButton(page));
+        }
       }
       if (!listEquals(before?.items, after?.items) ||
           before?.titleFolds != after?.titleFolds) {

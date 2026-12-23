@@ -585,6 +585,42 @@ void main() {
     expect(find.byKey(const Key('plus')), findsNothing);
   });
 
+  testWidgets('pages popped at once draw a toolbar that goes past one whose '
+      'items have no room', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    Widget page(String title, List<GlassBarEntry> items) => GlassPageScaffold(
+      navigationBar: GlassNavigationBar(title: Text(title)),
+      toolbar: GlassToolbar(items: items),
+      child: const ColoredBox(color: Color(0xFFFFFFFF)),
+    );
+    await tester.pumpWidget(_app(navigator, page('Home', [barIcon('plus')])));
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(
+          builder: (_) => page('Middle', [
+            for (var i = 0; i < 9; i++) ...[
+              barIcon('item $i'),
+              const GlassBarSpacer(),
+            ],
+          ]),
+        ),
+      ),
+    );
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => page('Top', [barIcon('share')])),
+      ),
+    );
+    await tester.settleMotion();
+    navigator.currentState!.popUntil((route) => route.isFirst);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await tester.settleMotion();
+    expect(find.byKey(const Key('plus')), findsOneWidget);
+    expect(find.byKey(const Key('item 0')), findsNothing);
+  });
+
   for (final (mode, given, shown) in [
     (GlassBackButtonDisplayMode.title, null, null),
     (GlassBackButtonDisplayMode.title, 'Root', 'Root'),
