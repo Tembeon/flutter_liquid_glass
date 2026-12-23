@@ -133,6 +133,24 @@ final class GlassDynamicColor implements Color {
   static Color? maybeResolve(Color? color, BuildContext context) =>
       color == null ? null : resolve(color, context);
 
+  /// The color a style's [property] gives in [states], resolved at [context];
+  /// null where it gives none.
+  ///
+  /// How a control of an app's own reads its style:
+  ///
+  /// ```dart
+  /// final track = GlassDynamicColor.resolveStates(
+  ///   look.activeTrackColor,
+  ///   states,
+  ///   context,
+  /// );
+  /// ```
+  static Color? resolveStates(
+    WidgetStateProperty<Color?>? property,
+    Set<WidgetState> states,
+    BuildContext context,
+  ) => maybeResolve(property?.resolve(states), context);
+
   /// The color between [a] and [b] at [t].
   ///
   /// Dynamic colors interpolate value by value and keep both appearances, so

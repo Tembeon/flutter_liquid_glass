@@ -319,6 +319,10 @@ The helpers on `GlassStyle` do the parts that are easy to get wrong: `GlassStyle
 `GlassStyle.lerpShape` and `GlassStyle.lerpNullable` for a `lerp`, and `GlassStyle.allOrNull` and
 `GlassStyle.enabledOrDisabled` for a `styleFrom` that takes plain values.
 
+A color that differs while the control is pressed or disabled is a `WidgetStateProperty<Color?>`, as in the
+library's styles. `GlassDynamicColor.resolveStates` reads one: it asks the property for the states you hand it
+and resolves what it gives for light, dark and contrast.
+
 **Equality matters** The scope compares styles to decide who rebuilds. Without `==` and `hashCode`, or with a builder
   created in `build`, every rebuild of the app looks like a new theme. A static method given as the
   builder is always equal to itself.

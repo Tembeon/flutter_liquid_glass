@@ -54,6 +54,8 @@ Windows and Linux, with fake glass on the web.
   thing about a surface and keeps the rest.
 - **Where a drag is:** `DragInteractionDetails` has where the finger touched
   (`startPosition`) and where it is (`position`).
+- **For controls of your own:** `GlassDynamicColor.resolveStates` reads a color
+  of a style in the control's states.
 - **Motion** (`motion.dart`), what every widget moves by: springs that
   keep their velocity when interrupted, `MotionValue`, `withSpring`,
   gestures as pure logic in `InputRegion`, `Matched` geometry, and the

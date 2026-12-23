@@ -80,6 +80,11 @@ class HomePage extends _AppPage {
   const HomePage();
 }
 
+# lib/src/foundation/colors.dart
+late BuildContext context;
+late Set<WidgetState> states;
+late GlassSwitchStyle look;
+
 # lib/src/foundation/keyboard.dart
 late double lift;
 late Widget panel;
