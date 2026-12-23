@@ -447,10 +447,9 @@ class _SheetViewState()
   void _stepped() {
     _deliver();
     _publish();
-    if (_stance is FormSheetStance &&
-        _coverOf(widget.sheet.motion) != _keyboardCover) {
-      setState(() {});
-    }
+    // A sheet that comes over a keyboard builds its content before its first
+    // layout says where it rests.
+    if (_coverOf(widget.sheet.motion) != _keyboardCover) setState(() {});
   }
 
   // How much of the content, in its own points, the keyboard covers. A

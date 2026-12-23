@@ -2217,6 +2217,32 @@ void main() {
     expect(padding.bottom, 34);
   });
 
+  testWidgets('a floating sheet that comes over a keyboard ends its content at '
+      "the keyboard's top, as one the keyboard rises over", (tester) async {
+    GlassTestWindows.iPadFull.apply(tester);
+    Future<Rect> content({required bool before}) async {
+      await tester.pumpWidget(const SizedBox());
+      tester.setGlassKeyboardInset(before ? 336 : 0);
+      await presentSheet(
+        tester,
+        (context) => showGlassSheet<void>(
+          context: context,
+          detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+          builder: (context) => const GlassPageScaffold(
+            child: SizedBox.expand(key: sheetContentKey),
+          ),
+        ),
+      );
+      tester.setGlassKeyboardInset(336);
+      await tester.settleMotion();
+      return tester.getRect(find.byKey(sheetContentKey));
+    }
+
+    final raised = await content(before: false);
+    expect(raised.bottom, moreOrLessEquals(1032 - 336, epsilon: 0.05));
+    expect(await content(before: true), raised);
+  });
+
   testWidgets("with no keyboard a sheet's content keeps the bottom padding "
       'it is presented over, whatever the view padding says', (tester) async {
     late double padding;
