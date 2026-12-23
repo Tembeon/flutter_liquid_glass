@@ -1,7 +1,5 @@
 import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
-import 'package:apple_liquid_glass/src/motion_laws/swipe_actions_motion.dart'
-    show SwipeActionsMotionInternal;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -172,7 +170,6 @@ void main() {
     ];
     SwipeActionsMotion row(double list, {bool destructive = true}) =>
         SwipeActionsMotion(clock: clock)
-          ..listWidth = list
           ..rowWidth = list - 32
           ..trailingButtons = const [63.33]
           ..trailingCount = 1
@@ -199,6 +196,7 @@ void main() {
           clock.now,
           trailing ? -pull : pull,
           touchX: trailing ? short : list - short,
+          listWidth: list,
           velocity: trailing ? -velocity : velocity,
         );
       return motion.isCommitted;
@@ -246,20 +244,29 @@ void main() {
       commits(motion, 402, share: 0.7, short: 40);
       expect(shown(), pull);
       final whole = commit + SwipeActionsMotion.commitStep;
-      motion.drag(0.1, -pull - 10, touchX: 30);
+      motion.drag(0.1, -pull - 10, touchX: 30, listWidth: 402);
       expect(shown(), inExclusiveRange(pull + 10, whole + 10));
-      motion.drag(1, -pull - 10, touchX: 30);
+      motion.drag(1, -pull - 10, touchX: 30, listWidth: 402);
       expect(shown(), closeTo(whole + 10, 0.01));
       motion.drag(1.1, -pull + SwipeActionsMotion.commitStep - 1);
       expect(motion.isCommitted, isTrue);
       motion.drag(1.2, -pull + SwipeActionsMotion.commitStep + 1);
       expect(motion.isCommitted, isFalse);
-      motion.drag(1.3, -pull, touchX: 40);
+      motion.drag(1.3, -pull, touchX: 40, listWidth: 402);
       expect(motion.isCommitted, isTrue);
       expect(
         motion.release(1.3, 0, canPerform: true).release,
         SwipeRelease.performs,
       );
+    });
+
+    test('a list no wider than the row needs no width', () {
+      final motion = row(402);
+      final pull = 0.7 * motion.commitDistance(side: GlassSwipeSide.leading);
+      motion
+        ..grab(clock.now)
+        ..drag(clock.now, pull, touchX: motion.rowWidth - 49);
+      expect(motion.isCommitted, isTrue);
     });
 
     test('a leading one steps as far, so a finger that trembles on the commit '
@@ -275,7 +282,7 @@ void main() {
         side: GlassSwipeSide.leading,
       );
       void back(double by) =>
-          motion.drag(clock.now, pull - by, touchX: 362 - by);
+          motion.drag(clock.now, pull - by, touchX: 362 - by, listWidth: 402);
       for (final by in const [0.7, 0.0, 0.7, 1.0, 0.0, 49.0]) {
         back(by);
         expect(motion.isCommitted, isTrue, reason: '$by back');
@@ -301,7 +308,7 @@ void main() {
             (wide()
                   ..open(0)
                   ..grab(5)
-                  ..drag(5, -pull, touchX: 40))
+                  ..drag(5, -pull, touchX: 40, listWidth: 402))
                 .isCommitted;
 
         expect(at(needs - 1), isFalse, reason: '$buttons');

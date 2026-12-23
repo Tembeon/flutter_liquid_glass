@@ -660,14 +660,13 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     final x = list.globalToLocal(_drag.position).dx;
     final width = list.size.width;
     final rtl = context.isRightToLeft;
-    _motion
-      ..listWidth = width
-      ..drag(
-        details.time,
-        details.translation.dx,
-        touchX: rtl ? width - x : x,
-        velocity: _drag.velocity,
-      );
+    _motion.drag(
+      details.time,
+      details.translation.dx,
+      touchX: rtl ? width - x : x,
+      listWidth: width,
+      velocity: _drag.velocity,
+    );
     if (_motion.isCommitted != committed) {
       (_motion.isCommitted ? MotionHaptic.lightImpact : MotionHaptic.selection)
           .play(context);

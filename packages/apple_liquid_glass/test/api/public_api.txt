@@ -11972,6 +11972,7 @@ final class SwipeActionsMotion extends Motion
     double t,
     double translation, {
     double? touchX,
+    double? listWidth,
     double velocity = ...,
   })
   bool get fullSwipeStretches

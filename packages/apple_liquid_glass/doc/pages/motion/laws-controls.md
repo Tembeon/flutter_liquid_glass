@@ -718,9 +718,10 @@ they would stand after the swap. `ListReorder.giveWay` runs that change on the r
 
 `SwipeActionsMotion` moves a row off its actions. Before the first touch tell it the `rowWidth`, how many
 buttons each side has, `trailingCount` and `leadingCount`, and how wide each of them is, `trailingButtons` and
-`leadingButtons`: a side with none does not move. Then `grab`, `drag`
-and `release`. `drag` takes the finger's travel without the first 25 points. Draw the row at `offset` and each
-button `buttonWidth` wide.
+`leadingButtons`: a side with none does not move. Then `grab`, `drag` and `release`. `drag` takes the finger's
+travel without the first 25 points. For the shorter commit near the far edge of the list, tell it also where the
+finger is in the list, `touchX`, and how wide the list is, `listWidth`. Draw the row at `offset` and each button
+`buttonWidth` wide.
 
 `release` answers with a `SwipeReleaseResult`: the `GlassSwipeSide` it was on and a `SwipeRelease`.
 

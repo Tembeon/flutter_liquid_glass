@@ -464,21 +464,16 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     _held = false;
   }
 
-  // The width of the list the row stands in, or null for a row as wide.
-  double? _listWidth;
-
-  // How near the far edge of its list the finger commits sooner.
-  double get _edgeWidth => switch (_listWidth ?? rowWidth) {
+  // How near the far edge of a list [width] wide the finger commits sooner.
+  static double _edgeWidthIn(double width) => switch (width) {
     >= 414 => 90,
     375 => 75,
     _ => 50,
   };
 
   // The share of [commitDistance] at which it does, at [velocity].
-  double _edgeShare(double velocity) {
-    final (least, most) = (_listWidth ?? rowWidth) >= 414
-        ? (0.5, 0.75)
-        : (0.66, 0.8);
+  static double _edgeShareIn(double width, double velocity) {
+    final (least, most) = width >= 414 ? (0.5, 0.75) : (0.66, 0.8);
     return (velocity.abs() / _edgeVelocityDivisor).clamp(least, most);
   }
 
@@ -487,7 +482,8 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
   ///
   /// With [touchX], how far the finger is from the leading edge of the list
   /// the row stands in, a destructive swipe commits sooner near the list's far
-  /// edge, by the finger's [velocity] in points a second.
+  /// edge, by the finger's [velocity] in points a second. [listWidth] is how
+  /// wide that list is, or null for the row's width.
   ///
   /// The row's whole way from its place counts toward a commit, the strip it
   /// was taken open on with it, so an open row commits on a shorter pull
@@ -496,6 +492,7 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     double t,
     double translation, {
     double? touchX,
+    double? listWidth,
     double velocity = 0,
   }) {
     advance(t);
@@ -506,16 +503,19 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
     var steps = false;
     final commit = commitDistance(side: side);
     if (fullSwipe && _destroysOf(side) && _step == 0) {
+      final list = listWidth ?? rowWidth;
       final nearEdge =
           touchX != null &&
           switch (side) {
-            GlassSwipeSide.trailing => touchX < _edgeWidth,
-            GlassSwipeSide.leading =>
-              touchX > (_listWidth ?? rowWidth) - _edgeWidth,
+            GlassSwipeSide.trailing => touchX < _edgeWidthIn(list),
+            GlassSwipeSide.leading => touchX > list - _edgeWidthIn(list),
           };
       final reach = position.abs();
       final from = nearEdge
-          ? math.max(commit * _edgeShare(velocity), stripWidth(side: side))
+          ? math.max(
+              commit * _edgeShareIn(list, velocity),
+              stripWidth(side: side),
+            )
           : commit;
       if (reach >= from) {
         position = (math.max(reach, commit) + commitStep) * position.sign;
@@ -726,10 +726,6 @@ final class SwipeActionsMotion({super.clock}) extends Motion {
 /// Package-internal members of [SwipeActionsMotion].
 @internal
 extension SwipeActionsMotionInternal on SwipeActionsMotion {
-  /// The width of the list the row stands in, which [SwipeActionsMotion.drag]
-  /// takes the finger's place in; a row on its own stands in none.
-  set listWidth(double? value) => _listWidth = value;
-
   /// How opaque the buttons are drawn: 1 whole, 0 gone.
   MotionValue<double> get fade => _fade;
 
