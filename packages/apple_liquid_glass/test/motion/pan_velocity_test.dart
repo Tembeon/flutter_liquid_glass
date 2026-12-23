@@ -30,15 +30,29 @@ void main() {
     expect(pan.heldStillAt(0.072), isFalse);
   });
 
-  test('a move shorter than a millisecond reads nothing, and positions at '
-      'the same time add no move', () {
+  test('positions closer than a millisecond are of one move, and one alone '
+      'reads nothing', () {
     final pan = PanVelocityTracker()
       ..addPosition(0, Offset.zero)
       ..addPosition(0.0005, const Offset(0, 5));
     expect(pan.velocity, Offset.zero);
     pan
       ..addPosition(0.0005, const Offset(0, 50))
-      ..addPosition(0.0105, const Offset(0, 15));
-    expect(pan.velocity.dy, closeTo(0.2 * 1000, 1e-9));
+      ..addPosition(0.010, const Offset(0, 15));
+    expect(pan.velocity.dy, closeTo(1500, 1e-9));
   });
+
+  for (final rate in [500, 1000, 2000, 8000]) {
+    test('a mouse of $rate Hz releases at its speed', () {
+      final pan = PanVelocityTracker();
+      // The spacing of its positions wanders by a fifth.
+      var micros = 100000000;
+      for (var i = 0; i < 40; i++) {
+        final time = micros / 1e6;
+        pan.addPosition(time, Offset(1000 * (time - 100), 0));
+        expect(pan.velocity.dx, i / rate < 0.003 ? anything : closeTo(1000, 1));
+        micros += (1e6 / rate * (i.isEven ? 0.8 : 1.2)).round();
+      }
+    });
+  }
 }
