@@ -618,7 +618,7 @@ CopyFrost? _latticeOf(FrostSampling sampling) {
 
 // The most taps backdrop_frost.frag reads a pixel of a sparse frost
 // (frost.glsl's frostSixteen).
-const _sparseTaps = 16;
+final int _sparseTaps = frostSixteenTaps.length;
 
 // Chrome over a scroll keeps a copy's place, so its filter too.
 final _inPlaceFilters = <FrostSampling, CopyFrost>{};
