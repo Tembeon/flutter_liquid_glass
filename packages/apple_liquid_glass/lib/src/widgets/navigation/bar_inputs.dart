@@ -79,8 +79,9 @@ final class _ItemInput(final Object id) {
   bool get zoomHeld => _zoom?.source.isHidden ?? false;
 
   /// Stops writing the item's states and showing its zoom source: the bar
-  /// no longer builds it, or its zones go.
+  /// no longer builds it, or its zones go, and a press of it ends.
   void detach() {
+    if (_states case final states?) endPress(states, shown: states.value);
     _stopStates();
     _zoom?.leave();
     _zoom = null;

@@ -136,6 +136,40 @@ void main() {
     expect(states.value, {WidgetState.hovered});
   });
 
+  testWidgets('a bar button that goes under a finger, alone or with its bar, '
+      'ends its press on the states controller', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final states = WidgetStatesController();
+    addTearDown(states.dispose);
+    for (final (gone, page) in [
+      ('the button', _toolbar(const [])),
+      ('the bar', _app(const SizedBox.expand())),
+      ('the app', const SizedBox()),
+    ]) {
+      await tester.pumpWidget(
+        _toolbar([
+          GlassBarItem(
+            icon: const SizedBox(key: Key('share'), width: 22, height: 22),
+            semanticLabel: 'Share',
+            statesController: states,
+            onPressed: () {},
+          ),
+        ]),
+      );
+      await tester.settleMotion();
+      final finger = await tester.startGesture(
+        tester.getCenter(find.byKey(const Key('share'))),
+      );
+      await tester.pump(glassPumpStep);
+      expect(states.value, {WidgetState.pressed}, reason: gone);
+      await tester.pumpWidget(page);
+      await tester.settleMotion();
+      expect(states.value, isEmpty, reason: gone);
+      await finger.up();
+      await tester.settleMotion();
+    }
+  });
+
   testWidgets("a bar button's states controller follows its row in the "
       'overflow menu once it overflows', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

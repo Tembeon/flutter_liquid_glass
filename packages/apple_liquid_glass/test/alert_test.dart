@@ -1030,6 +1030,61 @@ void main() {
     expect(current.value, {WidgetState.hovered});
   });
 
+  testWidgets('an action taken away with its page under a finger ends its '
+      'press on the states controller, for what outlives the page and rebuilds '
+      'on it; one its app disposed with the page is left alone', (
+    tester,
+  ) async {
+    for (final disposes in [false, true]) {
+      final states = WidgetStatesController({WidgetState.error});
+      Widget app(Widget page) => GlassTestApp(
+        home: Column(
+          children: [
+            if (!disposes)
+              ListenableBuilder(
+                listenable: states,
+                builder: (_, _) => Text('${states.value}'),
+              ),
+            page,
+          ],
+        ),
+      );
+      await tester.pumpWidget(
+        app(
+          _Disposing(
+            onDispose: disposes ? states.dispose : () {},
+            child: GlassAlertActions(
+              onChosen: (_) {},
+              actions: [
+                GlassAlertAction(
+                  statesController: states,
+                  child: const Text('Keep'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      final finger = await tester.startGesture(
+        tester.getCenter(find.text('Keep')),
+      );
+      await tester.pump();
+      expect(states.value, {WidgetState.error, WidgetState.pressed});
+
+      await tester.pumpWidget(app(const SizedBox()));
+      expect(tester.takeException(), isNull, reason: 'disposes $disposes');
+      if (!disposes) {
+        expect(states.value, {WidgetState.error});
+        await tester.pump();
+        expect(find.text('${states.value}'), findsOneWidget);
+      }
+      await finger.up();
+      await tester.pumpWidget(const SizedBox());
+      if (!disposes) states.dispose();
+    }
+  });
+
   testWidgets('an action that swaps its states controller shows its states '
       'on the new one and leaves the old one as it was; a swapped '
       'focus node takes the focus', (tester) async {
@@ -1171,4 +1226,25 @@ void main() {
       semantics.dispose();
     });
   });
+}
+
+/// A page's state, which lets go of what it owns before [child] goes, as a
+/// page under an alert does.
+class const _Disposing({
+  required final VoidCallback onDispose,
+  required final Widget child,
+}) extends StatefulWidget {
+  @override
+  State<_Disposing> createState() => _DisposingState();
+}
+
+class _DisposingState() extends State<_Disposing> {
+  @override
+  void deactivate() {
+    super.deactivate();
+    widget.onDispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
