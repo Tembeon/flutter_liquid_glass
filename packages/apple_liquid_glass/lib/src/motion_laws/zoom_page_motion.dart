@@ -695,11 +695,15 @@ final class ZoomPageMotion({
   /// edge as [ZoomPageTuning.edgeDismissThreshold], and a pinch as
   /// [ZoomPageTuning.pinchDismissScale] and [ZoomPageTuning.pinchDismissDrop]
   /// say.
-  bool dragEnd(double t) {
+  ///
+  /// [velocity] is the finger's as it lifts, as its region reports it
+  /// (`PointerUpInput.velocity`), the moves before the drag began included;
+  /// null reads it from the moves [dragUpdate] heard, as a replay does.
+  bool dragEnd(double t, {Offset? velocity}) {
     advance(t);
     final from = _dragFrom;
     if (from == null) return false;
-    final velocity = _along(_pan.velocity);
+    final speed = _along(velocity ?? _pan.velocity);
     final dismisses = switch (_pinch) {
       final scale? =>
         scale < ZoomPageTuning.pinchDismissScale ||
@@ -708,7 +712,7 @@ final class ZoomPageMotion({
         _began &&
             Projection.fast.exitFor(
                   _along(_translation),
-                  velocity,
+                  speed,
                   _edgeFrom == null ? _dismissals : _edgeDismissals,
                 ) !=
                 null,

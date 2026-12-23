@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'motion/fixtures/resolve_rounds.dart';
+import 'support/device_time.dart';
 import 'support/page_zoom.dart';
 
 const _card = Key('card');
@@ -182,6 +183,73 @@ void _cases() {
     await tester.flingFrom(const Offset(200, 300), const Offset(0, 300), 1500);
     await tester.settleMotion();
     expect(find.byKey(_page), findsNothing);
+  });
+
+  testWidgets('a touch cancelled past the threshold returns the page, as a '
+      'sliding page does: a drag, a pinch', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    await tester.pumpWidget(_app(navigator, link));
+    navigator.currentState!.push(_route(link));
+    await tester.settleMotion();
+
+    void returned(String reason) => expect(
+      find.byKey(_page).evaluate().isEmpty
+          ? null
+          : tester.getRect(find.byKey(_page)),
+      const Rect.fromLTWH(0, 0, 402, 874),
+      reason: reason,
+    );
+
+    final drag = await tester.startGesture(const Offset(200, 300));
+    for (var i = 0; i < 30; i++) {
+      await drag.moveBy(const Offset(0, 10));
+      await tester.pump(glassPumpStep);
+    }
+    await drag.cancel();
+    await tester.settleMotion();
+    returned('a drag 290 points down');
+
+    final fingers = [
+      await tester.startGesture(const Offset(150, 400), pointer: 1),
+      await tester.startGesture(const Offset(250, 400), pointer: 2),
+    ];
+    for (var i = 0; i < 10; i++) {
+      await fingers[0].moveBy(const Offset(4, 0));
+      await fingers[1].moveBy(const Offset(-4, 0));
+      await tester.pump(glassPumpStep);
+    }
+    for (final finger in fingers) {
+      await finger.cancel();
+    }
+    await tester.settleMotion();
+    returned('a pinch to a fifth');
+  });
+
+  testWidgets('a drag that lifts on the move after it began projects at the '
+      "finger's speed, the travel before it began counted once", (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    await tester.pumpWidget(_app(navigator, link));
+    navigator.currentState!.push(_route(link));
+    await tester.settleMotion();
+    final now = pinDeviceTime(tester);
+
+    // 750 points a second: 8 points past the slop project to 82, short of
+    // 150.
+    final gesture = await tester.createGesture();
+    await gesture.down(const Offset(200, 400), timeStamp: now());
+    for (var i = 1; i <= 3; i++) {
+      await tester.pump(const Duration(milliseconds: 8));
+      await gesture.moveTo(Offset(200, 400 + 6.0 * i), timeStamp: now());
+    }
+    await gesture.up(timeStamp: now());
+    await tester.settleMotion();
+    expect(find.byKey(_page), findsOneWidget);
   });
 
   testWidgets('a drag from the leading edge takes the page with no cones '
@@ -669,6 +737,24 @@ void _cases() {
       }
     });
   }
+
+  testWidgets('over a list at its top a cancelled swipe down returns the '
+      'page', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    await tester.pumpWidget(_app(navigator, link));
+    navigator.currentState!.push(listRoute(link));
+    await tester.settleMotion();
+    final gesture = await dragDown(tester, 300, 10);
+    await gesture.cancel();
+    await tester.settleMotion();
+    expect(find.byKey(_page), findsOneWidget);
+    expect(
+      tester.getRect(find.byKey(_page)),
+      const Rect.fromLTWH(0, 0, 402, 874),
+    );
+  });
 
   testWidgets('on a desktop a list keeps a swipe down from its top unless it '
       'is primary, as Flutter hands the primary controller on there', (

@@ -92,14 +92,21 @@ class _ZoomState() extends State<_Zoom> {
     motion.pinchStart(t, focal);
   }
 
-  void _released(double t) {
-    final dismisses = motion.dragEnd(t);
+  // The finger lifted moving at [velocity], or a pinch ended with none.
+  void _released(double t, {Offset velocity = Offset.zero}) {
+    final dismisses = motion.dragEnd(t, velocity: velocity);
     route.endInteraction();
     if (!dismisses) return;
     host.released?.call(t);
     route.dismiss(DismissTrigger.interaction);
     // A PopScope vetoed the pop: the page returns.
     if (motion.isDragging) motion.stay(t);
+  }
+
+  // A cancelled touch chose nothing: the page returns wherever it stands.
+  void _cancelled(double t) {
+    motion.stay(t);
+    route.endInteraction();
   }
 
   @override
@@ -598,12 +605,12 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
         if (!_dragging) return const InteractionUpdate(fails: true);
         _dragging = false;
         motion.dragUpdate(input.time, input.position);
-        _zoom._released(input.time);
+        _zoom._released(input.time, velocity: input.velocity);
       case PointerCancelInput() when _touching:
         _touching = false;
         if (_dragging) {
           _dragging = false;
-          _zoom._released(input.time);
+          _zoom._cancelled(input.time);
         }
         return const InteractionUpdate(fails: true);
       default:
@@ -675,7 +682,11 @@ final class _ZoomPinch(final _ZoomState _zoom) extends Interaction {
         _span = 0;
         if (pinching) {
           pinching = false;
-          _zoom._released(input.time);
+          if (input is PointerCancelInput) {
+            _zoom._cancelled(input.time);
+          } else {
+            _zoom._released(input.time);
+          }
         }
       default:
     }
@@ -699,12 +710,17 @@ final class _ZoomFinger() extends Interaction {
   Offset before = Offset.zero;
   double timeBefore = 0;
 
+  /// The velocity the finger lifted at; null while it is down and once its
+  /// touch was cancelled.
+  Offset? lifted;
+
   @override
   InteractionUpdate handle(InteractionInput input) {
     switch (input) {
       case PointerDownInput(:final pointer, :final position)
           when _pointer == null:
         _pointer = pointer;
+        lifted = null;
         before = at = position;
         timeBefore = time = input.time;
       case PointerMoveInput(:final pointer, :final position)
@@ -717,6 +733,7 @@ final class _ZoomFinger() extends Interaction {
           when pointer == _pointer:
         _pointer = null;
         time = input.time;
+        lifted = input is PointerUpInput ? input.velocity : null;
       default:
     }
     return InteractionUpdate.none;
@@ -772,7 +789,12 @@ final class _ZoomHandoff(final _ZoomState _zoom) implements ScrollHandoff {
   void release(double velocity) {
     if (!holds) return;
     holds = false;
-    _zoom._released(_zoom._finger.time);
+    final finger = _zoom._finger;
+    if (finger.lifted case final velocity?) {
+      _zoom._released(finger.time, velocity: velocity);
+    } else {
+      _zoom._cancelled(finger.time);
+    }
   }
 }
 
