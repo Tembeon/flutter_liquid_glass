@@ -197,6 +197,28 @@ void main() {
       await finger.up();
       await tester.settleMotion();
     });
+
+    testWidgets('takes it back up under the finger, and scrolls once the '
+        'sheet is back where it rests', (tester) async {
+      final finger = await pull(tester, (_) => rows());
+      final at = sheetMotion(tester).offset;
+      await finger.moveBy(const Offset(0, -60));
+      await tester.pump(glassPumpStep);
+      expect(sheetMotion(tester).isDragging, isTrue);
+      expect(
+        sheetMotion(tester).offset,
+        moreOrLessEquals(at - 60, epsilon: 0.5),
+      );
+      for (var i = 0; i < 20; i++) {
+        await finger.moveBy(const Offset(0, -20));
+        await tester.pump(glassPumpStep);
+      }
+      expect(sheetMotion(tester).isDragging, isFalse);
+      await finger.up();
+      await tester.settleMotion();
+      expect(sheetMotion(tester).presence, PresenceStatus.shown);
+      expect(find.text('row 0'), findsNothing);
+    });
   });
 
   testWidgets('a bare vertical list in a sheet moves the sheet at its top', (

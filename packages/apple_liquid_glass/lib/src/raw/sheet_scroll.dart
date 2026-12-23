@@ -25,9 +25,12 @@ final class _SheetHandoff(final _SheetViewState sheet)
       ((delta > 0 && position.pixels <= position.minScrollExtent) ||
           (delta < 0 && sheet._spec.scrollingExpandsSheet && sheet._canExpand));
 
+  // A finger that turns back takes the sheet up again to where its pull
+  // began, at the largest detent too, before the content scrolls.
   @override
   bool keeps(double delta) =>
-      !sheet._heldBeside && (delta >= 0 || sheet._canExpand);
+      !sheet._heldBeside &&
+      (delta >= 0 || sheet._scrolledTo(delta) > 0 || sheet._canExpand);
 
   @override
   bool dragBy(double delta) {
