@@ -45,7 +45,21 @@ sealed class FullGlass {
   /// Loads the fake glass programs everywhere and, where the engine draws
   /// shader filters, every full-glass program and the Flutter GPU geometry
   /// bundle, then settles [state].
-  static Future<FullGlass> load() => _loading ??= _load();
+  static Future<FullGlass> load() {
+    if (_loading case final loading? when identical(_loadingIn, Zone.current)) {
+      return loading;
+    }
+    _loadingIn = Zone.current;
+    return _loading = switch (_state.value) {
+      FullGlassPending() => _load(),
+      final settled => Future.value(settled),
+    };
+  }
+
+  // The zone [_loading] is a future of. A widget test's stands still once the
+  // test is over, and whoever waits in another for a load its glass started
+  // waits for good: each zone waits for a future of its own.
+  static Zone? _loadingIn;
 
   /// Starts [load] after the frame being drawn, unless it started: loading
   /// creates the engine's GPU context, which a first frame need not wait
@@ -66,7 +80,7 @@ sealed class FullGlass {
   static Future<LiquidGlassSupport> precache({bool warmUp = false}) async {
     final glass = await load();
     if (warmUp && glass is FullGlassReady) {
-      await (_warmUp ??= _warm(glass));
+      await (_warmUp ??= Zone.root.run(() => _warm(glass)));
     }
     return glass.support;
   }
@@ -88,7 +102,8 @@ sealed class FullGlass {
   static void warmAgain() {
     final ran = _warmUp;
     if (ran == null) return;
-    _warmUp = ran.then((_) async {
+    _warmUp = Zone.root.run(() async {
+      await ran;
       final glass = await load();
       if (glass is FullGlassReady) await _warm(glass);
     });
@@ -121,6 +136,9 @@ sealed class FullGlass {
     final FullGlass found;
     if (!shaderFilters) {
       found = _first;
+    } else if (_found case final FullGlassReady ready) {
+      // Another load, started in another zone, was done first.
+      found = ready;
     } else if (bundle case final bundle? when loaded.length == finals.length) {
       found = FullGlassReady._(loaded, bundle);
     } else {

@@ -20,19 +20,22 @@ abstract final class GlassShaderPrograms {
     if (_programs.containsKey(assetKey) || _failed.contains(assetKey)) {
       return Future<void>.value();
     }
-    return _pending[assetKey] ??= ui.FragmentProgram.fromAsset(assetKey)
-        .then<void>(
-          (program) => _programs[assetKey] = program,
-          onError: (Object error, StackTrace stackTrace) {
-            _failed.add(assetKey);
-            FlutterError.reportError(
-              FlutterErrorDetails(exception: error, stack: stackTrace),
-            );
-          },
-        )
-        .whenComplete(() {
-          _pending.remove(assetKey);
-        });
+    // In the root zone, for every zone that waits for it: in the one that
+    // asked first, a widget test's, it would stand still with the test.
+    return _pending[assetKey] ??= Zone.root.run(() => _load(assetKey));
+  }
+
+  static Future<void> _load(String assetKey) async {
+    try {
+      _programs[assetKey] = await ui.FragmentProgram.fromAsset(assetKey);
+    } on Object catch (error, stackTrace) {
+      _failed.add(assetKey);
+      FlutterError.reportError(
+        FlutterErrorDetails(exception: error, stack: stackTrace),
+      );
+    } finally {
+      unawaited(_pending.remove(assetKey));
+    }
   }
 
   /// Loads the programs of [assetKeys] (see [precacheShader]).

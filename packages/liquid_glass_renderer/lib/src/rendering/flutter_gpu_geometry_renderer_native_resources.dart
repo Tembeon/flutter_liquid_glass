@@ -113,7 +113,19 @@ final class GeometryBundle {
   /// back what the first one loaded.
   static Future<GeometryBundle> load(String assetKey) async {
     if (_loaded[assetKey] case final bundle?) return bundle;
-    final loading = _loading[assetKey] ??= () async {
+    // In the root zone, as the programs load (GlassShaderPrograms). An error
+    // never leaves the zone it was thrown in, so it comes as a value.
+    final failure = await (_loading[assetKey] ??= Zone.root.run(
+      () => _load(assetKey),
+    ));
+    if (failure != null) {
+      Error.throwWithStackTrace(failure.error, failure.stackTrace);
+    }
+    return _loaded[assetKey]!;
+  }
+
+  static Future<AsyncError?> _load(String assetKey) async {
+    try {
       final library = await gpu.ShaderLibrary.fromAsset(assetKey);
       gpu.Shader shader(String name) =>
           library?[name] ??
@@ -123,21 +135,19 @@ final class GeometryBundle {
           ));
       final backend = _GpuBackend.of(shader(AtlasShader.backend));
       _GpuBackend.current = backend;
-      return GeometryBundle._compile(
+      _loaded[assetKey] = GeometryBundle._compile(
         shader,
         oneTargetPerPass: backend.oneColorAttachmentPerPass,
       );
-    }();
-    try {
-      return _loaded[assetKey] = await loading;
+      return null;
+    } on Object catch (error, stackTrace) {
+      return AsyncError(error, stackTrace);
     } finally {
-      if (identical(_loading[assetKey], loading)) {
-        unawaited(_loading.remove(assetKey));
-      }
+      unawaited(_loading.remove(assetKey));
     }
   }
 
-  static final Map<String, Future<GeometryBundle>> _loading = {};
+  static final Map<String, Future<AsyncError?>> _loading = {};
   static final Map<String, GeometryBundle> _loaded = {};
 
   final List<_Pages> _pages;
