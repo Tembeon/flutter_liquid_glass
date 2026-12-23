@@ -1365,6 +1365,40 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('collapsed, a secondary column shown again while it still '
+      'slides away takes its state along, its navigator with its key too', (
+    tester,
+  ) async {
+    _window(tester, width: 402, height: 700);
+    final controller = GlassSplitViewController();
+    addTearDown(controller.dispose);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: _split(
+          controller: controller,
+          secondary: Navigator(
+            key: navigator,
+            onGenerateRoute: (_) =>
+                GlassPageRoute<void>(builder: (_) => _page('Secondary')),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    final state = navigator.currentState;
+    controller.show(GlassSplitViewColumn.primary);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    controller.show(GlassSplitViewColumn.secondary);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    await tester.settleMotion();
+    expect(tester.takeException(), isNull);
+    expect(navigator.currentState, same(state));
+    expect(_column(tester, 'Secondary').left, 0);
+  });
+
   testWidgets('a navigator in the primary column goes under the secondary as '
       'the columns collapse', (tester) async {
     _window(tester);

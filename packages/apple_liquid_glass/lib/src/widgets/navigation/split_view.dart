@@ -811,6 +811,12 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
   double? _bandWidth;
   final _primaryKey = GlobalKey(debugLabel: 'GlassSplitView.primary');
   final _secondaryKey = GlobalKey(debugLabel: 'GlassSplitView.secondary');
+
+  // The place on the stack that holds the secondary column: a page of an
+  // earlier place, still on its way out as the column comes back, has given
+  // it up.
+  final _secondaryPlace = ValueNotifier<int>(0);
+  bool _secondaryLeft = false;
   final _stack = GlobalKey<NavigatorState>(debugLabel: 'GlassSplitView');
   final _primaryStack = GlobalKey<NavigatorState>(
     debugLabel: 'GlassSplitView primary',
@@ -865,6 +871,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     _controller.removeListener(_changed);
     _own?.dispose();
     _drag.dispose();
+    _secondaryPlace.dispose();
     _primaryFocus.dispose();
     _secondaryFocus.dispose();
     super.dispose();
@@ -1109,6 +1116,9 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
   Widget _collapsedStack(GlassLocalizations strings) {
     final controller = _controller;
     final secondaryOnTop = controller._secondaryOnTop;
+    if (secondaryOnTop && _secondaryLeft) _secondaryPlace.value++;
+    _secondaryLeft = !secondaryOnTop;
+    final place = _secondaryPlace.value;
     return GlassNestedPop(
       navigator: _stack,
       active: secondaryOnTop,
@@ -1140,9 +1150,14 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                 child: _SplitColumn(
                   column: GlassSplitViewColumn.secondary,
                   beside: false,
-                  child: GlassMovableSubtree(
-                    key: _secondaryKey,
-                    child: widget.secondary,
+                  child: ValueListenableBuilder(
+                    valueListenable: _secondaryPlace,
+                    builder: (context, held, secondary) =>
+                        held == place ? secondary! : const SizedBox.expand(),
+                    child: GlassMovableSubtree(
+                      key: _secondaryKey,
+                      child: widget.secondary,
+                    ),
                   ),
                 ),
               ),
