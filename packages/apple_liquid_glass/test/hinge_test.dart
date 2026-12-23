@@ -266,6 +266,40 @@ void main() {
     }
   });
 
+  testWidgets('a sheet keeps its content as the phone half folds and unfolds', (
+    tester,
+  ) async {
+    GlassTestWindows.duoInnerClassic.apply(tester);
+    late BuildContext page;
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: Builder(
+          builder: (context) {
+            page = context;
+            return const SizedBox.expand();
+          },
+        ),
+      ),
+    );
+    unawaited(
+      showGlassSheet<void>(
+        context: page,
+        builder: (context) => const Center(child: GlassTextField()),
+      ),
+    );
+    await tester.settleMotion();
+    await tester.enterText(find.byType(GlassTextField), 'Fern');
+    for (final window in [
+      GlassTestWindows.duoInnerHalfOpen,
+      GlassTestWindows.duoInnerClassic,
+    ]) {
+      window.apply(tester);
+      await tester.settleMotion();
+      expect(find.text('Fern'), findsOneWidget, reason: '$window');
+      expect(tester.testTextInput.isVisible, isTrue, reason: '$window');
+    }
+  });
+
   testWidgets('without an anchor, an alert stands on the left part of the '
       'iPhone Duo half open as a book in either reading direction, on the '
       'lower part in the laptop posture, and on the whole view flat', (
