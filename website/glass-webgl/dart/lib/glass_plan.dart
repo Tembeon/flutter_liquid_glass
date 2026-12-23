@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/composer/copy_levels.dart';
@@ -8,7 +7,6 @@ import 'package:liquid_glass_renderer/src/ios27/resolve_glass.dart';
 import 'package:liquid_glass_renderer/src/painting/geometry_kind.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_appearance.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
-import 'package:liquid_glass_renderer/src/painting/glass_recipe_groups.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_shadow.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
@@ -26,7 +24,6 @@ import 'package:liquid_glass_renderer/src/rendering/shading.dart';
 import 'package:liquid_glass_renderer/src/rendering/shape_set.dart';
 import 'package:vector_math/vector_math_64.dart' show Matrix4;
 
-import 'package:glass_webgl_laws/level_passes.dart';
 import 'package:glass_webgl_laws/request.dart';
 
 typedef Uniforms = Map<String, List<double>>;
@@ -40,7 +37,7 @@ typedef CopyPlan = ({
   int textureHeight,
   double blurSigma,
   double blurReach,
-  List<LevelPass> passes,
+  List<({String program, Uniforms uniforms})> passes,
 });
 
 typedef AtlasPlan = ({
@@ -114,7 +111,10 @@ GlassPlan? planGlass({
           ?.rim ??
       DirectRim.none;
 
-  final recipes = _blurRecipes(optics, blurModel, max(1, shortSide), system);
+  final recipes = blurRecipesOf(
+    optics,
+    optics.blur == null ? blurLookAt(blurModel, max(1, shortSide)) : null,
+  );
   final need = GeometryNeed.of(
     optics,
     devicePixelRatio: dpr,
@@ -162,7 +162,7 @@ GlassPlan? planGlass({
           },
         );
 
-  final (:levels, :blur) = _copyBlur(recipes, dpr);
+  final (:levels, :blur) = copyBlurOf(recipes, devicePixelRatio: dpr);
   final levelled = levels == null || optics.lens.dispersion != 0
       ? null
       : CopyNeed.levelled(
@@ -187,7 +187,7 @@ GlassPlan? planGlass({
         maxShare: _policy.maxCopyShare,
       );
   final reads = material
-      .inflate(_shiftReach(optics, material) + 1)
+      .inflate(shiftReachOf(optics, material) + 1)
       .inflate(
         levelled == null
             ? (blurSigma > 0 ? ImpellerBlur.reach(blurSigma, dpr) : 0)
@@ -271,15 +271,26 @@ GlassPlan? planGlass({
       blurReach: gaussian.reach,
       passes: strip == null
           ? const []
-          : levelPasses(
-              strip,
-              place.levelAt,
-              texture: Size(textureWidth.toDouble(), textureHeight.toDouble()),
-              fills: place.fillDrawsFor(
-                fillReads: reads,
-                bandFillReads: Rect.zero,
-              ),
-            ),
+          : [
+              for (final (:program, :uniforms) in levelPassesOf(
+                strip,
+                place.levelAt,
+                fills: place.fillDrawsFor(
+                  fillReads: reads,
+                  bandFillReads: Rect.zero,
+                ),
+              ))
+                (
+                  program: program.stem,
+                  uniforms: {
+                    'uSize': [
+                      textureWidth.toDouble(),
+                      textureHeight.toDouble(),
+                    ],
+                    ...uniforms,
+                  },
+                ),
+            ],
     ),
     atlas: atlas,
     shadows: [
@@ -305,85 +316,6 @@ GlassPlan? planGlass({
 extension on Rect {
   Rect scaleBy(double by) =>
       Rect.fromLTRB(left * by, top * by, right * by, bottom * by);
-}
-
-({BlurRecipe blur, BlurFillRecipe fill}) _blurRecipes(
-  GlassOptics optics,
-  WornColorModel model,
-  double shortSide,
-  GlassSystem system,
-) {
-  if (optics.blur case final sigma?) {
-    const flat = (depth: 0.0, strength: 1.0);
-    return (
-      blur: BlurRecipe(
-        radius: max(sigma, 0) * ImpellerBlur.deliveredFraction,
-        unit: 1,
-        stops: const [flat, flat, flat, flat],
-      ),
-      fill: BlurFillRecipe.none,
-    );
-  }
-  final recipe = recipeOf((
-    look: blurLookOf(model.blursAs),
-    side: shortSide,
-    greyTint: switch (model) {
-      WornRecipe(:final look) => look.greyTint,
-      WornDirect() => false,
-    },
-  ), system);
-  return (blur: recipe.blur, fill: recipe.blurFill);
-}
-
-({CopyLevels? levels, GlassBlur blur}) _copyBlur(
-  ({BlurRecipe blur, BlurFillRecipe fill}) recipes,
-  double dpr,
-) {
-  final (:blur, :fill) = recipes;
-  double sigma(double strength) => blur.radius * strength * blur.unit;
-  final stops = blur.stops;
-  final deep = sigma(stops[0].strength);
-  final rim = sigma(stops[1].strength);
-  final fills =
-      fill.radius > 0 &&
-      (fill.lighten > 0 || fill.darken > 0 || fill.cover > 0);
-  final levels = CopyLevels(
-    least: min(deep, rim),
-    most: max(deep, rim),
-    fill: fills ? fill.radius * fill.unit : 0,
-    margin: blur.margin,
-  );
-  return (
-    levels: levels.blurs || levels.fills ? levels : null,
-    blur: GlassBlur(
-      sigmas: [for (final stop in stops) sigma(stop.strength) * dpr],
-      depths: [for (final stop in stops.skip(1)) stop.depth * dpr],
-      fillMix: [
-        clampDouble(fill.lighten, 0, 1),
-        clampDouble(fill.darken, 0, 1),
-        clampDouble(fill.cover, 0, 1),
-      ],
-    ),
-  );
-}
-
-double _shiftReach(GlassOptics optics, Rect material) {
-  final shift = min(
-    optics.drawnRefractionAmount,
-    (optics.refractionFitsShape
-            ? GlassShift.fittedShift
-            : GlassShift.clearShift) *
-        material.shortestSide /
-        2,
-  );
-  final displacement =
-      shift * (1 + optics.lens.dispersion.abs() * GlassShift.dispersionSpread);
-  final revealed =
-      (1 / (1 - optics.lens.drawnShrink) - 1) * material.longestSide / 2;
-  return displacement +
-      revealed +
-      optics.lens.drawnPull +
-      optics.lens.drawnAberration;
 }
 
 /// The Gaussian that draws as Impeller's of [sigma] pixels does, and how far
@@ -524,60 +456,33 @@ Uniforms _uniformsOf({
   required ComputedGeometry? computed,
   required AtlasPlan? atlas,
 }) {
-  final toMatte = mapping.toMatte;
-  final backdrop = mapping.backdropBounds;
   final size = reading.size!;
-  final lens = optics.lens;
-  final pull = lens.drawnPull;
-  final aberration = lens.drawnAberration;
-  final bends = pull != 0 || aberration != 0;
-  final line = (bounds.longestSide - bounds.shortestSide) / 2 * dpr;
   return {
     'uSize': [size.width, size.height],
-    'uGeometry': laneBlock(GeometryLane.values, {
-      GeometryLane.geometryOffset: [buffer.left * dpr, buffer.top * dpr],
-      GeometryLane.geometrySize: [buffer.width * dpr, buffer.height * dpr],
-      GeometryLane.materialCenter: [
-        bounds.center.dx * dpr,
-        bounds.center.dy * dpr,
-      ],
-      GeometryLane.refractionHeight: [optics.drawnRefractionHeight * dpr],
-      GeometryLane.refractionFits: [if (optics.refractionFitsShape) 1 else 0],
-    }),
+    'uGeometry': laneBlock(
+      GeometryLane.values,
+      geometryLanes(
+        origin: buffer.topLeft * dpr,
+        size: buffer.size * dpr,
+        materialCenter: bounds.center * dpr,
+        refractionHeight: optics.drawnRefractionHeight * dpr,
+        fitsShape: optics.refractionFitsShape,
+      ),
+    ),
     'uFace': face.face,
-    'uMapping': laneBlock(MappingLane.values, {
-      MappingLane.filterToMatteBasis: [
-        toMatte.$1,
-        toMatte.$2,
-        toMatte.$3,
-        toMatte.$4,
-      ],
-      MappingLane.backdropBounds: [
-        backdrop.left,
-        backdrop.top,
-        backdrop.right,
-        backdrop.bottom,
-      ],
-      MappingLane.filterToMatteOffset: [toMatte.$5, toMatte.$6],
-      MappingLane.backdropOrigin: [reading.origin.dx, reading.origin.dy],
-    }),
+    'uMapping': laneBlock(
+      MappingLane.values,
+      mappingLanes(mapping, reading.origin),
+    ),
     'uRecipes': face.colorModels,
-    'uEffects': laneBlock(EffectsLane.values, {
-      EffectsLane.solidBackdrop: reading.solid,
-      EffectsLane.backdropReduced: [reading.texels.encoded],
-      EffectsLane.backdropPull: bends
-          ? [
-              pull * dpr,
-              lens.pullDepth * dpr,
-              if (bounds.width >= bounds.height) line else -line,
-              bounds.shortestSide / 2 * dpr,
-            ]
-          : const [0, 0, 0, 0],
-      EffectsLane.backdropAberration: bends
-          ? [aberration * dpr, lens.aberrationDepth * dpr]
-          : const [0, 0],
-      EffectsLane.glowCount: [0],
-    }),
+    'uEffects': laneBlock(
+      EffectsLane.values,
+      effectsLanes(
+        reading,
+        GeometryBinding.edgeOf(optics.lens, bounds.size, dpr),
+        glows: 0,
+      ),
+    ),
     'uCopy': reading.copy,
     if (computed case ComputedGeometry(
       :final shapeData,

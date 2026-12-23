@@ -7,6 +7,8 @@ import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_recipe.dart';
+import 'package:liquid_glass_renderer/src/painting/glass_recipe_groups.dart';
+import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/rendering/appearance.dart';
 import 'package:meta/meta.dart';
@@ -36,6 +38,31 @@ extension DrawnSettings on GlassOptics {
   /// Transparency.
   double get drawnRefractionAmount =>
       reduceTransparency ? 0 : math.max(0, refractionAmount);
+}
+
+/// How far the refraction of glass drawn by [settings] reaches past
+/// [material], in logical pixels: the shift of its edge ([GlassShift]), what
+/// its shrink reveals, its pull and its parting.
+double shiftReachOf(GlassOptics settings, Rect material) {
+  final amount = settings.drawnRefractionAmount;
+  final halfMinor = math.min(material.width, material.height) / 2;
+  final shift = math.min(
+    amount,
+    (settings.refractionFitsShape
+            ? GlassShift.fittedShift
+            : GlassShift.clearShift) *
+        halfMinor,
+  );
+  final displacement =
+      shift *
+      (1 + settings.lens.dispersion.abs() * GlassShift.dispersionSpread);
+  final backdropScale = 1 - settings.lens.drawnShrink;
+  final revealed =
+      (1 / backdropScale - 1) * math.max(material.width, material.height) / 2;
+  return displacement +
+      revealed +
+      settings.lens.drawnPull +
+      settings.lens.drawnAberration;
 }
 
 /// A [LiquidShape] as the shaders take it.
@@ -129,6 +156,50 @@ GlassRecipe recipeOf(WornLook look, GlassSystem system) {
 }
 
 final _recipes = <(WornLook, GlassSystem), GlassRecipe>{};
+
+/// What glass blurs a copy it reads by and mixes into it, in the units of
+/// blur of its look's platform.
+typedef BlurRecipes = ({BlurRecipe blur, BlurFillRecipe fill});
+
+/// The look whose recipe glass of the color model [model] blurs by
+/// ([WornColorModel.blursAs]), at the shorter side [side] of its smallest shape
+/// as it is, not as the look wears it: the recipe's capture margin follows the
+/// side itself.
+WornLook blurLookAt(WornColorModel model, double side) => (
+  look: blurLookOf(model.blursAs),
+  side: side,
+  greyTint: switch (model) {
+    WornRecipe(:final look) => look.greyTint,
+    WornDirect() => false,
+  },
+);
+
+/// The blur and the fill of glass drawn by [settings]: the recipe's of [look]
+/// ([blurLookAt]), or of a blur the settings give, for which [look] is null.
+/// That one blurs all over, as Impeller's blur asked for it does, and mixes
+/// nothing in.
+BlurRecipes blurRecipesOf(GlassOptics settings, WornLook? look) {
+  if (look == null) {
+    return (
+      blur: BlurRecipe(
+        radius:
+            math.max(settings.blur ?? 0, 0) * ImpellerBlur.deliveredFraction,
+        unit: 1,
+        stops: _flatBlur,
+      ),
+      fill: BlurFillRecipe.none,
+    );
+  }
+  final recipe = recipeOf(look, settings.drawnSystem);
+  return (blur: recipe.blur, fill: recipe.blurFill);
+}
+
+const _flatBlur = [
+  (depth: 0.0, strength: 1.0),
+  (depth: 0.0, strength: 1.0),
+  (depth: 0.0, strength: 1.0),
+  (depth: 0.0, strength: 1.0),
+];
 
 /// The floats of one slot of the final shader's uRecipes for [look] under
 /// [system], by [RecipeLane], its widths in device pixels at

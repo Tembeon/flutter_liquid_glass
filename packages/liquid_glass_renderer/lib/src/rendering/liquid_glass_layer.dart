@@ -8,10 +8,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/painting/geometry_kind.dart';
-import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
-import 'package:liquid_glass_renderer/src/painting/glass_recipe_groups.dart';
-import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/rendering/ancestor_clip.dart';
@@ -474,8 +471,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
   );
   GeometryNeed? _encodedNeed;
 
-  ({Object key, ({BlurRecipe blur, BlurFillRecipe fill}) recipes})?
-  _heldBlurRecipes;
+  ({Object key, BlurRecipes recipes})? _heldBlurRecipes;
 
   @override
   void onDevicePixelRatioChanged() {
@@ -691,11 +687,6 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
 
   GeometryBinding _bindingOf(GlassGeometry geometry, {required Rect bounds}) {
     final dpr = devicePixelRatio;
-    final alongX = _materialSize.width >= _materialSize.height;
-    final pull = settings.lens.drawnPull;
-    final aberration = settings.lens.drawnAberration;
-    final line =
-        (_materialSize.longestSide - _materialSize.shortestSide) / 2 * dpr;
     return GeometryBinding(
       source: geometry,
       origin: bounds.topLeft * dpr,
@@ -703,17 +694,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
       refractionHeight: settings.drawnRefractionHeight * dpr,
       fitsShape: settings.refractionFitsShape,
       materialCenter: _materialCenter * dpr,
-      edge: pull == 0 && aberration == 0
-          ? GeometryBinding.plainEdge
-          : (
-              pull: pull * dpr,
-              pullDepth: settings.lens.pullDepth * dpr,
-              // A square's line is a point, and either sign keeps it one.
-              line: alongX ? line : -line,
-              halfMinor: _materialSize.shortestSide / 2 * dpr,
-              aberration: aberration * dpr,
-              aberrationDepth: settings.lens.aberrationDepth * dpr,
-            ),
+      edge: GeometryBinding.edgeOf(settings.lens, _materialSize, dpr),
     );
   }
 
@@ -1286,55 +1267,20 @@ extension ComposedGlassLayer on RenderLiquidGlassLayer {
   /// The shorter side of the glass's smallest shape.
   double get shapeShortSide => frameShapes.wornShortSide;
 
-  /// What the glass blurs a copy it reads by and mixes into it, in iOS's
-  /// units of blur: its recipe's ([BlurRecipe], [BlurFillRecipe]), worn at
-  /// the size of its smallest shape as its fitted blur is. A blur the
-  /// settings give blurs all over, as Impeller's blur asked for it does, and
-  /// mixes nothing in.
-  ({BlurRecipe blur, BlurFillRecipe fill}) get blurRecipes {
-    final look = settings.blur == null ? _blurLook : null;
+  /// What the glass blurs a copy it reads by and mixes into it
+  /// ([blurRecipesOf]), worn at the size of its smallest shape as its fitted
+  /// blur is.
+  BlurRecipes get blurRecipes {
+    final look = settings.blur == null
+        ? blurLookAt(_blurModel, shapeShortSide)
+        : null;
     final system = settings.drawnSystem;
     final key = (settings, look, system);
     final held = _heldBlurRecipes;
     if (held != null && held.key == key) return held.recipes;
-    final recipes = switch (look) {
-      null => (
-        blur: BlurRecipe(
-          radius: max(settings.blur ?? 0, 0) * ImpellerBlur.deliveredFraction,
-          unit: 1,
-          stops: _flatBlur,
-        ),
-        fill: BlurFillRecipe.none,
-      ),
-      final look => () {
-        final recipe = recipeOf(look, system);
-        return (blur: recipe.blur, fill: recipe.blurFill);
-      }(),
-    };
+    final recipes = blurRecipesOf(settings, look);
     _heldBlurRecipes = (key: key, recipes: recipes);
     return recipes;
-  }
-
-  static const _flatBlur = [
-    (depth: 0.0, strength: 1.0),
-    (depth: 0.0, strength: 1.0),
-    (depth: 0.0, strength: 1.0),
-    (depth: 0.0, strength: 1.0),
-  ];
-
-  // The look whose recipe the glass blurs by (WornColorModel.blursAs), at
-  // the size of its smallest shape as it is, not as the look wears it: the
-  // recipe's capture margin follows the side itself.
-  WornLook get _blurLook {
-    final model = _blurModel;
-    return (
-      look: blurLookOf(model.blursAs),
-      side: shapeShortSide,
-      greyTint: switch (model) {
-        WornRecipe(:final look) => look.greyTint,
-        WornDirect() => false,
-      },
-    );
   }
 
   /// Whether the glass parts colors at its rim.

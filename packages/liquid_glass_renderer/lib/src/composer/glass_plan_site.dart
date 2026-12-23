@@ -12,7 +12,6 @@ import 'package:liquid_glass_renderer/src/composer/scene_out.dart';
 import 'package:liquid_glass_renderer/src/composer/site.dart';
 import 'package:liquid_glass_renderer/src/composer/tracked_plan_site.dart';
 import 'package:liquid_glass_renderer/src/painting/geometry_kind.dart';
-import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_work.dart';
 import 'package:liquid_glass_renderer/src/painting/impeller_blur.dart';
 import 'package:liquid_glass_renderer/src/painting/liquid_glass_backdrop_cause.dart';
@@ -100,45 +99,15 @@ final class GlassPlanSite extends TrackedPlanSite {
       glassPolicy.shaderBlurs && glass.settings.lens.dispersion == 0;
 
   // What the glass blurs a copy by at [scale] times its logical pixels, on
-  // a screen of [dpr]: the levels its read lays out, or null for none, and
-  // what its shader blurs by from them.
-  //
-  // NEAR: the levels span the ramp's inner two stops, so the outer point of
-  // the rim blurs no further than they reach, and not at all where the glass
-  // blurs nothing inside: a level pass for each control would buy a 1 pt
-  // band.
+  // a screen of [dpr] ([copyBlurOf]).
   ({CopyLevels? levels, GlassBlur blur}) _copyBlurAt(double dpr, double scale) {
     final key = (glass.blurRecipes, dpr, scale);
     final held = _heldCopyBlur;
     if (held != null && held.key == key) return held.blur;
-    final (:blur, :fill) = glass.blurRecipes;
-    double sigma(double strength) => blur.radius * strength * blur.unit * scale;
-    final stops = blur.stops;
-    final deep = sigma(stops[0].strength);
-    final rim = sigma(stops[1].strength);
-    final fills =
-        fill.radius > 0 &&
-        (fill.lighten > 0 || fill.darken > 0 || fill.cover > 0);
-    final levels = CopyLevels(
-      least: min(deep, rim),
-      most: max(deep, rim),
-      fill: fills ? fill.radius * fill.unit * scale : 0,
-      margin: switch (blur.margin) {
-        final margin? => margin * scale,
-        null => null,
-      },
-    );
-    final drawn = (
-      levels: levels.blurs || levels.fills ? levels : null,
-      blur: GlassBlur(
-        sigmas: [for (final stop in stops) sigma(stop.strength) * dpr],
-        depths: [for (final stop in stops.skip(1)) stop.depth * dpr],
-        fillMix: [
-          clampDouble(fill.lighten, 0, 1),
-          clampDouble(fill.darken, 0, 1),
-          clampDouble(fill.cover, 0, 1),
-        ],
-      ),
+    final drawn = copyBlurOf(
+      glass.blurRecipes,
+      devicePixelRatio: dpr,
+      scale: scale,
     );
     _heldCopyBlur = (key: key, blur: drawn);
     return drawn;
@@ -204,7 +173,7 @@ final class GlassPlanSite extends TrackedPlanSite {
     // What the shader paints: the material, not the rect it is drawn in.
     final drawn = MatrixUtils.transformRect(screen, bounds);
     final shifted = drawn.inflate(
-      (_shiftReach(settings, bounds) + 1) * stretch,
+      (shiftReachOf(settings, bounds) + 1) * stretch,
     );
     final blurSigma = glass.blurSigma;
     double backdropBlurReach(double sigma) =>
@@ -1038,27 +1007,3 @@ extension PlannedGlassLayer on RenderLiquidGlassLayer {
 // next few. At 40 points on its short side the glass blurs nothing and shows
 // none of it. The floor is for blurs narrower than the cells of a copy.
 double _blurSeenPast(double sigma) => 2.25 * max(sigma, 1.5);
-
-// How far the refraction of glass drawn by [settings] reaches past
-// [material].
-double _shiftReach(GlassOptics settings, Rect material) {
-  final amount = settings.drawnRefractionAmount;
-  final halfMinor = min(material.width, material.height) / 2;
-  final shift = min(
-    amount,
-    (settings.refractionFitsShape
-            ? GlassShift.fittedShift
-            : GlassShift.clearShift) *
-        halfMinor,
-  );
-  final displacement =
-      shift *
-      (1 + settings.lens.dispersion.abs() * GlassShift.dispersionSpread);
-  final backdropScale = 1 - settings.lens.drawnShrink;
-  final revealed =
-      (1 / backdropScale - 1) * max(material.width, material.height) / 2;
-  return displacement +
-      revealed +
-      settings.lens.drawnPull +
-      settings.lens.drawnAberration;
-}

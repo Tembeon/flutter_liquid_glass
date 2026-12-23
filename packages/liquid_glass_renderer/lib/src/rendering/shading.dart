@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_color_model.dart';
 import 'package:liquid_glass_renderer/src/painting/glass_optics.dart';
+import 'package:liquid_glass_renderer/src/painting/liquid_glass_lens.dart';
 import 'package:liquid_glass_renderer/src/painting/rect_scaling.dart';
 import 'package:liquid_glass_renderer/src/painting/rects.dart';
 import 'package:liquid_glass_renderer/src/painting/shader_constants.dart';
@@ -503,6 +504,29 @@ final class GeometryBinding {
     aberrationDepth: 0,
   );
 
+  /// The [edge] of glass with [lens] over a material of [size] logical pixels,
+  /// on a screen of [devicePixelRatio].
+  static GlassEdgeReads edgeOf(
+    LiquidGlassLens lens,
+    Size size,
+    double devicePixelRatio,
+  ) {
+    final dpr = devicePixelRatio;
+    final pull = lens.drawnPull;
+    final aberration = lens.drawnAberration;
+    if (pull == 0 && aberration == 0) return plainEdge;
+    final line = (size.longestSide - size.shortestSide) / 2 * dpr;
+    return (
+      pull: pull * dpr,
+      pullDepth: lens.pullDepth * dpr,
+      // A square's line is a point, and either sign keeps it one.
+      line: size.width >= size.height ? line : -line,
+      halfMinor: size.shortestSide / 2 * dpr,
+      aberration: aberration * dpr,
+      aberrationDepth: lens.aberrationDepth * dpr,
+    );
+  }
+
   /// Where the shader takes the geometry from.
   final GlassGeometry source;
 
@@ -932,54 +956,35 @@ final class GlassShading {
 
     final face = draw.face;
     final binding = draw.geometry;
-    final toMatte = draw.mapping.toMatte;
-    final bounds = draw.mapping.backdropBounds;
     final reading = draw.reading;
     final GlassReading(:origin, :targetShare, :size, :image) = reading;
     if (size != null) put(layout.size, [size.width, size.height]);
-    putLanes(shader, layout.geometry, GeometryLane.values, {
-      GeometryLane.geometryOffset: [binding.origin.dx, binding.origin.dy],
-      GeometryLane.geometrySize: [binding.size.width, binding.size.height],
-      GeometryLane.materialCenter: [
-        binding.materialCenter.dx,
-        binding.materialCenter.dy,
-      ],
-      GeometryLane.refractionHeight: [binding.refractionHeight],
-      GeometryLane.refractionFits: [if (binding.fitsShape) 1 else 0],
-    });
+    putLanes(
+      shader,
+      layout.geometry,
+      GeometryLane.values,
+      geometryLanes(
+        origin: binding.origin,
+        size: binding.size,
+        materialCenter: binding.materialCenter,
+        refractionHeight: binding.refractionHeight,
+        fitsShape: binding.fitsShape,
+      ),
+    );
     put(layout.face, face.face);
-    putLanes(shader, layout.mapping, MappingLane.values, {
-      MappingLane.filterToMatteBasis: [
-        toMatte.$1,
-        toMatte.$2,
-        toMatte.$3,
-        toMatte.$4,
-      ],
-      MappingLane.backdropBounds: [
-        bounds.left,
-        bounds.top,
-        bounds.right,
-        bounds.bottom,
-      ],
-      MappingLane.filterToMatteOffset: [toMatte.$5, toMatte.$6],
-      MappingLane.backdropOrigin: [origin.dx, origin.dy],
-    });
+    putLanes(
+      shader,
+      layout.mapping,
+      MappingLane.values,
+      mappingLanes(draw.mapping, origin),
+    );
     put(layout.colorModels, face.colorModels);
-    putLanes(shader, layout.effects, EffectsLane.values, {
-      EffectsLane.solidBackdrop: reading.solid,
-      EffectsLane.backdropReduced: [reading.texels.encoded],
-      EffectsLane.backdropPull: [
-        binding.edge.pull,
-        binding.edge.pullDepth,
-        binding.edge.line,
-        binding.edge.halfMinor,
-      ],
-      EffectsLane.backdropAberration: [
-        binding.edge.aberration,
-        binding.edge.aberrationDepth,
-      ],
-      EffectsLane.glowCount: [draw.glows.count.toDouble()],
-    });
+    putLanes(
+      shader,
+      layout.effects,
+      EffectsLane.values,
+      effectsLanes(reading, binding.edge, glows: draw.glows.count),
+    );
     if (layout.glows case final at? when draw.glows.count > 0) {
       put(at, draw.glows.floats);
     }
@@ -1010,6 +1015,69 @@ final class GlassShading {
     return shader;
   }
 }
+
+/// The final shader's uGeometry, by lane, for a geometry buffer of [size] at
+/// [origin] under a material around [materialCenter], in device pixels.
+@internal
+Map<GeometryLane, List<double>> geometryLanes({
+  required Offset origin,
+  required Size size,
+  required Offset materialCenter,
+  required double refractionHeight,
+  required bool fitsShape,
+}) => {
+  GeometryLane.geometryOffset: [origin.dx, origin.dy],
+  GeometryLane.geometrySize: [size.width, size.height],
+  GeometryLane.materialCenter: [materialCenter.dx, materialCenter.dy],
+  GeometryLane.refractionHeight: [refractionHeight],
+  GeometryLane.refractionFits: [if (fitsShape) 1 else 0],
+};
+
+/// The final shader's uMapping, by lane, for a draw mapped by [mapping] that
+/// reads a backdrop whose first pixel lies at [origin].
+@internal
+Map<MappingLane, List<double>> mappingLanes(
+  MatteMapping mapping,
+  Offset origin,
+) {
+  final MatteMapping(:toMatte, backdropBounds: bounds) = mapping;
+  return {
+    MappingLane.filterToMatteBasis: [
+      toMatte.$1,
+      toMatte.$2,
+      toMatte.$3,
+      toMatte.$4,
+    ],
+    MappingLane.backdropBounds: [
+      bounds.left,
+      bounds.top,
+      bounds.right,
+      bounds.bottom,
+    ],
+    MappingLane.filterToMatteOffset: [toMatte.$5, toMatte.$6],
+    MappingLane.backdropOrigin: [origin.dx, origin.dy],
+  };
+}
+
+/// The final shader's uEffects, by lane, for a draw of [reading] that bends it
+/// at its edge as [edge] says, under as many touches as [glows].
+@internal
+Map<EffectsLane, List<double>> effectsLanes(
+  GlassReading reading,
+  GlassEdgeReads edge, {
+  required int glows,
+}) => {
+  EffectsLane.solidBackdrop: reading.solid,
+  EffectsLane.backdropReduced: [reading.texels.encoded],
+  EffectsLane.backdropPull: [
+    edge.pull,
+    edge.pullDepth,
+    edge.line,
+    edge.halfMinor,
+  ],
+  EffectsLane.backdropAberration: [edge.aberration, edge.aberrationDepth],
+  EffectsLane.glowCount: [glows.toDouble()],
+};
 
 double _saturatingSmoothstep(double depth) => depth * 1.001 + 0.01;
 
