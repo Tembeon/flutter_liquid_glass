@@ -229,6 +229,27 @@ void main() {
   );
 
   testWidgets(
+    'a handle pressed and let go between two frames leaves no loupe',
+    (tester) async {
+      final controller = TextEditingController(text: 'Hello wide world');
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(_app(GlassTextField(controller: controller)));
+      final word =
+          tester.getTopLeft(find.byType(EditableText)) + const Offset(15, 11);
+      await tester.tapAt(word);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tapAt(word);
+      await tester.pumpAndSettle();
+      final end = caretRect(tester).bottomCenter;
+      await tester.tapAt(end + const Offset(0, 10));
+      await tester.pumpAndSettle();
+      expect(controller.selection.isCollapsed, isFalse);
+      expect(_lens, findsNothing);
+    },
+    variant: TargetPlatformVariant.mobile(),
+  );
+
+  testWidgets(
     'a long press in a search field raises the loupe too',
     (tester) async {
       final controller = TextEditingController(text: 'Hello wide world');
