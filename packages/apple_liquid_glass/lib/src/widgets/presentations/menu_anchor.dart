@@ -259,7 +259,13 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       ..order = _order
       ..selection = _selection;
     if (changed) _contentChanged(animate: true);
-    if (wasEnabled && !_enabled) _close();
+    // After the build: closed in it, the rows would go from the semantics a
+    // frame before the menu they stand in.
+    if (wasEnabled && !_enabled) {
+      _motion?.clock.schedulePublish(() {
+        if (mounted && !_enabled) _close();
+      });
+    }
   }
 
   @override

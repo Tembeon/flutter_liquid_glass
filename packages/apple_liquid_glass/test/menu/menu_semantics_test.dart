@@ -516,4 +516,55 @@ void main() {
     expect(find.text('Copy'), findsOneWidget);
     semantics.dispose();
   });
+
+  for (final (name, menu) in <(String, Widget Function(bool enabled))>[
+    (
+      'an anchor',
+      (enabled) => GlassMenuAnchor(
+        enabled: enabled,
+        menuChildren: [GlassMenuItem(title: 'Copy', onPressed: () {})],
+        builder: (context, controller, child) => GlassButton(
+          onPressed: enabled ? controller.open : null,
+          child: const Text('More'),
+        ),
+      ),
+    ),
+    (
+      'a pop-up button',
+      (enabled) => GlassPopUpButton<int>(
+        value: 1,
+        menuChildren: const [
+          GlassPopUpItem(value: 1, title: 'More'),
+          GlassPopUpItem(value: 2, title: 'Copy'),
+        ],
+        onChanged: enabled ? (value) {} : null,
+      ),
+    ),
+    (
+      'a context menu',
+      (enabled) => GlassContextMenu(
+        enabled: enabled,
+        menuChildren: [GlassMenuItem(title: 'Copy', onPressed: () {})],
+        child: const Text('More'),
+      ),
+    ),
+  ]) {
+    testWidgets('$name disabled while its menu is up closes it, its rows and '
+        'the menu gone from the semantics together', (tester) async {
+      for (final frames in [6, 60]) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(_app(menu(true)));
+        if (name == 'a context menu') {
+          await tester.longPress(find.text('More'));
+        } else {
+          await tester.tap(find.text('More'));
+        }
+        await tester.pumpMotionFrames(frames);
+        expect(find.text('Copy'), findsOneWidget, reason: '$frames frames in');
+        await tester.pumpWidget(_app(menu(false)));
+        await tester.settleMotion();
+        expect(find.text('Copy'), findsNothing);
+      }
+    });
+  }
 }
