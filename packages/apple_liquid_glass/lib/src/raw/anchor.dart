@@ -57,12 +57,16 @@ extension GlassAnchorInternal on GlassAnchor {
     return at == null ? null : _OpeningAnchor(this, at: at);
   }
 
-  /// Where the anchor was as the presentation was asked for, if it is
-  /// [opening].
-  Rect? get openedAt => switch (this) {
-    _OpeningAnchor(:final at) => at,
-    _ => null,
-  };
+  /// Where a presentation that points at the anchor finds it: where it is
+  /// now, or, if it left before the presentation first [found] it, where it
+  /// was as the presentation was asked for ([opening]); null once it left
+  /// later, so the presentation stays.
+  Rect? whereabouts({required bool found}) =>
+      locate() ??
+      switch (this) {
+        _OpeningAnchor(:final at) when !found => at,
+        _ => null,
+      };
 }
 
 final class const _OpeningAnchor(

@@ -117,8 +117,8 @@ class _OverlayViewState() extends State<_OverlayView> {
   }
 
   void _switchTo(_Part part) {
-    final anchor = widget.anchorOf(part);
-    if (anchor == null || anchor.locate() == null || !_motion.isOpen) return;
+    final anchor = widget.anchorOf(part)?.opening;
+    if (anchor == null || !_motion.isOpen) return;
     _motion.switchPicker(_now, back: _switching.value && part == _fromPart);
     setState(() {
       _fromPart = _part;
@@ -591,7 +591,7 @@ class _RenderOverlayBox({
   void resolve() {
     final origin = localToGlobal(Offset.zero);
     var moved = false;
-    if (_anchor.locate() case final at?) {
+    if (_anchor.whereabouts(found: _located != null) case final at?) {
       final local = at.shift(-origin);
       if (local != _located) {
         _located = local;
@@ -599,7 +599,7 @@ class _RenderOverlayBox({
         moved = true;
       }
     }
-    if (_source?.locate() case final at?) {
+    if (_source?.whereabouts(found: _sourceLocated != null) case final at?) {
       final local = at.shift(-origin);
       if (local != _sourceLocated) {
         _sourceLocated = local;

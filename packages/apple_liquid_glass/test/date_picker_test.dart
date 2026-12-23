@@ -503,6 +503,37 @@ void main() {
       expect(tester.getRect(find.text('October 2026')), moved);
     });
 
+    testWidgets('the overlay of a label that goes in the frame it opens '
+        'stands where the label was', (tester) async {
+      await tester.binding.setSurfaceSize(const Size(440, 956));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      Widget app({required bool shown}) => _App(
+        home: Align(
+          alignment: const Alignment(0, -0.4),
+          child: shown
+              ? GlassCompactDatePicker(
+                  value: DateTime(2026, 10, 3, 9, 41),
+                  today: DateTime(2026, 10, 3),
+                  onChanged: (_) {},
+                )
+              : const SizedBox(),
+        ),
+      );
+      await tester.pumpWidget(app(shown: true));
+      await tester.tap(find.text('Oct 3, 2026'));
+      await settlePicker(tester);
+      final stood = _platter(tester);
+      await tester.tapAt(const Offset(220, 940));
+      await settlePicker(tester);
+      await tester.tap(find.text('Oct 3, 2026'));
+      await tester.pumpWidget(app(shown: false));
+      await settlePicker(tester);
+      expect(find.byType(GlassCompactDatePicker), findsNothing);
+      final (drawn, opacity) = _platter(tester);
+      expect(opacity, 1);
+      expect(drawn, rectMoreOrLessEquals(stood.$1));
+    });
+
     testWidgets('the overlay hangs below and extends to the leading side', (
       tester,
     ) async {

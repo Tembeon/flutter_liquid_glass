@@ -521,11 +521,7 @@ class _RenderPopover({
         : _placement!.content.topLeft,
   );
 
-  // Where the anchor is now; where it was as the popover was asked for, if
-  // it left before the popover first found it; null once it left later, so
-  // the popover stays.
-  Rect? get _whereabouts =>
-      _anchor.locate() ?? (_located == null ? _anchor.openedAt : null);
+  Rect? get _whereabouts => _anchor.whereabouts(found: _located != null);
 
   // The anchor can move without laying the popover out: a scroll under it,
   // a nested navigator's page sliding, a sheet dragged. Each round reads

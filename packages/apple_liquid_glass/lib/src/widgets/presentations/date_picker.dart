@@ -10,6 +10,7 @@ import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
+import 'package:apple_liquid_glass/src/raw/anchor.dart';
 import 'package:apple_liquid_glass/src/raw/control_group.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/date_picker.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/date_picker_style.dart';
@@ -232,8 +233,8 @@ class _GlassCompactDatePickerState() extends State<GlassCompactDatePicker> {
 
   Future<void> _show(_Part part, BuildContext anchor) async {
     if (!_enabled || _open != null) return;
-    final label = GlassAnchor.context(anchor);
-    if (label.locate() == null) return;
+    final label = GlassAnchor.context(anchor).opening;
+    if (label == null) return;
     setState(() => _open = part);
     final reopening = _overlay?.presence == PresenceStatus.leaving;
     final days = FocusNode(debugLabel: 'GlassCompactDatePicker days');
