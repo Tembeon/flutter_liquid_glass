@@ -300,6 +300,7 @@ export const topics = [
           { slug: 'gallery/photo-viewer', title: 'Photo viewer' },
           { slug: 'gallery/assistant', title: 'Assistant' },
           { slug: 'gallery/scrub-chart', title: 'A chart to slide over' },
+          { slug: 'gallery/token-field', title: 'Token field' },
         ],
       },
       {

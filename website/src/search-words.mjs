@@ -73,6 +73,7 @@ export const searchWords = {
   'gallery/photo-viewer': ['InteractiveViewer', 'lightbox', 'pinch to zoom', 'image viewer', 'media viewer', 'photo grid'],
   'gallery/assistant': ['ai chat', 'llm', 'streaming text', 'typewriter', 'prompt'],
   'gallery/scrub-chart': ['bar chart', 'graph', 'chart'],
+  'gallery/token-field': ['InputChip', 'tags input', 'recipients', 'autocomplete'],
   'renderer/backdrop-filters': ['BackdropFilter', 'ImageFilter', 'blur', 'progressive blur', 'gaussian blur'],
   'renderer/color': ['tint color', 'saturation'],
   'renderer/fake-glass': ['web glass'],
