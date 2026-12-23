@@ -689,18 +689,11 @@ final class _SliderFrames(
   });
 
   late final MotionSelection<GlassFrame> thumb = _motion.select((motion) {
-    final t = motion.now;
-    final lens = motion.lens;
-    final size = lens.size(t);
-    return GlassFrame(
-      rect: _shown(
-        Rect.fromCenter(
-          center: Offset(motion.thumbCenter + lens.shift(t), _y),
-          width: size.width * lens.scaleX(t),
-          height: size.height * lens.scaleY(t),
-        ),
-      ),
-      lift: lens.progress(t).clamp(0.0, 1.0),
+    final x = motion.thumbCenter;
+    return motion.lens.frameAt(
+      motion.now,
+      Offset(mirrored ? motion.width - x : x, _y),
+      mirrored: mirrored,
     );
   });
 

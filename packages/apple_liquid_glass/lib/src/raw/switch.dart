@@ -221,23 +221,13 @@ class _RawGlassSwitchState()
 
   MotionSelection<GlassFrame> _thumbOf({required bool mirrored}) =>
       _motion.select((motion) {
-        final t = motion.now;
-        final lens = motion.lens;
-        final size = lens.size(t);
         final metrics = motion.metrics;
-        var x =
-            metrics.inset +
-            metrics.thumbSize.width / 2 +
-            motion.thumb +
-            lens.shift(t);
-        if (mirrored) x = metrics.trackSize.width - x;
-        return GlassFrame(
-          rect: Rect.fromCenter(
-            center: Offset(x, metrics.trackSize.height / 2),
-            width: size.width * lens.scaleX(t),
-            height: size.height * lens.scaleY(t),
-          ),
-          lift: lens.progress(t).clamp(0.0, 1.0),
+        final Size(:width, :height) = metrics.trackSize;
+        final x = metrics.inset + metrics.thumbSize.width / 2 + motion.thumb;
+        return motion.lens.frameAt(
+          motion.now,
+          Offset(mirrored ? width - x : x, height / 2),
+          mirrored: mirrored,
         );
       });
 

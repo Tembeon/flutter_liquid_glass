@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/foundation/frame.dart';
 import 'package:apple_liquid_glass/src/motion_laws/flex_spec.dart';
 import 'package:apple_liquid_glass/src/motion_laws/loupe_deformation.dart';
 import 'package:meta/meta.dart';
@@ -246,6 +247,25 @@ final class SmallLensMotion({
   ///
   /// The drift times the scale, as UIKit scales the drifted lens.
   double shift(double t) => _deformation.shiftAt(t);
+
+  /// The lens at time [t] as a `GlassRole.lens` surface draws it, resting at
+  /// [center]: its body stretched, shifted along the track and lifted.
+  ///
+  /// [center] is where the thumb is drawn. With [mirrored] the track runs
+  /// the other way, as a right-to-left slider's does, and the lens lags the
+  /// other way with it.
+  GlassFrame frameAt(double t, Offset center, {bool mirrored = false}) {
+    final size = this.size(t);
+    final lag = shift(t);
+    return GlassFrame(
+      rect: Rect.fromCenter(
+        center: center + Offset(mirrored ? -lag : lag, 0),
+        width: size.width * scaleX(t),
+        height: size.height * scaleY(t),
+      ),
+      lift: progress(t).clamp(0.0, 1.0),
+    );
+  }
 
   // Whether the deformation is still at [t], with nothing left to follow:
   // undeformed, its targets at rest, and the position no further than a
