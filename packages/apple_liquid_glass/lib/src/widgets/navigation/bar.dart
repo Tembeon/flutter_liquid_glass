@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/foundation.dart';
@@ -248,6 +249,8 @@ final class GlassPageBarLink._(
   _PageSearch? _search;
   final Map<GlassBarKind, List<GlassBarCapsuleLayout>> _layouts = {};
   bool _coveredByForeign = false;
+  // Whether the page is on its way out: it takes the bars no more.
+  bool _leaves = false;
   ValueListenable<double>? _fade;
   ValueListenable<double>? _rise;
 
@@ -398,6 +401,7 @@ final class GlassBarHost {
   /// bar itself and moves it on the clock it is given.
   GlassBarHost.standalone({required this._clock}) : _navigator = null {
     final link = _standalone = GlassPageBarLink._(this, null, null, null);
+    _attached++;
     _pages.add(link);
     _show(link);
     _painter.value = link;
@@ -436,6 +440,9 @@ final class GlassBarHost {
 
   // Live glass pages, bottom to top, the order of their overlay entries.
   final List<GlassPageBarLink> _pages = [];
+  // How many pages the host stands for, those the navigator has not told of
+  // yet among them.
+  int _attached = 0;
   GlassPageBarLink? _shown;
   // The shown page's fade, which the navigation bar's capsules follow.
   final _fade = ValueNotifier<double>(1);
@@ -576,20 +583,19 @@ final class GlassBarHost {
       title,
       slides: slides,
     );
-    _pages.add(link);
+    _attached++;
     return link;
   }
 
   /// Unregisters [link]'s page.
   void detach(GlassPageBarLink link) {
-    _pages.remove(link);
     for (final page in _pages) {
       if (identical(page._below, link)) page._below = link._below;
     }
-    _settle();
+    _drop(link);
     if (identical(_swiped, link)) _unswipe();
     link.titleRoom.dispose();
-    if (_pages.isEmpty) _dispose();
+    if (--_attached == 0) _dispose();
   }
 
   // The last page went: the host goes with it, and the navigator's next
@@ -615,11 +621,14 @@ final class GlassBarHost {
   /// under it: pushed when [animated], else added or put in place of another,
   /// cross-fading in when [crossFades].
   ///
-  /// A [current] page takes the bars: their layouts follow the ones they show,
-  /// or grow in place when they show nothing.
+  /// A page with no glass page over it takes the bars, a dialog or a sheet
+  /// over it or not: their layouts follow the ones they show, or grow in place
+  /// when they show nothing. [current] tells that no route is over it,
+  /// [bottom] that none is under it.
   void presented(
     GlassPageBarLink link, {
     required GlassPageBarLink? below,
+    required bool bottom,
     required bool current,
     required bool animated,
     required double time,
@@ -627,23 +636,25 @@ final class GlassBarHost {
   }) {
     link._below = below;
     _pages.remove(link);
+    final int at;
     if (current) {
-      _pages.add(link);
+      at = _pages.length;
+    } else if (bottom) {
+      at = 0;
+    } else if (below != null && _pages.contains(below)) {
+      at = _placeOver(below);
     } else {
-      // A page with no glass page below is the bottom one, whenever the
-      // navigator tells of it: it starts with several pages from the top.
-      final under = below == null ? -1 : _pages.indexOf(below);
-      _pages.insert(
-        below == null
-            ? 0
-            : under < 0
-            ? _pages.length
-            : under + 1,
-        link,
-      );
+      final told = _told;
+      at = told == null || !_pages.contains(told)
+          ? _pages.length
+          : _pages.indexOf(told);
     }
+    _tell(link);
+    _pages.insert(at, link);
     _settle();
-    if (!current) {
+    // Only a page over it keeps the bars from it, not a dialog or a sheet
+    // that came with it.
+    if (at < _pages.length - 1 || link._coveredByForeign) {
       _refreshShown(time);
       return;
     }
@@ -662,6 +673,25 @@ final class GlassBarHost {
     }
   }
 
+  // The place over [page] and the pages on their way out over it.
+  int _placeOver(GlassPageBarLink page) {
+    var at = _pages.indexOf(page) + 1;
+    while (at < _pages.length && _pages[at]._leaves) {
+      at++;
+    }
+    return at;
+  }
+
+  // The page the navigator told of last in the update it is in, which goes
+  // through its routes from the top down: a page it tells of next lies under
+  // that one, whatever routes that are not glass pages stand between them.
+  GlassPageBarLink? _told;
+
+  void _tell(GlassPageBarLink link) {
+    if (_told == null) scheduleMicrotask(() => _told = null);
+    _told = link;
+  }
+
   /// Reports that the page below [link]'s page changed without a push of
   /// [link]: its back button follows.
   void previousChanged(
@@ -669,6 +699,7 @@ final class GlassBarHost {
     required GlassPageBarLink? below,
     required double time,
   }) {
+    _tell(link);
     if (identical(link._below, below)) return;
     link._below = below;
     if (identical(link, _shown)) _refreshShown(time);
@@ -706,8 +737,9 @@ final class GlassBarHost {
     required double time,
     bool crossFades = false,
   }) {
+    link._leaves = true;
     if (!identical(link, _shown)) return;
-    final below = link._below ?? _liveUnder(link);
+    final below = _liveUnder(link);
     _show(below);
     _unswipe();
     for (final bar in _bars.values) {
@@ -721,41 +753,40 @@ final class GlassBarHost {
     }
   }
 
-  // The glass page that shows under [link]'s, over which a route that is not
-  // a page stands between them: a dialog or a sheet pushed [link]'s page.
+  // The page the bars go to from [link]'s: the nearest under it that stays,
+  // whatever stands between them that is not a page, as a dialog that pushed
+  // [link]'s; none where a page without the host's bars covers it.
   GlassPageBarLink? _liveUnder(GlassPageBarLink link) {
-    final at = _pages.indexOf(link);
-    if (at < 1) return null;
-    final under = _pages[at - 1];
-    return under._coveredByForeign ? null : under;
+    for (final under in _pages.take(_pages.indexOf(link)).toList().reversed) {
+      if (!under._leaves) return under._coveredByForeign ? null : under;
+    }
+    return null;
   }
 
-  /// Reports that [link]'s page left the overlay: the topmost glass page
-  /// left takes the bar view.
-  void finished(GlassPageBarLink link) {
+  /// [link]'s page has gone, its motion over.
+  void finished(GlassPageBarLink link) => _drop(link);
+
+  // Takes [link] out of the live pages. A shown page goes without leaving
+  // where the navigator removes it, under a dialog or in the update that pops
+  // the page over it: the bars go to the page under it.
+  void _drop(GlassPageBarLink link) {
+    final goes = identical(link, _shown) && _pages.contains(link);
+    final under = goes ? _liveUnder(link) : null;
     _pages.remove(link);
     _settle();
+    if (!goes) return;
+    _show(under);
+    if (under == null) return;
+    final time = _now;
+    for (final bar in _bars.values) {
+      bar.enqueue(_Change(under, time, bar.pushSpec));
+    }
   }
 
-  // What follows from the live pages: the topmost one paints the bars, and
-  // a shown page that left them gives the bars to the live page under it. A
-  // shown page goes without leaving where the navigator removes it in the
-  // update that pops the page over it.
+  // The topmost live page paints the bars.
   void _settle() {
     _painter.value = _pages.isEmpty ? null : _pages.last;
     _followTop();
-    final shown = _shown;
-    if (shown == null || _pages.contains(shown)) return;
-    var below = shown._below;
-    while (below != null && !_pages.contains(below)) {
-      below = below._below;
-    }
-    _show(below);
-    if (below == null) return;
-    final time = _now;
-    for (final bar in _bars.values) {
-      bar.enqueue(_Change(below, time, bar.pushSpec));
-    }
   }
 
   /// Reports that a finger began to drag [link]'s page toward a pop: until

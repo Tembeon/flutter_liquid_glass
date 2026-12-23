@@ -273,6 +273,7 @@ class GlassPageRoute<T>({
       _bar.host.presented(
         _bar,
         below: below,
+        bottom: previousRoute == null,
         current: isCurrent,
         animated: animation?.status == AnimationStatus.forward,
         time: _presented,

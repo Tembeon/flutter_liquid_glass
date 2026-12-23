@@ -44,7 +44,7 @@ Widget _page(String title, {List<GlassBarEntry> trailing = const []}) =>
       child: const ColoredBox(color: Color(0xFFFFFFFF)),
     );
 
-class const _BarPage(String name) extends Page<void> {
+class const _BarPage(String name, {super.key}) extends Page<void> {
   this : super(name: name);
 
   @override
@@ -52,6 +52,10 @@ class const _BarPage(String name) extends Page<void> {
     'Foreign' => PageRouteBuilder<void>(
       settings: this,
       pageBuilder: (_, _, _) => const ColoredBox(color: Color(0xFFFFFFFF)),
+    ),
+    'Dialog' => RawDialogRoute<void>(
+      settings: this,
+      pageBuilder: (_, _, _) => const Center(child: Text('Dialog')),
     ),
     final name => GlassPageRoute<void>(
       settings: this,
@@ -2022,6 +2026,52 @@ void main() {
     await tester.settleMotion();
     expect(find.byKey(const Key('C')), findsNothing);
     expect(tester.getCenter(find.byKey(const Key('Home'))).dx, 364);
+  });
+
+  testWidgets('a page shows its bar under a dialog that came with it, and '
+      'under one it was changed under', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final names = ValueNotifier(['Home', 'Dialog']);
+    addTearDown(names.dispose);
+    await tester.pumpWidget(
+      _app(
+        GlobalKey<NavigatorState>(),
+        ValueListenableBuilder(
+          valueListenable: names,
+          builder: (context, names, _) => Navigator(
+            onDidRemovePage: (_) {},
+            pages: [
+              for (final name in names) _BarPage(name, key: ValueKey(name)),
+            ],
+          ),
+        ),
+      ),
+    );
+    void shows(String name, {required List<String> not}) {
+      expect(find.text('Dialog'), findsOneWidget);
+      expect(tester.getCenter(find.byKey(Key(name))).dx, 364);
+      expect(
+        _barUnions(tester),
+        contains(const Rect.fromLTRB(342, 62, 386, 106)),
+      );
+      for (final gone in not) {
+        expect(find.byKey(Key(gone)), findsNothing);
+      }
+    }
+
+    await tester.settleMotion();
+    shows('Home', not: const []);
+    names.value = ['Home'];
+    await tester.settleMotion();
+    names.value = ['Home', 'B', 'Dialog'];
+    await tester.settleMotion();
+    shows('B', not: ['Home']);
+    names.value = ['Home', 'C', 'Dialog'];
+    await tester.settleMotion();
+    shows('C', not: ['Home', 'B']);
+    names.value = ['Home', 'Dialog'];
+    await tester.settleMotion();
+    shows('Home', not: ['B', 'C']);
   });
 
   testWidgets('a custom item that changes its width changes its capsule', (
