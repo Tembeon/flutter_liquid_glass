@@ -32,14 +32,16 @@ void *glass_controller_of_scenes(void) {
 }
 
 // The interaction outlives a hot restart, which starts Dart over: the one
-// installed last is kept here and taken off its view when another comes.
-static id<UIInteraction> glassHinge;
+// installed last is kept on its view and taken off when another comes.
+static char glassHingeKey;
 
 void glass_install_hinge(void *view, void *interaction) {
-  id<UIInteraction> previous = glassHinge;
-  if (previous != nil) [previous.view removeInteraction:previous];
-  glassHinge = (__bridge id<UIInteraction>)interaction;
-  [(__bridge UIView *)view addInteraction:glassHinge];
+  UIView *flutterView = (__bridge UIView *)view;
+  id<UIInteraction> previous = objc_getAssociatedObject(flutterView, &glassHingeKey);
+  if (previous != nil) [flutterView removeInteraction:previous];
+  id<UIInteraction> hinge = (__bridge id<UIInteraction>)interaction;
+  objc_setAssociatedObject(flutterView, &glassHingeKey, hinge, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+  [flutterView addInteraction:hinge];
 }
 
 static char glassVerticalBarBehaviorKey;

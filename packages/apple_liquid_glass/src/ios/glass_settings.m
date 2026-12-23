@@ -78,11 +78,12 @@ int glass_prefers_reduced_resource_usage(void) {
   return -1;
 }
 
-static NSArray<id<NSObject>> *glassSettingsObservers;
+static NSMutableDictionary<NSNumber *, NSArray<id<NSObject>> *> *glassSettingsObservers;
 
-void glass_observe_settings(void (^changed)(void)) {
+void glass_observe_settings(int64_t engine, void (^changed)(void)) {
   NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
-  for (id<NSObject> observer in glassSettingsObservers) [center removeObserver:observer];
+  if (glassSettingsObservers == nil) glassSettingsObservers = [NSMutableDictionary dictionary];
+  for (id<NSObject> observer in glassSettingsObservers[@(engine)]) [center removeObserver:observer];
   NSMutableArray<NSNotificationName> *names =
       [NSMutableArray arrayWithObject:UIAccessibilityReduceTransparencyStatusDidChangeNotification];
   if (@available(iOS 14.0, *)) {
@@ -110,5 +111,5 @@ void glass_observe_settings(void (^changed)(void)) {
                                            changed();
                                          }]];
   }
-  glassSettingsObservers = observers;
+  glassSettingsObservers[@(engine)] = observers;
 }

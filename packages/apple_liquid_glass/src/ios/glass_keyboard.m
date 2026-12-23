@@ -2,11 +2,13 @@
 
 #import "../glass_platform.h"
 
-static NSArray<id<NSObject>> *glassKeyboardObservers;
+static NSMutableDictionary<NSNumber *, NSArray<id<NSObject>> *> *glassKeyboardObservers;
 
-void glass_observe_keyboard(void (^changed)(double, double, GlassNativeKeyboardPhase)) {
+void glass_observe_keyboard(int64_t engine,
+                            void (^changed)(double, double, GlassNativeKeyboardPhase)) {
   NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
-  for (id<NSObject> observer in glassKeyboardObservers) [center removeObserver:observer];
+  if (glassKeyboardObservers == nil) glassKeyboardObservers = [NSMutableDictionary dictionary];
+  for (id<NSObject> observer in glassKeyboardObservers[@(engine)]) [center removeObserver:observer];
   // The phase each notification starts; a frame change keeps the last one.
   NSDictionary<NSNotificationName, NSNumber *> *phases = @{
     UIKeyboardWillShowNotification : @(GlassNativeKeyboardPhaseShowing),
@@ -46,5 +48,5 @@ void glass_observe_keyboard(void (^changed)(double, double, GlassNativeKeyboardP
                                            changed(rest, duration, phase);
                                          }]];
   }
-  glassKeyboardObservers = observers;
+  glassKeyboardObservers[@(engine)] = observers;
 }

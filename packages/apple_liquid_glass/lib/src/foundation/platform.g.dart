@@ -291,34 +291,40 @@ GlassNativeKeyboardTrack glass_keyboard_track(
   );
 }
 
-@ffi.Native<ffi.Void Function(ffi.Pointer<objc.ObjCBlockImpl>)>(
+@ffi.Native<ffi.Void Function(ffi.Int64, ffi.Pointer<objc.ObjCBlockImpl>)>(
   symbol: 'glass_observe_keyboard',
 )
 external void _glass_observe_keyboard(
+  int engine,
   ffi.Pointer<objc.ObjCBlockImpl> changed,
 );
 
 void glass_observe_keyboard(
+  int engine,
   objc.ObjCBlock<ffi.Void Function(ffi.Double, ffi.Double, ffi.Int64)> changed,
 ) {
   final _$$ref = changed.ref;
   return _glass_observe_keyboard(
+    engine,
     _$$ref.pointer,
   );
 }
 
-@ffi.Native<ffi.Void Function(ffi.Pointer<objc.ObjCBlockImpl>)>(
+@ffi.Native<ffi.Void Function(ffi.Int64, ffi.Pointer<objc.ObjCBlockImpl>)>(
   symbol: 'glass_observe_settings',
 )
 external void _glass_observe_settings(
+  int engine,
   ffi.Pointer<objc.ObjCBlockImpl> changed,
 );
 
 void glass_observe_settings(
+  int engine,
   objc.ObjCBlock<ffi.Void Function()> changed,
 ) {
   final _$$ref = changed.ref;
   return _glass_observe_settings(
+    engine,
     _$$ref.pointer,
   );
 }

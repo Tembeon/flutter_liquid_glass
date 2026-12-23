@@ -142,6 +142,10 @@ SystemEditMenu createSystemEditMenu() {
 // app that turns that off gets the derived values.
 bool get _onMainThread => glass_is_main_thread() != 0;
 
+// The native observers are kept by engine: an app that shows several runs this
+// library once in each.
+int get _engine => PlatformDispatcher.instance.engineId ?? 0;
+
 bool? _flag(int value) => value < 0 ? null : value != 0;
 
 /// Reads the settings through src/ios/glass_settings.m or
@@ -158,7 +162,10 @@ final class _NativeSettingsReader._()
     if (!_onMainThread) return GlassPlatformSettings.none;
     if (!_observing) {
       _observing = true;
-      glass_observe_settings(ObjCBlock_ffiVoid.listener(notifyListeners));
+      glass_observe_settings(
+        _engine,
+        ObjCBlock_ffiVoid.listener(notifyListeners),
+      );
     }
     final tint = glass_tint_amount();
     return GlassPlatformSettings(
@@ -213,6 +220,7 @@ final class _UIKitKeyboardReader._()
     if (!_observed) {
       _observed = true;
       glass_observe_keyboard(
+        _engine,
         ObjCBlock_ffiVoid_ffiDouble_ffiDouble_GlassNativeKeyboardPhase.listener(
           (
             rest,

@@ -32,9 +32,9 @@ GLASS_EXPORT int glass_prefers_reduced_resource_usage(void);
 GLASS_EXPORT double glass_tint_amount(void);
 
 // Calls changed on the main thread whenever one of the settings may have
-// changed, in place of the block given before, which a hot restart leaves
-// behind.
-GLASS_EXPORT void glass_observe_settings(void (^changed)(void));
+// changed, in place of the block given before for the same engine, which a hot
+// restart leaves behind; an app's other engines keep theirs.
+GLASS_EXPORT void glass_observe_settings(int64_t engine, void (^changed)(void));
 
 // macOS only. Shows the key window's context menu of count titles at x, y,
 // in the points of its Flutter view from the top left, and returns once the
@@ -117,10 +117,11 @@ typedef NS_ENUM(int64_t, GlassNativeKeyboardPhase) {
 };
 
 // iOS only. Calls changed on the main thread for each keyboard notification,
-// in place of the block given before: the height the keyboard rests at or
-// heads to over the bottom of its screen, in points, the seconds its move
-// takes, and its phase.
-GLASS_EXPORT void glass_observe_keyboard(void (^changed)(double restHeight,
+// in place of the block given before for the same engine: the height the
+// keyboard rests at or heads to over the bottom of its screen, in points, the
+// seconds its move takes, and its phase.
+GLASS_EXPORT void glass_observe_keyboard(int64_t engine,
+                                         void (^changed)(double restHeight,
                                                          double duration,
                                                          GlassNativeKeyboardPhase phase));
 

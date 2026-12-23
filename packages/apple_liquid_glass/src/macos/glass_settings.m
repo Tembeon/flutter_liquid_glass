@@ -37,10 +37,11 @@ double glass_tint_amount(void) {
   return -1;
 }
 
-static NSArray<NSArray *> *glassSettingsObservers;
+static NSMutableDictionary<NSNumber *, NSArray<NSArray *> *> *glassSettingsObservers;
 
-void glass_observe_settings(void (^changed)(void)) {
-  for (NSArray *pair in glassSettingsObservers) [pair[0] removeObserver:pair[1]];
+void glass_observe_settings(int64_t engine, void (^changed)(void)) {
+  if (glassSettingsObservers == nil) glassSettingsObservers = [NSMutableDictionary dictionary];
+  for (NSArray *pair in glassSettingsObservers[@(engine)]) [pair[0] removeObserver:pair[1]];
   // AppKit posts display option changes to the workspace's own center.
   NSMutableArray<NSArray *> *sources = [NSMutableArray arrayWithObject:@[
     NSWorkspace.sharedWorkspace.notificationCenter,
@@ -69,5 +70,5 @@ void glass_observe_settings(void (^changed)(void)) {
                                             }];
     [observers addObject:@[ center, observer ]];
   }
-  glassSettingsObservers = observers;
+  glassSettingsObservers[@(engine)] = observers;
 }
