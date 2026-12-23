@@ -217,6 +217,44 @@ void main() {
       }
       expect(coarseTiles, greaterThan(3000));
     });
+
+    test('a sheet, whose straight sides are coarse as those of a panel', () {
+      for (final type in [RawShapeType.squircle, RawShapeType.squirclePair]) {
+        var fineTiles = 0;
+        var coarseTiles = 0;
+        for (var scene = 0; scene < 12; scene++) {
+          final random = Random(scene);
+          double between(double a, double b) =>
+              a + (b - a) * random.nextDouble();
+          final width = between(300, 1080);
+          final height = between(300, 1400);
+          final tiles = readCoarse(
+            OracleShape(
+              type: type,
+              width: width,
+              height: height,
+              radius: between(20, 150),
+              bottomRadius: between(0, 170),
+              centerX: width / 2 + between(1, 4),
+              centerY: height / 2 + between(1, 4),
+            ),
+            width: width.ceil() + 6,
+            height: height.ceil() + 6,
+            // The glass of a sheet at three device pixels a point.
+            reach: const GlassReach(
+              inward: 86.5,
+              exactInward: 58.75,
+              outward: 3.4,
+              coarseTexel: coarse,
+            ),
+            step: 5,
+          );
+          fineTiles += tiles.fine;
+          coarseTiles += tiles.coarse;
+        }
+        expect(coarseTiles, greaterThan(10 * fineTiles), reason: '$type');
+      }
+    });
   });
 
   test('stretched shapes of a blend group fuse as they do with every shape '
