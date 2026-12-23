@@ -1,7 +1,7 @@
 ---
 title: Transitions
-words: AnimatedSwitcher, AnimatedOpacity, AnimatedScale, AnimatedSlide, AnimatedRotation, FadeTransition
-names: MotionHitPolicy, MotionPose, MotionPosed, MotionReaction, MotionSemanticsPolicy, MotionTransition, MotionTransitionLayer, MotionVisibility, Presence, PresenceStatus, RectVelocityTransform, SourceGeometryTransform, debugDrawnClocks
+words: AnimatedSwitcher, AnimatedOpacity, AnimatedScale, AnimatedSlide, AnimatedRotation, FadeTransition, skeleton, shimmer, shake
+names: MotionHitPolicy, MotionIdle, MotionPose, MotionPosed, MotionReaction, MotionSemanticsPolicy, MotionTransition, MotionTransitionLayer, MotionVisibility, Presence, PresenceStatus, RectVelocityTransform, SourceGeometryTransform, debugDrawnClocks
 ---
 
 # Transitions
@@ -162,6 +162,47 @@ The first build plays nothing. For something that can happen twice in a row, suc
 
 Under Reduce Motion only the opacity of the movement is left. Most have none, so the haptic is what remains;
 say what happened in words as well.
+
+## Keep something moving
+
+A placeholder that pulses, a balloon that drifts, a record that turns: `MotionIdle` plays one cycle of
+keyframes over and over. Here it holds the place of a card that is still loading, and a
+[`MotionContentTransition`](motion/text-and-symbols#swap-one-thing-for-another) puts the card there:
+
+*Recording: A gray placeholder of a photo and two lines pulses until a tap blurs it into the card of a walk along the cliffs.*
+
+```dart
+static const _pulse = MotionKeyframes(
+  duration: 0.8,
+  autoreverses: true,
+  curve: Curves.easeInOut,
+  stops: [
+    KeyframeStop(0, MotionPose.identity),
+    KeyframeStop(1, MotionPose(opacity: 0.4)),
+  ],
+);
+
+Widget _card() => MotionContentTransition(
+  child: _loaded
+      ? const _Details(key: ValueKey('details'))
+      : const MotionIdle(
+          key: ValueKey('placeholder'),
+          keyframes: _pulse,
+          child: _Placeholder(),
+        ),
+);
+```
+
+The cycle has to lead back to its start. Give the first and the last stop the same pose, or set
+`autoreverses`, or end in a rotation of `2 * pi`; a debug build tells you when the child would jump.
+
+With `active` you stop and start it. It eases to rest from where it is, back to the nearest whole turn if it
+turned, and eases in from rest again.
+
+An endless animation costs a frame of the whole screen for each of its own. `MotionIdle` stands still while
+nobody can see it, in a row that has scrolled away or under another page, and an inactive one asks for
+nothing. Under Reduce Motion only the opacity of the cycle plays: the placeholder still pulses, the balloon
+stands.
 
 ## Move a widget
 
@@ -366,6 +407,13 @@ transform, for a flight that starts in one coordinate space and ends in another.
 - `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.
 - `child`: `Widget?`. The widget below this widget in the tree.
 
+### MotionIdle
+
+- `keyframes`: `MotionKeyframes<MotionPose>`. One cycle of the movement.
+- `active`: `bool`, by default `true`. Whether the child moves, or rests.
+- `alignment`: `AlignmentGeometry`, by default `Alignment.center`. The point the child scales and turns about.
+- `child`: `Widget?`. The widget below this widget in the tree.
+
 ### MotionTransition
 
 - `offset`: `ValueListenable<Offset>?`. The translation of the child.
@@ -397,6 +445,7 @@ transform, for a flight that starts in one coordinate space and ends in another.
 - `isIdentity`: `bool`. Whether this pose changes nothing.
 
 - MotionHitPolicy: Where content that moves takes touches while it moves.
+- MotionIdle: Moves `child` through `keyframes` over and over while `active`: a placeholder that pulses until its content is there, a balloon that drifts, a record that turns while it plays.
 - MotionPose: How a piece of content looks at one moment of a motion: moved, scaled and turned about a pivot of its own box, faded and blurred.
 - MotionPosed: Draws `child` in the `pose` the build gives it, and moves it there whenever a build gives it another one.
 - MotionReaction: Plays a movement on `child`, and a `haptic` with it, each time a build gives it another `trigger`: a field that shakes at a wrong password, a heart that bounces when it is liked, a price that hops when it drops.

@@ -74,6 +74,29 @@ The first build plays nothing. For something that can happen twice in a row, suc
 Under Reduce Motion only the opacity of the movement is left. Most have none, so the haptic is what remains;
 say what happened in words as well.
 
+## Keep something moving
+
+A placeholder that pulses, a balloon that drifts, a record that turns: `MotionIdle` plays one cycle of
+keyframes over and over. Here it holds the place of a card that is still loading, and a
+[`MotionContentTransition`](/motion/text-and-symbols/#swap-one-thing-for-another) puts the card there:
+
+<Demo
+  id="transitions/loading"
+  region="look"
+  alt="A gray placeholder of a photo and two lines pulses until a tap blurs it into the card of a walk along the cliffs."
+/>
+
+The cycle has to lead back to its start. Give the first and the last stop the same pose, or set
+`autoreverses`, or end in a rotation of `2 * pi`; a debug build tells you when the child would jump.
+
+With `active` you stop and start it. It eases to rest from where it is, back to the nearest whole turn if it
+turned, and eases in from rest again.
+
+An endless animation costs a frame of the whole screen for each of its own. `MotionIdle` stands still while
+nobody can see it, in a row that has scrolled away or under another page, and an inactive one asks for
+nothing. Under Reduce Motion only the opacity of the cycle plays: the placeholder still pulses, the balloon
+stands.
+
 ## Move a widget
 
 Give it the properties that change and leave out the rest. A property that isn't set, or stands at
@@ -233,6 +256,10 @@ transform, for a flight that starts in one coordinate space and ends in another.
 ### MotionReaction
 
 <Params of="MotionReaction" />
+
+### MotionIdle
+
+<Params of="MotionIdle" />
 
 ### MotionTransition
 

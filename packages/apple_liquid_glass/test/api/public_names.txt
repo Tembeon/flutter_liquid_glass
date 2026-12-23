@@ -613,6 +613,7 @@ MotionHapticPlayer
 MotionHapticRecorder
 MotionHapticScope
 MotionHitPolicy
+MotionIdle
 MotionKeyframes
 MotionLayout
 MotionLayoutBuilder

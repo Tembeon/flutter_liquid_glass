@@ -111,7 +111,7 @@ in `onUpdate`. `GestureDetector` works as well: any code that knows a speed can 
 | a status listener | `completion` of `withSpring`, which says whether the change came to rest |
 | `AnimatedBuilder` | `MotionTransition`, `MotionDriven`, or a painter with `repaint: value` |
 | `Interval` on one controller | `delay` of `withSpring` |
-| `repeat` | a `KeyframeValue` with a `repeatCount` |
+| `repeat` | a `MotionIdle`, or a `KeyframeValue` with a `repeatCount` |
 | `dispose` | nothing: a value no one listens to costs nothing |
 
 You don't have to move an app over. `MotionValue` is a `ValueListenable`, so
@@ -172,6 +172,7 @@ it in widget tests.
 | animate a value of any type | [MotionValue](/motion/values/) |
 | move a widget to the look its state asks for | [`MotionPosed`](/motion/transitions/#let-the-build-say-how-it-looks) |
 | shake, bounce or hop when something happened | [`MotionReaction`](/motion/transitions/#answer-a-change-with-a-movement) |
+| keep something moving, such as a placeholder | [`MotionIdle`](/motion/transitions/#keep-something-moving) |
 | move, scale, fade or blur a widget | [Transitions](/motion/transitions/) |
 | reorder, insert and remove children | [Layouts that animate](/motion/layout/) |
 | send one element from place to place | [Matched geometry](/motion/matched/) |

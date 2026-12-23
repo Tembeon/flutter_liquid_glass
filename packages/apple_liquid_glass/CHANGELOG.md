@@ -76,6 +76,8 @@ Windows and Linux, with fake glass on the web.
 - **A movement that answers a change:** `MotionReaction` plays a shake, a
   bounce or keyframes of poses, and a haptic with it, each time its trigger
   changes.
+- **A movement that lasts as long as something does:** `MotionIdle` repeats
+  keyframes of poses while it is active and on the screen, and eases to rest.
 - **Hints in a debug build** (`debugWarnWastedFrames`): a drag that builds
   the whole page in every frame, and a motion that runs where no one sees
   it, are printed once, with what to change.

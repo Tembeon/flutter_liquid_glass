@@ -20,6 +20,7 @@
 /// Beside them: `MotionPosed`, which moves a child to the look a build gives
 /// it, and `MotionValueBuilder`, which does so with a value of any type;
 /// `MotionReaction`, which plays a movement and a haptic when a value changes;
+/// `MotionIdle`, which keeps a child moving for as long as something lasts;
 /// `MotionScrollPosed`, which gives a child the look of its place in a scroll
 /// view; `MotionSize`, whose size travels to its child's;
 /// `MotionContentTransition` and its `ContentTransition`
@@ -74,6 +75,7 @@ export '../src/motion/widgets/haptics.dart'
         MotionHapticPlay,
         MotionHapticPlayer,
         MotionHapticScope;
+export '../src/motion/widgets/idle.dart' show MotionIdle;
 export '../src/motion/widgets/inherited_theme_chain.dart'
     show InheritedThemeChain;
 export '../src/motion/widgets/input_capture.dart'
