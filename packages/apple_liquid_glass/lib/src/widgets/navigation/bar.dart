@@ -495,15 +495,19 @@ final class GlassBarHost {
   }
 
   // The page whose navigation bar shows and how far aside, while the bar
-  // slides; null while it does not.
+  // slides; null while it does not. A page on its way out uncovers the page
+  // the bars went to, which is not the one it lies on where the pages between
+  // them leave with it.
   ({GlassPageBarLink shows, double shift})? get _slideRule {
     final top = _painter.value;
-    final below = top?._below;
-    if (top == null || below == null || !top._slides) return null;
+    if (top == null || top._below == null || !top._slides) return null;
+    final stands = identical(top, _shown);
+    final below = stands ? top._below : _shown;
+    if (below == null) return null;
     final bare = top._declaration == null;
     if (bare == (below._declaration == null)) return null;
     final p = top._presence?.value ?? 1;
-    if (p >= 1 && identical(top, _shown)) return null;
+    if (p >= 1 && stands) return null;
     return bare ? (shows: below, shift: -p) : (shows: top, shift: 1 - p);
   }
 
@@ -1106,7 +1110,8 @@ final class GlassBarHost {
   }
 
   // The pages whose layout [bar] needs: the shown one, those its changes
-  // head to, and, for the navigation bar, the page below a swiped one.
+  // head to, and, for the navigation bar, the page below a swiped one and the
+  // page whose bar slides.
   Iterable<GlassPageBarLink> _measured(_Bar bar) sync* {
     final seen = <GlassPageBarLink>{};
     final shown = _shown;
@@ -1118,6 +1123,8 @@ final class GlassBarHost {
     if (bar.kind == GlassBarKind.navigation) {
       final below = _swiped?._below;
       if (below != null && seen.add(below)) yield below;
+      final slides = _slideRule?.shows;
+      if (slides != null && seen.add(slides)) yield slides;
     }
   }
 }

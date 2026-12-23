@@ -448,8 +448,15 @@ void main() {
       'its bar in from the other side', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     final navigator = GlobalKey<NavigatorState>();
+    var pressed = 0;
     await tester.pumpWidget(
-      _app(navigator, _page('Home', trailing: [barIcon('plus')])),
+      _app(
+        navigator,
+        _page(
+          'Home',
+          trailing: [barIcon('plus', onPressed: () => pressed++)],
+        ),
+      ),
     );
     await tester.pump();
     double x(String key) => tester.getCenter(find.byKey(Key(key))).dx;
@@ -471,6 +478,9 @@ void main() {
     // widths to the left.
     expect(page('Bare'), inExclusiveRange(201, 603));
     expect(x('plus'), closeTo(364 - (603 - page('Bare')), 0.5));
+    // No finger reaches a bar on its way out.
+    await tester.tapAt(tester.getCenter(find.byKey(const Key('plus'))));
+    expect(pressed, 0);
     await tester.settleMotion();
     expect(find.byKey(const Key('plus')), findsNothing);
 
@@ -498,6 +508,81 @@ void main() {
     expect(x('plus'), closeTo(364 - (603 - page('Bare')), 0.5));
     await tester.settleMotion();
     expect(x('plus'), 364);
+  });
+
+  Widget bare(String text) => ColoredBox(
+    color: const Color(0xFFFFFFFF),
+    child: Center(child: Text(text)),
+  );
+
+  testWidgets('several pages popped at once from one without a bar slide the '
+      'bar of the page they uncover', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      _app(navigator, _page('Home', trailing: [barIcon('plus')])),
+    );
+    for (final page in [
+      _page('Middle', trailing: [barIcon('share')]),
+      bare('Bare'),
+    ]) {
+      await tester.settleMotion();
+      unawaited(
+        navigator.currentState!.push(
+          GlassPageRoute<void>(builder: (_) => page),
+        ),
+      );
+    }
+    // Before the last push drew its first frame, so it runs in full and the
+    // page below it leaves first.
+    navigator.currentState!.popUntil((route) => route.isFirst);
+    await tester.pump();
+    await tester.pumpMotionFrames(4);
+    expect(tester.takeException(), isNull);
+    final page = tester.getCenter(find.text('Bare')).dx;
+    expect(page, inExclusiveRange(201, 603));
+    expect(
+      tester.getCenter(find.byKey(const Key('plus'))).dx,
+      closeTo(364 - (603 - page), 0.5),
+    );
+    await tester.settleMotion();
+    expect(tester.getCenter(find.byKey(const Key('plus'))).dx, 364);
+  });
+
+  testWidgets('a page removed under one that slides its bar out leaves the '
+      'bar of the page now below, laid out for the window it is in', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(
+      _app(navigator, _page('Home', trailing: [barIcon('plus')])),
+    );
+    final middle = GlassPageRoute<void>(
+      builder: (_) => _page('Middle', trailing: [barIcon('share')]),
+    );
+    unawaited(navigator.currentState!.push(middle));
+    await tester.settleMotion();
+    unawaited(
+      navigator.currentState!.push(
+        GlassPageRoute<void>(builder: (_) => bare('Bare')),
+      ),
+    );
+    await tester.pump();
+    await tester.pumpMotionFrames(4);
+    navigator.currentState!.removeRoute(middle);
+    await tester.pump();
+    expect(tester.takeException(), isNull);
+    double x(String key) => tester.getCenter(find.byKey(Key(key))).dx;
+    double page() => tester.getCenter(find.text('Bare')).dx;
+    expect(page(), inExclusiveRange(201, 603));
+    expect(x('plus'), closeTo(364 - (603 - page()), 0.5));
+    expect(find.byKey(const Key('share')), findsNothing);
+    tester.view.physicalSize = const Size(320, 874) * 3;
+    await tester.pump();
+    expect(x('plus'), closeTo(282 - (480 - page()), 0.5));
+    await tester.settleMotion();
+    expect(find.byKey(const Key('plus')), findsNothing);
   });
 
   for (final (mode, given, shown) in [

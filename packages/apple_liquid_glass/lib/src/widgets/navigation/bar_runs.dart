@@ -364,14 +364,22 @@ extension _BarRuns on _Bar {
     for (final page in pages.reversed) {
       rememberButtons(page);
     }
-    measuredIds = {
-      for (final page in pages) ...[
-        for (final run in runs(page))
-          for (final capsule in run)
-            for (final (id, _) in capsule) id,
-        if (_mayOverflow(page)) _moreIdOf(page),
-      ],
-    };
+    Iterable<Object> idsOf(GlassPageBarLink page) => [
+      for (final run in runs(page))
+        for (final capsule in run)
+          for (final (id, _) in capsule) id,
+      if (_mayOverflow(page)) _moreIdOf(page),
+    ];
+    measuredIds = {for (final page in pages) ...idsOf(page)};
+    // The page whose bar slides without being the one shown is on its way
+    // out, or still under a finger: its bar takes no input.
+    final slides = _navigation ? host._slideRule?.shows : null;
+    reachableIds = slides == null || identical(slides, host._shown)
+        ? measuredIds
+        : {
+            for (final page in pages)
+              if (!identical(page, slides)) ...idsOf(page),
+          };
     final ids = {...measuredIds, for (final frame in motion.items) frame.id};
     buttons.removeWhere((id, _) => !ids.contains(id));
     widths.removeWhere((id, _) => !ids.contains(id));

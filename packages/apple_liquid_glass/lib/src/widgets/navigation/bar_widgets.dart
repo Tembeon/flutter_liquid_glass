@@ -452,7 +452,7 @@ class _BandState() extends State<_Band> {
         zones: [
           for (final MapEntry(key: id, value: button) in roster.entries)
             if (button.item case GlassBarButton() || null
-                when bar.measuredIds.contains(id))
+                when bar.reachableIds.contains(id))
               _zoneOf(context, id, button),
         ],
         frameOf: bar.zoneFrameOf,

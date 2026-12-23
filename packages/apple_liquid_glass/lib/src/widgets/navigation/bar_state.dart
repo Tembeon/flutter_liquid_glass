@@ -189,6 +189,10 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   final Set<Object> bare = {};
   Set<Object> built = const {};
   Set<Object> measuredIds = const {};
+
+  // The items that take input: those of the pages it measures but one whose
+  // bar only slides out of the way.
+  Set<Object> reachableIds = const {};
   double width = 0;
   bool rtl = false;
   Element? view;
