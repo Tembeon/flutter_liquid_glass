@@ -67,6 +67,14 @@ final class AlertMotion({super.clock}) extends PresentedProgress {
   @override
   bool get needsFullFrameRate => true;
 
+  double _dimOpacity = 0;
+
+  void _dimTo(double opacity) {
+    if (opacity == _dimOpacity) return;
+    _dimOpacity = opacity;
+    changed();
+  }
+
   late final _scale = own(
     MotionValue<double>(
       AlertTuning.presentScale,
@@ -97,4 +105,15 @@ final class AlertMotion({super.clock}) extends PresentedProgress {
     scale: _scale.valueAt(now),
     opacity: opacity,
   ).wornUnder(traits);
+}
+
+/// Package-internal members of [AlertMotion].
+@internal
+extension AlertMotionInternal on AlertMotion {
+  /// The opacity of the page's dim at full [AlertMotion.dimming]: the
+  /// appearance's (`GlassColors.dimmingOpacityOf`), which the alert's view
+  /// writes as the appearance changes, so the dim follows a switch to dark at
+  /// once.
+  double get dimOpacity => _dimOpacity;
+  set dimOpacity(double value) => _dimTo(value);
 }

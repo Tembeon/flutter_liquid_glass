@@ -5,6 +5,8 @@ import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/raw.dart';
 import 'package:apple_liquid_glass/src/foundation/media.dart';
+import 'package:apple_liquid_glass/src/motion_laws/alert_motion.dart'
+    show AlertMotionInternal;
 import 'package:apple_liquid_glass/src/raw/zone_states_mirror.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/text_field.dart'
     show GlassTextFieldBorderStyle;
@@ -504,9 +506,6 @@ PresentationRoute<GlassAlertAction> glassAlertRoute({
     style: style,
     form: GlassAlertForm.alert,
     strings: GlassLocalizations.of(context),
-    dimming: GlassColors.dimmingOpacityOf(
-      GlassTraits.of(context).brightness,
-    ),
     anchorPoint: anchorPoint,
     onDismissed: onDismissed,
   ),
@@ -621,9 +620,6 @@ PresentationRoute<GlassAlertAction> glassActionSheetRoute({
           ? GlassAlertForm.actionSheet
           : GlassAlertForm.popover,
       strings: GlassLocalizations.of(context),
-      dimming: GlassColors.dimmingOpacityOf(
-        GlassTraits.of(context).brightness,
-      ),
       anchor: opening,
       anchorPoint: anchorPoint,
       permitted: permittedArrowDirections,
@@ -639,7 +635,6 @@ Presentation<GlassAlertAction, PresentedProgress> _alert({
   required GlassAlertStyle? style,
   required GlassAlertForm form,
   required GlassLocalizations strings,
-  required double dimming,
   List<GlassAlertTextField> textFields = const [],
   GlassAnchor? anchor,
   Offset? anchorPoint,
@@ -679,7 +674,7 @@ Presentation<GlassAlertAction, PresentedProgress> _alert({
           : {DismissTrigger.interaction},
     }),
     dim: anchor == null
-        ? (motion) => dimming * (motion as AlertMotion).dimming
+        ? (motion) => (motion as AlertMotion).dimOpacity * motion.dimming
         : null,
     dismissResult: cancel,
     onDismissed: (action) {

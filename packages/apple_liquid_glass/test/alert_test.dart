@@ -129,6 +129,28 @@ void main() {
     expect(log, ['OK', 'dismissed', 'dismissed']);
   });
 
+  testWidgets('the dim behind an alert that shows follows a switch to dark', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    final navigator = GlobalKey<NavigatorState>();
+    await tester.pumpWidget(alertApp(navigator));
+    unawaited(
+      showGlassAlert(
+        context: _context(navigator),
+        title: const Text('Title'),
+        actions: const [GlassAlertAction(child: Text('OK'))],
+      ),
+    );
+    await tester.settleMotion();
+    for (final brightness in [Brightness.light, Brightness.dark]) {
+      tester.platformDispatcher.platformBrightnessTestValue = brightness;
+      await tester.pump();
+      expect(pageDim(tester), GlassColors.dimmingOpacityOf(brightness));
+    }
+  });
+
   testWidgets('a message that changes while the alert shows changes in '
       'place, as a widget that listens', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

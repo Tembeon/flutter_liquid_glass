@@ -39,6 +39,11 @@ class _AlertViewState() extends State<_AlertView> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _look = _lookOf(context, widget.style);
+    if (widget.motion case final AlertMotion motion) {
+      motion.dimOpacity = GlassColors.dimmingOpacityOf(
+        GlassTraits.of(context).brightness,
+      );
+    }
   }
 
   @override
