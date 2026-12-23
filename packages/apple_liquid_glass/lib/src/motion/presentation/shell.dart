@@ -384,26 +384,32 @@ class _PresentedContentState() extends State<PresentedContent> {
     _presence = motion.select((m) => m.presence);
     _presence.addListener(_heard);
     _dim = session.presentation.dimOf(motion);
-    _heard();
+    // A motion may wait, hidden, before it opens.
+    if (_presence.value != PresenceStatus.hidden || session.isDismissing) {
+      _heard();
+    }
   }
 
   void _unbind() => _presence.removeListener(_heard);
 
   void _heard() {
-    final dismissing = widget.session.isDismissing;
-    switch (_presence.value) {
-      case PresenceStatus.shown when !dismissing:
+    final session = widget.session;
+    final presence = _presence.value;
+    switch (presence) {
+      case PresenceStatus.shown when !session.isDismissing:
         widget.onOpen?.call();
-      case PresenceStatus.hidden when dismissing:
-        widget.onLeave();
       // A motion that leaves on its own, as a menu does once a row is
       // chosen, takes the shell with it.
-      case PresenceStatus.leaving when !dismissing:
+      case PresenceStatus.leaving || PresenceStatus.hidden
+          when !session.isDismissing:
         widget.handle.dismiss(DismissTrigger.programmatic);
       case PresenceStatus.shown ||
           PresenceStatus.hidden ||
           PresenceStatus.opening ||
           PresenceStatus.leaving:
+    }
+    if (presence == PresenceStatus.hidden && session.isDismissing) {
+      widget.onLeave();
     }
   }
 

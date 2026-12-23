@@ -12,8 +12,12 @@ import 'fixtures/frames.dart';
 import 'fixtures/resolve_rounds.dart';
 import 'fixtures/semantics.dart';
 
-final class _Card({super.clock}) extends Motion with Presented, Sourced {
-  late final Presence _show = own(Presence(openAnimation: Spring.snappy));
+final class _Card({final MotionAnimation? leaveAnimation, super.clock})
+    extends Motion
+    with Presented, Sourced {
+  late final Presence _show = own(
+    Presence(openAnimation: Spring.snappy, leaveAnimation: leaveAnimation),
+  );
   int leaves = 0;
   int tapped = 0;
   final List<SourceGeometry?> sources = [];
@@ -448,6 +452,31 @@ void main() {
         made.single.leaveOnOwn(MotionClock.instance.now);
         await tester.pump();
         expect(made.single.leaves, 1);
+        await untilRest(tester);
+        expect(dismissed, [null]);
+        expect(find.byKey(_contentKey), findsNothing);
+        expect(shell.isPresented, isFalse);
+      });
+
+      testWidgets('a motion that is gone at once on its own takes the '
+          'presentation with it', (tester) async {
+        final shell = make();
+        final card = _Card(leaveAnimation: Spring.immediate);
+        final dismissed = <String?>[];
+        await shell.pump(tester, const SizedBox.expand());
+        await shell.present(
+          tester,
+          Presentation(
+            motion: (_) => card,
+            onDismissed: dismissed.add,
+            builder: (context, motion) =>
+                const SizedBox.expand(key: _contentKey),
+          ),
+        );
+        await tester.pump();
+        await untilRest(tester);
+        card.leaveOnOwn(MotionClock.instance.now);
+        await tester.pump();
         await untilRest(tester);
         expect(dismissed, [null]);
         expect(find.byKey(_contentKey), findsNothing);
