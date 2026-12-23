@@ -349,7 +349,7 @@ class _TabTitleState() extends State<_TabTitle> {
         .measure(data, style, textDirection: direction, maxLines: 1)
         .size;
     return _TitleSize(
-      size: measured,
+      size: Size(_pixels(measured.width, pixelRatio), measured.height),
       child: LayoutBuilder(
         builder: (context, constraints) {
           final tightening = _tighteningFor(
@@ -384,6 +384,9 @@ class _TabTitleState() extends State<_TabTitle> {
     );
   }
 
+  static double _pixels(double width, double pixelRatio) =>
+      (width * pixelRatio - 1e-6).ceilToDouble() / pixelRatio;
+
   double _tighteningFor(
     String text,
     TextStyle style,
@@ -413,11 +416,11 @@ class _TabTitleState() extends State<_TabTitle> {
           )
           .size
           .width;
-      return (measured * pixelRatio - 1e-6).ceilToDouble() / pixelRatio;
+      return _pixels(measured, pixelRatio);
     }
 
     final tightening = switch (room) {
-      _ when room >= width(0) => 0.0,
+      _ when room >= width(0) - precisionErrorTolerance => 0.0,
       _ when width(_most) >= room => _most,
       _ => _search(width, room),
     };

@@ -321,6 +321,38 @@ void main() {
     expect(paragraph('Settings and more').didExceedMaxLines, isTrue);
   });
 
+  testWidgets('a wide bar makes room for a title that is no whole number of '
+      'pixels wide, and leaves its glyphs as they are', (tester) async {
+    GlassTestWindows.iPhoneLandscape.apply(tester);
+    await tester.pumpWidget(
+      GlassTestApp(
+        home: GlassFloatingTabBar(
+          tabBar: GlassTabBar(
+            destinations: [
+              for (final title in ['Mail', 'Folders', 'Me'])
+                GlassTabDestination(
+                  icon: const SizedBox.square(dimension: 24),
+                  label: Text(
+                    title,
+                    style: const TextStyle(letterSpacing: 0.1),
+                  ),
+                ),
+            ],
+            selectedIndex: 0,
+            onDestinationSelected: (_) {},
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    for (final title in ['Mail', 'Folders', 'Me']) {
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(of: find.text(title), matching: find.byType(RichText)),
+      );
+      expect(paragraph.text.style!.letterSpacing, 0.1, reason: title);
+    }
+  });
+
   testWidgets('a bar of two or three tabs hugs its widest title, up to what '
       'it is given', (tester) async {
     Widget two(String title) => SizedBox(
