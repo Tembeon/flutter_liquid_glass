@@ -105,6 +105,15 @@ void main() {
     });
   }
 
+  test('a mouse of 8000 Hz pops at its speed', () {
+    final motion = NavigationPopMotion(402);
+    for (var i = 0; i <= 800; i++) {
+      motion.addPosition(i / 8000, 402 * 2 * i / 8000);
+    }
+    motion.begin(0.1);
+    expect(motion.velocity, closeTo(2, 1e-6));
+  });
+
   test('a recognized drag without an update returns even beyond halfway', () {
     final motion = NavigationPopMotion(402);
     motion.addPosition(0, 0);
