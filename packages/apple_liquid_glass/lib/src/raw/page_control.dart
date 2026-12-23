@@ -245,6 +245,27 @@ class GlassPageControlTimer({
   }
 }
 
+/// Takes the pages a scrub on the page control below picks, in place of its
+/// [RawGlassPageControl.onChanged], for pages that turn to a tapped page and
+/// show a scrubbed one at once.
+@internal
+class const PageControlScrubs({
+  /// Called with each page the scrub steps onto.
+  required final ValueChanged<int> onScrubbed,
+  required super.child,
+  super.key,
+}) extends InheritedWidget {
+  /// Hands the scrubs on [child]'s page control to [onScrubbed].
+  this;
+
+  /// Who takes the scrubs of the page control at [context], or null.
+  static ValueChanged<int>? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<PageControlScrubs>()?.onScrubbed;
+
+  @override
+  bool updateShouldNotify(PageControlScrubs oldWidget) => false;
+}
+
 /// A page control with the measured motion of iOS 27's `UIPageControl` and
 /// no look of its own: [builder] decides how it looks.
 ///
@@ -350,9 +371,7 @@ class const RawGlassPageControl({
   /// The control writes disabled and the states its input keeps; a state an
   /// app puts there, such as selected or error, stays. UIKit's
   /// `interactionState` reads off it: pressed while a finger holds the control
-  /// (`.discrete`), dragged too while it scrubs (`.continuous`), so
-  /// [onChanged] can tell a scrub's page, which UIKit's pages show at once,
-  /// from a tap's.
+  /// (`.discrete`), dragged too while it scrubs (`.continuous`).
   final WidgetStatesController? statesController,
 
   /// The control's focus node, or null for its own.
@@ -590,9 +609,12 @@ class _RawGlassPageControlState()
       case PageControlPicked(:final page, :final scrubbed):
         if (scrubbed) _input.feel(page);
         notifyChanged(() {
-          // The region writes its states after the input that picked.
-          if (scrubbed) widgetStates.update(WidgetState.dragged, true);
-          if (page != _page) widget.onChanged?.call(page);
+          if (page == _page) return;
+          if (scrubbed) {
+            final scrubs = PageControlScrubs.maybeOf(context);
+            if (scrubs != null) return scrubs(page);
+          }
+          widget.onChanged?.call(page);
         });
     }
   }

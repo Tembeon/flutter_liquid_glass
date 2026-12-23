@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -133,6 +134,22 @@ void main() {
     expect(await _dots(tester, 30), everyElement(3));
     expect(controller.page, 3);
     expect(shown, [1, 2, 3]);
+  });
+
+  testWidgets('a mouse that rests on a dot shows its page at once', (
+    tester,
+  ) async {
+    final controller = await _pumpPages(tester);
+    final mouse = await tester.startGesture(
+      _controlRect(tester).centerRight - const Offset(19, 0),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump(const Duration(milliseconds: 160));
+    await tester.pump();
+    expect(controller.page, 4);
+    expect(_dot(tester), 4);
+    await mouse.up();
+    expect(await _dots(tester, 30), everyElement(4));
   });
 
   testWidgets('a finger that catches a turn takes the dot along, and letting '

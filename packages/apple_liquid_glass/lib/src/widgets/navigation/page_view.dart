@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
+import 'package:apple_liquid_glass/src/raw/page_control.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/page_control.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_scroll_physics.dart';
 import 'package:flutter/gestures.dart';
@@ -133,7 +134,6 @@ class GlassPageView extends StatefulWidget {
 
 class _GlassPageViewState() extends State<GlassPageView> {
   final _hold = _ArenaHold();
-  final _controlStates = WidgetStatesController();
   PageController? _own;
   late int _page = _controller.initialPage;
 
@@ -145,7 +145,6 @@ class _GlassPageViewState() extends State<GlassPageView> {
 
   @override
   void dispose() {
-    _controlStates.dispose();
     _own?.dispose();
     super.dispose();
   }
@@ -156,10 +155,6 @@ class _GlassPageViewState() extends State<GlassPageView> {
   }
 
   void _pick(int page) {
-    if (_controlStates.value.contains(WidgetState.dragged)) {
-      _controller.jumpToPage(page);
-      return;
-    }
     setState(() => _picked = page);
     unawaited(_turnTo(page));
   }
@@ -267,14 +262,16 @@ class _GlassPageViewState() extends State<GlassPageView> {
             left: 0,
             right: 0,
             bottom: 0,
-            child: Center(
-              child: GlassPageControl(
-                count: count,
-                page: (_picked ?? _page).clamp(0, count == 0 ? 0 : count - 1),
-                backgroundStyle: widget.backgroundStyle,
-                semanticLabel: widget.semanticLabel,
-                statesController: _controlStates,
-                onChanged: _pick,
+            child: PageControlScrubs(
+              onScrubbed: (page) => _controller.jumpToPage(page),
+              child: Center(
+                child: GlassPageControl(
+                  count: count,
+                  page: (_picked ?? _page).clamp(0, count == 0 ? 0 : count - 1),
+                  backgroundStyle: widget.backgroundStyle,
+                  semanticLabel: widget.semanticLabel,
+                  onChanged: _pick,
+                ),
               ),
             ),
           ),

@@ -412,13 +412,14 @@ class const GlassNavigationBar({
     return EdgeInsets.only(left: sides.left, right: sides.right);
   }
 
-  // The height of the large title's area under the row where text is
-  // scaled by [scaler].
-  double _largeAt(TextScaler scaler) => largeTitle == null || largeTitleInBar
+  // The height of the large title's area under the row at [scale], or at
+  // the default text size.
+  double _largeAt([GlassTextScale? scale]) =>
+      largeTitle == null || largeTitleInBar
       ? 0
       : largeSubtitle == null
-      ? _Metrics.largeTitleHeightAt(scaler)
-      : _Metrics.subtitledLargeTitleHeightAt(scaler);
+      ? _Metrics.largeTitleHeightAt(scale)
+      : _Metrics.subtitledLargeTitleHeightAt(scale);
 
   // The field the bar stacks at [context]: its own, else the one a
   // container gives its pages.
@@ -434,8 +435,7 @@ class const GlassNavigationBar({
   /// gives and the text size.
   @override
   Size get preferredSize => Size.fromHeight(
-    navigationRowHeight +
-        _scrolledUnderAfter(_largeAt(TextScaler.noScaling), searchField),
+    navigationRowHeight + _scrolledUnderAfter(_largeAt(), searchField),
   );
 
   /// The window's row ([heightOf]) and what the content scrolls under first
@@ -452,7 +452,7 @@ class const GlassNavigationBar({
   /// a tab scaffold's search page beside its tab sidebar.
   @override
   double scrolledUnderAfterOf(BuildContext context) => _scrolledUnderAfter(
-    _largeAt(MediaQuery.textScalerOf(context)),
+    _largeAt(GlassTextScale.of(context)),
     _fieldOf(context),
   );
 
@@ -530,7 +530,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
     super.didChangeDependencies();
     _bar.resolve(context);
     _rowHeight = GlassNavigationBar.heightOf(context);
-    _largeHeight = widget._largeAt(MediaQuery.textScalerOf(context));
+    _largeHeight = widget._largeAt(GlassTextScale.of(context));
     _pageLift = PageLift.maybeOf(context);
     final searching = PageLift.searchingOf(context);
     if (!identical(searching, _searching)) {
@@ -549,7 +549,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
   @override
   void didUpdateWidget(GlassNavigationBar oldWidget) {
     super.didUpdateWidget(oldWidget);
-    _largeHeight = widget._largeAt(MediaQuery.textScalerOf(context));
+    _largeHeight = widget._largeAt(GlassTextScale.of(context));
     if ((oldWidget.largeTitle == null) != (widget.largeTitle == null)) {
       _laidOut = false;
       _scrolled();
@@ -1013,7 +1013,7 @@ class _GlassNavigationBarState() extends State<GlassNavigationBar> {
                                 if (widget.largeSubtitle case final line?)
                                   PositionedDirectional(
                                     top: _Metrics.largeSubtitleTopAt(
-                                      MediaQuery.textScalerOf(context),
+                                      GlassTextScale.of(context),
                                     ),
                                     start: 0,
                                     end: 0,
@@ -1086,8 +1086,8 @@ abstract final class _Metrics() {
     fontWeight: FontWeight.w500,
     height: 13.33 / 11,
   );
-  static double largeSubtitleTopAt(TextScaler scaler) =>
-      38.33 + _growth(GlassTextRole.largeTitle, scaler);
+  static double largeSubtitleTopAt(GlassTextScale scale) =>
+      38.33 + _growth(GlassTextRole.largeTitle, scale);
 
   /// The height a large title adds under the row: 52 points, and 65.67 where
   /// the title is 52 points at the third accessibility size (iOS 27.2
@@ -1095,21 +1095,22 @@ abstract final class _Metrics() {
   ///
   /// A fit to two readings, a line through both along the title's size: NEAR
   /// at every other size.
-  static double largeTitleHeightAt(TextScaler scaler) {
+  static double largeTitleHeightAt(GlassTextScale? scale) {
     const role = GlassTextRole.largeTitle;
-    return 52 + (role.sizeFor(scaler) - role.size) * (65.67 - 52) / (52 - 34);
+    final size = scale == null ? role.size : role.sizeFor(scale.scaler);
+    return 52 + (size - role.size) * (65.67 - 52) / (52 - 34);
   }
 
   /// The height of a large title with a subtitle: 71.33 points (bars passport,
   /// "Static layout and the 27.x API"), and as much more as their two lines
   /// grow by at another text size, which is not measured: NEAR.
-  static double subtitledLargeTitleHeightAt(TextScaler scaler) =>
+  static double subtitledLargeTitleHeightAt(GlassTextScale? scale) =>
       71.33 +
-      _growth(GlassTextRole.largeTitle, scaler) +
-      _growth(GlassTextRole.caption2, scaler);
+      _growth(GlassTextRole.largeTitle, scale) +
+      _growth(GlassTextRole.caption2, scale);
 
-  static double _growth(GlassTextRole role, TextScaler scaler) =>
-      role.lineHeightFor(scaler) - role.lineHeight;
+  static double _growth(GlassTextRole role, GlassTextScale? scale) =>
+      scale == null ? 0 : role.lineHeightFor(scale.scaler) - role.lineHeight;
 
   /// The large title: 34 points bold, a font of its own, not the large
   /// title text style, which is regular (typography passport).
