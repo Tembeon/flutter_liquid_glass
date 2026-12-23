@@ -293,5 +293,6 @@ it in widget tests.
 | send one element from place to place | [Matched geometry](motion/matched) |
 | roll numbers, swap text, animate icons | [Text, numbers and symbols](motion/text-and-symbols) |
 | tie a header to a scroll view | [Moving with a scroll](motion/scroll) |
+| change items by their place in a scroll view | [`MotionScrollPosed`](motion/scroll#let-an-item-look-different-by-its-place) |
 | let a finger drive it all | [Input regions](motion/input) |
 | build a control of your own | [Build a control](motion/own-control) |

@@ -68,16 +68,48 @@ the way down asks for: it shouldn't shrink because the app jumped to a message.
 glides. Decide then whether a header will be open or closed, and let it move along with the content. A
 header that waits for the end of the scroll and corrects itself afterwards always looks late.
 
-## Move things at their own speed
+## Let an item look different by its place
 
-Each selection can turn the same number into something else. A row of cards with a fixed width
-knows where every card is, so the photo in each can lag behind its frame:
+A card that is largest in the middle, a photo that lags behind its frame, a row that fades as it leaves: here
+it is the items themselves that change, each by where it stands. `MotionScrollPosed` goes around the item, and
+`poseAt` says how it looks at a place:
+
+<Demo
+  id="motion_scroll/carousel"
+  region="look"
+  alt="Record covers in a row that snaps. The one in the middle stands large and upright, and those beside it turn away, shrink and fade as they slide out."
+/>
+
+It needs no controller, no listener around the list and no width to multiply an index by. Items can differ in
+size, be built lazily, and move because a row above them grew. The snapping is `PageView`'s own.
+
+The `MotionScrollPlace` has two ways to say where the item is:
+
+- `center` measures from the middle of the view: 0 there, -1 at the start and 1 at the end. `away` is the same
+  without the sign, for a look that doesn't care about the side.
+- `phase` is 0 for as long as all of the item shows. It runs to -1 as the item leaves over the start, and to 1
+  over the end.
+
+```dart
+MotionScrollPosed(
+  poseAt: (place) => MotionPose(
+    scale: 1 - 0.1 * place.phase.abs(),
+    opacity: 1 - place.phase.abs(),
+  ),
+  child: row,
+)
+```
+
+A pose moves its child by left and right, whichever way the list reads. `along` gives a move along the scroll,
+which turns around with a list that runs from right to left. The photos here move against it:
 
 <Demo
   id="motion_scroll/parallax"
   region="look"
   alt="Postcards slide past sideways. The photo in each moves slower than its frame, as if it lay behind a window."
 />
+
+Under Reduce Motion an item wears the opacity of its pose and nothing else.
 
 Something that flies over a list, such as a photo on its way to a row, has to go along when the list
 scrolls. `scrollOffsetOf` adds up how far the scroll views around a render object have scrolled. Add
@@ -191,6 +223,10 @@ pixel off the finger. `jumpTo`, `animateTo` and a mouse wheel move the content a
 [Keep glass for what floats](/guide/performance/#keep-glass-for-what-floats) has what it saves.
 
 ## Reference
+
+### MotionScrollPosed
+
+<Params of="MotionScrollPosed" />
 
 ### MotionScroll
 

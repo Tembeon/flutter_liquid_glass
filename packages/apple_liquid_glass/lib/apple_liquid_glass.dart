@@ -84,6 +84,8 @@ export 'motion.dart'
         MotionPose,
         MotionPosed,
         MotionScroll,
+        MotionScrollPlace,
+        MotionScrollPosed,
         MotionSelection,
         MotionSize,
         MotionSource,

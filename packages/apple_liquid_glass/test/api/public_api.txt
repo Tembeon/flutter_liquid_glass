@@ -6835,6 +6835,30 @@ final class MotionScroll extends Motion
   MotionScrollPhase get phase
   ScrollPosition? get position
   final bool Function(ScrollNotification) predicate
+final class MotionScrollPlace
+  const MotionScrollPlace({
+    required double phase,
+    required double center,
+    AxisDirection direction = ...,
+  })
+  Offset along(double distance)
+  double get away
+  final double center
+  final AxisDirection direction
+  final double phase
+  overrides: ==, hashCode, toString
+class MotionScrollPosed extends SingleChildRenderObjectWidget
+  const MotionScrollPosed({
+    required MotionPose Function(MotionScrollPlace) poseAt,
+    Axis? axis,
+    AlignmentGeometry alignment = ...,
+    Widget? child,
+    Key? key,
+  })
+  final AlignmentGeometry alignment
+  final Axis? axis
+  final MotionPose Function(MotionScrollPlace) poseAt
+  overrides: createRenderObject, debugFillProperties, updateRenderObject
 final class MotionSelection<T> implements ValueListenable<T>, RenderListenable
   MotionSelection(
     T Function() compute, {
@@ -9429,6 +9453,8 @@ enum MotionScrollPhase
   decelerating,
   programmatic,
   bool get byUser
+class MotionScrollPlace (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionScrollPosed (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension MotionSelect<M extends Motion> on M
   MotionSelection<T> select<T>(
     T Function(M) read, {
@@ -10433,6 +10459,8 @@ mixin MotionResolveHost (see package:apple_liquid_glass/motion.dart)
 class MotionScope (see package:apple_liquid_glass/motion.dart)
 class MotionScroll (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionScrollPhase (see package:apple_liquid_glass/motion.dart)
+class MotionScrollPlace (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionScrollPosed (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum MotionSemanticsPolicy (see package:apple_liquid_glass/motion.dart)
 class MotionSize (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionSource (see package:apple_liquid_glass/apple_liquid_glass.dart)

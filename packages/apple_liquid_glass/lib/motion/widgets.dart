@@ -19,7 +19,8 @@
 ///
 /// Beside them: `MotionPosed`, which moves a child to the look a build gives
 /// it, and `MotionValueBuilder`, which does so with a value of any type;
-/// `MotionSize`, whose size travels to its child's;
+/// `MotionScrollPosed`, which gives a child the look of its place in a scroll
+/// view; `MotionSize`, whose size travels to its child's;
 /// `MotionContentTransition` and its `ContentTransition`
 /// looks, which change one child for another; `MotionText`, which draws
 /// text in a style that moves, `MotionNumericText` with its
@@ -127,6 +128,8 @@ export '../src/motion/widgets/scope.dart'
         MotionTraitsOverride;
 export '../src/motion/widgets/scroll.dart'
     show MotionScroll, MotionScrollPhase, scrollOffsetOf;
+export '../src/motion/widgets/scroll_posed.dart'
+    show MotionScrollPlace, MotionScrollPosed;
 export '../src/motion/widgets/size.dart' show MotionSize;
 export '../src/motion/widgets/sliver_layout.dart' show SliverMotionList;
 export '../src/motion/widgets/source.dart'

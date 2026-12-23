@@ -70,6 +70,9 @@ Windows and Linux, with fake glass on the web.
 - **A value that follows the build:** `MotionValueBuilder` keeps a
   `MotionValue` of any type that heads for what each build says, such as the
   latest reading of a stream.
+- **Items that change with the scroll:** `MotionScrollPosed` gives a child the
+  pose of its place in the scroll view, for a carousel with depth, a parallax
+  or rows that fade as they leave.
 - **Hints in a debug build** (`debugWarnWastedFrames`): a drag that builds
   the whole page in every frame, and a motion that runs where no one sees
   it, are printed once, with what to change.
