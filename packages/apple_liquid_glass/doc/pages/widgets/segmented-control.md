@@ -144,7 +144,8 @@ GlassSegmentedControl<String>(
 ```
 
 Where the width is left open, each segment is then exactly as wide as its label needs, and at least
-as wide as the control is tall. A label stays on one line and ends in dots where it doesn't fit.
+as wide as the control is tall. Without `proportionalWidth` every segment is as wide there as the
+widest label needs, so none is cut. A label stays on one line and ends in dots where it doesn't fit.
 `GlassSegment.width` fixes the width of one segment, and the others share the rest.
 
 The selected label is a little bolder. The control measures both weights and takes the wider, so

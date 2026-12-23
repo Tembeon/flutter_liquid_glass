@@ -812,7 +812,8 @@ void main() {
   });
 
   testWidgets('sized by content, a longer label gets a wider segment; '
-      'without a bound the control takes its natural width', (tester) async {
+      'without a bound every segment is as wide as the widest label '
+      'needs', (tester) async {
     const segments = [
       GlassSegment(value: 'a', label: Text('A')),
       GlassSegment(value: 'b', label: Text('A much longer label')),
@@ -832,7 +833,8 @@ void main() {
     expect(probe.lens.rect!.width, lessThan(120));
     await tester.pumpWidget(
       _app(
-        UnconstrainedBox(
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
           child: GlassSegmentedControl<String>(
             segments: segments,
             groupValue: 'a',
@@ -843,8 +845,10 @@ void main() {
     );
     final size = tester.getSize(find.byType(RawGlassSelector));
     expect(size.height, 32);
-    expect(size.width, lessThan(300));
-    expect(size.width, greaterThan(100));
+    final long = tester
+        .renderObject<RenderParagraph>(find.text('A much longer label').first)
+        .getMaxIntrinsicWidth(double.infinity);
+    expect(size.width, greaterThanOrEqualTo(2 * (long + 18)));
   });
 
   testWidgets('a control whose value does not follow returns to it', (

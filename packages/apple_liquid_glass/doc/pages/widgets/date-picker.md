@@ -337,7 +337,7 @@ A style in the theme reaches every date picker below it, and a style on the widg
 by field.
 
 - `accentColor`: `Color?`. The accent: the text of an open label, the month title's chevron, today's number and, when today is the chosen day, its disc, with the number on it in the color that reads on it (`GlassThemeData.primaryContrastingColor`); the theme's primary color, then systemBlue, by default.
-- `labelColor`: `Color?`. The text of a compact label, the month title, a day, the month chevrons and the disc behind the chosen day when it is not today; label by default. The wheels' rows take `wheels`.
+- `labelColor`: `Color?`. The text of a compact label, the month title, a day, the month chevrons and the disc behind the chosen day when it is not today; label by default. A chevron that leads past the picker's range takes tertiaryLabel instead. The wheels' rows take `wheels`.
 - `labelFillColor`: `Color?`. The fill of a compact label; tertiarySystemFill by default.
 - `weekdayColor`: `Color?`. The weekday initials; secondaryLabel by default.
 - `todayFillColor`: `Color?`. The fill behind today when it is not selected; the accent at the default's opacity by default.
@@ -682,7 +682,7 @@ days you build yourself. For a compact picker, tap the label first: the overlay 
 - GlassDateBounds: The moments a date picker offers: from `minimum` to `maximum`, either open.
 - GlassDatePicker: The iOS 27 calendar date picker: a month calendar in place.
 - GlassDatePickerArrowBuilder: Builds a month arrow of a `RawGlassDatePicker`.
-- GlassDatePickerArrowChevron: The chevron of a month arrow of a glass date picker, a part of its look a raw date picker's `RawGlassDatePicker.arrowBuilder` may keep: 10 by 17.33 points with a 2.6 point stroke, pointing the arrow's way and shifted as iOS 27 draws it, faint where the month it turns to may not be shown.
+- GlassDatePickerArrowChevron: The chevron of a month arrow of a glass date picker, a part of its look a raw date picker's `RawGlassDatePicker.arrowBuilder` may keep: 10 by 17.33 points with a 2.6 point stroke, pointing the arrow's way and shifted as iOS 27 draws it, in tertiaryLabel where the month it turns to may not be shown.
 - GlassDatePickerArrowDetails: What a `GlassDatePickerArrowBuilder` builds a month arrow from.
 - GlassDatePickerDayBuilder: Builds one day of a `RawGlassDatePicker`; it runs when the picker builds a month or that month's days change, never on a frame of its motion.
 - GlassDatePickerDayCell: One day of a glass date picker's month, a part of its look a raw date picker's `RawGlassDatePicker.dayBuilder` may keep: the day's number centered on a disc as wide as the cell's shorter side, or 44 points across at the accessibility text sizes, past the cell's edges, both colored by the day's state.
