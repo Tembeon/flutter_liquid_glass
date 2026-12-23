@@ -338,7 +338,7 @@ and the keyboard of the screen it shows on, under a `GlassScope` of its own.
 | `DropdownMenu` | [`GlassPopUpButton`](widgets/pop-up-button) | The button shows the choice, and the menu checks it |
 | `SnackBar` | [`showGlassToast`](widgets/toast) | It needs the `GlassToaster` [above](#put-the-scope-in-the-builder) and no `Scaffold` |
 | `FilledButton`, `TextButton` | [`GlassButton`](widgets/button) | `GlassButton.filled` and `GlassButton.plain` are flat too. `GlassButton.prominent` is glass in your accent |
-| `Switch` | [`GlassSwitch`](widgets/switch) | In a row it goes into `accessories` |
+| `Switch` | [`GlassSwitch`](widgets/switch) | `SwitchListTile` is `GlassSwitchRow` |
 | `Slider` | [`GlassSlider`](widgets/slider) | `divisions: 4` is `ticks: 5`: you count the stops |
 | `SegmentedButton` | [`GlassSegmentedControl`](widgets/segmented-control) | One choice, so `groupValue` is a value and not a set |
 | `TextField` | [`GlassTextField`](widgets/text-field) | No `InputDecoration`: `placeholder`, `labelText` and `errorText` are parameters |

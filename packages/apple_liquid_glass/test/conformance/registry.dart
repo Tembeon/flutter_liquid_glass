@@ -180,6 +180,23 @@ final List<Entry> registry = [
     ),
   ),
   Entry(
+    'GlassSwitchRow',
+    covers: const ['GlassSwitchRow'],
+    kind: Kind.toggle,
+    part: find.byType(GlassSwitch),
+    width: 402,
+    bounded: _rowWidth,
+    build: (probe, {required enabled}) => Held<bool>(
+      probe: probe,
+      initial: false,
+      builder: (context, value, set) => GlassSwitchRow(
+        title: const Text('Wi-Fi'),
+        value: value,
+        onChanged: enabled ? set : null,
+      ),
+    ),
+  ),
+  Entry(
     'RawGlassSwitch',
     covers: const ['RawGlassSwitch'],
     look: Look.builder,

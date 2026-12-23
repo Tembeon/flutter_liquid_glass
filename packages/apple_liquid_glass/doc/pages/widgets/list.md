@@ -1,7 +1,7 @@
 ---
 title: List
 words: ListTile, ListView, CupertinoListTile, CupertinoListSection, ExpansionTile, settings list
-names: GlassListAccessory, GlassListAccessoryDisplay, GlassListBackground, GlassListContextMenu, GlassListEditing, GlassListEditingDetails, GlassListLayout, GlassListRow, GlassListRowAnimation, GlassListRowBody, GlassListRowBodyBuilder, GlassListRowBodyDetails, GlassListRowBuilder, GlassListRowDetails, GlassListRowMark, GlassListSection, GlassListSelectionController, GlassListStyle, GlassSliverListSection, GlassTextFieldRow, RawGlassList, RawGlassListRow, RawGlassReorderHandle
+names: GlassListAccessory, GlassListAccessoryDisplay, GlassListBackground, GlassListContextMenu, GlassListEditing, GlassListEditingDetails, GlassListLayout, GlassListRow, GlassListRowAnimation, GlassListRowBody, GlassListRowBodyBuilder, GlassListRowBodyDetails, GlassListRowBuilder, GlassListRowDetails, GlassListRowMark, GlassListSection, GlassListSelectionController, GlassListStyle, GlassSliverListSection, GlassSwitchRow, GlassTextFieldRow, RawGlassList, RawGlassListRow, RawGlassReorderHandle
 ---
 
 # List
@@ -228,7 +228,7 @@ Set `showsSeparator` to false to take it from another row, or `showsSeparators` 
 it from all of them.
 
 A section takes any widget as a row: the photo at the top of the cabin page is an `Image`, cut by
-the card's corners. Only a `GlassListRow` or a `GlassTextFieldRow` draws a separator.
+the card's corners. Only a `GlassListRow`, a `GlassSwitchRow` or a `GlassTextFieldRow` draws a separator.
 
 ## Show what a row does
 
@@ -320,8 +320,8 @@ GlassTextFieldRow(
 
 `GlassTextFieldRow` lines a [text field](widgets/text-field) up with the titles of the rows around
 it. Its `field` is a whole `GlassTextField`, so the keyboard, the clear button and the validation are
-the field's. Switches, sliders, steppers and pop-up buttons go into a `GlassListRow` as a custom
-accessory.
+the field's. `GlassSwitchRow` is a title with [a switch](widgets/switch#put-it-in-a-list) that it names.
+Sliders, steppers and pop-up buttons go into a `GlassListRow` as a custom accessory.
 
 When the control has one obvious action, do the same in the row's `onPressed`. The whole row is then
 a target, as "Charge the car" is on the cabin page.
@@ -885,6 +885,19 @@ It has the header, the footer, the layout and the rest of `GlassListSection`, an
 - `indentationLevel`: `int?`. How deep in an outline the row stands: each level moves its content and separator 10 points in, and an indented row's content inset drops from 20 to 16 points, as UIKit's `indentationLevel` does. The edit control keeps its place at every level; whether UIKit's moves with them is not measured.
 - `header`: `bool`, by default `false`. Whether the row heads its section, as the first item of a UIKit list whose `headerMode` is `.firstItemInSection` does, usually with a `GlassListAccessory.outlineDisclosure` over the rows it holds: at least 40.33 points tall, its title 17 point semibold in the secondary color 10 points from its top and bottom.
 
+### GlassSwitchRow
+
+- `title`: `Widget`. What the switch turns on, usually a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html).
+- `value`: `bool`. Whether the switch is on.
+- `onChanged`: `ValueChanged<bool>?`. Called with the new value when the user turns the switch; null disables the row.
+- `subtitle`: `Widget?`. A second line below `title`, or null for none.
+- `leading`: `Widget?`. A symbol before the title, or null for none.
+- `showsSeparator`: `bool?`. Whether the row draws its separator, or null for its section's rule.
+- `style`: `GlassListStyle?`. The row's look over its section's; the switch takes the theme's.
+- `statesController`: `WidgetStatesController?`. Where the switch writes its states, or null for its own.
+- `focusNode`: `FocusNode?`. The switch's focus node, or null for its own.
+- `autofocus`: `bool`, by default `false`. Whether the switch takes focus when it first appears.
+
 ### GlassTextFieldRow
 
 - `field`: `Widget`. The text field, usually a `GlassTextField`.
@@ -935,6 +948,7 @@ It has the header, the footer, the layout and the rest of `GlassListSection`, an
 - GlassListSelectionController: The selected rows of a `GlassListEditing`, by id, as SwiftUI's `List(selection:)` binding holds them.
 - GlassListStyle: The look of an inset grouped list, like Flutter's `ButtonStyle`.
 - GlassSliverListSection: A `GlassListSection` as a sliver that builds its rows lazily, for a long list in a [`CustomScrollView`](https://api.flutter.dev/flutter/widgets/CustomScrollView-class.html).
+- GlassSwitchRow: A row of an inset grouped list that turns something on and off.
 - GlassTextFieldRow: A row of an inset grouped list that holds a text field, as a settings form lays one out.
 - RawGlassList: The rows of a list by id in a sliver: a change of `ids` inside `withSpring` slides the rows that stay to their new places, fades new rows in and gone rows out where they were, and moves reordered rows; outside one it jumps.
 - RawGlassListRow: A row of a list with the behavior of an iOS 27 table cell and no look of its own: `builder` decides how the row looks and `infoBuilder` how its info button looks.

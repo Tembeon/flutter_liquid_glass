@@ -103,6 +103,7 @@ export 'src/widgets/controls/list.dart'
         GlassListSection,
         GlassListSelectionController,
         GlassSliverListSection,
+        GlassSwitchRow,
         GlassTextFieldRow;
 export 'src/widgets/controls/list_section_index.dart'
     show GlassSectionIndex, GlassSectionIndexStyle;

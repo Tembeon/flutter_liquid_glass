@@ -5361,6 +5361,31 @@ final class GlassSwitchMetrics with Diagnosticable
   final Size trackSize
   double get travel
   overrides: ==, debugFillProperties, hashCode
+class GlassSwitchRow extends StatelessWidget
+  const GlassSwitchRow({
+    required Widget title,
+    required bool value,
+    required void Function(bool)? onChanged,
+    Widget? subtitle,
+    Widget? leading,
+    bool? showsSeparator,
+    GlassListStyle? style,
+    WidgetStatesController? statesController,
+    FocusNode? focusNode,
+    bool autofocus = ...,
+    Key? key,
+  })
+  final bool autofocus
+  final FocusNode? focusNode
+  final Widget? leading
+  final void Function(bool)? onChanged
+  final bool? showsSeparator
+  final WidgetStatesController? statesController
+  final GlassListStyle? style
+  final Widget? subtitle
+  final Widget title
+  final bool value
+  overrides: build
 class GlassSwitchStyle extends GlassStyle<GlassSwitchStyle>
   const GlassSwitchStyle({
     WidgetStateProperty<Color?>? thumbColor,
@@ -13124,6 +13149,7 @@ class GlassSwitch (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitchDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitchLabels (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitchMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassSwitchRow (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitchStyle (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitchThumb (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSwitchTrack (see package:apple_liquid_glass/apple_liquid_glass.dart)

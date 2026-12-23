@@ -74,16 +74,10 @@ class _NotesPageState() extends State<NotesPage> {
             children: [
               for (final note in const ['Groceries', 'Ideas', 'Trip'])
                 GlassListRow(title: Text(note)),
-              GlassListRow(
+              GlassSwitchRow(
                 title: const Text('Sync'),
-                accessories: [
-                  GlassListAccessory.custom(
-                    GlassSwitch(
-                      value: _sync,
-                      onChanged: (on) => setState(() => _sync = on),
-                    ),
-                  ),
-                ],
+                value: _sync,
+                onChanged: (on) => setState(() => _sync = on),
               ),
             ],
           ),

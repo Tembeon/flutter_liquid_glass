@@ -39,6 +39,8 @@ Windows and Linux, with fake glass on the web.
 - **Forms:** a text field with a `validator` or an `onSaved` is a field of the
   `Form` above, as a `TextFormField` is.
 - `GlassListRow.destructive` colors a row that signs out or deletes.
+- `GlassSwitchRow` is a row with a switch, which assistive technologies read as
+  one.
 - **Bars and navigation:** `GlassTabScaffold` (a tab bar, a sidebar on an
   iPad, a tab's list beside its pages), `GlassPageScaffold`,
   `GlassNavigationBar`, `GlassToolbar`, `GlassPageRoute` with zoom from a

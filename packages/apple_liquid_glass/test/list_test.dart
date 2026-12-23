@@ -1194,6 +1194,68 @@ void main() {
     expect(colorOf('Inert subtitle'), isSameColorAs(const Color(0x993C3C43)));
   });
 
+  testWidgets('a switch row is one switch, named by its title, that a finger '
+      'turns by its switch', (tester) async {
+    final semantics = tester.ensureSemantics();
+    var on = false;
+    late StateSetter set;
+    var enabled = true;
+    await tester.pumpWidget(
+      listHost(
+        StatefulBuilder(
+          builder: (context, setState) {
+            set = setState;
+            return GlassListSection(
+              children: [
+                GlassSwitchRow(
+                  title: const Text('Wi-Fi'),
+                  subtitle: const Text('At home'),
+                  value: on,
+                  onChanged: enabled ? (to) => setState(() => on = to) : null,
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+    SemanticsNode row() => tester.getSemantics(find.byType(GlassSwitchRow));
+    expect(
+      row(),
+      isSemantics(
+        label: 'Wi-Fi\nAt home',
+        hasToggledState: true,
+        isToggled: false,
+        hasEnabledState: true,
+        isEnabled: true,
+        hasTapAction: true,
+      ),
+    );
+
+    row().owner!.performAction(row().id, SemanticsAction.tap);
+    await tester.settleMotion();
+    expect(on, isTrue);
+
+    await tester.tap(find.text('Wi-Fi'));
+    await tester.settleMotion();
+    expect(on, isTrue);
+    await tester.toggleGlassSwitch(find.byType(GlassSwitch));
+    expect(on, isFalse);
+
+    set(() => enabled = false);
+    await tester.settleMotion();
+    expect(row(), isSemantics(isEnabled: false, hasTapAction: false));
+    expect(
+      tester
+          .renderObject<RenderParagraph>(find.text('Wi-Fi'))
+          .text
+          .style!
+          .color,
+      isSameColorAs(const Color(0x4C3C3C43)),
+    );
+    semantics.dispose();
+  });
+
   testWidgets("a destructive row's title and symbol are red, the theme's color "
       "of danger or the style's, and dim while it is disabled", (tester) async {
     Color? symbol;

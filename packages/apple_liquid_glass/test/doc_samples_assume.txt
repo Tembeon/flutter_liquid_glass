@@ -325,6 +325,10 @@ late double copies;
 # lib/src/widgets/controls/switch.dart
 late bool wifi;
 
+# lib/src/widgets/controls/list_switch_row.dart
+late bool wifi;
+void setState(VoidCallback change) {}
+
 # lib/src/widgets/controls/text_field.dart
 String account = '';
 String? emailError;

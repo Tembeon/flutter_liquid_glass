@@ -233,20 +233,14 @@ class _DevicesPageState() extends State<DevicesPage> {
     ),
   ];
 
-  Widget _row(Device device) => GlassListRow(
+  Widget _row(Device device) => GlassSwitchRow(
     leading: Icon(
       device.icon,
       color: GlassDynamicColor.resolve(device.color, context),
     ),
     title: Text(device.name),
-    accessories: [
-      GlassListAccessory.custom(
-        GlassSwitch(
-          value: device.on,
-          onChanged: (on) => setState(() => device.on = on),
-        ),
-      ),
-    ],
+    value: device.on,
+    onChanged: (on) => setState(() => device.on = on),
   );
 
   @override

@@ -33,15 +33,19 @@ and gets a rim instead. The track is a plain fill either way.
 
 ## Put it in a list
 
-Most switches stand at the trailing end of a `GlassListRow`. Give the row an `onPressed` that does
-the same thing, so the whole row is a target. A screen reader stops at the row and at the switch, so
-the switch keeps a `semanticLabel` of its own.
+Most switches stand at the end of a list row, and `GlassSwitchRow` is that row. Its `title` names the
+switch: a screen reader stops once, reads the two together, and turns the switch from anywhere on the
+row. A finger turns the switch alone, as in iOS's Settings.
 
 <Demo
   id="switch/in_list"
   region="row"
-  alt="Two rows of a list, each with an icon, a title and a switch. Taps on the switches and on a row turn them."
+  alt="Two rows of a list, each with an icon, a title and a switch. Taps on the switches turn them."
 />
+
+A row that opens something as well, or that a tap anywhere should turn, is a `GlassListRow` with the
+switch in its `accessories` and an `onPressed`. Give that switch a `semanticLabel`: a screen reader then
+stops at both.
 
 ## What a finger can do
 

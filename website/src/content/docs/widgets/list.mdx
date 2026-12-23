@@ -78,7 +78,7 @@ Set `showsSeparator` to false to take it from another row, or `showsSeparators` 
 it from all of them.
 
 A section takes any widget as a row: the photo at the top of the cabin page is an `Image`, cut by
-the card's corners. Only a `GlassListRow` or a `GlassTextFieldRow` draws a separator.
+the card's corners. Only a `GlassListRow`, a `GlassSwitchRow` or a `GlassTextFieldRow` draws a separator.
 
 ## Show what a row does
 
@@ -137,8 +137,8 @@ A row with no callback is plain content. It takes no touch and does not dim.
 
 `GlassTextFieldRow` lines a [text field](/widgets/text-field/) up with the titles of the rows around
 it. Its `field` is a whole `GlassTextField`, so the keyboard, the clear button and the validation are
-the field's. Switches, sliders, steppers and pop-up buttons go into a `GlassListRow` as a custom
-accessory.
+the field's. `GlassSwitchRow` is a title with [a switch](/widgets/switch/#put-it-in-a-list) that it names.
+Sliders, steppers and pop-up buttons go into a `GlassListRow` as a custom accessory.
 
 When the control has one obvious action, do the same in the row's `onPressed`. The whole row is then
 a target, as "Charge the car" is on the cabin page.
@@ -381,6 +381,10 @@ It has the header, the footer, the layout and the rest of `GlassListSection`, an
 ### GlassListRow
 
 <Params of="GlassListRow" />
+
+### GlassSwitchRow
+
+<Params of="GlassSwitchRow" />
 
 ### GlassTextFieldRow
 

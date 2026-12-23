@@ -18,23 +18,15 @@ class _RemindersState() extends State<Reminders> {
     children: [
       for (final MapEntry(key: title, value: on) in _on.entries)
         // #docregion row
-        GlassListRow(
+        GlassSwitchRow(
           leading: Icon(
             title.startsWith('Water')
                 ? CupertinoIcons.drop_fill
                 : CupertinoIcons.wind,
           ),
           title: Text(title),
-          onPressed: () => setState(() => _on[title] = !on),
-          accessories: [
-            GlassListAccessory.custom(
-              GlassSwitch(
-                value: on,
-                semanticLabel: title,
-                onChanged: (on) => setState(() => _on[title] = on),
-              ),
-            ),
-          ],
+          value: on,
+          onChanged: (on) => setState(() => _on[title] = on),
         ),
       // #enddocregion row
     ],

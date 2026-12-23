@@ -406,6 +406,7 @@ GlassSwitchBuilder
 GlassSwitchDetails
 GlassSwitchLabels
 GlassSwitchMetrics
+GlassSwitchRow
 GlassSwitchStyle
 GlassSwitchThumb
 GlassSwitchTrack

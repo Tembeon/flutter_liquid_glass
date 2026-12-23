@@ -126,6 +126,7 @@ const Map<String, ReduceMotionLaw> reduceMotionLaws = {
     'under Reduce Motion the held view keeps its size until the',
   ),
   'GlassSwitch': _switch,
+  'GlassSwitchRow': _switch,
   'RawGlassSwitch': _switch,
   'GlassListRow.switch': _switch,
   'GlassSlider': _slider,

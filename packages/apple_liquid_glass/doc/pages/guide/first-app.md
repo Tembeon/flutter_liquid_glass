@@ -140,20 +140,14 @@ class _DevicesPageState() extends State<DevicesPage> {
     ),
   ];
 
-  Widget _row(Device device) => GlassListRow(
+  Widget _row(Device device) => GlassSwitchRow(
     leading: Icon(
       device.icon,
       color: GlassDynamicColor.resolve(device.color, context),
     ),
     title: Text(device.name),
-    accessories: [
-      GlassListAccessory.custom(
-        GlassSwitch(
-          value: device.on,
-          onChanged: (on) => setState(() => device.on = on),
-        ),
-      ),
-    ],
+    value: device.on,
+    onChanged: (on) => setState(() => device.on = on),
   );
 
   @override
@@ -180,8 +174,8 @@ class _DevicesPageState() extends State<DevicesPage> {
 ```
 
 `GlassListSection` is a card of rows with a header above it and a footer below, and `GlassListRow`
-puts each part in its place. A control goes into the row's `accessories`, where the row centers it
-and keeps its text clear of it.
+puts each part in its place. `GlassSwitchRow` is one with a switch at its end. Any other control goes into
+a row's `accessories`, where the row centers it and keeps its text clear of it.
 
 `GlassContentScroll` around the list tells the page's bars how far it has scrolled. That is what
 folds the large title into the bar and blurs the rows that pass under it. Give one to every page that
@@ -191,7 +185,7 @@ scrolls.
 themselves, but `Icon` and `Text` are Flutter's and cannot, so they get theirs from
 `GlassDynamicColor.resolve`. Without it a debug build stops at an assertion.
 
-A `GlassSwitch` keeps no state. It shows `value`, asks for a new one through `onChanged`, and slides
+The switch keeps no state. It shows `value`, asks for a new one through `onChanged`, and slides
 back when you do not give it, as Flutter's own does.
 
 ## 3. Tabs
