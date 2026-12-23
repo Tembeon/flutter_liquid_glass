@@ -908,14 +908,17 @@ final class Tiling {
     // takes the shapes that change its block, or where those are too many
     // too, the ones that change the tile itself. Such blocks share a set
     // while a draw evaluates the shapes of all: one that changes nothing
-    // over a block leaves its scene as it was.
+    // over a block leaves its scene as it was. Only the sets made last are
+    // tried, which hold the tiles nearby: a crowd of 60 shapes makes hundreds,
+    // and trying all of them for every tile took half of its tiling.
     final setOfBlock = HashMap<int, int>();
+    const tried = 8;
     final shared = <int>[];
     var dropped = 0;
     int sharedSet(List<int> members) => index.putIfAbsent(members, () {
       var fullest = -1;
       var held = 0;
-      for (final set in shared) {
+      for (final set in shared.reversed.take(tried)) {
         final both = _countOfBoth(sets[set], members);
         if (both <= held) continue;
         if (sets[set].length + members.length - both >
