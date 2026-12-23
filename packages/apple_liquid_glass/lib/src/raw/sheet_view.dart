@@ -476,6 +476,9 @@ class _SheetViewState()
     if (at < 0) return;
     _wanted = null;
     motion.animateTo(_now, at);
+    // A sheet the keyboard has raised may stand there already: it stays
+    // there once the keyboard has gone.
+    _detent.value = i;
     _deliver();
   }
 

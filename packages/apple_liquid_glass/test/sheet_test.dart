@@ -2217,6 +2217,37 @@ void main() {
     expect(padding.bottom, 34);
   });
 
+  testWidgets('a sheet the keyboard has raised moves to the detent asked for '
+      'meanwhile once the keyboard has gone', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final controller = GlassSheetController();
+    addTearDown(controller.dispose);
+    await presentSheet(
+      tester,
+      (context) => showGlassSheet<void>(
+        context: context,
+        controller: controller,
+        detents: const [GlassSheetDetent.medium, GlassSheetDetent.large],
+        builder: sheetContent,
+      ),
+    );
+    for (final detent in [GlassSheetDetent.large, GlassSheetDetent.medium]) {
+      tester.setGlassKeyboardInset(336);
+      await tester.settleMotion();
+      controller.animateTo(detent);
+      expect(controller.detent, detent);
+      await tester.settleMotion();
+      tester.setGlassKeyboardInset(0);
+      await tester.settleMotion();
+      expect(controller.detent, detent);
+      expect(
+        sheetRect(tester).top,
+        detent.isLarge ? 62 : closeTo(415, 0.5),
+        reason: '$detent',
+      );
+    }
+  });
+
   testWidgets('a floating sheet that comes over a keyboard ends its content at '
       "the keyboard's top, as one the keyboard rises over", (tester) async {
     GlassTestWindows.iPadFull.apply(tester);
