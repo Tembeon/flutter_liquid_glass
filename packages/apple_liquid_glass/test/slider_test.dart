@@ -94,6 +94,51 @@ Offset _thumbStart(WidgetTester tester) =>
     Offset(37 / 2, GlassSliderMetrics.ios.height / 2);
 
 void main() {
+  testWidgets('a touch on a thumb on its way to a value lets it go on once '
+      'the finger lifts without a drag', (tester) async {
+    late GlassSliderDetails drawn;
+    Widget slider(double value) => GlassTestApp(
+      home: Center(
+        child: SizedBox(
+          width: 300,
+          child: GlassSlider(
+            value: value,
+            animated: true,
+            onChanged: (_) {},
+            style: GlassSlider.styleFrom(
+              builder: (context, details) {
+                drawn = details;
+                return const SizedBox.expand();
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+    double thumb() => drawn.thumb.value.rect!.center.dx;
+    await tester.pumpWidget(slider(1));
+    final end = thumb();
+    await tester.pumpWidget(slider(0));
+    await tester.settleMotion();
+    final start = thumb();
+    void listen() {}
+    final heard = drawn.thumb..addListener(listen);
+    await tester.pumpWidget(slider(1));
+    await tester.pumpMotionFrames(6);
+    final middle = thumb();
+    expect(middle, inExclusiveRange(start + 5, end - 5));
+    final box = tester.getRect(find.byType(GlassSlider));
+    final gesture = await tester.startGesture(
+      Offset(box.left + middle, box.center.dy),
+    );
+    await tester.pumpMotionFrames(4);
+    expect(thumb(), inExclusiveRange(start + 5, end - 5));
+    await gesture.up();
+    await tester.settleMotion();
+    expect(thumb(), moreOrLessEquals(end, epsilon: 0.5));
+    heard.removeListener(listen);
+  });
+
   testWidgets("a raw slider's own look keeps the glass thumb over a track of "
       'its own, and the thumb follows a drag', (tester) async {
     var value = 0.0;

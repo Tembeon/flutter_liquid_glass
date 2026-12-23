@@ -445,8 +445,9 @@ final class SliderMotion({
     }
     if (!hitsThumb(x)) return;
     _stopGlide();
+    final goal = _programmatic ? _value : null;
     _stopProgrammatic(t);
-    _press = _Press(t, x);
+    _press = _Press(t, x, goal);
     lens.lift(t);
     if (!showsThumb) {
       _pressed.retarget(t, 1, spring: SliderTuning.thumblessPressSpring);
@@ -506,7 +507,7 @@ final class SliderMotion({
     _press = null;
     lens.unlift(t);
     _pressed.retarget(t, 0, spring: SliderTuning.thumblessPressSpring);
-    if (!press.dragging) return;
+    if (!press.dragging) return _resume(t, press);
     if (_stepped) {
       _releaseStretch(t, velocity);
       _settleOnStop(t, velocity);
@@ -547,7 +548,7 @@ final class SliderMotion({
     _press = null;
     lens.unlift(t);
     _pressed.retarget(t, 0, spring: SliderTuning.thumblessPressSpring);
-    if (!press.dragging) return;
+    if (!press.dragging) return _resume(t, press);
     if (revert) {
       _overshoot.snap(t, 0);
       _set(_stepped ? _stopNear(press.from) : press.from);
@@ -610,6 +611,7 @@ final class SliderMotion({
     final clamped = value.clamp(0.0, 1.0);
     _value = _stepped ? _stopNear(clamped) : clamped;
     _reported = _value;
+    _press?.goal = null;
     _detented = false;
     changed();
     unschedule(_release);
@@ -631,6 +633,12 @@ final class SliderMotion({
     _programmatic = false;
     _value = _settle.valueAt(t).clamp(0.0, 1.0);
     _settle.snap(t, _value);
+  }
+
+  // A touch that dragged nothing chose no value: the thumb it stopped on its
+  // way to one travels on.
+  void _resume(double t, _Press press) {
+    if (press.goal case final goal?) setValue(t, goal, animated: true);
   }
 
   @override
@@ -691,7 +699,7 @@ final class SliderMotion({
       (1 + drift / 2) * _stretchAt(t);
 }
 
-class _Press(double t, final double downX) {
+class _Press(double t, final double downX, var double? goal) {
   this : _release = _PanSpeed(t, downX);
 
   bool dragging = false;
