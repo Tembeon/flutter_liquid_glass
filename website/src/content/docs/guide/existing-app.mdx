@@ -198,6 +198,14 @@ whose scroll minimizes it and whose `hidesTabBar` counts.
 
 The pages get the height of the bar as bottom padding, so a list ends above it.
 
+## Flutter inside a native app
+
+An app that adds Flutter to screens of its own can run several engines. Each reads the settings, the window
+and the keyboard of the screen it shows on, under a `GlassScope` of its own.
+
+- On Android an engine started without its plugins registered has no system edit menu.
+- In an iOS app extension `GlassTraits.prefersReducedResourceUsage` stays off, since UIKit doesn't tell it there.
+
 ## What takes the place of what
 
 | Material | Glass | What changes |

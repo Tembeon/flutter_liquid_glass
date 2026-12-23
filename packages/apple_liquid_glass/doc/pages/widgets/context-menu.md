@@ -245,7 +245,7 @@ By default the items keep the order you give, below the view or above it. With
 
 A right click opens the menu at once, without lifting the view or dimming the page. The menu stands 16
 points below the pointer, or above it where there is no room below. That distance is this package's
-own, not a measurement of iPadOS.
+own, not a measurement of iPadOS. A click beside the open menu closes it, with either button.
 
 *Recording: A right click on a photo of a coast opens a small menu at the pointer. A click elsewhere closes it, and a second right click opens it there.*
 

@@ -129,7 +129,7 @@ void _fail(BuildContext context) => showGlassToast(
 ```
 
 The time stops while a mouse rests on the toast or a finger holds it, and starts from the beginning
-once they leave. A swipe up sends a toast away early: 16 points are enough, or a flick faster than
+once they leave. A swipe up, by a finger or by two on a trackpad, sends a toast away early: 16 points are enough, or a flick faster than
 300 points a second. A shorter drag springs back, and a drag down resists.
 
 `showGlassToast` returns the entry too, so other code can take the toast back. `dismiss` is safe to

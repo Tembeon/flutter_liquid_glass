@@ -114,6 +114,9 @@ others are getters: `response`, `dampingRatio`, `stiffness`, `damping`, `settlin
 `description` is Flutter's `SpringDescription` of it, for a `SpringSimulation`, and `Spring.lerp`
 blends two springs.
 
+A spring of no duration, `Spring(duration: 0)`, is `Spring.immediate`: the value jumps. A bounce outside -1 to 1
+or a negative damping ratio is an error in a debug build.
+
 ## Use a curve
 
 A `TimingCurve` takes a fixed time, 0.35 seconds unless you say so. That suits a fade, a color or a

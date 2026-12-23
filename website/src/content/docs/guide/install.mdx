@@ -105,7 +105,8 @@ The case matters: `FLTEnableFlutterGpu` is a different key, and nobody reads it.
 
 The package also compiles a few Objective-C files when your app builds, which read the window and
 the accessibility settings. They use classes of the iOS 27.1 SDK, so an older Xcode stops at an
-unknown type such as `UIVerticalBarBehavior`. The app you build still runs on iOS 15.
+unknown type such as `UIVerticalBarBehavior`. Where there is no SDK at all, as with the Command Line Tools
+alone, the build stops and says how to install and choose Xcode. The app you build still runs on iOS 15.
 
 ### Android
 

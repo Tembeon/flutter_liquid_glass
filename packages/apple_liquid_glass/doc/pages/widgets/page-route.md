@@ -214,6 +214,7 @@ A finger takes the page back from anywhere on it, and the page follows it one to
   portrait width, and 13 points on tablets and desktops.
 - **From anywhere else** it begins after 30 points, and only within about 40 degrees of level. A
   slider, a carousel or a list that claims the touch first keeps it.
+- **On a trackpad** two fingers swipe as a finger does away from the edge, wherever the pointer is.
 
 Let go and the page goes by where it would be 0.35 seconds later at the finger's speed. Past half its
 width, or 187.5 points where that is less, it pops. So a short flick is enough, and a finger that

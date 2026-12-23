@@ -794,8 +794,10 @@ and `open` and `close` have no effect.
   a mark as checked or mixed. Focus moves into the menu as it opens and back to the control as it closes.
 - **Keys.** Arrows, Home and End move between rows, Space and Enter choose. The arrow toward the
   trailing edge opens a submenu, the other one or Escape goes back, and Escape closes the menu. Typing
-  the first letters of a title jumps to it.
-- **Mouse.** Hovering highlights a row. A submenu opens on a click.
+  the first letters of a title jumps to it. In a menu that a finger or the mouse opened, the down arrow
+  enters at the first row and the up arrow at the last.
+- **Mouse.** Hovering highlights a row. A submenu opens on a click. A click beside the menu closes it, with
+  either button; a right click on its rows does nothing.
 - **Large text.** Rows grow and titles wrap. At the accessibility sizes the menu widens to the window,
   less 16 points a side, and its rows leave out their icons to give the titles the room.
 - **Right to left.** Icons, marks and submenu arrows change sides, and so do the arrow keys.
