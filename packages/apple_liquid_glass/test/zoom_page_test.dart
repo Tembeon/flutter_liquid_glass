@@ -732,6 +732,46 @@ void _cases() {
     expect(find.byKey(_page), findsOneWidget);
   });
 
+  testWidgets('a swipe down between the rows of a scrolled list scrolls it '
+      'as one on a row does', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final navigator = GlobalKey<NavigatorState>();
+    final link = MotionSource();
+    await tester.pumpWidget(_app(navigator, link));
+    navigator.currentState!.push(
+      GlassPageRoute<void>(
+        source: link,
+        builder: (context) => ColoredBox(
+          key: _page,
+          color: const Color(0xFFFFFFFF),
+          child: ListView.separated(
+            itemCount: 40,
+            itemBuilder: (context, i) =>
+                SizedBox(height: 60, child: Text('Row $i')),
+            separatorBuilder: (context, i) => const SizedBox(height: 40),
+          ),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    listOf(tester).jumpTo(700);
+    await tester.pump();
+    // The finger lands in the middle of a gap of 40.
+    final row = tester.getRect(find.text('Row 10'));
+    listOf(tester).jumpTo(700 + row.bottom - 380);
+    await tester.pump();
+    final from = listOf(tester).pixels;
+    final gesture = await dragDown(tester, 120, 4);
+    expect(
+      tester.getRect(find.byKey(_page)),
+      const Rect.fromLTWH(0, 0, 402, 874),
+    );
+    expect(listOf(tester).pixels, lessThan(from - 90));
+    await gesture.up();
+    await tester.settleMotion();
+    expect(find.byKey(_page), findsOneWidget);
+  });
+
   testWidgets('over a list a mouse, which no list drags, shrinks the page; '
       "a trackpad's pan at the list's top is the list's", (tester) async {
     GlassTestWindows.iPhone.apply(tester);

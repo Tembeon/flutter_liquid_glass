@@ -62,47 +62,6 @@ class _ZoomState() extends State<_Zoom> {
     super.dispose();
   }
 
-  // Whether a scroll view that [kind] may drag lies under [position], in
-  // the region's coordinates, along each axis: there the scroll view takes
-  // a swipe along its axis first, and hands a vertical one that begins at
-  // its top on to the page ([_handoff]).
-  ({bool vertical, bool horizontal}) _scrollsAt(
-    Offset position,
-    PointerDeviceKind kind,
-  ) {
-    final box = context.findRenderObject();
-    var vertical = false;
-    var horizontal = false;
-    if (box is! RenderBox || !box.hasSize) {
-      return (vertical: vertical, horizontal: horizontal);
-    }
-    final result = BoxHitTestResult();
-    box.hitTest(result, position: position);
-    for (final entry in result.path) {
-      final target = entry.target;
-      if (target is! RenderViewportBase) continue;
-      final offset = target.offset;
-      if (offset is! ScrollPosition ||
-          !offset.hasContentDimensions ||
-          !offset.physics.shouldAcceptUserOffset(offset)) {
-        continue;
-      }
-      if (offset.context case final ScrollableState scrollable) {
-        final behavior =
-            scrollable.widget.scrollBehavior ??
-            ScrollConfiguration.of(scrollable.context);
-        if (!behavior.dragDevices.contains(kind)) continue;
-      }
-      switch (axisDirectionToAxis(offset.axisDirection)) {
-        case Axis.vertical:
-          vertical = true;
-        case Axis.horizontal:
-          horizontal = true;
-      }
-    }
-    return (vertical: vertical, horizontal: horizontal);
-  }
-
   void _resize() {
     motion.displayRadius = _cardRadius(context).topLeft.x;
     motion.resize(motion.clock.now, MediaQuery.sizeOf(context));
@@ -540,10 +499,16 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
   double _downTime = 0;
   bool _fromEdge = false;
   bool _dragging = false;
-  ({bool vertical, bool horizontal}) _scrolls = (
-    vertical: false,
-    horizontal: false,
-  );
+  // The axes a scroll view under the finger takes a swipe along first; a
+  // vertical one that begins at its top it hands on to the page
+  // ([_ZoomHandoff]).
+  Set<Axis> _scrolls = const {};
+
+  @override
+  Set<InputKind> get takes => const {InputKind.pointer, InputKind.trackpadPan};
+
+  @override
+  Set<Axis> get dragAxes => const {Axis.horizontal, Axis.vertical};
 
   @override
   bool get dragged => _dragging;
@@ -572,14 +537,15 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
         _start = input.position;
         _last = input.position;
         _downTime = input.time;
-        _scrolls = _zoom._scrollsAt(input.position, input.kind);
+        _scrolls = input.innerScrollAxes;
         final x = input.readingMirror.map(input).position.dx;
         _fromEdge =
+            !input.isTrackpadPan &&
             x <=
-            NavigationPopMotion.edgeWidth(
-              _zoom._portraitWidth,
-              phone: _zoom._phone,
-            );
+                NavigationPopMotion.edgeWidth(
+                  _zoom._portraitWidth,
+                  phone: _zoom._phone,
+                );
         _dragging = false;
       case PointerMoveInput() when _touching:
         final last = _last;
@@ -617,9 +583,9 @@ final class _ZoomDrag(final _ZoomState _zoom) extends Interaction {
             textDirection: _textDirection,
           );
           if (allowed == null) break;
-          final scrolls = delta.dy.abs() >= delta.dx.abs()
-              ? _scrolls.vertical
-              : _scrolls.horizontal;
+          final scrolls = _scrolls.contains(
+            delta.dy.abs() >= delta.dx.abs() ? Axis.vertical : Axis.horizontal,
+          );
           if (!allowed || scrolls || !_mayBegin) return _fail();
           _dragging = true;
           _zoom._dragStarted(input.time, _start);
