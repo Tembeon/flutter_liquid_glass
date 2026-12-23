@@ -468,6 +468,7 @@ void main() {
     expect(row(0).flagsCollection.isHidden, isTrue);
     expect(row(55).flagsCollection.isHidden, isFalse);
     expect(topOf(55), inInclusiveRange(list.top, list.bottom));
+    await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
 
     final scroll = tester.state<ScrollableState>(find.byType(Scrollable));
     final (offset, top) = (scroll.position.pixels, topOf(55));

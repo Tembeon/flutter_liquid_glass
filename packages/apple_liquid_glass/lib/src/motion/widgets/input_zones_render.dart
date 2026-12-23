@@ -139,10 +139,15 @@ class _RenderZones<T extends Object>(
   }
 
   // A zone past its cut stays in the semantics, hidden, as a viewport's
-  // children past its edge do.
+  // children past its edge do: nothing of it is painted, though its reach may
+  // cross the cut. One the cut crosses reads whole: its node lies in no
+  // scroll view's, which would say that the rest is a scroll away, so a cut
+  // node would read as a target too small to touch.
   @override
   Rect? describeApproximatePaintClip(RenderObject child) =>
-      child is _RenderZoneAnchor<T> ? child.zone.frame?.clip : null;
+      child is _RenderZoneAnchor<T> && !(child.zone.frame?.shown ?? true)
+      ? Rect.zero
+      : null;
 
   @override
   Rect? describeSemanticsClip(RenderObject? child) =>
