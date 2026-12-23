@@ -129,7 +129,6 @@ class _RenderSelectorRow({
   // slot's cut around the lens and its dim; the copies' mask and fade, and
   // each copy's zoom; the dissolving items' clip, fade, blur and move; the
   // travelling glyph's move and fade.
-  final _cutRects = _KeptLayers<ClipRectLayer>();
   final _cutPaths = _KeptLayers<ClipPathLayer>();
   final _dims = _KeptLayers<OpacityLayer>();
   final _copiesMask = _KeptLayers<ClipRSuperellipseLayer>();
@@ -143,7 +142,6 @@ class _RenderSelectorRow({
   final _glyphFade = _KeptLayers<OpacityLayer>();
 
   late final List<_KeptLayers<Layer>> _kept = [
-    _cutRects,
     _cutPaths,
     _dims,
     _copiesMask,
@@ -419,32 +417,27 @@ class _RenderSelectorRow({
           context.paintChild(regular, offset + slot.topLeft);
           return;
         }
-        // The slot outside the lens, without a path operation each frame:
-        // even-odd leaves the slot less the lens and the lens past the slot,
-        // which the slot's rect clips away.
+        // Everything outside the lens, without a path operation each frame:
+        // even-odd leaves a rect around both less the lens. The rect holds
+        // the whole row, as an item may draw past its slot: a badge at the
+        // end of a wide tab does.
+        final around = slot
+            .expandToInclude(Offset.zero & size)
+            .expandToInclude(cutter.outerRect);
         final cut = Path();
         cut.fillType = PathFillType.evenOdd;
-        cut.addRect(slot);
+        cut.addRect(around);
         cut.addRSuperellipse(cutter);
-        _cutRects.keep(
+        _cutPaths.keep(
           index,
-          context.pushClipRect(
+          context.pushClipPath(
             needsCompositing,
             offset,
-            slot,
-            (context, offset) => _cutPaths.keep(
-              index,
-              context.pushClipPath(
-                needsCompositing,
-                offset,
-                slot,
-                cut,
-                (context, offset) =>
-                    context.paintChild(regular, offset + slot.topLeft),
-                oldLayer: _cutPaths.at(index),
-              ),
-            ),
-            oldLayer: _cutRects.at(index),
+            around,
+            cut,
+            (context, offset) =>
+                context.paintChild(regular, offset + slot.topLeft),
+            oldLayer: _cutPaths.at(index),
           ),
         );
       }
