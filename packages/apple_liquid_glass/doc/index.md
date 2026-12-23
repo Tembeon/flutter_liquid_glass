@@ -203,6 +203,7 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 ## Gallery: Blocks to copy
 
 - [gallery/page-states](pages/gallery/page-states.md): Loading, empty, offline. A page for each state its data can be in. Bones as tall as the rows to come, a notice with a way on, and the content, fading into one another.
+- [gallery/filter-chips](pages/gallery/filter-chips.md): Filter chips. A row of filters under the bar that narrows the list below. One chip opens a menu, the others are on or off, and one clears them all.
 
 ## Gallery: Looks of your own
 

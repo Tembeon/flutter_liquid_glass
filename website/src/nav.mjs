@@ -296,6 +296,7 @@ export const topics = [
         title: 'Blocks to copy',
         pages: [
           { slug: 'gallery/page-states', title: 'Loading, empty, offline' },
+          { slug: 'gallery/filter-chips', title: 'Filter chips' },
         ],
       },
       {

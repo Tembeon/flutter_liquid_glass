@@ -69,6 +69,7 @@ export const searchWords = {
   'motion/springs': ['SpringSimulation', 'SpringDescription', 'curve', 'bounce'],
   'motion/gestures': ['GestureDetector', 'drag'],
   'gallery/page-states': ['skeleton', 'shimmer', 'placeholder', 'empty state', 'error state', 'ContentUnavailableView', 'retry'],
+  'gallery/filter-chips': ['FilterChip', 'ChoiceChip', 'chip', 'filter'],
   'renderer/backdrop-filters': ['BackdropFilter', 'ImageFilter', 'blur', 'progressive blur', 'gaussian blur'],
   'renderer/color': ['tint color', 'saturation'],
   'renderer/fake-glass': ['web glass'],
