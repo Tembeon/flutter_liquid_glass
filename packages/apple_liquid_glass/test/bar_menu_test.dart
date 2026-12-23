@@ -924,4 +924,47 @@ void main() {
     }
     handle.dispose();
   });
+
+  testWidgets("an item's button reads as expanded while its menu is open", (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final handle = tester.ensureSemantics();
+    await tester.pumpWidget(
+      _app(
+        GlassPageScaffold(
+          toolbar: GlassToolbar(
+            items: [
+              GlassBarItem(
+                semanticLabel: 'Sort',
+                icon: const SizedBox.square(dimension: 22),
+                menuChildren: [
+                  GlassMenuItem(title: 'By name', onPressed: () {}),
+                ],
+              ),
+            ],
+          ),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    // The item's button, not the menu it names.
+    Set<Tristate> expanded() => {
+      for (final node in find.semantics.byLabel('Sort').evaluate())
+        if (node.getSemanticsData() case final data
+            when data.hasAction(SemanticsAction.tap) &&
+                !node.isMergedIntoParent)
+          data.flagsCollection.isExpanded,
+    };
+    expect(expanded(), {Tristate.isFalse});
+    await tester.tap(find.bySemanticsLabel('Sort').first);
+    await tester.settleMotion();
+    expect(find.text('By name'), findsOneWidget);
+    expect(expanded(), {Tristate.isTrue});
+    await tester.tap(find.text('By name'));
+    await tester.settleMotion();
+    expect(expanded(), {Tristate.isFalse});
+    handle.dispose();
+  });
 }

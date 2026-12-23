@@ -268,7 +268,8 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
 
   // A presentation took or let go of an item's zone or zoom source: the
   // capsule hides or shows in the same frame, and leaves at once if a
-  // change of layout takes it out in that frame.
+  // change of layout takes it out in that frame. The view builds again to
+  // say whether the item's menu is open.
   void _heldChanged() {
     final held = _heldItemsNow();
     if (setEquals(held, _heldItems)) return;
@@ -281,6 +282,7 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
     };
     if (items != null) publish();
     _islandsCut();
+    rebuild();
   }
 
   // The key of [item] where it stands alone in its capsule of the islands'
