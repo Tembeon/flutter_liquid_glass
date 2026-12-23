@@ -27,16 +27,16 @@ export 'package:apple_liquid_glass/motion_laws.dart' show ScrollIndicatorMotion;
 /// indicator and builds nothing, and a hidden indicator paints nothing.
 ///
 /// The track keeps clear of the scroll view's adjusted [insets] and of the
-/// display's [displayCorners] ([ScrollIndicatorMotion.thumbRect]). A press
-/// on the indicator takes no touch unless the indicator shows whole and no
-/// fade runs; then a press held [ScrollIndicatorMotion.grabDelay] widens it,
-/// and once the finger moves it narrows again and the content follows, so
-/// the indicator moves with the finger point for point. Let go while the finger
+/// display's [displayCorners] ([ScrollIndicatorMotion.thumbRect]). A press on
+/// the indicator takes no touch unless the indicator shows whole and no fade
+/// runs; then a press held [ScrollIndicatorMotion.grabDelay] widens it, and
+/// once the finger moves it narrows again and the content follows, so the
+/// indicator moves with the finger point for point. Let go while the finger
 /// moves, the content goes on at the speed it had under it and slows down as
-/// after a pan; let go still, it stays. Under a finger that holds it still
-/// the indicator fades out when it was due to, and the first move shows it again
-/// at once. Anywhere else a touch reaches the scroll view as if no indicator
-/// were there.
+/// after a pan; let go still, it stays. Under a finger that holds it still the
+/// indicator fades out when it was due to, and the first move shows it again at
+/// once. Anywhere else a touch reaches the scroll view as if no indicator were
+/// there.
 ///
 /// Measured on the iOS 27.2 simulator (scroll API passport, "Scroll
 /// indicators"); measured (scroll indicator passport). NEAR: the speed the
