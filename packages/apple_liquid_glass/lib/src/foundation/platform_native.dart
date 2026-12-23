@@ -332,6 +332,10 @@ final class _UIKitWindowReader._()
     final pad =
         traits.userInterfaceIdiom ==
         UIUserInterfaceIdiom.UIUserInterfaceIdiomPad;
+    final occlusions = _activeRegions(
+      view,
+      UIViewReservedRegionKind.occlusionRegionKind,
+    );
     return GlassPlatformReport.fromUIKit(
       formFactor: switch (traits.userInterfaceIdiom) {
         UIUserInterfaceIdiom.UIUserInterfaceIdiomPhone => GlassFormFactor.phone,
@@ -349,18 +353,15 @@ final class _UIKitWindowReader._()
         safeArea.right,
         safeArea.bottom,
       ),
-      occlusions: _duo
-          ? _activeRegions(view, UIViewReservedRegionKind.occlusionRegionKind())
-          : const [],
-      activeDivisions: _duo
-          ? _activeRegions(view, UIViewReservedRegionKind.divisionRegionKind())
-          : const [],
+      occlusions: occlusions,
+      activeDivisions: _activeRegions(
+        view,
+        UIViewReservedRegionKind.divisionRegionKind,
+      ),
       hingeFlat:
           _hingeStatus == UIHingeStatus.UIHingeStatusClosed ||
           _hingeStatus == UIHingeStatus.UIHingeStatusFullyOpen,
-      windowRegions: pad
-          ? _activeRegions(view, UIViewReservedRegionKind.occlusionRegionKind())
-          : const [],
+      windowRegions: pad ? occlusions : const [],
     );
   });
 
@@ -393,9 +394,15 @@ final class _UIKitWindowReader._()
         : GlassBarColumnSide.right;
   }
 
-  static List<Rect> _activeRegions(UIView view, UIViewReservedRegionKind kind) {
+  // UIKit has the regions, and their kinds, from iOS 27.1 on, on iPads too:
+  // the bindings throw where they are asked for one before that.
+  static List<Rect> _activeRegions(
+    UIView view,
+    UIViewReservedRegionKind Function() kindOf,
+  ) {
+    if (!_duo) return const [];
     final regions = view.reservedRegionsOfKind(
-      kind,
+      kindOf(),
       options:
           UIViewReservedRegionQueryOptions.UIViewReservedRegionQueryOptionsNone,
     );
