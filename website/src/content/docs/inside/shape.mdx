@@ -55,7 +55,7 @@ Six rounds of powers and sines for every pixel are expensive, so most pixels ski
   to either side of the edge, and so does the search. It covers most of the outline of a bar or a sheet.
 - The ends of a capsule are circles. There the answer is a length minus a radius.
 
-`LiquidOval` needs a search as well, five steps of Newton's method, unless it is a circle. Shorter formulas
+`LiquidOval` needs a search as well, four steps along the outline's circles of curvature, unless it is a circle. Shorter formulas
 for an ellipse exist, but they divide by the distance to the middle, and glass drawn with them has a hole
 the size of a pin there.
 
