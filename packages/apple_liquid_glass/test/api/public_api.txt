@@ -7308,6 +7308,7 @@ class RawGlassSelector extends StatefulWidget
     bool autofocus = ...,
     String? semanticLabel,
     List<String?>? itemLabels,
+    List<String?>? itemValues,
     GlassSelectorCollapse? collapse,
     bool selectionFollowsFocus = ...,
     Key? key,
@@ -7321,6 +7322,7 @@ class RawGlassSelector extends StatefulWidget
   final int itemCount
   final List<Object>? itemKeys
   final List<String?>? itemLabels
+  final List<String?>? itemValues
   final SelectorLayout layout
   final void Function(int)? onChanged
   final void Function(int)? onReselected

@@ -783,6 +783,39 @@ void main() {
     expect(selected, isEmpty);
   });
 
+  testWidgets("a tab reads its badge's count as its value, among the others "
+      'and in a circle of its own', (tester) async {
+    final semantics = tester.ensureSemantics();
+    for (final prominent in [false, true]) {
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: Align(
+            alignment: Alignment.bottomCenter,
+            child: GlassTabBar(
+              destinations: [
+                const GlassTabDestination(icon: SizedBox(), label: Text('One')),
+                GlassTabDestination(
+                  icon: const SizedBox(),
+                  label: const Text('Two'),
+                  badge: const GlassBadge.count(12),
+                  prominent: prominent,
+                ),
+              ],
+              selectedIndex: 0,
+              onDestinationSelected: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      String valueOf(String tab) =>
+          tester.getSemantics(find.bySemanticsLabel(tab)).value;
+      expect(valueOf('One'), isEmpty);
+      expect(valueOf('Two'), '12', reason: 'prominent: $prominent');
+    }
+    semantics.dispose();
+  });
+
   testWidgets('a badge sits at the top trailing corner of the glyph, 2 '
       "points below the tab button's top (iOS 27.2 simulator)", (
     tester,

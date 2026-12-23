@@ -126,6 +126,20 @@ base class const GlassTabDestination({
   this;
 }
 
+/// What a tab reads and shows wherever a bar or a sidebar draws it.
+@internal
+extension GlassTabDestinationInternal on GlassTabDestination {
+  /// What accessibility reads for the tab.
+  String? get reading => semanticLabel ?? glassLabelTextOf(label);
+
+  /// What accessibility reads after [reading]: what the [badge] counts.
+  String? valueAt(BuildContext context) => badgeValueOf(badge, context);
+
+  /// The glyph of the tab, [selected] or not.
+  Widget glyphOf({required bool selected}) =>
+      selected ? selectedIcon ?? icon : icon;
+}
+
 /// The look of a [GlassTabBar], like Flutter's `ButtonStyle`.
 ///
 /// [backgroundColor] and [thumbColor] are resolved against the bar's
@@ -663,8 +677,10 @@ class const GlassTabBar({
           autofocus: autofocus,
           semanticLabel: semanticLabel,
           itemLabels: [
-            for (final destination in tabs)
-              destination.semanticLabel ?? glassLabelTextOf(destination.label),
+            for (final destination in tabs) destination.reading,
+          ],
+          itemValues: [
+            for (final destination in tabs) destination.valueAt(context),
           ],
           itemBuilder: (context, item) => _TabContent(
             destination: tabs[item.index],

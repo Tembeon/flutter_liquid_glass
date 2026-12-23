@@ -335,14 +335,10 @@ class const _ProminentCircle({
     return MergeSemantics(
       child: Semantics(
         selected: selected,
-        value: switch (badge) {
-          final GlassBadge badge => badge.semanticsValue(context),
-          _ => null,
-        },
+        value: destination.valueAt(context),
         child: RawGlassButton(
           onPressed: destination.enabled ? onPressed : null,
-          semanticLabel:
-              destination.semanticLabel ?? glassLabelTextOf(destination.label),
+          semanticLabel: destination.reading,
           builder: (context, details) => GlassIsland.live(
             id: _BarIsland.circle,
             role: GlassRole.bar,
@@ -366,9 +362,7 @@ class const _ProminentCircle({
                 children: [
                   LayoutId(
                     id: _CirclePart.glyph,
-                    child: selected
-                        ? destination.selectedIcon ?? destination.icon
-                        : destination.icon,
+                    child: destination.glyphOf(selected: selected),
                   ),
                   if (badge != null)
                     LayoutId(

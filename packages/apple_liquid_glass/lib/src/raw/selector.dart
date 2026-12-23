@@ -163,6 +163,10 @@ class const RawGlassSelector({
   /// own semantics are not read.
   final List<String?>? itemLabels,
 
+  /// What accessibility reads after each item's label, such as a badge's
+  /// count, or null for none.
+  final List<String?>? itemValues,
+
   /// What collapses a tab bar into a circle, or null; a bar under one draws
   /// its glass where the collapse says. Only a [TabBarSelectorLayout] takes
   /// one.
@@ -184,6 +188,10 @@ class const RawGlassSelector({
       assert(
         itemLabels == null || itemLabels.length == itemCount,
         'One label per item.',
+      ),
+      assert(
+        itemValues == null || itemValues.length == itemCount,
+        'One value per item.',
       ),
       assert(
         collapse == null || layout is TabBarSelectorLayout,
@@ -232,6 +240,9 @@ class const RawGlassSelector({
       ..add(StringProperty('semanticLabel', semanticLabel, defaultValue: null))
       ..add(
         IterableProperty<String?>('itemLabels', itemLabels, defaultValue: null),
+      )
+      ..add(
+        IterableProperty<String?>('itemValues', itemValues, defaultValue: null),
       )
       ..add(
         DiagnosticsProperty<GlassSelectorCollapse>(
@@ -627,6 +638,7 @@ class _RawGlassSelectorState()
           autofocus: widget.autofocus && i == (selected ?? 0),
           semantics: SemanticsProperties(
             label: widget.itemLabels?[i],
+            value: widget.itemValues?[i],
             button: _segmented ? true : null,
             selected: i == selected,
             inMutuallyExclusiveGroup: _segmented ? true : null,

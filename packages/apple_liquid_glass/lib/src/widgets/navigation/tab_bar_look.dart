@@ -22,9 +22,7 @@ class const _TabContent({
         children: [
           IconTheme.merge(
             data: IconThemeData(color: color, size: metrics.glyphSize),
-            child: selected
-                ? destination.selectedIcon ?? destination.icon
-                : destination.icon,
+            child: destination.glyphOf(selected: selected),
           ),
           DefaultTextStyle.merge(
             style: scale.resolve(

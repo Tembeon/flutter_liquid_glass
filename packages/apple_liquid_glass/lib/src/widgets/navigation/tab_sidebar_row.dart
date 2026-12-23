@@ -288,9 +288,7 @@ class const GlassTabSidebarRow({
       look.iconColor?.resolve(states) ?? onFill ?? tint,
       context,
     );
-    final icon = selected
-        ? destination.selectedIcon ?? destination.icon
-        : destination.icon;
+    final icon = destination.glyphOf(selected: selected);
     final badge = destination.badge;
     final height = _lerp(look.height, look.openHeightAt(scale), open);
     final radius = height / 2;

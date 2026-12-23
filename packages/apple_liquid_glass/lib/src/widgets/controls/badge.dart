@@ -190,3 +190,9 @@ class GlassBadge extends StatelessWidget {
     );
   }
 }
+
+/// What a control that draws [badge] in a node of its own reads for it as
+/// that node's value: what a [GlassBadge] counts, nothing for another mark.
+@internal
+String? badgeValueOf(Widget? badge, BuildContext context) =>
+    badge is GlassBadge ? badge.semanticsValue(context) : null;

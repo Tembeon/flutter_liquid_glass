@@ -402,9 +402,7 @@ class _BandState() extends State<_Band> {
           null => _labelOf(item!),
         },
         value: switch (item) {
-          GlassBarButton(badge: final GlassBadge badge) => badge.semanticsValue(
-            context,
-          ),
+          GlassBarButton(:final badge) => badgeValueOf(badge, context),
           _ => null,
         },
         selected: switch (item) {
