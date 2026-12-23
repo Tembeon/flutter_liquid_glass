@@ -3,6 +3,10 @@
         "type": "vertex",
         "file": "lib/assets/shaders/gpu/tile_vertex.glsl"
     },
+    "BackendFragment": {
+        "type": "fragment",
+        "file": "lib/assets/shaders/gpu/backend_fragment.glsl"
+    },
     "TileShapesFragment": {
         "type": "fragment",
         "file": "lib/assets/shaders/gpu/tile_shapes_fragment.glsl"

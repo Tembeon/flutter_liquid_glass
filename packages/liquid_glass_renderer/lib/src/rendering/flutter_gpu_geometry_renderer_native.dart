@@ -22,38 +22,54 @@ part 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer_
 /// Floats per instance of tile_vertex.glsl: rectangle, value and ramp.
 const int _quadFloats = 12;
 
-/// What the backend of the Flutter GPU context does differently from the
-/// others, in the one place the renderer reads it from.
+/// The backend of the Flutter GPU context, and what each does differently
+/// from the others, in the one place the renderer reads it from.
 ///
-/// Flutter GPU names no backend, so Impeller's OpenGL ES backend is told
-/// by a capability it lacks, rendering into a mip level, and Metal by the
-/// platform, the only one it runs on. Read [openGLES] only once the engine
-/// has created the context: reading the context earlier blocks the UI
-/// thread on Android.
-abstract final class _GpuBackend {
-  /// Whether the context draws with Impeller's OpenGL ES backend.
-  static final bool openGLES =
-      !gpu.gpuContext.doesSupportFramebufferRenderMipmap;
+/// Flutter GPU names no backend. The geometry bundle holds each shader once a
+/// backend and gives the one the context draws with, so its shader
+/// [AtlasShader.backend] tells by the member its uniform block has there.
+enum _GpuBackend {
+  metal('uMetal'),
+  vulkan('uVulkan'),
 
-  /// Whether the context draws with Metal.
-  static final bool metal = Platform.isIOS || Platform.isMacOS;
+  /// Impeller's OpenGL ES backend, on a desktop's OpenGL too.
+  openGLES('uOpenGLES');
+
+  const _GpuBackend(this._member);
+
+  /// The backend [shader], the bundle's [AtlasShader.backend], was compiled
+  /// for.
+  factory _GpuBackend.of(gpu.Shader shader) {
+    final block = shader.getUniformSlot('Backend');
+    return values.firstWhere(
+      (backend) => block.getMemberOffsetInBytes(backend._member) != null,
+      orElse: () => throw StateError(
+        'Flutter GPU draws with a backend the renderer does not know.',
+      ),
+    );
+  }
+
+  /// The backend the context draws with, known once a bundle loaded.
+  static late _GpuBackend current;
+
+  final String _member;
 
   /// Whether a copy recorded before a render pass on the same command
   /// buffer is encoded ahead of it, as on Vulkan and GLES. Metal opens a
   /// blit encoder when the copy is recorded and closes it only on submit,
   /// so the render pass's encoder would nest: there the copy gets its own
   /// command buffer, submitted first.
-  static bool get uploadsShareCommandBuffer => !metal;
+  bool get uploadsShareCommandBuffer => this != metal;
 
   /// Whether a pass draws into one color attachment alone: a pass with
   /// more aborts the process there, so an atlas with looks takes a pass a
   /// target (`_Pages._onePerTarget`).
-  static bool get oneColorAttachmentPerPass => openGLES;
+  bool get oneColorAttachmentPerPass => this == openGLES;
 
   /// Whether a texture carries one filter for every sampler it is bound
   /// to, so that the atlas's table is bound filtered as its strips are
   /// (`FlutterGpuGeometryRenderer.atlasTableFilter`).
-  static bool get oneFilterPerTexture => openGLES;
+  bool get oneFilterPerTexture => this == openGLES;
 
   // Also true of that backend, and held in the shaders instead of read
   // here: a runtime effect has no `texelFetch` (IMPELLER_TARGET_OPENGLES in
@@ -123,7 +139,7 @@ class FlutterGpuGeometryRenderer {
   /// unfiltered. An atlas exists only once a bundle loaded, so the backend
   /// is known whenever one is bound.
   static ui.FilterQuality get atlasTableFilter =>
-      _GpuBackend.oneFilterPerTexture
+      _GpuBackend.current.oneFilterPerTexture
       ? ui.FilterQuality.low
       : ui.FilterQuality.none;
 
@@ -136,6 +152,11 @@ class FlutterGpuGeometryRenderer {
   static int _debugActiveRendererCount = 0;
   static int _debugActiveAtlasCount = 0;
   static int _debugTotalRenderCount = 0;
+
+  /// The name of the backend the Flutter GPU context draws with, once a
+  /// bundle loaded.
+  @visibleForTesting
+  static String get debugBackend => _GpuBackend.current.name;
 
   /// Counts atlases drawn across all owners, including temporary renderers.
   @visibleForTesting

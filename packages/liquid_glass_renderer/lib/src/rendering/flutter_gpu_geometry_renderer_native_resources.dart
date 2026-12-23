@@ -121,9 +121,11 @@ final class GeometryBundle {
             'LiquidGlass requires Flutter GPU. Run with Flutter 3.47 or newer '
             'and enable Flutter GPU for the target platform.',
           ));
+      final backend = _GpuBackend.of(shader(AtlasShader.backend));
+      _GpuBackend.current = backend;
       return GeometryBundle._compile(
         shader,
-        oneTargetPerPass: _GpuBackend.oneColorAttachmentPerPass,
+        oneTargetPerPass: backend.oneColorAttachmentPerPass,
       );
     }();
     try {
@@ -140,12 +142,12 @@ final class GeometryBundle {
 
   final List<_Pages> _pages;
 
-  /// The class of the GPU the Flutter GPU context runs on, read from its
-  /// capabilities: the backend as [_GpuBackend] tells it, and ASTC HDR,
-  /// which starts at the A13 (Apple6).
+  /// The class of the GPU the Flutter GPU context runs on, by its backend
+  /// ([_GpuBackend]) and, on iOS, its ASTC HDR, which starts at the A13
+  /// (Apple6).
   LiquidGlassDeviceClass get deviceClass {
     final context = gpu.gpuContext;
-    if (_GpuBackend.openGLES) {
+    if (_GpuBackend.current == _GpuBackend.openGLES) {
       return Platform.isAndroid
           ? LiquidGlassDeviceClass.gles
           : LiquidGlassDeviceClass.capable;

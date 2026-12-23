@@ -544,7 +544,7 @@ final class _Pages {
     final frame = FlutterGpuGeometryRenderer._completedFrames;
     final held = textures.held(field, frame);
     if (held != null) return held;
-    if (_GpuBackend.uploadsShareCommandBuffer) {
+    if (_GpuBackend.current.uploadsShareCommandBuffer) {
       return textures.upload(
         field,
         frame,

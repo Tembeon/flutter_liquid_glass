@@ -1,7 +1,9 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/src/rendering/atlas_shaders.dart';
+import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
 import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 
 import 'shared.dart';
@@ -33,6 +35,22 @@ void main() {
       );
     }
   });
+
+  // Taken for another backend, OpenGL ES would be given a pass of several
+  // color attachments, which aborts the process there.
+  test('the bundle names the backend it is loaded for, on each', () {
+    final bundle = latin1.decode(
+      File('$shaderBundles$geometryBundleName.shaderbundle').readAsBytesSync(),
+    );
+    for (final member in ['uMetal', 'uVulkan', 'uOpenGLES']) {
+      expect(bundle, contains(member));
+    }
+    expect(bundle, isNot(contains('uUnknown')));
+    expect(
+      FlutterGpuGeometryRenderer.debugBackend,
+      Platform.isMacOS ? 'metal' : 'vulkan',
+    );
+  }, skip: skipProperGlassTests);
 
   test('every atlas shader has its file', () {
     for (final shader in AtlasShader.all) {
