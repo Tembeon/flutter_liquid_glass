@@ -229,11 +229,12 @@ sealed class const GlassArrangementLayout() {
   /// them by its [axes] and the window's horizontal size class: along the
   /// horizontal axis a regular width stands them side by side, the primary
   /// leading, and a compact one shows only the child of the higher layout
-  /// priority, the primary on a tie; along the vertical axis alone a compact
-  /// width stacks them, the primary on top, and a regular one shows only the
+  /// priority, the primary on a tie; along the vertical axis a compact width
+  /// stacks them, the primary on top, and a regular one shows only the
   /// primary.
   ///
-  /// Both axes split as the horizontal one.
+  /// With both axes neither width hides a child: a regular one stands them
+  /// side by side, a compact one stacks them.
   const factory GlassArrangementLayout.split({
     Set<Axis> axes,
     GlassSplitProperties primary,
@@ -422,12 +423,12 @@ glassArrangementStates(
     case GlassOverlayArrangement():
       primaryOnTop = true;
     case GlassSplitArrangement(:final axes, :final primary, :final secondary):
-      final horizontal = axes.contains(Axis.horizontal);
-      if (horizontal ? regularWidth : !regularWidth) {
-        splitAxis = horizontal ? Axis.horizontal : Axis.vertical;
+      final axis = regularWidth ? Axis.horizontal : Axis.vertical;
+      if (axes.contains(axis)) {
+        splitAxis = axis;
       } else {
         final secondaryWins =
-            horizontal && secondary.layoutPriority > primary.layoutPriority;
+            !regularWidth && secondary.layoutPriority > primary.layoutPriority;
         primaryShown = !secondaryWins;
         secondaryShown = secondaryWins;
       }
