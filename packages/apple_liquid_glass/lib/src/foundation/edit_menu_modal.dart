@@ -70,7 +70,10 @@ final class _ModalSession(
     ]);
     _open = false;
     if (_done) return;
-    if (chosen >= 0 && chosen < items.length) items[chosen].onPressed();
+    // An error of the item's goes to the zone: the menu closed all the same.
+    if (chosen >= 0 && chosen < items.length) {
+      Zone.current.runGuarded(items[chosen].onPressed);
+    }
     if (_done) return;
     _finish();
     _onClosed();

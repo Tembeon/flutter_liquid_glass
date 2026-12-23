@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/src/foundation/edit_menu.dart';
 import 'package:apple_liquid_glass/src/foundation/edit_menu_modal.dart';
@@ -401,6 +403,25 @@ void main() {
       _showAt(menu, Offset.zero, _logged(log), log);
       await tester.pump(Duration.zero);
       expect(log, ['Copy', 'closed']);
+    });
+
+    testWidgets('an item that throws still tells the field the menu closed, '
+        'and its error goes to the zone', (tester) async {
+      final menu = _FakeModalMenu()..choose = (titles) => 0;
+      final log = <String>[];
+      final errors = <Object>[];
+      runZonedGuarded(
+        () => _showAt(
+          menu,
+          Offset.zero,
+          _logged(log, () => throw StateError('the app')),
+          log,
+        ),
+        (error, _) => errors.add(error),
+      );
+      await tester.pump(Duration.zero);
+      expect(log, ['Cut', 'closed']);
+      expect(errors.single, isStateError);
     });
 
     testWidgets('an item that closes the menu itself, as the field hides its '
