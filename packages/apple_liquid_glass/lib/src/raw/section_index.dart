@@ -712,10 +712,16 @@ class _RenderSectionTarget({required var _Sections? _sections})
     super.performLayout();
   }
 
+  // A list that moves in the tree as it stands is not laid out again.
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    if (start != null) _sections?.add(this);
+  }
+
   @override
   void detach() {
     _sections?.remove(this);
-    start = null;
     _expected = null;
     super.detach();
   }

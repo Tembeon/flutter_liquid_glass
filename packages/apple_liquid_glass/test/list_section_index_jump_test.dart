@@ -215,6 +215,28 @@ void main() {
     expect(controller.offset, 0);
   });
 
+  testWidgets('a list that moves to another parent as it stands still goes '
+      'to its sections', (tester) async {
+    final (_, rowHeight) = _tallerFirst;
+    tester.view.physicalSize = const Size(402, _height);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final controller = ScrollController();
+    addTearDown(controller.dispose);
+    final page = GlobalKey();
+    final list = KeyedSubtree(
+      key: page,
+      child: _app(rowHeight: rowHeight, controller: controller),
+    );
+    await tester.pumpWidget(list);
+    await _pick(tester, 4);
+    expect(tester.getTopLeft(find.text('Section 4')).dy, _top);
+
+    await tester.pumpWidget(SizedBox.expand(child: list));
+    await _pick(tester, 9);
+    expect(tester.getTopLeft(find.text('Section 9')).dy, _top);
+  });
+
   testWidgets('a section put in above the others takes the first title', (
     tester,
   ) async {
