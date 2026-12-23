@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/widgets.dart';
@@ -13,7 +15,188 @@ Widget _app(Widget child) => MediaQuery(
   ),
 );
 
+/// The page whose dot the control draws as the current one.
+int _dot(WidgetTester tester) => tester
+    .widget<GlassPageControlIndicators>(find.byType(GlassPageControlIndicators))
+    .details
+    .pose
+    .value
+    .page;
+
+/// Pumps [frames] frames of 16 ms and gives the dot each one shows.
+Future<List<int>> _dots(WidgetTester tester, int frames) async => [
+  for (var i = 0; i < frames; i++)
+    await tester
+        .pump(const Duration(milliseconds: 16))
+        .then((_) => _dot(tester)),
+];
+
+/// Shows [count] pages; the controller they turn on.
+Future<PageController> _pumpPages(
+  WidgetTester tester, {
+  int count = 5,
+  TextDirection direction = TextDirection.ltr,
+  ValueChanged<int>? onPageChanged,
+}) async {
+  iPhoneWithoutSafeArea.apply(tester);
+  final controller = PageController();
+  addTearDown(controller.dispose);
+  await _show(
+    tester,
+    controller,
+    count,
+    direction: direction,
+    onPageChanged: onPageChanged,
+  );
+  return controller;
+}
+
+Future<void> _show(
+  WidgetTester tester,
+  PageController controller,
+  int count, {
+  TextDirection direction = TextDirection.ltr,
+  ValueChanged<int>? onPageChanged,
+}) => tester.pumpWidget(
+  _app(
+    Directionality(
+      textDirection: direction,
+      child: GlassPageView(
+        controller: controller,
+        onPageChanged: onPageChanged,
+        children: [
+          for (var i = 0; i < count; i++) SizedBox.expand(key: ValueKey(i)),
+        ],
+      ),
+    ),
+  ),
+);
+
+Rect _controlRect(WidgetTester tester) =>
+    tester.getRect(find.byType(GlassPageControl));
+
+Offset _next(WidgetTester tester) =>
+    _controlRect(tester).centerRight - const Offset(6, 0);
+
+Offset _previous(WidgetTester tester) =>
+    _controlRect(tester).centerLeft + const Offset(6, 0);
+
 void main() {
+  testWidgets('a tap on the dots changes the dot once, at the lift, and the '
+      'page turns in 0.32 s', (tester) async {
+    final shown = <int>[];
+    final controller = await _pumpPages(tester, onPageChanged: shown.add);
+    await tester.tapAt(_next(tester));
+    await tester.pump();
+    expect(_dot(tester), 1);
+    expect(await _dots(tester, 10), everyElement(1));
+    expect(controller.page, inExclusiveRange(0, 1));
+    expect(await _dots(tester, 14), everyElement(1));
+    expect(controller.page, 1);
+    expect(shown, [1]);
+  });
+
+  testWidgets('taps during a turn count on from the page picked, past pages '
+      'on the way', (tester) async {
+    final controller = await _pumpPages(tester);
+    final dots = <int>[];
+    for (var i = 0; i < 3; i++) {
+      await tester.tapAt(_next(tester));
+      dots.addAll(await _dots(tester, 3));
+    }
+    expect(dots, [1, 1, 1, 2, 2, 2, 3, 3, 3]);
+    expect(await _dots(tester, 30), everyElement(3));
+    expect(controller.page, 3);
+    await tester.tapAt(_next(tester));
+    await _dots(tester, 3);
+    await tester.tapAt(_previous(tester));
+    expect(await _dots(tester, 30), everyElement(3));
+    expect(controller.page, 3);
+  });
+
+  testWidgets('a scrub along the dots shows each page at once, one per step', (
+    tester,
+  ) async {
+    final shown = <int>[];
+    final controller = await _pumpPages(tester, onPageChanged: shown.add);
+    final gesture = await tester.startGesture(
+      _controlRect(tester).centerLeft + const Offset(19, 0),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    for (var i = 1; i <= 3; i++) {
+      await gesture.moveBy(const Offset(18, 0));
+      await tester.pump();
+      expect(controller.page, i);
+      expect(_dot(tester), i);
+    }
+    await gesture.up();
+    expect(await _dots(tester, 30), everyElement(3));
+    expect(controller.page, 3);
+    expect(shown, [1, 2, 3]);
+  });
+
+  testWidgets('a finger that catches a turn takes the dot along, and letting '
+      'go settles both on one page', (tester) async {
+    final controller = await _pumpPages(tester);
+    await tester.tapAt(_next(tester));
+    await _dots(tester, 6);
+    expect(controller.page, inExclusiveRange(0, 0.5));
+    final gesture = await tester.startGesture(const Offset(200, 400));
+    await _dots(tester, 2);
+    expect(_dot(tester), 0);
+    await gesture.up();
+    await tester.settleMotion();
+    expect(_dot(tester), controller.page);
+  });
+
+  testWidgets('the app turning the pages during a turn moves the dot there', (
+    tester,
+  ) async {
+    final controller = await _pumpPages(tester);
+    await tester.tapAt(_next(tester));
+    await _dots(tester, 3);
+    controller.jumpToPage(4);
+    expect(await _dots(tester, 30), everyElement(4));
+    await tester.tapAt(_previous(tester));
+    await _dots(tester, 3);
+    unawaited(
+      controller.animateToPage(
+        1,
+        duration: const Duration(milliseconds: 100),
+        curve: Curves.linear,
+      ),
+    );
+    await tester.settleMotion();
+    expect(controller.page, 1);
+    expect(_dot(tester), 1);
+  });
+
+  testWidgets('pages that go during a turn leave the dot on the page that '
+      'shows', (tester) async {
+    final controller = await _pumpPages(tester);
+    controller.jumpToPage(3);
+    await tester.pump();
+    await tester.tapAt(_next(tester));
+    await _dots(tester, 3);
+    await _show(tester, controller, 2);
+    await tester.settleMotion();
+    expect(controller.page, 1);
+    expect(_dot(tester), 1);
+    await tester.tapAt(_previous(tester));
+    await _dots(tester, 3);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('right to left the dots left of the current one turn on', (
+    tester,
+  ) async {
+    final controller = await _pumpPages(tester, direction: TextDirection.rtl);
+    await tester.tapAt(_previous(tester));
+    expect(await _dots(tester, 30), everyElement(1));
+    expect(controller.page, 1);
+  });
+
   testWidgets('a page control across the foot follows the pages and turns '
       'them', (tester) async {
     iPhoneWithoutSafeArea.apply(tester);

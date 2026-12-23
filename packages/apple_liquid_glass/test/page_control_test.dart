@@ -477,6 +477,40 @@ void main() {
     expect(states.value, isNot(contains(WidgetState.dragged)));
   });
 
+  testWidgets('the states a page is picked in tell a scrub from a tap, the '
+      'page a resting mouse picks as its scrub begins included', (
+    tester,
+  ) async {
+    final states = WidgetStatesController();
+    addTearDown(states.dispose);
+    final picks = <(int, bool)>[];
+    await tester.pumpWidget(
+      _app(
+        GlassPageControl(
+          count: 5,
+          page: 2,
+          statesController: states,
+          onChanged: (page) => picks.add((
+            page,
+            states.value.contains(WidgetState.dragged),
+          )),
+        ),
+      ),
+    );
+    final box = tester.getRect(find.byType(GlassPageControl));
+    await tester.tapAt(box.centerRight - const Offset(6, 0));
+    await tester.pump();
+    final mouse = await tester.startGesture(
+      box.center + _pitch * 2,
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+    await mouse.up();
+    await tester.pump();
+    expect(picks, [(3, false), (4, true)]);
+    expect(states.value, isNot(contains(WidgetState.dragged)));
+  });
+
   testWidgets('a direction across runs the pages that way whatever the '
       'reading direction', (tester) async {
     final picks = <int>[];

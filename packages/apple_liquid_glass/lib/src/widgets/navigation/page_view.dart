@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/page_control.dart';
@@ -27,10 +29,12 @@ enum GlassPageIndexDisplay() {
 ///
 /// The pages turn on [GlassPageScrollPhysics]. A [GlassPageControl] stands
 /// centered across the bottom edge, 25.67 points tall, as SwiftUI's page style
-/// lays it out; its current page changes as a turning page passes halfway, and
-/// a tap or a scrub on it turns the pages there. [indexDisplay] says when it
-/// shows, and [backgroundStyle] when its platter does: SwiftUI's `.always`
-/// background display mode is [GlassPageControlBackground.prominent].
+/// lays it out; its current page changes as a turning page passes halfway. A
+/// tap on it changes the dot once, at the lift, and turns the page there; a
+/// scrub along it shows each page it steps onto at once, without a turn.
+/// [indexDisplay] says when it shows, and [backgroundStyle] when its platter
+/// does: SwiftUI's `.always` background display mode is
+/// [GlassPageControlBackground.prominent].
 ///
 /// A drag starts moving the pages once the finger has gone 10 points, as a
 /// UIKit scroll view's does, where Flutter waits 18; the pages' own
@@ -38,9 +42,12 @@ enum GlassPageIndexDisplay() {
 ///
 /// Fidelity. Measured on the iOS 27.2 simulator: the control's place at the
 /// foot of a full-screen `TabView` (page control API passport, "SwiftUI page
-/// styles"). Not measured: the turn a tap on the control starts, which runs as
-/// one from code does, 0.32 s easing in and out
-/// ([GlassPageScrollPhysics.turnFromCodeDuration]).
+/// styles"), the dot that changes once at a tap's lift, and the scrub's pages,
+/// which come unanimated. The turn a tap starts shows its last step 0.30 to
+/// 0.31 s after the lift there, as one from code does, 0.32 s easing in and out
+/// ([GlassPageScrollPhysics.turnFromCodeDuration]). Not measured: the dot while
+/// a finger catches that turn, which shows the page nearest the finger here:
+/// NEAR.
 ///
 /// See also:
 ///
@@ -126,14 +133,19 @@ class GlassPageView extends StatefulWidget {
 
 class _GlassPageViewState() extends State<GlassPageView> {
   final _hold = _ArenaHold();
+  final _controlStates = WidgetStatesController();
   PageController? _own;
   late int _page = _controller.initialPage;
+
+  // The page a tap on the control turns to, until that turn ends.
+  int? _picked;
 
   PageController get _controller =>
       widget.controller ?? (_own ??= PageController());
 
   @override
   void dispose() {
+    _controlStates.dispose();
     _own?.dispose();
     super.dispose();
   }
@@ -141,6 +153,26 @@ class _GlassPageViewState() extends State<GlassPageView> {
   void _shown(int page) {
     setState(() => _page = page);
     widget.onPageChanged?.call(page);
+  }
+
+  void _pick(int page) {
+    if (_controlStates.value.contains(WidgetState.dragged)) {
+      _controller.jumpToPage(page);
+      return;
+    }
+    setState(() => _picked = page);
+    unawaited(_turnTo(page));
+  }
+
+  // The turn also ends where a finger, the app or a later pick takes the
+  // pages over.
+  Future<void> _turnTo(int page) async {
+    await _controller.animateToPage(
+      page,
+      duration: GlassPageScrollPhysics.turnFromCodeDuration,
+      curve: GlassPageScrollPhysics.turnFromCodeCurve,
+    );
+    if (mounted && _picked == page) setState(() => _picked = null);
   }
 
   // A count that shrinks under the page on show, or an offset Flutter
@@ -238,14 +270,11 @@ class _GlassPageViewState() extends State<GlassPageView> {
             child: Center(
               child: GlassPageControl(
                 count: count,
-                page: _page.clamp(0, count == 0 ? 0 : count - 1),
+                page: (_picked ?? _page).clamp(0, count == 0 ? 0 : count - 1),
                 backgroundStyle: widget.backgroundStyle,
                 semanticLabel: widget.semanticLabel,
-                onChanged: (page) => _controller.animateToPage(
-                  page,
-                  duration: GlassPageScrollPhysics.turnFromCodeDuration,
-                  curve: GlassPageScrollPhysics.turnFromCodeCurve,
-                ),
+                statesController: _controlStates,
+                onChanged: _pick,
               ),
             ),
           ),

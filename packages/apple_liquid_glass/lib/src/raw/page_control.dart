@@ -350,7 +350,9 @@ class const RawGlassPageControl({
   /// The control writes disabled and the states its input keeps; a state an
   /// app puts there, such as selected or error, stays. UIKit's
   /// `interactionState` reads off it: pressed while a finger holds the control
-  /// (`.discrete`), dragged too while it scrubs (`.continuous`).
+  /// (`.discrete`), dragged too while it scrubs (`.continuous`), so
+  /// [onChanged] can tell a scrub's page, which UIKit's pages show at once,
+  /// from a tap's.
   final WidgetStatesController? statesController,
 
   /// The control's focus node, or null for its own.
@@ -588,6 +590,8 @@ class _RawGlassPageControlState()
       case PageControlPicked(:final page, :final scrubbed):
         if (scrubbed) _input.feel(page);
         notifyChanged(() {
+          // The region writes its states after the input that picked.
+          if (scrubbed) widgetStates.update(WidgetState.dragged, true);
           if (page != _page) widget.onChanged?.call(page);
         });
     }
