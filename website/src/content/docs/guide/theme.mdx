@@ -36,7 +36,8 @@ what one kind of component looks like everywhere.
 
 White text on yellow can't be read, so a component picks white or black by how light the fill under
 it is. Every system accent but yellow takes white. With Increase Contrast on, black comes sooner,
-and in the dark every system accent takes it. Set `primaryContrastingColor` when your brand has its
+and in the dark every system accent takes it. Only `GlassButton.filled` writes in white on every fill,
+as iOS does. Set `primaryContrastingColor` when your brand has its
 own answer for text on the accent.
 
 ### Styles

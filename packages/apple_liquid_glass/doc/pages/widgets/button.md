@@ -114,6 +114,10 @@ children: [
 Use them inside content: in a list, on a card, or on something that is glass already. Under a finger
 they dim and stay where they are.
 
+A filled button writes in white on any accent, as iOS does. On a light one, such as yellow, white is
+hard to read: give the theme a `primaryContrastingColor` beside its `primaryColor`, or the button a
+`foregroundColor`.
+
 ## Show an icon
 
 *Recording: Three round glass buttons over a city at night: previous, play and next. A tap turns play into pause, and the next button leans after a finger.*

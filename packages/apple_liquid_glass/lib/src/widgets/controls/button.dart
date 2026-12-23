@@ -333,12 +333,22 @@ class GlassButton extends StatelessWidget {
     super.key,
   }) : _variant = _Variant.tinted;
 
-  /// Creates a filled button: its label in white, or the color that reads
-  /// on the fill, on a fill of the theme's primary color, with no glass.
+  /// Creates a filled button: its label in white on a fill of the theme's
+  /// primary color, with no glass.
   ///
   /// UIKit: `UIButton.Configuration.filled()`. SwiftUI:
   /// `.buttonStyle(.borderedProminent)`. Flutter: `FilledButton`. The
   /// shape, the press and the disabled look are [GlassButton.gray]'s.
+  ///
+  /// The label is white on every tint, as UIKit's, also where white reads
+  /// badly: on yellow or another light one. For those, set the
+  /// theme's [GlassThemeData.primaryContrastingColor] beside its
+  /// [GlassThemeData.primaryColor], or [GlassButtonStyle.foregroundColor] on
+  /// the button. [GlassButton.prominent] turns its label black there by itself.
+  ///
+  /// Measured on the iOS 27.2 simulator: white on system blue in light, in
+  /// dark and under Increase Contrast in light. Measured under Mac Catalyst:
+  /// white on other tints. NEAR: Increase Contrast in dark, not measured.
   const GlassButton.filled({
     required this.onPressed,
     required this.child,
@@ -533,6 +543,8 @@ class GlassButton extends StatelessWidget {
 
   static const _transparent = Color(0x00000000);
 
+  static const _white = Color(0xFFFFFFFF);
+
   /// The button's own look at [context] under the [given] style: every
   /// field but [GlassButtonStyle.iconColor], which takes the foreground's,
   /// [GlassButtonStyle.shape], whose absence gives a flat fill its control
@@ -581,6 +593,7 @@ class GlassButton extends StatelessWidget {
     final label = GlassTheme.colorsOf(context).label;
     if (_flat) {
       final solid = _variant != _Variant.gray;
+      final onTint = GlassTheme.primaryContrastingColorOf(context) ?? _white;
       return sized.copyWith(
         backgroundColor: WidgetStateMapper<Color?>({
           WidgetState.disabled: _disabledFill,
@@ -593,10 +606,10 @@ class GlassButton extends StatelessWidget {
         }),
         foregroundColor: WidgetStateMapper<Color?>({
           WidgetState.disabled: disabledLabel,
-          WidgetState.selected: solid ? content(tint) : tint,
+          WidgetState.selected: solid ? onTint : tint,
           WidgetState.any: switch (_variant) {
             _Variant.tinted => tint,
-            _Variant.filled => content(tint),
+            _Variant.filled => onTint,
             _ => label,
           },
         }),

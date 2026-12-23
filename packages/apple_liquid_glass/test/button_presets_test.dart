@@ -107,6 +107,57 @@ void main() {
     expect(_label(tester), 0xFFFFFFFF);
   });
 
+  testWidgets('a filled button, and a tinted toggle that is on, keep a white '
+      "title on every tint, else the theme's contrasting color", (
+    tester,
+  ) async {
+    const yellow = Color(0xFFFFCC00);
+    const ink = Color(0xFF123456);
+    for (final (primary, contrasting, title) in [
+      (null, null, const Color(0xFFFFFFFF)),
+      (yellow, null, const Color(0xFFFFFFFF)),
+      (yellow, ink, ink),
+    ]) {
+      for (final brightness in Brightness.values) {
+        for (final highContrast in [false, true]) {
+          for (final button in [
+            GlassButton.filled(onPressed: () {}, child: const Text('Go')),
+            GlassButton.tinted(
+              onPressed: () {},
+              isSelected: true,
+              child: const Text('Go'),
+            ),
+          ]) {
+            await tester.pumpWidget(
+              MediaQuery(
+                data: MediaQueryData(
+                  platformBrightness: brightness,
+                  highContrast: highContrast,
+                ),
+                child: Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: GlassTestScope(
+                    key: UniqueKey(),
+                    theme: GlassThemeData(
+                      primaryColor: primary,
+                      primaryContrastingColor: contrasting,
+                    ),
+                    child: Center(child: button),
+                  ),
+                ),
+              ),
+            );
+            expect(
+              _label(tester),
+              title.toARGB32(),
+              reason: '$primary, $brightness, contrast $highContrast',
+            );
+          }
+        }
+      }
+    }
+  });
+
   testWidgets("a selected toggle takes UIKit's selected look: a plain or gray "
       'button the tinted look, a tinted one the filled look, regular glass '
       'the tint under white; filled, prominent and clear glass stay', (
