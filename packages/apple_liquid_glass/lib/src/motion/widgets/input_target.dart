@@ -386,6 +386,14 @@ abstract class InputTarget(
     return {...ContextMenuIntent.defaultShortcuts, ...adjust};
   }
 
+  // What a screen reader is offered of what a target takes.
+  static const _offered = {
+    InputKind.activation,
+    InputKind.adjustment,
+    InputKind.longPress,
+    InputKind.dismiss,
+  };
+
   /// Writes what the target can do into its semantics node: enabled,
   /// focus, the tap of one that takes [InputKind.activation], increase and
   /// decrease of one that takes [InputKind.adjustment], as far as its
@@ -395,10 +403,18 @@ abstract class InputTarget(
   ///
   /// A target that takes no activation or adjustment owns no node of its
   /// own: its long press and dismiss land on the node around it, the row
-  /// or the toast they belong to.
+  /// or the toast they belong to. One that only watches, such as a
+  /// tooltip's, says nothing there: a button around it says itself that it
+  /// is enabled and takes focus, and what two say stays on two nodes, the
+  /// button's without its label.
   void describe(SemanticsConfiguration config) {
-    config.isEnabled = enabled;
     final node = focusNode;
+    if (enabled &&
+        (node?.skipTraversal ?? true) &&
+        _takes.intersection(_offered).isEmpty) {
+      return;
+    }
+    config.isEnabled = enabled;
     // From the host's word, not the node's: a Focus sets its node only
     // after the box was described for the frame that disables it.
     if (node != null &&
