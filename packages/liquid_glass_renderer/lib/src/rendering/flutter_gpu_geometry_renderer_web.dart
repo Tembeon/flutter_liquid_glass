@@ -10,6 +10,9 @@ import 'package:liquid_glass_renderer/src/rendering/geometry_tiling.dart';
 /// `flutter_gpu`, so none loads.
 @internal
 abstract final class GeometryBundle {
+  /// The web has no Flutter GPU.
+  static bool get hasContext => false;
+
   /// Always fails on the web.
   static Future<GeometryBundle> load(String assetKey) =>
       Future<GeometryBundle>.error(

@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:liquid_glass_renderer/painting.dart';
 import 'package:liquid_glass_renderer/src/rendering/final_shader_variant.dart';
 import 'package:liquid_glass_renderer/src/rendering/flutter_gpu_geometry_renderer.dart';
+import 'package:liquid_glass_renderer/src/rendering/running_under_flutter_test.dart';
 import 'package:liquid_glass_renderer/src/rendering/shader_programs.dart';
 import 'package:liquid_glass_renderer/src/rendering/shaders.dart';
 import 'package:liquid_glass_renderer/src/rendering/warm_up.dart';
@@ -122,10 +123,14 @@ sealed class FullGlass {
   static Future<FullGlass> _load() async {
     final generation = _overrideGeneration;
     final finals = FinalShaderVariant.assetKeys;
+    // A run of `flutter test` without it asks for no full glass, and an error
+    // reported there would fail the test.
+    final noGpu =
+        shaderFilters && runningUnderFlutterTest && !GeometryBundle.hasContext;
     GeometryBundle? bundle;
     await Future.wait<void>([
       GlassShaderPrograms.precacheShaders(programs),
-      if (shaderFilters)
+      if (shaderFilters && !noGpu)
         _guard(() async {
           bundle = await GeometryBundle.load(
             geometryBundleKey,
@@ -136,6 +141,10 @@ sealed class FullGlass {
     final FullGlass found;
     if (!shaderFilters) {
       found = _first;
+    } else if (noGpu) {
+      found = const FullGlassUnavailable._(
+        'Flutter GPU is off: run the test with --enable-flutter-gpu.',
+      );
     } else if (_found case final FullGlassReady ready) {
       // Another load, started in another zone, was done first.
       found = ready;

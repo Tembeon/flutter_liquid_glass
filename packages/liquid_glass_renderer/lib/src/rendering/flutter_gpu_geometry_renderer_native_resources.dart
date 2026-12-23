@@ -109,6 +109,16 @@ final class GeometryBundle {
     );
   }
 
+  /// Whether this run has a Flutter GPU context. It creates the engine's, as
+  /// [load] does.
+  static bool get hasContext {
+    try {
+      return gpu.gpuContext.minimumUniformByteAlignment > 0;
+    } on Object {
+      return false;
+    }
+  }
+
   /// Loads the bundle at [assetKey]; a later call for the same bundle gives
   /// back what the first one loaded.
   static Future<GeometryBundle> load(String assetKey) async {

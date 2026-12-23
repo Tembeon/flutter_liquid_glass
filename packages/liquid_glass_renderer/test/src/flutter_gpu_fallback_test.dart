@@ -47,4 +47,13 @@ void main() {
       }
     },
   );
+
+  testWidgets('loading full glass without Flutter GPU fails no test', (
+    tester,
+  ) async {
+    debugOverrideLiquidGlassSupport(const LiquidGlassSupport.pending());
+    final support = await tester.runAsync(precacheLiquidGlass);
+    expect(tester.takeException(), isNull);
+    expect(support, isA<LiquidGlassUnavailableSupport>());
+  }, skip: !_expectFlutterGpuFallback);
 }
