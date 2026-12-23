@@ -277,7 +277,8 @@ class const GlassBarView({
     final navigation = host._bars[GlassBarKind.navigation]!;
     final toolbar = host._bars[GlassBarKind.toolbar]!;
     final (:top, sides: row) = BarRoom.navigationRowOf(context);
-    final bottom = BarRoom.sidesOf(context, inset: toolbar.sideInset);
+    final inset = glassBarSideInsetOf(context, toolbar.kind);
+    final bottom = BarRoom.sidesOf(context, inset: inset);
     final kind = this.kind;
     return Stack(
       clipBehavior: Clip.none,
@@ -297,8 +298,8 @@ class const GlassBarView({
         if (kind != GlassBarKind.navigation)
           Positioned(
             bottom: 0,
-            left: bottom.left - toolbar.sideInset,
-            right: bottom.right - toolbar.sideInset,
+            left: bottom.left - inset,
+            right: bottom.right - inset,
             child: _Band(
               bar: toolbar,
               bottom: BarRoom.bottomOf(

@@ -368,6 +368,40 @@ void main() {
     expect(GlassToolbar.sideInsetOf(at), 28);
   });
 
+  testWidgets("a page's first toolbar in landscape stands its capsules 38 in, "
+      'as after a turn there', (tester) async {
+    Future<Rect> first(GlassTestWindow window) async {
+      window.apply(tester);
+      await tester.pumpWidget(
+        GlassTestApp(
+          key: UniqueKey(),
+          home: GlassPageScaffold(
+            toolbar: GlassToolbar(
+              items: [
+                GlassBarItem(
+                  key: const ValueKey('add'),
+                  icon: const SizedBox.square(dimension: 20),
+                  semanticLabel: 'Add',
+                  onPressed: () {},
+                ),
+              ],
+            ),
+            child: const SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      return tester.getRect(find.glassBarItem(const ValueKey('add')));
+    }
+
+    final portrait = await first(GlassTestWindows.iPhone);
+    GlassTestWindows.iPhoneLandscape.apply(tester);
+    await tester.settleMotion();
+    final turned = tester.getRect(find.glassBarItem(const ValueKey('add')));
+    expect(turned.left - portrait.left, 38 - 28);
+    expect(await first(GlassTestWindows.iPhoneLandscape), turned);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
   testWidgets('a window compact in height, a phone in landscape, has 44 '
       'point capsules 24 points above the bottom; the largest text changes '
       'neither height (toolbar passport, which height when)', (tester) async {
