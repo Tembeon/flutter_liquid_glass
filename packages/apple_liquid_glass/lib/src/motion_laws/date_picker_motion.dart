@@ -376,6 +376,7 @@ final class DatePickerMotion({
   @override
   void open(double t, {double? delay}) {
     advance(t);
+    if (_open) return;
     _open = true;
     _schedule(
       t +

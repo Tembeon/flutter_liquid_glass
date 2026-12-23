@@ -5,15 +5,22 @@ import 'package:apple_liquid_glass/motion/testing.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_frames.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_transition.dart';
+import 'package:apple_liquid_glass/src/motion_laws/date_picker_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/glass_press_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/lens_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/lens_values.dart';
 import 'package:apple_liquid_glass/src/motion_laws/list_highlight.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_values.dart';
+import 'package:apple_liquid_glass/src/motion_laws/navigation_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/page_control_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/search_tab_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/switch_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/tab_minimize.dart';
+import 'package:apple_liquid_glass/src/motion_laws/zoom_page_motion.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_content.dart';
+import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -33,6 +40,11 @@ typedef _Subject = ({
 const _seeds = 150;
 
 double _flag(bool value) => value ? 1 : 0;
+
+(double, double) _presence(Presented motion, {required bool shown}) => (
+  motion.presence.index.toDouble(),
+  (shown ? PresenceStatus.shown : PresenceStatus.hidden).index.toDouble(),
+);
 
 // Whatever fingers, taps and code ask of a motion, in any order and in the
 // middle of anything, it settles showing the state it says it is in: no
@@ -362,6 +374,182 @@ void main() {
             motion.visibleRect(874).width,
             docked ? 402 : 402 - 2 * SheetMotion.floatingInset,
           ),
+        };
+      },
+    );
+  });
+
+  test('a date picker opened twice and closed at once is closed', () {
+    final clock = ManualMotionClock();
+    final motion = DatePickerMotion(clock: clock)
+      ..open(0)
+      ..open(0.02)
+      ..close(0.04)
+      ..advance(3);
+    expect(motion.progress, closeTo(0, 1e-3));
+    expect(motion.presence, PresenceStatus.hidden);
+  });
+
+  _settlesOnItsState("a date picker's overlay", (clock, random) {
+    final motion = DatePickerMotion(clock: clock);
+    return (
+      motion: motion,
+      commands: {
+        'open': motion.open,
+        'close': motion.close,
+        'leave': motion.leave,
+        'switch': (t) => motion.switchPicker(t, back: random.nextBool()),
+      },
+      letGo: (t) {},
+      rest: () => {
+        'progress': (motion.progress, _flag(motion.isOpen)),
+        'swap': (motion.swap, 1),
+        'switching': (_flag(motion.switching), 0),
+        'presence': _presence(motion, shown: motion.isOpen),
+      },
+    );
+  });
+
+  _settlesOnItsState('a sliding page', (clock, random) {
+    final motion = PageSlideMotion(clock: clock);
+    return (
+      motion: motion,
+      commands: {
+        'push': (t) {
+          if (motion.presence != PresenceStatus.hidden) return;
+          motion.open(t);
+          if (random.nextBool()) motion.start(t);
+        },
+        'start': motion.start,
+        'pop': (t) {
+          if (motion.isShown) motion.leave(t);
+        },
+        'take': (t) {
+          if (motion.takesSwipe) motion.hold(t);
+        },
+        'drag': (t) => motion.drag(t, random.nextDouble()),
+        'let go': (t) {
+          final pops = random.nextBool();
+          motion.release(t, pops: pops, velocity: random.nextDouble() * 4);
+          if (pops && motion.isShown) motion.leave(t);
+        },
+      },
+      letGo: (t) => motion
+        ..release(t, pops: false, velocity: 0)
+        ..start(t),
+      rest: () => {
+        'progress': (motion.progress, _flag(motion.isShown)),
+        'presence': _presence(motion, shown: motion.isShown),
+      },
+    );
+  });
+
+  _settlesOnItsState('a zooming page', (clock, random) {
+    const source = Rect.fromLTWH(20, 200, 170, 120);
+    final motion =
+        ZoomPageMotion(page: Offset.zero & const Size(402, 874), clock: clock)
+          ..sourceMoved(0, const SourceGeometry(rect: source))
+          ..open(0)
+          ..start(0);
+    void lift(double t) {
+      if (motion.isDragging && motion.dragEnd(t)) motion.leave(t);
+    }
+
+    return (
+      motion: motion,
+      commands: {
+        'push': (t) {
+          if (motion.presence != PresenceStatus.hidden) return;
+          motion.open(t);
+          if (random.nextBool()) motion.start(t);
+        },
+        'start': motion.start,
+        'pop': (t) {
+          if (motion.isShown) motion.leave(t);
+        },
+        'take': (t) {
+          if (motion.takesDrag) motion.dragStart(t, const Offset(200, 300));
+        },
+        'drag': (t) => motion.dragUpdate(
+          t,
+          Offset(
+            200 + random.nextDouble() * 100,
+            300 + random.nextDouble() * 300,
+          ),
+        ),
+        'let go': lift,
+        'turn the screen': (t) =>
+            motion.resize(t, Size(402, 800.0 + random.nextInt(80))),
+        'move the source': (t) => motion.sourceMoved(
+          t,
+          SourceGeometry(rect: source.translate(0, 50 * random.nextDouble())),
+        ),
+      },
+      letGo: (t) {
+        lift(t);
+        motion.start(t);
+      },
+      rest: () => {
+        'progress': (motion.progress, _flag(motion.isShown)),
+        'the page below': (motion.recede, _flag(motion.isShown)),
+        'presence': _presence(motion, shown: motion.isShown),
+      },
+    );
+  });
+
+  _settlesOnItsState('a menu with submenus', (clock, random) {
+    final source = Rect.fromCenter(
+      center: const Offset(201, 150),
+      width: 48,
+      height: 48,
+    );
+    final content = MenuContent(onChanged: ({required animate}) {})
+      ..entries = [
+        for (var i = 0; i < 2; i++)
+          GlassSubmenu(
+            title: 'More $i',
+            children: [
+              for (var k = 0; k < 4; k++) GlassMenuItem(title: 'Row $i.$k'),
+            ],
+          ),
+        for (var i = 0; i < 4; i++) GlassMenuItem(title: 'Row $i'),
+      ];
+    final motion = MenuMotion(
+      source: MenuSource(source),
+      layout: content.root,
+      bounds: const Size(402, 874),
+      padding: const EdgeInsets.only(top: 62, bottom: 34),
+      clock: clock,
+    )..submenuLayout = content.submenu;
+    Offset at() => Offset(
+      100 + random.nextDouble() * 200,
+      100 + random.nextDouble() * 400,
+    );
+    return (
+      motion: motion,
+      commands: {
+        'open': motion.open,
+        'close': motion.close,
+        'leave': motion.leave,
+        'tap': motion.openAfterTap,
+        'hold': (t) => motion.holdOpen(t, source.center),
+        'down': (t) => motion.pointerDown(t, at()),
+        'move': (t) => motion.pointerMove(t, at()),
+        'up': motion.pointerUp,
+        'cancel': motion.pointerCancel,
+        'highlight': (t) => motion.highlight(t, random.nextInt(6)),
+        'select': (t) => motion.select(t, random.nextInt(6)),
+        'open a submenu': (t) => motion.openCard(t, random.nextInt(2)),
+        'back': motion.back,
+        'lift beside it': motion.closeAfterRelease,
+      },
+      letGo: motion.pointerCancel,
+      rest: () {
+        final shown = motion.isPresented;
+        return {
+          'progress': (motion.progress, _flag(shown)),
+          'pending': (_flag(motion.isOpenPending), 0),
+          'presence': _presence(motion, shown: shown),
         };
       },
     );
