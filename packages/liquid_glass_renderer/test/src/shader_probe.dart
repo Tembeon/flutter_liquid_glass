@@ -20,7 +20,8 @@ final _engine = File(Platform.resolvedExecutable).parent;
 /// own source.
 ///
 /// [uniforms] fills uniforms the source declares, by their names; the others
-/// are zeros.
+/// are zeros. The source's own [samplers] are bound to an image it must not
+/// read.
 ///
 /// Three floats a texel: an image's alpha scales its other channels on the
 /// way in and out.
@@ -29,6 +30,7 @@ Future<List<Float32List>> probeShader(
   required String source,
   required List<List<double>> inputs,
   Map<String, List<double>> uniforms = const {},
+  int samplers = 0,
 }) async {
   final rows = inputs.first.length ~/ 3;
   final code =
@@ -73,6 +75,9 @@ void main() {
     ..setFloat(0, inputs.length.toDouble())
     ..setFloat(1, rows.toDouble())
     ..setImageSampler(0, image);
+  for (var i = 1; i <= samplers; i++) {
+    shader.setImageSampler(i, image);
+  }
   for (final MapEntry(key: name, value: floats) in uniforms.entries) {
     putUniform(shader, name, floats);
   }

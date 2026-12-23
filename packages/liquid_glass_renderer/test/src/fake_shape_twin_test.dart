@@ -32,11 +32,11 @@ vec4 uShapeBounds[1];
 #include "gpu/sdf.glsl"
 vec4 realShape(vec2 p) {
     SceneSample shape = getShapeSampleFromArray(0, p, false);
-    return vec4(shape.distance, shape.opticalNormal, 0.0);
+    return vec4(shape.distance, shape.opticalNormal, 0);
 }
 ''';
 
-final _noSquircle = List.filled(SquircleLane.values.length, 0.0);
+final _noSquircle = List<double>.filled(SquircleLane.values.length, 0);
 
 // The distance and the normal fake glass and real glass give each of [points]
 // from the center of a shape of [type] and [size] whose corners have the
@@ -70,7 +70,7 @@ _shapes(
             FakeSurfaceLane.shapeType => [type.shaderIndex],
             FakeSurfaceLane.cornerRadius => [radius],
             FakeSurfaceLane.bottomRadius => [pair?.bottomRadius ?? -1],
-            _ => List.filled(lane.width, 0.0),
+            _ => List<double>.filled(lane.width, 0),
           },
       }),
     },
