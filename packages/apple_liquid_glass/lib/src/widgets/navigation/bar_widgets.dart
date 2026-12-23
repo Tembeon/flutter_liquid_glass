@@ -146,6 +146,11 @@ class _GlassBarSlotState() extends State<GlassBarSlot> {
             child: GlassBarView(host: host, kind: kind),
           )
         : const SizedBox.shrink();
+    // Made here and not in the portals' builders, which run again with any
+    // change of the media query, as each frame of a keyboard's rise is: the
+    // bars hear what they read of it themselves.
+    final navigationBar = bar(GlassBarKind.navigation, host.viewKey);
+    final toolbar = bar(GlassBarKind.toolbar, host.toolbarViewKey);
     // A portal reads its overlay child as a child of its own child's node,
     // ordered by where they stand, and each overlay child covers the whole
     // screen: the page's node starts at the bar's row, under the status bar,
@@ -160,14 +165,12 @@ class _GlassBarSlotState() extends State<GlassBarSlot> {
         link: link,
         child: OverlayPortal(
           controller: _portal,
-          overlayChildBuilder: (context) =>
-              bar(GlassBarKind.navigation, host.viewKey),
+          overlayChildBuilder: (_) => navigationBar,
           child: _PageSemantics(
             top: math.max(1, BarRoom.rowTopOf(context)),
             child: OverlayPortal(
               controller: _toolbarPortal,
-              overlayChildBuilder: (context) =>
-                  bar(GlassBarKind.toolbar, host.toolbarViewKey),
+              overlayChildBuilder: (_) => toolbar,
               child: _PageSemantics(end: 1, child: widget.child),
             ),
           ),
