@@ -85,8 +85,9 @@ final class FrostDissolve {
   /// How much of the frost shows at [row].
   double at(double row) {
     final t = ((row - gone) / (whole - gone)).clamp(0.0, 1.0);
-    final (cubic, quartic, quintic) = frostEase;
-    final eased = t * t * t * (t * (t * quintic + quartic) + cubic);
+    final u = 1 - t;
+    final (constant, linear, squared) = frostEase;
+    final eased = t * t * t * (constant + u * (linear + u * squared));
     return floor + (1 - floor) * eased;
   }
 

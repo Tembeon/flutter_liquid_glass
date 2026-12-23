@@ -382,10 +382,14 @@ const double levelSpanKnee =
     (1 << 2 * (coarseSourceLevel + 1)) + levelSourceSpan;
 
 /// The ease a frost dissolves by from where it is gone (0) to where it is
-/// whole (1), a smootherstep so neither end shows as a line: the
-/// coefficients of t^3, t^4 and t^5.
+/// whole (1), a smootherstep so neither end shows as a line:
+/// `t^3 (a + u (b + u c))` with `u = 1 - t`, by its coefficients a, b and c.
+///
+/// They add up. The powers of t alone, `10 t^3 - 15 t^4 + 6 t^5`, take terms
+/// of 9 from each other for a sum near 1, which in the 16-bit floats of a
+/// phone's mediump falls back by up to 3 of 255 levels where it should rise.
 @internal
-const frostEase = (10.0, -15.0, 6.0);
+const frostEase = (1.0, 3.0, 6.0);
 
 /// The mask below which a band that fades out gives way to what lies under
 /// it, all of it where the mask is gone, as iOS 27's soft scroll edge does
