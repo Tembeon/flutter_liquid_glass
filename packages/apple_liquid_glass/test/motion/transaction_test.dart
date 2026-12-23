@@ -173,6 +173,38 @@ void main() {
     expect(ends, [true, false, false]);
   });
 
+  test('a completion waits for what the bodies inside its own send, and a '
+      'change among them does not end it', () {
+    final a = value();
+    final b = value();
+    final ends = <String>[];
+    withSpring(spring, () {
+      withSpring(
+        const Spring.response(2),
+        () => a.target = 1,
+        completion: (done) => ends.add('first $done'),
+      );
+      withSpring(
+        spring,
+        () => a.target = 2,
+        completion: (done) => ends.add('second $done'),
+      );
+      withAnimation(const TimingCurve.linear(duration: 4), () => b.target = 1);
+    }, completion: (done) => ends.add('all $done'));
+    expect(ends, ['first false']);
+    clock.advanceTo(3.9);
+    expect(ends, ['first false', 'second true']);
+    clock.advanceTo(5);
+    expect(ends, ['first false', 'second true', 'all true']);
+
+    withSpring(spring, () {
+      withSpring(spring, () => a.target = 0);
+    }, completion: (done) => ends.add('again $done'));
+    clock.advanceTo(5.1);
+    withSpring(spring, () => a.target = 5);
+    expect(ends.last, 'again false');
+  });
+
   test('a completion runs at once where nothing moves, and waits out a '
       'delay', () {
     final a = value();

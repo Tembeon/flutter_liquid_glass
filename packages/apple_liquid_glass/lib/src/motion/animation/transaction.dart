@@ -243,21 +243,36 @@ final class const OpenTransaction({
 }) {}
 
 /// What a transaction's completion waits for: every value its body sent
-/// somewhere, until each has settled or a later change takes one over.
+/// somewhere, until each has settled or a later change takes one over. The
+/// one of a body around it, [_outer], waits for the same values.
 @internal
-final class TransactionCompletion(final ValueChanged<bool> _done) {
+final class TransactionCompletion(
+  final ValueChanged<bool> _done,
+  final TransactionCompletion? _outer,
+) {
   final List<(Listenable, bool Function())> _parts = [];
   bool _fired = false;
 
   /// Waits for [part] too, until [settled] answers true.
   void join(Listenable part, bool Function() settled) {
+    _outer?.join(part, settled);
     if (_fired) return;
     _parts.add((part, settled));
     part.addListener(_check);
   }
 
-  /// Ends the wait unfinished: a later change took a value over.
-  void interrupt() => _fire(finished: false);
+  /// Ends the wait unfinished: a later change, whose completion is [by], took
+  /// a value over. A body around both sent the value itself, and waits on.
+  void interrupt({TransactionCompletion? by}) {
+    final waiting = {for (var at = by; at != null; at = at._outer) at};
+    for (
+      TransactionCompletion? at = this;
+      at != null && !waiting.contains(at);
+      at = at._outer
+    ) {
+      at._fire(finished: false);
+    }
+  }
 
   /// Ends the body: the wait ends once every value settled, at once if all
   /// have.
@@ -328,13 +343,16 @@ void _animate(
   required double delay,
   required ValueChanged<bool>? completion,
 }) {
-  final waits = completion == null ? null : TransactionCompletion(completion);
+  final outer = MotionTransaction._current?.completion;
+  final waits = completion == null
+      ? null
+      : TransactionCompletion(completion, outer);
   MotionTransaction._run(
     OpenTransaction(
       animation: animation,
       tracking: tracking,
       delay: delay,
-      completion: waits,
+      completion: waits ?? outer,
     ),
     changes,
   );

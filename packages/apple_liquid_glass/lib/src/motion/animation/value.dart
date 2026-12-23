@@ -677,7 +677,7 @@ final class MotionValue<T>._(
   // sent it; one inside a transaction with a completion joins its wait.
   void _takenOver({TransactionCompletion? by}) {
     if (identical(_completion, by)) return;
-    _completion?.interrupt();
+    _completion?.interrupt(by: by);
     _completion = by;
     by?.join(this, () => settledAt(clock.now));
   }
@@ -839,7 +839,9 @@ final class MotionValue<T>._(
   ///
   /// With a [delay] in seconds the value keeps its course until `t + delay`
   /// and turns toward [target] then. When [animation] is an additive
-  /// [TimingCurve], the curve stacks on top of running curves. A finger
+  /// [TimingCurve], the curve stacks on top of running curves. A plain one
+  /// follows a delayed curve due before it, which runs until this one starts,
+  /// and drops the ones due later. A finger
   /// drives a change through [retarget]'s `tracking`.
   void animate(
     double t,
