@@ -213,10 +213,11 @@ class _RenderSwipe({
         compact.leading.value = leadingSide.compact;
       });
     }
-    motion
-      ..rowWidth = size.width
-      ..trailingButtons = trailingSide.widths
-      ..leadingButtons = leadingSide.widths;
+    motion.layOut(
+      rowWidth: size.width,
+      trailing: trailingSide.widths,
+      leading: leadingSide.widths,
+    );
     final value = _offset.value;
     final pull = value.abs();
     final side = value > 0 ? GlassSwipeSide.leading : GlassSwipeSide.trailing;

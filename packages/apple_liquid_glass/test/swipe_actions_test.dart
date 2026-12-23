@@ -290,6 +290,49 @@ void main() {
     expect(tester.getTopLeft(find.text('Message')).dx, closeTo(closed, 0.5));
   });
 
+  testWidgets('an open row follows its strip as an action comes and as its '
+      'titles grow, so none is left under the row', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    Future<void> show(List<String> titles, {double textScale = 1}) =>
+        tester.pumpWidget(
+          GlassTestApp(
+            home: MediaQuery.withClampedTextScaling(
+              minScaleFactor: textScale,
+              maxScaleFactor: textScale,
+              child: Center(
+                child: GlassSwipeActions(
+                  trailing: [
+                    for (final title in titles)
+                      GlassSwipeAction(title: title, onPressed: () {}),
+                  ],
+                  child: const SizedBox(
+                    width: 402,
+                    height: 60,
+                    child: Center(child: Text('Message')),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+    // The row's trailing edge, past which its actions show.
+    double edge() => tester.getCenter(find.text('Message')).dx + 201;
+    double lastAction() =>
+        tester.getRect(find.byType(GlassSwipeActionButton).last).left;
+
+    await show(['Delete']);
+    await _open(tester);
+    expect(edge(), closeTo(lastAction() - 10, 0.5));
+
+    await show(['Delete', 'Archive']);
+    await tester.settleMotion();
+    expect(edge(), closeTo(lastAction() - 10, 0.5));
+
+    await show(['Delete', 'Archive'], textScale: 1.3);
+    await tester.settleMotion();
+    expect(edge(), closeTo(lastAction() - 10, 0.5));
+  });
+
   testWidgets('right to left, the actions open on the left and take '
       'taps there', (tester) async {
     final log = <String>[];
