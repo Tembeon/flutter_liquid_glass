@@ -587,6 +587,19 @@ void main() {
       expect(motion.page, moreOrLessEquals(5 / width));
     });
 
+    test('takes one page from rest, however far it goes', () {
+      final motion = DatePickerCalendarMotion();
+      final turns = <int>[];
+      motion
+        ..onTurn = (direction) {
+          turns.add(direction);
+          return true;
+        }
+        ..dragPage(0, 1.2 * width, width: width);
+      expect(turns, [1]);
+      expect(motion.page, 1);
+    });
+
     test('pulls in the month after it once it is all in', () {
       final (motion, turns, at) = settling(0.6);
       motion.dragPage(0.15, (1.25 - at) * width, width: width);

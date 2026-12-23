@@ -557,7 +557,7 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
 
   // The way of the page a finger last let go of, which may have come to rest
   // since; 0 once it went back or a button turned another.
-  int _settling = 0;
+  int _swiped = 0;
 
   // What a finger's travel adds to: how far the page it took was out.
   double? _grip;
@@ -593,7 +593,7 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
   void _turnPage(double t, int direction) {
     if (!(onTurn?.call(direction) ?? true)) return;
     _pageDirection = direction;
-    _settling = 0;
+    _swiped = 0;
     _page.snap(t, 0);
     _page.animate(t, 1, animation: const TimingCurve.sineInOut());
   }
@@ -605,13 +605,12 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
   /// finger; a month [onTurn] refuses does not move.
   ///
   /// A page still settling from the last drag stops under the finger, which
-  /// takes it on from there; once a month is all in, the finger pulls in the
-  /// one after it.
+  /// takes it on from there and, once it is all in, pulls in the one after it.
   void dragPage(double t, double distance, {required double width}) {
     advance(t);
     final grip = _grip ??= _take(t, width);
     var travel = grip + distance;
-    if (_dragged != 0 && travel * _dragged >= width) {
+    if (grip != 0 && _dragged != 0 && travel * _dragged >= width) {
       _grip = grip - _dragged * width;
       travel -= _dragged * width;
       _dragged = 0;
@@ -634,8 +633,8 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
   // longer settle is out.
   double _take(double t, double width) {
     unschedule(_revert);
-    final direction = _dragged = _page.restsAt(t) ? 0 : _settling;
-    _settling = 0;
+    final direction = _dragged = _page.restsAt(t) ? 0 : _swiped;
+    _swiped = 0;
     return direction * _page.valueAt(t) * width;
   }
 
@@ -661,7 +660,7 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
     final turns = target - 1 == direction;
     _page.setVelocity(t, direction * velocity / width);
     _page.retarget(t, turns ? 1 : 0, spring: _paging.spring);
-    _settling = direction;
+    _swiped = direction;
     if (turns) return;
     at(_page.restTime() ?? t, _settleRevert, slot: _revert);
   }
@@ -669,8 +668,8 @@ final class DatePickerCalendarMotion({super.clock}) extends Motion {
   // A page dragged and let go short of its turn goes back once it is in
   // place.
   void _settleRevert(double t) {
-    onTurn?.call(-_settling);
-    _settling = 0;
+    onTurn?.call(-_swiped);
+    _swiped = 0;
     _page.snap(t, 1);
   }
 
