@@ -119,6 +119,14 @@ void main() {
     expect(drawn('Title'), moreOrLessEquals(21, epsilon: 0.01));
   });
 
+  test("a landscape phone's toolbar holds 36 point buttons 4 in from its 44 "
+      'point capsules', () {
+    const metrics = GlassBarMetrics.compactToolbar;
+    expect(metrics.capsuleHeight, 44);
+    expect(metrics.buttonHeight, 36);
+    expect(metrics.capsulePadding, 4);
+  });
+
   testWidgets("a toolbar's buttons follow the theme's metrics, and the "
       'toolbar is as tall as their capsules', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
