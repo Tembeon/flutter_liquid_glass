@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/motion/input.dart' show PanVelocityTracker;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show Offset;
 
 export 'package:apple_liquid_glass/motion/animation.dart' show PredictiveBack;
 
@@ -51,12 +53,11 @@ abstract final class NavigationTuning() {
 
 /// Predicts whether an interactive back swipe completes.
 ///
-/// Pan speed mixes the last two movement speeds with weights 0.2 / 0.8. The last three normalized speeds
-/// and accelerations predict progress after 0.35 s. The page pops past the
-/// smaller of
-/// 187.5 points and half its width. Holding a finger keeps its last pan
-/// speed; a lift updates the statistics without adding a stationary move.
-/// An uninterrupted fast flick also boosts the spring's starting speed
+/// The last three pan speeds ([PanVelocityTracker]), in page widths, and
+/// their accelerations predict progress after 0.35 s. The page pops past the
+/// smaller of 187.5 points and half its width. Holding a finger keeps its
+/// last pan speed; a lift updates the statistics without adding a stationary
+/// move. An uninterrupted fast flick also boosts the spring's starting speed
 /// by [flickBoost] until its mean speed falls below [flickThreshold].
 ///
 /// Supply positions before recognition with [addPosition], call [begin]
@@ -171,10 +172,7 @@ class NavigationPopMotion(
 
   final _velocities = List<double>.filled(3, 0);
   final _accelerations = List<double>.filled(3, 0);
-  double? _positionTime;
-  double _position = 0;
-  double? _rawVelocity;
-  double _panVelocity = 0;
+  final _pan = PanVelocityTracker();
   double _previousVelocity = 0;
   double _previousAcceleration = 0;
   double _previousDisplacement = 0;
@@ -189,7 +187,7 @@ class NavigationPopMotion(
   /// The number of accepted statistics samples, including recognition.
   int get sampleCount => _sampleCount;
 
-  double get _currentVelocity => _panVelocity / width;
+  double get _currentVelocity => _pan.velocity.dx / width;
 
   /// The last accepted pan speed in page widths per second.
   double get velocity => _previousVelocity;
@@ -206,20 +204,7 @@ class NavigationPopMotion(
   /// Records a pointer position, including movement before recognition.
   ///
   /// A lift does not add a position: UIKit preserves the last move speed.
-  void addPosition(double t, double x) {
-    final previous = _positionTime;
-    if (previous != null) {
-      final dt = t - previous;
-      if (dt > 0) {
-        final raw = dt >= 0.001 ? (x - _position) / dt : 0.0;
-        final old = _rawVelocity;
-        _panVelocity = old == null ? raw : 0.2 * raw + 0.8 * old;
-        _rawVelocity = raw;
-      }
-    }
-    _positionTime = t;
-    _position = x;
-  }
+  void addPosition(double t, double x) => _pan.addPosition(t, Offset(x, 0));
 
   /// Starts statistics at recognition, with the current drag [progress].
   void begin(double t, {double progress = 0}) {

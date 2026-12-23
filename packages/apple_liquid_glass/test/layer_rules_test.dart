@@ -194,6 +194,20 @@ const _libBans = [
     reason: 'A release velocity comes from InputRegion.',
   ),
   Ban(
+    'pan-velocity',
+    r'\b0\.2\s*\*[^;]*\+\s*0\.8\s*\*|\*\s*0\.2\s*\+[^;]*\*\s*0\.8\b|'
+        r'\bclass _?PanSpeed\b',
+    reason:
+        "What a finger's last two moves say of its speed is UIKit's pan "
+        'velocity, PanVelocityTracker: a law that hears positions feeds it '
+        'them.',
+    allowedIn: {
+      'lib/src/motion/input/pan_velocity.dart',
+      // Its own copy of the tracker, still to go.
+      'lib/src/motion_laws/slider_motion.dart',
+    },
+  ),
+  Ban(
     'clock-of-its-own',
     r'\bdouble _now\b',
     reason:
