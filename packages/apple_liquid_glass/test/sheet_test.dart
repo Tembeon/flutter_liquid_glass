@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/rendering.dart';
 
 import 'presentations/support.dart';
+import 'support/device_time.dart';
 
 Widget _list(BuildContext context) => ListView.builder(
   key: sheetContentKey,
@@ -1729,6 +1730,31 @@ void main() {
     await tester.settleMotion();
     expect(sheetRect(tester).top, moreOrLessEquals(rest, epsilon: 0.1));
     expect(painted.times, 0);
+  });
+
+  testWidgets('a finger that rests before it lifts keeps the speed of its last '
+      'move, wherever it came down', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final now = pinDeviceTime(tester);
+    for (final start in [-60.0, 40.0]) {
+      await _present(
+        tester,
+        sheetContent,
+        largestUndimmedDetent: GlassSheetDetent.medium,
+      );
+      final rest = sheetRect(tester).top;
+      final finger = await tester.createGesture();
+      await finger.down(Offset(200, rest + start), timeStamp: now());
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(glassPumpStep);
+        await finger.moveBy(const Offset(0, 20), timeStamp: now());
+      }
+      await tester.pump(const Duration(milliseconds: 700));
+      expect(sheetRect(tester).top, inInclusiveRange(rest + 80, rest + 180));
+      await finger.up(timeStamp: now());
+      await tester.settleMotion();
+      expect(find.byKey(sheetContentKey), findsNothing, reason: 'from $start');
+    }
   });
 
   testWidgets('a second finger on a sheet picked up from the page above '
