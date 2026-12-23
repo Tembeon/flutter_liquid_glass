@@ -29,9 +29,9 @@ Use the compact picker in a form, where a date is one field of many. Put the oth
 picking the date is what the page is for.
 
 Each one shows the `value` you pass and hands the new one to `onChanged`. Store it there with
-`setState`. To refuse a value, leave yours as it is, and the wheels turn back to it. The wheels of
-`GlassCountDownPicker` do that only when the picker is built again, so call `setState` there all the
-same. Without `onChanged` a picker is disabled.
+`setState`. Set the value first, then save it: a picker goes back to the old value if the app has not
+set the new one by the next frame. To refuse a value, leave yours as it is. Without `onChanged` a
+picker is disabled.
 
 A picker keeps the part of the value it doesn't pick: a new day keeps the hour and the minute, a new
 time keeps the day. What you get is a local `DateTime` without seconds, even where you passed a UTC one.

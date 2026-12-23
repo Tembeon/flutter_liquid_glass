@@ -41,6 +41,9 @@ class const GlassCountDownPicker({
 
   /// Called with the duration when a wheel comes to rest on a new row;
   /// null disables the wheels.
+  ///
+  /// Set the value first, then save it: a picker goes back to the old value
+  /// if the app has not set the new one by the next frame.
   required final ValueChanged<Duration>? onChanged,
 
   /// The step of the minute wheel in minutes, a divisor of 60 from 1 to

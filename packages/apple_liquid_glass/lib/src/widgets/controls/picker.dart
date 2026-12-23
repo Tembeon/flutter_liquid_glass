@@ -129,6 +129,9 @@ final class GlassPickerColumn {
   /// Called with the row the wheel rests on once the user's turn ends on
   /// another row, as UIKit calls `pickerView(_:didSelectRow:inComponent:)`;
   /// null leaves the wheel still.
+  ///
+  /// Set the value first, then save it: a picker goes back to the old value
+  /// if the app has not set the new one by the next frame.
   final ValueChanged<int>? onChanged;
 
   /// Whether the rows repeat past the last one.

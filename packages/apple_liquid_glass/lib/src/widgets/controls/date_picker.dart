@@ -97,6 +97,9 @@ class const GlassDatePicker({
   required final DateTime value,
 
   /// Called with the day the user picks; null disables the picker.
+  ///
+  /// Set the value first, then save it: a picker goes back to the old value
+  /// if the app has not set the new one by the next frame.
   required final ValueChanged<DateTime>? onChanged,
 
   /// The earliest moment that can be picked; null for no limit.
@@ -312,6 +315,9 @@ class const GlassTimePicker({
 
   /// Called with the new time when a wheel comes to rest on a new row;
   /// null disables the wheels.
+  ///
+  /// Set the value first, then save it: a picker goes back to the old value
+  /// if the app has not set the new one by the next frame.
   required final ValueChanged<DateTime>? onChanged,
 
   /// The step of the minute wheel in minutes, a divisor of 60 from 1 to 30

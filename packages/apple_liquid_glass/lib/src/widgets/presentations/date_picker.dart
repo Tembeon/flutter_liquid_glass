@@ -108,6 +108,9 @@ class const GlassCompactDatePicker({
 
   /// Called with the new moment when the user picks one; null disables
   /// the picker.
+  ///
+  /// Set the value first, then save it: a picker goes back to the old value
+  /// if the app has not set the new one by the next frame.
   required final ValueChanged<DateTime>? onChanged,
 
   /// What the picker picks.

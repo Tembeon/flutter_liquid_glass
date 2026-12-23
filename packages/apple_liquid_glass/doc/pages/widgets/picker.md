@@ -114,8 +114,9 @@ the wheel rests on another row than it began on. Every row that passes plays a s
 calls nothing. A finger that turns the wheel and brings it back, or catches a fling and holds it, has
 chosen nothing yet, so nothing is called.
 
-The wheel jumps back to `value` if you don't take the new row. Refuse a row by leaving `value` as it
-is, or send the wheel elsewhere by setting another one:
+Set the value first, then save it: a picker goes back to the old value if the app has not set the new
+one by the next frame. Refuse a row by leaving `value` as it is, or send the wheel elsewhere by
+setting another one:
 
 ```dart
 GlassPickerColumn(

@@ -38,6 +38,9 @@ class const GlassMonthYearPicker({
 
   /// Called with the first day of the month a wheel comes to rest on;
   /// null disables the wheels.
+  ///
+  /// Set the value first, then save it: a picker goes back to the old value
+  /// if the app has not set the new one by the next frame.
   required final ValueChanged<DateTime>? onChanged,
 
   /// The earliest month that can be picked; null for no limit.
