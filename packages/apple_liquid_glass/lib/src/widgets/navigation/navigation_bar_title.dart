@@ -247,15 +247,33 @@ class const _ScrollAway({
 /// The circle a title menu shows after the title: 20 points, a 17.67 point
 /// disc of secondarySystemFill with a chevron down 8.67 by 5 in the
 /// secondary label color, its middle half a point below the disc's
-/// (screenshot of the iOS 27.2 simulator at 3x).
+/// (screenshot of the iOS 27.2 simulator at 3x), all of it as much larger
+/// as the title makes the circle ([sizeOf]).
 class const _TitleMenuGlyph() extends StatelessWidget {
   static const double gap = 6;
-  static const double size = 20;
+  static const double _size = 20;
+
+  /// How wide the circle is at [context]: 20 points beside a title of 17, and
+  /// 25 beside one of 21, the largest a bar draws, at the third accessibility
+  /// size.
+  ///
+  /// A fit to two readings on the iOS 27.2 simulator, a line through both along
+  /// the title's size: NEAR at every other size.
+  static double sizeOf(BuildContext context) {
+    const role = GlassTextRole.headline;
+    final scale = GlassTextScale.of(
+      context,
+      max: glassBarMaxTextScale,
+      role: role,
+    );
+    final title = scale.scaler.scale(role.size);
+    return _size + (title - role.size) * (25 - _size) / (21 - 17);
+  }
 
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: CustomPaint(
-      size: const Size.square(size),
+      size: Size.square(sizeOf(context)),
       painter: _TitleMenuPainter(
         disc: GlassDynamicColor.resolve(
           GlassColors.secondarySystemFill,
@@ -272,21 +290,34 @@ class const _TitleMenuGlyph() extends StatelessWidget {
 /// the room ends (what iOS shows there is not measured).
 class const _CutTitleMenu({required super.child})
     extends SingleChildRenderObjectWidget {
+  static double _glyphWidth(BuildContext context) =>
+      _TitleMenuGlyph.gap + _TitleMenuGlyph.sizeOf(context);
+
   @override
   _RenderCutTitleMenu createRenderObject(BuildContext context) =>
-      _RenderCutTitleMenu();
+      _RenderCutTitleMenu(_glyphWidth(context));
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderCutTitleMenu renderObject,
+  ) => renderObject.minWidth = _glyphWidth(context);
 }
 
-class _RenderCutTitleMenu() extends RenderProxyBox {
+class _RenderCutTitleMenu(var double _minWidth) extends RenderProxyBox {
   final _clip = LayerHandle<ClipRectLayer>();
 
-  static BoxConstraints _widened(BoxConstraints constraints) =>
-      constraints.copyWith(
-        maxWidth: math.max(
-          constraints.maxWidth,
-          _TitleMenuGlyph.gap + _TitleMenuGlyph.size,
-        ),
-      );
+  /// How wide the circle and the gap before it are.
+  double get minWidth => _minWidth;
+  set minWidth(double value) {
+    if (value == _minWidth) return;
+    _minWidth = value;
+    markNeedsLayout();
+  }
+
+  BoxConstraints _widened(BoxConstraints constraints) => constraints.copyWith(
+    maxWidth: math.max(constraints.maxWidth, _minWidth),
+  );
 
   @override
   Size computeDryLayout(BoxConstraints constraints) => constraints.constrain(
@@ -338,6 +369,7 @@ class _TitleMenuPainter({
   void paint(Canvas canvas, Size size) {
     const half = _stroke / 2;
     canvas
+      ..scale(size.width / _TitleMenuGlyph._size)
       ..drawCircle(const Offset(10, 10), 17.67 / 2, Paint()..color = disc)
       ..drawPath(
         Path()

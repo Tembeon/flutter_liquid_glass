@@ -178,11 +178,12 @@ class const GlassNavigationBar({
   ///
   /// A 20 point circle of secondarySystemFill, its ink 17.67 across, with a
   /// chevron down of 8.67 by 5 in the secondary label color stands 6 points
-  /// after the title, the two centered as one block, and a tap on either opens
-  /// a [GlassMenuAnchor] menu of these entries. Under a [largeTitle] it opens
-  /// from the inline title once the large title has scrolled away. Once the bar
-  /// leaves the title no room, the entries head the bar's overflow menu. Not
-  /// ported: a menu from the large title at rest.
+  /// after the title, larger as the title grows, 25 points at the third
+  /// accessibility text size, the two centered as one block, and a tap on
+  /// either opens a [GlassMenuAnchor] menu of these entries. Under a
+  /// [largeTitle] it opens from the inline title once the large title has
+  /// scrolled away. Once the bar leaves the title no room, the entries head the
+  /// bar's overflow menu. Not ported: a menu from the large title at rest.
   ///
   /// Measured on the iOS 27.2 simulator (bars passport, "Title menu glyph,
   /// selected item, badge, bare item").
