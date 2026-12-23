@@ -175,7 +175,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     this.dismissible = true,
     this.scalesOnTouch = true,
     this.inset = SheetMotion.floatingInset,
-    this.displayRadius,
+    this._displayRadius,
     Spring? spring,
     Spring? flingSpring,
     Projection? release,
@@ -203,7 +203,7 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
     this.dismissible = true,
     this.scalesOnTouch = true,
     this.inset = SheetMotion.floatingInset,
-    this.displayRadius,
+    this._displayRadius,
     Spring? spring,
     Spring? flingSpring,
     Projection? release,
@@ -257,7 +257,14 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
   /// while it floats.
   ///
   /// The host updates it with every layout.
-  double? displayRadius;
+  double? get displayRadius => _displayRadius;
+  set displayRadius(double? value) {
+    if (value == _displayRadius) return;
+    _displayRadius = value;
+    changed();
+  }
+
+  double? _displayRadius;
 
   /// The index of the detent that docks the sheet edge to edge, or null
   /// when no detent does.
@@ -1009,7 +1016,14 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced {
 
   /// The radius the app prefers for a floating sheet's corners, all four
   /// (UIKit `preferredCornerRadius`), or null for the display's law.
-  double? preferredRadius;
+  double? get preferredRadius => _preferredRadius;
+  set preferredRadius(double? value) {
+    if (value == _preferredRadius) return;
+    _preferredRadius = value;
+    changed();
+  }
+
+  double? _preferredRadius;
 
   /// The least radius of a sheet's bottom corners: what iOS gives the bottom
   /// corners of an edge-attached sheet, which every iPhone sheet is, the inset
