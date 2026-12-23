@@ -968,6 +968,13 @@ extension DrawnFrostBand on LiquidGlassFrostBand {
   /// hard band's holds all across.
   bool get fillFollowsMask => this is LiquidGlassSoftFrostBand;
 
+  /// The amounts of the band's fill, each kept within 0 and 1.
+  ({double lighten, double darken, double cover}) get drawnFill => (
+    lighten: clampDouble(fill.lighten, 0, 1),
+    darken: clampDouble(fill.darken, 0, 1),
+    cover: clampDouble(fill.cover, 0, 1),
+  );
+
   /// How much of its fill the band mixes in where its mask is at [mask].
   double fillAt(double mask) => fillFollowsMask ? clampDouble(mask, 0, 1) : 1;
 
@@ -977,9 +984,10 @@ extension DrawnFrostBand on LiquidGlassFrostBand {
   /// it times the one the difference's sign picks.
   (double, double) fillWeightsAt(double mask) {
     final g = fillAt(mask);
-    final cover = fill.cover * g;
-    double moved(double by) => by * g + cover - by * g * cover;
-    return (moved(fill.lighten), moved(fill.darken));
+    final (:lighten, :darken, :cover) = drawnFill;
+    final covered = cover * g;
+    double moved(double by) => by * g + covered - by * g * covered;
+    return (moved(lighten), moved(darken));
   }
 
   /// The saturation of what lies under the band.

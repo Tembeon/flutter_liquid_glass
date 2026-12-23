@@ -157,9 +157,10 @@ vec3 banded() {
           (
             fill: LiquidGlassFrostFill(
               sigma: 30,
-              lighten: random.nextDouble(),
-              darken: random.nextDouble(),
-              cover: random.nextDouble(),
+              // Past what a fill may ask, too: both keep it within 0 and 1.
+              lighten: between(-0.2, 1.4),
+              darken: between(-0.2, 1.4),
+              cover: between(0.01, 1.2),
             ),
             mask: random.nextDouble(),
             shown: random.nextDouble(),

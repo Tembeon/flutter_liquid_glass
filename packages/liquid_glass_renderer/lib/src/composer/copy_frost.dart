@@ -315,14 +315,9 @@ typedef BandFrost = ({
 /// the mask, 0 where they hold.
 @internal
 List<double> bandFillOf(LiquidGlassFrostBand band) {
-  final fill = band.fill;
-  if (!fill.fills) return const [0, 0, 0, 0];
-  return [
-    clampDouble(fill.lighten, 0, 1),
-    clampDouble(fill.darken, 0, 1),
-    clampDouble(fill.cover, 0, 1),
-    if (band.fillFollowsMask) 1 else 0,
-  ];
+  if (!band.fill.fills) return const [0, 0, 0, 0];
+  final (:lighten, :darken, :cover) = band.drawnFill;
+  return [lighten, darken, cover, if (band.fillFollowsMask) 1 else 0];
 }
 
 /// What `backdrop_band.frag` draws of [band] from [copy], on a screen of
