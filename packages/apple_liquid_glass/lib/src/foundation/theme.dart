@@ -702,12 +702,17 @@ class const GlassTheme({
 }
 
 class _GlassThemeState() extends State<GlassTheme> {
+  // A label, a body style or a font that comes or goes adds or takes away the
+  // place's text around the child, which keeps its state by the key.
+  final _child = GlobalKey();
+
   @override
   Widget build(BuildContext context) {
     final outer = context
         .dependOnInheritedWidgetOfExactType<_GlassThemeCapture>();
     final data = widget.data;
     final merged = data.merge(outer?.data);
+    final child = KeyedSubtree(key: _child, child: widget.child);
     return _GlassThemeCapture(
       chain: InheritedThemeChain(
         owner: this,
@@ -718,8 +723,8 @@ class _GlassThemeState() extends State<GlassTheme> {
       child: _GlassThemeScope(
         data: merged,
         child: outer != null && data._setsPlace
-            ? GlassPlaceStyle(child: widget.child)
-            : widget.child,
+            ? GlassPlaceStyle(child: child)
+            : child,
       ),
     );
   }

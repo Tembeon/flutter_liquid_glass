@@ -66,8 +66,9 @@ class const GlassPlaceStyle({required final Widget child, super.key})
 }
 
 /// [child] with a component's own text [style] over the default text of its
-/// place, its dynamic color resolved; [child] as it is where [style] is
-/// null.
+/// place, its dynamic color resolved; the default as it is where [style] is
+/// null, under the same widgets, so [child] keeps its state as a style comes
+/// and goes.
 ///
 /// Like the place's, the style carries no axes drawn for one weight and
 /// size, since the text below is the app's.
@@ -80,9 +81,8 @@ class const GlassLookText({
   @override
   Widget build(BuildContext context) {
     final style = this.style;
-    if (style == null) return child;
     return DefaultTextStyle.merge(
-      style: style.copyWith(
+      style: style?.copyWith(
         color: GlassDynamicColor.maybeResolve(style.color, context),
       ),
       child: child,

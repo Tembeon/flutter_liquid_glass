@@ -734,51 +734,45 @@ class const _TextFieldLook({
       }),
     );
     final fill = resolve(style.backgroundColor, const Color(0x00000000));
-    final filled = fill.a > 0
-        ? ColoredBox(color: fill, child: content)
-        : content;
-    final field = switch (border) {
-      GlassTextFieldBorderStyle.none => filled,
-      GlassTextFieldBorderStyle.line => DecoratedBox(
-        decoration: BoxDecoration(border: Border.all(color: lineColor)),
-        position: DecorationPosition.foreground,
-        child: filled,
-      ),
-      GlassTextFieldBorderStyle.bezel => CustomPaint(
-        foregroundPainter: _Bezel(
+    // One pair of widgets for every border and fill, so the prefix and the
+    // suffix keep their state as either changes.
+    final field = CustomPaint(
+      foregroundPainter: switch (border) {
+        GlassTextFieldBorderStyle.line => _Lines(outer: lineColor),
+        GlassTextFieldBorderStyle.bezel => _Lines(
           outer: lineColor,
           inner: GlassDynamicColor.resolve(
             GlassTextField._bezelInnerColor,
             context,
           ),
         ),
-        child: filled,
-      ),
-      GlassTextFieldBorderStyle.roundedRect => DecoratedBox(
-        decoration: ShapeDecoration(
-          color: fill,
-          shape: RoundedRectangleBorder(
+        _ => null,
+      },
+      child: DecoratedBox(
+        decoration: switch (border) {
+          GlassTextFieldBorderStyle.roundedRect => ShapeDecoration(
+            color: fill,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(
+                GlassTextFieldBorderStyle.radius,
+              ),
+              side: BorderSide(
+                color: lineColor,
+                width: 1 / GlassTraits.of(context).viewPixelRatio,
+              ),
+            ),
+          ),
+          GlassTextFieldBorderStyle.filled => BoxDecoration(
+            color: fill,
             borderRadius: BorderRadius.circular(
-              GlassTextFieldBorderStyle.radius,
-            ),
-            side: BorderSide(
-              color: lineColor,
-              width: 1 / GlassTraits.of(context).viewPixelRatio,
+              GlassTextFieldBorderStyle.filledRadius,
             ),
           ),
-        ),
+          _ => BoxDecoration(color: fill.a > 0 ? fill : null),
+        },
         child: content,
       ),
-      GlassTextFieldBorderStyle.filled => DecoratedBox(
-        decoration: BoxDecoration(
-          color: fill,
-          borderRadius: BorderRadius.circular(
-            GlassTextFieldBorderStyle.filledRadius,
-          ),
-        ),
-        child: content,
-      ),
-    };
+    );
     final ringed = GlassHighlightPaint(
       states: details.statesListenable,
       focusColor: style.focusColor,
@@ -869,9 +863,9 @@ class const _TextFieldLook({
   }
 }
 
-/// A bezel field's two lines: [outer] around the field and [inner] inside
-/// it, one point each.
-class _Bezel({required final Color outer, required final Color inner})
+/// The line around a field, [outer], and a bezel's second one inside it,
+/// [inner], one point each.
+class _Lines({required final Color outer, final Color? inner})
     extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -880,11 +874,13 @@ class _Bezel({required final Color outer, required final Color inner})
       ..strokeWidth = 1;
     final box = Offset.zero & size;
     canvas.drawRect(box.deflate(0.5), stroke..color = outer);
-    canvas.drawRect(box.deflate(1.5), stroke..color = inner);
+    if (inner case final inner?) {
+      canvas.drawRect(box.deflate(1.5), stroke..color = inner);
+    }
   }
 
   @override
-  bool shouldRepaint(_Bezel oldDelegate) =>
+  bool shouldRepaint(_Lines oldDelegate) =>
       oldDelegate.outer != outer || oldDelegate.inner != inner;
 }
 
