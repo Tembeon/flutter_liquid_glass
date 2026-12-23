@@ -142,6 +142,12 @@ class _OverlayViewState() extends State<_OverlayView> {
     final next = _bounded(value);
     setState(() => _value = next);
     widget.onChanged(next);
+    // After the frame: the host has heard the app's answer in its build. The
+    // overlay shows [next] until then, and moves only where the app did not
+    // take it.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _hostChanged();
+    });
   }
 
   void _reconcile() {
