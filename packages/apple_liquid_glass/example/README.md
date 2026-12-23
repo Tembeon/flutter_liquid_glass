@@ -12,6 +12,11 @@ flutter run --release -t lib/gallery_main.dart
 
 `lib/main.dart` is the short program instead: an app of two tabs with a
 navigation bar, a list, a switch, a sheet and a toast, in one file to copy.
+`lib/controls/` has three controls iOS does not have, built on the public
+libraries alone, each in one file to copy: a dial with stops and momentum, a
+reaction bar that a hold opens and the same finger picks from, and a drawer
+with a route, a drag and Android's back gesture of its own.
+
 The benches and the stand they drive live in `lib/bench/`, apart from the
 gallery.
 
