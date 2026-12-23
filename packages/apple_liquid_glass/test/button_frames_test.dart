@@ -49,17 +49,20 @@ void main() {
 
   var presses = 0;
   void press() => presses++;
-  for (final (name, button) in [
+  for (final (name, fade, button) in [
     (
       'a plain button',
+      0,
       GlassButton.plain(onPressed: press, child: const Text('Go')),
     ),
     (
       'a gray button',
+      0.25,
       GlassButton.gray(onPressed: press, child: const Text('Go')),
     ),
     (
       'a raw button that draws its label alone',
+      0,
       RawGlassButton(
         onPressed: press,
         builder: (context, details) => details.label,
@@ -67,8 +70,8 @@ void main() {
       ),
     ),
   ]) {
-    testWidgets('after a press, $name asks for no frame once its dim is '
-        'drawn', (tester) async {
+    testWidgets('$name asks for no frame once a press is drawn, held or '
+        'lifted${fade > 0 ? ', but for the fade back' : ''}', (tester) async {
       await tester.pumpWidget(_app(button));
       await tester.pumpAndSettle();
       expect(tester.binding.hasScheduledFrame, isFalse);
@@ -77,9 +80,14 @@ void main() {
         tester.getCenter(find.text('Go')),
       );
       await tester.pumpMotionFrames(6);
+      expect(tester.binding.hasScheduledFrame, isFalse);
       await gesture.up();
       await tester.pump(glassPumpStep);
       expect(presses, before + 1);
+      if (fade > 0) {
+        expect(tester.binding.hasScheduledFrame, isTrue);
+        await tester.pumpMotionFrames((fade / 0.016).ceil() + 1);
+      }
       expect(tester.binding.hasScheduledFrame, isFalse);
     });
   }
