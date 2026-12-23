@@ -1,11 +1,14 @@
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:flutter/rendering.dart';
+import 'package:liquid_glass_renderer/src/painting/screen_place.dart';
 import 'package:liquid_glass_renderer/src/painting/view_pixels.dart';
 import 'package:liquid_glass_renderer/src/rendering/ancestor_clip.dart';
 import 'package:liquid_glass_renderer/src/rendering/backdrop_filter_layer.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
+import 'package:liquid_glass_renderer/src/rendering/shader_filter.dart';
 import 'package:liquid_glass_renderer/src/rendering/transform_tracking_render_object_mixin.dart';
 import 'package:meta/meta.dart';
 
@@ -47,6 +50,36 @@ Offset passOriginAround(Layer layer, double devicePixelRatio) {
   }
   return Offset.zero;
 }
+
+/// Where the pass that a backdrop read of [layer] runs in begins
+/// ([passOriginAround]), in [layer]'s coordinates, or null where that is the
+/// screen's own.
+///
+/// The engine begins a pass at what is drawn in it, and there only once
+/// something is drawn there: a reader adds [passCornerPicture] at it.
+@internal
+Offset? passCornerAround(Layer layer, double devicePixelRatio) {
+  for (var above = layer.parent; above != null; above = above.parent) {
+    if (!opensPass(above)) continue;
+    final toLayer = invertPlane(layerToScreenNow(layer, devicePixelRatio));
+    return toLayer == null
+        ? null
+        : MatrixUtils.transformPoint(
+            toLayer,
+            passOriginIn(above, devicePixelRatio),
+          );
+  }
+  return null;
+}
+
+/// A pixel that shows nothing. The engine leaves out a draw of no color, but
+/// not one of an image, whose pixels it does not know.
+@internal
+final ui.Picture passCornerPicture = () {
+  final recorder = ui.PictureRecorder();
+  Canvas(recorder).drawImage(transparentPixel, Offset.zero, Paint());
+  return recorder.endRecording();
+}();
 
 /// Where on the screen, in logical pixels, the pass begins that [pass] draws
 /// its children in: Impeller bounds it by the screen and the clips around it,

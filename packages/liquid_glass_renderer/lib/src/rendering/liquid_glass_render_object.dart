@@ -305,7 +305,7 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   @protected
   void syncOpacityPass() {
     _syncSeed();
-    _opacityPassSeed.syncOpacityPass();
+    _opacityPassSeed.syncOpacityPass(_devicePixelRatio);
   }
 
   /// Where on the screen the pass begins that the filters of this glass run

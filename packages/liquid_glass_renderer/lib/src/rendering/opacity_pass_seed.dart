@@ -72,7 +72,10 @@ class OpacityPassSeed {
   /// backdrop filter of the app's has a fractional opacity and none is fully
   /// transparent, whatever pushed it: an opacity widget, a sliver's, or a
   /// render object's own [PaintingContext.pushOpacity].
-  void syncOpacityPass() {
+  ///
+  /// Where the glass reads its backdrop in a pass it does not seed, it has the
+  /// pass begin where [passOriginAt] says it does.
+  void syncOpacityPass(double devicePixelRatio) {
     final layer = _layer.layer;
     if (layer == null) return;
     var fractional = false;
@@ -105,7 +108,10 @@ class OpacityPassSeed {
     _insideOpacityPass = fractional && !blocked;
     layer
       ..seeded = _insideOpacityPass && !_suppressed
-      ..holdsClips = !_suppressed;
+      ..holdsClips = !_suppressed
+      ..passCorner = _suppressed || _insideOpacityPass
+          ? null
+          : passCornerAround(layer, devicePixelRatio);
   }
 
   /// Releases the retained seed layer.
@@ -143,6 +149,16 @@ class OpacitySeedLayer extends BackdropFilterLayer {
     markNeedsAddToScene();
   }
 
+  /// Where the pass the glass reads its backdrop in has to begin, if in one
+  /// ([passCornerAround]).
+  Offset? get passCorner => _passCorner;
+  Offset? _passCorner;
+  set passCorner(Offset? value) {
+    if (value == _passCorner) return;
+    _passCorner = value;
+    markNeedsAddToScene();
+  }
+
   List<HeldClip> _held = const [];
 
   @override
@@ -159,6 +175,9 @@ class OpacitySeedLayer extends BackdropFilterLayer {
 
   @override
   void addToScene(ui.SceneBuilder builder) {
+    if (_passCorner case final corner?) {
+      builder.addPicture(corner, passCornerPicture);
+    }
     final (:pushed, :outermost) = pushHeldClips(builder, _held);
     if (_seeded) {
       rig.keySeed(this);

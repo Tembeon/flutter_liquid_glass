@@ -44,7 +44,11 @@ void main() {
   setUp(() => debugLiquidGlassReadsCopies = false);
 
   // The panel's corner lies at [corner], the glass always in one place.
-  Widget scene(Widget Function(Widget) pass, Offset corner) => Directionality(
+  Widget scene(
+    Widget Function(Widget) pass,
+    Offset corner, {
+    required bool grounded,
+  }) => Directionality(
     textDirection: TextDirection.ltr,
     child: RepaintBoundary(
       key: _boundary,
@@ -57,9 +61,10 @@ void main() {
               child: pass(
                 Stack(
                   children: [
-                    const Positioned.fill(
-                      child: ColoredBox(color: Color(0xFFF0C040)),
-                    ),
+                    if (grounded)
+                      const Positioned.fill(
+                        child: ColoredBox(color: Color(0xFFF0C040)),
+                      ),
                     glassButton(100 - corner.dx, 100 - corner.dy),
                   ],
                 ),
@@ -71,11 +76,19 @@ void main() {
     ),
   );
 
-  for (final MapEntry(key: name, value: pass) in _passes.entries) {
-    testWidgets('glass in $name draws where it lies', (tester) async {
+  // The engine begins a pass at what is drawn in it: glass alone in one has
+  // nothing at the corner of what clips it.
+  for (final (name, pass, grounded) in [
+    for (final MapEntry(key: name, value: pass) in _passes.entries)
+      for (final grounded in [true, false]) (name, pass, grounded),
+  ]) {
+    testWidgets('glass ${grounded ? 'on a ground' : 'alone'} in $name draws '
+        'where it lies', (tester) async {
       useView(tester, _view);
       Future<List<int>> glassUnder(Offset corner) async {
-        await tester.pumpWidget(scene(pass, corner));
+        await tester.pumpWidget(
+          scene(pass, corner, grounded: grounded),
+        );
         await tester.pump();
         final all = await boundaryPixels(tester, find.byKey(_boundary));
         return [

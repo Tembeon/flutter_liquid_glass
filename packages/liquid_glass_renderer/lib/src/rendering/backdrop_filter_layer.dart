@@ -261,16 +261,23 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
   void _placeShaderRect([SiteWalk? walk]) {
     if (_effect is! LiquidGlassShaderFilterEffect) {
       _shaderRect = null;
+      _passCorner = null;
       return;
     }
     final dpr = _devicePixelRatio;
     final rect = _screenRectOf(
       siteToScreen(this, dpr, walk: walk),
     ).shift(-passOriginAround(this, dpr) * dpr);
-    if (rect == _shaderRect) return;
+    final corner = passCornerAround(this, dpr);
+    if (rect == _shaderRect && corner == _passCorner) return;
     _shaderRect = rect;
+    _passCorner = corner;
     markNeedsAddToScene();
   }
+
+  // Where the pass has to begin that the shader reads the backdrop in, if in
+  // one ([passCornerAround]).
+  Offset? _passCorner;
 
   @override
   void updateSubtreeNeedsAddToScene() {
@@ -311,6 +318,9 @@ class LiquidGlassBackdropFilterLayer extends ContainerLayer {
     if (!_filters) {
       addChildrenToScene(builder);
       return;
+    }
+    if (_passCorner case final corner?) {
+      builder.addPicture(corner, passCornerPicture);
     }
     final (:pushed, outermost: _) = pushHeldClips(builder, _heldClips);
     builder.pushClipRect(_clip, clipBehavior: Clip.hardEdge);
