@@ -504,7 +504,7 @@ final class CornerPlace extends CopyPlace {
   /// [shown] (screen logical pixels) in the fragments of a draw over the
   /// layer, whole: past the part of it the layer holds too.
   Rect fragmentsAcross(Rect shown) =>
-      shown.scaled(devicePixelRatio).shift(-zero);
+      shown.scaled(devicePixelRatio).shift(-zero).scaled(1 / targetShare);
 
   /// The part of the layer the copy's own pixels fill, in the layer's own
   /// pixels.
@@ -579,6 +579,8 @@ final class CornerPlace extends CopyPlace {
   /// [shown] (screen logical pixels) pixel by pixel, frosted by [tap]
   /// device pixels, or null where none of [shown] lies in it.
   ///
+  /// [size] is in the screen's device pixels, as the layer's coordinates are;
+  /// the shader counts the target's pixels, [targetShare] times fewer.
   /// [dissolve] is in the screen's logical rows.
   FrostSampling? frostSampling(
     Rect shown,
@@ -591,18 +593,19 @@ final class CornerPlace extends CopyPlace {
     final at = this.at;
     final footprint = _copyBoxPixels;
     final end = (device.rect.bottomRight - zero) / fragmentsPerTexel.toDouble();
+    final pixels = 1 / targetShare;
     return FrostSampling(
-      size: size,
+      size: size * pixels,
       bounds: Rect.fromLTRB(
-        max(at.dx, inset.dx) + 0.5,
-        max(at.dy, inset.dy) + 0.5,
-        min(at.dx + footprint.width, end.dx) - 0.5,
-        min(at.dy + footprint.height, end.dy) - 0.5,
-      ),
-      frost: tap / fragmentsPerTexel,
+        max(at.dx, inset.dx),
+        max(at.dy, inset.dy),
+        min(at.dx + footprint.width, end.dx),
+        min(at.dy + footprint.height, end.dy),
+      ).scaled(pixels).deflate(0.5),
+      frost: tap / share,
       texelsPerFragment: 1 / fragmentsPerTexel,
       shown: fragments,
-      dissolve: dissolve.mapped(0, devicePixelRatio).mapped(-zero.dy, 1),
+      dissolve: dissolve.mapped(0, devicePixelRatio).mapped(-zero.dy, pixels),
       origin: fragmentOrigin,
     );
   }

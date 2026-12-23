@@ -438,10 +438,10 @@ List<double>? _bandFillUnder(GlassRead read, BandLook? look, Rect glass) {
 }
 
 // The band [look] in a draw whose fragment zero lies at [origin] on the
-// screen, one fragment [targetShare] device pixels: [shown] (device pixels
-// from [origin]) of the band in it, blurred from the levels beside the copy
-// the glass reads, which the plan lays out for the band's frost too, and
-// filled from the band's fill level beside it, which [fillAt] finds.
+// screen, one fragment [targetShare] device pixels: the fragments [shown] of
+// the band in it, blurred from the levels beside the copy the glass reads,
+// which the plan lays out for the band's frost too, and filled from the
+// band's fill level beside it, which [fillAt] finds.
 BandUniforms _bandUniformsOf(
   BandLook look, {
   required Offset origin,
@@ -459,12 +459,7 @@ BandUniforms _bandUniformsOf(
   final (line, lineAlpha) = _lineOverFade(band);
   return BandUniforms(
     laneBlock(BandLane.values, {
-      BandLane.rect: [
-        shown.left / targetShare,
-        shown.top / targetShare,
-        shown.right / targetShare,
-        shown.bottom / targetShare,
-      ],
+      BandLane.rect: [shown.left, shown.top, shown.right, shown.bottom],
       BandLane.sigma: [band.sigma * dpr],
       BandLane.fadeWhole: [row(dissolve.whole)],
       BandLane.fadeGone: [row(dissolve.gone)],
