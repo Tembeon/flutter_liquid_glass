@@ -281,6 +281,15 @@ const _glassBans = [
     bannedIn: {'lib/src/surfaces/'},
   ),
   Ban(
+    'content-blur',
+    r'\bImageFilter\.blur\(',
+    reason:
+        "A body's content blurs one way whichever renderer draws the body "
+        '(GlassContentLayers.blurOf).',
+    bannedIn: {'lib/src/surfaces/', 'lib/src/liquid/'},
+    allowedIn: {'lib/src/surfaces/body_content.dart'},
+  ),
+  Ban(
     'empty-style-defaults',
     r'resolveStyle\(\s*context,\s*[\w.?]+,\s*const Glass\w*Style\(\)',
     reason:

@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:ui';
 
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
@@ -10,6 +9,7 @@ import 'package:apple_liquid_glass/src/liquid/lens_shadows.dart';
 import 'package:apple_liquid_glass/src/liquid/magnifier.dart';
 import 'package:apple_liquid_glass/src/liquid/scroll_edge.dart';
 import 'package:apple_liquid_glass/src/liquid/underlay_layers.dart';
+import 'package:apple_liquid_glass/src/surfaces/body_content.dart';
 import 'package:apple_liquid_glass/src/surfaces/flat.dart';
 import 'package:apple_liquid_glass/src/surfaces/solid_backdrop.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
@@ -508,11 +508,7 @@ class _RenderFramedContent(
       return;
     }
     final layer = (_blur.layer ??= ImageFilterLayer())
-      ..imageFilter = ImageFilter.blur(
-        sigmaX: _sigma,
-        sigmaY: _sigma,
-        tileMode: TileMode.decal,
-      );
+      ..imageFilter = GlassContentLayers.blurOf(_sigma);
     context.pushLayer(layer, super.paint, offset);
   }
 }
