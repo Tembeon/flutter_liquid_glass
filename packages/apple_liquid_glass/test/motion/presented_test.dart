@@ -1131,6 +1131,46 @@ void main() {
         }
       });
 
+      testWidgets('taken away with the tree around it, it tells an app that '
+          'rebuilds on it', (tester) async {
+        for (final leaving in [false, true]) {
+          final reason = leaving ? 'on its way out' : 'at rest';
+          final shell = make();
+          final told = ValueNotifier(0);
+          await shell.pump(tester, const SizedBox.expand());
+          await shell.present(
+            tester,
+            Presentation(
+              motion: (_) => _Card(),
+              builder: (context, motion) =>
+                  const SizedBox.expand(key: _contentKey),
+              onDismissed: (_) => told.value++,
+            ),
+          );
+          await tester.pump();
+          await untilRest(tester);
+          if (leaving) {
+            PresentationHandle.of(
+              tester.element(find.byKey(_contentKey)),
+            ).dismiss(DismissTrigger.programmatic);
+            await tester.pump(frame);
+            expect(told.value, 0, reason: reason);
+          }
+          await tester.pumpWidget(
+            ValueListenableBuilder(
+              valueListenable: told,
+              builder: (context, count, _) =>
+                  Text('told $count', textDirection: TextDirection.ltr),
+            ),
+          );
+          expect(tester.takeException(), isNull, reason: reason);
+          expect(told.value, 1, reason: reason);
+          await tester.pump();
+          expect(find.text('told 1'), findsOneWidget, reason: reason);
+          told.dispose();
+        }
+      });
+
       testWidgets('announces itself: a route of its own, named by its '
           'label, with the role the presenter gives', (tester) async {
         final semantics = tester.ensureSemantics();

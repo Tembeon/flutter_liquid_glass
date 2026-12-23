@@ -121,7 +121,17 @@ mixin PresentationRouteMixin<T> on ModalRoute<T> {
   /// disposed before that, with the result the route completed with.
   @protected
   @mustCallSuper
-  void didFinish(T? result) => presentation.dismissed(result);
+  void didFinish(T? result) {
+    final presentation = this.presentation;
+    final scheduler = SchedulerBinding.instance;
+    if (scheduler.schedulerPhase != SchedulerPhase.persistentCallbacks) {
+      presentation.dismissed(result);
+      return;
+    }
+    // After the frame: a navigator taken out of the tree disposes its routes
+    // while the tree is locked, and what hears of the end may rebuild it.
+    scheduler.addPostFrameCallback((_) => presentation.dismissed(result));
+  }
 
   /// Whether the route was dismissed and its content closes.
   bool get isDismissing => _session.isDismissing;
