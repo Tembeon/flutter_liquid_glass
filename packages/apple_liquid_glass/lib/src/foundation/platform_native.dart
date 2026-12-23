@@ -33,17 +33,13 @@ MotionHapticPlayer createGlassHapticPlayer() {
 /// Plays haptics through the generators of src/ios/glass_haptics.m and
 /// src/macos/glass_haptics.m.
 ///
-/// On iOS the generators are made for the app's Flutter view, from the first
-/// haptic on.
+/// On iOS the generators are made for the app's Flutter view, and again once
+/// the engine shows in another.
 final class const _NativeHapticPlayer() implements MotionHapticPlayer {
-  static bool _attached = false;
-
   static void _attach() {
-    if (_attached || !Platform.isIOS) return;
+    if (!Platform.isIOS) return;
     final view = _flutterViewOnMainThread();
-    if (view == nullptr) return;
-    _attached = true;
-    glass_haptic_attach(view);
+    if (view != nullptr) glass_haptic_attach(view);
   }
 
   @override
@@ -180,26 +176,20 @@ final class _NativeSettingsReader._()
   }
 }
 
-UIViewController? _controller;
-
-UIViewController? _controllerOnMainThread() {
-  if (!_onMainThread) return null;
-  return _controller ??= _findController();
-}
-
 Pointer<Void> _flutterViewOnMainThread() =>
     _controllerOnMainThread()?.view.ref.pointer.cast() ?? nullptr;
 
-UIViewController? _findController() {
+// The controller the engine shows in now, looked up at each use and borrowed
+// for it: an app that adds Flutter to its own screens shows one engine in a
+// controller after another, and a controller kept here would outlive its
+// screen.
+UIViewController? _controllerOnMainThread() {
+  if (!_onMainThread) return null;
   final engine = PlatformDispatcher.instance.engineId;
   var pointer = engine == null ? nullptr : glass_controller_of_engine(engine);
   if (pointer == nullptr) pointer = glass_controller_of_scenes();
   if (pointer == nullptr) return null;
-  return UIViewController.fromPointer(
-    pointer.cast(),
-    retain: true,
-    release: true,
-  );
+  return UIViewController.fromPointer(pointer.cast());
 }
 
 /// Reads UIKit's keyboard notifications, and the keyboard's frame through
@@ -317,7 +307,9 @@ final class _UIKitWindowReader._()
 
   static final _duo = objc.checkOSVersion(iOS: objc.Version(27, 1, 0));
 
-  bool _hingeWatched = false;
+  // The view the hinge interaction lies on, held so that no later view takes
+  // its address.
+  UIView? _hingeView;
   int _hingeStatus = UIHingeStatus.UIHingeStatusUnknown;
 
   @override
@@ -325,7 +317,7 @@ final class _UIKitWindowReader._()
     final controller = _controllerOnMainThread();
     if (controller == null) return GlassPlatformReport.none;
     final view = controller.view;
-    if (_duo && !_hingeWatched) _watchHinge(view);
+    if (_duo && view != _hingeView) _watchHinge(view);
     final traits = view.traitCollection;
     final bounds = _rectOf(view.bounds);
     final safeArea = view.safeAreaInsets;
@@ -424,7 +416,7 @@ final class _UIKitWindowReader._()
   // The hinge moves at about 30 updates a second; only its status decides
   // anything, so only a new status is reported.
   void _watchHinge(UIView view) {
-    _hingeWatched = true;
+    _hingeView = view;
     final handler =
         ObjCBlock_ffiVoid_UIHingeInteraction_UIHingeInteractionUpdate.listener((
           _,
