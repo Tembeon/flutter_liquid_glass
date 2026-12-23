@@ -346,7 +346,7 @@ enum _MarkKind() {
 /// the checkmark or the info button's glyph in [color], in the box the row
 /// gives it at the text size around it (the chevron and the checkmark grow
 /// with the text, the info glyph keeps its 25.67 points); the outline
-/// chevron in its 44 point button; the edit controls in their 22.67 point
+/// chevron in its 44 point button; the edit controls in their 25.67 point
 /// box; the reorder grip.
 ///
 /// The marks take no input: the row puts its own input around them, and an

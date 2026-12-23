@@ -182,9 +182,11 @@ class const GlassListRow({
   /// spring").
   final bool expanded = false,
 
-  /// How deep in an outline the row stands: each level moves its content,
-  /// separator and edit control 10 points in, and an indented row's content
-  /// inset drops from 20 to 16 points, as UIKit's `indentationLevel` does.
+  /// How deep in an outline the row stands: each level moves its content and
+  /// separator 10 points in, and an indented row's content inset drops from 20
+  /// to 16 points, as UIKit's `indentationLevel` does. The edit control keeps
+  /// its place at every level; whether UIKit's moves with them is not
+  /// measured.
   ///
   /// Null for the level its section's `outlineLevelOf` gives the row's id,
   /// which a level given here must equal; 0 outside an outline.

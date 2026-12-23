@@ -1162,7 +1162,13 @@ abstract final class _Metrics() {
   /// The width of the leading slot where body text is [body] points: the
   /// text after it starts at 60, 62.33, 64.33 and 67.67 points from the
   /// card's edge from Large to the largest size before the accessibility
-  /// ones, which keep the largest (iOS 27.2 simulator).
+  /// ones (iOS 27.2 simulator).
+  ///
+  /// NEAR: the accessibility sizes keep the slot of the largest size before
+  /// them, with every line of the text after it. In UIKit the text starts at
+  /// the row's own inset there and the symbol stands on its first line, 16
+  /// points before the words of that line; where its second line starts is
+  /// not measured.
   static double leadingWidthAt(double body) =>
       _leadingWidths[_stepAt(body, _largestStandardStep)];
 
