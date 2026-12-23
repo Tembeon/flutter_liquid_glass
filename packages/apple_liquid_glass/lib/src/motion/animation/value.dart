@@ -135,6 +135,7 @@ final class MotionValue<T>._(
   double _origin = 0;
   bool _moved = false;
   double _memoT = double.nan;
+  bool _memoRates = false;
   double? _restedAt;
   double _swing = 0;
   double _restMemoTolerance = double.nan;
@@ -315,7 +316,14 @@ final class MotionValue<T>._(
   @override
   bool restsAt(double t, [double? tolerance]) {
     if (_composed case final composed?) return !composed.runsAt(t);
-    return reach(t) < (tolerance ?? restDistance);
+    _state(t);
+    final within = tolerance ?? restDistance;
+    // The reach is never less than the offset: a value far from its target
+    // needs no more of its course.
+    for (var i = 0; i < _n; i++) {
+      if ((_memoY[i] - _target[i]).abs() >= within) return false;
+    }
+    return _reachAt(t) < within;
   }
 
   @override
@@ -357,10 +365,11 @@ final class MotionValue<T>._(
   @override
   double? wakeAt(double t) {
     final composed = _composed;
+    final due = _pendingDue;
+    if (composed == null && due == null) return null;
     if (composed == null || restsAt(t)) return super.wakeAt(t);
     final shows = _givenRest?.call() ?? converter.restFor(0);
     final at = composed.showsAfter(t, _n, shows);
-    final due = _pendingDue;
     return at == null || due == null ? at : math.min(at, due);
   }
 
@@ -566,7 +575,7 @@ final class MotionValue<T>._(
     }
     final at = _since(t);
     _startSwing(at);
-    _state(at);
+    _rates(at);
     _composed = null;
     final push = use.stiffness * spring.impulse;
     for (var i = 0; i < _n; i++) {
@@ -594,7 +603,7 @@ final class MotionValue<T>._(
     }
     final at = _since(t);
     _startSwing(at);
-    _state(at);
+    _rates(at);
     final simulations = [
       for (var i = 0; i < _n; i++)
         simulation.simulate(_memoY[i], target[i], _memoV[i]),
@@ -719,30 +728,47 @@ final class MotionValue<T>._(
     _simulations.fillRange(0, _n, null);
   }
 
+  // Whether the value stands at its target at [t], with no velocity.
+  bool _standsAt(double t) => _atRest && t >= (_restedAt ?? _origin);
+
+  // Works out the components at [t], into [_memoY].
   void _state(double t) {
     _applyPending(t);
     if (t == _memoT) return;
+    _memoT = t;
+    _memoRates = false;
+    if (_standsAt(t)) {
+      _memoY.setAll(0, _target);
+      return;
+    }
+    if (_composed case final composed?) {
+      composed.valueAt(math.max(t, _origin), _target, _memoY, null);
+      return;
+    }
+    final dt = t - _origin;
+    for (var i = 0; i < _n; i++) {
+      _memoY[i] = dt <= 0 ? _y0[i] : _simulation(i).x(dt);
+    }
+  }
+
+  // Works out the components at [t] and their velocities, into [_memoV]:
+  // most frames draw a value and never ask how fast it goes.
+  void _rates(double t) {
+    _state(t);
+    if (_memoRates) return;
+    _memoRates = true;
+    if (_standsAt(t)) {
+      _memoV.fillRange(0, _n, 0);
+      return;
+    }
     if (_composed case final composed?) {
       composed.valueAt(math.max(t, _origin), _target, _memoY, _memoV);
-    } else {
-      final dt = t - _origin;
-      for (var i = 0; i < _n; i++) {
-        if (dt <= 0) {
-          _memoY[i] = _y0[i];
-          _memoV[i] = _v0[i];
-          continue;
-        }
-        final simulation = _simulation(i);
-        _memoY[i] = simulation.x(dt);
-        _memoV[i] = simulation.dx(dt);
-      }
+      return;
     }
-    final rested = _restedAt;
-    if (rested != null && t >= rested) {
-      _memoY.setAll(0, _target);
-      _memoV.fillRange(0, _n, 0);
+    final dt = t - _origin;
+    for (var i = 0; i < _n; i++) {
+      _memoV[i] = dt <= 0 ? _v0[i] : _simulation(i).dx(dt);
     }
-    _memoT = t;
   }
 
   SpringSimulation _simulation(int i) => _simulations[i] ??= SpringSimulation(
@@ -766,7 +792,7 @@ final class MotionValue<T>._(
 
   /// The velocity at time [t], per second.
   T velocityAt(double t) {
-    _state(t);
+    _rates(t);
     return converter.read(_memoV);
   }
 
@@ -838,10 +864,7 @@ final class MotionValue<T>._(
   }
 
   bool _restsOn(double t, List<double> components) =>
-      _atRest &&
-      _pendingDue == null &&
-      t >= (_restedAt ?? _origin) &&
-      _same(components, _target);
+      _pendingDue == null && _standsAt(t) && _same(components, _target);
 
   /// Gives the value [velocity] at time [t], keeping its position and
   /// target.
@@ -886,7 +909,12 @@ final class MotionValue<T>._(
       if (!composed.runsAfter(t)) return 0;
       return math.max(composed.reachAt(t, _n), restDistance);
     }
-    _state(t);
+    return _reachAt(t);
+  }
+
+  double _reachAt(double t) {
+    _rates(t);
+    if (_standsAt(t)) return 0;
     var reach = 0.0;
     for (var i = 0; i < _n; i++) {
       reach = math.max(reach, _reach(_memoY[i] - _target[i], _memoV[i]));

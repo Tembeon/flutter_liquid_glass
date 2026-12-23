@@ -59,7 +59,7 @@ final class MotionSelection<T> implements ValueListenable<T>, RenderListenable {
   final _RestListenable _rest = _RestListenable();
   bool _rested = true;
   double? _leftAt;
-  final Set<Listenable> _inputs = {};
+  Set<Listenable> _inputs = {};
   bool _dirty = true;
   bool _hasValue = false;
   late T _value;
@@ -107,15 +107,14 @@ final class MotionSelection<T> implements ValueListenable<T>, RenderListenable {
     _hasValue = true;
     _dirty = false;
     reads.remove(this);
-    if (!_followed) return;
-    for (final input in _inputs.difference(reads)) {
-      input.removeRenderListener(_onInput);
+    if (!_followed || setEquals(reads, _inputs)) return;
+    for (final input in _inputs) {
+      if (!reads.contains(input)) input.removeRenderListener(_onInput);
     }
-    for (final input in reads.difference(_inputs)) {
-      input.addRenderListener(_onInput);
+    for (final input in reads) {
+      if (!_inputs.contains(input)) input.addRenderListener(_onInput);
     }
-    _inputs.clear();
-    _inputs.addAll(reads);
+    _inputs = reads;
   }
 
   void _onInput() {

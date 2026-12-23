@@ -340,14 +340,16 @@ sealed class MotionClock() {
       _owedDerived.clear();
     }
     while (_dirty.isNotEmpty) {
-      final derived = _dirty.first;
-      _dirty.remove(derived);
-      try {
-        derived.recompute(widgets: widgets);
-      } on Object catch (exception, stack) {
-        reportMotionError(exception, stack, 'while recomputing a value');
+      for (final derived in _dirty.toList()) {
+        // One before it may have forgotten it.
+        if (!_dirty.remove(derived)) continue;
+        try {
+          derived.recompute(widgets: widgets);
+        } on Object catch (exception, stack) {
+          reportMotionError(exception, stack, 'while recomputing a value');
+        }
+        if (!widgets && derived.hasWidgetFollowers) _owedDerived.add(derived);
       }
-      if (!widgets && derived.hasWidgetFollowers) _owedDerived.add(derived);
     }
   }
 
@@ -515,6 +517,7 @@ void runResolvePhase(Iterable<VoidCallback> steps, String context) =>
 @internal
 void notifyGuarded(List<VoidCallback> listeners, String context) {
   if (listeners.isEmpty) return;
+  if (listeners.length == 1) return guardMotion(listeners.single, context);
   for (final listener in List<VoidCallback>.of(listeners)) {
     guardMotion(listener, context);
   }
