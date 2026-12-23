@@ -11,6 +11,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -192,6 +193,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     super.initState();
     _clock = MotionClockScope.of(context);
     _metrics = _scroll.select((s) => s.metrics)..addRenderListener(_scrolled);
+    FocusManager.instance.addListener(_focusMoved);
   }
 
   @override
@@ -217,6 +219,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
 
   @override
   void dispose() {
+    FocusManager.instance.removeListener(_focusMoved);
     _release();
     _mask?.dispose();
     _bare.dispose();
@@ -287,6 +290,42 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
         )
         .ignore();
   }
+
+  // Flutter brings what the keys focus into the scroll view, whose ends lie
+  // under the bars: here it goes on to clear them.
+  void _focusMoved() {
+    final position = _scroll.position;
+    var at = FocusManager.instance.primaryFocus?.context;
+    if (!KeyboardUse.inUse || position == null || !position.haveDimensions) {
+      return;
+    }
+    while (at != null) {
+      final scrollable = Scrollable.maybeOf(at);
+      if (scrollable == null) return;
+      if (identical(scrollable.position, position)) break;
+      at = scrollable.context;
+    }
+    final focused = at?.findRenderObject();
+    final viewport = RenderAbstractViewport.maybeOf(focused);
+    if (focused == null || viewport == null) return;
+    final (above, below) = _covered;
+    final (before, after) = switch (position.axisDirection) {
+      AxisDirection.down => (above, below),
+      AxisDirection.up => (below, above),
+      AxisDirection.left || AxisDirection.right => (0.0, 0.0),
+    };
+    // Where the focused part touches the bar before it, and the one after it:
+    // between the two offsets it is clear of both.
+    final first = viewport.getOffsetToReveal(focused, 1).offset + after;
+    final last = viewport.getOffsetToReveal(focused, 0).offset - before;
+    final to = math
+        .min(math.max(position.pixels, first), last)
+        .clamp(position.minScrollExtent, position.maxScrollExtent);
+    if (to != position.pixels) position.jumpTo(to);
+  }
+
+  // How much of the scroll view the bars cover at its top and its bottom.
+  (double, double) _covered = (0, 0);
 
   // A glide that starts while the scroll still reads as a drag starts at
   // the finger's release; one that does not know where it rests yet is
@@ -373,6 +412,7 @@ class _GlassContentScrollState() extends State<GlassContentScroll> {
     final topExtent = edges?.topExtent ?? padding.top;
     final bottomExtent = edges?.bottomExtent ?? padding.bottom;
     final after = edges?.scrolledUnderAfter ?? 0;
+    _covered = (math.max(0, topExtent - after), bottomExtent);
     final configuration = ScrollConfiguration.of(context);
     final scrollView = ScrollConfiguration(
       behavior: _IndicatorBehavior(
