@@ -562,8 +562,11 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
     if (_scroll?.isScrollingNotifier.value ?? false) _close();
   }
 
+  // Settles the row closed from wherever it stands. A finger that drags it
+  // has lost it, and takes it again only with its next touch.
   void _close() {
-    if (_pending) return;
+    if (_pending || (!_dragging && _motion.offset.target == 0)) return;
+    _dragging = false;
     _group?.closed(this);
     _motion.moveTo(_motion.clock.now, 0);
     _report(null);
@@ -574,6 +577,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
         _actionsOf(leading: side == GlassSwipeSide.leading).isEmpty) {
       return;
     }
+    _dragging = false;
     _group?.opened(this);
     _motion.open(_motion.clock.now, side: side);
     _report(side);
@@ -627,10 +631,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   }
 
   void _cancel(double t) {
-    if (!_dragging) return;
-    _dragging = false;
-    _motion.moveTo(t, 0);
-    _report(null);
+    if (_dragging) _close();
   }
 
   // Runs [action], asking its confirm first: a [swept] row stays where its

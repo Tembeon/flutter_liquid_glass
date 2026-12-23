@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/painted_fills.dart';
 import '../support/swipe_rows.dart';
 
 const _leadingStrip = 10 + swipeActionWidth + 10;
@@ -646,5 +647,160 @@ void main() {
     expect(log, ['row A']);
     expect(leftOf(tester, 'row'), closeTo(0, 0.5));
     expect(controller.openSide, isNull);
+  });
+
+  group('a row that closes under the finger that drags it stays closed for '
+      'the rest of that touch, as', () {
+    late GlassSwipeActionsController controller;
+    late GlassSwipeActionsController other;
+    late ScrollController scroll;
+    late List<String> log;
+
+    Widget host({bool withTrailing = true}) => swipeHost(
+      SwipeGroup(
+        child: ListView(
+          controller: scroll,
+          children: [
+            RawGlassSwipeActions(
+              controller: controller,
+              trailing: [
+                if (withTrailing)
+                  GlassSwipeAction(title: 'A', onPressed: () => log.add('A')),
+              ],
+              leading: [
+                GlassSwipeAction(title: 'L', onPressed: () => log.add('L')),
+              ],
+              actionBuilder: (context, details) =>
+                  const SizedBox(width: swipeActionWidth),
+              child: const SizedBox(height: 44, child: Text('row')),
+            ),
+            _row('other', log, controller: other),
+            const SizedBox(height: 2000),
+          ],
+        ),
+      ),
+    );
+
+    setUp(() {
+      controller = _controller();
+      other = _controller();
+      scroll = ScrollController();
+      addTearDown(scroll.dispose);
+      log = [];
+    });
+
+    final closers = <String, Future<void> Function(WidgetTester tester)>{
+      'its controller closes it': (tester) async => controller.close(),
+      'another finger lands outside it': (tester) async {
+        final outside = await tester.startGesture(const Offset(200, 300));
+        addTearDown(outside.up);
+      },
+      'its list scrolls': (tester) async => unawaited(
+        scroll.animateTo(
+          30,
+          duration: const Duration(milliseconds: 100),
+          curve: Curves.linear,
+        ),
+      ),
+      'another row of its group opens': (tester) async => other.open(),
+      'its actions go': (tester) => tester.pumpWidget(
+        host(withTrailing: false),
+      ),
+    };
+    for (final MapEntry(key: what, value: close) in closers.entries) {
+      testWidgets(what, (tester) async {
+        await tester.pumpWidget(host());
+        final finger = await tester.startGesture(const Offset(380, 22));
+        for (var i = 0; i < 4; i++) {
+          await finger.moveBy(const Offset(-20, 0));
+          await tester.pump(glassPumpStep);
+        }
+        expect(leftOf(tester, 'row'), closeTo(-55, 0.5));
+        expect(controller.openSide, GlassSwipeSide.trailing);
+
+        await close(tester);
+        await tester.pump(glassPumpStep);
+        expect(controller.openSide, isNull);
+        var last = leftOf(tester, 'row');
+        for (var i = 0; i < 12; i++) {
+          await finger.moveBy(const Offset(-20, 0));
+          await tester.pump(glassPumpStep);
+          final now = leftOf(tester, 'row');
+          expect(now, inInclusiveRange(last, 0), reason: 'move $i');
+          last = now;
+        }
+        await finger.up();
+        await tester.settleMotion();
+        expect(leftOf(tester, 'row'), 0);
+        expect(controller.openSide, isNull);
+        expect(log, isEmpty);
+      });
+    }
+
+    testWidgets('its controller opens it, it opens', (tester) async {
+      await tester.pumpWidget(host());
+      final finger = await tester.startGesture(const Offset(380, 22));
+      for (var i = 0; i < 2; i++) {
+        await finger.moveBy(const Offset(-20, 0));
+        await tester.pump(glassPumpStep);
+      }
+      controller.open();
+      for (var i = 0; i < 12; i++) {
+        await finger.moveBy(const Offset(5, 0));
+        await tester.pump(glassPumpStep);
+      }
+      await finger.up();
+      await tester.settleMotion();
+      expect(leftOf(tester, 'row'), closeTo(-20 - swipeActionWidth, 0.5));
+      expect(controller.openSide, GlassSwipeSide.trailing);
+    });
+  });
+
+  testWidgets('a row whose drag is taken away opens from its controller as '
+      'one never dragged: its actions scale in', (tester) async {
+    const fill = Color(0xFFFF0000);
+    final controller = _controller();
+    await tester.pumpWidget(
+      swipeHost(
+        RawGlassSwipeActions(
+          controller: controller,
+          trailing: [GlassSwipeAction(title: 'A', onPressed: () {})],
+          actionBuilder: (context, details) => const SizedBox(
+            width: swipeActionWidth,
+            child: ColoredBox(color: fill),
+          ),
+          child: const SizedBox(height: 44, child: Text('row')),
+        ),
+      ),
+    );
+    final row = tester.renderObject<RenderBox>(
+      find.byType(RawGlassSwipeActions),
+    );
+    // How tall the action stands in the first frames that show it.
+    Future<List<double>> opening() async {
+      controller.open();
+      final heights = <double>[];
+      while (heights.length < 6) {
+        await tester.pump(glassPumpStep);
+        heights.addAll([
+          for (final shown in paintedFills(row, fill)) shown.whole.height,
+        ]);
+      }
+      await tester.settleMotion();
+      controller.close();
+      await tester.settleMotion();
+      return heights;
+    }
+
+    final untouched = await opening();
+    expect(untouched.first, lessThan(row.size.height / 4));
+    final finger = await tester.startGesture(const Offset(380, 22));
+    await finger.moveBy(const Offset(-60, 0));
+    await tester.pump(glassPumpStep);
+    await finger.cancel();
+    await tester.settleMotion();
+    for (final (i, height) in (await opening()).indexed) {
+      expect(height, moreOrLessEquals(untouched[i], epsilon: 0.5));
+    }
   });
 }
