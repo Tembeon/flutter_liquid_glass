@@ -4,21 +4,13 @@ import 'package:flutter/widgets.dart';
 import 'package:glass_docs_demos/stage.dart';
 
 // #docregion
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await precacheGlass();
-  runApp(const GreenhouseApp());
-}
+void main() => runApp(const GreenhouseApp());
 
 class const GreenhouseApp({super.key}) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => WidgetsApp(
+  Widget build(BuildContext context) => GlassApp(
     title: 'Greenhouse',
-    color: const Color(0xFF34C759),
     debugShowCheckedModeBanner: false,
-    pageRouteBuilder: <T>(settings, builder) =>
-        GlassPageRoute<T>(builder: builder, settings: settings),
-    builder: (context, child) => GlassScope(child: GlassToaster(child: child!)),
     home: GlassTabScaffold(
       tabs: [
         GlassTab(

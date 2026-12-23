@@ -13,8 +13,8 @@ import Demo from '~/components/Demo.astro';
   code="none"
 />
 
-Three things have to be in place: the packages, a switch in each platform's folder, and two lines in
-`lib/main.dart`. A step you miss does not crash the app. It draws a simpler glass, and the difference
+Three things have to be in place: the packages, a switch in each platform's folder, and a `GlassApp`
+in `lib/main.dart`. A step you miss does not crash the app. It draws a simpler glass, and the difference
 is easy to take for a bug.
 
 ## What you need
@@ -155,36 +155,32 @@ the project.
 
 ## Load the shaders before the first frame
 
-Two lines of `lib/main.dart` are left: `precacheGlass` before `runApp`, and one `GlassScope` above
-your app's navigator. This is a whole file for a new app, with your first page in place of
-`HomePage`. [Your first app](/guide/first-app/) starts from it and explains every line, and
-[an app you already have](/guide/existing-app/) keeps its `MaterialApp`.
+The app is left. This is a whole `lib/main.dart` for a new one, with your first page in place of
+`HomePage`. [Your first app](/guide/first-app/) starts from it:
 
-```dart title="lib/main.dart" {6,14}
+```dart title="lib/main.dart"
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 
+void main() => runApp(const GlassApp(home: HomePage()));
+```
+
+`GlassApp` keeps the launch screen up until the shaders are in, so the first frame already draws
+liquid glass. It also puts a [scope](/guide/scope/) above your pages, which gives every widget below
+it the theme, the accessibility settings and the renderer.
+
+[An app you already have](/guide/existing-app/) keeps its `MaterialApp`. It takes a `GlassScope` in
+its `builder` and waits for the shaders itself:
+
+```dart
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await precacheGlass();
   runApp(const MyApp());
 }
-
-class const MyApp({super.key}) extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) => WidgetsApp(
-    color: const Color(0xFF34C759),
-    builder: (context, child) => GlassScope(child: child!),
-    pageRouteBuilder: <T>(settings, builder) =>
-        GlassPageRoute<T>(builder: builder, settings: settings),
-    home: const HomePage(),
-  );
-}
 ```
 
-Without the wait the app starts a little sooner, and its first glass is fake for a frame or two until
-the shaders are in. The [scope](/guide/scope/) gives every widget below it the theme, the
-accessibility settings and the renderer.
+Without the wait the app starts a little sooner, and its first glass is fake for a frame or two.
 
 `precacheGlass(warmUp: true)` also draws each kind of glass once out of sight. That costs an
 offscreen frame on every launch, and saves a hitch the first time a mid-range Android phone meets a

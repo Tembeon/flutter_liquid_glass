@@ -16,14 +16,11 @@ import ApiIndex from '~/components/ApiIndex.astro';
 
 ## Use it
 
-Toasts show on a `GlassToaster`. Put one in your app once, above the navigator and under the
-`GlassScope`, so that a toast lands over sheets and alerts as well:
+Toasts show on a `GlassToaster`, and a `GlassApp` has one. In another app put one above the navigator
+and under the `GlassScope`, so that a toast lands over sheets and alerts as well:
 
-```dart {6}
-WidgetsApp(
-  color: brand,
-  pageRouteBuilder: <T>(settings, builder) =>
-      GlassPageRoute<T>(settings: settings, builder: builder),
+```dart {3}
+CupertinoApp(
   builder: (context, child) =>
       GlassScope(child: GlassToaster(child: child!)),
   home: const HomePage(),

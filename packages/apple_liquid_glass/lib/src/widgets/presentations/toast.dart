@@ -98,8 +98,9 @@ GlassToastEntry showGlassToast({
           ? 'The GlassToaster stands below that context, which is the one of a '
                 'widget that builds the app. Give the context of a widget on a '
                 'page.'
-          : 'Put a GlassToaster above the navigator, such as in '
-                'WidgetsApp.builder under the GlassScope.',
+          : 'Put a GlassToaster above the navigator, in the builder of the app '
+                'under the GlassScope, or make the app a GlassApp, which has '
+                'one.',
     );
   }
   return scope.state._show(context, builder, duration);

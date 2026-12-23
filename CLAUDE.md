@@ -9,7 +9,7 @@ This is a Flutter monorepo for implementing liquid glass/frosted glass effects i
 **Packages:**
 - `liquid_glass_renderer`: Core package for rendering liquid glass effects with custom shaders
 - `apple_liquid_glass`: iOS 27-style controls, bars and presentations drawn on the renderer
-  (libraries foundation < motion_laws < surfaces < liquid < raw < widgets on its motion libraries, held by
+  (libraries foundation < motion_laws < surfaces < liquid < raw < widgets < app on its motion libraries, held by
   `test/layer_rules_test.dart`); without a `GlassScope` it draws flat glass, and the adaptive
   renderer draws fake glass where full glass is unavailable. Its `GlassPlatformScope` reads
   UIKit, AppKit and Win32 through FFI (ffigen bindings from `tool/ffigen.dart`, Objective-C in

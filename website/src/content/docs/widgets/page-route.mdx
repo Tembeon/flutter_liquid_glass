@@ -24,8 +24,8 @@ any other route, such as the `home` of a `MaterialApp`, it adds none:
 - `title` names the page. A screen reader announces it as the page opens, and it stands in for the
   bar's title when the back button of the next page needs a name.
 
-To make it the transition of every page, give it to the app. Named routes and `home` then use it
-too:
+In a `GlassApp` it is the transition of every page: named routes and `home` use it too. A `WidgetsApp`
+of your own takes it as its `pageRouteBuilder`:
 
 ```dart {2-3}
 WidgetsApp(

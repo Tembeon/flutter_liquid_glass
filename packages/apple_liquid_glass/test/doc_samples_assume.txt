@@ -74,8 +74,12 @@ abstract class Mailbox {
 const brand = Color(0xFF007AFF);
 const ink = Color(0xFF000000);
 
-
 # lib/apple_liquid_glass.dart
+class HomePage extends _AppPage {
+  const HomePage();
+}
+
+# lib/src/app/app.dart
 class HomePage extends _AppPage {
   const HomePage();
 }

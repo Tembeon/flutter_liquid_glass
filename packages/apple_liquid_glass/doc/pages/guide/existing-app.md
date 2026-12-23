@@ -538,6 +538,7 @@ address, and what comes back after a restart.
 
 ## When it is all glass
 
-Once no page needs Material or Cupertino, `WidgetsApp` can take the place of the old app. It asks for
-a `color` and a `pageRouteBuilder`, both in [Your first app](guide/first-app#1-one-page-with-a-large-title).
+Once no page needs Material or Cupertino, a `GlassApp` can take the place of the old app. The scope, the
+toaster, the wait in `main` and the `DefaultTextStyle` go with it, and `theme` and `traits` move from the
+scope to the app.
 There is no hurry, and nothing breaks if you never do it.

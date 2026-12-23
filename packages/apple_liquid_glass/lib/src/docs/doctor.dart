@@ -129,13 +129,17 @@ List<Finding> _sourceFindings(Directory app) {
   ].join('\n');
   bool has(String pattern) => RegExp(pattern).hasMatch(code);
   final pubspec = _file(app, 'pubspec.yaml').readAsStringSync();
+  // A GlassApp has the scope and the toaster and waits for the shaders.
+  final hasApp = has(r'\bGlassApp(?:\.router)?\(');
   return [
-    if (!has(r'\bGlassScope\('))
+    if (hasApp)
+      const Finding('A GlassApp is there, with its scope.')
+    else if (!has(r'\bGlassScope\('))
       const Finding(
         'No GlassScope in lib/: glass draws flat, a plain fill.',
         todo:
-            'Put one above the navigator, in the builder of the WidgetsApp, '
-            'MaterialApp or\nCupertinoApp:\n'
+            'Make the app a GlassApp, which has one, or put one above the '
+            'navigator, in the\nbuilder of a MaterialApp or a CupertinoApp:\n'
             'builder: (context, child) => GlassScope(child: child!),',
       )
     else if (has(r'\bhome:\s*(?:const\s+)?GlassScope\('))
@@ -147,7 +151,7 @@ List<Finding> _sourceFindings(Directory app) {
       )
     else
       const Finding('A GlassScope is there.'),
-    if (has(r'\bprecache(?:Liquid)?Glass\('))
+    if (hasApp || has(r'\bprecache(?:Liquid)?Glass\('))
       const Finding('The shaders load before the first frame.')
     else
       const Finding(
@@ -158,7 +162,7 @@ List<Finding> _sourceFindings(Directory app) {
             'WidgetsFlutterBinding.ensureInitialized();\n'
             'await precacheGlass();',
       ),
-    if (has(r'\bshowGlassToast\(') && !has(r'\bGlassToaster\('))
+    if (has(r'\bshowGlassToast\(') && !hasApp && !has(r'\bGlassToaster\('))
       const Finding(
         'showGlassToast is called and no GlassToaster is in lib/: it throws.',
         todo:

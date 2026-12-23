@@ -17,6 +17,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
+export 'package:apple_liquid_glass/src/foundation/platform_silent.dart'
+    if (dart.library.ffi) 'package:apple_liquid_glass/src/foundation/platform_native.dart'
+    show runsInFlutterTest;
+
 /// Whether the iPhone Duo shows its side column: the vertical bar UIKit puts
 /// along one edge of the screen, with the status bar in it.
 ///

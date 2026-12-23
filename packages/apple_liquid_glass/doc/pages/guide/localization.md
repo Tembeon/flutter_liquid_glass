@@ -79,16 +79,12 @@ class const DutchGlassDelegate()
 And list it in your app, beside the delegates you already have:
 
 ```dart
-WidgetsApp(
-  color: brand,
-  pageRouteBuilder: <T>(settings, builder) =>
-      GlassPageRoute<T>(settings: settings, builder: builder),
+GlassApp(
   supportedLocales: const [Locale('en'), Locale('nl')],
   localizationsDelegates: const [
     DefaultGlassLocalizations.delegate,
     DutchGlassDelegate(),
   ],
-  builder: (context, child) => GlassScope(child: child!),
   home: const HomePage(),
 )
 ```

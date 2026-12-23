@@ -64,6 +64,7 @@ GlassAlertMetrics
 GlassAlertStyle
 GlassAlertTextField
 GlassAnchor
+GlassApp
 GlassArrangement
 GlassArrangementFrames
 GlassArrangementLayout

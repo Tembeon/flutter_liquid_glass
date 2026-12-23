@@ -6,7 +6,7 @@ description: >-
   package: a new page, settings, lists, tabs, navigation, sheets, menus,
   alerts, toasts, forms, search, theming, dark mode, a control of your own,
   or a move from Material or Cupertino. Use it too when glass looks flat, gray
-  or like a plain blur. Covers GlassScope, GlassTabScaffold, GlassPageScaffold,
+  or like a plain blur. Covers GlassApp, GlassScope, GlassTabScaffold, GlassPageScaffold,
   GlassButton, GlassListSection, showGlassSheet, GlassMenuAnchor, GlassSurface
   and the other Glass widgets.
 ---
@@ -86,13 +86,15 @@ and `guide/install` has each step in full.
      android:value="true" />` inside `<application>` of the main
      `AndroidManifest.xml`.
    - Windows, Linux: one line in `main.cpp` and in `my_application.cc`.
-2. `await precacheGlass()` before `runApp`. Otherwise the first frames draw fake
-   glass and then change.
-3. One `GlassScope` in the `builder` of the app's `WidgetsApp`, `MaterialApp`
-   or `CupertinoApp`. There it stands above the navigator. Inside `home` or a
-   page it doesn't reach sheets, alerts and pushed pages, and they come up flat
-   and gray.
-4. `GlassToaster` right under the scope, if the app shows toasts.
+2. A new app is a `GlassApp`, or a `GlassApp.router` for a router. It does the
+   next steps itself.
+3. An app that stays a `MaterialApp` or a `CupertinoApp` awaits
+   `precacheGlass()` before `runApp`. Otherwise the first frames draw fake glass
+   and then change.
+4. Such an app puts one `GlassScope` in its `builder`. There it stands above the
+   navigator. Inside `home` or a page it doesn't reach sheets, alerts and pushed
+   pages, and they come up flat and gray.
+5. `GlassToaster` goes right under that scope, if the app shows toasts.
 
 The iOS Simulator and the web draw fake glass with every step done.
 
@@ -129,7 +131,7 @@ The iOS Simulator and the web draw fake glass with every step done.
   worn as `style: GlassTheme.variantOf(context, Look.danger)`
   (`guide/theme#looks-with-a-name`).
 - **Light and dark** are not in the theme. The app follows the system. To force
-  one, set `traits: GlassTraitsOverrideData(brightness: ...)` on the scope, or
+  one, set `traits: GlassTraitsOverrideData(brightness: ...)` on the app, or
   wrap a part of the app in a `GlassTraitsOverride`.
 - **Window width.** Don't branch on it. `GlassTabScaffold` moves between a tab
   bar and a sidebar and keeps the pages' state.
@@ -173,24 +175,14 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/widgets.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await precacheGlass();
-  runApp(const GardenApp());
-}
+void main() => runApp(const GardenApp());
 
 class GardenApp extends StatelessWidget {
   const GardenApp({super.key});
 
   @override
-  Widget build(BuildContext context) => WidgetsApp(
-    color: const Color(0xFF34C759),
-    pageRouteBuilder: <T>(settings, builder) =>
-        GlassPageRoute<T>(builder: builder, settings: settings),
-    builder: (context, child) => GlassScope(
-      theme: const GlassThemeData(primaryColor: GlassColors.systemGreen),
-      child: GlassToaster(child: child!),
-    ),
+  Widget build(BuildContext context) => GlassApp(
+    theme: const GlassThemeData(primaryColor: GlassColors.systemGreen),
     home: GlassTabScaffold(
       tabs: [
         GlassTab(

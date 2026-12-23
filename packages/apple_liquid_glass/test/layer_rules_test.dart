@@ -62,10 +62,11 @@ const _motionCode = {'lib/src/motion/', 'lib/motion/'};
 /// each importing only what its row names. The measured laws stay below widgets
 /// and rendering so they replay a recording without a screen; only liquid
 /// draws with the glass renderer, surfaces take the one layer of it that is no
-/// glass (the ground of a page), and nothing but the umbrella imports
+/// glass (the ground of a page), and nothing but the umbrella and app imports
 /// liquid, so no other library picks a renderer for the app; a core knows no
-/// surface. Below widgets, a library reaches the motion libraries no higher
-/// than motion/widgets. Every library takes the renderer's values (its `painting.dart`): a
+/// surface. App lies above all of them and holds the app widget alone. Below
+/// widgets, a library reaches the motion libraries no higher than
+/// motion/widgets. Every library takes the renderer's values (its `painting.dart`): a
 /// body's shape and field are the renderer's, and foundation lays a body out
 /// as live glass does.
 ///
@@ -110,6 +111,7 @@ final _rules = LayerRules(
       'motion/widgets',
     },
     'widgets': {'foundation', 'motion_laws', 'surfaces', 'raw', ..._motion},
+    'app': {'foundation', 'surfaces', 'liquid', 'widgets'},
     'docs': {},
   },
   umbrella: 'apple_liquid_glass',
@@ -120,6 +122,7 @@ final _rules = LayerRules(
     'liquid',
     'raw',
     'widgets',
+    'app',
   },
   otherUmbrellas: const {'motion': _motion},
   unchecked: const {'motion/testing'},
@@ -432,7 +435,7 @@ const _glassBans = [
   ),
   Ban(
     'motion traits written by hand',
-    r'\.traits = ',
+    r'(?<!\bthis)\.traits = ',
     reason:
         'A motion takes the preferences of its place from the MotionScope '
         'that holds it, which also holds it while it follows; a render '

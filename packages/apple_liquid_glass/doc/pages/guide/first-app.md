@@ -35,22 +35,14 @@ import 'package:flutter/widgets.dart';
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:flutter/widgets.dart';
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  await precacheGlass();
-  runApp(const GreenhouseApp());
-}
+void main() => runApp(const GreenhouseApp());
 
 class const GreenhouseApp({super.key}) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => WidgetsApp(
+  Widget build(BuildContext context) => const GlassApp(
     title: 'Greenhouse',
-    color: const Color(0xFF34C759),
     debugShowCheckedModeBanner: false,
-    pageRouteBuilder: <T>(settings, builder) =>
-        GlassPageRoute<T>(builder: builder, settings: settings),
-    builder: (context, child) => GlassScope(child: child!),
-    home: const DevicesPage(),
+    home: DevicesPage(),
   );
 }
 
@@ -69,14 +61,15 @@ class const DevicesPage({super.key}) extends StatelessWidget {
 }
 ```
 
-There is no `MaterialApp` here: `WidgetsApp` is Flutter's own, and the glass widgets need nothing
-more. Three lines do the work:
+`GlassApp` takes the place of a `MaterialApp`. It does three things for the pages in it:
 
-- `precacheGlass` loads the shaders, so the first frame already shows real glass.
-- `GlassScope` stands in `builder`, above the navigator. Pages, sheets and menus are all pushed below
-  it, and take their theme, renderer and accessibility settings from it.
-- `pageRouteBuilder` says what kind of route `home` is, and `WidgetsApp` does not start without one.
-  A `GlassPageRoute` slides in as pages do on iOS and can be swiped away.
+- It loads the shaders before it shows a frame, so the first one already has real glass.
+- It puts a `GlassScope` above the navigator. Pages, sheets and menus are all pushed below it, and
+  take their theme, renderer and accessibility settings from it.
+- Its pages are `GlassPageRoute`s, which slide in as pages do on iOS and can be swiped away.
+
+[The scope's page](guide/scope#what-glassapp-puts-together) has the same written out, for an app
+that wants to do it itself.
 
 `GlassPageScaffold` is the page: a background, a bar at the top and your content under it. A
 `largeTitle` is the big one that stands below the bar until the page scrolls.
@@ -211,13 +204,9 @@ page stays as it is.
 ```dart
 class const GreenhouseApp({super.key}) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => WidgetsApp(
+  Widget build(BuildContext context) => GlassApp(
     title: 'Greenhouse',
-    color: const Color(0xFF34C759),
     debugShowCheckedModeBanner: false,
-    pageRouteBuilder: <T>(settings, builder) =>
-        GlassPageRoute<T>(builder: builder, settings: settings),
-    builder: (context, child) => GlassScope(child: child!),
     home: GlassTabScaffold(
       tabs: [
         GlassTab(
@@ -372,16 +361,8 @@ an iPad the same call can put the page [beside the list](widgets/tab-scaffold). 
 `GlassPage`, a description of it that the tab turns into a route. Its back button is there by itself:
 a chevron, which a screen reader calls by the title of the page below.
 
-A toast is a short message that goes away by itself. It needs a `GlassToaster` to show in, and
-without one `showGlassToast` throws. The toaster goes under the scope and above the navigator, so
-that a toast outlives the page that asked for it:
-
-```dart {2}
-Widget scoped(BuildContext context, Widget? child) =>
-    GlassScope(child: GlassToaster(child: child!));
-```
-
-Give your `WidgetsApp` this `builder` in place of the one from the first step.
+A toast is a short message that goes away by itself. `GlassApp` shows it above the navigator, so it
+outlives the page that asked for it.
 
 ## 5. A sheet that adds a bed
 
@@ -563,16 +544,10 @@ final greenhouseTheme = GlassThemeData(
 
 class const GreenhouseApp({super.key}) extends StatelessWidget {
   @override
-  Widget build(BuildContext context) => WidgetsApp(
+  Widget build(BuildContext context) => GlassApp(
     title: 'Greenhouse',
-    color: moss.color,
     debugShowCheckedModeBanner: false,
-    pageRouteBuilder: <T>(settings, builder) =>
-        GlassPageRoute<T>(builder: builder, settings: settings),
-    builder: (context, child) => GlassScope(
-      theme: greenhouseTheme,
-      child: GlassToaster(child: child!),
-    ),
+    theme: greenhouseTheme,
     home: GlassTabScaffold(
       tabs: [
         GlassTab(

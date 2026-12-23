@@ -23,6 +23,9 @@ Windows and Linux, with fake glass on the web.
 
 ### New
 
+- **The app:** `GlassApp`, a `WidgetsApp` with the scope, the toaster and glass
+  pages in place, which shows its first frame once the glass is loaded.
+  `GlassApp.router` takes a router.
 - **Scope and renderers:** `GlassScope` gives the app its theme, traits and
   renderer; `AdaptiveGlassRenderer` draws liquid glass where the device
   draws it well and fake glass elsewhere, `FlatGlassRenderer` no glass.

@@ -1,3 +1,206 @@
+# package:apple_liquid_glass/app.dart
+class GlassApp extends StatefulWidget
+  const GlassApp({
+    Widget? home,
+    GlassThemeData theme = ...,
+    GlassTraitsOverrideData traits = ...,
+    GlassRenderer renderer = ...,
+    GlassBarColumnBehavior? barColumnBehavior,
+    GlobalKey<NavigatorState>? navigatorKey,
+    List<NavigatorObserver> navigatorObservers = ...,
+    Map<String, Widget Function(BuildContext)> routes = ...,
+    String? initialRoute,
+    Route<dynamic>? Function(RouteSettings)? onGenerateRoute,
+    List<Route<dynamic>> Function(String)? onGenerateInitialRoutes,
+    Route<dynamic>? Function(RouteSettings)? onUnknownRoute,
+    bool Function(NavigationNotification)? onNavigationNotification,
+    Widget Function(BuildContext, Widget?)? builder,
+    String? title,
+    String Function(BuildContext)? onGenerateTitle,
+    Color? color,
+    Locale? locale,
+    Iterable<LocalizationsDelegate<Object?>>? localizationsDelegates,
+    Locale? Function(List<Locale>?, Iterable<Locale>)? localeListResolutionCallback,
+    Locale? Function(Locale?, Iterable<Locale>)? localeResolutionCallback,
+    Iterable<Locale> supportedLocales = ...,
+    ScrollBehavior? scrollBehavior,
+    Map<ShortcutActivator, Intent>? shortcuts,
+    Map<Type, Action<Intent>>? actions,
+    String? restorationScopeId,
+    bool showPerformanceOverlay = ...,
+    bool showSemanticsDebugger = ...,
+    bool debugShowCheckedModeBanner = ...,
+    Key? key,
+  })
+  const GlassApp.router({
+    RouterConfig<Object>? routerConfig,
+    RouterDelegate<Object>? routerDelegate,
+    RouteInformationParser<Object>? routeInformationParser,
+    RouteInformationProvider? routeInformationProvider,
+    BackButtonDispatcher? backButtonDispatcher,
+    GlassThemeData theme = ...,
+    GlassTraitsOverrideData traits = ...,
+    GlassRenderer renderer = ...,
+    GlassBarColumnBehavior? barColumnBehavior,
+    bool Function(NavigationNotification)? onNavigationNotification,
+    Widget Function(BuildContext, Widget?)? builder,
+    String? title,
+    String Function(BuildContext)? onGenerateTitle,
+    Color? color,
+    Locale? locale,
+    Iterable<LocalizationsDelegate<Object?>>? localizationsDelegates,
+    Locale? Function(List<Locale>?, Iterable<Locale>)? localeListResolutionCallback,
+    Locale? Function(Locale?, Iterable<Locale>)? localeResolutionCallback,
+    Iterable<Locale> supportedLocales = ...,
+    ScrollBehavior? scrollBehavior,
+    Map<ShortcutActivator, Intent>? shortcuts,
+    Map<Type, Action<Intent>>? actions,
+    String? restorationScopeId,
+    bool showPerformanceOverlay = ...,
+    bool showSemanticsDebugger = ...,
+    bool debugShowCheckedModeBanner = ...,
+    Key? key,
+  })
+  final Map<Type, Action<Intent>>? actions
+  final BackButtonDispatcher? backButtonDispatcher
+  final GlassBarColumnBehavior? barColumnBehavior
+  final Widget Function(BuildContext, Widget?)? builder
+  final Color? color
+  final bool debugShowCheckedModeBanner
+  final Widget? home
+  final String? initialRoute
+  final Locale? locale
+  final Locale? Function(List<Locale>?, Iterable<Locale>)? localeListResolutionCallback
+  final Locale? Function(Locale?, Iterable<Locale>)? localeResolutionCallback
+  final Iterable<LocalizationsDelegate<Object?>>? localizationsDelegates
+  final GlobalKey<NavigatorState>? navigatorKey
+  final List<NavigatorObserver> navigatorObservers
+  final List<Route<dynamic>> Function(String)? onGenerateInitialRoutes
+  final Route<dynamic>? Function(RouteSettings)? onGenerateRoute
+  final String Function(BuildContext)? onGenerateTitle
+  final bool Function(NavigationNotification)? onNavigationNotification
+  final Route<dynamic>? Function(RouteSettings)? onUnknownRoute
+  final GlassRenderer renderer
+  final String? restorationScopeId
+  final RouteInformationParser<Object>? routeInformationParser
+  final RouteInformationProvider? routeInformationProvider
+  final RouterConfig<Object>? routerConfig
+  final RouterDelegate<Object>? routerDelegate
+  final Map<String, Widget Function(BuildContext)> routes
+  final ScrollBehavior? scrollBehavior
+  final Map<ShortcutActivator, Intent>? shortcuts
+  final bool showPerformanceOverlay
+  final bool showSemanticsDebugger
+  final Iterable<Locale> supportedLocales
+  final GlassThemeData theme
+  final String? title
+  final GlassTraitsOverrideData traits
+  overrides: createState, debugFillProperties
+enum GlassBarColumnBehavior
+  automatic,
+  disabled,
+abstract class GlassRenderer
+  const GlassRenderer()
+  Widget buildBackdropFill(
+    BuildContext context,
+    GlassBackdropFillDetails details,
+  )
+  Widget buildGroup(BuildContext context, GlassGroupDetails details)
+  Widget buildHighlights(
+    BuildContext context,
+    GlassSurfaceDetails details,
+    Widget body,
+  )
+  Widget buildMagnifier(BuildContext context, GlassMagnifierDetails details)
+  Widget buildScrollEdge(BuildContext context, GlassScrollEdgeDetails details)
+  abstract Widget buildSurface(
+    BuildContext context,
+    GlassSurfaceDetails details,
+  )
+final class GlassThemeData with Diagnosticable
+  factory GlassThemeData.fromSeed({
+    required Color seedColor,
+    Color? neutralColor,
+    GlassColorScheme? colorScheme,
+    String? fontFamily,
+    GlassTextTheme? textTheme,
+    List<GlassStyle<Object>> styles = ...,
+    Map<Object, List<GlassStyle<Object>>> variants = ...,
+  })
+  const GlassThemeData({
+    Color? primaryColor,
+    Color? primaryContrastingColor,
+    String? fontFamily,
+    GlassTextTheme? textTheme,
+    GlassColorScheme? colorScheme,
+    List<GlassStyle<Object>> styles = ...,
+    Map<Object, List<GlassStyle<Object>>> variants = ...,
+  })
+  final GlassColorScheme? colorScheme
+  GlassThemeData copyWith({
+    Color? primaryColor,
+    Color? primaryContrastingColor,
+    String? fontFamily,
+    GlassTextTheme? textTheme,
+    GlassColorScheme? colorScheme,
+    List<GlassStyle<Object>>? styles,
+    Map<Object, List<GlassStyle<Object>>>? variants,
+  })
+  final String? fontFamily
+  static GlassThemeData lerp(GlassThemeData a, GlassThemeData b, double t)
+  GlassThemeData merge(GlassThemeData? other)
+  final Color? primaryColor
+  final Color? primaryContrastingColor
+  T? style<T extends GlassStyle<Object>>()
+  final List<GlassStyle<Object>> styles
+  final GlassTextTheme? textTheme
+  T? variant<T extends GlassStyle<Object>>(Object name)
+  final Map<Object, List<GlassStyle<Object>>> variants
+  overrides: ==, debugFillProperties, hashCode
+final class GlassTraitsOverrideData with Diagnosticable
+  const GlassTraitsOverrideData({
+    Brightness? brightness,
+    GlassInterfaceLevel? interfaceLevel,
+    bool? highContrast,
+    bool? boldText,
+    bool? onOffSwitchLabels,
+    bool? reduceMotion,
+    bool? prefersCrossFade,
+    bool? reduceTransparency,
+    bool? showBorders,
+    bool? reduceHighlighting,
+    double? glassSliderPosition,
+    bool? prefersReducedResourceUsage,
+  })
+  final bool? boldText
+  final Brightness? brightness
+  GlassTraitsOverrideData copyWith({
+    Brightness? brightness,
+    GlassInterfaceLevel? interfaceLevel,
+    bool? highContrast,
+    bool? boldText,
+    bool? onOffSwitchLabels,
+    bool? reduceMotion,
+    bool? prefersCrossFade,
+    bool? reduceTransparency,
+    bool? showBorders,
+    bool? reduceHighlighting,
+    double? glassSliderPosition,
+    bool? prefersReducedResourceUsage,
+  })
+  final double? glassSliderPosition
+  final bool? highContrast
+  final GlassInterfaceLevel? interfaceLevel
+  GlassTraitsOverrideData merge(GlassTraitsOverrideData? other)
+  final bool? onOffSwitchLabels
+  final bool? prefersCrossFade
+  final bool? prefersReducedResourceUsage
+  final bool? reduceHighlighting
+  final bool? reduceMotion
+  final bool? reduceTransparency
+  final bool? showBorders
+  overrides: ==, debugFillProperties, hashCode
+
 # package:apple_liquid_glass/apple_liquid_glass.dart
 final class AdaptiveGlassRenderer extends GlassRenderer
   const AdaptiveGlassRenderer({
@@ -360,6 +563,7 @@ sealed class GlassAnchor
   const factory GlassAnchor.rect(Rect rect)
   const factory GlassAnchor.source(MotionSource source)
   abstract Rect? locate()
+class GlassApp (see package:apple_liquid_glass/app.dart)
 class GlassArrangement extends StatelessWidget
   const GlassArrangement({
     required Widget primary,
@@ -508,9 +712,7 @@ final class GlassBarColumn
   final double reservedWidth
   final GlassBarColumnSide? side
   overrides: ==, hashCode, toString
-enum GlassBarColumnBehavior
-  automatic,
-  disabled,
+enum GlassBarColumnBehavior (see package:apple_liquid_glass/app.dart)
 enum GlassBarColumnSide
   left,
   right,
@@ -3572,24 +3774,7 @@ final class GlassRefreshSpin
   final List<double> ticks
   final double turns
   overrides: ==, hashCode, toString
-abstract class GlassRenderer
-  const GlassRenderer()
-  Widget buildBackdropFill(
-    BuildContext context,
-    GlassBackdropFillDetails details,
-  )
-  Widget buildGroup(BuildContext context, GlassGroupDetails details)
-  Widget buildHighlights(
-    BuildContext context,
-    GlassSurfaceDetails details,
-    Widget body,
-  )
-  Widget buildMagnifier(BuildContext context, GlassMagnifierDetails details)
-  Widget buildScrollEdge(BuildContext context, GlassScrollEdgeDetails details)
-  abstract Widget buildSurface(
-    BuildContext context,
-    GlassSurfaceDetails details,
-  )
+class GlassRenderer (see package:apple_liquid_glass/app.dart)
 class GlassRendererScope extends InheritedTheme
   const GlassRendererScope({
     required GlassRenderer renderer,
@@ -6192,46 +6377,7 @@ class GlassTheme extends StatefulWidget
     Object name,
   )
   overrides: createState, debugFillProperties
-final class GlassThemeData with Diagnosticable
-  factory GlassThemeData.fromSeed({
-    required Color seedColor,
-    Color? neutralColor,
-    GlassColorScheme? colorScheme,
-    String? fontFamily,
-    GlassTextTheme? textTheme,
-    List<GlassStyle<Object>> styles = ...,
-    Map<Object, List<GlassStyle<Object>>> variants = ...,
-  })
-  const GlassThemeData({
-    Color? primaryColor,
-    Color? primaryContrastingColor,
-    String? fontFamily,
-    GlassTextTheme? textTheme,
-    GlassColorScheme? colorScheme,
-    List<GlassStyle<Object>> styles = ...,
-    Map<Object, List<GlassStyle<Object>>> variants = ...,
-  })
-  final GlassColorScheme? colorScheme
-  GlassThemeData copyWith({
-    Color? primaryColor,
-    Color? primaryContrastingColor,
-    String? fontFamily,
-    GlassTextTheme? textTheme,
-    GlassColorScheme? colorScheme,
-    List<GlassStyle<Object>>? styles,
-    Map<Object, List<GlassStyle<Object>>>? variants,
-  })
-  final String? fontFamily
-  static GlassThemeData lerp(GlassThemeData a, GlassThemeData b, double t)
-  GlassThemeData merge(GlassThemeData? other)
-  final Color? primaryColor
-  final Color? primaryContrastingColor
-  T? style<T extends GlassStyle<Object>>()
-  final List<GlassStyle<Object>> styles
-  final GlassTextTheme? textTheme
-  T? variant<T extends GlassStyle<Object>>(Object name)
-  final Map<Object, List<GlassStyle<Object>>> variants
-  overrides: ==, debugFillProperties, hashCode
+class GlassThemeData (see package:apple_liquid_glass/app.dart)
 class GlassTimePicker extends StatefulWidget
   const GlassTimePicker({
     required DateTime value,
@@ -6577,49 +6723,7 @@ class GlassTraitsOverride extends StatefulWidget
   final Widget child
   final GlassTraitsOverrideData data
   overrides: createState, debugFillProperties
-final class GlassTraitsOverrideData with Diagnosticable
-  const GlassTraitsOverrideData({
-    Brightness? brightness,
-    GlassInterfaceLevel? interfaceLevel,
-    bool? highContrast,
-    bool? boldText,
-    bool? onOffSwitchLabels,
-    bool? reduceMotion,
-    bool? prefersCrossFade,
-    bool? reduceTransparency,
-    bool? showBorders,
-    bool? reduceHighlighting,
-    double? glassSliderPosition,
-    bool? prefersReducedResourceUsage,
-  })
-  final bool? boldText
-  final Brightness? brightness
-  GlassTraitsOverrideData copyWith({
-    Brightness? brightness,
-    GlassInterfaceLevel? interfaceLevel,
-    bool? highContrast,
-    bool? boldText,
-    bool? onOffSwitchLabels,
-    bool? reduceMotion,
-    bool? prefersCrossFade,
-    bool? reduceTransparency,
-    bool? showBorders,
-    bool? reduceHighlighting,
-    double? glassSliderPosition,
-    bool? prefersReducedResourceUsage,
-  })
-  final double? glassSliderPosition
-  final bool? highContrast
-  final GlassInterfaceLevel? interfaceLevel
-  GlassTraitsOverrideData merge(GlassTraitsOverrideData? other)
-  final bool? onOffSwitchLabels
-  final bool? prefersCrossFade
-  final bool? prefersReducedResourceUsage
-  final bool? reduceHighlighting
-  final bool? reduceMotion
-  final bool? reduceTransparency
-  final bool? showBorders
-  overrides: ==, debugFillProperties, hashCode
+class GlassTraitsOverrideData (see package:apple_liquid_glass/app.dart)
 final class GlassVibrancy
   const GlassVibrancy({required double light, required double dark})
   final double dark
@@ -8546,7 +8650,7 @@ class DefaultGlassLocalizations (see package:apple_liquid_glass/apple_liquid_gla
 class Glass (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassAlertMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarColumn (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum GlassBarColumnBehavior (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassBarColumnBehavior (see package:apple_liquid_glass/app.dart)
 enum GlassBarColumnSide (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBarMetrics (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassBody (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -8597,14 +8701,14 @@ enum GlassTextRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextScale (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTextTheme (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTheme (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassThemeData (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassThemeData (see package:apple_liquid_glass/app.dart)
 class GlassTintAdjustment (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassTintAdjustmentMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTintDimming (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTouchGlow (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTraits (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassTraitsOverride (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassTraitsOverrideData (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassTraitsOverrideData (see package:apple_liquid_glass/app.dart)
 class GlassWindowControls (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum PresenceStatus (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class PressReach (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -8628,17 +8732,17 @@ re-exported from package:liquid_glass_renderer:
 # package:apple_liquid_glass/liquid.dart
 class AdaptiveGlassRenderer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class FakeGlassRenderer (see package:apple_liquid_glass/apple_liquid_glass.dart)
-enum GlassBarColumnBehavior (see package:apple_liquid_glass/apple_liquid_glass.dart)
+enum GlassBarColumnBehavior (see package:apple_liquid_glass/app.dart)
 class GlassKeyboardReader (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLensContentLaw (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassLensKind (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLensShadowLaw (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassLensShadows (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassRenderer (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassRenderer (see package:apple_liquid_glass/app.dart)
 class GlassScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassSurfaceDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassThemeData (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassTraitsOverrideData (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassThemeData (see package:apple_liquid_glass/app.dart)
+class GlassTraitsOverrideData (see package:apple_liquid_glass/app.dart)
 class LiquidGlassRenderer (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class LiquidLensContent (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class Spring (see package:apple_liquid_glass/apple_liquid_glass.dart)
@@ -12744,7 +12848,7 @@ class GlassMaterialScope (see package:apple_liquid_glass/apple_liquid_glass.dart
 class GlassMerge (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassOutline (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassPresentationBoundary (see package:apple_liquid_glass/apple_liquid_glass.dart)
-class GlassRenderer (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class GlassRenderer (see package:apple_liquid_glass/app.dart)
 class GlassRendererScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 enum GlassRole (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class GlassScrollEdgeDetails (see package:apple_liquid_glass/apple_liquid_glass.dart)

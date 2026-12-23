@@ -199,16 +199,12 @@ Hand the class to the app through a delegate. [Localization](/guide/localization
 how to write one:
 
 ```dart
-WidgetsApp(
-  color: brand,
-  pageRouteBuilder: <T>(settings, builder) =>
-      GlassPageRoute<T>(settings: settings, builder: builder),
+GlassApp(
   supportedLocales: const [Locale('en'), Locale('nl')],
   localizationsDelegates: const [
     DefaultGlassLocalizations.delegate,
     DutchGlassDelegate(),
   ],
-  builder: (context, child) => GlassScope(child: child!),
   home: const TripPage(),
 )
 ```

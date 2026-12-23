@@ -34,7 +34,7 @@ export const topics = [
       {
         title: 'Foundations',
         pages: [
-          { slug: 'guide/scope', title: 'GlassScope', api: ['apple:liquid/scope.dart', 'apple:foundation/platform.dart'] },
+          { slug: 'guide/scope', title: 'GlassApp and GlassScope', api: ['apple:app/app.dart', 'apple:liquid/scope.dart', 'apple:foundation/platform.dart'] },
           { slug: 'guide/renderers', title: 'Renderers', api: ['apple:liquid/adaptive.dart', 'apple:liquid/liquid.dart', 'apple:surfaces/flat.dart', 'apple:surfaces/renderer_scope.dart'] },
           { slug: 'guide/theme', title: 'Theme', api: ['apple:foundation/theme.dart'] },
           { slug: 'guide/customization', title: 'Four levels of customization' },

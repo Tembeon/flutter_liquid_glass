@@ -8,13 +8,17 @@
 ///
 /// ## Where to start
 ///
-/// Put a `GlassScope` at the root of the app, then use the widgets:
+/// A `GlassApp` is the app, and the widgets go into its pages:
 ///
 /// ```dart
-/// WidgetsApp(
-///   color: const Color(0xFF007AFF),
-///   pageRouteBuilder: <T>(settings, builder) =>
-///       GlassPageRoute<T>(settings: settings, builder: builder),
+/// void main() => runApp(const GlassApp(home: HomePage()));
+/// ```
+///
+/// It puts a `GlassScope` above the app's pages. An app that stays a
+/// `CupertinoApp` or a `MaterialApp` puts one into its `builder` itself:
+///
+/// ```dart
+/// CupertinoApp(
 ///   builder: (context, child) => GlassScope(child: child!),
 ///   home: const HomePage(),
 /// )
@@ -64,11 +68,14 @@
 ///  * `raw.dart`: the behaviour of the controls with no look, for a design
 ///    system of your own.
 ///  * `widgets.dart`: the finished iOS controls, bars and presentations.
+///  * `app.dart`: `GlassApp`, which puts the scope and what else stands above
+///    an app's pages together.
 ///
 /// An app's tests take `WidgetTester` actions on these widgets from the
 /// `apple_liquid_glass_test` package.
 library;
 
+export 'app.dart';
 export 'foundation.dart';
 export 'liquid.dart';
 export 'motion.dart'

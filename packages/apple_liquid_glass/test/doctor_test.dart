@@ -66,6 +66,13 @@ void main() {
     expect(says, isNot(contains('[!]')));
   });
 
+  test('a GlassApp has the scope, the wait and the toaster', () {
+    for (final app in ['GlassApp(', 'GlassApp.router(']) {
+      writeApp(main: 'void main() => runApp($app)); showGlassToast(');
+      expect(run().$1, 0, reason: app);
+    }
+  });
+
   test('--fix turns Flutter GPU on once in each platform folder, and nothing '
       'else', () {
     writeApp();

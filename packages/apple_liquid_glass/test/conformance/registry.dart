@@ -1673,6 +1673,8 @@ final List<Entry> registry = [
 
 /// Public widgets that take no input, each with the reason.
 const Map<String, String> nonInteractive = {
+  'GlassApp':
+      'the app around the pages: its navigator and its pages take the input',
   'GlassMenuRow':
       "a part of a menu's look, drawn from its details inside the row's "
       'semantics and zone; it takes no input',

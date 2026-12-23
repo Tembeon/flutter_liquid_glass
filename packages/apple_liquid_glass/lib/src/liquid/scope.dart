@@ -73,7 +73,8 @@ export 'package:apple_liquid_glass/motion/animation.dart' show Spring;
 ///    traits.
 ///
 /// An app places itself what shows over its pages: a `GlassToaster` for
-/// its toasts, under this scope, as in the example above.
+/// its toasts, under this scope, as in the example above. A `GlassApp` does
+/// both.
 ///
 /// By default the glass draws with [AdaptiveGlassRenderer]: liquid glass
 /// where the device draws it well, fake glass (blurred and lit, without

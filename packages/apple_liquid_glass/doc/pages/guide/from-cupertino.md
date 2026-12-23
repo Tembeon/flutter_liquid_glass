@@ -96,8 +96,8 @@ it looks a few years old, which is the reason to swap.
 
 | Cupertino | Glass | What changes |
 | --- | --- | --- |
-| `CupertinoApp` | `WidgetsApp` with a `GlassScope` in its `builder` | You can [keep `CupertinoApp`](guide/existing-app) as long as you like. `WidgetsApp` scrolls as each platform does, while `CupertinoApp` bounces everywhere; wrap the app in a `ScrollConfiguration` with `CupertinoScrollBehavior` to keep that |
-| `CupertinoTheme`, `CupertinoThemeData` | `GlassScope.theme`, `GlassThemeData` | It has no `brightness`. Force dark mode with `GlassScope(traits: GlassTraitsOverrideData(brightness: ...))` |
+| `CupertinoApp` | `GlassApp` | You can [keep `CupertinoApp`](guide/existing-app) as long as you like. `GlassApp` scrolls as each platform does, while `CupertinoApp` bounces everywhere; `scrollBehavior: const CupertinoScrollBehavior()` keeps that |
+| `CupertinoTheme`, `CupertinoThemeData` | `GlassApp.theme`, `GlassThemeData` | It has no `brightness`. Force dark mode with `GlassApp(traits: GlassTraitsOverrideData(brightness: ...))` |
 | `CupertinoTextThemeData` | `GlassTextTheme` | Named after the text styles of iOS: `body`, `headline`, `largeTitle` and the rest |
 | `CupertinoColors` | `GlassColors` | The same names, but `systemGray` is spelled with an a. The old aliases (`activeBlue`, `destructiveRed`) and plain `white` and `black` are gone |
 | `CupertinoDynamicColor` | `GlassDynamicColor` | Glass widgets do not resolve a `CupertinoDynamicColor`: it keeps its light value in dark mode. Convert the ones you pass to them. Flutter's `Text` and `Icon` need theirs from `GlassDynamicColor.resolve(color, context)`, and assert in a debug build when you forget |

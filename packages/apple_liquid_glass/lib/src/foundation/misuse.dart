@@ -46,7 +46,7 @@ bool debugCheckCanShow(BuildContext context, String caller) {
                     'a widget that builds the app. Give the context of a '
                     "widget on a page, or the currentContext of the app's "
                     'navigatorKey.'
-              : 'Give the context of a widget on a page of a WidgetsApp, a '
+              : 'Give the context of a widget on a page of a GlassApp, a '
                     'MaterialApp or a CupertinoApp.',
         ),
         context.describeOwnershipChain(
@@ -218,8 +218,8 @@ void debugTellNoScope(BuildContext context) {
   _toldNoScope = true;
   debugPrint(
     'apple_liquid_glass: glass draws flat, a plain fill in the default colors, '
-    'because no GlassScope stands above it. Put one above the navigator, in '
-    'the builder of your WidgetsApp, MaterialApp or CupertinoApp: '
+    'because no GlassScope stands above it. Make the app a GlassApp, or put '
+    'one above the navigator, in the builder of a MaterialApp or CupertinoApp: '
     'builder: (context, child) => GlassScope(child: child!). One around home '
     'or inside a page does not reach the pages pushed after it. The glass is '
     'in ${debugBuiltBy(context)}.',

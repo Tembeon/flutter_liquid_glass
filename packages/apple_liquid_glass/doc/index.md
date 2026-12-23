@@ -16,7 +16,7 @@ apple_liquid_glass_test. `dart run apple_liquid_glass:docs` searches and shows i
 
 ## Guide: Foundations
 
-- [guide/scope](pages/guide/scope.md): GlassScope. The one widget an app puts above its navigator. It holds the theme, the renderer and the settings your app overrides, and reads from the system what Flutter doesn't report.
+- [guide/scope](pages/guide/scope.md): GlassApp and GlassScope. The app widget, and the scope it puts above its navigator. The scope holds the theme, the renderer and the settings your app overrides, and reads from the system what Flutter doesn't report.
 - [guide/renderers](pages/guide/renderers.md): Renderers. Components say where glass goes and a renderer draws it. Liquid, fake and flat glass, the adaptive renderer that picks one for the device, and how it decides.
 - [guide/theme](pages/guide/theme.md): Theme. One value holds the accent, the text colors, the fonts and the look of every component, and an app moves from one theme to another on a spring.
 - [guide/customization](pages/guide/customization.md): Four levels of customization. Use a component as iOS draws it, restyle it, draw one part of it yourself, or take only its behavior. What each level is for, and what every component offers at it.
