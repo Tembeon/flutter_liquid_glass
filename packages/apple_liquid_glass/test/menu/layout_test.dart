@@ -163,14 +163,92 @@ void main() {
     });
 
     test('the menu keeps 250 below the accessibility sizes and takes the '
-        'space less 16 a side at them, never narrower than 250', () {
+        'space less 16 a side at them, and narrows to that space where it is '
+        'wider', () {
       const m = GlassMenuMetrics.standard;
       expect(m.scaled(titleSize: 19, availableWidth: 402).width, 250);
       expect(m.scaled(titleSize: 23, availableWidth: 402).width, 250);
       expect(m.scaled(titleSize: 28, availableWidth: 402).width, 370);
       expect(m.scaled(titleSize: 53, availableWidth: 402).width, 370);
       expect(m.scaled(titleSize: 53, availableWidth: 1200).width, 1168);
-      expect(m.scaled(titleSize: 53, availableWidth: 200).width, 250);
+      for (final titleSize in [14.0, 17.0, 23.0, 53.0]) {
+        double width(double room) =>
+            m.scaled(titleSize: titleSize, availableWidth: room).width;
+        expect(width(200), 168, reason: '$titleSize');
+        expect(width(100), 160, reason: '$titleSize');
+      }
+      expect(m.scaled(titleSize: 17, availableWidth: 282), same(m));
+    });
+
+    test('a narrow menu keeps every element inside it', () {
+      for (final titleSize in [17.0, 23.0, 40.0]) {
+        for (final room in [160.0, 200.0, 260.0]) {
+          final metrics = GlassMenuMetrics.standard.scaled(
+            titleSize: titleSize,
+            availableWidth: room,
+          );
+          for (final kind in GlassMenuElementSize.values) {
+            for (final palette in [false, true]) {
+              final layout = MenuLayout.build(
+                menuSpecs([
+                  GlassMenuSection(
+                    elementSize: kind,
+                    palette: palette,
+                    children: const [
+                      GlassMenuItem(title: 'A', state: GlassMenuItemState.on),
+                      GlassMenuItem(title: 'B', icon: SizedBox()),
+                      GlassMenuItem(title: 'C'),
+                      GlassMenuItem(title: 'D'),
+                      GlassMenuItem(title: 'E'),
+                    ],
+                  ),
+                  const GlassMenuDivider(),
+                  const GlassMenuItem(title: 'F'),
+                ], loadingLabel: 'Loading...'),
+                metrics: metrics,
+              );
+              for (final element in layout.elements) {
+                final reason = '$titleSize $room $kind $palette $element';
+                expect(
+                  element.rect.left,
+                  greaterThanOrEqualTo(0),
+                  reason: reason,
+                );
+                expect(
+                  element.rect.right,
+                  lessThanOrEqualTo(layout.width + 1e-6),
+                  reason: reason,
+                );
+                expect(
+                  element.titleEnd - element.titleStart,
+                  greaterThanOrEqualTo(0),
+                  reason: reason,
+                );
+              }
+            }
+          }
+        }
+      }
+    });
+
+    test('while a group loads its titles stand beside the icons it may bring, '
+        'and at the accessibility sizes, which show none, at the start', () {
+      double start(double titleSize) => MenuLayout.build(
+        menuSpecs(
+          [
+            const GlassMenuItem(title: 'Plain', icon: SizedBox()),
+            GlassMenuDeferred(() async => const <GlassMenuEntry>[]),
+          ],
+          loadingLabel: 'Loading...',
+          showsIcons: titleSize < 24,
+        ),
+        metrics: GlassMenuMetrics.standard.scaled(
+          titleSize: titleSize,
+          availableWidth: 402,
+        ),
+      ).elements.first.titleStart;
+      expect(start(17), 64);
+      expect(start(40), 28);
     });
 
     test('a header, a selection column, its gaps and a subtitle row lay out as '

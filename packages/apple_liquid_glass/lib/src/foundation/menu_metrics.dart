@@ -191,7 +191,9 @@ class const GlassMenuMetrics({
   ///
   /// The width does not grow with the text below the accessibility sizes:
   /// UIKit keeps 250 there, and at every accessibility size takes the
-  /// space less 16 on each side. Not measured, and grown by the row's own
+  /// space less 16 on each side. A menu wider than that space narrows to it, as
+  /// in a split view or a picture in picture, to 160 points at the least. Not
+  /// measured, and grown by the row's own
   /// factor: rows with a subtitle, further title lines, section headers, a
   /// submenu card's header and the label part of a medium cell. Glyphs,
   /// checkmarks, palette and small cells, the gaps between groups and
@@ -219,7 +221,13 @@ class const GlassMenuMetrics({
     final grown =
         (titleSize - _standardTitleSize) /
         (_largeTitleSize - _standardTitleSize);
-    if (grown <= 0 && titleLine == null && subtitleLine == null) return this;
+    final room = math.max(_narrowest, availableWidth - 2 * _sideMargin);
+    if (grown <= 0 &&
+        width <= room &&
+        titleLine == null &&
+        subtitleLine == null) {
+      return this;
+    }
     final growth = 1 + math.max(0, grown) * (_largeRowGrowth - 1);
     final ownTitle = extraLineHeight * growth;
     final ownSubtitle = extraSubtitleLineHeight * growth;
@@ -227,18 +235,17 @@ class const GlassMenuMetrics({
     final subtitle = subtitleLine ?? ownSubtitle;
     final titleRoom = math.max<double>(0, title - ownTitle);
     final subtitleRoom = math.max<double>(0, subtitle - ownSubtitle);
-    final grownWidth = titleSize > _largestTitleSize
-        ? math.max(width, availableWidth - 2 * _largeTextMargin)
-        : width;
+    final large = titleSize > _largestTitleSize;
+    final shownWidth = large ? room : math.min(width, room);
     final titleShift =
         _largestTitleShift *
-        math.min(
-          1,
-          (math.max(titleSize, _standardTitleSize) - _standardTitleSize) /
-              (_largestTitleSize - _standardTitleSize),
-        );
+        ((titleSize - _standardTitleSize) /
+                (_largestTitleSize - _standardTitleSize))
+            .clamp(0, 1);
+    // Palette cells share the width a narrower menu has.
+    final cells = math.min<double>(1, shownWidth / width);
     return GlassMenuMetrics(
-      width: grownWidth,
+      width: shownWidth,
       topInset: topInset,
       bottomInset: bottomInset,
       rowHeight: rowHeight * growth + titleRoom,
@@ -252,9 +259,9 @@ class const GlassMenuMetrics({
       selectionTitleStart: selectionTitleStart + titleShift,
       selectionOnlyTitleStart: selectionOnlyTitleStart,
       plainTitleStart: plainTitleStart,
-      titleLines: titleSize > _largestTitleSize ? _unlimitedLines : titleLines,
-      titleEnd: grownWidth - (width - titleEnd),
-      chevronCenter: grownWidth - (width - chevronCenter),
+      titleLines: large ? _unlimitedLines : titleLines,
+      titleEnd: shownWidth - (width - titleEnd),
+      chevronCenter: shownWidth - (width - chevronCenter),
       headerHeight: headerHeight * growth,
       headerLabelTop: headerLabelTop * growth,
       headerStart: headerStart,
@@ -264,8 +271,8 @@ class const GlassMenuMetrics({
       sectionInset: sectionInset,
       separatorHeight: separatorHeight,
       separatorInset: separatorInset,
-      paletteCellWidth: paletteCellWidth,
-      paletteMaxCellWidth: paletteMaxCellWidth,
+      paletteCellWidth: paletteCellWidth * cells,
+      paletteMaxCellWidth: paletteMaxCellWidth * cells,
       paletteCellHeight: paletteCellHeight,
       paletteImageSize: paletteImageSize,
       palettePlatter: palettePlatter,
@@ -337,6 +344,9 @@ class const GlassMenuMetrics({
   @override
   int get hashCode => Object.hashAll(_values);
 
+  /// Whether these are the metrics of an accessibility text size.
+  bool get _large => titleLines == _unlimitedLines;
+
   List<num> get _values => [
     width,
     topInset,
@@ -392,8 +402,20 @@ class const GlassMenuMetrics({
   // How much further in the title of a row with a glyph starts there.
   static const double _largestTitleShift = 78 - 64;
   static const double _largeRowGrowth = 96.67 / 42;
-  static const double _largeTextMargin = 16;
+  static const double _sideMargin = 16;
+  // The narrowest menu, whose titles beside a selection column and an icon
+  // still have room for a few letters. NEAR, ours: iOS has no such window.
+  static const double _narrowest = 160;
 
   // [titleLines] with no limit a title reaches.
   static const int _unlimitedLines = 1 << 16;
+}
+
+/// Package-internal members of [GlassMenuMetrics].
+@internal
+extension GlassMenuMetricsInternal on GlassMenuMetrics {
+  /// Whether a loading row holds the image column open for the rows of its
+  /// group, as the icons it brings would: not at the accessibility text sizes,
+  /// where no row shows an icon.
+  bool get loadingHoldsImages => !_large;
 }

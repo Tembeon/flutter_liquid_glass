@@ -167,7 +167,7 @@ class const MenuLayout({
     bool imagesOf(_Group group) => group.items.any(
       (Object item) => switch (item) {
         MenuRowSpec(:final hasIcon) => hasIcon,
-        MenuLoadingSpec() => true,
+        MenuLoadingSpec() => metrics.loadingHoldsImages,
         _ => false,
       },
     );
