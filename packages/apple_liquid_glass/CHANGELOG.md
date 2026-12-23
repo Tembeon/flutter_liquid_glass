@@ -99,6 +99,8 @@ Windows and Linux, with fake glass on the web.
   or dark, and a bar's style takes a `brightness` of its own.
 - `GlassMenuStyle.backgroundColor` tints the glass of a menu, as the styles of
   popovers, sheets and toasts do theirs.
+- `GlassAlertStyle.backgroundColor` tints the glass of an alert and an action
+  sheet.
 - `dart run apple_liquid_glass:doctor` checks an app's setup, and `--fix` turns
   Flutter GPU on in its platform folders.
 - Agent skills (`dart run skills@ get`): building an app, and motion.

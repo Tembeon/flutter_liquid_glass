@@ -115,7 +115,10 @@ class _AlertViewState() extends State<_AlertView> {
         canOverlapAnchor: true,
         maxWidth: metrics.popoverWidth,
         defaultContentSize: null,
-        glassBuilder: (context, details) => PopoverGlass(details: details),
+        glassBuilder: (context, details) => PopoverGlass(
+          details: details,
+          tint: _look.backgroundColor,
+        ),
         child: body,
       );
     }
@@ -770,6 +773,7 @@ class _GlassAlertState()
                   Positioned.fill(
                     child: GlassSurface.live(
                       role: GlassRole.panel,
+                      glass: Glass.regular(tint: _look.backgroundColor),
                       frame: _frame!,
                       child: const SizedBox.expand(),
                     ),

@@ -113,6 +113,12 @@ final class const GlassAlertDetails({
 ///  * [showGlassAlert] and [showGlassActionSheet], which wear it.
 @immutable
 class const GlassAlertStyle({
+  /// The tint of the platter's glass, or of the popover's for an action
+  /// sheet that shows as one; null for untinted glass, the default.
+  ///
+  /// UIKit gives an app no say over it.
+  final Color? backgroundColor,
+
   /// The title, over the theme's headline style, 17 points in label,
   /// semibold above a message and regular alone.
   final TextStyle? titleTextStyle,

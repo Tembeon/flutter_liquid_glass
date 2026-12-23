@@ -276,6 +276,7 @@ void _ring(BuildContext context) => showGlassAlert(
 );
 ```
 
+- `backgroundColor`: `Color?`. The tint of the platter's glass, or of the popover's for an action sheet that shows as one; null for untinted glass, the default.
 - `titleTextStyle`: `TextStyle?`. The title, over the theme's headline style, 17 points in label, semibold above a message and regular alone.
 - `messageTextStyle`: `TextStyle?`. The message, over the theme's subheadline style, 15 points in secondaryLabel, under a title, or its body style, 17 points in label, without one.
 - `actionTextStyle`: `TextStyle?`. The action labels, over the theme's body style, 17 points, in medium.

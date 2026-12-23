@@ -287,6 +287,7 @@ final class GlassAlertMetrics with Diagnosticable
   overrides: ==, debugFillProperties, hashCode
 class GlassAlertStyle extends GlassStyle<GlassAlertStyle>
   const GlassAlertStyle({
+    Color? backgroundColor,
     TextStyle? titleTextStyle,
     TextStyle? messageTextStyle,
     TextStyle? actionTextStyle,
@@ -301,8 +302,10 @@ class GlassAlertStyle extends GlassStyle<GlassAlertStyle>
   final Color? actionColor
   final Color? actionFillColor
   final TextStyle? actionTextStyle
+  final Color? backgroundColor
   final Widget Function(BuildContext, GlassAlertDetails)? builder
   GlassAlertStyle copyWith({
+    Color? backgroundColor,
     TextStyle? titleTextStyle,
     TextStyle? messageTextStyle,
     TextStyle? actionTextStyle,

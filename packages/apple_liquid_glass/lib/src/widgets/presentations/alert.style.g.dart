@@ -10,6 +10,7 @@ mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
     final self = _self;
     if (other == null) return self;
     return GlassAlertStyle(
+      backgroundColor: self.backgroundColor ?? other.backgroundColor,
       titleTextStyle:
           other.titleTextStyle?.merge(self.titleTextStyle) ??
           self.titleTextStyle,
@@ -33,6 +34,7 @@ mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
 
   /// A copy of this style with the given fields replaced.
   GlassAlertStyle copyWith({
+    Color? backgroundColor,
     TextStyle? titleTextStyle,
     TextStyle? messageTextStyle,
     TextStyle? actionTextStyle,
@@ -46,6 +48,7 @@ mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
   }) {
     final self = _self;
     return GlassAlertStyle(
+      backgroundColor: backgroundColor ?? self.backgroundColor,
       titleTextStyle: titleTextStyle ?? self.titleTextStyle,
       messageTextStyle: messageTextStyle ?? self.messageTextStyle,
       actionTextStyle: actionTextStyle ?? self.actionTextStyle,
@@ -66,6 +69,11 @@ mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
     final self = _self;
     if (other == null || self == other) return self;
     return GlassAlertStyle(
+      backgroundColor: GlassDynamicColor.lerp(
+        self.backgroundColor,
+        other.backgroundColor,
+        t,
+      ),
       titleTextStyle: GlassStyle.lerpTextStyle(
         self.titleTextStyle,
         other.titleTextStyle,
@@ -120,6 +128,7 @@ mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
     if (identical(this, other)) return true;
     final self = _self;
     return other is GlassAlertStyle &&
+        other.backgroundColor == self.backgroundColor &&
         other.titleTextStyle == self.titleTextStyle &&
         other.messageTextStyle == self.messageTextStyle &&
         other.actionTextStyle == self.actionTextStyle &&
@@ -136,6 +145,7 @@ mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
   int get hashCode {
     final self = _self;
     return Object.hash(
+      self.backgroundColor,
       self.titleTextStyle,
       self.messageTextStyle,
       self.actionTextStyle,
@@ -153,6 +163,13 @@ mixin _$GlassAlertStyle on GlassStyle<GlassAlertStyle> {
   void debugFillProperties(DiagnosticPropertiesBuilder properties) {
     super.debugFillProperties(properties);
     final self = _self;
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'backgroundColor',
+        self.backgroundColor,
+        defaultValue: null,
+      ),
+    );
     properties.add(
       DiagnosticsProperty<TextStyle>(
         'titleTextStyle',

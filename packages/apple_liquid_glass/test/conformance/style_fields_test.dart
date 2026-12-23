@@ -872,6 +872,7 @@ final List<_Subject<_Style>> _subjects = [
     kind: Kind.overlay,
     {
       _At.open: {
+        'backgroundColor': (c, n) => GlassAlertStyle(backgroundColor: c),
         'titleTextStyle': (c, n) => GlassAlertStyle(titleTextStyle: _text(n)),
         'messageTextStyle': (c, n) =>
             GlassAlertStyle(messageTextStyle: _text(n)),
