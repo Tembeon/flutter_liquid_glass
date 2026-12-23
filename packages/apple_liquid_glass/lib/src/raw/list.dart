@@ -154,6 +154,14 @@ class _RawGlassListState() extends State<RawGlassList> {
   // list changed.
   final Map<Object, _ReorderItem> _rows = {};
 
+  // The app's own row of each id as it was last built. From the moment an id
+  // leaves the list its row stays as it was: the app knows the id no more.
+  final Map<Object, Widget> _built = {};
+
+  Widget _buildRow(BuildContext context, Object id) => _position.containsKey(id)
+      ? _built[id] = widget.itemBuilder(context, id)
+      : _built[id] ?? const SizedBox.shrink();
+
   // The scroll view a held row scrolls at its ends, and where it stood as the
   // row was picked up.
   EdgeDraggingAutoScroller? _scroller;
@@ -368,6 +376,9 @@ class _RawGlassListState() extends State<RawGlassList> {
     if (!listEquals(shown, _placed)) {
       _placed = List.of(shown);
       _position = {for (final (i, id) in shown.indexed) id: i};
+      _built.removeWhere(
+        (id, _) => !_position.containsKey(id) && !_motion.contains(id),
+      );
     }
     final raised = _held ?? _landing;
     final levelOf = switch (widget.planner) {
@@ -391,7 +402,7 @@ class _RawGlassListState() extends State<RawGlassList> {
           reorders: widget.onReorderItem != null,
           child:
               last?.child ??
-              Builder(builder: (context) => widget.itemBuilder(context, id)),
+              Builder(builder: (context) => _buildRow(context, id)),
         );
         return last != null && !row.updateShouldNotify(last)
             ? last

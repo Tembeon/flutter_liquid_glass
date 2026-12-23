@@ -95,6 +95,17 @@ double _top(WidgetTester tester, String note) =>
 double _left(WidgetTester tester, String note) =>
     tester.getTopLeft(find.byKey(ValueKey(note))).dx;
 
+class const _Names({
+  required final Map<int, String> names,
+  required super.child,
+}) extends InheritedWidget {
+  static Map<int, String> of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_Names>()!.names;
+
+  @override
+  bool updateShouldNotify(_Names oldWidget) => names != oldWidget.names;
+}
+
 void main() {
   testWidgets('a row inserted inside withSpring pushes the rows below it '
       'down on a spring', (tester) async {
@@ -211,6 +222,85 @@ void main() {
     await tester.settleMotion();
     expect(find.text('b'), findsNothing);
     expect(_top(tester, 'c'), closeTo(b, 0.5));
+  });
+
+  testWidgets('a deleted row leaves as it was, and its app is not asked for '
+      'it again, whatever its builder read from the context changes', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    var names = {1: 'One', 2: 'Two', 3: 'Three'};
+    var scale = 1.0;
+    late StateSetter set;
+    final asked = <Object>[];
+    await tester.pumpWidget(
+      GlassTestScope(
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: StatefulBuilder(
+            builder: (context, setState) {
+              set = setState;
+              return MediaQuery(
+                data: MediaQueryData(textScaler: TextScaler.linear(scale)),
+                child: _Names(
+                  names: names,
+                  child: Builder(
+                    builder: (context) {
+                      final ids = [..._Names.of(context).keys];
+                      return CustomScrollView(
+                        slivers: [
+                          GlassSliverListSection(
+                            ids: ids,
+                            itemCount: ids.length,
+                            itemBuilder: (context, i) => GlassListRow(
+                              title: Text(_Names.of(context)[ids[i]]!),
+                            ),
+                          ),
+                          RawGlassList(
+                            ids: ids,
+                            itemBuilder: (context, id) {
+                              asked.add(id);
+                              return Text(
+                                '${_Names.of(context)[id]!} at '
+                                '${MediaQuery.textScalerOf(context).scale(1)}',
+                              );
+                            },
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+    withSpring(_spring, () => set(() => names = {1: 'One', 3: 'Three'}));
+    asked.clear();
+    await tester.pump();
+    await tester.pumpMotionFrames(2);
+    expect(find.text('Two'), findsOneWidget);
+    expect(find.text('Two at 1.0'), findsOneWidget);
+    // The text size changes while the row is on its way out.
+    set(() => scale = 2);
+    await tester.pumpMotionFrames(2);
+    expect(find.text('Two'), findsOneWidget);
+    expect(find.text('Two at 1.0'), findsOneWidget);
+    expect(find.text('Three at 2.0'), findsOneWidget);
+    await tester.settleMotion();
+    expect(find.text('Two'), findsNothing);
+    expect(find.text('Two at 1.0'), findsNothing);
+    expect(asked, isNot(contains(2)));
+    // The id comes back with other content.
+    withSpring(
+      _spring,
+      () => set(() => names = {1: 'One', 2: 'Again', 3: 'Three'}),
+    );
+    await tester.settleMotion();
+    expect(find.text('Again'), findsOneWidget);
+    expect(find.text('Again at 2.0'), findsOneWidget);
   });
 
   testWidgets('a swipe opens the trailing actions; a tap on an action '
