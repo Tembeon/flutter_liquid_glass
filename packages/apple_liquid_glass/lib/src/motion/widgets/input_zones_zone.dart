@@ -27,6 +27,9 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
   Offset _origin = Offset.zero;
   Size _size = Size.zero;
 
+  // Where the zone lay as each touch it hears landed on it.
+  final _landed = <int, Offset>{};
+
   // Whether the zone was live when the frames last changed.
   bool _described = false;
 
@@ -109,30 +112,38 @@ class _ZoneState<T extends Object>() extends State<_Zone<T>> {
     _anchor?.markNeedsSemanticsUpdate();
   }
 
-  /// [input], given in the host's coordinates, in the zone's: its rect's
-  /// top left is the origin, read at this input.
+  /// [input], given in the host's coordinates, in the zone's: the origin is
+  /// its rect's top left at this input, or for the rest of a touch where that
+  /// was as it landed, so a drag may move its own zone, as it may its region.
   InteractionInput _local(InteractionInput input) {
     if (frame case final frame?) {
       _origin = frame.rect.topLeft;
       _size = frame.rect.size;
     }
-    final local = input.shifted(-_origin);
+    if (input is PointerDownInput) {
+      _landed
+        ..removeWhere((pointer, _) => !host._line.follows(pointer))
+        ..[input.pointer] = _origin;
+    }
+    final landed = input is TouchInput ? _landed[input.pointer] : null;
+    final local = input.shifted(-(landed ?? _origin));
     return switch (local) {
       PointerDownInput() => local.copyWith(
         regionSize: _size,
         reach: host.widget.slides ? _whileHeard : zone.reach,
       ),
       PointerMoveInput() => local.copyWith(
-        regionBox: _inHostBox(local.regionBox),
+        regionBox: _nowIn(local.regionBox),
       ),
       PointerUpInput() => local.copyWith(
-        regionBox: _inHostBox(local.regionBox),
+        regionBox: _nowIn(local.regionBox),
       ),
       _ => local,
     };
   }
 
-  Rect _inHostBox(Rect hostBox) => (hostBox.topLeft + _origin) & _size;
+  // The zone's box now in the coordinates of [hostBox], the host's.
+  Rect _nowIn(Rect hostBox) => (hostBox.topLeft + _origin) & _size;
 
   /// The zone's hit rectangle now, in the host's coordinates.
   Rect get bounds {

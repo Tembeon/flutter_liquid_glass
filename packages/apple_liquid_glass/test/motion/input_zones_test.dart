@@ -493,6 +493,44 @@ void main() {
       expect(pressed, ['b']);
     });
 
+    testWidgets('a drag moves its own zone along with the finger', (
+      tester,
+    ) async {
+      final place = MotionValue(Offset.zero);
+      final seen = <double>[];
+      final interactions = [
+        DragInteraction(
+          onUpdate: (drag) => place.target = drag.translation,
+        ),
+      ];
+      const box = Rect.fromLTWH(0, 0, 60, 60);
+      await tester.pumpWidget(
+        _app(
+          InputZones<String>(
+            zones: [InputZone(id: 'thumb', interactions: interactions)],
+            frames: place,
+            frameOf: (_) => InputZoneFrame(box.shift(place.value)),
+            child: const SizedBox(width: 300, height: 60),
+          ),
+        ),
+      );
+      final start = tester.getTopLeft(find.byType(InputZones<String>));
+      for (var round = 0; round < 2; round++) {
+        seen.clear();
+        final finger = await tester.startGesture(
+          start + box.shift(place.value).center,
+        );
+        for (var i = 0; i < 5; i++) {
+          await finger.moveBy(const Offset(20, 0));
+          await tester.pump();
+          seen.add(place.value.dx);
+        }
+        await finger.up();
+        await tester.pump();
+        expect(seen.skip(1), [30, 50, 70, 90], reason: 'touch $round');
+      }
+    });
+
     testWidgets('a disabled zone and one that takes no input take nothing', (
       tester,
     ) async {

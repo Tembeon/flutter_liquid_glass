@@ -334,18 +334,19 @@ final class _ZoneSource<T extends Object>(
 /// ```
 ///
 /// Touch: a pointer that lands on a zone (its rect, or its extension to
-/// [InputZone.reach]) goes to that zone's interactions, mapped
-/// into the zone's coordinates with the zone's rect at each event, so a
-/// finger that rests on a moving zone stays inside it. Touches are stamped,
-/// heard and taken to the gesture arena exactly as an `InputRegion`'s are:
-/// one mechanism serves both. With [slides], a finger moves its touch from
-/// zone to zone, as an alert's actions and a menu's rows are scrubbed, and
-/// [feedback] hears a `ScrubChangeEvent` each time it slides onto one. With a
-/// [port], touches handed on from another region arrive the same way, onto
-/// the zone under the finger or onto none at first. The host's own
-/// [interactions] hear each touch on the host whole, from down to up,
-/// wherever the finger goes, and ask [InputZonesController.zoneAt] what
-/// lies under it.
+/// [InputZone.reach]) goes to that zone's interactions, in the coordinates
+/// the zone had as the touch landed, as an `InputRegion`'s does: a drag may
+/// move its own zone. The zone's box comes with each event as the zone lies
+/// then, so a finger that rests on a moving zone stays inside it. Touches
+/// are stamped, heard and taken to the gesture arena exactly as an
+/// `InputRegion`'s are: one mechanism serves both. With [slides], a finger
+/// moves its touch from zone to zone, as an alert's actions and a menu's rows
+/// are scrubbed, and [feedback] hears a `ScrubChangeEvent` each time it slides
+/// onto one. With a [port], touches handed on from another region arrive the
+/// same way, onto the zone under the finger or onto none at first. The host's
+/// own [interactions] hear each touch on the host whole, from down to up,
+/// wherever the finger goes, and ask [InputZonesController.zoneAt] what lies
+/// under it.
 ///
 /// Mouse: each zone has its own cursor and hovered state, and hears hover
 /// as `PointerHoverInput`s; a zone that moves under a resting mouse is
