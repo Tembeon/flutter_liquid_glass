@@ -111,7 +111,13 @@ final class _ToolbarSession._(
     helper.importantForAccessibility =
         View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS;
     final session = _ToolbarSession._(flutterView, helper, items);
-    final layout = ViewGroup$LayoutParams.new$2(1, 1);
+    // From the left whatever way the app's activity reads: with no gravity a
+    // FrameLayout lays its children out from the right in a right-to-left one.
+    final layout = FrameLayout$LayoutParams.new$5(
+      1,
+      1,
+      Gravity.LEFT | Gravity.TOP,
+    ).as(ViewGroup$LayoutParams.type, releaseOriginal: true);
     flutterView.addView$1(helper, layout);
     layout.release();
     session._place(rect, devicePixelRatio);
