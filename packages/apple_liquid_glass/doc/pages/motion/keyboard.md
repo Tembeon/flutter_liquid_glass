@@ -311,6 +311,10 @@ class _FanButtonState extends State<FanButton> with ControlStates<FanButton> {
 Pass `ControlStates.widgetStates` to the region, which writes them, and build the look inside
 `ControlStates.withStates`, which reads them. Only the look is rebuilt.
 
+A region that leaves the tree under a finger takes its press off the controller. A control whose parts
+are zones, and that writes their states into controllers its app gave it, does the same as it goes
+with `ControlStates.release`.
+
 ## All names
 
 - AdjustRange: Which ways an adjustable value can move now: a value at its maximum cannot increase, one at its minimum cannot decrease.

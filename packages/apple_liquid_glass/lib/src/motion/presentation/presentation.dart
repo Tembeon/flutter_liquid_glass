@@ -117,6 +117,10 @@ final class const Presentation<T, M extends Presented>({
   /// Called once the presentation has gone, with what it completed with, as
   /// UIKit calls a dismissal's completion: an alert runs the chosen
   /// action's handler here.
+  ///
+  /// A route or a portal taken out of the tree calls it after the frame, when
+  /// the widget that showed it may be gone too: a `State` asks whether it is
+  /// `mounted` before it calls `setState`.
   final void Function(T? result)? onDismissed,
 
   /// The name screen readers announce for the content.
