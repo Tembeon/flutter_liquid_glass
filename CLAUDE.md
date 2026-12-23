@@ -27,6 +27,7 @@ This is a Flutter monorepo for implementing liquid glass/frosted glass effects i
   their own bans), and the glass libraries reach them only through their public library
   files, so the widgets build on the API an app's own controls do
 - `apple_liquid_glass_test`: test helpers for apps on `apple_liquid_glass` (`WidgetTester` actions on its widgets, `settleMotion`, `GlassTestScope`); depends on `flutter_test`, which `apple_liquid_glass` itself never imports
+- `apple_liquid_glass_lints`: rules about `apple_liquid_glass` for the analyzer, a prototype that is not published
 
 **Platform Support:**
 - Liquid glass: iOS, Android, macOS, Windows, Linux (Impeller and Flutter GPU)

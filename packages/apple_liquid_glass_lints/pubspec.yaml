@@ -1,0 +1,18 @@
+name: apple_liquid_glass_lints
+description: >-
+  Names the common mistakes with apple_liquid_glass in the editor, with fixes.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ">=3.13.0 <4.0.0"
+
+dependencies:
+  analysis_server_plugin: ^0.3.22
+  analyzer: ^14.3.0
+  analyzer_plugin: ^0.14.16
+
+dev_dependencies:
+  analyzer_testing: ^0.4.1
+  lintervention: ^0.3.1
+  test: any
