@@ -1178,7 +1178,9 @@ class _SheetViewState()
       keyboard: keyboard,
       restKeyboard: widget.sheet.motion.keyboardOverAtRest(_restKeyboard),
       compactWidth: _stance is FormSheetStance,
-      child: content,
+      // Most frames move the sheet and leave its content as it is: only the
+      // chrome around it paints in them.
+      child: RepaintBoundary(child: content),
     );
     final sheet = LayoutBuilder(
       // It only builds: fitted content lays out in the container's

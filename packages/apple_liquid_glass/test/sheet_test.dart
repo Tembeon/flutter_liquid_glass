@@ -1702,6 +1702,35 @@ void main() {
     );
   });
 
+  testWidgets('a sheet that only moves leaves its content painted as it was', (
+    tester,
+  ) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final painted = _Painted();
+    await _present(
+      tester,
+      (context) => CustomPaint(
+        key: sheetContentKey,
+        painter: painted,
+        child: const SizedBox.expand(),
+      ),
+      detents: const [GlassSheetDetent.medium],
+    );
+    painted.times = 0;
+    final rest = sheetRect(tester).top;
+    final finger = await tester.startGesture(sheetRect(tester).center);
+    for (var i = 0; i < 10; i++) {
+      await finger.moveBy(const Offset(0, 15));
+      await tester.pump(glassPumpStep);
+    }
+    expect(sheetRect(tester).top, greaterThan(rest + 100));
+    expect(painted.times, 0);
+    await finger.up();
+    await tester.settleMotion();
+    expect(sheetRect(tester).top, moreOrLessEquals(rest, epsilon: 0.1));
+    expect(painted.times, 0);
+  });
+
   testWidgets('a second finger on a sheet picked up from the page above '
       'waits for the first one', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
@@ -3039,4 +3068,14 @@ void main() {
     await tester.settleMotion();
     expect(sheetRect(tester), rectMoreOrLessEquals(medium, epsilon: 0.5));
   });
+}
+
+class _Painted() extends CustomPainter {
+  int times = 0;
+
+  @override
+  void paint(Canvas canvas, Size size) => times++;
+
+  @override
+  bool shouldRepaint(_Painted old) => false;
 }
