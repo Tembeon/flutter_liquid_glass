@@ -548,6 +548,10 @@ final class const GlassTextScale._(
     );
   }
 
+  // [style] as a [Text] draws it, which turns it bold under Bold Text.
+  TextStyle _drawn(TextStyle style) =>
+      _boldText ? style.copyWith(fontWeight: FontWeight.bold) : style;
+
   /// The size of [text] in [style], resolved as [resolve] does, laid out at
   /// this scale within [maxWidth], and the number of lines it takes.
   GlassTextMeasure measure(
@@ -581,7 +585,7 @@ final class const GlassTextScale._(
       'measureSpan lays out text alone, not a PlaceholderSpan.',
     );
     final painter = TextPainter(
-      text: TextSpan(style: resolve(style), children: [span]),
+      text: TextSpan(style: _drawn(resolve(style)), children: [span]),
       textDirection: textDirection,
       textScaler: scaler,
       maxLines: maxLines,

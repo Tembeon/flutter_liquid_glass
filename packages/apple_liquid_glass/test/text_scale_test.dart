@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/roboto.dart';
 import 'support/windows.dart';
 
 final _ios = TargetPlatformVariant.only(TargetPlatform.iOS);
@@ -410,6 +411,48 @@ void main() {
       above = text;
     }
   }, variant: _ios);
+
+  testWidgets('text is measured as it draws, under Bold Text too', (
+    tester,
+  ) async {
+    await tester.runAsync(() => loadRoboto('Weighed', ['Regular', 'Bold']));
+    const text = 'Add to Reading List';
+    const style = TextStyle(fontFamily: 'Weighed', fontSize: 17);
+    final widths = <double>{};
+    for (final (bold, followsBoldText) in [
+      (false, true),
+      (true, true),
+      (true, false),
+    ]) {
+      late Size measured;
+      await tester.pumpWidget(
+        GlassTestScope(
+          traits: GlassTraitsOverrideData(boldText: bold),
+          child: Builder(
+            builder: (context) {
+              final scale = GlassTextScale.fixed(
+                context,
+                followsBoldText: followsBoldText,
+              );
+              measured = scale
+                  .measure(text, style, textDirection: TextDirection.ltr)
+                  .size;
+              return Directionality(
+                textDirection: TextDirection.ltr,
+                child: Center(
+                  child: scale.apply(Text(text, style: scale.resolve(style))),
+                ),
+              );
+            },
+          ),
+        ),
+      );
+      final drawn = tester.getSize(find.text(text));
+      expect(measured, drawn, reason: 'bold $bold, follows $followsBoldText');
+      widths.add(drawn.width);
+    }
+    expect(widths, hasLength(2));
+  }, variant: TargetPlatformVariant.all());
 
   group('weights set below a default style', () {
     TextStyle drawn(WidgetTester tester, String text) =>
