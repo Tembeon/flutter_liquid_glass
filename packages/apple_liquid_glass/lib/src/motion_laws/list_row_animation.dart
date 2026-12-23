@@ -50,9 +50,6 @@ final class const ListRowPlanner({
   /// Plans changes with [rowAnimation].
   this;
 
-  // UIKit's collection view list spring, critically damped at 0.25, which
-  // an outline's rows move on as a row expands or collapses.
-  static const _listSpring = Spring.response(0.25, dampingRatio: 1);
   static const _fade = MotionPose(opacity: 0);
   static const _right = MotionPose(offsetFraction: Offset(1, 0), opacity: 0);
   static const _left = MotionPose(offsetFraction: Offset(-1, 0), opacity: 0);
@@ -66,7 +63,7 @@ final class const ListRowPlanner({
         ? null
         : outline.isEmpty
         ? ListRowPlannerInternal.tableSpring
-        : _listSpring;
+        : ListRowPlannerInternal.listSpring;
     final remaining = [
       for (final entry in change.entries.values)
         switch (entry) {
@@ -123,7 +120,7 @@ final class const ListRowPlanner({
       final region = _region(run);
       for (final (id, to) in run) {
         plans[id] = LayoutPlan(
-          animation: _listSpring,
+          animation: ListRowPlannerInternal.listSpring,
           origin: to.translate(0, -region.height),
           mask: region,
         );
@@ -138,7 +135,7 @@ final class const ListRowPlanner({
       final region = _region(run).translate(0, shift);
       for (final (id, from) in run) {
         plans[id] = LayoutPlan(
-          animation: _listSpring,
+          animation: ListRowPlannerInternal.listSpring,
           destination: from.translate(0, shift - region.height),
           mask: region,
         );
@@ -259,6 +256,11 @@ extension ListRowPlannerInternal on ListRowPlanner {
   /// Measured on the iOS 27.2 simulator (list-api passport, "Table
   /// animations").
   static const tableSpring = Spring.response(0.3, dampingRatio: 1);
+
+  /// UIKit's collection view list spring, critically damped at 0.25: an
+  /// outline's rows move on it as a row expands or collapses, and the row's
+  /// chevron turns on it.
+  static const listSpring = Spring.response(0.25, dampingRatio: 1);
 }
 
 /// A list row's change into and out of editing: [progress] runs from 0,
@@ -311,8 +313,6 @@ final class OutlineDisclosureMotion({required var bool _expanded, super.clock})
   /// Creates the turn of a row that is expanded or not.
   this;
 
-  static const _list = Spring.response(0.25);
-
   /// How far the chevron has turned toward pointing down.
   late final turn = own(MotionValue<double>(_expanded ? 1 : 0));
 
@@ -322,6 +322,10 @@ final class OutlineDisclosureMotion({required var bool _expanded, super.clock})
     if (expanded == _expanded) return;
     final turn = this.turn;
     _expanded = expanded;
-    turn.retarget(t, expanded ? 1 : 0, spring: _list);
+    turn.retarget(
+      t,
+      expanded ? 1 : 0,
+      spring: ListRowPlannerInternal.listSpring,
+    );
   }
 }

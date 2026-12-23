@@ -2,7 +2,8 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:apple_liquid_glass/motion/animation.dart';
-import 'package:apple_liquid_glass/motion/input.dart' show PanVelocityTracker;
+import 'package:apple_liquid_glass/motion/input.dart'
+    show InteractionSession, PanVelocityTracker;
 import 'package:apple_liquid_glass/src/motion_laws/navigation_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/sheet_tuning.dart';
 import 'package:apple_liquid_glass/src/motion_laws/zoom_frame.dart';
@@ -122,7 +123,7 @@ abstract final class ZoomPageTuning() {
   ///
   /// The drag then counts along the axis it leaned on most, its other component
   /// starting from 0.
-  static const double panSlop = 10;
+  static const double panSlop = InteractionSession.panHysteresis;
 
   /// The projected translation past which a pan from the leading edge dismisses
   /// the page: 200 points, measured from where the pan began.

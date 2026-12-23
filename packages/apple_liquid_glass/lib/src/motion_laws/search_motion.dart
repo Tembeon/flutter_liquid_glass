@@ -568,7 +568,7 @@ extension SearchMotionInternal on SearchMotion {
   /// Fitted to an iPhone 16 Pro: it is the in-place search bar's spring
   /// ([SearchTuning.stackedSpring]). NEAR: a 27.2 simulator film of the
   /// toolbar's search fits 0.30 / 0.82 on its tail.
-  static const toolbarBarSpring = Spring.response(0.34, dampingRatio: 0.8);
+  static const toolbarBarSpring = SearchTuning.stackedSpring;
 
   /// The spring the navigation bar's items and inline title fade back in on
   /// after a cancel of the toolbar's search, from [toolbarFadeInDelay] after
@@ -576,7 +576,7 @@ extension SearchMotionInternal on SearchMotion {
   ///
   /// NEAR: UIKit's search transition spring, measured; that this fade rides it
   /// is ours.
-  static const toolbarFadeInSpring = Spring.response(0.34, dampingRatio: 0.8);
+  static const toolbarFadeInSpring = SearchTuning.stackedSpring;
 
   /// Seconds the items wait after the cancel before they fade back in.
   ///

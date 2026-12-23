@@ -126,7 +126,7 @@ class GlassPageView extends StatefulWidget {
   /// The points a finger travels before a drag moves the pages.
   ///
   /// Measured on the iOS 27.2 simulator (page view passport, "Paging motion").
-  static const _touchSlop = 10.0;
+  static const _touchSlop = InteractionSession.panHysteresis;
 
   @override
   State<GlassPageView> createState() => _GlassPageViewState();

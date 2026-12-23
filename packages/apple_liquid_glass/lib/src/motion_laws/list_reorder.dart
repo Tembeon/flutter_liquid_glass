@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
+import 'package:apple_liquid_glass/src/motion_laws/list_row_animation.dart';
 import 'package:flutter/foundation.dart';
 
 export 'package:apple_liquid_glass/motion/animation.dart' show LayoutMotion;
@@ -14,8 +15,7 @@ export 'package:apple_liquid_glass/motion/animation.dart' show LayoutMotion;
 ///
 ///  * `GlassListSection`, whose rows are reordered.
 abstract final class ListReorder() {
-  // UIKit's table spring, critically damped.
-  static const _giveWay = Spring.response(0.3, dampingRatio: 1);
+  static const _giveWay = ListRowPlannerInternal.tableSpring;
 
   // A dropped row lands critically damped, with this much response for each
   // point it has to go, at most the table spring's.
