@@ -13,6 +13,7 @@ import 'package:apple_liquid_glass/src/surfaces/solid_backdrop.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/list_style.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/state_colors.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/swipe_actions.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pinned_headers.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
@@ -1061,7 +1062,11 @@ GlassListStyle _sectionLook(
       backgroundColor: WidgetStatePropertyAll(
         layout == GlassListLayout.plain
             ? GlassColors.systemBackground
-            : GlassColors.secondarySystemGroupedBackground,
+            // On glass a list keeps the cells that show it.
+            : (GlassMaterialContext.maybeOf(context) == null
+                      ? GlassPageBackground.maybeCellColorOf(context)
+                      : null) ??
+                  GlassColors.secondarySystemGroupedBackground,
       ),
       overlayColor: const WidgetStatePropertyAll(GlassColors.systemGray4),
       separatorColor: const WidgetStatePropertyAll(

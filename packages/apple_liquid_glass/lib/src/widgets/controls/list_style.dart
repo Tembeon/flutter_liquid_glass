@@ -29,7 +29,8 @@ part 'package:apple_liquid_glass/src/widgets/controls/list_style.style.g.dart';
 @immutable
 class const GlassListStyle({
   /// The fill of a section's card;
-  /// [GlassColors.secondarySystemGroupedBackground] by default.
+  /// [GlassColors.secondarySystemGroupedBackground] by default, and a shade
+  /// of the sidebar's tint in the tinted primary column of a `GlassSplitView`.
   final WidgetStateProperty<Color?>? backgroundColor,
 
   /// The fill of a pressed row; [GlassColors.systemGray4], the

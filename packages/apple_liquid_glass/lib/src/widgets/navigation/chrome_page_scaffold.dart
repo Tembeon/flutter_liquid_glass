@@ -11,33 +11,12 @@ import 'package:apple_liquid_glass/src/widgets/navigation/chrome.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_content_scroll.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/chrome_keyboard_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/toolbar.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
-
-/// The background a [GlassPageScaffold] without a background color of its
-/// own takes, given by the container it stands in, such as the tinted
-/// sidebar of a split view's primary column.
-@internal
-class const GlassPageBackground({
-  /// The pages' background.
-  required final Color color,
-  required super.child,
-  super.key,
-}) extends InheritedWidget {
-  /// Gives the pages of [child] [color].
-  this;
-
-  /// The background around [context], or null for none.
-  static Color? maybeOf(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<GlassPageBackground>()?.color;
-
-  @override
-  bool updateShouldNotify(GlassPageBackground oldWidget) =>
-      color != oldWidget.color;
-}
 
 /// An iOS 27 page: its content scrolls under a navigation bar at the top
 /// and a toolbar at the bottom.

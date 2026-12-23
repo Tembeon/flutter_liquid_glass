@@ -255,6 +255,53 @@ void main() {
     expect(tester.getRect(tinted).width, 320);
   });
 
+  testWidgets('a grouped list in the primary column draws its cells in a '
+      "shade of the default tint, elsewhere in the list's own", (tester) async {
+    const list = GlassListSection(
+      children: [GlassListRow(title: Text('Inbox'))],
+    );
+    Finder cells(int color) => find.byWidgetPredicate(
+      (widget) => widget is ColoredBox && widget.color.toARGB32() == color,
+    );
+    Future<void> show(
+      Brightness brightness, {
+      double width = 867,
+      GlassSplitViewStyle? style,
+    }) async {
+      _window(tester, width: width);
+      await tester.pumpWidget(
+        GlassTestApp(
+          home: GlassTraitsOverride(
+            data: GlassTraitsOverrideData(brightness: brightness),
+            child: _split(
+              style: style,
+              topColumnWhenCollapsed: GlassSplitViewColumn.primary,
+              primary: const GlassPageScaffold(child: list),
+              secondary: const GlassPageScaffold(child: list),
+            ),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+    }
+
+    await show(Brightness.light);
+    expect(tester.getRect(cells(0xFFDBE0E3)).right, lessThan(320));
+    expect(tester.getRect(cells(0xFFFFFFFF)).left, greaterThan(320));
+    await show(Brightness.dark);
+    expect(tester.getRect(cells(0xFF272C2F)).right, lessThan(320));
+    expect(tester.getRect(cells(0xFF1C1C1E)).left, greaterThan(320));
+    await show(
+      Brightness.light,
+      style: const GlassSplitViewStyle(
+        primaryBackgroundColor: Color(0xFFDD0000),
+      ),
+    );
+    expect(cells(0xFFDBE0E3), findsNothing);
+    await show(Brightness.light, width: 402);
+    expect(cells(0xFFDBE0E3), findsNothing);
+  });
+
   testWidgets('beside an opaque primary the secondary column draws inside '
       'its frame, beside a translucent one past it too', (tester) async {
     _window(tester);

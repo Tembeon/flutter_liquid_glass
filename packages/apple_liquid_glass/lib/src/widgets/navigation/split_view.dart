@@ -12,6 +12,7 @@ import 'package:apple_liquid_glass/src/widgets/navigation/chrome_page_scaffold.d
 import 'package:apple_liquid_glass/src/widgets/navigation/column_divider.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/navigation_bar_supplements.dart';
+import 'package:apple_liquid_glass/src/widgets/navigation/page_background.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/page_route.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/pane.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/sidebar_glyph.dart';
@@ -78,7 +79,8 @@ class const GlassToggleSidebarIntent() extends Intent {
 @immutable
 class const GlassSplitViewStyle({
   /// The background of the primary column's pages; by default a blue gray,
-  /// 0xEAEFF2 in light and 0x181D20 in dark.
+  /// 0xEAEFF2 in light and 0x181D20 in dark, on which a grouped list draws
+  /// its cells 0xDBE0E3 and 0x272C2F.
   final Color? primaryBackgroundColor,
 
   /// The look of the sidebar button over the bar's items' style: its glyph
@@ -747,6 +749,14 @@ class const GlassSplitView({
     darkColor: Color(0xFF181D20),
   );
 
+  /// The cells of a grouped list over [_sidebarColor], in light and dark.
+  ///
+  /// Measured on the iOS 27.2 simulator.
+  static const _sidebarCellColor = GlassDynamicColor.withBrightness(
+    color: Color(0xFFDBE0E3),
+    darkColor: Color(0xFF272C2F),
+  );
+
   static const _defaults = GlassSplitViewStyle(
     primaryBackgroundColor: _sidebarColor,
   );
@@ -1340,6 +1350,14 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                   columnWidth,
                   GlassPageBackground(
                     color: background,
+                    cellColor:
+                        look.primaryBackgroundColor ==
+                            GlassSplitView._sidebarColor
+                        ? GlassDynamicColor.resolve(
+                            GlassSplitView._sidebarCellColor,
+                            context,
+                          )
+                        : null,
                     child: GlassBarSupplement(
                       trailing: _shows ? button : null,
                       back: _shows ? back : null,
