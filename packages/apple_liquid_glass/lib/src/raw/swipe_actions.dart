@@ -186,7 +186,7 @@ class GlassSwipeActionsController() extends ChangeNotifier {
   /// Opens the row on [side]'s actions, as a list row's delete control does.
   ///
   /// Nothing happens while the side has no actions or an action's confirm
-  /// is pending.
+  /// is pending, or once the row has left its list.
   void open([GlassSwipeSide side = GlassSwipeSide.trailing]) {
     assert(
       _row != null,
@@ -197,7 +197,8 @@ class GlassSwipeActionsController() extends ChangeNotifier {
   }
 
   /// Settles the row closed; nothing happens while no row holds the
-  /// controller or an action's confirm is pending.
+  /// controller or an action's confirm is pending, or once the row has left
+  /// its list.
   void close() => _row?._close();
 
   void _hold(_RawGlassSwipeActionsState row) {
@@ -580,9 +581,12 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   }
 
   // Settles the row closed from wherever it stands. A finger that drags it
-  // has lost it, and takes it again only with its next touch.
+  // has lost it, and takes it again only with its next touch. A row that left
+  // its list goes on off its place.
   void _close() {
-    if (_pending || (!_dragging && _motion.offset.target == 0)) return;
+    if (_pending || _leaving || (!_dragging && _motion.offset.target == 0)) {
+      return;
+    }
     _dragging = false;
     _group?.closed(this);
     _motion.moveTo(_motion.clock.now, 0);
@@ -601,6 +605,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
 
   void _openTo(GlassSwipeSide side) {
     if (_pending ||
+        _leaving ||
         _actionsOf(leading: side == GlassSwipeSide.leading).isEmpty) {
       return;
     }
@@ -611,7 +616,7 @@ class _RawGlassSwipeActionsState() extends State<RawGlassSwipeActions> {
   }
 
   void _start(DragInteractionDetails details) {
-    if (_pending) return;
+    if (_pending || _leaving) return;
     _dragging = true;
     _group?.opened(this);
     _motion.grab(details.time);

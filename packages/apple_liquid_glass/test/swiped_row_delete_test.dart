@@ -16,6 +16,7 @@ const _spring = Spring.response(0.5);
 class const _Notes({
   required final List<GlassSwipeAction> Function(VoidCallback remove) trailing,
   final bool sliver = false,
+  final Map<String, GlassSwipeActionsController> controllers = const {},
 }) extends StatefulWidget {
   @override
   State<_Notes> createState() => _NotesState();
@@ -38,6 +39,7 @@ class _NotesState() extends State<_Notes> {
 
   Widget _row(String note) => GlassSwipeActions(
     key: ValueKey(note),
+    controller: widget.controllers[note],
     trailing: widget.trailing(() => remove(note)),
     child: GlassListRow(title: Text(note)),
   );
@@ -199,6 +201,90 @@ void main() {
           see();
         }
       });
+    });
+  }
+
+  final gestures =
+      <
+        String,
+        Future<void> Function(
+          WidgetTester tester,
+          Map<String, GlassSwipeActionsController> controllers,
+        )
+      >{
+        'a touch outside it': (tester, _) => tester.tap(find.text('d')),
+        'a scroll': (tester, _) async => unawaited(
+          tester
+              .state<ScrollableState>(find.byType(Scrollable))
+              .position
+              .animateTo(
+                20,
+                duration: const Duration(milliseconds: 100),
+                curve: Curves.linear,
+              ),
+        ),
+        'another row that opens': (_, controllers) async =>
+            controllers['c']!.open(),
+        'its controller that closes': (_, controllers) async =>
+            controllers['b']!.close(),
+        'its controller that opens': (_, controllers) async =>
+            controllers['b']!.open(),
+      };
+  for (final MapEntry(key: what, value: act) in gestures.entries) {
+    testWidgets('$what does not bring back a deleted row', (tester) async {
+      final controllers = {
+        for (final note in ['b', 'c']) note: GlassSwipeActionsController(),
+      };
+      for (final controller in controllers.values) {
+        addTearDown(controller.dispose);
+      }
+      await tester.pumpWidget(
+        _Notes(
+          controllers: controllers,
+          trailing: (remove) => [_action('Delete', remove)],
+        ),
+      );
+      await _swipe(tester, 120);
+      await tester.settleMotion();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpMotionFrames(4);
+      var moved = _moved(tester);
+      expect(moved, lessThan(-150));
+      await act(tester, controllers);
+      await _untilGone(tester, () {
+        expect(_moved(tester), lessThan(moved + 0.01));
+        moved = _moved(tester);
+      });
+      expect(controllers['b']!.openSide, isNull);
+    });
+  }
+
+  for (final yes in [true, false]) {
+    testWidgets('a confirm that answers $yes for a row already deleted does '
+        'not bring it back', (tester) async {
+      final answer = Completer<bool>();
+      var ran = 0;
+      await tester.pumpWidget(
+        _Notes(
+          trailing: (_) => [
+            _action('Delete', () => ran++, confirm: () => answer.future),
+          ],
+        ),
+      );
+      await _swipe(tester, 120);
+      await tester.settleMotion();
+      await tester.tap(find.text('Delete'));
+      await tester.settleMotion();
+      tester.state<_NotesState>(find.byType(_Notes)).remove('b');
+      await tester.pumpMotionFrames(4);
+      var moved = _moved(tester);
+      expect(moved, lessThan(-150));
+      answer.complete(yes);
+      await _untilGone(tester, () {
+        expect(_moved(tester), lessThan(moved + 0.01));
+        moved = _moved(tester);
+      });
+      expect(ran, yes ? 1 : 0);
     });
   }
 
