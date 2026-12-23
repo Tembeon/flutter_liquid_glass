@@ -291,10 +291,10 @@ class GlassSwipeActionsController() extends ChangeNotifier {
 /// swipe the first stretches past the others; after a release they grow whole
 /// from where they stand, or scale in on a bouncy spring where none shows, and
 /// scale out when the row closes.
-/// While the row is moved it is drawn on [swipedColor] (UIKit's
-/// systemGray5) with a round end toward the actions, and the strip behind
-/// the actions shows [revealColor] (the page's background: UIKit cuts the
-/// card there). In a right-to-left context the sides swap.
+/// While the row is moved it is drawn on [swipedColor] (UIKit's systemGray5)
+/// with round corners toward the actions, 26 points at most, and the strip
+/// behind the actions shows [revealColor] (the page's background: UIKit cuts
+/// the card there). In a right-to-left context the sides swap.
 ///
 /// A tap on the open row away from its actions closes it, and the row's content
 /// does not hear it; so does a scroll of the scroll view around the row, or a

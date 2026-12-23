@@ -201,6 +201,13 @@ class _RenderSwipedRow({
     _follow();
   }
 
+  /// The corner of a swiped row's ground at its end toward the actions, as the
+  /// system gives a swiped cell's background: a row 53 tall all but ends in a
+  /// half circle, a taller one does not.
+  ///
+  /// Measured: read from the running iOS 27.2 simulator.
+  static const double _corner = 26;
+
   @override
   bool get isRepaintBoundary => moved;
 
@@ -214,7 +221,7 @@ class _RenderSwipedRow({
   @override
   void paint(PaintingContext context, Offset offset) {
     if (_color case final color? when moved) {
-      final round = Radius.circular(size.height / 2);
+      final round = Radius.circular(math.min(_corner, size.height / 2));
       final towardRight = _shift < 0;
       context.canvas.drawRRect(
         RRect.fromRectAndCorners(
