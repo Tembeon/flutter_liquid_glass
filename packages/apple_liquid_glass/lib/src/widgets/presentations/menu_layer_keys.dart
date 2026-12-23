@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
+import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_anchor_semantics.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_entries.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/menu_layer_scope.dart';
