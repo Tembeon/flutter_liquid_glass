@@ -56,36 +56,39 @@ double _settlingPhase(double z) => isUnderdamped(z)
 @immutable
 final class Spring extends MotionAnimation {
   /// Creates a spring from SwiftUI's perceptual [duration], in seconds, and
-  /// [bounce].
+  /// [bounce], above -1 and at most 1; no duration is no motion, as
+  /// [immediate].
   const Spring({
     double duration = 0.5,
     double this._bounce = 0,
     this.tracking,
     this.impulse = 0,
     this.reduced,
-  }) : _response = duration,
+  }) : assert(_bounce > -1 && _bounce <= 1, 'bounce must be above -1, to 1'),
+       _response = duration,
        _dampingRatio = null,
        _mass = 1,
        _stiffness = null,
        _damping = null,
-       isImmediate = false,
+       isImmediate = duration <= 0,
        super._();
 
   /// Creates a spring from UIKit's [response], the undamped period in
   /// seconds, and [dampingRatio], where 1 is critically damped and below 1
-  /// overshoots.
+  /// overshoots; no response is no motion, as [immediate].
   const Spring.response(
     double response, {
     double this._dampingRatio = 1,
     this.tracking,
     this.impulse = 0,
     this.reduced,
-  }) : _response = response,
+  }) : assert(_dampingRatio >= 0, 'dampingRatio must be non-negative'),
+       _response = response,
        _bounce = null,
        _mass = 1,
        _stiffness = null,
        _damping = null,
-       isImmediate = false,
+       isImmediate = response <= 0,
        super._();
 
   /// Creates a spring from physical [mass], [stiffness] and [damping].

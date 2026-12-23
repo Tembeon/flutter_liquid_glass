@@ -69,6 +69,31 @@ void main() {
       expect(simulation.x(10), moreOrLessEquals(1, epsilon: 1e-12));
     });
 
+    test('a spring that takes no time puts the value at its target', () {
+      for (final spring in const [
+        Spring(duration: 0),
+        Spring(duration: 0, bounce: 0.3),
+        Spring.response(0, dampingRatio: 0.8),
+      ]) {
+        final value = MotionValue<double>(0)..retarget(0, 1, spring: spring);
+        expect(value.valueAt(0.1), 1);
+        expect(value.velocityAt(0.1), 0);
+        expect(value.restsAt(0.1), isTrue);
+      }
+    });
+
+    test('a bounce or a damping that no spring has is an error', () {
+      for (final bounce in [-1.0, 1.1, double.nan]) {
+        expect(() => Spring(bounce: bounce), throwsAssertionError);
+      }
+      for (final ratio in [-0.1, double.nan]) {
+        expect(
+          () => Spring.response(0.5, dampingRatio: ratio),
+          throwsAssertionError,
+        );
+      }
+    });
+
     test('resolves its Reduce Motion alternative and its tracking spring', () {
       const reduced = Spring.response(0.3);
       const tracking = Spring.response(0.15, dampingRatio: 0.86);
