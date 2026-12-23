@@ -966,6 +966,29 @@ void main() {
       },
     );
 
+    test('a touch the first interaction does not take leaves it the input '
+        'without a touch', () {
+      final heard = <String>[];
+      final session = InteractionSession([
+        PressInteraction(onTap: (_) => heard.add('press')).exclusively(
+          SecondaryClickInteraction(onClick: (_, _) => heard.add('menu')),
+        ),
+      ]);
+      session.handle(
+        const PointerDownInput(
+          time: 0,
+          pointer: 1,
+          position: regionCenter,
+          regionSize: regionSize,
+          buttons: kSecondaryButton,
+        ),
+      );
+      session.handle(pointerUp(0.05, regionCenter));
+      session.handle(const ActivateInput(time: 1));
+      session.advance(2);
+      expect(heard, ['menu', 'press']);
+    });
+
     test('a relation hands no trackpad pan on to an interaction that takes '
         'none', () {
       final heard = <InteractionInput>[];

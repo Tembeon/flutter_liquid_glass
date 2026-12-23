@@ -44,6 +44,10 @@ final class _Exclusive(final Interaction a, final Interaction b)
   bool _recognized = false;
   bool _aFailed = false;
 
+  // Whether [a] does not take the touch, which is [b]'s from its down: [a]
+  // did not fail, and input without a touch is still its own.
+  bool _passed = false;
+
   // Whether [b] takes the kind of touch it is handed.
   bool _bTakes = true;
 
@@ -78,24 +82,32 @@ final class _Exclusive(final Interaction a, final Interaction b)
     if (input is PointerDownInput && _decided) {
       _recognized = false;
       _aFailed = false;
+      _passed = false;
       _waiting.clear();
     }
+    if (_passed && input is! TouchInput) return a.handle(input);
     if (_aFailed) return _toB(input);
     if (!_recognized && input is TouchInput) {
       _waiting.add(input);
     }
     // Nothing [a] waits for can come of a touch it does not take.
     if (input is PointerDownInput && !a.hears(input) && a.nextDue == null) {
+      _passed = true;
       return _fromA(const InteractionUpdate(fails: true));
     }
     return _fromA(a.handle(input));
   }
 
   @override
-  double? get nextDue => _aFailed ? b.nextDue : a.nextDue;
+  double? get nextDue => switch (_aFailed) {
+    _ when _passed => earliestDue(a.nextDue, b.nextDue),
+    true => b.nextDue,
+    false => a.nextDue,
+  };
 
   @override
   InteractionUpdate advance(double time) {
+    if (_passed) return a.advance(time).then(b.advance(time));
     if (_aFailed) return b.advance(time);
     final update = _fromA(a.advance(time));
     if (!_aFailed) return update;
