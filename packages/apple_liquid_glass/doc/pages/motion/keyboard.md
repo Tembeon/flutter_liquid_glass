@@ -1,7 +1,7 @@
 ---
 title: Keys, commands and zones
 words: viewInsets, resizeToAvoidBottomInset, soft keyboard
-names: AdjustRange, AdjustValueIntent, ContextMenuIntent, ControlStates, InputCommands, InputZone, InputZoneArrows, InputZoneFrame, InputZoneStops, InputZones, InputZonesController, KeyboardUse, ScopeCommands
+names: AdjustRange, AdjustValueIntent, ContextMenuIntent, ControlStates, InputCommands, InputZone, InputZoneArrows, InputZoneFrame, InputZoneStops, InputZones, InputZonesController, KeyboardUse, ScopeCommands, TypeSelectFocus
 ---
 
 # Keys, commands and zones
@@ -333,3 +333,4 @@ with `ControlStates.release`.
 - InputZonesController: The states of an `InputZones` host's zones, and its focus.
 - KeyboardUse: Whether the keyboard is what the person uses now: a key went down since the last pointer did.
 - ScopeCommands: Commands that answer keys while the focus is anywhere in the focus scope around them, the scope's own node included, such as a page's key to go back.
+- TypeSelectFocus: The focus of a control that selects by typing, for as long as none of its parts has it: a menu a finger opened, before the keys enter it.
