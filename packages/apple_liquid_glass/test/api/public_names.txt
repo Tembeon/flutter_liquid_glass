@@ -839,6 +839,7 @@ overflowGlassToolbar
 placeDatePicker
 placePopover
 precacheGlass
+readerTextStyleOf
 resolveGlassArrangement
 scrollOffsetOf
 searchTabLayout

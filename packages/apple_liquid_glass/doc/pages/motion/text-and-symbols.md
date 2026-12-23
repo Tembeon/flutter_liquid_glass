@@ -1,6 +1,6 @@
 ---
 title: Text, numbers and symbols
-names: AppearSymbolEffect, BounceSymbolEffect, BreatheSymbolEffect, ContentTransition, DisappearSymbolEffect, MotionContentTransition, MotionNumericText, MotionSymbol, MotionText, NumericRollDirection, NumericTextTransition, PulseSymbolEffect, RotateSymbolEffect, ScaleSymbolEffect, SymbolEffect, SymbolEffectDirection, SymbolEffectMotion, SymbolEffectOptions, SymbolEffectRepeat, WiggleSymbolEffect
+names: AppearSymbolEffect, BounceSymbolEffect, BreatheSymbolEffect, ContentTransition, DisappearSymbolEffect, MotionContentTransition, MotionNumericText, MotionSymbol, MotionText, NumericRollDirection, NumericTextTransition, PulseSymbolEffect, RotateSymbolEffect, ScaleSymbolEffect, SymbolEffect, SymbolEffectDirection, SymbolEffectMotion, SymbolEffectOptions, SymbolEffectRepeat, WiggleSymbolEffect, readerTextStyleOf
 ---
 
 # Text, numbers and symbols
@@ -174,6 +174,11 @@ the converter can't move, such as the `fontFamily`, it takes from the style you 
 only paints. That is fine for a title and too much for a page of text. To grow a label by a few
 percent, scale it with a `MotionTransition`.
 
+A `Text`, a `MotionText` and a `MotionNumericText` all follow what the reader set for every text: Bold
+Text, a line height, a letter or word spacing. If you lay text out yourself, with a
+[TextPainter](https://api.flutter.dev/flutter/painting/TextPainter-class.html), merge
+`readerTextStyleOf(context)` over its style, or it will not fit where theirs does.
+
 ## Bring an icon to life
 
 `SymbolEffectMotion` plays effects on whatever stands inside a `MotionSymbol`: an answer to a tap, a
@@ -323,3 +328,4 @@ The effects move the icon as a whole; for a look that isn't among them, drive a
 - SymbolEffectOptions: Playback options for a `SymbolEffect` added to `SymbolEffectMotion`.
 - SymbolEffectRepeat: How many times a discrete or cyclic `SymbolEffect` plays.
 - WiggleSymbolEffect: Shakes the symbol once, sideways or up and down, until it dies down after 0.97 s (`WiggleSymbolEffect`).
+- readerTextStyleOf: What the reader's settings ask of every text, whatever its own style: the weight of Bold Text, and the line height, letter spacing and word spacing they set; null when they ask nothing.

@@ -2691,6 +2691,8 @@ class GlassMenuMetrics with Diagnosticable
   GlassMenuMetrics scaled({
     required double titleSize,
     required double availableWidth,
+    double? titleLine,
+    double? subtitleLine,
   })
   final double sectionInset
   final double selectionCheckCenter
@@ -6014,6 +6016,7 @@ final class GlassTextScale
     int? maxLines,
     double maxWidth = ...,
   })
+  double? readerLineHeight(TextStyle style)
   TextStyle resolve(TextStyle style)
   final TextScaler scaler
   overrides: ==, hashCode, toString
@@ -10101,6 +10104,7 @@ final class WiggleSymbolEffect extends SymbolEffect
   overrides: ==, cycleDuration, hashCode, toString
 variable debugWarnWastedFrames (see package:apple_liquid_glass/apple_liquid_glass.dart)
 bool followsMotion(BuildContext context)
+TextStyle? readerTextStyleOf(BuildContext context, {bool followsBoldText = ...})
 Offset scrollOffsetOf(RenderObject node, {RenderObject? ancestor})
 Future<T?> showPresentation<T>(
   BuildContext context,
@@ -10379,6 +10383,7 @@ class VisibleTickerMode (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class WholePixelScrollPhysics (see package:apple_liquid_glass/motion.dart)
 variable debugWarnWastedFrames (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function followsMotion (see package:apple_liquid_glass/motion.dart)
+function readerTextStyleOf (see package:apple_liquid_glass/motion.dart)
 function scrollOffsetOf (see package:apple_liquid_glass/motion.dart)
 
 # package:apple_liquid_glass/motion_laws.dart

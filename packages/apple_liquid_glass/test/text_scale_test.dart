@@ -454,6 +454,141 @@ void main() {
     expect(widths, hasLength(2));
   }, variant: TargetPlatformVariant.all());
 
+  testWidgets("text is measured as it draws under the reader's own spacing, "
+      'the styles inside it too', (tester) async {
+    const style = TextStyle(fontSize: 17, height: 1.3);
+    const span = TextSpan(
+      text: 'Add to ',
+      children: [
+        TextSpan(
+          text: 'Reading List',
+          style: TextStyle(height: 2, letterSpacing: 1),
+        ),
+      ],
+    );
+    final sizes = <Size>{};
+    for (final reader in const [
+      MediaQueryData(),
+      MediaQueryData(lineHeightScaleFactorOverride: 3),
+      MediaQueryData(letterSpacingOverride: 4),
+      MediaQueryData(wordSpacingOverride: 9),
+    ]) {
+      late GlassTextMeasure measured;
+      double? line;
+      await tester.pumpWidget(
+        MediaQuery(
+          data: reader,
+          child: GlassTestScope(
+            child: Builder(
+              builder: (context) {
+                final scale = GlassTextScale.fixed(context);
+                measured = scale.measureSpan(
+                  span,
+                  style,
+                  textDirection: TextDirection.ltr,
+                );
+                line = scale.readerLineHeight(style);
+                return Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Center(
+                    child: scale.apply(
+                      Text.rich(span, style: scale.resolve(style)),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+      );
+      final drawn = tester.getSize(find.byType(RichText));
+      expect(measured.size, drawn, reason: '$reader');
+      expect(
+        line,
+        reader.lineHeightScaleFactorOverride == null ? isNull : drawn.height,
+      );
+      sizes.add(drawn);
+    }
+    expect(sizes, hasLength(4));
+  });
+
+  testWidgets('the rows of a menu, a text field and a sidebar hold their '
+      "lines at the reader's own line height", (tester) async {
+    final menu = GlassMenuController();
+    for (final height in [null, 3.0]) {
+      await tester.pumpWidget(
+        MediaQuery(
+          data: MediaQueryData.fromView(
+            tester.view,
+          ).withLineHeight(height),
+          child: GlassTestScope(
+            child: WidgetsApp(
+              color: const Color(0xFFFFFFFF),
+              builder: (context, child) => Overlay.wrap(
+                child: Column(
+                  children: [
+                    GlassMenuAnchor(
+                      controller: menu,
+                      menuChildren: [
+                        GlassMenuItem(
+                          title: 'A title long enough to take two lines of it',
+                          subtitle: 'With a note',
+                          onPressed: () {},
+                        ),
+                        GlassMenuItem(title: 'Next', onPressed: () {}),
+                      ],
+                      builder: (context, _, _) => const Text('More'),
+                    ),
+                    const GlassTextField(
+                      style: GlassTextFieldStyle(
+                        borderStyle: GlassTextFieldBorderStyle.roundedRect,
+                      ),
+                    ),
+                    SizedBox(
+                      width: 200,
+                      height: 260,
+                      child: GlassTabSidebar(
+                        destinations: const [
+                          GlassTabDestination(
+                            icon: SizedBox.square(dimension: 24),
+                            label: Text('Home'),
+                          ),
+                          GlassTabDestination(
+                            icon: SizedBox.square(dimension: 24),
+                            label: Text('Library'),
+                          ),
+                        ],
+                        selectedIndex: 0,
+                        onDestinationSelected: (_) {},
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      menu.open();
+      await tester.settleMotion();
+      expect(tester.takeException(), isNull, reason: 'line height $height');
+      final field = tester.getRect(find.byType(GlassTextField));
+      final text = tester.getRect(find.byType(EditableText));
+      expect(field.height, greaterThan(text.height), reason: '$height');
+      final home = tester.renderObject<RenderParagraph>(find.text('Home'));
+      expect(
+        home.size.height,
+        home.getMaxIntrinsicHeight(home.size.width),
+        reason: '$height',
+      );
+      final note = tester.getRect(find.text('With a note'));
+      final next = tester.getRect(find.text('Next'));
+      expect(next.top, greaterThanOrEqualTo(note.bottom), reason: '$height');
+      menu.close();
+      await tester.settleMotion();
+    }
+  });
+
   group('weights set below a default style', () {
     TextStyle drawn(WidgetTester tester, String text) =>
         tester.renderObject<RenderParagraph>(find.text(text)).text.style!;
@@ -496,4 +631,13 @@ void main() {
       expect(axis(style, 'opsz'), 22);
     }, variant: _ios);
   });
+}
+
+extension on MediaQueryData {
+  // `copyWith` takes none of the reader's own spacing.
+  MediaQueryData withLineHeight(double? height) => MediaQueryData(
+    size: size,
+    devicePixelRatio: devicePixelRatio,
+    lineHeightScaleFactorOverride: height,
+  );
 }

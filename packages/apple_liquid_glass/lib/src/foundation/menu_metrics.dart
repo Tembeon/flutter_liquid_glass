@@ -206,15 +206,27 @@ class const GlassMenuMetrics({
   /// Measured on the iOS 27.2 simulator: the titles' start at those sizes.
   /// NEAR: the glyph's center stays, and beside a selection column the title
   /// moves by the same, neither measured.
+  ///
+  /// Where the reader set a line height of their own, [titleLine] and
+  /// [subtitleLine] are the heights it gives a line of each: further lines
+  /// take them, and a row grows by what they are over iOS's.
   GlassMenuMetrics scaled({
     required double titleSize,
     required double availableWidth,
+    double? titleLine,
+    double? subtitleLine,
   }) {
     final grown =
         (titleSize - _standardTitleSize) /
         (_largeTitleSize - _standardTitleSize);
-    if (grown <= 0) return this;
-    final growth = 1 + grown * (_largeRowGrowth - 1);
+    if (grown <= 0 && titleLine == null && subtitleLine == null) return this;
+    final growth = 1 + math.max(0, grown) * (_largeRowGrowth - 1);
+    final ownTitle = extraLineHeight * growth;
+    final ownSubtitle = extraSubtitleLineHeight * growth;
+    final title = titleLine ?? ownTitle;
+    final subtitle = subtitleLine ?? ownSubtitle;
+    final titleRoom = math.max<double>(0, title - ownTitle);
+    final subtitleRoom = math.max<double>(0, subtitle - ownSubtitle);
     final grownWidth = titleSize > _largestTitleSize
         ? math.max(width, availableWidth - 2 * _largeTextMargin)
         : width;
@@ -222,17 +234,17 @@ class const GlassMenuMetrics({
         _largestTitleShift *
         math.min(
           1,
-          (titleSize - _standardTitleSize) /
+          (math.max(titleSize, _standardTitleSize) - _standardTitleSize) /
               (_largestTitleSize - _standardTitleSize),
         );
     return GlassMenuMetrics(
       width: grownWidth,
       topInset: topInset,
       bottomInset: bottomInset,
-      rowHeight: rowHeight * growth,
-      subtitleRowHeight: subtitleRowHeight * growth,
-      extraLineHeight: extraLineHeight * growth,
-      extraSubtitleLineHeight: extraSubtitleLineHeight * growth,
+      rowHeight: rowHeight * growth + titleRoom,
+      subtitleRowHeight: subtitleRowHeight * growth + titleRoom + subtitleRoom,
+      extraLineHeight: title,
+      extraSubtitleLineHeight: subtitle,
       imageCenter: imageCenter,
       titleStart: titleStart + titleShift,
       selectionCheckCenter: selectionCheckCenter,

@@ -112,6 +112,7 @@ export '../src/motion/widgets/motion_numeric_text.dart'
 export '../src/motion/widgets/motion_symbol.dart'
     show MotionSymbol, SymbolEffectMotion;
 export '../src/motion/widgets/motion_text.dart' show MotionText;
+export '../src/motion/widgets/reader_text_style.dart' show readerTextStyleOf;
 export '../src/motion/widgets/resolve.dart' show MotionResolveHost;
 export '../src/motion/widgets/scope.dart'
     show

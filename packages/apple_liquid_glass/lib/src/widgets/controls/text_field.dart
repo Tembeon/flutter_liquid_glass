@@ -707,7 +707,9 @@ class const _TextFieldLook({
       constraints: BoxConstraints(
         minHeight: math.max(
           border.height,
-          _textRole.lineHeightFor(scale.scaler) + border.lineRoom,
+          (scale.readerLineHeight(text) ??
+                  _textRole.lineHeightFor(scale.scaler)) +
+              border.lineRoom,
         ),
       ),
       child: _withClearButton(text, scale, (clear) {

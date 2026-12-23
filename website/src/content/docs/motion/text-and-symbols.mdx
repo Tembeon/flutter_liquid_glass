@@ -127,6 +127,11 @@ the converter can't move, such as the `fontFamily`, it takes from the style you 
 only paints. That is fine for a title and too much for a page of text. To grow a label by a few
 percent, scale it with a `MotionTransition`.
 
+A `Text`, a `MotionText` and a `MotionNumericText` all follow what the reader set for every text: Bold
+Text, a line height, a letter or word spacing. If you lay text out yourself, with a
+[TextPainter](https://api.flutter.dev/flutter/painting/TextPainter-class.html), merge
+`readerTextStyleOf(context)` over its style, or it will not fit where theirs does.
+
 ## Bring an icon to life
 
 `SymbolEffectMotion` plays effects on whatever stands inside a `MotionSymbol`: an answer to a tap, a

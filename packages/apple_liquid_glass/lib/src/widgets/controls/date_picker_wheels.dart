@@ -53,6 +53,8 @@ Widget _wheel({
         alignment: alignment,
         child: Text(
           text(row),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           textScaler: scale.scaler,
           style: style,
         ),

@@ -178,8 +178,10 @@ extension on GlassTabSidebarStyle {
   // rows there are not measured.
   double openHeightAt(GlassTextScale scale) {
     const body = GlassTextRole.body;
-    return height +
-        math.max<double>(0, body.lineHeightFor(scale.scaler) - body.lineHeight);
+    final line =
+        scale.readerLineHeight(TextStyle(fontSize: body.size)) ??
+        body.lineHeightFor(scale.scaler);
+    return height + math.max<double>(0, line - body.lineHeight);
   }
 
   double get glyph => iconSize ?? _Regular.rowIconSize;

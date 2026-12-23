@@ -4,9 +4,18 @@ import 'package:flutter/widgets.dart';
 /// weight of Bold Text, and the line height, letter spacing and word spacing
 /// they set; null when they ask nothing.
 ///
-/// [Text] merges the same over its style.
-TextStyle? readerTextStyleOf(BuildContext context) {
-  final bold = MediaQuery.boldTextOf(context);
+/// [Text] merges the same over its style, and what lays text out by itself,
+/// with a [TextPainter] or a [RichText], does so by this. Text that keeps its
+/// weight under Bold Text gives [followsBoldText] false.
+///
+/// See also:
+///
+///  * `MotionText` and `MotionNumericText`, which draw by it.
+TextStyle? readerTextStyleOf(
+  BuildContext context, {
+  bool followsBoldText = true,
+}) {
+  final bold = followsBoldText && MediaQuery.boldTextOf(context);
   final height = MediaQuery.maybeLineHeightScaleFactorOverrideOf(context);
   final letterSpacing = MediaQuery.maybeLetterSpacingOverrideOf(context);
   final wordSpacing = MediaQuery.maybeWordSpacingOverrideOf(context);

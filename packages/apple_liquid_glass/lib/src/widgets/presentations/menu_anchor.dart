@@ -390,18 +390,21 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
   /// where the source is, in a room [availableWidth] wide.
   ({({MenuText title, MenuText subtitle}) texts, GlassMenuMetrics metrics})
   _measured(double availableWidth) {
-    final textScale = GlassTextScale.of(context, role: MenuLook.titleRole);
+    final title = (
+      style: _style.textStyle!,
+      scale: GlassTextScale.of(context, role: MenuLook.titleRole),
+    );
+    final subtitle = (
+      style: _measure!.subtitle,
+      scale: GlassTextScale.of(context, role: MenuLook.subtitleRole),
+    );
     return (
-      texts: (
-        title: (style: _style.textStyle!, scale: textScale),
-        subtitle: (
-          style: _measure!.subtitle,
-          scale: GlassTextScale.of(context, role: MenuLook.subtitleRole),
-        ),
-      ),
+      texts: (title: title, subtitle: subtitle),
       metrics: _style.metrics!.scaled(
-        titleSize: textScale.scaler.scale(_style.textStyle!.fontSize!),
+        titleSize: title.scale.scaler.scale(title.style.fontSize!),
         availableWidth: availableWidth,
+        titleLine: title.scale.readerLineHeight(title.style),
+        subtitleLine: subtitle.scale.readerLineHeight(subtitle.style),
       ),
     );
   }

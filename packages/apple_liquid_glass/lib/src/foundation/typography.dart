@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/foundation/colors.dart';
 import 'package:apple_liquid_glass/src/foundation/theme.dart';
 import 'package:apple_liquid_glass/src/foundation/traits.dart';
@@ -444,6 +445,7 @@ final class const GlassTextScale._(
   final bool _boldText,
   final bool _unbolds,
   final double _defaultSize,
+  final TextStyle? _reader,
 ) {
   /// The scale at [context], with the text size setting kept between [min]
   /// and [max] times the default setting's body size when they are given.
@@ -495,6 +497,7 @@ final class const GlassTextScale._(
     followsBoldText && GlassTraits.of(context).boldText,
     !followsBoldText,
     DefaultTextStyle.of(context).style.fontSize ?? kDefaultFontSize,
+    readerTextStyleOf(context, followsBoldText: followsBoldText),
   );
 
   /// Whether the text size setting is one of the five accessibility sizes,
@@ -548,9 +551,30 @@ final class const GlassTextScale._(
     );
   }
 
-  // [style] as a [Text] draws it, which turns it bold under Bold Text.
-  TextStyle _drawn(TextStyle style) =>
-      _boldText ? style.copyWith(fontWeight: FontWeight.bold) : style;
+  /// The height a line of [style] is drawn at where the reader set a line
+  /// height of their own, which stands in place of every style's; null where
+  /// they set none.
+  double? readerLineHeight(TextStyle style) => switch (_reader?.height) {
+    final height? => height * scaler.scale(style.fontSize ?? _defaultSize),
+    null => null,
+  };
+
+  // [span] as a [Text] draws it, which lays the reader's spacing over the
+  // styles inside it too, but not their weight.
+  InlineSpan _spaced(InlineSpan span) {
+    final reader = _reader;
+    if (reader == null || span is! TextSpan) return span;
+    final spacing = TextStyle(
+      height: reader.height,
+      letterSpacing: reader.letterSpacing,
+      wordSpacing: reader.wordSpacing,
+    );
+    return TextSpan(
+      text: span.text,
+      style: span.style?.merge(spacing) ?? spacing,
+      children: span.children?.map(_spaced).toList(),
+    );
+  }
 
   /// The size of [text] in [style], resolved as [resolve] does, laid out at
   /// this scale within [maxWidth], and the number of lines it takes.
@@ -585,7 +609,10 @@ final class const GlassTextScale._(
       'measureSpan lays out text alone, not a PlaceholderSpan.',
     );
     final painter = TextPainter(
-      text: TextSpan(style: _drawn(resolve(style)), children: [span]),
+      text: TextSpan(
+        style: resolve(style).merge(_reader),
+        children: [_spaced(span)],
+      ),
       textDirection: textDirection,
       textScaler: scaler,
       maxLines: maxLines,
@@ -610,16 +637,24 @@ final class const GlassTextScale._(
       other._fontFamily == _fontFamily &&
       other._boldText == _boldText &&
       other._unbolds == _unbolds &&
-      other._defaultSize == _defaultSize;
+      other._defaultSize == _defaultSize &&
+      other._reader == _reader;
 
   @override
-  int get hashCode =>
-      Object.hash(scaler, _fontFamily, _boldText, _unbolds, _defaultSize);
+  int get hashCode => Object.hash(
+    scaler,
+    _fontFamily,
+    _boldText,
+    _unbolds,
+    _defaultSize,
+    _reader,
+  );
 
   @override
   String toString() =>
       'GlassTextScale(scaler: $scaler, fontFamily: $_fontFamily, '
-      'boldText: $_boldText, unbolds: $_unbolds, defaultSize: $_defaultSize)';
+      'boldText: $_boldText, unbolds: $_unbolds, defaultSize: $_defaultSize, '
+      'reader: $_reader)';
 }
 
 class const _Scaled({
