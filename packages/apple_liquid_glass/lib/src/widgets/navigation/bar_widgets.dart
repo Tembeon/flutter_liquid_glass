@@ -350,7 +350,7 @@ class _BandState() extends State<_Band> {
   void didUpdateWidget(_Band oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (identical(oldWidget.bar, bar)) return;
-    oldWidget.bar.letGo(_zones);
+    oldWidget.bar.letGo(_zones, leaves: false);
     bar.zones = _zones;
     _islands = _islandsOf(bar);
   }

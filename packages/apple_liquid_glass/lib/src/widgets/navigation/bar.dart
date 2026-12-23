@@ -11,7 +11,6 @@ import 'package:apple_liquid_glass/src/motion_laws/bar_frames.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/bar_transition.dart';
 import 'package:apple_liquid_glass/src/motion_laws/search_motion.dart';
-import 'package:apple_liquid_glass/src/raw/zone_states_mirror.dart';
 import 'package:apple_liquid_glass/src/surfaces/island.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/badge.dart';
 import 'package:apple_liquid_glass/src/widgets/controls/chevron.dart';

@@ -462,11 +462,12 @@ final class _Bar(final GlassBarHost host, final GlassBarKind kind) {
   _ItemInput inputOf(Object item) =>
       _inputs.putIfAbsent(item, () => _ItemInput(item));
 
-  /// The band that owned [zones] goes: the bar's zones go with it.
-  void letGo(InputZonesController<Object> zones) {
+  /// The band that owned [zones] goes, or shows another bar unless it
+  /// [leaves]: the bar's zones go with it.
+  void letGo(InputZonesController<Object> zones, {bool leaves = true}) {
     if (identical(this.zones, zones)) this.zones = null;
     for (final input in _inputs.values) {
-      if (identical(input._zones, zones)) input.detach();
+      if (identical(input._zones, zones)) input.detach(leaves: leaves);
     }
   }
 

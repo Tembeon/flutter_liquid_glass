@@ -8473,6 +8473,10 @@ class ContextMenuIntent extends Intent
   const ContextMenuIntent()
   static const Map<ShortcutActivator, Intent> defaultShortcuts
 mixin ControlStates<T extends StatefulWidget> on State<T>
+  static void release(
+    WidgetStatesController controller, {
+    required Set<WidgetState> shown,
+  })
   abstract WidgetStatesController? get statesController
   WidgetStatesController get widgetStates
   @protected Widget withStates(

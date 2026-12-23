@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/src/motion/widgets/input_target.dart';
 import 'package:apple_liquid_glass/src/motion/widgets/wasted_frames.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 /// The states a control shows: what it says of itself ([declared]), disabled
@@ -79,6 +80,39 @@ mixin ControlStates<T extends StatefulWidget> on State<T> {
   /// The resolved [WidgetStatesController] for this control.
   WidgetStatesController get widgetStates =>
       statesController ?? (_own ??= WidgetStatesController());
+
+  /// Takes off [controller] what a control that leaves the tree has [shown]
+  /// there of its input: pressed, dragged, hovered and focused. Nothing of it
+  /// is there to end them later.
+  ///
+  /// An `InputRegion` does it for its own controller. A control whose parts
+  /// are zones calls it as it goes, for a controller the app gave a part.
+  ///
+  /// It writes after the frame, so what outlives the control may rebuild on
+  /// it, and leaves alone a controller that was disposed with the control.
+  static void release(
+    WidgetStatesController controller, {
+    required Set<WidgetState> shown,
+  }) {
+    final input = shown.intersection(InputTarget.inputOwned);
+    if (input.isEmpty) return;
+    // After the frame: the tree is locked while it drops the control.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (_isDisposed(controller)) return;
+      final states = controller.value.difference(input);
+      if (!setEquals(states, controller.value)) controller.value = states;
+    });
+  }
+
+  // Known in debug builds alone: a write to a disposed controller is an
+  // error there and unheard in a release build.
+  static bool _isDisposed(WidgetStatesController controller) {
+    try {
+      return !ChangeNotifier.debugAssertNotDisposed(controller);
+    } on Object {
+      return true;
+    }
+  }
 
   /// Builds the control's look with its states, as a child of the
   /// `InputRegion` that writes them: its first build and each change show

@@ -1,6 +1,5 @@
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 /// A controller an app gives a control, the zone whose states go there, or
@@ -62,12 +61,12 @@ class ZoneStatesMirror<T extends Object>(final InputZonesController<T> _zones) {
     });
   }
 
-  /// Stops following every zone, as the host goes; a controller that shows a
-  /// press loses it ([endPress]).
+  /// Stops following every zone, as the host goes; each controller
+  /// loses what the input of its zone showed ([ControlStates.release]).
   void dispose() {
     for (final mirror in _followed.values) {
       mirror.listenTo(null, null);
-      endPress(mirror.controller, shown: mirror._written);
+      ControlStates.release(mirror.controller, shown: mirror._written);
     }
     _followed.clear();
   }
@@ -104,40 +103,5 @@ class _ZoneMirror(final WidgetStatesController controller) {
     };
     _written = shown;
     if (!setEquals(next, controller.value)) controller.value = next;
-  }
-}
-
-/// Ends the press that [controller] holds of a zone gone with its host, if the
-/// host [shown] it there.
-///
-/// The zone's press ends as it goes, but it says so after the frame, when no
-/// one follows it any more. A controller its app disposed with the host is
-/// left alone.
-@internal
-void endPress(
-  WidgetStatesController controller, {
-  required Set<WidgetState> shown,
-}) {
-  final press = shown.intersection(const {
-    WidgetState.pressed,
-    WidgetState.dragged,
-  });
-  if (press.isEmpty) return;
-  // After the frame: the tree is locked while it drops the host, and what
-  // hears the controller may rebuild it.
-  SchedulerBinding.instance.addPostFrameCallback((_) {
-    if (_isDisposed(controller)) return;
-    final states = controller.value.difference(press);
-    if (!setEquals(states, controller.value)) controller.value = states;
-  });
-}
-
-// Whether the app disposed [controller], known in debug builds alone: a write
-// to one is an error there and unheard in a release build.
-bool _isDisposed(WidgetStatesController controller) {
-  try {
-    return !ChangeNotifier.debugAssertNotDisposed(controller);
-  } on Object {
-    return true;
   }
 }
