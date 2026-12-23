@@ -103,7 +103,8 @@ class const GlassPageScaffold({
 
   /// The page's background; by default the one the page's container gives,
   /// such as the tinted sidebar of a `GlassSplitView`'s primary column, and
-  /// [GlassColors.systemBackground] elsewhere.
+  /// [GlassColorScheme.background] of the theme elsewhere, systemBackground
+  /// where the app sets none.
   final Color? backgroundColor,
 
   /// Whether the content ends at the top of the on-screen keyboard, as under
@@ -348,7 +349,7 @@ class _GlassPageScaffoldState() extends State<GlassPageScaffold> {
     final background = GlassDynamicColor.resolve(
       widget.backgroundColor ??
           GlassPageBackground.maybeOf(context) ??
-          GlassColors.systemBackground,
+          GlassTheme.colorsOf(context).background,
       context,
     );
     // In a sheet that becomes a capsule a floating toolbar takes the

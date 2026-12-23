@@ -27,13 +27,14 @@ export 'package:apple_liquid_glass/motion_laws.dart' show FullScreenMotion;
 /// [opaque] is false) and a `modalTransitionStyle` ([transition]). SwiftUI:
 /// `fullScreenCover`. Flutter: a `fullscreenDialog` page route.
 ///
-/// [builder] builds the page, on [GlassColors.systemBackground] unless it
-/// paints its own, its text 17 points in the label color unless it sets
-/// its own; `Navigator.pop(context, result)` inside it closes the page with
-/// a result. The page comes in and leaves as [transition] moves it: by
-/// default it slides up over the one below on UIKit's critically damped
-/// spring of response 0.344 and back down on the same spring when it
-/// closes ([GlassFullScreenTransition.coverVertical]). No touch closes it:
+/// [builder] builds the page, on the background of [GlassTheme.colorsOf]
+/// (systemBackground) unless it paints its own, its text 17 points in the
+/// label color unless it sets its own; `Navigator.pop(context, result)`
+/// inside it closes the page with a result. The page comes in and leaves as
+/// [transition] moves it: by default it slides up over the one below on
+/// UIKit's critically damped spring of response 0.344 and back down on the
+/// same spring when it closes ([GlassFullScreenTransition.coverVertical]). No
+/// touch closes it:
 /// Back and `Navigator.pop` do, and so do Escape and a screen reader's
 /// dismiss unless `isDismissible` is false, as UIKit's
 /// `isModalInPresentation` keeps a presentation up. A `PopScope`
@@ -353,10 +354,7 @@ class const _FullScreenPage({
     final page = GlassOwnBars(child: Builder(builder: builder));
     return filled
         ? GlassGround(
-            color: GlassDynamicColor.resolve(
-              GlassColors.systemBackground,
-              context,
-            ),
+            color: GlassTheme.colorsOf(context).background,
             child: page,
           )
         // Clear, it still takes the touches the fill took, so a touch on it

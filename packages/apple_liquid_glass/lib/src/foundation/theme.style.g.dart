@@ -16,6 +16,7 @@ mixin _$GlassColorScheme on Diagnosticable {
       tertiaryLabel: self.tertiaryLabel ?? other.tertiaryLabel,
       quaternaryLabel: self.quaternaryLabel ?? other.quaternaryLabel,
       destructive: self.destructive ?? other.destructive,
+      background: self.background ?? other.background,
     );
   }
 
@@ -26,6 +27,7 @@ mixin _$GlassColorScheme on Diagnosticable {
     Color? tertiaryLabel,
     Color? quaternaryLabel,
     Color? destructive,
+    Color? background,
   }) {
     final self = _self;
     return GlassColorScheme(
@@ -34,6 +36,7 @@ mixin _$GlassColorScheme on Diagnosticable {
       tertiaryLabel: tertiaryLabel ?? self.tertiaryLabel,
       quaternaryLabel: quaternaryLabel ?? self.quaternaryLabel,
       destructive: destructive ?? self.destructive,
+      background: background ?? self.background,
     );
   }
 
@@ -46,7 +49,8 @@ mixin _$GlassColorScheme on Diagnosticable {
         other.secondaryLabel == self.secondaryLabel &&
         other.tertiaryLabel == self.tertiaryLabel &&
         other.quaternaryLabel == self.quaternaryLabel &&
-        other.destructive == self.destructive;
+        other.destructive == self.destructive &&
+        other.background == self.background;
   }
 
   @override
@@ -58,6 +62,7 @@ mixin _$GlassColorScheme on Diagnosticable {
       self.tertiaryLabel,
       self.quaternaryLabel,
       self.destructive,
+      self.background,
     );
   }
 
@@ -96,6 +101,13 @@ mixin _$GlassColorScheme on Diagnosticable {
         defaultValue: null,
       ),
     );
+    properties.add(
+      DiagnosticsProperty<Color>(
+        'background',
+        self.background,
+        defaultValue: null,
+      ),
+    );
   }
 }
 
@@ -120,5 +132,6 @@ GlassColorScheme? _$lerpGlassColorScheme(
       t,
     ),
     destructive: GlassDynamicColor.lerp(a.destructive, b.destructive, t),
+    background: GlassDynamicColor.lerp(a.background, b.background, t),
   );
 }

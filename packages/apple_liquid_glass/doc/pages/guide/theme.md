@@ -106,6 +106,25 @@ const GlassThemeData(
 
 Alerts, menus, swiped rows, lists in editing and the error of a text field draw it.
 
+### The page's color
+
+`GlassColorScheme.background` is what every page stands on, in place of iOS's white, gray and black.
+Full-screen presentations, the ground behind the tabs, plain lists and docked sheets take it too:
+
+```dart
+const GlassThemeData(
+  colorScheme: GlassColorScheme(
+    background: GlassDynamicColor.withBrightness(
+      color: Color(0xFFF5F3EE),
+      darkColor: Color(0xFF121513),
+    ),
+  ),
+)
+```
+
+A page with a `backgroundColor` keeps its own. The cards of a grouped list are the
+`backgroundColor` of `GlassListStyle`.
+
 ### Styles
 
 `styles` holds one style for each kind of component, found by its type: a `GlassSwitchStyle` for
@@ -360,6 +379,7 @@ Fills and separators belong to the components, so you change those in a style.
 - `tertiaryLabel`: `Color?`. Tertiary text and disabled labels, in place of `GlassColors.tertiaryLabel`.
 - `quaternaryLabel`: `Color?`. Quaternary text, in place of `GlassColors.quaternaryLabel`.
 - `destructive`: `Color?`. What deletes or went wrong, in place of `GlassColors.systemRed`: a destructive action of an alert, a menu or a swiped row, the minus of a list in editing and a text field's error.
+- `background`: `Color?`. The page under everything, in place of `GlassColors.systemBackground`, and of `GlassColors.systemGroupedBackground` behind a grouped list: the ground of pages, tabs and full-screen presentations, the rows of a plain list, and what a sheet docks into.
 
 - GlassColorScheme: The app's overrides of the iOS semantic colors.
 - GlassResolvedColorScheme: The colors at a place: a `GlassColorScheme` over the native colors, every one set and resolved for the traits there.

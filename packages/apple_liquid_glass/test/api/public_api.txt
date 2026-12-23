@@ -1021,13 +1021,16 @@ final class GlassColorScheme with Diagnosticable
     Color? tertiaryLabel,
     Color? quaternaryLabel,
     Color? destructive,
+    Color? background,
   })
+  final Color? background
   GlassColorScheme copyWith({
     Color? label,
     Color? secondaryLabel,
     Color? tertiaryLabel,
     Color? quaternaryLabel,
     Color? destructive,
+    Color? background,
   })
   final Color? destructive
   final Color? label
@@ -3604,7 +3607,9 @@ final class GlassResolvedColorScheme with Diagnosticable
     required Color tertiaryLabel,
     required Color quaternaryLabel,
     Color destructive = ...,
+    Color background = ...,
   })
+  final Color background
   final Color destructive
   final Color label
   final Color quaternaryLabel

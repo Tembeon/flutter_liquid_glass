@@ -806,7 +806,7 @@ PresentationRoute<void> _ticketRoute() => PresentationRoute(
 To change one sheet, pass a `GlassSheetStyle` as its `style`. What you leave out comes from the theme's
 sheet style, then from iOS.
 
-- `backgroundColor`: `Color?`. The opaque fill of a sheet that fills the screen or sits under another; `GlassColors.systemBackground` at the elevated level by default: white in light and 0x1C1C1E in dark.
+- `backgroundColor`: `Color?`. The opaque fill of a sheet that fills the screen or sits under another; `GlassColorScheme.background` of the theme, else `GlassColors.systemBackground`, at the elevated level by default: white in light and 0x1C1C1E in dark.
 - `dragHandleColor`: `Color?`. The drag handle; 0x3C3C43 at 30 percent in light and 0xEBEBF5 at 30 percent in dark, tertiaryLabel's color, by default.
 - `textStyle`: `TextStyle?`. The default text of the content, over 17 points in label.
 - `cornerRadius`: `double?`. The radius of the sheet's corners, or null for UIKit's: 38 at the top and, below the large detent, the display's less 8 at the bottom (UIKit `preferredCornerRadius`, SwiftUI `presentationCornerRadius`).

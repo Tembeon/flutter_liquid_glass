@@ -308,8 +308,8 @@ class const GlassTabScaffold({
   /// through this node.
   final FocusNode? focusNode,
 
-  /// The background behind the tabs; [GlassColors.systemBackground] by
-  /// default.
+  /// The background behind the tabs; the background of
+  /// [GlassTheme.colorsOf], systemBackground, by default.
   final Color? backgroundColor,
 
   /// Whether a hand resizes the tab sidebar and a list tab's column by
@@ -870,7 +870,7 @@ class _GlassTabScaffoldState()
       }
     }
     final background = GlassDynamicColor.resolve(
-      widget.backgroundColor ?? GlassColors.systemBackground,
+      widget.backgroundColor ?? GlassTheme.colorsOf(context).background,
       context,
     );
     assert(

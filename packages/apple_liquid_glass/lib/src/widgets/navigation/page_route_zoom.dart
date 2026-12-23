@@ -124,10 +124,7 @@ class _ZoomState() extends State<_Zoom> {
         dimColor:
             host.dimmingColor() ??
             const Color.fromRGBO(0, 0, 0, _ZoomLook.dimmingOpacity),
-        coverColor: GlassDynamicColor.resolve(
-          GlassColors.systemBackground,
-          context,
-        ),
+        coverColor: GlassTheme.colorsOf(context).background,
         children: [
           SlotPage(
             child: PrimaryScrollController(

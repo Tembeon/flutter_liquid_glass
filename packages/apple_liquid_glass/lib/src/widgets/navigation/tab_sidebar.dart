@@ -325,7 +325,7 @@ class _GlassTabSidebarState() extends State<GlassTabSidebar> {
         painter: _FlushPanel.of(
           context,
           look,
-          fill: GlassColors.systemBackground,
+          fill: GlassTheme.colorsOf(context).background,
         ),
         child: rows,
       );

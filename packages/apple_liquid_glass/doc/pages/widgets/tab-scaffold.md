@@ -480,7 +480,7 @@ for (final window in [GlassTestWindows.iPhone, GlassTestWindows.iPadFull]) {
 - `semanticLabel`: `String?`. What accessibility reads for the bar as a whole.
 - `statesController`: `WidgetStatesController?`. Where the bar writes its states, or null for its own (`GlassTabBar.statesController`).
 - `focusNode`: `FocusNode?`. The bar's focus node, or null for its own (`GlassTabBar.focusNode`).
-- `backgroundColor`: `Color?`. The background behind the tabs; `GlassColors.systemBackground` by default.
+- `backgroundColor`: `Color?`. The background behind the tabs; the background of `GlassTheme.colorsOf`, systemBackground, by default.
 - `resizable`: `bool`, by default `true`. Whether a hand resizes the tab sidebar and a list tab's column by their edges: the sidebar folds into a rail of icons past its minimum and hides past the rail as the layout allows (`GlassTabController.sidebarWidth`, `GlassTabController.sidebarRail`), the column hides past its minimum where its button shows (`GlassTabController.splitOf`).
 - `layout`: `GlassTabLayoutPolicy`, by default `const GlassTabLayoutPolicy.automatic()`. Decides where the tabs stand and how a list tab shows its list for the environment and the scaffold's size.
 - `shortcuts`: `Map<ShortcutActivator, Intent>?`. The keys the scaffold binds while the focus is in it, or null for the platform's (`GlassToggleSidebarIntent.defaultShortcutsFor` `defaultTargetPlatform`): control-command-S to `GlassToggleSidebarIntent` on iOS and macOS, none elsewhere.

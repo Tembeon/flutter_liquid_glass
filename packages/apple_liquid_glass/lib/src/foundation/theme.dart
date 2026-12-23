@@ -45,6 +45,15 @@ final class const GlassColorScheme({
   /// the rule of [GlassThemeData.primaryContrastingColor]. A badge keeps its
   /// red: it says that something is new.
   final Color? destructive,
+
+  /// The page under everything, in place of [GlassColors.systemBackground],
+  /// and of [GlassColors.systemGroupedBackground] behind a grouped list: the
+  /// ground of pages, tabs and full-screen presentations, the rows of a plain
+  /// list, and what a sheet docks into.
+  ///
+  /// A page's own `backgroundColor` wins over it. The cards of a grouped list
+  /// keep their own fill, `GlassListStyle.backgroundColor`.
+  final Color? background,
 }) with Diagnosticable, _$GlassColorScheme {
   /// Creates a scheme; every field defaults to the native color.
   this;
@@ -83,6 +92,11 @@ final class const GlassResolvedColorScheme({
   /// What deletes or went wrong: [GlassColorScheme.destructive], else
   /// [GlassColors.systemRed].
   final Color destructive = GlassColors.systemRed,
+
+  /// The page under everything: [GlassColorScheme.background], else
+  /// [GlassColors.systemBackground]. A grouped list's page is
+  /// [GlassColors.systemGroupedBackground] where the app sets none.
+  final Color background = GlassColors.systemBackground,
 }) with Diagnosticable {
   /// Creates the colors of a place.
   this;
@@ -94,7 +108,8 @@ final class const GlassResolvedColorScheme({
       other.secondaryLabel == secondaryLabel &&
       other.tertiaryLabel == tertiaryLabel &&
       other.quaternaryLabel == quaternaryLabel &&
-      other.destructive == destructive;
+      other.destructive == destructive &&
+      other.background == background;
 
   @override
   int get hashCode => Object.hash(
@@ -103,6 +118,7 @@ final class const GlassResolvedColorScheme({
     tertiaryLabel,
     quaternaryLabel,
     destructive,
+    background,
   );
 
   @override
@@ -113,7 +129,8 @@ final class const GlassResolvedColorScheme({
       ..add(ColorProperty('secondaryLabel', secondaryLabel))
       ..add(ColorProperty('tertiaryLabel', tertiaryLabel))
       ..add(ColorProperty('quaternaryLabel', quaternaryLabel))
-      ..add(ColorProperty('destructive', destructive));
+      ..add(ColorProperty('destructive', destructive))
+      ..add(ColorProperty('background', background));
   }
 }
 
@@ -690,6 +707,7 @@ class const GlassTheme({
         GlassColors.quaternaryLabel,
       ),
       destructive: resolved(scheme?.destructive, GlassColors.systemRed),
+      background: resolved(scheme?.background, GlassColors.systemBackground),
     );
   }
 

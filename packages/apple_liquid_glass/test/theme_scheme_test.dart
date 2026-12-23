@@ -178,4 +178,76 @@ void main() {
       );
     });
   });
+
+  group('background', () {
+    const paper = GlassDynamicColor.withBrightness(
+      color: Color(0xFFF5F3EE),
+      darkColor: Color(0xFF121513),
+    );
+    const scheme = GlassColorScheme(background: paper);
+
+    // The fills under [text], the nearest first.
+    List<Color> fills(WidgetTester tester, String text) => [
+      for (final fill in tester.widgetList<GlassVibrantFill>(
+        find.ancestor(
+          of: find.text(text),
+          matching: find.byType(GlassVibrantFill),
+        ),
+      ))
+        fill.color,
+    ];
+
+    for (final (dark, color) in [
+      (false, paper.color),
+      (true, paper.darkColor),
+    ]) {
+      testWidgets('a page and a grouped list stand on it, dark: $dark', (
+        tester,
+      ) async {
+        await tester.pumpWidget(
+          _app(
+            scheme: scheme,
+            dark: dark,
+            child: const GlassPageScaffold(
+              child: GlassListBackground(child: Text('Here')),
+            ),
+          ),
+        );
+        expect(fills(tester, 'Here'), [
+          isSameColorAs(color),
+          isSameColorAs(color),
+        ]);
+      });
+    }
+
+    testWidgets('a color given to the page or the list wins', (tester) async {
+      const own = Color(0xFF336699);
+      await tester.pumpWidget(
+        _app(
+          scheme: scheme,
+          child: const GlassPageScaffold(
+            backgroundColor: own,
+            child: GlassListBackground(color: own, child: Text('Here')),
+          ),
+        ),
+      );
+      expect(fills(tester, 'Here'), [isSameColorAs(own), isSameColorAs(own)]);
+    });
+
+    testWidgets('without one a page is white and a grouped list gray', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _app(
+          child: const GlassPageScaffold(
+            child: GlassListBackground(child: Text('Here')),
+          ),
+        ),
+      );
+      expect(fills(tester, 'Here'), [
+        isSameColorAs(GlassColors.systemGroupedBackground.color),
+        isSameColorAs(GlassColors.systemBackground.color),
+      ]);
+    });
+  });
 }

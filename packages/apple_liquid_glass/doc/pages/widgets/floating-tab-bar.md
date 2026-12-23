@@ -234,7 +234,7 @@ testWidgets('a tab turns the page', (tester) async {
 
 - `tabBar`: `GlassTabBar`
 - `child`: `Widget`. What the bar floats over: the selected tab's page.
-- `backgroundColor`: `Color?`. The color of the pages under the bar, which the scroll edge under it fades into; `GlassColors.systemBackground` by default.
+- `backgroundColor`: `Color?`. The color of the pages under the bar, which the scroll edge under it fades into; the background of `GlassTheme.colorsOf`, systemBackground, by default.
 
 ### GlassFloatingTabBar.custom
 
@@ -242,6 +242,6 @@ testWidgets('a tab turns the page', (tester) async {
 - `height`: `double`. How tall an app's own bar is, or null for a `GlassTabBar`, whose metrics and bottom accessory give its height.
 - `child`: `Widget`. What the bar floats over: the selected tab's page.
 - `metrics`: `GlassTabBarMetrics?`. Where an app's own bar stands, or null for the metrics a `GlassTabBar` would take here (`GlassTabBar.metricsOf`).
-- `backgroundColor`: `Color?`. The color of the pages under the bar, which the scroll edge under it fades into; `GlassColors.systemBackground` by default.
+- `backgroundColor`: `Color?`. The color of the pages under the bar, which the scroll edge under it fades into; the background of `GlassTheme.colorsOf`, systemBackground, by default.
 
 - GlassFloatingTabBar: A `GlassTabBar` floating over the bottom of `child`, which gets the room the bar takes as its bottom padding.

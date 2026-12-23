@@ -34,7 +34,8 @@ class const GlassSwipeActionsStyle({
   /// What shows behind the open strip: the page's background, as UIKit cuts
   /// the card there. A list section sets its page's (systemGroupedBackground,
   /// systemBackground in a plain list) where the theme sets none; outside a
-  /// section it is systemGroupedBackground.
+  /// section it is systemGroupedBackground. A [GlassColorScheme.background]
+  /// takes the place of both.
   final Color? revealColor,
 
   /// The fill of an action that does not destroy: systemGray3 by default.
@@ -235,7 +236,9 @@ class const GlassSwipeActions({
   static GlassSwipeActionsStyle _defaultsOf(BuildContext context) =>
       GlassSwipeActionsStyle(
         swipedColor: GlassColors.systemGray5,
-        revealColor: GlassColors.systemGroupedBackground,
+        revealColor:
+            GlassTheme.colorSchemeOf(context)?.background ??
+            GlassColors.systemGroupedBackground,
         backgroundColor: GlassColors.systemGray3,
         destructiveBackgroundColor: GlassTheme.colorsOf(context).destructive,
         foregroundColor: const Color(0xFFFFFFFF),

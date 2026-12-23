@@ -55,7 +55,8 @@ part 'package:apple_liquid_glass/src/widgets/presentations/sheet_parts.dart';
 @immutable
 class const GlassSheetStyle({
   /// The opaque fill of a sheet that fills the screen or sits under another;
-  /// `GlassColors.systemBackground` at the elevated level by default: white
+  /// [GlassColorScheme.background] of the theme, else
+  /// `GlassColors.systemBackground`, at the elevated level by default: white
   /// in light and 0x1C1C1E in dark.
   ///
   /// Measured on the iOS simulator (sheets passport, "Background").
@@ -224,8 +225,8 @@ extension GlassSheetStyleInternal on GlassSheetStyle {
     final look = GlassTheme.resolveStyle(
       context,
       style,
-      const GlassSheetStyle(
-        backgroundColor: GlassColors.systemBackground,
+      GlassSheetStyle(
+        backgroundColor: GlassTheme.colorsOf(context).background,
         dragHandleColor: _Colors.dragHandle,
       ),
     );

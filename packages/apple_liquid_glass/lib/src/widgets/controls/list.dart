@@ -52,7 +52,8 @@ part 'package:apple_liquid_glass/src/widgets/controls/list_row.dart';
 ///    behind.
 ///  * [GlassColors.systemGroupedBackground], its color.
 class const GlassListBackground({
-  /// The color of the page.
+  /// The color of the page; the default gives way to the theme's
+  /// [GlassColorScheme.background].
   final Color color = GlassColors.systemGroupedBackground,
 
   /// The list.
@@ -64,10 +65,19 @@ class const GlassListBackground({
 
   @override
   Widget build(BuildContext context) => GlassVibrantFill(
-    color: GlassDynamicColor.resolve(color, context),
+    color: GlassDynamicColor.resolve(
+      color == GlassColors.systemGroupedBackground
+          ? _pageColor(context, color)
+          : color,
+      context,
+    ),
     child: child,
   );
 }
+
+// The page a list stands on: the app's, or the [native] one of its layout.
+Color _pageColor(BuildContext context, Color native) =>
+    GlassTheme.colorSchemeOf(context)?.background ?? native;
 
 /// Puts the list rows below it into editing, as UIKit's `isEditing` on a
 /// table and SwiftUI's `editMode` do.
@@ -978,9 +988,12 @@ Widget _section(
                 GlassTheme.styleOf<GlassSwipeActionsStyle>(
                   context,
                 )?.revealColor ??
-                (layout == GlassListLayout.plain
-                    ? GlassColors.systemBackground
-                    : GlassColors.systemGroupedBackground),
+                _pageColor(
+                  context,
+                  layout == GlassListLayout.plain
+                      ? GlassColors.systemBackground
+                      : GlassColors.systemGroupedBackground,
+                ),
           ),
         ],
       ),
@@ -1078,7 +1091,7 @@ GlassListStyle _sectionLook(
     GlassListStyle(
       backgroundColor: WidgetStatePropertyAll(
         layout == GlassListLayout.plain
-            ? GlassColors.systemBackground
+            ? _pageColor(context, GlassColors.systemBackground)
             // On glass a list keeps the cells that show it.
             : (GlassMaterialContext.maybeOf(context) == null
                       ? GlassPageBackground.maybeCellColorOf(context)
