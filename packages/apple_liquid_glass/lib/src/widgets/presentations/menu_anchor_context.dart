@@ -83,9 +83,9 @@ class const GlassContextMenu({
   /// Builds the preview shown while the menu is open, or null for a copy
   /// of [child] at 1.15 times its size.
   ///
-  /// The preview keeps the size it takes by itself, centered on [child] and
-  /// fitted into the safe area, with corners of 32 points that shrink with the
-  /// fit; the menu stands 16 points from it and follows a change of its size
+  /// The preview keeps the size it takes by itself, the window's at most,
+  /// centered on [child] and fitted into the safe area, with corners of 32
+  /// points that shrink with the fit; the menu stands 16 points from it and follows a change of its size
   /// at once. Along a side where it takes all the room it is offered, as a page
   /// does, it has no size of its own and is laid out as wide as the window, or
   /// 574 points tall for each 402 of the window's width, and then fitted. Along
