@@ -325,4 +325,52 @@ void main() {
       reason: 'the highlight under the focused row',
     );
   });
+
+  testWidgets("a submenu card's header keeps the color of the row it grew out "
+      'of', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    const title = Color(0xFF1040C0);
+    const destructive = Color(0xFFC01040);
+    GlassSubmenu submenu(String title, {bool destructive = false}) =>
+        GlassSubmenu(
+          title: title,
+          destructive: destructive,
+          children: [GlassMenuItem(title: 'All of $title', onPressed: () {})],
+        );
+    await tester.pumpWidget(
+      _app(
+        GlassMenuAnchor(
+          style: const GlassMenuStyle(
+            textStyle: TextStyle(color: title),
+            destructiveColor: destructive,
+          ),
+          menuChildren: [
+            submenu('Sort'),
+            submenu('Remove', destructive: true),
+          ],
+          builder: (context, controller, child) => GlassButton(
+            key: const Key('button'),
+            onPressed: controller.open,
+            child: const Text('More'),
+          ),
+        ),
+      ),
+    );
+    for (final (name, color) in [('Sort', title), ('Remove', destructive)]) {
+      await tester.tap(find.byKey(const Key('button')));
+      await tester.settleMotion();
+      await tester.tap(find.text(name));
+      await tester.settleMotion();
+      expect(find.text('All of $name'), findsOneWidget);
+      expect(
+        {
+          for (final text in tester.widgetList<Text>(find.text(name)))
+            text.style?.color,
+        },
+        {color},
+        reason: "$name's row and its header, regular and bold",
+      );
+      await tester.dismissGlassPresentation();
+    }
+  });
 }
