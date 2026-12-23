@@ -1443,6 +1443,6 @@ final class _Made(
   final Map<Object, double> gaps, {
   // A toolbar's runs while its search is focused: its field in its run,
   // and the close button at the end of the last run; null without a
-  // search.
+  // search, and for a navigation bar, whose items the search leaves.
   final List<List<List<(Object, _Button)>>>? focused,
 });

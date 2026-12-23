@@ -934,6 +934,42 @@ void main() {
     Rect field(WidgetTester tester) =>
         tester.getRect(find.byKey(const Key('field')));
 
+    testWidgets('the page built again, or its window turned, while the search '
+        'is open leaves the navigation bar its items', (tester) async {
+      final controller = GlassSearchController();
+      addTearDown(controller.dispose);
+      GlassBarItem button(String label) =>
+          GlassBarItem(label: Text(label), onPressed: () {});
+      Widget app(String title) => GlassTestApp(
+        home: GlassPageScaffold(
+          navigationBar: GlassNavigationBar(
+            title: Text(title),
+            leading: [button('Select')],
+            trailing: [button('Edit')],
+          ),
+          toolbar: GlassToolbar(
+            items: [GlassBarSearchItem(controller: controller)],
+          ),
+          child: const SizedBox.expand(),
+        ),
+      );
+      GlassTestWindows.iPhone.apply(tester);
+      for (final change in <Future<void> Function()>[
+        () => tester.pumpWidget(app('Found')),
+        () async => GlassTestWindows.iPhoneLandscape.apply(tester),
+      ]) {
+        await tester.pumpWidget(app('Mail'));
+        controller.openView();
+        await tester.settleMotion();
+        await change();
+        await tester.settleMotion();
+        controller.closeView();
+        await tester.settleMotion();
+        expect(find.text('Select').hitTestable(), findsOneWidget);
+        expect(find.text('Edit').hitTestable(), findsOneWidget);
+      }
+    });
+
     testWidgets('pressed on full glass, it lifts with its glass in every '
         'frame', (tester) async {
       GlassTestWindows.iPhone.apply(tester);

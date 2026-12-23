@@ -45,7 +45,9 @@ extension _BarRuns on _Bar {
       sides,
       runs,
       gaps,
-      focused: page._search == null ? null : _focusedRuns(page, runs),
+      focused: _navigation || page._search == null
+          ? null
+          : _focusedRuns(page, runs),
     );
   }
 
