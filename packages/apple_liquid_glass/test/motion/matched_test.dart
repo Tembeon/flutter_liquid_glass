@@ -912,6 +912,38 @@ void main() {
     );
   });
 
+  testWidgets('an owner the identity cross-fades into paints its child from '
+      'the first frame of the fade, where it is still transparent', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _Swap(
+        traits: const MotionTraits(reduceMotion: true),
+        builder: (step) => Stack(
+          children: [
+            if (step == 0)
+              _at(Offset.zero, Matched(id: #fade, child: _box(_a, 40)))
+            else
+              _at(
+                const Offset(100, 0),
+                Matched(id: #fade, child: _box(_b, 40)),
+              ),
+          ],
+        ),
+      ),
+    );
+    final swap = tester.state<_SwapState>(find.byType(_Swap));
+    withSpring(Spring.smooth, () => swap.go(1));
+    await tester.pump();
+    final layer = _matched(tester, _b).debugLayer! as MotionTransitionLayer;
+    expect(layer.alpha, 0);
+    expect(layer.firstChild, isNotNull);
+    await pumpFrames(tester, 8);
+    expect(_matched(tester, _b).debugLayer, same(layer));
+    expect(layer.alpha, greaterThan(50));
+    expect(layer.firstChild, isNotNull);
+  });
+
   testWidgets('an owner flies on the clock of the scope it was last built '
       'under', (tester) async {
     final stopped = ManualMotionClock();

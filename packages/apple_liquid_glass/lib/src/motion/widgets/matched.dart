@@ -573,7 +573,9 @@ class RenderMatched({
 
   @override
   void paint(PaintingContext context, Offset offset) {
-    if (_opacity > 0) {
+    // A cross-fade begins at 0 and then updates the layer alone, so its
+    // child is in the layer from the first frame.
+    if (_opacity > 0 || _crossFades) {
       super.paint(context, offset);
     } else {
       capturePresented();
