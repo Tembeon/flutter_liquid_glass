@@ -405,9 +405,9 @@ class const GlassAlertTextField({
 /// `Navigator.pop`. [glassAlertRoute] is the route it pushes.
 ///
 /// On a view that a hinge or fold splits, the alert stands on the part
-/// closest to [anchorPoint], in global coordinates, or on the part at the
-/// start of the reading direction without it, as `showCupertinoDialog`
-/// places a dialog.
+/// closest to [anchorPoint], in global coordinates, or without it on the
+/// left part, in either reading direction, as iOS places it, or on the lower
+/// one.
 ///
 /// While the alert is up, the tint of everything under it is grey: the
 /// grey of its luminance at 0.8 of its alpha, switched in as the alert is
