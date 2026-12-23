@@ -158,7 +158,7 @@ Widget page(BuildContext context) => GlassPageScaffold(
 | `showCupertinoModalPopup` with your own widget | `showGlassSheet` | The sheet draws its own ground, so yours can go |
 | `showCupertinoSheet`, `CupertinoSheetRoute` | `showGlassSheet`, `glassSheetRoute` | Rests at the heights in `detents`. `enableDrag: false` is `isDismissible: false` |
 | `CupertinoPopupSurface` | `GlassSurface` | [Glass for content of your own](/glass/surface/) |
-| `CupertinoContextMenu` | `GlassContextMenu` | `actions` are `menuChildren`, and choosing one closes the menu without a `Navigator.pop` |
+| `CupertinoContextMenu` | `GlassContextMenu` | `actions` are `menuChildren`, and choosing one closes the menu without a `Navigator.pop`. For a preview of its own size, `previewBuilder` |
 | `CupertinoMenuAnchor` | `GlassMenuAnchor` | Its button turns into the menu. The title of a `GlassMenuItem` is a string and not a widget |
 | `CupertinoMenuItem` | `GlassMenuItem` | `isDestructiveAction` is `destructive`, `requestCloseOnActivate: false` is `keepsMenuOpen: true` |
 | `CupertinoMenuDivider` | `GlassMenuDivider` | Or put each group in a `GlassMenuSection`, which divides itself from the next |

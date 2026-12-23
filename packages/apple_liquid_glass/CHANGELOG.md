@@ -14,6 +14,10 @@ Windows and Linux, with fake glass on the web.
   `package:liquid_glass_renderer/liquid_glass_renderer.dart` for the
   renderer's widgets, or build glass with `GlassSurface`, which follows the
   app's renderer.
+- `GlassContextMenu.previewBuilder`: the preview keeps the size it takes by
+  itself, as on iOS, instead of the lifted child's. One that takes all the
+  room, as in a `SizedBox.expand`, is now a card as wide as the window
+  allows: give it a `SizedBox` of the size it had.
 - Built on the `liquid_glass_renderer` beta; requires Flutter 3.47 and
   Dart 3.13.
 

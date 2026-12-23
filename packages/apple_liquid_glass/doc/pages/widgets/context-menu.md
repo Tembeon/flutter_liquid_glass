@@ -146,6 +146,9 @@ A widget that takes all the room it gets, such as a whole page, fills the width 
 528 points on an iPhone 402 points wide. One that takes no room of its own, such as a bare `ColoredBox`, stands at the
 size of the lifted child.
 
+Earlier versions laid the preview out at the size of the lifted child, whatever it asked for. A preview that relied on
+that, such as one in a `SizedBox.expand`, is now a large card. Put it in a `SizedBox` of the size you want.
+
 *Recording: A card with a photo of a mountain lake is held. As it lifts, its caption gains a second line with the height and the water nearby.*
 
 ```dart
