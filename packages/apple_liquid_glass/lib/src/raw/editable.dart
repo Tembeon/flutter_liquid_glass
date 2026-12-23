@@ -522,8 +522,14 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
     GlassTextLoupeBuilder? loupeBuilder,
   }) {
     _loupeBuilder = loupeBuilder;
-    _pressesCaret =
+    final pressesCaret =
         editable && !readOnly && defaultTargetPlatform == TargetPlatform.iOS;
+    if (pressesCaret && !_pressesCaret) {
+      // Flutter's long press leaves the gestures of a read-only text that
+      // takes input again, under the finger too, and never tells its end.
+      _editableKey.currentState?.hideMagnifier();
+    }
+    _pressesCaret = pressesCaret;
     final touch = switch (defaultTargetPlatform) {
       TargetPlatform.iOS ||
       TargetPlatform.android ||

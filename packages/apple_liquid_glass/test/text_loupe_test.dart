@@ -250,6 +250,30 @@ void main() {
   );
 
   testWidgets(
+    'a read-only field that takes input under a long press lets its loupe go',
+    (tester) async {
+      final controller = TextEditingController(text: 'Hello wide world');
+      addTearDown(controller.dispose);
+      Future<void> pumpField({required bool readOnly}) => tester.pumpWidget(
+        _app(GlassTextField(controller: controller, readOnly: readOnly)),
+      );
+      await pumpField(readOnly: true);
+      final text = tester.getRect(find.byType(EditableText));
+      final gesture = await tester.startGesture(
+        text.centerLeft + const Offset(30, 0),
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+      expect(_lens, findsOneWidget);
+      await pumpField(readOnly: false);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(_lens, findsNothing);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.iOS),
+  );
+
+  testWidgets(
     'a long press in a search field raises the loupe too',
     (tester) async {
       final controller = TextEditingController(text: 'Hello wide world');
