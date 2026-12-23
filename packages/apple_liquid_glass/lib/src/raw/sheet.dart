@@ -721,10 +721,16 @@ class _DetentIndex() extends ChangeNotifier implements ValueListenable<int> {
     notifyListeners();
   }
 
-  /// Points at [index] of new detents, telling the listeners only where the
-  /// detent [changed].
-  void point(int index, {required bool changed}) {
+  /// Points at [index] of new detents and [layOut]s the sheet at them, then
+  /// tells the listeners where the detent [changed]: they read heights by
+  /// what the motion laid out, as the drag handle's value does.
+  void point(
+    int index, {
+    required bool changed,
+    required VoidCallback layOut,
+  }) {
     _value = index;
+    layOut();
     if (changed) notifyListeners();
   }
 }

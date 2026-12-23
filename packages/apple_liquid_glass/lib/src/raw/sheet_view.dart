@@ -19,27 +19,31 @@ class const GlassSheetBand({required final Widget child, super.key})
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
+    // The same widgets with a band and without one: a fold that opens under
+    // the sheet keeps the state of its content.
     final band = media.verticalBand;
-    if (band == null) return child;
-    final width = band.center.dx;
-    final inner = width - band.left;
-    final part = Offset.zero & Size(width, media.size.height);
+    final width = band?.center.dx ?? media.size.width;
     return Padding(
       padding: EdgeInsets.only(right: media.size.width - width),
       child: MediaQuery(
-        data: media.copyWith(
-          size: part.size,
-          padding: media.padding.copyWith(right: inner),
-          viewPadding: media.viewPadding.copyWith(right: inner),
-          viewInsets: media.viewInsets.copyWith(right: 0),
-          displayFeatures: [
-            for (final feature in media.displayFeatures)
-              if (feature.bounds != band && feature.bounds.overlaps(part))
-                feature,
-          ],
-        ),
+        data: band == null ? media : _leftOf(band, media),
         child: child,
       ),
+    );
+  }
+
+  static MediaQueryData _leftOf(Rect band, MediaQueryData media) {
+    final part = Offset.zero & Size(band.center.dx, media.size.height);
+    final inner = part.width - band.left;
+    return media.copyWith(
+      size: part.size,
+      padding: media.padding.copyWith(right: inner),
+      viewPadding: media.viewPadding.copyWith(right: inner),
+      viewInsets: media.viewInsets.copyWith(right: 0),
+      displayFeatures: [
+        for (final feature in media.displayFeatures)
+          if (feature.bounds != band && feature.bounds.overlaps(part)) feature,
+      ],
     );
   }
 }
@@ -73,6 +77,7 @@ class _SheetViewState()
   // The sheet's container, whose place on the screen a source the sheet
   // zooms out of is placed against.
   final _container = GlobalKey();
+  final _contentKey = GlobalKey();
   // The source's look while the sheet zooms, stretched over the container:
   // its size and how opaque it is, and the container in the sheet's
   // coordinates.
@@ -502,10 +507,15 @@ class _SheetViewState()
       _place();
       _resolveCorners();
     }
-    _detent.point(keep, changed: detents[keep] != current);
-    _keepDetent();
-    setState(() {});
-    _relayout(_now);
+    _detent.point(
+      keep,
+      changed: detents[keep] != current,
+      layOut: () {
+        _keepDetent();
+        setState(() {});
+        _relayout(_now);
+      },
+    );
   }
 
   // The position in [detents] of the detent nearest the height the sheet
@@ -954,7 +964,10 @@ class _SheetViewState()
     final builder = _spec.builder;
     if (content == null || builder != _contentBuilder) {
       _contentBuilder = builder;
+      // Detents that come to fit the content, or no longer do, wrap it
+      // another way: the key keeps its state.
       final app = PrimaryScrollController(
+        key: _contentKey,
         controller: _scroll,
         child: Builder(builder: builder),
       );
