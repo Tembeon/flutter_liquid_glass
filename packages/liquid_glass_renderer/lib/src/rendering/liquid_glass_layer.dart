@@ -77,6 +77,13 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
     'several layers.',
   );
 
+  void _debugWarnCut() => _debugWarn(
+    'the glass of a LiquidGlassLayer lies farther apart than one geometry '
+    'atlas holds, at most ${Tiling.longestSide} device pixels; the glass '
+    'past it is not drawn. Split the glass across several layers, or build '
+    'only what is near the screen, as a ListView does.',
+  );
+
   void _debugWarnFieldLimitExceeded() => _debugWarn(
     'a LiquidGlassLayer with a field has more than '
     '$geometryMaxShapesPerDraw glass shapes with looks of their own; its '
@@ -1148,6 +1155,7 @@ class RenderLiquidGlassLayer extends LiquidGlassRenderObject
     );
     _atlasToPlace = tiling;
     if (tiling.droppedShapes > 0) _debugWarnShapeLimitExceeded();
+    if (_drift.cut) _debugWarnCut();
     return (
       geometry: AtlasGeometry.none,
       bufferBounds: ViewPixels(dpr).wholeSized(_drift.bounds),

@@ -115,7 +115,7 @@ final class Tiling {
       looks: looks,
       slack: slack,
     );
-    if (tiling._fits || reach.inward <= 1) return tiling;
+    if (tiling.fits || reach.inward <= 1) return tiling;
     return Tiling.shapes(
       shapes,
       width: width,
@@ -185,7 +185,7 @@ final class Tiling {
       droppedShapes: 0,
       looks: looks,
     );
-    if (tiling._fits || reach.inward <= 1) return tiling;
+    if (tiling.fits || reach.inward <= 1) return tiling;
     return Tiling.field(
       field,
       width: width,
@@ -459,7 +459,9 @@ final class Tiling {
     }
   }
 
-  bool get _fits => layout.height <= AtlasLayout.maxSize;
+  /// Whether one atlas holds it: what an inward reach of 1 leaves too large
+  /// does not fit.
+  bool get fits => layout.height <= AtlasLayout.maxSize;
 
   /// How far each shape may move from where it was tiled with the tiling
   /// still holding ([held]).
@@ -525,6 +527,11 @@ final class Tiling {
 
   /// Tile edge in buffer pixels.
   static const int size = atlasTileSize;
+
+  /// The longest side a buffer of one atlas has, in pixels: its table holds a
+  /// texel a tile.
+  static const int longestSide =
+      (AtlasLayout.maxSize - AtlasLayout._tableRow - 1) * size;
 
   /// The longest run: short strips fill an atlas row with little left over.
   static const int maxRunTiles = 8;

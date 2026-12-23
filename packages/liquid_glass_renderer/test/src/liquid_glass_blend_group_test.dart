@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liquid_glass_renderer/liquid_glass_renderer.dart';
@@ -271,6 +273,69 @@ void main() {
         } finally {
           debugPrint = previousDebugPrint;
         }
+      },
+      skip: skipProperGlassTests,
+    );
+
+    testWidgets(
+      'glass longer than an atlas is drawn up to where it ends, with one '
+      'warning',
+      (tester) async {
+        useView(tester, const Size(200, 200));
+        await tester.runAsync(precacheLiquidGlass);
+        final messages = <String>[];
+        final previousDebugPrint = debugPrint;
+        debugPrint = (message, {wrapWidth}) {
+          if (message != null) messages.add(message);
+        };
+        const boundary = Key('boundary');
+        Future<Uint8List> draw({required int glasses}) async {
+          await tester.pumpWidget(const SizedBox());
+          await tester.pumpWidget(
+            CupertinoApp(
+              home: RepaintBoundary(
+                key: boundary,
+                child: ColoredBox(
+                  color: const Color(0xFF3366CC),
+                  child: SingleChildScrollView(
+                    child: RawGlassLayer(
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < glasses; i++)
+                            const Padding(
+                              padding: EdgeInsets.all(20),
+                              child: RawGlass(
+                                shape: LiquidRoundedSuperellipse(radius: 20),
+                                child: SizedBox(width: 120, height: 60),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pump();
+          return boundaryPixels(tester, find.byKey(boundary));
+        }
+
+        final Uint8List few;
+        final Uint8List many;
+        try {
+          few = await draw(glasses: 3);
+          expect(messages, isEmpty);
+          many = await draw(glasses: 400);
+        } finally {
+          debugPrint = previousDebugPrint;
+        }
+
+        expect(largestDifference(few, many), lessThanOrEqualTo(2));
+        expect(
+          messages.where((message) => message.contains('farther apart')),
+          hasLength(1),
+        );
       },
       skip: skipProperGlassTests,
     );
