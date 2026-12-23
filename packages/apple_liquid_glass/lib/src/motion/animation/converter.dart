@@ -86,6 +86,10 @@ abstract class const MotionConverter<T>() {
       const (Alignment) => alignment,
       const (MotionPose) => pose,
       const (TextStyle) => const TextStyleMotionConverter(TextStyle()),
+      const (int) || const (num) => throw ArgumentError(
+        'No built-in MotionConverter for $T: name the type double, as in '
+        'MotionValue<double>(0).',
+      ),
       _ => throw ArgumentError(
         'No built-in MotionConverter for $T; pass a converter.',
       ),

@@ -287,6 +287,18 @@ void main() {
 
     test('a type without a converter is refused', () {
       expect(() => MotionValue<String>('a'), throwsArgumentError);
+      for (final whole in [() => MotionValue(0), () => MotionValue<num>(0)]) {
+        expect(
+          whole,
+          throwsA(
+            isArgumentError.having(
+              (error) => error.message,
+              'message',
+              contains('MotionValue<double>'),
+            ),
+          ),
+        );
+      }
     });
   });
 

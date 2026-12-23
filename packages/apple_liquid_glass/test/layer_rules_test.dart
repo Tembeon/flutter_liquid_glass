@@ -765,7 +765,8 @@ const _motionBans = [
         'decides from it whether the layout jumps, moves or carries; a '
         'matched identity reads it where its flight starts, in '
         'MatchParticipant.flightAnimation; a content transition, a numeric '
-        'text, a size and a pose read it where a change starts.',
+        'text, a size, a pose and a value builder read it where a change '
+        'starts.',
     allowedIn: {
       'lib/src/motion/widgets/content_transition.dart',
       'lib/src/motion/widgets/layout_item.dart',
@@ -773,6 +774,7 @@ const _motionBans = [
       'lib/src/motion/widgets/motion_numeric_text.dart',
       'lib/src/motion/widgets/posed.dart',
       'lib/src/motion/widgets/size.dart',
+      'lib/src/motion/widgets/value_builder.dart',
     },
   ),
   Ban(

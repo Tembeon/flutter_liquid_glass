@@ -161,7 +161,7 @@ export const topics = [
         pages: [
           { slug: 'motion/overview', title: 'Overview' },
           { slug: 'motion/springs', title: 'Springs and curves', api: ['motion:animation/animation.dart', 'motion:animation/simulation.dart', 'motion:animation/spring.dart', 'motion:animation/timing.dart', 'motion:animation/keyframes.dart', 'motion:animation/loop.dart', 'motion:animation/ramp.dart'] },
-          { slug: 'motion/values', title: 'MotionValue', api: ['motion:animation/value.dart', 'motion:animation/value_animation.dart', 'motion:animation/converter.dart', 'motion:animation/transaction.dart', 'motion:animation/selection.dart', 'motion:animation/listen.dart', 'motion:widgets/controlled_value.dart', 'motion:widgets/driven.dart'] },
+          { slug: 'motion/values', title: 'MotionValue', api: ['motion:animation/value.dart', 'motion:animation/value_animation.dart', 'motion:animation/converter.dart', 'motion:animation/transaction.dart', 'motion:animation/selection.dart', 'motion:animation/listen.dart', 'motion:widgets/controlled_value.dart', 'motion:widgets/value_builder.dart', 'motion:widgets/driven.dart'] },
           { slug: 'motion/clock', title: 'The clock', api: ['motion:animation/clock.dart', 'motion:widgets/scope.dart', 'motion:widgets/resolve.dart', 'motion:widgets/visible_ticker_mode.dart', 'motion:widgets/wasted_frames.dart', 'motion:widgets/frame_cadence_scope.dart', 'motion:animation/caret_blink.dart'] },
           { slug: 'motion/reduce-motion', title: 'Reduce Motion', api: ['motion:animation/traits.dart'] },
         ],

@@ -6974,6 +6974,26 @@ final class MotionValue<T> extends MotionPart implements ValueListenable<T>, Ren
   overrides: addListener, addRenderListener, clock, dueAfter, removeListener, removeRenderListener, restFrom, restTime, restsAt, toString, value, wakeAt
 extension MotionValueAnimation on MotionValue<double>
   Animation<double> get asAnimation
+class MotionValueBuilder<T> extends StatefulWidget
+  const MotionValueBuilder({
+    required T value,
+    required Widget Function(BuildContext, MotionValue<T>, Widget?) builder,
+    T? from,
+    MotionAnimation animation = ...,
+    double delay = ...,
+    MotionConverter<T>? converter,
+    Widget? child,
+    Key? key,
+  })
+  final MotionAnimation animation
+  final Widget Function(BuildContext, MotionValue<T>, Widget?) builder
+  final Widget? child
+  final MotionConverter<T>? converter
+  final double delay
+  final T? from
+  final T value
+  overrides: createState, debugFillProperties
+typedef MotionValueWidgetBuilder<T> = Widget Function(BuildContext, MotionValue<T>, Widget?)
 abstract class PointerFollower
   PointerFollower()
   abstract void cancel(PointerCancelInput input)
@@ -9503,6 +9523,8 @@ class MotionTransitionLayer extends OffsetLayer
   overrides: addToScene, applyTransform, dispose, findAnnotations
 class MotionValue (see package:apple_liquid_glass/apple_liquid_glass.dart)
 extension MotionValueAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionValueBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef MotionValueWidgetBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionVisibility extends SingleChildRenderObjectWidget
   const MotionVisibility({
     required ValueListenable<bool> visible,
@@ -10390,6 +10412,7 @@ class MotionAnimation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionClock (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionClockScope (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionContentTransition (see package:apple_liquid_glass/motion.dart)
+class MotionConverter (see package:apple_liquid_glass/motion.dart)
 class MotionDriven (see package:apple_liquid_glass/motion.dart)
 class MotionFollow (see package:apple_liquid_glass/motion.dart)
 enum MotionHaptic (see package:apple_liquid_glass/motion.dart)
@@ -10421,6 +10444,9 @@ class MotionTraits (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTraitsOverride (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTransition (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionTransitionLayer (see package:apple_liquid_glass/motion.dart)
+class MotionValue (see package:apple_liquid_glass/apple_liquid_glass.dart)
+class MotionValueBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
+typedef MotionValueWidgetBuilder (see package:apple_liquid_glass/apple_liquid_glass.dart)
 class MotionVisibility (see package:apple_liquid_glass/motion.dart)
 enum NumericRollDirection (see package:apple_liquid_glass/motion.dart)
 class NumericTextTransition (see package:apple_liquid_glass/motion.dart)

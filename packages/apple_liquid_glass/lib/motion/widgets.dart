@@ -18,7 +18,8 @@
 /// participant takes it and flies from where the last was presented.
 ///
 /// Beside them: `MotionPosed`, which moves a child to the look a build gives
-/// it; `MotionSize`, whose size travels to its child's;
+/// it, and `MotionValueBuilder`, which does so with a value of any type;
+/// `MotionSize`, whose size travels to its child's;
 /// `MotionContentTransition` and its `ContentTransition`
 /// looks, which change one child for another; `MotionText`, which draws
 /// text in a style that moves, `MotionNumericText` with its
@@ -134,6 +135,12 @@ export '../src/motion/widgets/transformed.dart'
     show RectVelocity, RectVelocityTransform, SourceGeometryTransform;
 export '../src/motion/widgets/transition.dart' show MotionTransition;
 export '../src/motion/widgets/type_select_focus.dart' show TypeSelectFocus;
+export '../src/motion/widgets/value_builder.dart'
+    show
+        MotionConverter,
+        MotionValue,
+        MotionValueBuilder,
+        MotionValueWidgetBuilder;
 export '../src/motion/widgets/visibility.dart' show MotionVisibility;
 export '../src/motion/widgets/visible_ticker_mode.dart' show VisibleTickerMode;
 export '../src/motion/widgets/wasted_frames.dart' show debugWarnWastedFrames;

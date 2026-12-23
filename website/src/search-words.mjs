@@ -61,7 +61,7 @@ export const searchWords = {
   'widgets/toast': ['SnackBar', 'ScaffoldMessenger', 'notification', 'undo'],
   'motion/haptics': ['HapticFeedback', 'vibration'],
   'motion/keyboard': ['viewInsets', 'resizeToAvoidBottomInset', 'soft keyboard'],
-  'motion/values': ['AnimationController', 'AnimatedBuilder', 'Tween'],
+  'motion/values': ['AnimationController', 'AnimatedBuilder', 'Tween', 'TweenAnimationBuilder', 'StreamBuilder'],
   'motion/layout': ['AnimatedSize', 'AnimatedContainer', 'AnimatedList'],
   'motion/transitions': ['AnimatedSwitcher', 'AnimatedOpacity', 'AnimatedScale', 'AnimatedSlide', 'AnimatedRotation', 'FadeTransition'],
   'motion/matched': ['Hero', 'shared element'],

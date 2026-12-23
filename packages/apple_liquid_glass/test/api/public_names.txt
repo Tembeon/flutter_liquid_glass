@@ -650,6 +650,8 @@ MotionTransition
 MotionTransitionLayer
 MotionValue
 MotionValueAnimation
+MotionValueBuilder
+MotionValueWidgetBuilder
 MotionVisibility
 NavigationPopMotion
 NumericRollDirection

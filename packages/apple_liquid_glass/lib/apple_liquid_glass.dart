@@ -93,6 +93,8 @@ export 'motion.dart'
         MotionTransition,
         MotionValue,
         MotionValueAnimation,
+        MotionValueBuilder,
+        MotionValueWidgetBuilder,
         PointerFollower,
         PresenceStatus,
         PresentationLevel,

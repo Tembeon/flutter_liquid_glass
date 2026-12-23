@@ -67,6 +67,9 @@ Windows and Linux, with fake glass on the web.
 - **A look that follows the build:** `MotionPosed` moves its child to the
   `MotionPose` a build gives it, with a `from` to enter from, and a
   `MotionValue` takes a `MotionPose`.
+- **A value that follows the build:** `MotionValueBuilder` keeps a
+  `MotionValue` of any type that heads for what each build says, such as the
+  latest reading of a stream.
 - **Hints in a debug build** (`debugWarnWastedFrames`): a drag that builds
   the whole page in every frame, and a motion that runs where no one sees
   it, are printed once, with what to change.

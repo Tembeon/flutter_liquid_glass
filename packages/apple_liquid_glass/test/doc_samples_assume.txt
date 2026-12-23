@@ -204,6 +204,13 @@ late bool open;
 late Widget title;
 late Widget details;
 
+# lib/src/motion/widgets/value_builder.dart
+late ({double level}) reading;
+
+class Bar extends _AppPage {
+  const Bar();
+}
+
 # lib/src/motion_laws/island_motion.dart
 late List<Widget> items;
 

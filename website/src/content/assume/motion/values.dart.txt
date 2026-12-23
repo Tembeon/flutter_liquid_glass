@@ -6,3 +6,5 @@ final height = MotionValue<double>(200);
 final offset = MotionValue(Offset.zero);
 void onClosed() {}
 void setState(VoidCallback change) => change();
+late Stream<double> levels;
+late Widget bar;

@@ -88,8 +88,9 @@ MotionPlatformTraits(child: MyApp())
 <Aside type="caution" title="A value on its own knows no context">
   A `MotionValue` that you keep in a `State` asks `MotionTraits.platform` at each change. An override
   around the widget doesn't reach it, and neither does Reduce Motion on macOS and Windows, so its
-  animations don't switch to their `reduced` ones there. Let a `Motion` own the value and hold that
-  in a `MotionScope`, or read `MotionTraitsOverride.of` and pick the animation yourself.
+  animations don't switch to their `reduced` ones there. Let a
+  [`MotionValueBuilder`](/motion/values/#let-a-build-set-the-target) keep it, or a `Motion` that a
+  `MotionScope` holds, or read `MotionTraitsOverride.of` and pick the animation yourself.
 </Aside>
 
 ## Try it

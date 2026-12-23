@@ -1,7 +1,7 @@
 ---
 title: MotionValue
-words: AnimationController, AnimatedBuilder, Tween
-names: ControlledValue, MotionConverter, MotionDriven, MotionSelection, MotionTransaction, MotionTransactionKey, MotionValue, MotionValueAnimation, RenderListenable, RenderListening, TextStyleMotionConverter, withAnimation, withSpring, withTransaction, withoutAnimation
+words: AnimationController, AnimatedBuilder, Tween, TweenAnimationBuilder, StreamBuilder
+names: ControlledValue, MotionConverter, MotionDriven, MotionSelection, MotionTransaction, MotionTransactionKey, MotionValue, MotionValueAnimation, MotionValueBuilder, MotionValueWidgetBuilder, RenderListenable, RenderListening, TextStyleMotionConverter, withAnimation, withSpring, withTransaction, withoutAnimation
 ---
 
 # MotionValue
@@ -198,6 +198,54 @@ values move, the chain keeps its shape: a template that adds a `Padding` halfway
 A spring that overshoots goes past zero as well, and `Padding` takes no negative inset. Clamp what
 can't be negative where you read it, as the print does with its margin.
 
+## Let a build set the target
+
+Often the number isn't yours to set. It comes from a parent, a stream or a model, and all you know is what
+this build says. `MotionValueBuilder` keeps the value for you and sends it to the `value` of each build:
+
+*Recording: Four tanks fill and empty to new levels at each tap. Taps in quick succession turn the water around on its way.*
+
+```dart
+Widget _water(double level) => MotionValueBuilder<double>(
+  value: level,
+  from: 0,
+  animation: const Spring(duration: 0.7, bounce: 0.25),
+  builder: (context, level, water) => MotionDriven(
+    template: () => FractionallySizedBox(
+      alignment: Alignment.bottomCenter,
+      heightFactor: level.value.clamp(0, 1),
+    ),
+    child: water,
+  ),
+  child: const ColoredBox(color: Color(0xFF32ADE6)),
+);
+```
+
+`builder` gets the moving value itself, not a number, and runs only when the widget is built. Hand the value
+to something that listens: a `MotionTransition`, a `MotionDriven`, a `MotionText`, a painter. Reading
+`value.value` in the builder draws one moment and stays there.
+
+New data in the middle of a move is no trouble; the value goes on from where it is. Around a `StreamBuilder`
+that means every reading becomes a new target, however fast they come:
+
+```dart
+StreamBuilder(
+  stream: levels,
+  builder: (context, reading) => MotionValueBuilder<double>(
+    value: reading.data ?? 0,
+    builder: (context, level, _) =>
+        MotionTransition(scaleX: level, child: bar),
+  ),
+)
+```
+
+`from` makes it start somewhere else, for a chart that grows from zero as its page opens. For a child that
+only moves, scales, turns or fades there is [`MotionPosed`](motion/transitions#let-the-build-say-how-it-looks),
+which needs no builder.
+
+It also moves by the Reduce Motion of its place in the tree, which a value in a `State`
+[does not hear](motion/reduce-motion#where-it-comes-from).
+
 ## Derive one value from others
 
 `MotionSelection` computes something from any number of values. It notes which ones the function
@@ -346,11 +394,23 @@ A render object that paints a value should listen with `addRenderListener` in pl
 
 ## Reference
 
+### MotionValue
+
 - `value`: `T`. What is on screen at the clock's time: the presentation.
 - `converter`: `MotionConverter<T>?`. Maps the value to the components the animation moves.
 - `restDistance`: `ValueGetter<double>?`. How far a component may still swing before it counts as at rest: the rest given at construction, asked now, else the converter's for the largest swing since the value last rested (`MotionConverter.restFor`).
 - `clock`: `MotionClock?`. The clock of the ambient `target`, `value` and `velocity`, which also steps the value and publishes it to its listeners: the clock given at construction, else the owning motion's clock, else `MotionClock.instance`.
 - `spring`: `Spring`, by default `Spring.smooth`. The spring the value moves on, resolved for Reduce Motion; a delayed change switches to its spring when it starts.
+
+### MotionValueBuilder
+
+- `value`: `T`. Where the value heads.
+- `builder`: `MotionValueWidgetBuilder<T>`. Builds what shows the moving value.
+- `from`: `T?`. Where the value starts, or null for one that starts at `value`.
+- `animation`: `MotionAnimation`, by default `Spring.smooth`. The `MotionAnimation` a change made outside a transaction runs on.
+- `delay`: `double`, by default `0`. Seconds a change waits before it sets out, the first one included.
+- `converter`: `MotionConverter<T>?`. Maps `T` to what the animation moves, `MotionConverter.of` when null.
+- `child`: `Widget?`. A widget `builder` gets back, for a part that does not depend on it.
 
 - ControlledValue: State mixin for a controlled widget whose parent owns the authoritative value (such as a switch or slider).
 - MotionConverter: Maps a value of type `T` to the doubles an animation moves and back.
@@ -360,6 +420,8 @@ A render object that paints a value should listen with `addRenderListener` in pl
 - MotionTransactionKey: A typed value that a change carries to the layout it causes, as it carries its spring: `withTransaction` sets it around the change, and a layout host reads it with `MotionTransaction.layoutValue` in the frame the change lands in.
 - MotionValue: A value that moves to its target on a `Spring`, a `TimingCurve` or an app's `MotionSimulation`: what is on screen, where it is heading and how fast it goes.
 - MotionValueAnimation: A `MotionValue` of a double read as a Flutter [`Animation`](https://api.flutter.dev/flutter/animation/Animation-class.html), for what the SDK animates from one: a `FadeTransition`'s opacity, a `RotationTransition`'s turns, an `AnimatedBuilder`.
+- MotionValueBuilder: Keeps a `MotionValue` that heads for the `value` of each build, and hands it to `builder` to draw.
+- MotionValueWidgetBuilder: Builds what a `MotionValueBuilder` shows around its moving `value`, with the builder's `child`.
 - RenderListenable: A listenable that a render object also hears in the frame's resolve phase, after layout and before paint, so what draws it shows this frame's presentation.
 - RenderListening: Listening to any [`Listenable`](https://pub.dev/documentation/listen/latest/listen/Listenable-class.html) as a render object does.
 - TextStyleMotionConverter: A `MotionConverter` for [`TextStyle`](https://api.flutter.dev/flutter/painting/TextStyle-class.html) that interpolates `fontSize`, `fontWeight`, `letterSpacing`, `wordSpacing`, `height`, `decorationThickness`, `color` and the OpenType `variationAxes` (such as `wght`, `opsz` or `GRAD`) while keeping the non-numeric fields of `base` (`fontFamily`, `decoration`, `fontFeatures` and the like).
