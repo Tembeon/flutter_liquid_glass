@@ -72,4 +72,12 @@ void main() {
       expect(motion.lens.scaleX(motion.now), closeTo(1, 1e-10));
     }
   });
+
+  test('a slider told to snap to its ticks shows the nearest stop at once', () {
+    final motion = slider()..snapsToTicks = false;
+    motion.setValue(0, 0.3);
+    expect(motion.position, closeTo(0.3, 1e-9));
+    motion.snapsToTicks = true;
+    expect(motion.position, 0.25);
+  });
 }

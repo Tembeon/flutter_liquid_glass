@@ -107,9 +107,7 @@ final class SliderMotion({
   required double value,
   var int _ticks = 0,
 
-  /// Whether the value snaps to the ticks; without, they only catch it
-  /// within [tickZone].
-  var bool snapsToTicks = true,
+  var bool _snapsToTicks = true,
   var GlassSliderMetrics _metrics = GlassSliderMetrics.ios,
 
   /// Hears each event the slider raises.
@@ -238,9 +236,23 @@ final class SliderMotion({
     if (_ticks == value) return;
     final wasStepped = _stepped;
     _ticks = value;
+    _restep(wasStepped: wasStepped);
+  }
+
+  /// Whether the value snaps to the ticks; without, they only catch it
+  /// within [tickZone].
+  bool get snapsToTicks => _snapsToTicks;
+  set snapsToTicks(bool value) {
+    if (_snapsToTicks == value) return;
+    final wasStepped = _stepped;
+    _snapsToTicks = value;
+    _restep(wasStepped: wasStepped);
+  }
+
+  void _restep({required bool wasStepped}) {
     lens.follow(now);
     if (!_stepped) return;
-    final stop = _stopNear(this.value);
+    final stop = _stopNear(value);
     if (wasStepped && stop == _value) return;
     _programmatic = false;
     _releasing = false;

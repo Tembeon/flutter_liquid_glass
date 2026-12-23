@@ -615,6 +615,74 @@ void main() {
     expect(values.last, greaterThan(0));
   });
 
+  testWidgets('the thumb shows the value of the app however its ticks change', (
+    tester,
+  ) async {
+    final probe = _Probe();
+    Future<double> shown({required int ticks, bool snaps = true}) async {
+      await tester.pumpWidget(
+        _app(
+          RawGlassSlider(
+            value: 0.4,
+            ticks: ticks,
+            snapsToTicks: snaps,
+            onChanged: (_) {},
+            builder: probe.build,
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      return (probe.thumb!.value.rect!.center.dx - 18.5) / (300 - 37);
+    }
+
+    expect(await shown(ticks: 0), closeTo(0.4, 1e-6));
+    expect(await shown(ticks: 3), closeTo(0.5, 1e-6));
+    expect(await shown(ticks: 11), closeTo(0.4, 1e-6));
+    expect(await shown(ticks: 3), closeTo(0.5, 1e-6));
+    expect(await shown(ticks: 3, snaps: false), closeTo(0.4, 1e-6));
+    expect(await shown(ticks: 3), closeTo(0.5, 1e-6));
+    expect(await shown(ticks: 0), closeTo(0.4, 1e-6));
+  });
+
+  testWidgets('ticks that come while the thumb glides end the change', (
+    tester,
+  ) async {
+    final log = <String>[];
+    var ticks = 0;
+    var value = 0.3;
+    late StateSetter set;
+    await tester.pumpWidget(
+      _app(
+        StatefulBuilder(
+          builder: (context, setState) {
+            set = setState;
+            return GlassSlider(
+              value: value,
+              ticks: ticks,
+              onChangeStart: (_) => log.add('start'),
+              onChangeEnd: (_) => log.add('end'),
+              onChanged: (next) => setState(() => value = next),
+            );
+          },
+        ),
+      ),
+    );
+    final box = tester.getRect(find.byType(GlassSlider));
+    final finger = await tester.startGesture(
+      Offset(box.left + 18.5 + 0.3 * (box.width - 37), box.center.dy),
+    );
+    for (var i = 0; i < 6; i++) {
+      await finger.moveBy(const Offset(12, 0));
+      await tester.pump(glassPumpStep);
+    }
+    await finger.up();
+    await tester.pump(glassPumpStep);
+    expect(log, ['start'], reason: 'the thumb glides on');
+    set(() => ticks = 5);
+    await tester.settleMotion();
+    expect(log, ['start', 'end']);
+  });
+
   testWidgets('a slider whose value does not follow returns to it', (
     tester,
   ) async {

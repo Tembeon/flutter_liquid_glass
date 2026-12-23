@@ -402,8 +402,13 @@ class _RawGlassSliderState()
     super.didUpdateWidget(oldWidget);
     _motion.ticks = widget.ticks;
     _bound(_motion);
-    if (oldWidget.min != widget.min || oldWidget.max != widget.max) {
+    if (oldWidget.min != widget.min ||
+        oldWidget.max != widget.max ||
+        oldWidget.ticks != widget.ticks ||
+        oldWidget.snapsToTicks != widget.snapsToTicks) {
       _reported = null;
+      // A glide that new ticks cut short says no end of its own.
+      if (_changing && !_input.pressed) _endUnlessGliding();
     }
     if (_neutral != _frames.neutral) {
       _frames = _SliderFrames(
