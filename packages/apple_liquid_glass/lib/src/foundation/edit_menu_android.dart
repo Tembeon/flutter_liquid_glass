@@ -23,12 +23,26 @@ final class AndroidEditMenu() implements SystemEditMenu {
   // off; the toolbar's views and its callbacks live on that thread.
   late final bool _onMainThread = Looper.mainLooper?.isCurrentThread ?? false;
 
+  // jni_flutter knows the activity of an engine its plugin is registered with,
+  // and throws for any other: an app may start an engine with no plugins.
+  late final bool _registered = () {
+    final engine = PlatformDispatcher.instance.engineId;
+    if (engine == null) return false;
+    try {
+      androidActivity(engine)?.release();
+      return true;
+    } on JThrowable catch (error) {
+      error.release();
+      return false;
+    }
+  }();
+
   // Android shows one floating toolbar a window: starting one finishes the
   // one before, which must not read as the system closing it.
   _ToolbarSession? _shown;
 
   @override
-  bool get canShow => _onMainThread;
+  bool get canShow => _onMainThread && _registered;
 
   @override
   SystemEditMenuSession? show({
