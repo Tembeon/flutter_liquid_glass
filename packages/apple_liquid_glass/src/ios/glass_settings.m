@@ -71,9 +71,13 @@ int glass_reduce_highlighting(void) {
   return -1;
 }
 
+// src/ios/glass_window.m
+extern UIApplication *glass_application(void);
+
 int glass_prefers_reduced_resource_usage(void) {
   if (@available(iOS 27.0, *)) {
-    return UIApplication.sharedApplication.systemPrefersReducedResourceUsage ? 1 : 0;
+    UIApplication *application = glass_application();
+    if (application != nil) return application.systemPrefersReducedResourceUsage ? 1 : 0;
   }
   return -1;
 }

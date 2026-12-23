@@ -18,10 +18,17 @@ void *glass_controller_of_engine(int64_t identifier) {
   return (__bridge void *)controller;
 }
 
+// Nil in an app extension, where Flutter runs too and which has no shared
+// application to ask.
+UIApplication *glass_application(void) {
+  if ([NSBundle.mainBundle.bundlePath hasSuffix:@".appex"]) return nil;
+  return UIApplication.sharedApplication;
+}
+
 void *glass_controller_of_scenes(void) {
   Class flutterController = NSClassFromString(@"FlutterViewController");
   if (flutterController == nil) return NULL;
-  for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+  for (UIScene *scene in glass_application().connectedScenes) {
     if (![scene isKindOfClass:[UIWindowScene class]]) continue;
     for (UIWindow *window in ((UIWindowScene *)scene).windows) {
       UIViewController *root = window.rootViewController;
