@@ -374,6 +374,47 @@ void main() {
     }
   });
 
+  testWidgets('a container that moves in the tree the frame after a cut took a '
+      'union out of it draws the unions it has', (tester) async {
+    final container = GlobalKey();
+    late StateSetter setState;
+    var names = ['a', 'b'];
+    var moved = false;
+    await tester.pumpWidget(
+      scenarioApp(
+        StatefulBuilder(
+          builder: (context, set) {
+            setState = set;
+            final glass = GlassContainer(
+              key: container,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final name in names)
+                    GlassIsland(
+                      key: ValueKey(name),
+                      id: name,
+                      union: name,
+                      child: const SizedBox(width: _item, height: _height),
+                    ),
+                ],
+              ),
+            );
+            return moved ? RepaintBoundary(child: glass) : glass;
+          },
+        ),
+      ),
+    );
+    await tester.settleMotion();
+    withoutAnimation(() => setState(() => names = ['a']));
+    await tester.pump(glassPumpStep);
+    setState(() => moved = true);
+    await tester.pump(glassPumpStep);
+    expect(tester.takeException(), isNull);
+    await tester.settleMotion();
+    expect(_unions(tester), hasLength(1));
+  });
+
   testWidgets('members joining a union inside the layout of a lazy list or '
       'a layout builder draw one body', (tester) async {
     for (final lazy in [true, false]) {
