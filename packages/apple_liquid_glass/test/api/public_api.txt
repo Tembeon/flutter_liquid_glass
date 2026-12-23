@@ -7907,7 +7907,8 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced
   double get dimming
   void dismiss(double t, {double velocity = ...})
   bool dismissible
-  double? displayRadius
+  double? get displayRadius
+  set displayRadius(double? value)
   double get dock
   int? get dockedIndex
   double get dockedRadius
@@ -7946,7 +7947,8 @@ final class SheetMotion extends Motion with Presented, PredictiveBack, Sourced
   double get offset
   Offset origin
   void pick(double t, int index)
-  double? preferredRadius
+  double? get preferredRadius
+  set preferredRadius(double? value)
   void present(double t)
   void press(double t)
   double get recede
@@ -11954,6 +11956,11 @@ final class SwipeActionsMotion extends Motion
   void grab(double t)
   bool get held
   bool get isCommitted
+  void layOut({
+    required double rowWidth,
+    required List<double> trailing,
+    required List<double> leading,
+  })
   List<double> leadingButtons
   int leadingCount
   bool leadingDestructive
