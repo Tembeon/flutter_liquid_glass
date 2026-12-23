@@ -384,9 +384,9 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
     _content.loadingLabel = GlassLocalizations.of(context).loadingLabel;
     final measured = _measured(overlayBox.size.width - padding.horizontal);
     _content
-      ..bodySize = MediaQuery.textScalerOf(
+      ..bodySize = GlassTextScale.of(
         context,
-      ).scale(GlassTextRole.body.size)
+      ).scaler.scale(GlassTextRole.body.size)
       ..texts = measured.texts
       ..metrics = measured.metrics;
     _content.beginSession();
@@ -499,9 +499,9 @@ abstract class _MenuHost<W extends StatefulWidget>() extends State<W> {
       return;
     }
     _content
-      ..bodySize = MediaQuery.textScalerOf(
+      ..bodySize = GlassTextScale.of(
         context,
-      ).scale(GlassTextRole.body.size)
+      ).scaler.scale(GlassTextRole.body.size)
       ..texts = measured.texts
       ..metrics = measured.metrics;
     _contentChanged(animate: true);

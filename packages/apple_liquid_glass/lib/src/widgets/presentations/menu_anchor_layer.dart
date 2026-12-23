@@ -433,16 +433,13 @@ class const _KeptTextSize({
 }) extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    const body = GlassTextRole.body;
-    final media = MediaQuery.of(context);
-    return MediaQuery(
-      data: media.textScaler.scale(body.size) == bodySize
-          ? media
-          : media.copyWith(
-              textScaler: TextScaler.linear(bodySize / body.size),
-            ),
-      child: child,
-    );
+    final size = GlassTextRole.body.size;
+    final kept = bodySize / size;
+    final around = GlassTextScale.of(context);
+    final scale = around.scaler.scale(size) == bodySize
+        ? around
+        : GlassTextScale.of(context, min: kept, max: kept);
+    return scale.apply(child);
   }
 }
 
