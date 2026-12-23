@@ -20,6 +20,8 @@
 - `GlassFrameWorkTester` on `WidgetTester`: `expectFramesRest`, which fails a screen that keeps
   drawing with nothing moving on it, and `watchFrameWork`, the widgets built and the layers
   painted again in a stretch of frames, as a `GlassFrameWork`.
+- `GlassCostTester` on `WidgetTester`: `watchGlassCost`, the passes and reads the glass of a stretch
+  of frames takes of the GPU, as a `GlassCost`.
 - `GlassFinders` on `CommonFinders`: `find.glassBarItem(key)`, `find.glassTab(tab)`,
   `find.glassListRow(row)`, `find.glassSidebarButton()`.
 - `GlassSemanticsFinders` on `CommonSemanticsFinders`: `find.semantics.glassMenuItem(title)`.

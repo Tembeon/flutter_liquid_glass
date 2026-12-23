@@ -7,7 +7,7 @@ description: >-
   skips a motion, a test passes alone and fails among others, or an app draws
   frames or builds widgets with no need to. Covers GlassTestApp, GlassTester
   actions such as toggleGlassSwitch or pickGlassMenuItem, settleMotion,
-  expectFramesRest, watchFrameWork, expectGlassGolden, GlassTestWindows and
+  expectFramesRest, watchFrameWork, watchGlassCost, expectGlassGolden, GlassTestWindows and
   GlassAccessibilitySettings.
 ---
 
@@ -84,6 +84,12 @@ void main() {
 - **A drag builds little.** Hold `mostRebuilt` of `tester.watchFrameWork(...)`.
   A control builds some tens of widgets a frame, a page that rebuilds itself
   builds hundreds.
+- **Its glass stays cheap.** Hold `passes` and `backdropReads` of
+  `tester.watchGlassCost(...)`, on the app's own `GlassScope` and with
+  `flutter test --enable-impeller`.
+- **Every control has a name.**
+  `await expectLater(tester, meetsGuideline(labeledTapTargetGuideline))` finds
+  the icon button without a `semanticLabel`.
 - **It lays out for everyone.** Pump it under each of
   `GlassAccessibilitySettings.all`, and in the windows of `GlassTestWindows`.
 

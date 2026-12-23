@@ -4,6 +4,8 @@ GlassContainerBody
 GlassContainerBodyKind
 GlassContainerProbe
 GlassContainerProbing
+GlassCost
+GlassCostTester
 GlassFinders
 GlassFrameWork
 GlassFrameWorkTester

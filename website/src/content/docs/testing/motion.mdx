@@ -311,6 +311,32 @@ builds some tens of widgets a frame. Hundreds mean that a page builds with it.
 
 <Fields of="GlassFrameWork" />
 
+## Hold what the glass costs
+
+Glass that turns, or a row that got a button of glass, looks right on your phone and drops frames on a slower
+one. `GlassCostTester.watchGlassCost` runs an action and counts what the glass of its frames asks of the GPU:
+
+```dart
+testWidgets('the beds scroll under one read a bar', (tester) async {
+  GlassTestWindows.iPhone.apply(tester);
+  await tester.pumpWidget(const MyApp());
+  await tester.settleMotion();
+
+  final cost = await tester.watchGlassCost(
+    () => tester.drag(find.byType(ListView), const Offset(0, -200)),
+  );
+  expect(cost.backdropReads, 0, reason: '$cost');
+  expect(cost.passes, lessThanOrEqualTo(7), reason: '$cost');
+});
+```
+
+Run it with `flutter test --enable-impeller`, because the passes are Impeller's. Pump your own app: the glass
+of a `GlassTestApp` is flat and costs nothing. In both cases the test fails and says so. When a count is too
+high, the `reason` shows the frame that took the most, and [Keeping it fast](/guide/performance/) says what
+its lines mean.
+
+<Fields of="GlassCost" />
+
 ## Reference
 
 <ApiIndex />

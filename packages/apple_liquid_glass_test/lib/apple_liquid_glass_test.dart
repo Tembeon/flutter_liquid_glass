@@ -16,6 +16,8 @@
 /// - `GlassFrameWorkTester`: checks that a screen left alone stops drawing
 ///   (`GlassFrameWorkTester.expectFramesRest`) and counts what a gesture's
 ///   frames build and paint, as a `GlassFrameWork`.
+/// - `GlassCostTester.watchGlassCost`: counts the passes and reads the glass
+///   of a gesture's frames takes of the GPU, as a `GlassCost`.
 /// - `GlassFinders` and `GlassSemanticsFinders`: finders for what the
 ///   widgets draw and read to assistive technology.
 /// - `MotionClockTester`: frames of a `ManualMotionClock` a tree moves on,
@@ -66,6 +68,7 @@ export 'src/accessibility.dart'
 export 'src/app.dart' show GlassTestApp;
 export 'src/finders.dart' show GlassFinders, GlassSemanticsFinders;
 export 'src/frame_work.dart' show GlassFrameWork, GlassFrameWorkTester;
+export 'src/glass_cost.dart' show GlassCost, GlassCostTester;
 export 'src/goldens.dart' show setUpGlassGoldens;
 export 'src/island_probe.dart'
     show

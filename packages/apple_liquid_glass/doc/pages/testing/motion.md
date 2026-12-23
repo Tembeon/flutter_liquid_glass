@@ -305,6 +305,35 @@ builds some tens of widgets a frame. Hundreds mean that a page builds with it.
 - `rebuiltFrom`: `Map<String, int>`. The widgets a frame began to build again at, most often first, with how many times each did: where a `setState` ran, or what an inherited widget or a listenable reached. Everything else that was built again was built under one of them.
 - `repainted`: `Map<String, int>`. The layers painted again, most often first, with how many times each was: a repaint boundary, then the widgets around it. Glass over a layer reads its backdrop again when the layer paints.
 
+## Hold what the glass costs
+
+Glass that turns, or a row that got a button of glass, looks right on your phone and drops frames on a slower
+one. `GlassCostTester.watchGlassCost` runs an action and counts what the glass of its frames asks of the GPU:
+
+```dart
+testWidgets('the beds scroll under one read a bar', (tester) async {
+  GlassTestWindows.iPhone.apply(tester);
+  await tester.pumpWidget(const MyApp());
+  await tester.settleMotion();
+
+  final cost = await tester.watchGlassCost(
+    () => tester.drag(find.byType(ListView), const Offset(0, -200)),
+  );
+  expect(cost.backdropReads, 0, reason: '$cost');
+  expect(cost.passes, lessThanOrEqualTo(7), reason: '$cost');
+});
+```
+
+Run it with `flutter test --enable-impeller`, because the passes are Impeller's. Pump your own app: the glass
+of a `GlassTestApp` is flat and costs nothing. In both cases the test fails and says so. When a count is too
+high, the `reason` shows the frame that took the most, and [Keeping it fast](guide/performance) says what
+its lines mean.
+
+- `passes`: `int`. The most passes a frame took for its glass: textures the GPU drew into before it could go on.
+- `reads`: `int`. The most areas of the page a frame's glass read, one for each cluster of glass where neighbors share.
+- `backdropReads`: `int`. The most reads of a frame that took the whole screen, which is 0 on a page whose glass can be drawn from copies.
+- `worstFrame`: `String`. The report of the frame that took the most passes, as `debugPrintLiquidGlassFrameReports` prints it.
+
 ## Reference
 
 - MotionHapticCall: Which of a `MotionHapticPlayer`'s calls a `MotionHapticEvent` records.

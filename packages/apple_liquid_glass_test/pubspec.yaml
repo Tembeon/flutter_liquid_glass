@@ -21,6 +21,7 @@ dependencies:
     sdk: flutter
   flutter_test:
     sdk: flutter
+  liquid_glass_renderer: ^1.0.0-dev.3
 
 dev_dependencies:
   api_listing:

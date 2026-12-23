@@ -292,7 +292,7 @@ draw a little more before its first frame. It is off by default.
 
 A test catches the two common mistakes, a page that never comes to rest and a drag that builds too much:
 [Hold what a frame costs](testing/motion#hold-what-a-frame-costs). It can also
-[count the reads and passes](renderer/frame-report#hold-it-in-a-test) of a page.
+[count the reads and passes](testing/motion#hold-what-the-glass-costs) of a page.
 
 ## What the library does by itself
 

@@ -49,6 +49,20 @@ final class GlassContainerProbe
 extension GlassContainerProbing on WidgetTester
   GlassContainerProbe probeGlassContainer([Finder? container])
   List<GlassContainerProbe> probeGlassContainers([Finder? containers])
+final class GlassCost
+  const GlassCost({
+    required int passes,
+    required int reads,
+    required int backdropReads,
+    required String worstFrame,
+  })
+  final int backdropReads
+  final int passes
+  final int reads
+  final String worstFrame
+  overrides: toString
+extension GlassCostTester on WidgetTester
+  Future<GlassCost> watchGlassCost(Future<void> Function() action)
 extension GlassFinders on CommonFinders
   Finder glassBarItem(LocalKey key, {bool skipOffstage = ...})
   Finder glassListRow(Object row, {bool skipOffstage = ...})
