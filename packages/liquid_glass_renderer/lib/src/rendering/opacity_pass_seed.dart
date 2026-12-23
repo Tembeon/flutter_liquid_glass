@@ -7,7 +7,6 @@ import 'package:liquid_glass_renderer/src/rendering/filter_pass_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/follower_transform.dart';
 import 'package:liquid_glass_renderer/src/rendering/glass_blur.dart';
 import 'package:liquid_glass_renderer/src/rendering/held_clips.dart';
-import 'package:liquid_glass_renderer/src/rendering/liquid_glass_render_object.dart';
 
 /// Lets glass inside a fractional `Opacity` or `FadeTransition` read what
 /// lies under the fade.
@@ -59,56 +58,45 @@ class OpacityPassSeed {
     PaintingContext context,
     Offset offset,
     PaintingContextCallback painter, {
-    required RenderObject owner,
     required BackdropRig rig,
   }) {
     final layer = _layer.layer ??= OpacitySeedLayer(rig)
       ..filter = identityColorFilter;
-    syncOpacityPass(owner);
     context.pushLayer(layer, painter, offset);
   }
 
-  /// Runs from paint and while the frame is planned, before the update pass.
+  /// Runs while the frame is planned, once its layers are together and before
+  /// the update pass.
   ///
-  /// Seeds iff an ancestor between [owner] and the nearest enclosing
-  /// [LiquidGlassRenderObject] or backdrop filter of the app's has fractional
-  /// native opacity and none is fully transparent.
-  void syncOpacityPass(RenderObject owner) {
+  /// Seeds iff a layer between the owner's and the nearest enclosing glass or
+  /// backdrop filter of the app's has a fractional opacity and none is fully
+  /// transparent, whatever pushed it: an opacity widget, a sliver's, or a
+  /// render object's own [PaintingContext.pushOpacity].
+  void syncOpacityPass() {
     final layer = _layer.layer;
     if (layer == null) return;
     var fractional = false;
     var blocked = false;
     // Glass nearby shares its path up, and a scroll polls all of it.
     final memo = FrameAncestors.current;
-    List<RenderObject>? opaque;
+    List<Layer>? opaque;
+    // Enclosing glass lies in a seed of its own, a backdrop filter as well.
     for (
-      var ancestor = owner.parent;
-      ancestor != null;
-      ancestor = ancestor.parent
+      var above = layer.parent;
+      above != null && above is! BackdropFilterLayer;
+      above = above.parent
     ) {
-      if (ancestor is LiquidGlassRenderObject ||
-          ancestor is RenderBackdropFilter && ancestor.enabled) {
-        break;
-      }
-      final opacity = switch (ancestor) {
-        RenderOpacity() => ancestor.opacity,
-        RenderAnimatedOpacity() => ancestor.opacity.value,
-        _ => null,
-      };
-      if (opacity != null) {
-        final alpha = ui.Color.getAlphaFromOpacity(opacity);
+      if (above case OpacityLayer(:final alpha?) when alpha < 255) {
         if (alpha == 0) {
           blocked = true;
           break;
         }
-        if (alpha < 255) {
-          fractional = true;
-          opaque?.clear();
-        }
+        fractional = true;
+        opaque?.clear();
       }
-      if (memo != null && ancestor.isRepaintBoundary) {
-        if (memo.opaqueAbove(ancestor)) break;
-        (opaque ??= []).add(ancestor);
+      if (memo != null && above is OffsetLayer) {
+        if (memo.opaqueAbove(above)) break;
+        (opaque ??= []).add(above);
       }
     }
     if (memo != null && opaque != null && !blocked) {

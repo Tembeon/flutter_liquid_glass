@@ -27,14 +27,14 @@ final class FrameAncestors {
   ClipAbove clipAbove(RenderObject boundary, ClipAbove Function() find) =>
       _clips[boundary] ??= find();
 
-  final Set<RenderObject> _opaqueAbove = Set.identity();
+  final Set<Layer> _opaqueAbove = Set.identity();
 
-  /// Whether no fractional or zero opacity lies strictly above [boundary], up
-  /// to the glass enclosing it.
-  bool opaqueAbove(RenderObject boundary) => _opaqueAbove.contains(boundary);
+  /// Whether no fractional or zero opacity lies strictly above [layer], up to
+  /// the glass enclosing it.
+  bool opaqueAbove(Layer layer) => _opaqueAbove.contains(layer);
 
-  /// Remembers that no such opacity lies above [boundary].
-  void noteOpaqueAbove(RenderObject boundary) => _opaqueAbove.add(boundary);
+  /// Remembers that no such opacity lies above [layer].
+  void noteOpaqueAbove(Layer layer) => _opaqueAbove.add(layer);
 }
 
 /// [node]'s transform to [ancestor], or to the screen in logical pixels when

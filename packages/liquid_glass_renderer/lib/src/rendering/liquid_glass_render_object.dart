@@ -305,7 +305,7 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   @protected
   void syncOpacityPass() {
     _syncSeed();
-    _opacityPassSeed.syncOpacityPass(this);
+    _opacityPassSeed.syncOpacityPass();
   }
 
   /// Where on the screen the pass begins that the filters of this glass run
@@ -390,7 +390,6 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
       context,
       offset,
       _paintGlass,
-      owner: this,
       rig: backdropRig,
     );
   }
