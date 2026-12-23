@@ -856,6 +856,7 @@ scrollOffsetOf
 searchTabLayout
 showGlassActionSheet
 showGlassAlert
+showGlassConfirmation
 showGlassFullScreen
 showGlassPopover
 showGlassSheet

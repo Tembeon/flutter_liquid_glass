@@ -52,6 +52,7 @@ Windows and Linux, with fake glass on the web.
   sheets with detents, popovers, full-screen covers and toasts. Menus,
   sheets and pages grow out of their source and follow it as it moves.
 - `GlassToastAction` with an `onPressed` dismisses its toast as it acts.
+- `showGlassConfirmation` asks a yes or no and answers with a `bool`.
 - **Glass of your own:** `GlassSurface`, in any shape Flutter or a path draws
   (`outline`), `GlassContainer` and `GlassIsland` (glass that merges, splits
   and flies between places), also between containers that take turns in one

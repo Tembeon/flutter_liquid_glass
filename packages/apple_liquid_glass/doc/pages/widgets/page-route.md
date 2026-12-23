@@ -238,17 +238,14 @@ The back button, Escape, Android's back and a screen reader's dismiss go through
 
 ```dart
 Future<void> _ask() async {
-  final chosen = await showGlassAlert(
+  final agreed = await showGlassConfirmation(
     context: context,
     title: const Text('Discard the changes?'),
-    actions: const [
-      GlassAlertAction.cancel(child: Text('Keep Editing')),
-      GlassAlertAction.destructive(child: Text('Discard')),
-    ],
+    confirmLabel: const Text('Discard'),
+    cancelLabel: const Text('Keep Editing'),
+    destructive: true,
   );
-  if (mounted && (chosen?.isDestructive ?? false)) {
-    Navigator.of(context).pop();
-  }
+  if (agreed && mounted) Navigator.of(context).pop();
 }
 
 @override

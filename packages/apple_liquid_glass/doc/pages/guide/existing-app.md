@@ -333,7 +333,7 @@ and the keyboard of the screen it shows on, under a `GlassScope` of its own.
 | `MaterialPageRoute`, `MaterialPage` | [`GlassPageRoute`, `GlassPage`](widgets/page-route) | A swipe takes the page back on every platform |
 | `Card` with `ListTile`s | [`GlassListSection`](widgets/list) with `GlassListRow`s | The section draws the card and the lines between rows. `onTap` is `onPressed`, and `trailing` is `accessories`, a list |
 | `showModalBottomSheet` | [`showGlassSheet`](widgets/sheet) | Name the heights it rests at in `detents`. A list in it moves the sheet too, without a `DraggableScrollableSheet` |
-| `showDialog` with an `AlertDialog` | [`showGlassAlert`](widgets/alert) | An action closes the alert itself, so take the `Navigator.pop` out of its callback |
+| `showDialog` with an `AlertDialog` | [`showGlassAlert`](widgets/alert) | An action closes the alert itself, so take the `Navigator.pop` out of its callback. `showGlassConfirmation` asks yes or no |
 | `PopupMenuButton` | [`GlassMenuAnchor`](widgets/menu) | The button turns into the menu. Each `GlassMenuItem` has its own `onPressed`, in place of one `onSelected` |
 | `DropdownMenu` | [`GlassPopUpButton`](widgets/pop-up-button) | The button shows the choice, and the menu checks it |
 | `SnackBar` | [`showGlassToast`](widgets/toast) | It needs the `GlassToaster` [above](#put-the-scope-in-the-builder) and no `Scaffold` |

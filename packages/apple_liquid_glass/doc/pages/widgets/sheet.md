@@ -407,17 +407,14 @@ Future<void> _write(BuildContext context) => showGlassSheet<void>(
 );
 
 Future<void> _askToDiscard(BuildContext context) async {
-  final chosen = await showGlassAlert(
+  final agreed = await showGlassConfirmation(
     context: context,
     title: const Text('Discard this note?'),
-    actions: const [
-      GlassAlertAction.cancel(child: Text('Keep')),
-      GlassAlertAction.destructive(child: Text('Discard')),
-    ],
+    confirmLabel: const Text('Discard'),
+    cancelLabel: const Text('Keep'),
+    destructive: true,
   );
-  if (chosen?.isDestructive ?? false) {
-    if (context.mounted) Navigator.of(context).pop();
-  }
+  if (agreed && context.mounted) Navigator.of(context).pop();
 }
 ```
 

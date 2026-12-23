@@ -13,18 +13,14 @@ class _DiaryPageState() extends State<DiaryPage> {
   final _days = ['The long ferry', 'Snow in April', 'A borrowed bike'];
 
   // #docregion look
-  Future<bool> _ask(String day) async {
-    final chosen = await showGlassAlert(
-      context: context,
-      title: Text('Delete "$day"?'),
-      message: const Text('The photos of that day go with it.'),
-      actions: const [
-        GlassAlertAction.cancel(child: Text('Keep')),
-        GlassAlertAction.destructive(child: Text('Delete')),
-      ],
-    );
-    return chosen?.isDestructive ?? false;
-  }
+  Future<bool> _ask(String day) => showGlassConfirmation(
+    context: context,
+    title: Text('Delete "$day"?'),
+    message: const Text('The photos of that day go with it.'),
+    confirmLabel: const Text('Delete'),
+    cancelLabel: const Text('Keep'),
+    destructive: true,
+  );
 
   Widget _day(String day) => GlassSwipeActions(
     trailing: [

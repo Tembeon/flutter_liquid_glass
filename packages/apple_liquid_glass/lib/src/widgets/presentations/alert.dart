@@ -436,6 +436,7 @@ class const GlassAlertTextField({
 ///
 /// See also:
 ///
+///  * [showGlassConfirmation], for a question with a yes and a no.
 ///  * [showGlassActionSheet], for a choice that comes from a control.
 ///  * [glassAlertRoute], the route it pushes.
 ///  * [GlassAlertAction], its buttons.
@@ -533,6 +534,74 @@ PresentationRoute<GlassAlertAction> glassAlertRoute({
       onDismissed: onDismissed,
     ),
   );
+}
+
+/// Asks before something is done, and completes with whether the user agreed.
+///
+/// SwiftUI: `confirmationDialog`. Flutter: `showDialog<bool>`.
+///
+/// ```dart
+/// final agreed = await showGlassConfirmation(
+///   context: context,
+///   title: const Text('Delete this trip?'),
+///   message: const Text('Its photos stay in your library.'),
+///   confirmLabel: const Text('Delete'),
+///   cancelLabel: const Text('Cancel'),
+///   destructive: true,
+/// );
+/// if (agreed) deleteTrip();
+/// ```
+///
+/// It is a [showGlassAlert] with a cancel action and one other, and it is
+/// false for every way out but that one: the cancel button, Escape, Back, a
+/// `Navigator.pop` of the app's. With [destructive] the other is a
+/// [GlassAlertAction.destructive], for what cannot be undone, and without it
+/// the default action, which Return chooses. With an [anchor], the control
+/// that asks, it is a [showGlassActionSheet] that grows out of it, where a tap
+/// outside takes the place of the cancel button.
+///
+/// It answers as the `confirm` of a `GlassSwipeAction` and of
+/// `GlassListAccessory.delete` do. A question with more answers, a text field
+/// or an action that starts out disabled is an alert's.
+///
+/// See also:
+///
+///  * [showGlassAlert], for any other question.
+Future<bool> showGlassConfirmation({
+  required BuildContext context,
+  required Widget title,
+  required Widget confirmLabel,
+  required Widget cancelLabel,
+  Widget? message,
+  bool destructive = false,
+  GlassAnchor? anchor,
+  GlassAlertStyle? style,
+}) async {
+  assert(
+    debugCheckCanShow(context, 'showGlassConfirmation'),
+    'a place to show it',
+  );
+  final confirm = destructive
+      ? GlassAlertAction.destructive(child: confirmLabel)
+      : GlassAlertAction(isDefaultAction: true, child: confirmLabel);
+  final actions = [GlassAlertAction.cancel(child: cancelLabel), confirm];
+  final chosen = anchor == null
+      ? await showGlassAlert(
+          context: context,
+          title: title,
+          message: message,
+          actions: actions,
+          style: style,
+        )
+      : await showGlassActionSheet(
+          context: context,
+          title: title,
+          message: message,
+          actions: actions,
+          anchor: anchor,
+          style: style,
+        );
+  return identical(chosen, confirm);
 }
 
 /// Shows an iOS 27 action sheet and completes with the action chosen.

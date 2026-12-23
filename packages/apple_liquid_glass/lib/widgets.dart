@@ -325,7 +325,8 @@ export 'src/widgets/presentations/alert.dart'
         glassActionSheetRoute,
         glassAlertRoute,
         showGlassActionSheet,
-        showGlassAlert;
+        showGlassAlert,
+        showGlassConfirmation;
 export 'src/widgets/presentations/date_picker.dart'
     show GlassCompactDatePicker, GlassDatePickerMode;
 export 'src/widgets/presentations/edit_menu.dart' show GlassEditMenu;

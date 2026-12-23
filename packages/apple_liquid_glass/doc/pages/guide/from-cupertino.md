@@ -231,21 +231,17 @@ Widget page(BuildContext context) => GlassPageScaffold(
 | `CupertinoMenuDivider` | `GlassMenuDivider` | Or put each group in a `GlassMenuSection`, which divides itself from the next |
 
 The alert shows the difference best. In Cupertino every button pops the dialog, and pops the answer
-with it. Here the button closes the alert, and you look at which one it was:
+with it. Here the button closes the alert by itself, and a question with a yes and a no is one call:
 
 ```dart
-Future<bool> askToDelete(BuildContext context) async {
-  final chosen = await showGlassAlert(
-    context: context,
-    title: const Text('Delete the album?'),
-    message: const Text('The songs stay in your library.'),
-    actions: const [
-      GlassAlertAction.cancel(child: Text('Cancel')),
-      GlassAlertAction.destructive(child: Text('Delete')),
-    ],
-  );
-  return chosen?.isDestructive ?? false;
-}
+Future<bool> askToDelete(BuildContext context) => showGlassConfirmation(
+  context: context,
+  title: const Text('Delete the album?'),
+  message: const Text('The songs stay in your library.'),
+  confirmLabel: const Text('Delete'),
+  cancelLabel: const Text('Cancel'),
+  destructive: true,
+);
 ```
 
 An `onPressed` with a `Navigator.pop` in it, copied from a `CupertinoDialogAction`, is a bug here: it

@@ -15,6 +15,69 @@ BuildContext _context(GlobalKey<NavigatorState> navigator) =>
     navigator.currentContext!;
 
 void main() {
+  group('a confirmation', () {
+    Future<List<bool>> ask(
+      WidgetTester tester, {
+      bool destructive = false,
+      bool anchored = false,
+    }) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(alertApp(navigator));
+      final answers = <bool>[];
+      final context = _context(navigator);
+      unawaited(
+        showGlassConfirmation(
+          context: context,
+          title: const Text('Delete?'),
+          confirmLabel: const Text('Delete'),
+          cancelLabel: const Text('Keep'),
+          destructive: destructive,
+          anchor: anchored
+              ? const GlassAnchor.rect(Rect.fromLTWH(100, 300, 100, 44))
+              : null,
+        ).then(answers.add),
+      );
+      await tester.settleMotion();
+      return answers;
+    }
+
+    testWidgets('is true for its own button alone', (tester) async {
+      final yes = await ask(tester, destructive: true);
+      await tester.pickGlassAlertAction('Delete');
+      expect(yes, [true]);
+      final no = await ask(tester, destructive: true);
+      await tester.pickGlassAlertAction('Keep');
+      expect(no, [false]);
+      final popped = await ask(tester, destructive: true);
+      Navigator.of(tester.element(find.text('Delete?'))).pop();
+      await tester.settleMotion();
+      expect(popped, [false]);
+    });
+
+    testWidgets('answers Return with yes unless it is destructive', (
+      tester,
+    ) async {
+      final yes = await ask(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.settleMotion();
+      expect(yes, [true]);
+      final escaped = await ask(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.settleMotion();
+      expect(escaped, [false]);
+    });
+
+    testWidgets('stands at its anchor, where a tap outside is no', (
+      tester,
+    ) async {
+      final answers = await ask(tester, destructive: true, anchored: true);
+      expect(find.text('Keep'), findsNothing);
+      await tester.dismissGlassPresentation();
+      expect(answers, [false]);
+    });
+  });
+
   testWidgets('at AX3 the text grows as UIKit grows it', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
     tester.platformDispatcher.textScaleFactorTestValue = 40 / 17;

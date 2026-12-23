@@ -54,18 +54,14 @@ class _BedsPageState() extends State<BedsPage> {
     if (name != null && mounted) setState(() => _watered[name] = false);
   }
 
-  Future<bool> _confirmRemoval(String bed) async {
-    final choice = await showGlassAlert(
-      context: context,
-      title: Text('Remove $bed?'),
-      message: const Text('Its watering schedule goes with it.'),
-      actions: const [
-        GlassAlertAction.cancel(child: Text('Cancel')),
-        GlassAlertAction.destructive(child: Text('Remove')),
-      ],
-    );
-    return choice?.isDestructive ?? false;
-  }
+  Future<bool> _confirmRemoval(String bed) => showGlassConfirmation(
+    context: context,
+    title: Text('Remove $bed?'),
+    message: const Text('Its watering schedule goes with it.'),
+    confirmLabel: const Text('Remove'),
+    cancelLabel: const Text('Cancel'),
+    destructive: true,
+  );
 
   @override
   Widget build(BuildContext context) => GlassPageScaffold(

@@ -37,6 +37,27 @@ The alert goes on the app's outermost navigator, over every bar and tab. Its gla
 `GlassScope` [above that navigator](/guide/scope/#put-it-above-the-navigator); with none there it draws
 flat. While it is up, the accent of everything under it [turns gray](/guide/colors/).
 
+## Ask yes or no
+
+Most alerts ask before something is done. `showGlassConfirmation` is that alert, and its future gives true
+or false:
+
+```dart
+final agreed = await showGlassConfirmation(
+  context: context,
+  title: const Text('Delete this trip?'),
+  message: const Text('Its 48 photos stay in your library.'),
+  confirmLabel: const Text('Delete'),
+  cancelLabel: const Text('Cancel'),
+  destructive: true,
+);
+if (agreed) deleteTrip();
+```
+
+Every other way out gives false. Leave out `destructive` for a yes in the accent color that Return chooses,
+and give it an `anchor` to have it grow out of the button that asked. The `confirm` of
+[a swipe action](/widgets/swipe-actions/) takes its answer as it is.
+
 ## Name the way forward
 
 `isDefaultAction` fills one button with the accent and sets its label semibold. It takes the keyboard
@@ -208,6 +229,10 @@ testWidgets('a trip can be deleted', (tester) async {
 `dismissGlassPresentation` taps beside an action sheet.
 
 ## Reference
+
+### showGlassConfirmation
+
+<Params of="showGlassConfirmation" />
 
 ### showGlassAlert
 

@@ -25,17 +25,15 @@ class _DownloadsPageState() extends State<DownloadsPage> {
   var _megabytes = 840;
 
   Future<void> _clear() async {
-    final chosen = await showGlassAlert(
+    final agreed = await showGlassConfirmation(
       context: context,
       title: const Text('Delete all downloads?'),
       message: Text('This frees $_megabytes MB. Episodes stay in your list.'),
-      actions: const [
-        GlassAlertAction.cancel(child: Text('Cancel')),
-        GlassAlertAction.destructive(child: Text('Delete')),
-      ],
+      confirmLabel: const Text('Delete'),
+      cancelLabel: const Text('Cancel'),
+      destructive: true,
     );
-    if (!mounted || !(chosen?.isDestructive ?? false)) return;
-    setState(() => _megabytes = 0);
+    if (agreed && mounted) setState(() => _megabytes = 0);
   }
 
   @override

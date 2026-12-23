@@ -192,6 +192,7 @@ const Map<String, ReduceMotionLaw> reduceMotionLaws = {
   'GlassSplitView.sidebarButtonBuilder': _press,
   'GlassSplitView.stacked': _push,
   'showGlassAlert': _alert,
+  'showGlassConfirmation': _alert,
   'showGlassActionSheet': _alert,
   'showGlassSheet': _sheet,
   'showGlassSheet.sheet': _sheet,

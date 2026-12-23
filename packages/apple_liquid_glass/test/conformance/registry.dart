@@ -1522,6 +1522,22 @@ final List<Entry> registry = [
     ),
   ),
   Entry(
+    'showGlassConfirmation',
+    covers: const ['showGlassConfirmation'],
+    kind: Kind.overlay,
+    dismissible: false,
+    marker: find.text(overlayText),
+    inside: find.text('OK'),
+    build: (probe, {required enabled}) => Opener(
+      show: (context) => showGlassConfirmation(
+        context: context,
+        title: const Text(overlayText),
+        confirmLabel: const Text('OK'),
+        cancelLabel: const Text('Cancel'),
+      ).then((agreed) => agreed ? probe.add('inside') : null),
+    ),
+  ),
+  Entry(
     'showGlassActionSheet',
     covers: const ['showGlassActionSheet'],
     kind: Kind.overlay,

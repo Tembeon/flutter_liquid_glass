@@ -394,6 +394,9 @@ class MessagePage extends _AppPage {
 # lib/src/widgets/navigation/tab_sidebar.dart
 late int tab;
 
+# lib/src/widgets/presentations/alert.dart
+void deleteTrip() {}
+
 # lib/src/widgets/presentations/edit_menu.dart
 void define() {}
 

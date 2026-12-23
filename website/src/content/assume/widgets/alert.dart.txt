@@ -15,3 +15,4 @@ final TextEditingController code = SignIn.code;
 
 const cancel = GlassAlertAction.cancel(child: Text('Cancel'));
 const signIn = GlassAlertAction(isDefaultAction: true, child: Text('Sign in'));
+void deleteTrip() {}

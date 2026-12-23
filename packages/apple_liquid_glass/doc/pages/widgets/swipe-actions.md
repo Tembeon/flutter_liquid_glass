@@ -185,18 +185,14 @@ full swipe the row springs home at once. Until the answer comes it takes no swip
 *Recording: A long swipe on a diary entry opens an alert that asks whether to delete it. Keep closes the alert and the row slides back.*
 
 ```dart
-Future<bool> _ask(String day) async {
-  final chosen = await showGlassAlert(
-    context: context,
-    title: Text('Delete "$day"?'),
-    message: const Text('The photos of that day go with it.'),
-    actions: const [
-      GlassAlertAction.cancel(child: Text('Keep')),
-      GlassAlertAction.destructive(child: Text('Delete')),
-    ],
-  );
-  return chosen?.isDestructive ?? false;
-}
+Future<bool> _ask(String day) => showGlassConfirmation(
+  context: context,
+  title: Text('Delete "$day"?'),
+  message: const Text('The photos of that day go with it.'),
+  confirmLabel: const Text('Delete'),
+  cancelLabel: const Text('Keep'),
+  destructive: true,
+);
 
 Widget _day(String day) => GlassSwipeActions(
   trailing: [

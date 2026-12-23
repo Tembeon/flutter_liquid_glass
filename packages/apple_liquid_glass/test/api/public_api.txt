@@ -8586,6 +8586,16 @@ Future<GlassAlertAction?> showGlassAlert({
   RouteSettings? routeSettings,
   PresentationLevel level = ...,
 })
+Future<bool> showGlassConfirmation({
+  required BuildContext context,
+  required Widget title,
+  required Widget confirmLabel,
+  required Widget cancelLabel,
+  Widget? message,
+  bool destructive = ...,
+  GlassAnchor? anchor,
+  GlassAlertStyle? style,
+})
 Future<T?> showGlassFullScreen<T>({
   required BuildContext context,
   required Widget Function(BuildContext) builder,
@@ -13246,6 +13256,7 @@ function glassPopoverRoute (see package:apple_liquid_glass/apple_liquid_glass.da
 function glassSheetRoute (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function showGlassActionSheet (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function showGlassAlert (see package:apple_liquid_glass/apple_liquid_glass.dart)
+function showGlassConfirmation (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function showGlassFullScreen (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function showGlassPopover (see package:apple_liquid_glass/apple_liquid_glass.dart)
 function showGlassSheet (see package:apple_liquid_glass/apple_liquid_glass.dart)

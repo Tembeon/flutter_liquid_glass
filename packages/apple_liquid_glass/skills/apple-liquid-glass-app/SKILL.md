@@ -55,7 +55,7 @@ beside them ignores the app's glass, theme and Reduce Transparency.
 | `ListTile`s, a settings page | `GlassListSection` of `GlassListRow`s, `GlassSwitchRow` for a switch | `widgets/list` |
 | `Dismissible`, swipe to delete | `GlassSwipeActions` | `widgets/swipe-actions` |
 | `showModalBottomSheet` | `showGlassSheet` | `widgets/sheet` |
-| `showDialog`, an action sheet | `showGlassAlert`, `showGlassActionSheet` | `widgets/alert` |
+| `showDialog`, an action sheet | `showGlassConfirmation` for yes or no, `showGlassAlert`, `showGlassActionSheet` | `widgets/alert` |
 | `PopupMenuButton`, a long press menu | `GlassMenuAnchor`, `GlassContextMenu` | `widgets/menu`, `widgets/context-menu` |
 | `DropdownMenu` | `GlassPopUpButton` | `widgets/pop-up-button` |
 | `SnackBar` | `showGlassToast` | `widgets/toast` |
@@ -217,15 +217,14 @@ class _PlantsPageState extends State<PlantsPage> {
   var _watered = false;
 
   Future<void> _empty() async {
-    final chosen = await showGlassAlert(
+    final agreed = await showGlassConfirmation(
       context: context,
       title: const Text('Delete every plant?'),
-      actions: const [
-        GlassAlertAction.cancel(child: Text('Cancel')),
-        GlassAlertAction.destructive(child: Text('Delete')),
-      ],
+      confirmLabel: const Text('Delete'),
+      cancelLabel: const Text('Cancel'),
+      destructive: true,
     );
-    if (!mounted || !(chosen?.isDestructive ?? false)) return;
+    if (!agreed || !mounted) return;
     showGlassToast(
       context: context,
       builder: (context, toast) =>

@@ -1,7 +1,7 @@
 ---
 title: Alert and action sheet
 words: showDialog, AlertDialog, CupertinoAlertDialog, dialog, CupertinoActionSheet, action sheet, confirm
-names: GlassAlert, GlassAlertAction, GlassAlertActions, GlassAlertBuilder, GlassAlertDetails, GlassAlertFields, GlassAlertForm, GlassAlertMetrics, GlassAlertStyle, GlassAlertTextField, glassActionSheetRoute, glassAlertRoute, showGlassActionSheet, showGlassAlert
+names: GlassAlert, GlassAlertAction, GlassAlertActions, GlassAlertBuilder, GlassAlertDetails, GlassAlertFields, GlassAlertForm, GlassAlertMetrics, GlassAlertStyle, GlassAlertTextField, glassActionSheetRoute, glassAlertRoute, showGlassActionSheet, showGlassAlert, showGlassConfirmation
 ---
 
 # Alert and action sheet
@@ -57,6 +57,27 @@ A `Navigator.pop` of yours closes the alert too. With no result it counts as the
 The alert goes on the app's outermost navigator, over every bar and tab. Its glass comes from a
 `GlassScope` [above that navigator](guide/scope#put-it-above-the-navigator); with none there it draws
 flat. While it is up, the accent of everything under it [turns gray](guide/colors).
+
+## Ask yes or no
+
+Most alerts ask before something is done. `showGlassConfirmation` is that alert, and its future gives true
+or false:
+
+```dart
+final agreed = await showGlassConfirmation(
+  context: context,
+  title: const Text('Delete this trip?'),
+  message: const Text('Its 48 photos stay in your library.'),
+  confirmLabel: const Text('Delete'),
+  cancelLabel: const Text('Cancel'),
+  destructive: true,
+);
+if (agreed) deleteTrip();
+```
+
+Every other way out gives false. Leave out `destructive` for a yes in the accent color that Return chooses,
+and give it an `anchor` to have it grow out of the button that asked. The `confirm` of
+[a swipe action](widgets/swipe-actions) takes its answer as it is.
 
 ## Name the way forward
 
@@ -383,6 +404,17 @@ testWidgets('a trip can be deleted', (tester) async {
 
 ## Reference
 
+### showGlassConfirmation
+
+- `context`: `BuildContext`
+- `title`: `Widget`
+- `confirmLabel`: `Widget`
+- `cancelLabel`: `Widget`
+- `message`: `Widget?`
+- `destructive`: `bool`, by default `false`
+- `anchor`: `GlassAnchor?`
+- `style`: `GlassAlertStyle?`
+
 ### showGlassAlert
 
 - `context`: `BuildContext`
@@ -437,3 +469,4 @@ testWidgets('a trip can be deleted', (tester) async {
 - glassAlertRoute: The route `showGlassAlert` pushes, for a navigator that restores it: build it in the static builder `Navigator.restorablePush` takes, and the alert comes back after the app is restarted.
 - showGlassActionSheet: Shows an iOS 27 action sheet and completes with the action chosen.
 - showGlassAlert: Shows an iOS 27 alert and completes with the action chosen.
+- showGlassConfirmation: Asks before something is done, and completes with whether the user agreed.
