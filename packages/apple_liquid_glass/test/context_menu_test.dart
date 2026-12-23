@@ -605,6 +605,33 @@ void main() {
       );
     });
 
+    testWidgets('that gets its size while the menu is open, as a picture that '
+        'loads, takes the menu along', (tester) async {
+      final size = ValueNotifier(Size.zero);
+      addTearDown(size.dispose);
+      final (before, _) = await open(
+        tester,
+        ValueListenableBuilder(
+          valueListenable: size,
+          builder: (_, size, _) => SizedBox.fromSize(size: size),
+        ),
+      );
+      expect(before.width, closeTo(226, 0.01));
+      for (final loaded in const [Size(300, 240), Size(100, 80)]) {
+        size.value = Size.zero;
+        await tester.pump();
+        size.value = loaded;
+        await tester.pump();
+        final shown = tester.getRect(find.byKey(preview));
+        expect(shown.width, closeTo(loaded.width, 0.01));
+        expect(shown.height, closeTo(loaded.height, 0.01));
+        expect(
+          menuPanels(tester).single.rect!.top - shown.bottom,
+          closeTo(16, 0.01),
+        );
+      }
+    });
+
     testWidgets('grows out of the held view and lands on it, in proportion '
         'all the way', (tester) async {
       GlassTestWindows.iPhone.apply(tester);

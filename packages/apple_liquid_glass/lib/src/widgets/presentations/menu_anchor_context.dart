@@ -719,10 +719,16 @@ class _RenderPreviewBox(var Size _window, var Size _lifted)
     );
     size = laidOut(room);
     if (!size.isEmpty) return;
+    // At least so large, not tightly so: laid out tightly the child would not
+    // tell of the size it takes later, as a picture does once it loads.
     size = laidOut(
-      room.tighten(
-        width: size.width == 0 ? _lifted.width : null,
-        height: size.height == 0 ? _lifted.height : null,
+      BoxConstraints(
+        minWidth: size.width == 0 ? math.min(_lifted.width, room.maxWidth) : 0,
+        maxWidth: room.maxWidth,
+        minHeight: size.height == 0
+            ? math.min(_lifted.height, room.maxHeight)
+            : 0,
+        maxHeight: room.maxHeight,
       ),
     );
   }
