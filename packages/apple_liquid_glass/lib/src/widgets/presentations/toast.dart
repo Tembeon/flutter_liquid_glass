@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/motion_laws.dart';
 import 'package:apple_liquid_glass/src/foundation/misuse.dart';
+import 'package:apple_liquid_glass/src/widgets/controls/button.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart' show OverflowBoxFit;
@@ -62,11 +63,8 @@ final class GlassToastEntry._(
 ///   context: context,
 ///   builder: (context, toast) => GlassToast(
 ///     title: const Text('Moved to Archive'),
-///     action: GlassButton.plain(
-///       onPressed: () {
-///         toast.dismiss();
-///         unarchive();
-///       },
+///     action: GlassToastAction(
+///       onPressed: unarchive,
 ///       child: const Text('Undo'),
 ///     ),
 ///   ),
@@ -692,7 +690,8 @@ class const GlassToastStyle({
 /// wraps. The title is subheadline semibold and the subtitle footnote in
 /// the secondary label; the icon takes the label color, and an icon of its
 /// own color, such as a red mark for a failure, keeps it. Give [action] a
-/// `GlassButton.plain`: a glass button on glass reads as a second toast.
+/// [GlassToastAction], or a `GlassButton.plain` of its own look: a glass
+/// button on glass reads as a second toast.
 /// [style] changes the colors, the text and the geometry.
 ///
 /// A toast with an [action] stays while a screen reader navigates: the
@@ -713,7 +712,8 @@ class const GlassToast({
   /// What the toast adds under its title, or null for nothing.
   final Widget? subtitle,
 
-  /// The toast's action, such as an undo, or null for none.
+  /// The toast's action, such as an undo, usually a [GlassToastAction], or
+  /// null for none.
   final Widget? action,
 
   /// The look, over the theme's and the toast's defaults.
@@ -805,15 +805,29 @@ class const GlassToast({
   }
 }
 
-/// Marks [child] as an action of the toast it stands in, such as an undo:
-/// a toast with an action stays while a screen reader navigates
-/// (`MediaQuery.accessibleNavigationOf`), so the reader's user can reach
-/// it, as a `SnackBar` with an action does.
+/// The action of the toast it stands in, such as an undo.
 ///
-/// [GlassToast] marks its `action` with one; a toast body of the app's own
-/// marks its action the same way. The toast holds while any of its marks
-/// stands, and lets go when the last one leaves. Outside a toast it does
-/// nothing.
+/// Flutter: `SnackBarAction`. With an [onPressed] it is a plain button labeled
+/// [child], which dismisses the toast and then calls [onPressed]:
+///
+/// ```dart
+/// GlassToast(
+///   title: const Text('Moved to Archive'),
+///   action: GlassToastAction(
+///     onPressed: unarchive,
+///     child: const Text('Undo'),
+///   ),
+/// )
+/// ```
+///
+/// A toast with an action stays while a screen reader navigates
+/// (`MediaQuery.accessibleNavigationOf`), so the reader's user can reach
+/// it, as a `SnackBar` with an action does. Without an [onPressed] it marks
+/// [child] as one and nothing more, for a control of the app's own that
+/// dismisses the toast itself. [GlassToast] marks its `action`; a toast body
+/// of the app's own marks its action the same way. The toast holds while any of
+/// its marks stands, and lets go when the last one leaves. Outside a toast it
+/// marks nothing.
 ///
 /// ```dart
 /// showGlassToast(
@@ -834,11 +848,15 @@ class const GlassToast({
 ///  * [GlassToastEntry.hasAction], which tells whether a toast has one.
 ///  * [GlassToaster], which holds the toast.
 class const GlassToastAction({
-  /// The action, usually a `GlassButton.plain`.
+  /// The button's label, or the whole action without an [onPressed].
   required final Widget child,
+
+  /// Called once the button was pressed and the toast is dismissed; null for
+  /// a [child] that acts itself.
+  final VoidCallback? onPressed,
   super.key,
 }) extends StatefulWidget {
-  /// Marks [child] as the action of the toast it stands in.
+  /// Makes [child] the action of the toast it stands in.
   this;
 
   @override
@@ -865,6 +883,16 @@ class _GlassToastActionState() extends State<GlassToastAction> {
     super.dispose();
   }
 
+  void _press() {
+    final entry = _entry;
+    // A toast on its way out has been answered.
+    if (entry != null && !entry.isShown) return;
+    entry?.dismiss();
+    widget.onPressed?.call();
+  }
+
   @override
-  Widget build(BuildContext context) => widget.child;
+  Widget build(BuildContext context) => widget.onPressed == null
+      ? widget.child
+      : GlassButton.plain(onPressed: _press, child: widget.child);
 }

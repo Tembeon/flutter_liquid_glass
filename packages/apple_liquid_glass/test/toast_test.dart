@@ -86,6 +86,32 @@ void main() {
     expect(toast.isShown, isFalse);
   });
 
+  testWidgets('an action dismisses its toast and acts, once', (tester) async {
+    toastWindow.apply(tester);
+    motionOnTestClock(tester);
+    await tester.pumpWidget(_app());
+    late GlassToastEntry toast;
+    final shown = <bool>[];
+    toast = _toast(
+      _context(tester),
+      'Archived',
+      action: (_) => GlassToastAction(
+        onPressed: () => shown.add(toast.isShown),
+        child: const Text('Undo'),
+      ),
+    );
+    await _pumpRest(tester);
+    expect(toast.hasAction, isTrue);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pump();
+    expect(shown, [false]);
+    await tester.tap(find.text('Undo'), warnIfMissed: false);
+    await _pumpRest(tester);
+    expect(shown, [false]);
+    expect(find.text('Archived'), findsNothing);
+  });
+
   testWidgets('a toast stands at the top center under the safe area and '
       'leaves after its duration', (tester) async {
     toastWindow.apply(tester);

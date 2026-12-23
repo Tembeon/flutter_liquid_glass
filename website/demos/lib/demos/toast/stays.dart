@@ -16,11 +16,8 @@ class const Upload({super.key}) extends StatelessWidget {
       ),
       title: const Text('Upload stopped'),
       subtitle: const Text('3 of 12 photos are still on this phone'),
-      action: GlassButton.plain(
-        onPressed: () {
-          toast.dismiss();
-          _finish(context);
-        },
+      action: GlassToastAction(
+        onPressed: () => _finish(context),
         child: const Text('Try again'),
       ),
     ),

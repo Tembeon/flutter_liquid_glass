@@ -1954,8 +1954,8 @@ const Map<String, String> nonInteractive = {
   'GlassFloatingTabBar':
       'places a GlassTabBar over its body; the tab bar is an entry',
   'GlassToastAction':
-      "marks a toast's action, the app's own widget, so the toast stays "
-      'while a screen reader navigates; toast_test holds it',
+      "a toast's action: a GlassButton.plain, which is an entry, or the "
+      "app's own widget; toast_test holds what it does to the toast",
   'GlassToaster':
       'shows toasts over the app, which keeps its input; toast_test holds '
       'them',

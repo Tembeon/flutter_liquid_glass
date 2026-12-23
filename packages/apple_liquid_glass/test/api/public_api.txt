@@ -6481,8 +6481,13 @@ class GlassToast extends StatelessWidget
   final Widget title
   overrides: build
 class GlassToastAction extends StatefulWidget
-  const GlassToastAction({required Widget child, Key? key})
+  const GlassToastAction({
+    required Widget child,
+    void Function()? onPressed,
+    Key? key,
+  })
   final Widget child
+  final void Function()? onPressed
   overrides: createState
 typedef GlassToastBuilder = Widget Function(BuildContext, GlassToastEntry)
 final class GlassToastEntry

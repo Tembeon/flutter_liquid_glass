@@ -31,11 +31,8 @@ class _PhotoViewerState() extends State<PhotoViewer> {
       builder: (context, toast) => GlassToast(
         icon: const Icon(CupertinoIcons.trash),
         title: const Text('Photo deleted'),
-        action: GlassButton.plain(
-          onPressed: () {
-            toast.dismiss();
-            setState(() => _photos.insert(0, photo));
-          },
+        action: GlassToastAction(
+          onPressed: () => setState(() => _photos.insert(0, photo)),
           child: const Text('Undo'),
         ),
       ),
@@ -89,8 +86,9 @@ dismisses it.
 - `icon` stands before the text in the label's color. An icon with a color of its own keeps it. Pass
   a color of `GlassColors` through `resolveFrom(context)`: an `Icon` can't draw it unresolved, and
   asserts in debug.
-- `action` stands at the end. Give it a `GlassButton.plain`: a glass button on glass looks like a
-  second toast.
+- `action` stands at the end. A `GlassToastAction` with an `onPressed` is a plain button that dismisses the
+  toast and then calls you. For another look give it a widget of your own: keep it without glass, since a
+  glass button on glass looks like a second toast, and dismiss the toast from it.
 
 The toast belongs to the toaster and not to the page that showed it. A page can show one and pop in
 the same tap, and the toast stays.
@@ -114,11 +112,8 @@ void _fail(BuildContext context) => showGlassToast(
     ),
     title: const Text('Upload stopped'),
     subtitle: const Text('3 of 12 photos are still on this phone'),
-    action: GlassButton.plain(
-      onPressed: () {
-        toast.dismiss();
-        _finish(context);
-      },
+    action: GlassToastAction(
+      onPressed: () => _finish(context),
       child: const Text('Try again'),
     ),
   ),
@@ -315,9 +310,9 @@ class const UnsendToast({
 
 Two things are yours to do:
 
-- **Mark the action** with `GlassToastAction`. It keeps the toast on screen while a screen reader is
-  in use, and `GlassToast` does it for its own `action`. `GlassToastEntry.hasAction` tells whether a
-  toast has one.
+- **Mark the action** with a `GlassToastAction` that has no `onPressed`. It keeps the toast on screen
+  while a screen reader is in use, and `GlassToast` does it for its own `action`.
+  `GlassToastEntry.hasAction` tells whether a toast has one.
 - **Keep the time.** The toaster doesn't tell the content how long it has left, so give both the same
   duration. They part when a finger or a mouse holds the toast: the toaster's time stops and starts
   over, and the ring above runs on. The same happens with a screen reader in use, where the toast
@@ -337,11 +332,8 @@ void _fail(BuildContext context) => showGlassToast(
     ),
     title: const Text('Upload stopped'),
     subtitle: const Text('3 of 12 photos are still on this phone'),
-    action: GlassButton.plain(
-      onPressed: () {
-        toast.dismiss();
-        _finish(context);
-      },
+    action: GlassToastAction(
+      onPressed: () => _finish(context),
       child: const Text('Try again'),
     ),
   ),
@@ -461,7 +453,7 @@ notices in, and its sizes, springs and times are the package's. In Flutter the s
 - `title`: `Widget`. What the toast says, usually a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html).
 - `icon`: `Widget?`. What stands before the text, such as a symbol, or null for nothing.
 - `subtitle`: `Widget?`. What the toast adds under its title, or null for nothing.
-- `action`: `Widget?`. The toast's action, such as an undo, or null for none.
+- `action`: `Widget?`. The toast's action, such as an undo, usually a `GlassToastAction`, or null for none.
 - `style`: `GlassToastStyle?`. The look, over the theme's and the toast's defaults.
 
 - `child`: `Widget`. The app under the toasts.
@@ -469,7 +461,7 @@ notices in, and its sizes, springs and times are the package's. In Flutter the s
 - `maxShown`: `int`, by default `3`. The most toasts shown at once; 3 by default.
 
 - GlassToast: The look of a toast: an `icon`, a `title` with a `subtitle` under it, and an `action` at its end, on a body of glass.
-- GlassToastAction: Marks `child` as an action of the toast it stands in, such as an undo: a toast with an action stays while a screen reader navigates (`MediaQuery.accessibleNavigationOf`), so the reader's user can reach it, as a `SnackBar` with an action does.
+- GlassToastAction: The action of the toast it stands in, such as an undo.
 - GlassToastBuilder: Builds the content of a toast, usually a `GlassToast`; `toast` dismisses it, as its action does.
 - GlassToastEntry: A toast `showGlassToast` showed.
 - GlassToastMetrics: The geometry of a `GlassToast` and of the stack a `GlassToaster` shows toasts in.

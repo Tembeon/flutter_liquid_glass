@@ -35,8 +35,9 @@ dismisses it.
 - `icon` stands before the text in the label's color. An icon with a color of its own keeps it. Pass
   a color of `GlassColors` through `resolveFrom(context)`: an `Icon` can't draw it unresolved, and
   asserts in debug.
-- `action` stands at the end. Give it a `GlassButton.plain`: a glass button on glass looks like a
-  second toast.
+- `action` stands at the end. A `GlassToastAction` with an `onPressed` is a plain button that dismisses the
+  toast and then calls you. For another look give it a widget of your own: keep it without glass, since a
+  glass button on glass looks like a second toast, and dismiss the toast from it.
 
 The toast belongs to the toaster and not to the page that showed it. A page can show one and pop in
 the same tap, and the toast stays.
@@ -136,9 +137,9 @@ swipe it away. Here the ring around the undo arrow runs out with the time left t
 
 Two things are yours to do:
 
-- **Mark the action** with `GlassToastAction`. It keeps the toast on screen while a screen reader is
-  in use, and `GlassToast` does it for its own `action`. `GlassToastEntry.hasAction` tells whether a
-  toast has one.
+- **Mark the action** with a `GlassToastAction` that has no `onPressed`. It keeps the toast on screen
+  while a screen reader is in use, and `GlassToast` does it for its own `action`.
+  `GlassToastEntry.hasAction` tells whether a toast has one.
 - **Keep the time.** The toaster doesn't tell the content how long it has left, so give both the same
   duration. They part when a finger or a mouse holds the toast: the toaster's time stops and starts
   over, and the ring above runs on. The same happens with a screen reader in use, where the toast
