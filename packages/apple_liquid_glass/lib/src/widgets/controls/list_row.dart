@@ -665,6 +665,13 @@ class _GlassListRowState() extends State<GlassListRow> {
     final editEnd = _shownGrip
         ? _Metrics.gripEndInset + _Metrics.gripWidth + _Metrics.gripGap
         : restEnd;
+    final editing = _editing ?? false;
+    final travel = _EditTravel(
+      progress: _progress,
+      editing: editing,
+      start: start - editStart,
+      end: editEnd - restEnd,
+    );
     // A row that highlights has more than the card's color under its control.
     final highlights = acts || widget.onPressed != null || widget.selected;
     final card = place != null && !highlights
@@ -719,6 +726,7 @@ class _GlassListRowState() extends State<GlassListRow> {
               null => titles,
               final detail => _ValueRow(
                 stacked: scale.isAccessibilitySize,
+                travel: travel,
                 text: titles,
                 detail: DefaultTextStyle(
                   style: detailStyle,
@@ -736,14 +744,13 @@ class _GlassListRowState() extends State<GlassListRow> {
             ? _Metrics.headerRowHeight
             : look.minRowHeight ?? _Metrics.minRowHeightFor(scale),
       ),
-      child: _EditPadding(
-        start: start,
-        editStart: editStart,
-        end: restEnd,
-        editEnd: editEnd,
-        progress: _progress,
-        direction: Directionality.of(context),
+      child: Padding(
+        padding: EdgeInsetsDirectional.only(
+          start: editing ? editStart : start,
+          end: editing ? editEnd : restEnd,
+        ),
         child: _AccessoryRow(
+          travel: travel,
           children: [
             text,
             for (final accessory in shown)

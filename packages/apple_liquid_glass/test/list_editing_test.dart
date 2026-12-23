@@ -308,6 +308,80 @@ void main() {
     expect(_marks, findsNothing);
   });
 
+  for (final direction in TextDirection.values) {
+    testWidgets('a row whose text wraps or whose detail goes under it in '
+        'editing takes its height in one step and moves its text and detail '
+        'without a jump (${direction.name})', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final ltr = direction == TextDirection.ltr;
+      // From the row's start to the text's, and from its end to the detail's.
+      double ahead(Rect row, Rect text) =>
+          ltr ? text.left - row.left : row.right - text.right;
+      double behind(Rect row, Rect detail) =>
+          ltr ? row.right - detail.right : detail.left - row.left;
+      for (final (title, detail) in [
+        ('Title', 'Detail'),
+        ('xxxxxxxx yyyyyyyyy', null),
+        ('xxxxxxxxxxxxxxxxxxx yyyyyyyyyyyyyyyyyyy', null),
+        ('xxxxxxxxxx', 'value of'),
+      ]) {
+        Widget app({required bool editing}) => listHost(
+          Directionality(
+            textDirection: direction,
+            child: GlassListEditing(
+              editing: editing,
+              child: GlassListSection(
+                onReorderItem: (_, _) {},
+                ids: const [0, 1],
+                children: [
+                  GlassListRow(
+                    title: Text(title),
+                    detail: detail == null ? null : Text(detail),
+                    accessories: [
+                      GlassListAccessory.delete(onPressed: () {}),
+                      const GlassListAccessory.reorder(),
+                    ],
+                  ),
+                  const GlassListRow(title: Text('Below')),
+                ],
+              ),
+            ),
+          ),
+        );
+        Rect row() => tester.getRect(find.byType(GlassListRow).first);
+        double text() => ahead(row(), tester.getRect(find.text(title)));
+        double? end() => detail == null
+            ? null
+            : behind(row(), tester.getRect(find.text(detail)));
+        double below() => tester.getTopLeft(find.text('Below')).dy;
+        await tester.pumpWidget(const SizedBox());
+        await tester.pumpWidget(app(editing: false));
+        final rests = {false: (text(), end())};
+        for (final editing in [true, false]) {
+          await tester.pumpWidget(app(editing: editing));
+          final laid = below();
+          var (lastText, lastEnd) = (text(), end());
+          expect(lastText, moreOrLessEquals(rests[!editing]!.$1));
+          for (var frame = 0; frame < 60; frame++) {
+            await tester.pump(glassPumpStep);
+            expect(below(), laid, reason: '"$title", frame $frame');
+            final (textNow, endNow) = (text(), end());
+            expect((textNow - lastText).abs(), lessThan(8));
+            if (endNow != null) {
+              expect((endNow - lastEnd!).abs(), lessThan(8));
+            }
+            (lastText, lastEnd) = (textNow, endNow);
+          }
+          rests[editing] = (lastText, lastEnd);
+          expect(lastText, moreOrLessEquals(editing ? 60 : 20));
+          if (title == 'Title') {
+            expect(lastEnd, moreOrLessEquals(editing ? 55 : 20));
+          }
+        }
+      }
+    });
+  }
+
   testWidgets('a sliver row deleted in a withSpring is read by no one while '
       'it leaves, without moving to another render parent, and is gone once '
       'it rests', (tester) async {

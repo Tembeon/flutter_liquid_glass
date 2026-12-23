@@ -181,29 +181,114 @@ class _RenderRowSeparator({
   }
 }
 
+/// How far the two ends of a row's content still stand from where they rest
+/// while the row goes into or out of editing: the content lays out once, at
+/// rest, and moves there with the marks, as a table's cells do.
+@immutable
+class const _EditTravel({
+  // How far into editing the row is, and whether it goes there or back.
+  required final ValueListenable<double> progress,
+  required final bool editing,
+  // How far each end moves back out of editing, in the reading direction.
+  required final double start,
+  required final double end,
+}) {
+  double get _left => (editing ? 1 : 0) - progress.value;
+  double get startNow => start * _left;
+  double get endNow => end * _left;
+
+  @override
+  bool operator ==(Object other) =>
+      other is _EditTravel &&
+      identical(other.progress, progress) &&
+      other.editing == editing &&
+      other.start == start &&
+      other.end == end;
+
+  @override
+  int get hashCode => Object.hash(progress, editing, start, end);
+}
+
+/// Children laid out where they rest and drawn on their way there
+/// ([_EditTravel]), without laying out again.
+mixin _TravellingChildren<P extends ContainerBoxParentData<RenderBox>>
+    on
+        RenderBox,
+        RenderBoxContainerDefaultsMixin<RenderBox, P>,
+        RenderMotionFollowMixin {
+  List<Offset> _rests = const [];
+
+  _EditTravel get travel;
+  TextDirection get direction;
+
+  // How far the child at [index] still stands from its rest, in the reading
+  // direction.
+  double _travelOf(int index);
+
+  void _travelChanged() {
+    motionFollow.hear([(travel.progress, _move)]);
+    _move();
+  }
+
+  void _restAt(List<Offset> rests) {
+    _rests = rests;
+    _move();
+  }
+
+  void _move() {
+    final sign = direction == TextDirection.ltr ? 1 : -1;
+    var child = firstChild;
+    for (final (i, rest) in _rests.indexed) {
+      final data = child!.parentData! as P;
+      data.offset = rest.translate(sign * _travelOf(i), 0);
+      child = data.nextSibling;
+    }
+    markNeedsPaint();
+    markNeedsSemanticsUpdate();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) =>
+      defaultPaint(context, offset);
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
+      defaultHitTestChildren(result, position: position);
+}
+
 /// A row's text and its detail: side by side when each fits beside the
 /// other on one line, the detail at the trailing edge, and the detail under
 /// the text otherwise, or always while [stacked].
 class const _ValueRow._({
   required final bool stacked,
+  required final _EditTravel travel,
   required super.children,
 }) extends MultiChildRenderObjectWidget {
   factory _ValueRow({
     required bool stacked,
+    required _EditTravel travel,
     required Widget text,
     required Widget detail,
-  }) => _ValueRow._(stacked: stacked, children: [text, detail]);
+  }) => _ValueRow._(
+    stacked: stacked,
+    travel: travel,
+    children: [text, detail],
+  );
 
   @override
   _RenderValueRow createRenderObject(BuildContext context) => _RenderValueRow(
     stacked: stacked,
     direction: Directionality.of(context),
-  );
+    travel: travel,
+  )..following = followsMotion(context);
 
   @override
   void updateRenderObject(BuildContext context, _RenderValueRow renderObject) {
     renderObject.stacked = stacked;
-    renderObject.direction = Directionality.of(context);
+    renderObject
+      ..direction = Directionality.of(context)
+      ..travel = travel
+      ..following = followsMotion(context);
   }
 }
 
@@ -212,10 +297,33 @@ class _ValueRowParentData() extends ContainerBoxParentData<RenderBox> {}
 class _RenderValueRow({
   required var bool _stacked,
   required var TextDirection _direction,
+  required var _EditTravel _travel,
 }) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _ValueRowParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _ValueRowParentData> {
+        RenderBoxContainerDefaultsMixin<RenderBox, _ValueRowParentData>,
+        RenderMotionFollowMixin,
+        _TravellingChildren<_ValueRowParentData> {
+  this {
+    _travelChanged();
+  }
+
+  @override
+  _EditTravel get travel => _travel;
+  set travel(_EditTravel value) {
+    if (value == _travel) return;
+    _travel = value;
+    _travelChanged();
+  }
+
+  // Whether the detail lies at the trailing end, which travels on its own;
+  // the row it is in moves with the leading end.
+  bool _trails = false;
+
+  @override
+  double _travelOf(int index) =>
+      index == 1 && _trails ? travel.endNow - travel.startNow : 0;
+
   // What floating point leaves of two widths that fit exactly.
   static const double _fitTolerance = 1e-3;
 
@@ -226,6 +334,7 @@ class _RenderValueRow({
     markNeedsLayout();
   }
 
+  @override
   TextDirection get direction => _direction;
   set direction(TextDirection value) {
     if (value == _direction) return;
@@ -338,17 +447,9 @@ class _RenderValueRow({
       ChildLayoutHelper.layoutChild,
     );
     this.size = size;
-    (_text.parentData! as _ValueRowParentData).offset = text;
-    (_detail.parentData! as _ValueRowParentData).offset = detail;
+    _trails = !_stacks(_widthOf(constraints));
+    _restAt([text, detail]);
   }
-
-  @override
-  void paint(PaintingContext context, Offset offset) =>
-      defaultPaint(context, offset);
-
-  @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      defaultHitTestChildren(result, position: position);
 }
 
 /// A row's text and its trailing accessories, [_Metrics.gap] before each,
@@ -360,29 +461,55 @@ class _RenderValueRow({
 /// that leaves the text less than half the row, the text keeps its longest
 /// word, up to half the row, and the accessories narrow to what is left: an
 /// accessory never runs past the row's end.
-class const _AccessoryRow({required super.children})
-    extends MultiChildRenderObjectWidget {
+class const _AccessoryRow({
+  required final _EditTravel travel,
+  required super.children,
+}) extends MultiChildRenderObjectWidget {
   @override
   _RenderAccessoryRow createRenderObject(BuildContext context) =>
-      _RenderAccessoryRow(Directionality.of(context));
+      _RenderAccessoryRow(Directionality.of(context), travel)
+        ..following = followsMotion(context);
 
   @override
   void updateRenderObject(
     BuildContext context,
     _RenderAccessoryRow renderObject,
-  ) => renderObject.direction = Directionality.of(context);
+  ) => renderObject
+    ..direction = Directionality.of(context)
+    ..travel = travel
+    ..following = followsMotion(context);
 }
 
 class _AccessoryRowParentData() extends ContainerBoxParentData<RenderBox> {}
 
-class _RenderAccessoryRow(var TextDirection _direction)
-    extends RenderBox
+class _RenderAccessoryRow(
+  var TextDirection _direction,
+  var _EditTravel _travel,
+) extends RenderBox
     with
         ContainerRenderObjectMixin<RenderBox, _AccessoryRowParentData>,
-        RenderBoxContainerDefaultsMixin<RenderBox, _AccessoryRowParentData> {
+        RenderBoxContainerDefaultsMixin<RenderBox, _AccessoryRowParentData>,
+        RenderMotionFollowMixin,
+        _TravellingChildren<_AccessoryRowParentData> {
+  this {
+    _travelChanged();
+  }
+
+  @override
+  _EditTravel get travel => _travel;
+  set travel(_EditTravel value) {
+    if (value == _travel) return;
+    _travel = value;
+    _travelChanged();
+  }
+
+  @override
+  double _travelOf(int index) => index == 0 ? travel.startNow : travel.endNow;
+
   // What floating point leaves of two widths that fit exactly.
   static const double _fitTolerance = 1e-3;
 
+  @override
   TextDirection get direction => _direction;
   set direction(TextDirection value) {
     if (value == _direction) return;
@@ -541,24 +668,12 @@ class _RenderAccessoryRow(var TextDirection _direction)
   void performLayout() {
     final (size, offsets) = _place(constraints, ChildLayoutHelper.layoutChild);
     this.size = size;
-    var child = firstChild;
-    for (final offset in offsets) {
-      (child!.parentData! as _AccessoryRowParentData).offset = offset;
-      child = childAfter(child);
-    }
+    _restAt(offsets);
   }
 
   @override
   double? computeDistanceToActualBaseline(TextBaseline baseline) =>
       defaultComputeDistanceToHighestActualBaseline(baseline);
-
-  @override
-  void paint(PaintingContext context, Offset offset) =>
-      defaultPaint(context, offset);
-
-  @override
-  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) =>
-      defaultHitTestChildren(result, position: position);
 }
 
 /// A row's leading slot: [_Metrics.leadingWidth] wide with the symbol
@@ -799,154 +914,6 @@ class _RenderLiftShadow(
       canvas.restore();
     }
     super.paint(context, offset);
-  }
-}
-
-/// A row's content inset at its start and end, moving from [start] and
-/// [end] to [editStart] and [editEnd] as the row goes into editing
-/// ([progress]), laid out again each frame of the change.
-class const _EditPadding({
-  required final double start,
-  required final double editStart,
-  required final double end,
-  required final double editEnd,
-  required final ValueListenable<double> progress,
-  required final TextDirection direction,
-  required Widget super.child,
-}) extends SingleChildRenderObjectWidget {
-  @override
-  _RenderEditPadding createRenderObject(BuildContext context) =>
-      _RenderEditPadding(
-        start: start,
-        editStart: editStart,
-        end: end,
-        editEnd: editEnd,
-        progress: progress,
-        direction: direction,
-      )..following = followsMotion(context);
-
-  @override
-  void updateRenderObject(
-    BuildContext context,
-    _RenderEditPadding renderObject,
-  ) {
-    renderObject
-      ..start = start
-      ..editStart = editStart
-      ..end = end
-      ..editEnd = editEnd
-      ..progress = progress
-      ..direction = direction
-      ..following = followsMotion(context);
-  }
-}
-
-class _RenderEditPadding({
-  required var double _start,
-  required var double _editStart,
-  required var double _end,
-  required var double _editEnd,
-  required var ValueListenable<double> _progress,
-  required var TextDirection _direction,
-}) extends RenderShiftedBox with RenderMotionFollowMixin {
-  this : super(null) {
-    _hear();
-  }
-
-  double get start => _start;
-  set start(double value) {
-    if (value == _start) return;
-    _start = value;
-    markNeedsLayout();
-  }
-
-  double get editStart => _editStart;
-  set editStart(double value) {
-    if (value == _editStart) return;
-    _editStart = value;
-    markNeedsLayout();
-  }
-
-  double get end => _end;
-  set end(double value) {
-    if (value == _end) return;
-    _end = value;
-    markNeedsLayout();
-  }
-
-  double get editEnd => _editEnd;
-  set editEnd(double value) {
-    if (value == _editEnd) return;
-    _editEnd = value;
-    markNeedsLayout();
-  }
-
-  ValueListenable<double> get progress => _progress;
-  set progress(ValueListenable<double> value) {
-    if (identical(value, _progress)) return;
-    _progress = value;
-    _hear();
-    markNeedsLayout();
-  }
-
-  TextDirection get direction => _direction;
-  set direction(TextDirection value) {
-    if (value == _direction) return;
-    _direction = value;
-    markNeedsLayout();
-  }
-
-  void _hear() => motionFollow.hear([(_progress, markNeedsLayout)]);
-
-  EdgeInsets get _insets {
-    final p = _progress.value;
-    final start = lerpDouble(_start, _editStart, p)!;
-    final end = lerpDouble(_end, _editEnd, p)!;
-    return _direction == TextDirection.ltr
-        ? EdgeInsets.only(left: start, right: end)
-        : EdgeInsets.only(left: end, right: start);
-  }
-
-  @override
-  double computeMinIntrinsicHeight(double width) =>
-      child?.getMinIntrinsicHeight(math.max(0, width - _insets.horizontal)) ??
-      0;
-
-  @override
-  double computeMaxIntrinsicHeight(double width) =>
-      child?.getMaxIntrinsicHeight(math.max(0, width - _insets.horizontal)) ??
-      0;
-
-  @override
-  double computeMinIntrinsicWidth(double height) =>
-      (child?.getMinIntrinsicWidth(height) ?? 0) + _insets.horizontal;
-
-  @override
-  double computeMaxIntrinsicWidth(double height) =>
-      (child?.getMaxIntrinsicWidth(height) ?? 0) + _insets.horizontal;
-
-  @override
-  Size computeDryLayout(covariant BoxConstraints constraints) {
-    final insets = _insets;
-    final inner = child?.getDryLayout(constraints.deflate(insets)) ?? Size.zero;
-    return constraints.constrain(
-      Size(inner.width + insets.horizontal, inner.height),
-    );
-  }
-
-  @override
-  void performLayout() {
-    final insets = _insets;
-    final child = this.child;
-    if (child == null) {
-      size = constraints.constrain(Size(insets.horizontal, 0));
-      return;
-    }
-    child.layout(constraints.deflate(insets), parentUsesSize: true);
-    (child.parentData! as BoxParentData).offset = Offset(insets.left, 0);
-    size = constraints.constrain(
-      Size(child.size.width + insets.horizontal, child.size.height),
-    );
   }
 }
 
