@@ -659,10 +659,6 @@ final class _UnionSlot(final _GlassContainerState _container, var Glass glass) {
   // The members it was drawn over in the last resolve, where they stood in
   // the container: a member that joins or leaves since moves the body.
   Map<_GlassIslandState, Rect> shown = const {};
-
-  // Never disposed: its last member leaves as a frame ends, and the body
-  // the container built of it hears it until the next frame builds without
-  // it, wherever the container moves in the tree meanwhile.
   final frame = ValueNotifier<GlassFrame>(
     const GlassFrame(rect: Rect.zero, opacity: 0),
   );
@@ -866,6 +862,7 @@ class _GlassContainerState()
   bool _underDirty = false;
   bool _overDirty = false;
   List<_UnionSlot> _builtUnions = const [];
+  final _letGoUnions = <_UnionSlot>[];
   // Where each island stood in the container as the last frame ended: an
   // island coming in finds its neighbours where they were before the
   // change, as iOS reads them. In the container's own coordinates, so a
@@ -1981,6 +1978,21 @@ class _GlassContainerState()
     return slot;
   }
 
+  // The body built of [union] hears its frame until the layer under the
+  // islands is built without it, a frame later where its last member left as
+  // a frame ended, wherever the container moves in the tree meanwhile.
+  void _letGo(_UnionSlot union) {
+    _motions.letGo(union.motion);
+    _letGoUnions.add(union);
+  }
+
+  void _disposeLetGo() {
+    for (final union in _letGoUnions) {
+      union.frame.dispose();
+    }
+    _letGoUnions.clear();
+  }
+
   // Puts [island] in the union [key], or in none, where it was in [from].
   void _unite(
     _GlassIslandState island,
@@ -1993,7 +2005,7 @@ class _GlassContainerState()
       left?.members.remove(island);
       if (left != null && left.members.isEmpty && !left.leaving) {
         _unions.remove(from);
-        _motions.letGo(left.motion);
+        _letGo(left);
         _underDirty = true;
       }
     }
@@ -2228,7 +2240,7 @@ class _GlassContainerState()
     for (final key in gone) {
       if (_unions.remove(key) case final slot?) {
         slot.members.clear();
-        _motions.letGo(slot.motion);
+        _letGo(slot);
       }
     }
     _underDirty = true;
@@ -2781,6 +2793,10 @@ class _GlassContainerState()
     for (final slot in _slots) {
       slot.showContent(null);
     }
+    for (final union in _unions.values) {
+      union.frame.dispose();
+    }
+    _disposeLetGo();
     _leavingMembers.clear();
     super.dispose();
   }
@@ -2807,6 +2823,7 @@ class _GlassContainerState()
   }
 
   Widget _buildUnder() {
+    _disposeLetGo();
     _builtUnions = [..._unions.values];
     for (final slot in _builtUnions) {
       slot.builtAs = _placementOf(slot.frame.value);
