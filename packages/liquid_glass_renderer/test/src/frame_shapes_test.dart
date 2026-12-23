@@ -89,6 +89,43 @@ void main() {
     );
   }
 
+  for (final fake in [false, true]) {
+    for (final grouped in [false, true]) {
+      testWidgets(
+        'glass draws beside a shape scaled by NaN '
+        '(fake: $fake, grouped: $grouped)',
+        (tester) async {
+          await tester.runAsync(precacheLiquidGlass);
+          Widget glass(double scaleX) => Transform(
+            transform: Matrix4.diagonal3Values(scaleX, 1, 1),
+            child: const RawGlass(
+              shape: LiquidRoundedSuperellipse(radius: 20),
+              child: SizedBox(width: 80, height: 40),
+            ),
+          );
+          final row = Row(children: [glass(double.nan), glass(1), glass(1)]);
+          await tester.pumpWidget(
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: RawGlassLayer(
+                fake: fake,
+                child: grouped ? LiquidGlassBlendGroup(child: row) : row,
+              ),
+            ),
+          );
+          await tester.pump();
+          final layer = tester.allRenderObjects
+              .whereType<LiquidGlassRenderObject>()
+              .toSet()
+              .single;
+          expect(layer.frameShapes.drawn, hasLength(2));
+          expect(layer.paintBounds.isFinite, isTrue);
+        },
+        skip: !fake && skipProperGlassTests,
+      );
+    }
+  }
+
   testWidgets('a hidden shape and a collapsed one count alike', (
     tester,
   ) async {

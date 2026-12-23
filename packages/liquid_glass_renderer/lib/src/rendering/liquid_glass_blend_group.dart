@@ -150,7 +150,9 @@ class RenderLiquidGlassBlendGroup extends RenderLiquidGlassGeometry {
       final index = shapes.length;
       final shapeData = _computeShapeInfo(renderObject, defaults);
       shapes.add(shapeData);
-      if (shapeData.appearance.shows) shown.add(shapeData.shapeBounds);
+      if (shapeData.appearance.shows && shapeData.shapeBounds.isFinite) {
+        shown.add(shapeData.shapeBounds);
+      }
       final existingShape = cachedShapes.length > index
           ? cachedShapes[index]
           : null;
