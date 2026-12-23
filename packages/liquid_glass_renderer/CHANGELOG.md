@@ -69,8 +69,9 @@ The beta reworks the `1.0.0-dev` API around one idea: a layer is one glass.
 - **The iOS 27 kinds are worn at each shape's size**, follow the slider, and
   draw iOS 27's Reduce Transparency look.
 - **A geometry atlas on Flutter GPU:** a layer renders any number of shapes,
-  at most 16 of them blending or touching; only the tiles near an edge are
-  drawn, and a group moving as one only moves its mapping.
+  blended or not, each spot of the screen from the nearest 16 of them; only
+  the tiles near an edge are drawn, and a group moving as one only moves its
+  mapping.
 - **Windows and Linux** draw full glass on Impeller.
 - `precacheLiquidGlass(warmUp: true)` creates the GPU pipelines offscreen
   before the first glass frame.
