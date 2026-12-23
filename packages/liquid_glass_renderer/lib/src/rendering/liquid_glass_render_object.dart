@@ -383,7 +383,6 @@ abstract class LiquidGlassRenderObject extends RenderProxyBox {
   // MARK: Painting
 
   @override
-  @nonVirtual
   void paint(PaintingContext context, Offset offset) {
     _syncSeed();
     _opacityPassSeed.paint(
