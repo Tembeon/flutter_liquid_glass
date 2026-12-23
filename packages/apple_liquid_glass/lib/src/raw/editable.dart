@@ -566,6 +566,8 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
         if (maxLength case final most?) LengthLimitingTextInputFormatter(most),
       ],
       rendererIgnoresPointer: true,
+      // The field's input region says the cursor, over the text too.
+      mouseCursor: MouseCursor.defer,
       contextMenuBuilder: !overlay
           ? null
           : contextMenuBuilder ??

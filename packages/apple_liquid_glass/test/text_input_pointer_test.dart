@@ -1,6 +1,7 @@
 import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -9,18 +10,20 @@ Widget _app(Widget child) => GlassTestApp(
 );
 
 // Either field with a clear button, over the same input.
-final _fields = <String, Widget Function(_Input input)>{
-  'text field': (input) => GlassTextField(
+final _fields = <String, Widget Function(_Input input, {MouseCursor? cursor})>{
+  'text field': (input, {cursor}) => GlassTextField(
     controller: input.controller,
     focusNode: input.focus,
+    mouseCursor: cursor,
     clearButtonMode: GlassClearButtonMode.always,
     style: const GlassTextFieldStyle(
       borderStyle: GlassTextFieldBorderStyle.roundedRect,
     ),
   ),
-  'search field': (input) => GlassSearchField(
+  'search field': (input, {cursor}) => GlassSearchField(
     controller: input.controller,
     focusNode: input.focus,
+    mouseCursor: cursor,
   ),
 };
 
@@ -85,5 +88,25 @@ void main() {
       },
       variant: TargetPlatformVariant.mobile(),
     );
+
+    testWidgets('a mouse over the text of a $name shows the cursor the field '
+        'is given', (tester) async {
+      final input = _Input();
+      addTearDown(input.dispose);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      for (final (given, shown) in [
+        (null, SystemMouseCursors.text),
+        (SystemMouseCursors.click, SystemMouseCursors.click),
+      ]) {
+        await tester.pumpWidget(_app(field(input, cursor: given)));
+        await mouse.moveTo(tester.getCenter(find.byType(EditableText)));
+        await tester.pump();
+        expect(
+          RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1),
+          shown,
+        );
+      }
+    });
   }
 }
