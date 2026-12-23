@@ -19,9 +19,9 @@ final _engine = File(Platform.resolvedExecutable).parent;
 /// holds a formula Dart and a shader both spell to one answer, on the shader's
 /// own source.
 ///
-/// [uniforms] fills uniforms the source declares, by their names; the others
-/// are zeros. The source's own [samplers] are bound to an image it must not
-/// read.
+/// [uniforms] fills uniforms the source declares, by their names: every one
+/// the expression reads, as those left out hold whatever was there. The
+/// source's own [samplers] are bound to an image it must not read.
 ///
 /// Three floats a texel: an image's alpha scales its other channels on the
 /// way in and out.
@@ -139,6 +139,27 @@ vec4 uShapeBounds[1];
 vec3 realShape(vec2 p) {
     SceneSample shape = getShapeSampleFromArray(0, p, false);
     return vec3(shape.distance, shape.opticalNormal);
+}
+''';
+
+/// A [probeShader] source whose `realScene(p)` is what gpu/sdf.glsl gives the
+/// point p of the [shapes] shapes its uniforms hold: the distance, then the
+/// optical normal. `uShapeData`, `uRseData` and `uShapeBounds` take
+/// `ShapeSet.shapes`, its superellipses then its lower ones, and its boxes;
+/// `uShapeLens` zeros where no normal leans.
+String realSceneSource(int shapes) =>
+    '''
+#define MAX_SHAPES $shapes
+#define GEOMETRY_UNIFORMS_GLSL
+#include "shader_constants.glsl"
+uniform vec4 uShapeData[MAX_SHAPES * SHAPE_ROW_VEC4S];
+uniform vec4 uRseData[MAX_SHAPES * 2 * SQUIRCLE_ROW_VEC4S];
+uniform vec4 uShapeBounds[MAX_SHAPES];
+uniform vec4 uShapeLens[MAX_SHAPES];
+#include "gpu/sdf.glsl"
+vec3 realScene(vec2 p) {
+    SceneSample scene = sceneSample(p, 0, MAX_SHAPES);
+    return vec3(scene.distance, scene.opticalNormal);
 }
 ''';
 
