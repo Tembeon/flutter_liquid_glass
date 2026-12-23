@@ -140,6 +140,26 @@ class MenuLayerKeys(
     scroll.reveal(index);
   }
 
+  /// An arrow toward [direction] while the menu itself has the focus, as a
+  /// finger or the mouse that opened it or left its rows leaves it: down
+  /// moves onto the first row that takes the focus, up onto the last.
+  void enter(TraversalDirection direction) {
+    if (!_layer.current) return;
+    final targets = _layer.motion.cards[_layer.built.top].layout.targets;
+    final rows = [
+      for (final (i, target) in targets.indexed)
+        if (target.kind != MenuTargetKind.back) i,
+    ];
+    final order = switch (direction) {
+      TraversalDirection.down => rows,
+      TraversalDirection.up => rows.reversed,
+      TraversalDirection.left || TraversalDirection.right => const <int>[],
+    };
+    for (final row in order) {
+      if (zones.requestFocus(ids.idOf(row))) return;
+    }
+  }
+
   /// An arrow past zone [id] toward [direction]: the one toward the
   /// trailing edge opens a submenu row's card, the one toward the leading
   /// edge goes back; past the first or the last row the focus stays.

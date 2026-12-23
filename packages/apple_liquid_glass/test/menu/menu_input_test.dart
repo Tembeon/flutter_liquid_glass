@@ -403,6 +403,33 @@ void main() {
     expect(find.text('Copy'), findsNothing);
   });
 
+  testWidgets('the arrows enter a menu a finger opened or the mouse left: '
+      'down at its first row, up at its last', (tester) async {
+    GlassTestWindows.iPhone.apply(tester);
+    final handle = tester.ensureSemantics();
+    final log = <String>[];
+    await tester.pumpWidget(_app(_menu(log)));
+    await tester.tap(find.byKey(const Key('source')));
+    await tester.settleMotion();
+    await pressKey(tester, LogicalKeyboardKey.arrowUp);
+    expect(isFocusedLabel(tester, 'Sort By'), isTrue);
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: tester.getCenter(find.text('Pin')));
+    addTearDown(mouse.removePointer);
+    await tester.pump();
+    expect(isFocusedLabel(tester, 'Pin'), isTrue);
+    await mouse.moveTo(const Offset(20, 850));
+    await tester.pump();
+    expect(isFocusedLabel(tester, 'Pin'), isFalse);
+    await pressKey(tester, LogicalKeyboardKey.arrowDown);
+    expect(isFocusedLabel(tester, 'Copy'), isTrue);
+    await pressKey(tester, LogicalKeyboardKey.enter);
+    await tester.settleMotion();
+    expect(log, ['Copy']);
+    handle.dispose();
+  });
+
   testWidgets('a secondary click off an open menu closes it, on a row it '
       'does nothing, and what lies under it hears neither', (tester) async {
     GlassTestWindows.iPhone.apply(tester);

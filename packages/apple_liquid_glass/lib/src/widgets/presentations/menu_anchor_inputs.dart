@@ -246,6 +246,17 @@ class _MenuEscape(final _MenuLayerState layer) extends Action<DismissIntent> {
   }
 }
 
+/// An arrow while no row of the open menu has the focus moves it onto one
+/// ([MenuLayerKeys.enter]); a row's own arrows are its zone's, and those of
+/// what a free-form row holds are Flutter's.
+class _MenuArrow(final _MenuLayerState layer) extends DirectionalFocusAction {
+  @override
+  void invoke(DirectionalFocusIntent intent) {
+    if (!layer.menuFocus.hasPrimaryFocus) return super.invoke(intent);
+    layer._keys.enter(intent.direction);
+  }
+}
+
 /// The mouse moving over the open menu or one of its rows, in the coordinates
 /// of the region it moves over.
 final class _HoverInput({
