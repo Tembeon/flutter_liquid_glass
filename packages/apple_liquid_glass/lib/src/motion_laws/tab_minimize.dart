@@ -432,7 +432,7 @@ final class TabBarMinimizeMotion({
     _behavior = value;
     scrollAway.minimizesOnScrollUp =
         value == GlassTabBarMinimizeBehavior.onScrollUp;
-    scrollAway.reset(0);
+    scrollAway.reset(_minimized ? 1 : 0);
     _hint.retarget(t, 1, spring: TabBarMinimizeTuning.hintResetSpring);
     if (!value.minimizes) _setMinimized(t, minimized: false);
   }
