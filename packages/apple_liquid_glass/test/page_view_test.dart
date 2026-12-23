@@ -152,6 +152,28 @@ void main() {
     expect(await _dots(tester, 30), everyElement(4));
   });
 
+  testWidgets('a turn builds no page that already stands', (tester) async {
+    iPhoneWithoutSafeArea.apply(tester);
+    final built = <int>[];
+    await tester.pumpWidget(
+      _app(
+        GlassPageView.builder(
+          itemCount: 5,
+          itemBuilder: (context, index) {
+            built.add(index);
+            return Text('$index');
+          },
+        ),
+      ),
+    );
+    await tester.tapAt(_next(tester));
+    await tester.settleMotion();
+    await tester.fling(find.text('1'), const Offset(-200, 0), 1000);
+    await tester.settleMotion();
+    expect(find.text('2'), findsOneWidget);
+    expect(built, [0, 1, 2]);
+  });
+
   testWidgets('a finger that catches a turn takes the dot along, and letting '
       'go settles both on one page', (tester) async {
     final controller = await _pumpPages(tester);

@@ -135,27 +135,31 @@ class GlassPageView extends StatefulWidget {
 class _GlassPageViewState() extends State<GlassPageView> {
   final _hold = _ArenaHold();
   PageController? _own;
-  late int _page = _controller.initialPage;
 
-  // The page a tap on the control turns to, until that turn ends.
-  int? _picked;
+  // The page in view, and the one a tap on the control turns to until that
+  // turn ends: what the control shows, which the pages do not rebuild for.
+  late final _page = ValueNotifier<int>(_controller.initialPage);
+  final _picked = ValueNotifier<int?>(null);
+  late final _current = Listenable.merge([_page, _picked]);
 
   PageController get _controller =>
       widget.controller ?? (_own ??= PageController());
 
   @override
   void dispose() {
+    _page.dispose();
+    _picked.dispose();
     _own?.dispose();
     super.dispose();
   }
 
   void _shown(int page) {
-    setState(() => _page = page);
+    _page.value = page;
     widget.onPageChanged?.call(page);
   }
 
   void _pick(int page) {
-    setState(() => _picked = page);
+    _picked.value = page;
     unawaited(_turnTo(page));
   }
 
@@ -167,19 +171,17 @@ class _GlassPageViewState() extends State<GlassPageView> {
       duration: GlassPageScrollPhysics.turnFromCodeDuration,
       curve: GlassPageScrollPhysics.turnFromCodeCurve,
     );
-    if (mounted && _picked == page) setState(() => _picked = null);
+    if (mounted && _picked.value == page) _picked.value = null;
   }
 
   // A count that shrinks under the page on show, or an offset Flutter
   // restores, turns the pages without a word to `onPageChanged`.
   bool _laidOut(ScrollMetricsNotification notification) {
-    if (notification
-        case ScrollMetricsNotification(
-          depth: 0,
-          metrics: PageMetrics(page: final at?),
-        )
-        when at.round() != _page) {
-      setState(() => _page = at.round());
+    if (notification case ScrollMetricsNotification(
+      depth: 0,
+      metrics: PageMetrics(page: final at?),
+    )) {
+      _page.value = at.round();
     }
     return false;
   }
@@ -265,12 +267,18 @@ class _GlassPageViewState() extends State<GlassPageView> {
             child: PageControlScrubs(
               onScrubbed: (page) => _controller.jumpToPage(page),
               child: Center(
-                child: GlassPageControl(
-                  count: count,
-                  page: (_picked ?? _page).clamp(0, count == 0 ? 0 : count - 1),
-                  backgroundStyle: widget.backgroundStyle,
-                  semanticLabel: widget.semanticLabel,
-                  onChanged: _pick,
+                child: ListenableBuilder(
+                  listenable: _current,
+                  builder: (context, _) => GlassPageControl(
+                    count: count,
+                    page: (_picked.value ?? _page.value).clamp(
+                      0,
+                      count == 0 ? 0 : count - 1,
+                    ),
+                    backgroundStyle: widget.backgroundStyle,
+                    semanticLabel: widget.semanticLabel,
+                    onChanged: _pick,
+                  ),
                 ),
               ),
             ),
