@@ -265,7 +265,7 @@ The effects move the icon as a whole; for a look that isn't among them, drive a
 ### MotionNumericText
 
 - `text`: `String`. The formatted text (`'$1,240'`, `'09:59'`, `'42%'`).
-- `style`: `TextStyle?`. The text style, merged over the ambient [`DefaultTextStyle`](https://api.flutter.dev/flutter/widgets/DefaultTextStyle-class.html).
+- `style`: `TextStyle?`. The text style, merged over the ambient [`DefaultTextStyle`](https://api.flutter.dev/flutter/widgets/DefaultTextStyle-class.html), under what the reader's settings ask of every text (Bold Text, a text spacing of their own), as a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html)'s is.
 - `roll`: `NumericRollDirection?`. Which way the glyphs roll, or null to compare the old and new numbers: down when the new one is smaller.
 - `animation`: `MotionAnimation`, by default `defaultAnimation`. The `MotionAnimation` a change made outside a transaction runs on.
 - `transition`: `NumericTextTransition`, by default `const NumericTextTransition.roll()`. How glyphs come and go.
@@ -287,7 +287,7 @@ The effects move the icon as a whole; for a look that isn't among them, drive a
 ### MotionText
 
 - `data`: `String`. The text string to display.
-- `style`: `ValueListenable<TextStyle>`. The live text style listenable; merged over the ambient [`DefaultTextStyle`](https://api.flutter.dev/flutter/widgets/DefaultTextStyle-class.html).
+- `style`: `ValueListenable<TextStyle>`. The live text style listenable; merged over the ambient [`DefaultTextStyle`](https://api.flutter.dev/flutter/widgets/DefaultTextStyle-class.html), under what the reader's settings ask of every text (Bold Text, a text spacing of their own), as a [`Text`](https://api.flutter.dev/flutter/widgets/Text-class.html)'s is.
 - `textAlign`: `TextAlign?`. How the text is aligned horizontally; the ambient [`DefaultTextStyle`](https://api.flutter.dev/flutter/widgets/DefaultTextStyle-class.html)'s when null.
 - `textDirection`: `TextDirection?`. The directionality of the text; defaults to [`Directionality.of`](https://api.flutter.dev/flutter/widgets/Directionality/of.html).
 - `softWrap`: `bool?`. Whether the text breaks at soft line breaks; the ambient [`DefaultTextStyle`](https://api.flutter.dev/flutter/widgets/DefaultTextStyle-class.html)'s when null.
