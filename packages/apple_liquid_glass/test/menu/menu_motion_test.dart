@@ -1,3 +1,4 @@
+import 'package:apple_liquid_glass/foundation.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
 import 'package:apple_liquid_glass/src/motion_laws/menu_values.dart';
 import 'package:flutter/painting.dart';
@@ -27,5 +28,34 @@ void main() {
     expect(motion.isClosing, isTrue);
     motion.advance(3);
     expect(motion.isPresented, isFalse);
+  });
+
+  test('a menu as large as the screen closes into a small source without '
+      'turning inside out', () {
+    for (final opened in const [0.05, 0.1, 0.2, 0.3, 2.0]) {
+      final motion = MenuMotion(
+        source: MenuSource(const Rect.fromLTWH(100, 80, 48, 24)),
+        bounds: const Size(874, 402),
+        itemCount: 12,
+        metrics: GlassMenuMetrics.standard.scaled(
+          titleSize: 40,
+          availableWidth: 874,
+        ),
+      );
+      motion.open(0);
+      for (var t = 0.0; t < opened; t += 1 / 120) {
+        motion.advance(t);
+      }
+      motion.close(opened);
+      for (var t = opened; t < opened + 2; t += 1 / 120) {
+        motion.advance(t);
+        final MenuBlob(:rect, :radius, :scale) = motion.menuBlob;
+        final reason = '$t after $opened';
+        expect(rect.width, greaterThanOrEqualTo(0), reason: reason);
+        expect(rect.height, greaterThanOrEqualTo(0), reason: reason);
+        expect(radius, greaterThanOrEqualTo(0), reason: reason);
+        expect(scale, greaterThan(0), reason: reason);
+      }
+    }
   });
 }

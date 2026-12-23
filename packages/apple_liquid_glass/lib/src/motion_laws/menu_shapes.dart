@@ -1,5 +1,8 @@
 part of 'package:apple_liquid_glass/src/motion_laws/menu_motion.dart';
 
+// The scale a menu shrinks to at the least, too small to see.
+const double _leastScale = 1e-3;
+
 /// The shapes a menu's frame draws as it morphs: the blob it grows out of
 /// and shrinks into, its stretch under a finger and its flex.
 extension _MenuShapes on MenuMotion {
@@ -19,9 +22,10 @@ extension _MenuShapes on MenuMotion {
     final w = frame.width;
     final h = frame.height;
     final s0 = 0.5 * _source.height / math.max(w, h);
-    // A source squeezed to nothing leaves no size for the spring to pass
-    // below.
-    final scale = math.max<double>(0, s0 + (1 - s0) * p);
+    // The close swings past the source by more than a menu far larger than
+    // it, or than a source squeezed to nothing, has left to shrink: it stops
+    // there, not inside out.
+    final scale = math.max(_leastScale, s0 + (1 - s0) * p);
     final localHeight = w + (h - w) * p;
     final from = _source.origin;
     final to = frame.center;
