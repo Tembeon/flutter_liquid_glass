@@ -37,8 +37,8 @@ The bar has no background. Its page scrolls under it, so put the page's scroll v
   alt="A list switches a notebook's bar between a title in the row, a title with a line under it, a large title, a large title with a line under it and a large title in the row."
 />
 
-A large title is 34 point bold and makes the bar 52 points taller. As the page scrolls it slides
-under the bar, and a small copy rises into the row. If `title` is null the copy shows the same
+A large title is 34 point bold and makes the bar 52 points taller, and both grow with the system's
+text size. As the page scrolls it slides under the bar, and a small copy rises into the row. If `title` is null the copy shows the same
 words. Pass both when the row needs a shorter name.
 
 - `subtitle` sets a second line under the title in the row. The title shrinks to 15 points to make
@@ -238,8 +238,8 @@ with the bar, ask the bar for its measures instead of copying numbers:
   `leading` stands in for the back button. With `automaticallyImplyLeading` false, or over a page
   that isn't a `GlassPageRoute`, the key does nothing.
 - **Larger text.** The title and the labels grow with the system's text size until 17 point text is
-  21 points, then stop, so the bar keeps its height. A large title doesn't grow, and one in the row
-  grows from 34 points to 38 at most.
+  21 points, then stop, so the row keeps its height. A large title grows on, to 52 points at the third accessibility
+  size, and the bar gets taller with it. One in the row grows from 34 points to 38 at most.
 - **Right to left.** Leading is on the right, the chevron points right and the back swipe starts at
   the right edge.
 - **Reduce Motion.** Titles swap at once.

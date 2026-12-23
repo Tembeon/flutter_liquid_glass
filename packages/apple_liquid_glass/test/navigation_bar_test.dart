@@ -685,6 +685,117 @@ void main() {
     expect(_titleLook(tester), MotionPose.identity);
   });
 
+  group('at the third accessibility text size', () {
+    // Body text draws at 40 points there.
+    const scaler = TextScaler.linear(40 / 17);
+
+    Widget sized(TextScaler scaler, Widget page) => _app(
+      Builder(
+        builder: (context) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(textScaler: scaler),
+          child: page,
+        ),
+      ),
+    );
+
+    double drawnSize(WidgetTester tester, Finder text) {
+      final line = tester.widget<RichText>(
+        find.descendant(of: text, matching: find.byType(RichText)),
+      );
+      return line.textScaler.scale(line.text.style!.fontSize!);
+    }
+
+    testWidgets('a large title is 52 points in an area of 65.67, which the '
+        'content starts under, scrolls under and snaps to', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        sized(
+          scaler,
+          _page(largeTitle: const Text('Notes'), controller: controller),
+        ),
+      );
+      await tester.pump();
+      final large = find.text('Notes').last;
+      expect(drawnSize(tester, large), moreOrLessEquals(52));
+      expect(
+        tester.getTopLeft(find.text('Row 0')).dy,
+        moreOrLessEquals(62 + 119.67, epsilon: 0.01),
+      );
+      controller.jumpTo(60);
+      await tester.pump(glassPumpStep);
+      expect(_titleOpacity(tester), 0);
+      controller.jumpTo(66);
+      await tester.pump(glassPumpStep);
+      expect(_titleOpacity(tester), 1);
+      controller.jumpTo(0);
+      await tester.pump(glassPumpStep);
+      await tester.timedDrag(
+        find.byType(ListView),
+        const Offset(0, -50),
+        const Duration(milliseconds: 600),
+      );
+      await tester.pumpAndSettle();
+      expect(controller.offset, closeTo(65.67, 0.5));
+    });
+
+    testWidgets('a text size set under a shown page moves the content and '
+        'the inline title with the area', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      final page = _page(
+        largeTitle: const Text('Notes'),
+        controller: controller,
+      );
+      await tester.pumpWidget(sized(TextScaler.noScaling, page));
+      controller.jumpTo(55);
+      await tester.settleMotion();
+      expect(_titleOpacity(tester), 1);
+      await tester.pumpWidget(sized(scaler, page));
+      await tester.settleMotion();
+      expect(
+        tester.getTopLeft(find.text('Row 0', skipOffstage: false)).dy,
+        moreOrLessEquals(62 + 119.67 - controller.offset, epsilon: 0.01),
+      );
+      expect(_titleOpacity(tester), controller.offset >= 65 ? 1 : 0);
+    });
+
+    testWidgets('a large subtitle and a search field stand under the grown '
+        'title', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      await tester.pumpWidget(
+        sized(
+          scaler,
+          const GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              largeTitle: Text('Inbox'),
+              largeSubtitle: Text('3 unread'),
+              searchField: GlassSearchField(),
+            ),
+            child: SizedBox.expand(),
+          ),
+        ),
+      );
+      await tester.pump();
+      const title = GlassTextRole.largeTitle;
+      final large = tester.getRect(find.text('Inbox').last);
+      final subtitle = tester.getRect(find.text('3 unread'));
+      expect(
+        subtitle.top - large.top,
+        moreOrLessEquals(
+          38.33 + title.lineHeightFor(scaler) - title.lineHeight,
+          epsilon: 0.01,
+        ),
+      );
+      expect(
+        tester.getRect(find.byType(GlassSearchField)).top,
+        greaterThan(subtitle.bottom),
+      );
+    });
+  });
+
   testWidgets('a scroll left with the large title partly away springs to '
       'the nearer end', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
