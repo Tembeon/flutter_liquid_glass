@@ -471,6 +471,7 @@ final class SliderMotion({
       press.dragging = true;
       press.anchor = begin ? x : press.downX + travel.sign * panSlop;
       press.from = _stepped ? _positionAt(t) : _value;
+      press.value = _value;
       return;
     }
     final raw = press.from + (x - press.anchor) / width;
@@ -551,8 +552,10 @@ final class SliderMotion({
     if (!press.dragging) return _resume(t, press);
     if (revert) {
       _overshoot.snap(t, 0);
-      _set(_stepped ? _stopNear(press.from) : press.from);
+      _set(press.value);
       _settle.snap(t, press.from);
+      // The drag may have caught the thumb on its way to a stop.
+      if (_stepped) _settle.retarget(t, _value);
       lens.follow(t);
     }
     _releaseStretch(t, 0);
@@ -714,7 +717,11 @@ class _Press(double t, final double downX, var double? goal) {
 
   bool dragging = false;
   double anchor = 0;
+
+  // The place and the value the drag picked up, apart while a thumb caught on
+  // its way to a stop.
   double from = 0;
+  double value = 0;
   final _PanSpeed _release;
 }
 

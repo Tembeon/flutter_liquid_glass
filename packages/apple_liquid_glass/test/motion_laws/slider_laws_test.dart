@@ -70,11 +70,13 @@ void main() {
               _run(slider, 1 / 120);
             }
             if (motion.isDragging) drags++;
-            switch (random.nextInt(2)) {
+            switch (random.nextInt(3)) {
               case 0:
                 motion.pointerUp(clock.now, x);
               case 1:
                 motion.pointerCancel(clock.now);
+              case 2:
+                motion.pointerCancel(clock.now, revert: true);
             }
           }
           _run(slider, random.nextDouble() * 0.3);
@@ -97,6 +99,27 @@ void main() {
       }
     });
   }
+
+  test('a drag another gesture takes puts the value back where the drag '
+      'picked it up', () {
+    for (final ticks in [0, 5]) {
+      final slider = _slider(ticks: ticks, value: 0.5);
+      final motion = slider.motion;
+      motion.pointerDown(0, motion.thumbCenter);
+      for (var i = 1; i <= 20; i++) {
+        motion.pointerMove(slider.clock.now, 150 + 10.0 * i);
+        _run(slider, 1 / 120);
+      }
+      expect(motion.value, greaterThan(0.9));
+      motion.pointerCancel(slider.clock.now, revert: true);
+      expect(motion.value, 0.5);
+      expect(slider.events.last, isA<SliderChangeEnded>());
+      _run(slider, 2);
+      expect(motion.value, 0.5);
+      expect(motion.position, closeTo(0.5, 1e-9));
+      expect(motion.stretch, closeTo(0, 1e-9));
+    }
+  });
 
   test('neither a drag, a fling nor a tick takes the value past an enabled '
       'bound that lies between two stops', () {
