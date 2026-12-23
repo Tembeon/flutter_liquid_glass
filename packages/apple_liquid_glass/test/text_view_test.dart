@@ -64,6 +64,39 @@ void main() {
     expect(indicator.thumbVisibility, isNot(isTrue));
   });
 
+  testWidgets(
+    'a text view draws its own indicator alone, on a desktop and in a '
+    'content scroll too',
+    (tester) async {
+      final notes = TextEditingController(text: 'Line\n' * 30);
+      addTearDown(notes.dispose);
+      for (final page in <Widget Function(Widget view)>[
+        (view) => view,
+        (view) => GlassContentScroll(
+          child: ListView(children: [SizedBox(height: 90, child: view)]),
+        ),
+      ]) {
+        await tester.pumpWidget(_app(page(GlassTextView(controller: notes))));
+        final view = find.byType(GlassTextView);
+        expect(
+          find.descendant(of: view, matching: find.byType(RawScrollbar)),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(
+            of: view,
+            matching: find.byType(GlassScrollIndicator),
+          ),
+          findsNothing,
+        );
+      }
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.iOS,
+      TargetPlatform.macOS,
+    }),
+  );
+
   testWidgets('a text view restores its own text', (tester) async {
     await tester.pumpWidget(
       WidgetsApp(

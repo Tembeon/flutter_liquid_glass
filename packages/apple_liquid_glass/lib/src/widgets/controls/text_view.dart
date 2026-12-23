@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/src/widgets/controls/text_loupe.dart';
 import 'package:apple_liquid_glass/src/widgets/presentations/edit_menu.dart';
 import 'package:apple_liquid_glass/surfaces.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -230,19 +231,68 @@ class _GlassTextViewState() extends State<GlassTextView> {
       ),
       child: Padding(
         padding: look.padding!,
-        child: details.text(
-          style: scale.resolve(
-            text.copyWith(
-              color: GlassDynamicColor.maybeResolve(text.color, context),
+        child: ScrollConfiguration(
+          behavior: _Unindicated(ScrollConfiguration.of(context)),
+          child: details.text(
+            style: scale.resolve(
+              text.copyWith(
+                color: GlassDynamicColor.maybeResolve(text.color, context),
+              ),
             ),
+            cursorColor: StateColors(context, states)(look.cursorColor),
+            scale: scale,
+            loupeBuilder: GlassTextLoupe.builder,
           ),
-          cursorColor: StateColors(context, states)(look.cursorColor),
-          scale: scale,
-          loupeBuilder: GlassTextLoupe.builder,
         ),
       ),
     );
   }
+}
+
+/// The scroll behavior of the text: its [parent]'s without a scrollbar, since
+/// the view draws the indicator itself and Flutter's text asks the behavior
+/// for one over its lines.
+final class const _Unindicated(final ScrollBehavior parent)
+    extends ScrollBehavior {
+  @override
+  Widget buildScrollbar(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => child;
+
+  @override
+  bool shouldNotify(_Unindicated oldDelegate) =>
+      parent.runtimeType != oldDelegate.parent.runtimeType ||
+      parent.shouldNotify(oldDelegate.parent);
+
+  @override
+  TargetPlatform getPlatform(BuildContext context) =>
+      parent.getPlatform(context);
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => parent.dragDevices;
+
+  @override
+  MultitouchDragStrategy getMultitouchDragStrategy(BuildContext context) =>
+      parent.getMultitouchDragStrategy(context);
+
+  @override
+  Set<LogicalKeyboardKey> get pointerAxisModifiers =>
+      parent.pointerAxisModifiers;
+
+  @override
+  GestureVelocityTrackerBuilder velocityTrackerBuilder(BuildContext context) =>
+      parent.velocityTrackerBuilder(context);
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      parent.getScrollPhysics(context);
+
+  @override
+  ScrollViewKeyboardDismissBehavior getKeyboardDismissBehavior(
+    BuildContext context,
+  ) => parent.getKeyboardDismissBehavior(context);
 }
 
 const _textRole = GlassTextRole.body;
