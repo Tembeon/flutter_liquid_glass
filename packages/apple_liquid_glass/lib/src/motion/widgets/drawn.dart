@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:apple_liquid_glass/motion/animation.dart';
 import 'package:apple_liquid_glass/motion/input.dart';
+import 'package:apple_liquid_glass/src/motion/widgets/seeded_fade.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 
@@ -298,6 +299,7 @@ class MotionTransitionLayer() extends OffsetLayer {
 
   ui.ClipRRectEngineLayer? _clipLayer;
   ui.OpacityEngineLayer? _opacityLayer;
+  SeededFade? _seededFade;
   ui.ImageFilterEngineLayer? _blurLayer;
 
   /// Sets what the layer adds, marking it to be added again on a change.
@@ -382,29 +384,49 @@ class MotionTransitionLayer() extends OffsetLayer {
           );
     if (clip != null) pushed++;
     final alpha = _alpha;
-    _opacityLayer = alpha == null
-        ? _drop(_opacityLayer)
-        : _keep(
-            _opacityLayer,
-            builder.pushOpacity(alpha, oldLayer: _opacityLayer),
-          );
-    if (alpha != null) pushed++;
-    if (_blur > 0) {
-      _blurLayer = _keep(
-        _blurLayer,
-        builder.pushImageFilter(
-          ui.ImageFilter.blur(sigmaX: _blur, sigmaY: _blur),
-          oldLayer: _blurLayer,
-        ),
+    if (alpha != null && SeededFade.neededIn(this)) {
+      _opacityLayer = _drop(_opacityLayer);
+      (_seededFade ??= SeededFade()).add(
+        builder,
+        alpha,
+        () => _addBlurred(builder),
       );
-      pushed++;
     } else {
-      _blurLayer = _drop(_blurLayer);
+      _dropSeededFade();
+      _opacityLayer = alpha == null
+          ? _drop(_opacityLayer)
+          : _keep(
+              _opacityLayer,
+              builder.pushOpacity(alpha, oldLayer: _opacityLayer),
+            );
+      if (alpha != null) pushed++;
+      _addBlurred(builder);
     }
-    addChildrenToScene(builder);
     for (var i = 0; i < pushed; i++) {
       builder.pop();
     }
+  }
+
+  void _addBlurred(ui.SceneBuilder builder) {
+    if (_blur <= 0) {
+      _blurLayer = _drop(_blurLayer);
+      addChildrenToScene(builder);
+      return;
+    }
+    _blurLayer = _keep(
+      _blurLayer,
+      builder.pushImageFilter(
+        ui.ImageFilter.blur(sigmaX: _blur, sigmaY: _blur),
+        oldLayer: _blurLayer,
+      ),
+    );
+    addChildrenToScene(builder);
+    builder.pop();
+  }
+
+  void _dropSeededFade() {
+    _seededFade?.dispose();
+    _seededFade = null;
   }
 
   static T _keep<T extends ui.EngineLayer>(T? old, T next) {
@@ -418,6 +440,7 @@ class MotionTransitionLayer() extends OffsetLayer {
   }
 
   void _dropEngineLayers() {
+    _dropSeededFade();
     _clipLayer = _drop(_clipLayer);
     _opacityLayer = _drop(_opacityLayer);
     _blurLayer = _drop(_blurLayer);
