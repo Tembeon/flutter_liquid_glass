@@ -150,7 +150,9 @@ class _GlassBarSlotState() extends State<GlassBarSlot> {
     // ordered by where they stand, and each overlay child covers the whole
     // screen: the page's node starts at the bar's row, under the status bar,
     // so the navigation bar comes before it, and ends a point short of the
-    // bottom, so the toolbar comes after it.
+    // screen's end edge, so the toolbar comes after it. A node further along
+    // the line comes later in either direction; one further down does only
+    // left to right.
     return ScopeCommands(
       shortcuts: {_backKeyFor(defaultTargetPlatform): const _BackIntent()},
       actions: {_BackIntent: _back},
@@ -166,7 +168,7 @@ class _GlassBarSlotState() extends State<GlassBarSlot> {
               controller: _toolbarPortal,
               overlayChildBuilder: (context) =>
                   bar(GlassBarKind.toolbar, host.toolbarViewKey),
-              child: _PageSemantics(bottom: 1, child: widget.child),
+              child: _PageSemantics(end: 1, child: widget.child),
             ),
           ),
         ),
@@ -176,52 +178,45 @@ class _GlassBarSlotState() extends State<GlassBarSlot> {
 }
 
 /// The node of a page under its bars, [top] points short of its box's top
-/// and [bottom] short of its bottom.
+/// and [end] short of the edge its lines end at.
 class const _PageSemantics({
   required super.child,
   final double top = 0,
-  final double bottom = 0,
+  final double end = 0,
 }) extends SingleChildRenderObjectWidget {
+  EdgeInsets _insets(BuildContext context) => EdgeInsetsDirectional.only(
+    top: top,
+    end: end,
+  ).resolve(Directionality.of(context));
+
   @override
   _RenderPageSemantics createRenderObject(BuildContext context) =>
-      _RenderPageSemantics(top: top, bottom: bottom);
+      _RenderPageSemantics(_insets(context));
 
   @override
   void updateRenderObject(
     BuildContext context,
     _RenderPageSemantics renderObject,
-  ) => renderObject
-    ..top = top
-    ..bottom = bottom;
+  ) => renderObject.insets = _insets(context);
 }
 
-class _RenderPageSemantics({
-  required var double _top,
-  required var double _bottom,
-}) extends RenderProxyBox {
-  double get top => _top;
-  set top(double value) {
-    if (value == _top) return;
-    _top = value;
-    markNeedsSemanticsUpdate();
-  }
-
-  double get bottom => _bottom;
-  set bottom(double value) {
-    if (value == _bottom) return;
-    _bottom = value;
+class _RenderPageSemantics(var EdgeInsets _insets) extends RenderProxyBox {
+  EdgeInsets get insets => _insets;
+  set insets(EdgeInsets value) {
+    if (value == _insets) return;
+    _insets = value;
     markNeedsSemanticsUpdate();
   }
 
   @override
   Rect get semanticBounds {
-    final top = math.min(_top, size.height);
-    return Rect.fromLTRB(
+    final insets = EdgeInsets.fromLTRB(
+      math.min(_insets.left, size.width),
+      math.min(_insets.top, size.height),
+      math.min(_insets.right, size.width),
       0,
-      top,
-      size.width,
-      math.max(top, size.height - _bottom),
     );
+    return insets.deflateRect(Offset.zero & size);
   }
 
   @override

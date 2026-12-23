@@ -5,6 +5,7 @@ import 'package:apple_liquid_glass/apple_liquid_glass.dart';
 import 'package:apple_liquid_glass/motion.dart';
 import 'package:apple_liquid_glass/src/widgets/navigation/bar.dart';
 import 'package:apple_liquid_glass_test/apple_liquid_glass_test.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -64,6 +65,22 @@ List<String> _spoken(WidgetTester tester) => [
   for (final node in tester.semantics.simulatedAccessibilityTraversal())
     if (node.label.isNotEmpty) node.label,
 ];
+
+class const _Reads(final TextDirection direction)
+    extends LocalizationsDelegate<WidgetsLocalizations> {
+  @override
+  bool isSupported(Locale locale) => true;
+
+  @override
+  Future<WidgetsLocalizations> load(Locale locale) =>
+      SynchronousFuture(_Localizations(direction));
+
+  @override
+  bool shouldReload(_Reads old) => direction != old.direction;
+}
+
+class const _Localizations(@override final TextDirection textDirection)
+    extends DefaultWidgetsLocalizations;
 
 // The view of a navigator's navigation bar; its toolbar has a view of its
 // own.
@@ -717,6 +734,43 @@ void main() {
     }
     semantics.dispose();
   });
+
+  for (final direction in TextDirection.values) {
+    testWidgets('the navigation bar is read before the page and the toolbar '
+        'after it, each along its line, ${direction.name}', (tester) async {
+      GlassTestWindows.iPhone.apply(tester);
+      final semantics = tester.ensureSemantics();
+      GlassBarItem item(String label) =>
+          GlassBarItem(label: Text(label), onPressed: () {});
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          // A locale gives its direction to the layout and to semantics.
+          localizationsDelegates: [_Reads(direction)],
+          pageRouteBuilder: <T>(settings, builder) =>
+              GlassPageRoute<T>(builder: builder, settings: settings),
+          builder: (context, child) => GlassTestScope(child: child!),
+          home: GlassPageScaffold(
+            navigationBar: GlassNavigationBar(
+              leading: [item('Edit')],
+              trailing: [item('Add')],
+            ),
+            toolbar: GlassToolbar(
+              items: [
+                item('Reply'),
+                const GlassBarSpacer.flexible(),
+                item('Archive'),
+              ],
+            ),
+            child: const Center(child: Text('Body')),
+          ),
+        ),
+      );
+      await tester.settleMotion();
+      expect(_spoken(tester), ['Edit', 'Add', 'Body', 'Reply', 'Archive']);
+      semantics.dispose();
+    });
+  }
 
   testWidgets('a dialog pushed over a page covers its bar', (tester) async {
     GlassTestWindows.iPhone.apply(tester);
