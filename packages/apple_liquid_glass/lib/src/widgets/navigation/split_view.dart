@@ -1130,7 +1130,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                 child: _SplitColumn(
                   column: GlassSplitViewColumn.secondary,
                   beside: false,
-                  child: KeyedSubtree(
+                  child: GlassMovableSubtree(
                     key: _secondaryKey,
                     child: widget.secondary,
                   ),
@@ -1206,7 +1206,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
     return _SplitColumn(
       column: GlassSplitViewColumn.secondary,
       beside: beside,
-      child: KeyedSubtree(key: key, child: child),
+      child: GlassMovableSubtree(key: key, child: child),
     );
   }
 
@@ -1398,7 +1398,7 @@ class _GlassSplitViewState() extends State<GlassSplitView> {
                       column: GlassSplitViewColumn.secondary,
                       beside: _shows,
                       child: RepaintBoundary(
-                        child: KeyedSubtree(
+                        child: GlassMovableSubtree(
                           key: _secondaryKey,
                           child: pages == null || pages.isEmpty
                               ? widget.secondary

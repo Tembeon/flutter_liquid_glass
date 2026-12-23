@@ -63,13 +63,14 @@ class const GlassNestedPop({
 /// keeping its state, from where it shows to under a page: the primary
 /// column of a split view collapsing under the secondary, the root of a
 /// list tab under the page open beside it, the bars of a navigator moving
-/// into the page it pushed.
+/// into the page it pushed; or that moves while a tab left behind hides it,
+/// as the secondary column and its pages do.
 ///
 /// It starts its semantics afresh in each new place. A semantics node that
 /// moves keeps its old parent until its new one reads it again, and a page
-/// covered by the page above is not read: the next layout under it then
-/// sends the framework's geometry pass into the tree it left, which
-/// asserts. Cleared, the subtree waits as any blocked branch does, and it
+/// covered by the page above, or a hidden tab, is not read: the next layout
+/// under it then sends the framework's geometry pass into the tree it left,
+/// which asserts. Cleared, the subtree waits as any blocked branch does, and it
 /// asks to be read again: where an ancestor moved it, as a change of
 /// appearance rebuilding the presentation around it does, the parents in
 /// between keep their semantics and the read of the new place stops above
