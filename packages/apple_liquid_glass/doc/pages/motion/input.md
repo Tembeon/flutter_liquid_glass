@@ -379,6 +379,21 @@ your switch, since kinds may be added.
 the region waited for a scroll view before it passed the touch on. Its `ReadingMirror` flips a touch in a
 right-to-left layout, so one gesture serves both directions.
 
+### What a trackpad does where
+
+Flutter hears the start and the end of a two-finger pan in an app. A browser tells it of a wheel that
+turns, with no word of fingers that lift, so on the web nothing can be swiped that way: a list would lose
+its scroll to a row, or a row would delete on a guess. On Windows it depends on the trackpad's driver.
+
+| Two fingers over | In an app | On the web, or with a mouse wheel |
+| --- | --- | --- |
+| A list | Scrolls | Scrolls |
+| A row with actions, a page, a toast, a calendar's months | Swipes it | Nothing. Drag it with the button held |
+| A sheet | Moves it, or scrolls its list | Scrolls its list. Drag the sheet with the button held |
+| A `GlassPageView` | Turns the page | Turns only under a fast scroll, as Flutter's `PageView` does |
+| A `GlassSliverRefreshControl` | Refreshes | Nothing. Give the page a reload button |
+| Your own `DragInteraction` | Drags | Nothing. The button held drags |
+
 A `PointerCancelInput` says why the touch ended:
 
 - `platform`: The platform cancelled it.
