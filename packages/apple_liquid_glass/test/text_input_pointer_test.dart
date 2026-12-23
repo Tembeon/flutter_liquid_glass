@@ -63,5 +63,27 @@ void main() {
       },
       variant: TargetPlatformVariant.desktop(),
     );
+
+    testWidgets(
+      'a tap on the inset of a focused $name shows the keyboard the user put '
+      'away, as one on its text does',
+      (tester) async {
+        final input = _Input();
+        addTearDown(input.dispose);
+        await tester.pumpWidget(_app(field(input)));
+        for (final at in [
+          tester.getCenter(find.byType(EditableText)),
+          _inset(tester),
+        ]) {
+          input.focus.requestFocus();
+          await tester.pump();
+          tester.testTextInput.hide();
+          await tester.tapAt(at);
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(tester.testTextInput.isVisible, isTrue, reason: '$at');
+        }
+      },
+      variant: TargetPlatformVariant.mobile(),
+    );
   }
 }

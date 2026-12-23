@@ -1,5 +1,4 @@
 import 'package:apple_liquid_glass/foundation.dart';
-import 'package:apple_liquid_glass/motion/input.dart';
 import 'package:apple_liquid_glass/motion/widgets.dart';
 import 'package:apple_liquid_glass/src/raw/editable.dart';
 import 'package:apple_liquid_glass/src/raw/text_loupe.dart';
@@ -500,8 +499,7 @@ class _RawGlassTextFieldState()
   String? get restorationId => widget.restorationId;
 
   final _regionFocus = FocusNode(skipTraversal: true);
-  late final _tap = _FocusOnTap(this);
-  late final List<Interaction> _interactions = [_tap, caretPress, tapReport];
+  late final List<Interaction> _interactions = [caretPress, insetTap];
 
   @override
   VoidCallback? get onTap => widget.onTap;
@@ -615,30 +613,4 @@ class _RawGlassTextFieldState()
       ),
     ),
   );
-}
-
-/// Focuses the field on a tap; it never holds the touch, so the text's own
-/// gestures and a scroll still take it.
-final class _FocusOnTap(final _RawGlassTextFieldState _owner)
-    extends Interaction {
-  this : super(role: InteractionRole.content);
-
-  late final _tap = TapInteraction(
-    onTap: (t) => _owner.focusNode.requestFocus(),
-  );
-
-  @override
-  bool accepts(PointerDownInput down) =>
-      super.accepts(down) && !_owner.focusNode.hasFocus;
-
-  @override
-  InteractionUpdate handle(InteractionInput input) {
-    switch (input) {
-      case PointerDownInput() when !accepts(input):
-        break;
-      default:
-        _tap.handle(input);
-    }
-    return InteractionUpdate.none;
-  }
 }

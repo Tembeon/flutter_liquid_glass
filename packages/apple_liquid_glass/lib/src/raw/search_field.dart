@@ -474,7 +474,7 @@ class _RawGlassSearchFieldState()
   late final List<Interaction> _interactions = [
     _input,
     caretPress,
-    tapReport,
+    insetTap,
   ];
   final _regionFocus = FocusNode(skipTraversal: true);
 

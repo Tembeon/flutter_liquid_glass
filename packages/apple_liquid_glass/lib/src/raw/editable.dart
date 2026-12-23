@@ -100,15 +100,16 @@ mixin GlassEditable<T extends StatefulWidget> on State<T>, RestorationMixin<T>
   int _loupeSession = 0;
   bool _hearsLoupe = false;
 
-  /// Hears the taps on the field around its text for [onTap], which the
-  /// text's own gestures report on the text: an interaction of the field's
-  /// input region that never holds a touch and joins none on the text.
+  /// Takes the taps on the field around its text as the text's own gestures
+  /// take those on the text, asking for the keyboard and telling [onTap]: an
+  /// interaction of the field's input region that never holds a touch and
+  /// joins none on the text.
   @protected
-  late final Interaction tapReport = _TapReport(this);
+  late final Interaction insetTap = _InsetTap(this);
 
   /// The press on the text that grabs or places the caret and raises the
   /// loupe on iOS, as UIKit's does (`_CaretPress`): an interaction of the
-  /// field's input region, beside [tapReport].
+  /// field's input region, beside [insetTap].
   @protected
   late final Interaction caretPress = _CaretPress(this);
 
@@ -686,19 +687,24 @@ final class _EditableGestures(final GlassEditable<StatefulWidget> _owner)
 }
 
 /// A tap on the field around its text, which the text's gestures do not
-/// see, for the field's `onTap`: it never holds the touch, so a button in
-/// the field, such as its clear button, takes the press instead.
-final class _TapReport(final GlassEditable<StatefulWidget> _owner)
+/// see: it focuses the field, or shows a keyboard the user put away while
+/// the focus stayed, and tells the field's `onTap`. It never holds the touch,
+/// so a button in the field, such as its clear button, takes the press
+/// instead.
+final class _InsetTap(final GlassEditable<StatefulWidget> _owner)
     extends Interaction {
   this : super(role: InteractionRole.content);
 
-  late final _tap = TapInteraction(onTap: (t) => _owner.onTap?.call());
+  late final _tap = TapInteraction(
+    onTap: (t) {
+      _owner._editableKey.currentState?.requestKeyboard();
+      _owner.onTap?.call();
+    },
+  );
 
   @override
   bool accepts(PointerDownInput down) =>
-      super.accepts(down) &&
-      _owner.onTap != null &&
-      !_owner._onText(down.globalPosition);
+      super.accepts(down) && !_owner._onText(down.globalPosition);
 
   @override
   InteractionUpdate handle(InteractionInput input) {
